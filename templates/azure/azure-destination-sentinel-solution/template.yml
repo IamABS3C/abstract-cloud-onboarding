@@ -53,8 +53,9 @@ permissions:
 - role: Key Vault Secrets User and Microsoft Sentinel Responder
   where: The API-key secret (not the vault), and the workspace
   why: 'Each playbook''s managed identity, only with deployPlaybooks: read the Abstract API key at run time and update
-    incidents. The deployment grants both when it stores the key (keyVaultMode Create or Existing) and grantPlaybookRoles
-    is on, which needs Owner or User Access Administrator on the resource group; with keyVaultMode None, grant them yourself.'
+    incidents. With grantPlaybookRoles on, the deployment grants Microsoft Sentinel Responder whenever it installs the playbooks,
+    and Key Vault Secrets User when it stores the key (keyVaultMode Create or Existing), which needs Owner or User Access
+    Administrator on the resource group; with keyVaultMode None, grant Key Vault Secrets User yourself.'
 creates:
 - A Log Analytics workspace with Microsoft Sentinel, only when createWorkspace=true
 - The custom table AbstractEventLogs_CL, with one column per top-level key of the Abstract Common Schema event
@@ -533,8 +534,7 @@ parameters:
     Sentinel API connection). They call the Abstract API with the key in the secret keyVaultMode stores, or in
     keyVaultSecretUri; with neither (keyVaultMode None and keyVaultSecretUri empty) they run without the Abstract
     API and only add an incident comment saying the key is not configured. Each playbook''s managed identity needs Key Vault Secrets User on that secret and
-    Microsoft Sentinel Responder on the workspace, or runs fail: the deployment grants both when it stores the
-    key (keyVaultMode Create or Existing, grantPlaybookRoles); otherwise grant them after deployment. Find them:
+    Microsoft Sentinel Responder on the workspace, or runs fail: with grantPlaybookRoles the deployment grants Microsoft Sentinel Responder whenever it installs the playbooks, and Key Vault Secrets User when it stores the key (keyVaultMode Create or Existing); otherwise grant them after deployment. Find them:
     Microsoft Sentinel > Automation > Active playbooks. Default: true. Example: true. Logic App runs are billed
     per action.'
   default: true

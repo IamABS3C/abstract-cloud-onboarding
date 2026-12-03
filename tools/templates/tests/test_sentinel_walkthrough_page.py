@@ -57,7 +57,7 @@ def test_the_model_has_the_three_template_opt_ins():
 def test_every_step_and_every_file_of_the_model_is_on_the_page():
     for s in WT["steps"]:
         assert f'id="q-{s["id"]}"' in PAGE, s["id"]                       # in the quick start
-        assert html.escape(page.clean(page._title(s))) in PAGE, s["id"]
+        assert f'href="#s-{s["id"]}"' in PAGE and f'id="s-{s["id"]}"' in PAGE, s["id"]   # and in a chapter, linked from it
     for fid, meta in WT["files"].items():
         if meta.get("assembled"):
             assert html.escape(fid) in PAGE, fid
@@ -66,7 +66,7 @@ def test_every_step_and_every_file_of_the_model_is_on_the_page():
             assert (OUT / "files" / fid).is_file(), fid
     with zipfile.ZipFile(OUT / "files/abstract-sentinel-files.zip") as z:
         names = set(z.namelist())
-    assert {f for f, meta in WT["files"].items() if not meta.get("assembled")} <= names
+    assert {f"{page.FOLDER}/{f}" for f, meta in WT["files"].items() if not meta.get("assembled")} <= names
 
 
 def test_every_chapter_and_quick_start_part_is_present_in_order():
@@ -110,8 +110,13 @@ def test_house_wording():
     assert not re.search(r"\b\d+ of \d+ (checks|tests|runs) passed", TEXT)
     assert not re.search(r"[§→↑›]", TEXT)
     fonts = set(re.findall(r'font-family:\s*([^;}]+)', PAGE)) | set(re.findall(r"family=([A-Za-z+]+)", PAGE))
-    assert {f.replace("+", " ") for f in re.findall(r"family=([A-Za-z+]+)", PAGE)} == {"Barlow", "Barlow Semi Condensed", "JetBrains Mono"}, fonts
-    assert "Caveat" not in re.sub(r"<style>.*?</style>", "", PAGE, flags=re.S)
+    # Barlow and Barlow Semi Condensed from Google Fonts; JetBrains Mono NL (no ligatures) from the files beside the page
+    assert {f.replace("+", " ") for f in re.findall(r"family=([A-Za-z+]+)", PAGE)} == {"Barlow", "Barlow Semi Condensed"}, fonts
+    assert '--mono:"JetBrains Mono NL"' in PAGE and PAGE.count("@font-face") == 3
+    for f in page.MONO_FILES.values():
+        assert f"url(fonts/{f})" in PAGE and (OUT / "fonts" / f).is_file(), f
+    assert "Caveat" not in PAGE and 'data-theme="dark"' not in PAGE
+    assert not re.search(r"#007a52|#3bf0b5", PAGE, re.I) and page.TEAL_TEXT in PAGE
     for name in re.findall(r'src="(shots/[^"]+)"', PAGE):
         assert (OUT / name).is_file(), name
 
@@ -175,7 +180,8 @@ def test_page_js_builds_the_same_parameters_file_and_form_rows_as_the_model(tmp_
         a = copy.deepcopy(WT["default_answers"])
         a.update(method=method, sources=sources + [m.CATCH_ALL])
         a["options"].update(opts)
-        cases.append({"answers": a, "file": m.params_file(a), "rows": [list(r) for r in page.form_rows(WT, a)]})
+        a["options"]["workspace"] = "existing" if method == "template-cli" else "new"
+        cases.append({"answers": a, "file": m.params_file(a), "rows": [list(r) for r in page.form_rows(WT, a)], "base": page.base_rows(a)})
     data = json.loads(re.search(r'<script type="application/json" id="wt-data">(.*?)</script>', PAGE, re.S).group(1))
     js = (REPO / "tools/sentinel_walkthrough/applies.js").read_text() + (REPO / "tools/sentinel_walkthrough/page.js").read_text()
     harness = """
@@ -185,7 +191,7 @@ globalThis.window = globalThis; globalThis.location = { hash: "" }; globalThis.l
 globalThis.document = { getElementById: (id) => id === "wt-data" ? { textContent: JSON.stringify(data) } : id === "formset" || id === "chooser" ? null : el(), querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, body: { classList: { toggle() {} } } };
 globalThis.addEventListener = () => {}; globalThis.scrollTo = () => {};
 %s
-const out = cases.map((c) => { window.SentinelPlaybook.set(c.answers); return { file: window.SentinelPlaybook.paramsFile(), rows: window.SentinelPlaybook.formRows().slice(data.base_rows.length) }; });
+const out = cases.map((c) => { window.SentinelPlaybook.set(c.answers); return { file: window.SentinelPlaybook.paramsFile(), rows: window.SentinelPlaybook.formRows(), base: window.SentinelPlaybook.baseRows() }; });
 console.log(JSON.stringify(out));
 """ % (json.dumps(data), json.dumps(cases), js)
     f = tmp_path / "h.js"
@@ -194,6 +200,9 @@ console.log(JSON.stringify(out));
     for c, g in zip(cases, got):
         assert g["file"] == c["file"], c["answers"]["method"]
         assert g["rows"] == c["rows"], c["answers"]["method"]
+        assert g["base"] == c["base"], c["answers"]["method"]
+    existing = next(c for c in cases if c["answers"]["options"]["workspace"] == "existing")["file"]["parameters"]
+    assert existing["createWorkspace"] == {"value": False} and existing["workspaceName"]["value"].startswith("<")
 
 
 def test_the_older_guides_link_to_the_playbook():
@@ -202,3 +211,158 @@ def test_the_older_guides_link_to_the_playbook():
         i = head.find("../sentinel-walkthrough/")
         assert i != -1, folder
         assert i < head.find("<h2") or folder == "sentinel-guide", folder
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The brand review's classes (2026-12-03): each one a check, so it cannot come back
+# ---------------------------------------------------------------------------------------------------------------------
+QUICK = PAGE.split('data-view="arm"', 1)[0]
+QUICK_TEXT = page.visible_text(QUICK.split('id="view-quick"', 1)[1])
+
+
+def test_no_reference_to_a_step_or_component_by_number():
+    assert not re.search(r"\b(step|component)s? \d", TEXT, re.I)
+    assert not re.search(r"\b5[ab]\b|command routes", TEXT)
+
+
+def test_the_rail_the_badge_and_the_step_list_number_the_same_stages():
+    rail = re.findall(r'class="hstep"[^>]*?( hidden)?><b>(\d)</b><span>([^<]+)</span>', QUICK)
+    stages = re.findall(r'<li class="qs"[^>]*?( hidden)?><details><summary><span class="qn">(\d)</span><span class="qb"><span class="qt">([^<]+)</span>', QUICK)
+    assert [(h, n, t) for h, n, t in rail] == [(h, n, t) for h, n, t in stages] and len(rail) == len(page.STAGES)
+    visible = [n for h, n, _ in rail if not h]
+    assert visible == [str(i) for i in range(1, len(visible) + 1)]
+    assert re.search(r'id="stagecount">(\d)<', QUICK).group(1) == str(len(visible))
+
+
+def test_headlines_name_their_section():
+    heads = [re.sub(r"<[^>]+>", "", h) for h in re.findall(r'<section class="part" id="q-[a-z]+"><p class="kicker">[^<]*</p><h3>(.*?)</h3>', QUICK)]
+    assert heads == ["What this does", "What you need", "What changes", "How to deploy", "The steps", "Routes",
+                     "Microsoft&#x27;s documentation, and how this differs", "Check and keep current", "Done when"] or \
+        [html.unescape(h) for h in heads] == ["What this does", "What you need", "What changes", "How to deploy", "The steps", "Routes",
+                                              "Microsoft's documentation, and how this differs", "Check and keep current", "Done when"]
+    kickers = re.findall(r'<section class="part" id="q-[a-z]+"><p class="kicker">([^<]*)</p>', QUICK)
+    assert kickers == [f"Quick start · {i} of 9" for i in range(1, 10)]
+    assert QUICK.count(html.escape(T.WHAT)) == 1                       # the hero lede is not repeated
+    assert "<pre>" not in QUICK.split('id="q-check"', 1)[1].split('id="q-done"', 1)[0]   # Verify's queries are linked, not reprinted
+
+
+def test_the_quick_start_uses_the_readers_words():
+    assert not re.search(r"\blanes?\b|catch-all|data plane", QUICK_TEXT, re.I)
+    assert "A family rule is a second Data Collection Rule" in QUICK_TEXT
+    assert "CEF sources selected (for example Check Point" in QUICK_TEXT
+    assert "Check Point beside it" not in TEXT
+
+
+def test_click_paths_are_chips_and_never_typed():
+    assert not re.search(r"\s>\s|›", TEXT)
+    assert PAGE.count('class="where inl"') > 100
+    steps = {s["id"]: s for s in WT["steps"]}
+    for click, paths in zip(steps["app"]["do"]["manual-portal"]["clicks"], steps["app"]["do"]["manual-portal"]["paths"]):
+        assert paths == m.click_paths(click)
+    assert steps["app"]["do"]["manual-portal"]["paths"][0] == [["Entra ID", "App registrations", "New registration"]]
+    assert '<span>Entra ID</span><span class="sep" aria-hidden="true"></span><span>App registrations</span>' in PAGE
+
+
+def test_done_when_keeps_source_capitals():
+    dones = re.findall(r'<p class="qdone"><b>Done when</b> (.*?)</p>', PAGE, re.S)
+    assert len(dones) > 60
+    for d in dones:
+        first = "" if re.match(r"\s*(<span[^>]*>)*<code>", d) else re.sub(r"<[^>]+>", "", d).strip()[:1]
+        assert not first.islower() or re.match(r"[a-z][\w-]*[._]", re.sub(r"<[^>]+>", "", d).strip()), d[:60]
+    assert "Certificates &amp; secrets" in PAGE and "certificates &amp; secrets lists" not in PAGE
+
+
+def test_the_files_have_one_home():
+    with zipfile.ZipFile(OUT / "files/abstract-sentinel-files.zip") as z:
+        assert {n.split("/", 1)[0] for n in z.namelist()} == {page.FOLDER}
+    before = QUICK.split('id="q-before"', 1)[1].split("</li><li class=\"qstep\"", 1)[0]
+    assert 'href="files/abstract-sentinel-files.zip"' in before and f"./{page.FOLDER}" in before
+    assert f"DL=./{page.FOLDER} " in html.unescape(PAGE)                  # the commands read the same folder
+    assert 'href="files/createUiDefinition.json"' not in QUICK              # a form user needs no form file
+    settings = QUICK.split('id="q-abstract-settings"', 1)[1].split('id="q-abstract-destination"', 1)[0]
+    assert "Collect the six destination values" in settings and settings.count("<b>") >= 8 and "You have all six values." in settings
+    for label in ("Client ID", "Client Secret Value", "Application Tenant ID", "Data Collection Rule ID", "Data Collection Endpoint", "Log Stream Name"):
+        assert f"<b>{label}</b>" in settings, label
+    app = QUICK.split('id="q-app"', 1)[1].split('id="q-keyvault"', 1)[0]
+    assert "Enterprise applications" in app and "Object ID" in app
+
+
+def test_css_rules_of_the_look():
+    css = (REPO / "tools/sentinel_walkthrough/page.css").read_text()
+    assert ".view>.hero h2,.view>.hero.start h2,.part>h3,.view>.hero h2 .bar{line-height:1.06}" in css
+    assert ".facts.big6 .big,.facts .big{color:var(--ink)}" in css
+    assert all(float(x) >= 11 for x in re.findall(r"(?:font(?:-size)?:[^;}]*?)(\d+(?:\.\d+)?)px", css)), "nothing under 11px"
+    for rule in (".tabs-main a b{font-size:11px;color:var(--nmute)}", ".pick em,.st .tag{font-size:11px}", 'font-feature-settings:"calt" 0'):
+        assert rule in css, rule
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The fact check's classes (2026-12-03): generated from the code, never typed
+# ---------------------------------------------------------------------------------------------------------------------
+TEMPLATE = json.loads((OUT / "files/azuredeploy.json").read_text())
+
+
+def test_resource_counts_per_module_come_from_the_template():
+    want = page.module_counts(TEMPLATE)
+    shown = {html.unescape(n): int(c) for n, c in re.findall(r'<span>([^<]+)</span><span class="qcount">(\d+) resources', PAGE)}
+    assert shown == want
+    nested = {r["name"]: r for r in TEMPLATE["resources"] if r["type"] == "Microsoft.Resources/deployments"}
+    assert want["abstract-sentinel-content-hub"] == len(nested["abstract-sentinel-content-hub"]["properties"]["template"]["resources"]) == 3
+    assert want["abstract-sentinel-destination"] == len(nested["abstract-sentinel-destination"]["properties"]["template"]["resources"]) == 4
+    creates = PAGE.split('id="arm-creates"', 1)[1].split('id="arm-outputs"', 1)[0]
+    assert "unused-key-vault" not in creates and "abskvs-&lt;hash&gt;, or keyVaultName" in creates
+    hub = creates.split("abstract-sentinel-content-hub</span>", 1)[1].split("</details>", 1)[0]
+    assert "Installs the Microsoft solution of each selected vendor" in hub and "content package" not in hub
+
+
+def test_form_defaults_are_read_from_the_form():
+    ui = json.loads((OUT / "files/createUiDefinition.json").read_text())
+    fields = {f["name"]: f for t in page.form_tabs(ui) for f in t["fields"]}
+    assert fields["lakeCategories"]["default"] == "network"
+    assert fields["asimSchemas"]["default"].startswith("AuditEvent") and fields["asimSchemas"]["default"].count(",") == 7
+    for name, f in fields.items():
+        assert f["default"].strip(" ,"), name
+        assert not re.search(r"^[ ,]*$|, ,", f["default"]), (name, f["default"])
+    assert not re.search(r'<td data-l="Default">(?:<code>)?[\s,]*(?:</code>)?</td>', PAGE)
+
+
+def test_opt_in_parts_name_their_own_parameter():
+    steps = {s["id"]: s for s in WT["steps"]}
+    for sid, param in (("app", "appMode"), ("content-hub", "installContentHubSolutions"), ("abstract-destination", "createAbstractDestination")):
+        assert steps[sid]["template_does"]["main"] == param and param in TEMPLATE["parameters"]
+        head = PAGE.split(f'id="optin-{sid}"', 1)[1].split("</summary>", 1)[0]
+        assert f'<span class="qcount">{param}</span>' in head, sid
+    arm_part = PAGE.split('id="arm-optins"', 1)[1].split('id="arm-creates"', 1)[0]
+    assert "takes you from an empty resource group" not in PAGE and "run twice on a new workspace" in arm_part
+
+
+def test_installed_by_follows_the_content_hub_record():
+    rec = json.loads(page.HUB_RECORD.read_text())["lanes"]
+    ctx = page.Ctx(WT)
+    for h in WT["content_hub"]:
+        if not h or not h.get("solutions"):
+            continue
+        by = html.unescape(page.hub_by(ctx, h))
+        ids, gap = rec[h["option"]]["contentIds"], rec[h["option"]]["gap"]
+        assert ("the template" in by.lower()) == bool(ids), h["option"]
+        assert ("you, from Content hub" in by or "You, from Content hub" in by) == bool(gap), h["option"]
+        assert page.hub_by(ctx, h) in PAGE
+    appliances = next(h for h in WT["content_hub"] if h and h["option"] == "syslog-appliances")
+    assert html.unescape(page.hub_by(ctx, appliances)) == "ISC Bind: the template, when you choose it; Sophos XG Firewall, Veeam App: you, from Content hub"
+
+
+def test_no_stale_names_and_no_double_escaping():
+    for word in ("Netskope", "abstract-dcr-main", "12.2", "12.4"):
+        assert word not in TEXT, word
+    assert "&lt;code&gt;" not in PAGE and "&amp;lt;" not in PAGE and "&lt;b&gt;" not in PAGE
+    assert "abstract-dcr-<family>" not in re.sub(r"<(script|pre|code)\b.*?</\1>", "", PAGE, flags=re.S)   # always escaped in text
+    assert "a minute or two" not in TEXT and "Allow up to 20 minutes" not in TEXT and "Validation sends one test record" not in TEXT
+    choices = {c["value"]: c for c in WT["questions"][1]["choices"]}
+    assert not choices["asim-dhcp"]["store_raw_events"] and not choices["asim-user-management"]["store_raw_events"]
+
+
+def test_recorded_proofs_point_at_their_evidence():
+    feats = json.loads((REPO / "tools/sentinel_walkthrough/proof.json").read_text())["features"]
+    dest = feats["createAbstractDestination"]
+    assert dest["status"] == "passed" and (REPO / dest["evidence"]).is_file()
+    assert "lane family" in " ".join(dest["not_proven"]) and "CreateWithScript" in " ".join(dest["not_proven"])

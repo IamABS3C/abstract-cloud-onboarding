@@ -262,14 +262,14 @@
   },
   "content_hub_by_hand": [],
   "createAbstractDestination": {
+   "evidence": "tools/sentinel-solution/lab/evidence/206-acme-destination-proof.json",
    "not_proven": [
     "destinations for lane family rules",
     "destination creation together with appMode CreateWithScript"
    ],
    "scope": "appMode Existing, main rule only",
-   "source": "reported by the coordinator of this work on 2026-12-03 (the run behind PR #92); not run by the playbook's own lab session",
    "status": "passed",
-   "what": "A real deployment with an existing app and abstractDestinationActive false created one Azure Sentinel Destination; the read-back showed the integration id, the inactive state and the six fields; the destination was deleted afterwards."
+   "what": "A real deployment with an existing app created one Azure Sentinel Destination, inactive; the read-back through the Abstract API showed the integration id, the inactive state and the six fields; the destination was deleted afterwards."
   },
   "installContentHubSolutions": {
    "cisco-umbrella": {
@@ -282,7 +282,43 @@
     "result": "Common Event Format 3.2.2 installed",
     "status": "passed",
     "where": "scratch resource group abs-pb-arm-1203a, deleted"
+   },
+   "six vendors": {
+    "recorded": "2026-12-03",
+    "result": {
+     "connectors": "the solutions added connector pages only (kinds StaticUI and GenericUI); no polling connector, Function App or Logic App; the group's only Data Collection Rules were abstract-dcr and the three family rules",
+     "first_run": "the first deployment into the new workspace stopped (the workspace's own tables did not exist yet); the second run with the same inputs succeeded",
+     "installed": {
+      "azuresentinel.azure-sentinel-solution-amazonwebservices": "3.2.2",
+      "azuresentinel.azure-sentinel-solution-crowdstrikefalconep": "3.4.4",
+      "azuresentinel.azure-sentinel-solution-iscbind": "3.0.2",
+      "azuresentinel.azure-sentinel-solution-securityevents": "3.2.1",
+      "azuresentinel.azure-sentinel-solution-syslog": "3.2.3",
+      "zscaler.zscaler_zia": "3.0.4"
+     },
+     "skipped": "syslog-appliances: no Content hub id recorded for Sophos XG Firewall and Veeam App"
+    },
+    "status": "passed",
+    "where": "scratch resource group abs-pb-hub-1203c (crowdstrike-hosts, aws-cloudtrail, windows-securityevent, zscaler-nss-web, syslog, syslog-appliances; laneFamilies windows, csl, syslog), deleted"
    }
+  },
+  "role Monitoring Metrics Publisher": {
+   "command": "az role definition list --name \"Monitoring Metrics Publisher\" --query \"[].permissions\"",
+   "recorded": "2026-12-03",
+   "result": {
+    "actions": [
+     "Microsoft.Insights/Register/Action",
+     "Microsoft.Support/*",
+     "Microsoft.Resources/subscriptions/resourceGroups/read"
+    ],
+    "dataActions": [
+     "Microsoft.Insights/Metrics/Write",
+     "Microsoft.Insights/Telemetry/Write"
+    ],
+    "notActions": [],
+    "notDataActions": []
+   },
+   "status": "read"
   }
  },
  "notes": [

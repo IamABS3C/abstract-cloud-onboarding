@@ -383,7 +383,7 @@
           "value": "asim-dhcp",
           "label": "ASIM DHCP",
           "what": "Writes ASimDhcpEventLogs so Microsoft's content for it works.",
-          "detail": "Writes ASimDhcpEventLogs. Lane family main. No Microsoft Content hub solution: Microsoft's built-in ASIM parsers read this table. Its dataflow rebuilds each row from the event's original record, so Store Raw Events must be On for its sources in Abstract.",
+          "detail": "Writes ASimDhcpEventLogs. Lane family main. No Microsoft Content hub solution: Microsoft's built-in ASIM parsers read this table.",
           "tables": [
             "ASimDhcpEventLogs"
           ],
@@ -394,7 +394,7 @@
           ],
           "new_tables": [],
           "solution": null,
-          "store_raw_events": true,
+          "store_raw_events": false,
           "catalog_default": true,
           "opt_in": null
         },
@@ -402,7 +402,7 @@
           "value": "asim-user-management",
           "label": "ASIM User Management",
           "what": "Writes ASimUserManagementActivityLogs so Microsoft's content for it works.",
-          "detail": "Writes ASimUserManagementActivityLogs. Lane family main. No Microsoft Content hub solution: Microsoft's built-in ASIM parsers read this table. Its dataflow rebuilds each row from the event's original record, so Store Raw Events must be On for its sources in Abstract.",
+          "detail": "Writes ASimUserManagementActivityLogs. Lane family main. No Microsoft Content hub solution: Microsoft's built-in ASIM parsers read this table.",
           "tables": [
             "ASimUserManagementActivityLogs"
           ],
@@ -413,7 +413,7 @@
           ],
           "new_tables": [],
           "solution": null,
-          "store_raw_events": true,
+          "store_raw_events": false,
           "catalog_default": true,
           "opt_in": null
         },
@@ -748,7 +748,7 @@
         {
           "value": "saas",
           "label": "saas",
-          "what": "SaaS vendor tables (Okta, Cisco Umbrella, Netskope)."
+          "what": "SaaS vendor tables (Okta, Cisco Umbrella)."
         }
       ],
       "shown_when": {
@@ -988,7 +988,7 @@
       "default": false,
       "default_source": "the template guide leaves them out of a first deployment (arm.py CHECKPOINT deployPlaybooks false); the template default is true",
       "what": "Install the playbooks Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source (Logic Apps with a Sentinel API connection).",
-      "detail": "Install the playbooks Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source (Logic Apps with a Sentinel API connection). They call the Abstract API with the key in the secret keyVaultMode stores, or in keyVaultSecretUri; with neither (keyVaultMode None and keyVaultSecretUri empty) they run without the Abstract API and only add an incident comment saying the key is not configured. Each playbook's managed identity needs Key Vault Secrets User on that secret and Microsoft Sentinel Responder on the workspace, or runs fail: the deployment grants both when it stores the key (keyVaultMode Create or Existing, grantPlaybookRoles); otherwise grant them after deployment. Find them: Microsoft Sentinel > Automation > Active playbooks. Default: true. Example: true. Logic App runs are billed per action.",
+      "detail": "Install the playbooks Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source (Logic Apps with a Sentinel API connection). They call the Abstract API with the key in the secret keyVaultMode stores, or in keyVaultSecretUri; with neither (keyVaultMode None and keyVaultSecretUri empty) they run without the Abstract API and only add an incident comment saying the key is not configured. Each playbook's managed identity needs Key Vault Secrets User on that secret and Microsoft Sentinel Responder on the workspace, or runs fail: with grantPlaybookRoles the deployment grants Microsoft Sentinel Responder whenever it installs the playbooks, and Key Vault Secrets User when it stores the key (keyVaultMode Create or Existing); otherwise grant them after deployment. Find them: Microsoft Sentinel > Automation > Active playbooks. Default: true. Example: true. Logic App runs are billed per action.",
       "parameters": [
         "deployPlaybooks"
       ],
@@ -1578,7 +1578,12 @@
           "proof_status": "pass",
           "source": "tools/sentinel_guides/manual.py step before, Portal tab",
           "verified": true,
-          "done_when": "The portal shows your directory at the top right, and your subscription is listed under Subscriptions."
+          "done_when": "The portal shows your directory at the top right, and your subscription is listed under Subscriptions.",
+          "paths": [
+            [],
+            [],
+            []
+          ]
         },
         "manual-cli": {
           "kind": "cli",
@@ -1611,7 +1616,12 @@
           "proof_status": "pass",
           "source": "tools/sentinel_guides/manual.py step before, Portal tab",
           "verified": true,
-          "done_when": "The portal shows your directory at the top right, and your subscription is listed under Subscriptions."
+          "done_when": "The portal shows your directory at the top right, and your subscription is listed under Subscriptions.",
+          "paths": [
+            [],
+            [],
+            []
+          ]
         },
         "template-cli": {
           "kind": "cli",
@@ -1687,6 +1697,9 @@
           "done_when": "azuredeploy.json is on disk.",
           "clicks": [
             "Download azuredeploy.json below and keep it next to your parameters file."
+          ],
+          "paths": [
+            []
           ]
         },
         "template-powershell": {
@@ -1698,6 +1711,9 @@
           "done_when": "azuredeploy.json is on disk.",
           "clicks": [
             "Download azuredeploy.json below and keep it next to your parameters file."
+          ],
+          "paths": [
+            []
           ]
         },
         "bicep": {
@@ -1758,7 +1774,30 @@
           "proof_status": "pass",
           "source": "tools/sentinel_guides/manual.py step app, Portal tab",
           "verified": true,
-          "done_when": "Certificates &amp; secrets lists <code>abstract-sentinel-secret</code>, and its value is stored in Key Vault or your password manager."
+          "done_when": "Certificates &amp; secrets lists <code>abstract-sentinel-secret</code>, and its value is stored in Key Vault or your password manager.",
+          "paths": [
+            [
+              [
+                "Entra ID",
+                "App registrations",
+                "New registration"
+              ]
+            ],
+            [],
+            [],
+            [
+              [
+                "Certificates & secrets",
+                "Client secrets",
+                "New client secret"
+              ],
+              [
+                "Add"
+              ]
+            ],
+            [],
+            []
+          ]
         },
         "manual-cli": {
           "kind": "cli",
@@ -1794,7 +1833,30 @@
           "proof_status": "pass",
           "source": "tools/sentinel_guides/manual.py step app, Portal tab",
           "verified": true,
-          "done_when": "Certificates &amp; secrets lists <code>abstract-sentinel-secret</code>, and its value is stored in Key Vault or your password manager."
+          "done_when": "Certificates &amp; secrets lists <code>abstract-sentinel-secret</code>, and its value is stored in Key Vault or your password manager.",
+          "paths": [
+            [
+              [
+                "Entra ID",
+                "App registrations",
+                "New registration"
+              ]
+            ],
+            [],
+            [],
+            [
+              [
+                "Certificates & secrets",
+                "Client secrets",
+                "New client secret"
+              ],
+              [
+                "Add"
+              ]
+            ],
+            [],
+            []
+          ]
         },
         "template-cli": {
           "kind": "cli",
@@ -1883,6 +1945,7 @@
           ]
         },
         "title": "The template registers the Abstract app",
+        "main": "appMode",
         "what": "The deployment registers the app and its service principal, stores a client secret in a Key Vault in the resource group, and grants the app Monitoring Metrics Publisher on every Data Collection Rule it creates. You do not register an app or copy an Object ID.",
         "you_do": [
           "Create a user-assigned managed identity and grant it the Microsoft Graph application permission Application.ReadWrite.All. A Global Administrator or Privileged Role Administrator grants it once. The identity can add a credential to any app, so remove the permission after onboarding.",
@@ -2059,7 +2122,44 @@
             ]
           },
           "verified": true,
-          "done_when": "The vault › Objects › Secrets lists abstract-api-key, Enabled. The key is stored."
+          "done_when": "The vault › Objects › Secrets lists abstract-api-key, Enabled. The key is stored.",
+          "paths": [
+            [
+              [
+                "Create a resource",
+                "Key Vault",
+                "Create"
+              ],
+              [
+                "Azure role-based access control",
+                "Review + create",
+                "Create"
+              ]
+            ],
+            [
+              [
+                "The vault",
+                "Access control"
+              ]
+            ],
+            [
+              [
+                "The vault",
+                "Objects",
+                "Secrets",
+                "Generate/Import"
+              ],
+              [
+                "Create"
+              ]
+            ],
+            [
+              [
+                "The secret",
+                "Secret Identifier"
+              ]
+            ]
+          ]
         },
         "template-portal": {
           "kind": "portal",
@@ -2103,7 +2203,44 @@
             ]
           },
           "verified": true,
-          "done_when": "The vault › Objects › Secrets lists abstract-api-key, Enabled. The key is stored."
+          "done_when": "The vault › Objects › Secrets lists abstract-api-key, Enabled. The key is stored.",
+          "paths": [
+            [
+              [
+                "Create a resource",
+                "Key Vault",
+                "Create"
+              ],
+              [
+                "Azure role-based access control",
+                "Review + create",
+                "Create"
+              ]
+            ],
+            [
+              [
+                "The vault",
+                "Access control"
+              ]
+            ],
+            [
+              [
+                "The vault",
+                "Objects",
+                "Secrets",
+                "Generate/Import"
+              ],
+              [
+                "Create"
+              ]
+            ],
+            [
+              [
+                "The secret",
+                "Secret Identifier"
+              ]
+            ]
+          ]
         },
         "manual-cli": {
           "kind": "cli",
@@ -2220,7 +2357,32 @@
           "proof_status": "pass",
           "source": "tools/sentinel_guides/manual.py step workspace, Portal tab",
           "verified": true,
-          "done_when": "Microsoft Sentinel opens with your workspace named under its title."
+          "done_when": "Microsoft Sentinel opens with your workspace named under its title.",
+          "paths": [
+            [
+              [
+                "Log Analytics workspaces",
+                "Create"
+              ]
+            ],
+            [],
+            [],
+            [
+              [
+                "Microsoft Sentinel",
+                "Add"
+              ],
+              [
+                "Add"
+              ]
+            ],
+            [
+              [
+                "Usage and estimated costs",
+                "Data retention"
+              ]
+            ]
+          ]
         },
         "manual-cli": {
           "kind": "cli",
@@ -2312,7 +2474,28 @@
           "proof_status": "pass",
           "source": "tools/sentinel_guides/manual.py step dce, Portal tab",
           "verified": true,
-          "done_when": "<code>abstract-dce</code> › Overview shows Provisioning Status <b>Succeeded</b> and a Logs Ingestion address ending in <code>.ingest.monitor.azure.com</code>."
+          "done_when": "<code>abstract-dce</code> › Overview shows Provisioning Status <b>Succeeded</b> and a Logs Ingestion address ending in <code>.ingest.monitor.azure.com</code>.",
+          "paths": [
+            [
+              [
+                "Data collection endpoints",
+                "Create"
+              ]
+            ],
+            [],
+            [
+              [
+                "Review + create",
+                "Create"
+              ]
+            ],
+            [
+              [
+                "abstract-dce",
+                "Overview"
+              ]
+            ]
+          ]
         },
         "manual-cli": {
           "kind": "cli",
@@ -2392,6 +2575,10 @@
           "clicks": [
             "Download abstract.parameters.json below: the page builds it from your answers (only values that differ from the template's defaults).",
             "Replace the values in angle brackets: your workspace name, and the app's service principal Object ID."
+          ],
+          "paths": [
+            [],
+            []
           ]
         },
         "template-powershell": {
@@ -2404,6 +2591,10 @@
           "clicks": [
             "Download abstract.parameters.json below: the page builds it from your answers (only values that differ from the template's defaults).",
             "Replace the values in angle brackets: your workspace name, and the app's service principal Object ID."
+          ],
+          "paths": [
+            [],
+            []
           ]
         },
         "bicep": {
@@ -2416,6 +2607,10 @@
           "clicks": [
             "Download abstract.parameters.json below: the page builds it from your answers (only values that differ from the template's defaults).",
             "Replace the values in angle brackets: your workspace name, and the app's service principal Object ID."
+          ],
+          "paths": [
+            [],
+            []
           ]
         }
       },
@@ -2561,6 +2756,11 @@
             "Open the Deploy to Azure button (the address is under More detail).",
             "On each tab, set the fields the page lists for your answers (param_map form paths); leave every other field as the form shows it.",
             "<b>Review + create</b>: wait for validation to pass, read the summary, then select <b>Create</b>."
+          ],
+          "paths": [
+            [],
+            [],
+            []
           ]
         },
         "template-cli": {
@@ -2712,7 +2912,7 @@
       "needs": [
         "template-deploy"
       ],
-      "why": "The outputs hold every value the Abstract destination needs except the app's client ID and secret.",
+      "why": "The outputs hold every value the Abstract destination needs except the client secret, and except the client ID when you registered the app yourself and gave no abstractClientId.",
       "do": {
         "template-portal": {
           "kind": "portal",
@@ -2724,7 +2924,18 @@
           "source": "tools/sentinel_guides/arm.py s7, Portal tab",
           "provenance": "Not labelled in the source guide",
           "verified": true,
-          "done_when": "the Outputs page lists abstractDestination and dataCollectionRuleImmutableId."
+          "done_when": "the Outputs page lists abstractDestination and dataCollectionRuleImmutableId.",
+          "paths": [
+            [
+              [
+                "Open the resource group",
+                "Settings",
+                "Deployments"
+              ]
+            ],
+            [],
+            []
+          ]
         },
         "template-cli": {
           "kind": "cli",
@@ -2810,7 +3021,47 @@
           "proof_status": "pass",
           "source": "tools/sentinel_guides/manual.py step table, Portal tab",
           "verified": true,
-          "done_when": "Tables lists <code>AbstractEventLogs_CL</code> with type Custom table and plan Analytics. The wizard also created <code>abstract-dcr</code> with one dataflow; step 6 replaces it with the Check Point rule under the same name."
+          "done_when": "Tables lists <code>AbstractEventLogs_CL</code> with type Custom table and plan Analytics. The wizard also created <code>abstract-dcr</code> with one dataflow; step 6 replaces it with the Check Point rule under the same name.",
+          "paths": [
+            [
+              [
+                "Your workspace",
+                "Settings",
+                "Tables",
+                "Create",
+                "New custom log (DCR-based)"
+              ]
+            ],
+            [],
+            [
+              [
+                "abstract-dcr",
+                "Done"
+              ]
+            ],
+            [
+              [
+                "Browse for files",
+                "abstract-table.sample.json"
+              ]
+            ],
+            [
+              [
+                "abstract-table.transform.kql",
+                "Run"
+              ],
+              [
+                "Apply"
+              ]
+            ],
+            [
+              [
+                "Next",
+                "check the summary",
+                "Create"
+              ]
+            ]
+          ]
         },
         "manual-cli": {
           "kind": "cli",
@@ -2940,6 +3191,27 @@
             "Search for <b>Deploy a custom template</b> › <b>Build your own template in the editor</b>.",
             "<b>Load file</b> › <code>tables/&lt;table&gt;.template.json</code> › <b>Save</b>.",
             "Resource group: the workspace's. Workspace Name: your workspace. <b>Review + create</b> › <b>Create</b>. Repeat for each table file."
+          ],
+          "paths": [
+            [
+              [
+                "Deploy a custom template",
+                "Build your own template in the editor"
+              ]
+            ],
+            [
+              [
+                "Load file",
+                "tables/.template.json",
+                "Save"
+              ]
+            ],
+            [
+              [
+                "Review + create",
+                "Create"
+              ]
+            ]
           ]
         },
         "manual-cli": {
@@ -3296,7 +3568,22 @@
             ]
           },
           "verified": true,
-          "done_when": "Tables lists the table with plan Auxiliary. The lake table exists."
+          "done_when": "Tables lists the table with plan Auxiliary. The lake table exists.",
+          "paths": [
+            [
+              [
+                "Log Analytics workspaces",
+                "the workspace",
+                "Tables",
+                "Create",
+                "New custom log"
+              ],
+              [
+                "Table plan Auxiliary / Lake",
+                "then as in component 3"
+              ]
+            ]
+          ]
         },
         "manual-cli": {
           "kind": "cli",
@@ -3376,6 +3663,15 @@
           "clicks": [
             "Microsoft Sentinel › <b>Content hub</b>: search for each solution the page lists for your vendors (content_hub), select it, then <b>Install</b>.",
             "Do not connect the solution's own data connector for a vendor Abstract sends: the lane already fills its table."
+          ],
+          "paths": [
+            [
+              [
+                "Microsoft Sentinel",
+                "Content hub"
+              ]
+            ],
+            []
           ]
         }
       },
@@ -3420,6 +3716,7 @@
           ]
         },
         "title": "The template installs the Content hub solutions",
+        "main": "installContentHubSolutions",
         "what": "The deployment installs, from Content hub, the Microsoft solution of every vendor you selected, after the tables exist: its connector page, analytics rule templates, hunting queries, workbooks and parsers. It creates no Data Collection Rule, table or polling connector, so Abstract stays the one path for that data.",
         "you_do": [
           "Do not connect the solution's own data connector for a vendor Abstract sends."
@@ -3441,7 +3738,8 @@
         "done_when": "Microsoft Sentinel, Content hub shows each solution as Installed, and the output contentHubSolutions lists each one with status installed.",
         "needs": [
           "Owner, or User Access Administrator with Contributor, on the resource group: the deployment grants its install identity Microsoft Sentinel Contributor there.",
-          "A vendor listed in the output contentHubSkippedLanes has no recorded solution: install it from Content hub by hand if Microsoft publishes one."
+          "Vendors with no recorded Content hub solution (AWS VPC Flow Logs; Sophos XG and Veeam of the Syslog appliances; the three ASIM routes) are listed in the output contentHubSkippedLanes.",
+          "A selected vendor's solution that is installed at an older version is reinstalled at Content hub's current version."
         ]
       },
       "done_when": {
@@ -3478,6 +3776,36 @@
             "Resource group: the workspace's. Workspace Name: your workspace. Keep <code>abstract-dce</code>, <code>abstract-dcr</code> and Location as they are.",
             "<b>Review + create</b> › <b>Create</b>.",
             "Open the rule: Monitor › Data Collection Rules › <code>abstract-dcr</code> › Overview › <b>JSON View</b>."
+          ],
+          "paths": [
+            [
+              [
+                "Deploy a custom template",
+                "Build your own template in the editor"
+              ]
+            ],
+            [
+              [
+                "Load file",
+                "abstract-dcr.template.json"
+              ]
+            ],
+            [],
+            [
+              [
+                "Review + create",
+                "Create"
+              ]
+            ],
+            [
+              [
+                "Monitor",
+                "Data Collection Rules",
+                "abstract-dcr",
+                "Overview",
+                "JSON View"
+              ]
+            ]
           ]
         },
         "manual-cli": {
@@ -3681,7 +4009,7 @@
         },
         {
           "file": "lanes/asim-alert.dataflow.json",
-          "note": "The lane's dataflow, with Check Point beside it.",
+          "note": "The dataflow that fills this vendor's table.",
           "applies_when": {
             "sources": [
               "asim-alert"
@@ -3690,7 +4018,7 @@
         },
         {
           "file": "lanes/okta.dataflow.json",
-          "note": "The lane's dataflow, with Check Point beside it.",
+          "note": "The dataflow that fills this vendor's table.",
           "applies_when": {
             "sources": [
               "okta"
@@ -3699,7 +4027,7 @@
         },
         {
           "file": "lanes/crowdstrike-hosts.dataflow.json",
-          "note": "The lane's dataflow, with Check Point beside it.",
+          "note": "The dataflow that fills this vendor's table.",
           "applies_when": {
             "sources": [
               "crowdstrike-hosts"
@@ -3708,7 +4036,7 @@
         },
         {
           "file": "lanes/crowdstrike-fdr.dataflow.json",
-          "note": "The lane's dataflow, with Check Point beside it.",
+          "note": "The dataflow that fills this vendor's table.",
           "applies_when": {
             "sources": [
               "crowdstrike-fdr"
@@ -3717,7 +4045,7 @@
         },
         {
           "file": "lanes/aws-cloudtrail.dataflow.json",
-          "note": "The lane's dataflow, with Check Point beside it.",
+          "note": "The dataflow that fills this vendor's table.",
           "applies_when": {
             "sources": [
               "aws-cloudtrail"
@@ -3726,7 +4054,7 @@
         },
         {
           "file": "lanes/aws-vpcflow.dataflow.json",
-          "note": "The lane's dataflow, with Check Point beside it.",
+          "note": "The dataflow that fills this vendor's table.",
           "applies_when": {
             "sources": [
               "aws-vpcflow"
@@ -3735,7 +4063,7 @@
         },
         {
           "file": "lanes/windows-securityevent.dataflow.json",
-          "note": "The lane's dataflow, with Check Point beside it.",
+          "note": "The dataflow that fills this vendor's table.",
           "applies_when": {
             "sources": [
               "windows-securityevent"
@@ -3744,7 +4072,7 @@
         },
         {
           "file": "lanes/csl-cef.dataflow.json",
-          "note": "The lane's dataflow, with Check Point beside it.",
+          "note": "The dataflow that fills this vendor's table.",
           "applies_when": {
             "sources": [
               "csl-cef"
@@ -3753,7 +4081,7 @@
         },
         {
           "file": "lanes/csl-acs.dataflow.json",
-          "note": "The lane's dataflow, with Check Point beside it.",
+          "note": "The dataflow that fills this vendor's table.",
           "applies_when": {
             "sources": [
               "csl-acs"
@@ -3762,7 +4090,7 @@
         },
         {
           "file": "lanes/zscaler-nss-web.dataflow.json",
-          "note": "The lane's dataflow, with Check Point beside it.",
+          "note": "The dataflow that fills this vendor's table.",
           "applies_when": {
             "sources": [
               "zscaler-nss-web"
@@ -3771,7 +4099,7 @@
         },
         {
           "file": "lanes/syslog.dataflow.json",
-          "note": "The lane's dataflow, with Check Point beside it.",
+          "note": "The dataflow that fills this vendor's table.",
           "applies_when": {
             "sources": [
               "syslog"
@@ -3780,7 +4108,7 @@
         },
         {
           "file": "lanes/syslog-appliances.dataflow.json",
-          "note": "The lane's dataflow, with Check Point beside it.",
+          "note": "The dataflow that fills this vendor's table.",
           "applies_when": {
             "sources": [
               "syslog-appliances"
@@ -3789,7 +4117,7 @@
         },
         {
           "file": "lanes/cisco-umbrella.dataflow.json",
-          "note": "The lane's dataflow, with Check Point beside it.",
+          "note": "The dataflow that fills this vendor's table.",
           "applies_when": {
             "sources": [
               "cisco-umbrella"
@@ -3798,7 +4126,7 @@
         },
         {
           "file": "lanes/asim-dhcp.dataflow.json",
-          "note": "The lane's dataflow, with Check Point beside it.",
+          "note": "The dataflow that fills this vendor's table.",
           "applies_when": {
             "sources": [
               "asim-dhcp"
@@ -3807,7 +4135,7 @@
         },
         {
           "file": "lanes/asim-user-management.dataflow.json",
-          "note": "The lane's dataflow, with Check Point beside it.",
+          "note": "The dataflow that fills this vendor's table.",
           "applies_when": {
             "sources": [
               "asim-user-management"
@@ -3930,6 +4258,27 @@
             "<b>Load file</b> › <code>rules/family/abstract-dcr-&lt;family&gt;.template.json</code> (built by the page for your answers) › <b>Save</b>.",
             "Resource group: the workspace's. Workspace Name: your workspace. Keep <code>abstract-dce</code> and Location; Data Collection Rule Name: <code>abstract-dcr-&lt;family&gt;</code>.",
             "<b>Review + create</b> › <b>Create</b>."
+          ],
+          "paths": [
+            [
+              [
+                "Deploy a custom template",
+                "Build your own template in the editor"
+              ]
+            ],
+            [
+              [
+                "Load file",
+                "rules/family/abstract-dcr-.template.json"
+              ]
+            ],
+            [],
+            [
+              [
+                "Review + create",
+                "Create"
+              ]
+            ]
           ]
         },
         "manual-cli": {
@@ -4070,7 +4419,7 @@
       "sets": [
         "laneFamilies"
       ],
-      "advanced": "<ul class='plain'><li><b>csl</b>: CommonSecurityLog lanes (CEF lines, ACS-mapped firewalls, Zscaler NSS).</li><li><b>syslog</b>: Syslog lanes.</li><li><b>windows</b>: Windows event lanes (SecurityEvent).</li><li><b>cloud</b>: AWS and other cloud provider tables (AWSCloudTrail, AWSVPCFlow).</li><li><b>endpoint</b>: Endpoint tables (CrowdStrike FDR into the ASim tables, CrowdStrike hosts).</li><li><b>saas</b>: SaaS vendor tables (Okta, Cisco Umbrella, Netskope).</li></ul><p>Lane families that get a Data Collection Rule of their own, on the same Data Collection Endpoint: csl, syslog, windows, cloud, endpoint, saas. Each family rule is named &lt;main rule&gt;-&lt;family&gt; and tagged abstract-lane-family and abstract-main-rule. Azure replaces a rule that already has that name, so deploy.sh and the portal form refuse to go ahead when a rule of that name exists without both tags (a rule another deployment or another tool made); a family rule this deployment made before is updated in place. The main rule keeps the catch-all, the ASIM routes, the lake, Abstract findings and the asim-dhcp and asim-user-management lanes. A lane whose family is listed runs on &lt;main rule&gt;-&lt;family&gt; (for example abstract-dcr-endpoint) instead of the main rule, so it no longer counts against the main rule&#x27;s 20 dataflows and 15,360 characters per transformation. Each family rule gets Monitoring Metrics Publisher for the Abstract app and its own DCRLogErrors setting, and is output in laneDataCollectionRules: Abstract needs one Sentinel destination per rule, routing only that family&#x27;s sources to it, because a family rule keeps only what its lanes select and drops the rest. Lanes added with families (for example windows-securityevent and crowdstrike-fdr) run only on their family&#x27;s rule, so their family must be listed. Empty keeps every lane on the main rule, exactly as before families existed. Find what each rule holds: Azure portal &gt; Monitor &gt; Data Collection Rules. Default: none. Example: [&#x27;endpoint&#x27;, &#x27;cloud&#x27;].</p>",
+      "advanced": "<ul class='plain'><li><b>csl</b>: CommonSecurityLog lanes (CEF lines, ACS-mapped firewalls, Zscaler NSS).</li><li><b>syslog</b>: Syslog lanes.</li><li><b>windows</b>: Windows event lanes (SecurityEvent).</li><li><b>cloud</b>: AWS and other cloud provider tables (AWSCloudTrail, AWSVPCFlow).</li><li><b>endpoint</b>: Endpoint tables (CrowdStrike FDR into the ASim tables, CrowdStrike hosts).</li><li><b>saas</b>: SaaS vendor tables (Okta, Cisco Umbrella).</li></ul><p>Lane families that get a Data Collection Rule of their own, on the same Data Collection Endpoint: csl, syslog, windows, cloud, endpoint, saas. Each family rule is named &lt;main rule&gt;-&lt;family&gt; and tagged abstract-lane-family and abstract-main-rule. Azure replaces a rule that already has that name, so deploy.sh and the portal form refuse to go ahead when a rule of that name exists without both tags (a rule another deployment or another tool made); a family rule this deployment made before is updated in place. The main rule keeps the catch-all, the ASIM routes, the lake, Abstract findings and the asim-dhcp and asim-user-management lanes. A lane whose family is listed runs on &lt;main rule&gt;-&lt;family&gt; (for example abstract-dcr-endpoint) instead of the main rule, so it no longer counts against the main rule&#x27;s 20 dataflows and 15,360 characters per transformation. Each family rule gets Monitoring Metrics Publisher for the Abstract app and its own DCRLogErrors setting, and is output in laneDataCollectionRules: Abstract needs one Sentinel destination per rule, routing only that family&#x27;s sources to it, because a family rule keeps only what its lanes select and drops the rest. Lanes added with families (for example windows-securityevent and crowdstrike-fdr) run only on their family&#x27;s rule, so their family must be listed. Empty keeps every lane on the main rule, exactly as before families existed. Find what each rule holds: Azure portal &gt; Monitor &gt; Data Collection Rules. Default: none. Example: [&#x27;endpoint&#x27;, &#x27;cloud&#x27;].</p>",
       "screenshots": [],
       "screenshot": null,
       "needs_by_method": {},
@@ -4108,7 +4457,25 @@
           "proof_status": "pass",
           "source": "tools/sentinel_guides/manual.py step errors, Portal tab",
           "verified": true,
-          "done_when": "Diagnostic settings lists <code>abstract-dcr-errors</code> with your workspace."
+          "done_when": "Diagnostic settings lists <code>abstract-dcr-errors</code> with your workspace.",
+          "paths": [
+            [
+              [
+                "Monitor",
+                "Data Collection Rules",
+                "abstract-dcr",
+                "Monitoring",
+                "Diagnostic settings",
+                "Add diagnostic setting"
+              ]
+            ],
+            [],
+            [
+              [
+                "Save"
+              ]
+            ]
+          ]
         },
         "manual-cli": {
           "kind": "cli",
@@ -4187,7 +4554,34 @@
           "proof_status": "pass",
           "source": "tools/sentinel_guides/manual.py step role, Portal tab",
           "verified": true,
-          "done_when": "Role assignments, searched for the app's name, shows it under Monitoring Metrics Publisher with scope <b>This resource</b>."
+          "done_when": "Role assignments, searched for the app's name, shows it under Monitoring Metrics Publisher with scope <b>This resource</b>.",
+          "paths": [
+            [
+              [
+                "Monitor",
+                "Data Collection Rules",
+                "abstract-dcr",
+                "Access control (IAM)",
+                "Add",
+                "Add role assignment"
+              ]
+            ],
+            [
+              [
+                "Next"
+              ]
+            ],
+            [
+              [
+                "User, group, or service principal",
+                "Select members",
+                "search abstract-sentinel-destination",
+                "select it",
+                "Select"
+              ]
+            ],
+            []
+          ]
         },
         "manual-cli": {
           "kind": "cli",
@@ -4280,7 +4674,25 @@
           "proof_status": "not recorded",
           "source": "tools/sentinel_guides/manual.py step content-parser, Portal tab",
           "verified": true,
-          "done_when": "Logs › Functions lists <code>ASim_AbstractEvent</code>."
+          "done_when": "Logs › Functions lists <code>ASim_AbstractEvent</code>.",
+          "paths": [
+            [
+              [
+                "Microsoft Sentinel",
+                "Logs"
+              ]
+            ],
+            [
+              [
+                "Save",
+                "Save as function"
+              ],
+              [
+                "ASIM",
+                "Save"
+              ]
+            ]
+          ]
         },
         "manual-cli": {
           "kind": "cli",
@@ -4359,7 +4771,24 @@
           "source": "tools/sentinel_guides/manual.py step content-rules, Portal tab",
           "verified": true,
           "done_when": "Analytics lists the six Abstract rules, and the ones you chose show Enabled.",
-          "also": "manual-cli"
+          "also": "manual-cli",
+          "paths": [
+            [],
+            [
+              [
+                "Microsoft Sentinel",
+                "Configuration",
+                "Analytics",
+                "Active rules"
+              ]
+            ],
+            [
+              [
+                "Select a rule",
+                "Enable for each one you want"
+              ]
+            ]
+          ]
         },
         "manual-cli": {
           "kind": "cli",
@@ -4459,6 +4888,20 @@
           "done_when": "Microsoft Sentinel › Hunting › Queries lists the four Abstract queries.",
           "clicks": [
             "Hunting queries: Microsoft Sentinel › Threat management › Hunting › Queries › New query: name and query from each Abstract_*.kql, description and tactics from the tags in its .savedsearch.json › Create."
+          ],
+          "paths": [
+            [
+              [
+                "Microsoft Sentinel",
+                "Threat management",
+                "Hunting",
+                "Queries",
+                "New query"
+              ],
+              [
+                "Create"
+              ]
+            ]
           ]
         },
         "manual-cli": {
@@ -4558,7 +5001,18 @@
           "source": "tools/sentinel_guides/manual.py step content-workbook, Portal tab",
           "verified": true,
           "done_when": "My workbooks lists the workbook and it opens on your workspace.",
-          "also": "manual-cli"
+          "also": "manual-cli",
+          "paths": [
+            [],
+            [
+              [
+                "Microsoft Sentinel",
+                "Threat management",
+                "Workbooks",
+                "My workbooks"
+              ]
+            ]
+          ]
         },
         "manual-cli": {
           "kind": "cli",
@@ -4645,6 +5099,22 @@
           "done_when": "Workbooks › My workbooks lists Sentinel Discovery.",
           "clicks": [
             "Workbooks: Microsoft Sentinel › Threat management › Workbooks › Add workbook › Edit › Advanced Editor (</>) › Gallery Template: paste workbook-abstract.json (filled) › Apply › Save as Abstract Security for Microsoft Sentinel. Repeat with workbook-discovery.json. (Pasting JSON into the Advanced Editor is not described on Learn; it describes copying out.)"
+          ],
+          "paths": [
+            [
+              [
+                "Microsoft Sentinel",
+                "Threat management",
+                "Workbooks",
+                "Add workbook",
+                "Edit",
+                "Advanced Editor"
+              ],
+              [
+                "Apply",
+                "Save as Abstract Security for Microsoft Sentinel"
+              ]
+            ]
           ]
         },
         "manual-cli": {
@@ -4725,7 +5195,10 @@
           "clicks": [
             "Data connector page: no portal form. Use the Azure CLI or PowerShell step."
           ],
-          "also": "manual-cli"
+          "also": "manual-cli",
+          "paths": [
+            []
+          ]
         },
         "manual-cli": {
           "kind": "cli",
@@ -4810,7 +5283,30 @@
           "proof_status": "not recorded",
           "source": "tools/sentinel_guides/manual.py step content-automation, Portal tab",
           "verified": true,
-          "done_when": "Automation lists the rule with order 1."
+          "done_when": "Automation lists the rule with order 1.",
+          "paths": [
+            [
+              [
+                "Microsoft Sentinel",
+                "Configuration",
+                "Automation",
+                "Create",
+                "Automation rule"
+              ]
+            ],
+            [],
+            [],
+            [
+              [
+                "Add tags",
+                "Abstract Security"
+              ],
+              [
+                "Order 1",
+                "Apply"
+              ]
+            ]
+          ]
         },
         "manual-cli": {
           "kind": "cli",
@@ -4898,7 +5394,36 @@
           "source": "tools/sentinel_guides/manual.py step content-playbooks, Portal tab",
           "verified": true,
           "done_when": "Microsoft Sentinel › Automation › Active playbooks lists the three playbooks.",
-          "also": "manual-cli"
+          "also": "manual-cli",
+          "paths": [
+            [
+              [
+                "Microsoft Sentinel",
+                "Configuration",
+                "Settings",
+                "Settings",
+                "Playbook permissions",
+                "Configure permissions"
+              ],
+              [
+                "Apply"
+              ]
+            ],
+            [],
+            [
+              [
+                "Workspace",
+                "Access control"
+              ],
+              [
+                "Microsoft Sentinel Responder",
+                "Managed identity",
+                "Logic App",
+                "the three playbooks",
+                "Review + assign"
+              ]
+            ]
+          ]
         },
         "manual-cli": {
           "kind": "cli",
@@ -5035,7 +5560,20 @@
           },
           "verified": true,
           "done_when": "The run ends with a zip and summary.json; summary.json lists areas read and read errors. The inventory finished; read_errors.csv names any area that was not read.",
-          "also": "manual-cli"
+          "also": "manual-cli",
+          "paths": [
+            [],
+            [
+              [
+                "Azure portal",
+                "Cloud Shell"
+              ],
+              [
+                "run it as in the PowerShell form"
+              ]
+            ],
+            []
+          ]
         },
         "manual-cli": {
           "kind": "cli",
@@ -5104,7 +5642,45 @@
           "proof_status": "pass",
           "source": "tools/sentinel_guides/manual.py step destination, Portal tab",
           "verified": true,
-          "done_when": "You have the six values and the secret, and Abstract shows the destination under Pipelines › Integrations › Enabled after <b>Validate</b> passes."
+          "done_when": "You have the six values and the secret, and Abstract shows the destination under Pipelines › Integrations › Enabled after <b>Validate</b> passes.",
+          "paths": [
+            [
+              [
+                "Entra admin center",
+                "App registrations",
+                "abstract-sentinel-destination",
+                "Overview"
+              ]
+            ],
+            [
+              [
+                "Key vaults",
+                "your vault",
+                "Objects",
+                "Secrets",
+                "abstract-sentinel-client-secret",
+                "the current version",
+                "Show Secret Value"
+              ]
+            ],
+            [
+              [
+                "Monitor",
+                "Data Collection Endpoints",
+                "abstract-dce",
+                "Overview"
+              ]
+            ],
+            [
+              [
+                "Monitor",
+                "Data Collection Rules",
+                "abstract-dcr",
+                "Overview",
+                "JSON View"
+              ]
+            ]
+          ]
         },
         "manual-cli": {
           "kind": "cli",
@@ -5139,7 +5715,45 @@
           "source": "tools/sentinel_guides/manual.py step destination, Portal tab",
           "verified": true,
           "done_when": "You have the six values and the secret, and Abstract shows the destination under Pipelines › Integrations › Enabled after <b>Validate</b> passes.",
-          "note": "Use the deployment's Outputs page for the endpoint and the rule ID."
+          "note": "Use the deployment's Outputs page for the endpoint and the rule ID.",
+          "paths": [
+            [
+              [
+                "Entra admin center",
+                "App registrations",
+                "abstract-sentinel-destination",
+                "Overview"
+              ]
+            ],
+            [
+              [
+                "Key vaults",
+                "your vault",
+                "Objects",
+                "Secrets",
+                "abstract-sentinel-client-secret",
+                "the current version",
+                "Show Secret Value"
+              ]
+            ],
+            [
+              [
+                "Monitor",
+                "Data Collection Endpoints",
+                "abstract-dce",
+                "Overview"
+              ]
+            ],
+            [
+              [
+                "Monitor",
+                "Data Collection Rules",
+                "abstract-dcr",
+                "Overview",
+                "JSON View"
+              ]
+            ]
+          ]
         },
         "template-cli": {
           "kind": "cli",
@@ -5243,7 +5857,19 @@
           "proof_status": "pass",
           "source": "tools/sentinel_guides/manual.py step destination (intro)",
           "verified": true,
-          "done_when": "Abstract shows the destination under Pipelines › Integrations › Enabled after <b>Validate</b> passes."
+          "done_when": "Abstract shows the destination under Pipelines › Integrations › Enabled after <b>Validate</b> passes.",
+          "paths": [
+            [
+              [
+                "Pipelines",
+                "Integrations",
+                "Available",
+                "Azure Sentinel Destination"
+              ]
+            ],
+            [],
+            []
+          ]
         }
       },
       "downloads": [
@@ -5284,7 +5910,8 @@
           ]
         },
         "title": "The template creates the Abstract destinations",
-        "what": "The deployment creates one Azure Sentinel Destination in Abstract for the main Data Collection Rule and one for each lane family rule, each with the tenant ID, the app's client ID and secret, the endpoint, the rule ID and the stream. It uses the Abstract API key the deployment stores in Key Vault for the playbooks. It creates no routes.",
+        "main": "createAbstractDestination",
+        "what": "The deployment creates the Azure Sentinel Destination in Abstract for the main Data Collection Rule, with the tenant ID, the app's client ID and secret, the endpoint, the rule ID and the stream. The setting covers each family rule in the same way: one destination per rule. It uses the Abstract API key the deployment stores in Key Vault. It creates no routes.",
         "you_do": [
           "Have your Abstract API key and vendor account ID ready: the form asks for them on the Playbooks tab; from a shell, pass the key at deploy time as the secure parameter abstractApiKey.",
           "When you registered the app yourself, also give its Application (client) ID (abstractClientId), and its client secret (abstractClientSecret) or the Key Vault secret that holds it (abstractClientSecretUri).",
@@ -5298,7 +5925,7 @@
               "Playbooks › Install the playbooks (Enrich incident, Verdict, Tune at source)"
             ],
             "form_shown_when": [],
-            "note": "The API key fields are on the Playbooks tab."
+            "note": "On the form only: the destination fields appear once the playbooks are installed and a key is stored. From a shell the parameter is not needed."
           },
           {
             "parameter": "keyVaultMode",
@@ -5389,6 +6016,24 @@
           "clicks": [
             "Abstract › Pipelines › Integrations › Enabled › each source whose lane reads the original record (store_raw_events) › Integration Config: set <b>Store Raw Events</b> to <b>On</b>.",
             "Abstract › Pipelines › Overview: drag from each source to the destination of the rule its lane runs on and connect."
+          ],
+          "paths": [
+            [
+              [
+                "Abstract",
+                "Pipelines",
+                "Integrations",
+                "Enabled",
+                "each source whose lane reads the original record"
+              ]
+            ],
+            [
+              [
+                "Abstract",
+                "Pipelines",
+                "Overview"
+              ]
+            ]
           ]
         }
       },
@@ -5403,9 +6048,7 @@
         "csl-acs",
         "syslog",
         "syslog-appliances",
-        "cisco-umbrella",
-        "asim-dhcp",
-        "asim-user-management"
+        "cisco-umbrella"
       ],
       "advanced": "<p>Send each source to one rule only. Deploy in Incremental mode only. Complete mode would delete everything else in the resource group.</p><p>Let each vendor lane also select an event by a lane key that Abstract stamps upstream: ext.abstract_lane, set by a SET_FIELD function on the Abstract route to this rule. A record whose key is the name of a lane enabled on the rule it reaches (for example okta, csl-acs, windows-securityevent or crowdstrike-fdr-auth: one name per dataflow, as in content/lane-precedence.json) goes to that lane only, whatever the selectors say. A record with no key, or with any other value (main, or a lane that runs on another rule), is selected by the lanes&#x27; own conditions exactly as with this off. The lane still applies its own later checks (asim-alert keeps only findings; most lanes keep only the last 2 days), and a stamped record it refuses is stored nowhere (measured in the lab, evidence 199), so stamp a record only with a lane whose conditions also take it. Each transformation then carries the key test as well as the conditions, so it grows; the stored tables do not change for unstamped records. Off keeps every rule byte for byte as before. Find the key: Logs, AbstractEventLogs_CL | where isnotempty(ext.abstract_lane). Default: false. Example: true.</p>",
       "downloads": [],
@@ -5426,7 +6069,7 @@
       "needs": [
         "abstract-route"
       ],
-      "why": "Query each table your answers write for Abstract's rows, and DCRLogErrors for rows Azure refused. Allow up to 20 minutes after the route for the first rows, and up to 30 minutes after the role.",
+      "why": "Query each table your answers write for Abstract's rows, and DCRLogErrors for rows Azure refused.",
       "do": {
         "*": {
           "kind": "portal",
@@ -5438,7 +6081,17 @@
           "proof_status": "pass",
           "source": "tools/sentinel_guides/manual.py step check, Portal tab",
           "verified": true,
-          "done_when": "Each table query returns Abstract rows; <code>DCRLogErrors</code> returns no rows."
+          "done_when": "Each table query returns Abstract rows; <code>DCRLogErrors</code> returns no rows.",
+          "paths": [
+            [
+              [
+                "Microsoft Sentinel",
+                "your workspace",
+                "Logs"
+              ]
+            ],
+            []
+          ]
         }
       },
       "queries": [
@@ -6277,8 +6930,8 @@
         "cli": "az deployment group create --template-file azuredeploy.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json, byte for byte (built from main.bicep)",
-      "sha256": "d8d861080624efceed732a6bb7542662c977f0e8e46846eedcc993009a4d1c0b",
-      "bytes": 1235593,
+      "sha256": "734f5f0b63ea35ed758b522a0ce612d91ca8eb14002ea5f73e95f5a07d03c448",
+      "bytes": 1235674,
       "shell_placeholders": [],
       "used_by": [
         "get-template"
@@ -6307,8 +6960,8 @@
         "cli": "Not used by the command line."
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/createUiDefinition.json, byte for byte",
-      "sha256": "f4e5d01dc65137e32ef8a3fb193d34baac30d335617c85a6a91218ec3cb326e6",
-      "bytes": 308282,
+      "sha256": "af53db792990bc4bbdb5c41af2857b08e1c4659fd2110f0fa50f229308e44bbd",
+      "bytes": 308374,
       "shell_placeholders": [],
       "used_by": [
         "template-deploy"
@@ -8533,9 +9186,7 @@
       "csl-acs",
       "syslog",
       "syslog-appliances",
-      "cisco-umbrella",
-      "asim-dhcp",
-      "asim-user-management"
+      "cisco-umbrella"
     ],
     "lane_key": "Let each vendor lane also select an event by a lane key that Abstract stamps upstream: ext.abstract_lane, set by a SET_FIELD function on the Abstract route to this rule. A record whose key is the name of a lane enabled on the rule it reaches (for example okta, csl-acs, windows-securityevent or crowdstrike-fdr-auth: one name per dataflow, as in content/lane-precedence.json) goes to that lane only, whatever the selectors say. A record with no key, or with any other value (main, or a lane that runs on another rule), is selected by the lanes' own conditions exactly as with this off. The lane still applies its own later checks (asim-alert keeps only findings; most lanes keep only the last 2 days), and a stamped record it refuses is stored nowhere (measured in the lab, evidence 199), so stamp a record only with a lane whose conditions also take it. Each transformation then carries the key test as well as the conditions, so it grows; the stored tables do not change for unstamped records. Off keeps every rule byte for byte as before. Find the key: Logs, AbstractEventLogs_CL | where isnotempty(ext.abstract_lane). Default: false. Example: true."
   },

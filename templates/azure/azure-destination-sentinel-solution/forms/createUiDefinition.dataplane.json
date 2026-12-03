@@ -1392,7 +1392,7 @@
                 "name": "laneFamilies",
                 "type": "Microsoft.Common.DropDown",
                 "label": "Lane families with their own rule",
-                "toolTip": "What: the lane families that get a Data Collection Rule of their own, on the same endpoint: csl (CEF lines, ACS-mapped firewalls, Zscaler NSS); syslog (Syslog lanes); windows (SecurityEvent); cloud (AWSCloudTrail, AWSVPCFlow); endpoint (CrowdStrike FDR into the ASim tables, CrowdStrike hosts); saas (Okta, Cisco Umbrella, Netskope). When: list a family to free the main rule's 20 dataflows and 15,360-character transformations, and for every lane marked as needing its family. Consequence: each family rule is a separate Abstract Sentinel destination (deployment output laneDataCollectionRules), and Abstract must send that family's sources to it: a family rule keeps only what its lanes select. Empty keeps every lane on the main rule, as before. Portal: Monitor > Data Collection Rules.",
+                "toolTip": "What: the lane families that get a Data Collection Rule of their own, on the same endpoint: csl (CEF lines, ACS-mapped firewalls, Zscaler NSS); syslog (Syslog lanes); windows (SecurityEvent); cloud (AWSCloudTrail, AWSVPCFlow); endpoint (CrowdStrike FDR into the ASim tables, CrowdStrike hosts); saas (Okta, Cisco Umbrella). When: list a family to free the main rule's 20 dataflows and 15,360-character transformations, and for every lane marked as needing its family. Consequence: each family rule is a separate Abstract Sentinel destination (deployment output laneDataCollectionRules), and Abstract must send that family's sources to it: a family rule keeps only what its lanes select. Empty keeps every lane on the main rule, as before. Portal: Monitor > Data Collection Rules.",
                 "multiLine": true,
                 "constraints": {
                   "allowedValues": [
@@ -1424,7 +1424,7 @@
                     {
                       "label": "saas",
                       "value": "saas",
-                      "description": "SaaS vendor tables (Okta, Cisco Umbrella, Netskope)."
+                      "description": "SaaS vendor tables (Okta, Cisco Umbrella)."
                     }
                   ],
                   "required": false

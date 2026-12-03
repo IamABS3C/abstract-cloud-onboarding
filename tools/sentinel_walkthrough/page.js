@@ -21,6 +21,7 @@
       answers.sources = s.sources.filter(function (v) { return document.querySelector('input[name="source"][value="' + v + '"]'); }).concat(["anything-else"]);
     }
     Object.keys(OPTS).forEach(function (k) { if (s.opts && OPTS[k].indexOf(s.opts[k]) !== -1) answers.options[k] = s.opts[k]; });
+    if (s.workspace === "new" || s.workspace === "existing") answers.options.workspace = s.workspace;
   })();
 
   // ---- template parameters from the answers (same rules as params_for and params_file in model.py)
@@ -58,14 +59,25 @@
     Object.keys(p).forEach(function (k) { params[k] = { value: p[k] }; });
     return { "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#", contentVersion: "1.0.0.0", parameters: params };
   }
+  var SEP = " \u203a ";
+  function baseRows() {
+    var ws = answers.options.workspace === "existing" ? "Use existing, then pick your workspace" : "Create new";
+    var app = answers.options.appMode === "CreateWithScript" ? "Create it with a deployment script"
+      : "Pick or register, then pick the app you registered by its name. Or choose Enter the Object ID and paste the service principal Object ID";
+    return [["Basics" + SEP + "Resource group and Region", "Your resource group and its region"], ["Basics" + SEP + "Log Analytics workspace", ws],
+      ["Abstract app" + SEP + "How to identify the Abstract app", app]];
+  }
+  function chipsHtml(path) {
+    return '<span class="where inl">' + path.split(SEP).map(function (x) { return "<span>" + esc(x) + "</span>"; }).join('<span class="sep" aria-hidden="true"></span>') + "</span>";
+  }
   function formRows() {
-    var all = paramsFor(), rows = D.base_rows.slice();
+    var all = paramsFor(), rows = [];
     D.param_map.forEach(function (e) {
       var v = all[e.parameter];
       if (same(v, e.default) || !e.form.length) return;
       var val = typeof v === "boolean" ? (v ? "On" : "Off") : Array.isArray(v) ? (v.map(function (x) { return D.labels[x] || x; }).join(", ") || "None") : String(D.labels[v] || v);
       var f = e.parameter === "keyVaultMode" ? e.form[e.form.length - 1] : e.form[0];
-      rows.push([f.replace(/ › /g, " > "), val]);
+      rows.push([f, val]);
     });
     return rows;
   }
@@ -85,24 +97,29 @@
     });
     var i = 0;
     document.querySelectorAll(".qsteps>.qs").forEach(function (st) { if (!st.hidden) { i += 1; st.querySelector(".qn").textContent = i; } });
+    var r = 0;   // the hero rail and the badge count the same visible stages
+    document.querySelectorAll(".hrail .hstep").forEach(function (h) { if (!h.hidden) { r += 1; h.querySelector("b").textContent = r; } });
+    var badge = document.getElementById("stagecount");
+    if (badge) badge.textContent = r;
     document.querySelectorAll(".mtabs").forEach(function (t) {
       var b = Array.prototype.filter.call(t.querySelectorAll("button[data-m]"), function (x) { return x.getAttribute("data-m").split(" ").indexOf(answers.method) !== -1; })[0];
       if (b) pick(t, b);
     });
     var fs = document.getElementById("formset");
     if (fs) {
-      fs.querySelector("tbody").innerHTML = formRows().map(function (r) {
-        return '<tr><td data-l="Tab and field">' + esc(r[0]) + '</td><td data-l="Set to">' + esc(r[1]) + "</td></tr>";
+      fs.querySelector("tbody").innerHTML = baseRows().concat(formRows()).map(function (r) {
+        return '<tr><td data-l="Tab and field">' + chipsHtml(r[0]) + '</td><td data-l="Set to">' + esc(r[1]) + "</td></tr>";
       }).join("");
     }
     var pv = document.querySelector("#paramsview code");
     if (pv) pv.textContent = JSON.stringify(paramsFile(), null, 2);
     document.querySelectorAll('input[name="method"]').forEach(function (r) { r.checked = r.value === answers.method; });
     document.querySelectorAll('input[name="source"]').forEach(function (r) { r.checked = answers.sources.indexOf(r.value) !== -1; });
+    document.querySelectorAll('input[name="workspace"]').forEach(function (r) { r.checked = r.value === answers.options.workspace; });
     document.querySelectorAll('input[name="opt"]').forEach(function (r) { r.checked = answers.options[r.value] === OPTS[r.value][1]; });
   }
   function remember() {
-    var ok = save({ method: answers.method, sources: answers.sources.filter(function (s) { return s !== "anything-else"; }),
+    var ok = save({ method: answers.method, workspace: answers.options.workspace, sources: answers.sources.filter(function (s) { return s !== "anything-else"; }),
       opts: { appMode: answers.options.appMode, installContentHub: answers.options.installContentHub, createDestination: answers.options.createDestination } });
     var el = document.getElementById("chsaved");
     if (el) el.textContent = ok ? "Your choices are kept in this browser." : "Your choices last until you close this page.";
@@ -115,6 +132,7 @@
       else if (t.name === "source") {
         answers.sources = Array.prototype.map.call(ch.querySelectorAll('input[name="source"]:checked'), function (x) { return x.value; }).concat(["anything-else"]);
       } else if (t.name === "opt") answers.options[t.value] = OPTS[t.value][t.checked ? 1 : 0];
+      else if (t.name === "workspace") answers.options.workspace = t.value;
       remember(); apply();
     });
     document.getElementById("chreset").addEventListener("click", function () { answers = clone(D.default); clear(); apply(); });
@@ -218,7 +236,7 @@
     }, { rootMargin: "-130px 0px -70% 0px" });
     document.querySelectorAll(".view:not(#view-quick) .part").forEach(function (p) { io.observe(p); });
   }
-  window.SentinelPlaybook = { paramsFile: paramsFile, formRows: formRows, answers: function () { return answers; }, set: function (a) { answers = a; apply(); } };
+  window.SentinelPlaybook = { paramsFile: paramsFile, formRows: formRows, baseRows: baseRows, answers: function () { return answers; }, set: function (a) { answers = a; apply(); } };
   window.addEventListener("hashchange", show);
   apply();
   show();

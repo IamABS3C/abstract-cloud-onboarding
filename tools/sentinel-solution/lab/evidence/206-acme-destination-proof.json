@@ -1,0 +1,12 @@
+{
+ "what": "createAbstractDestination proven live: solution azuredeploy.json from branch sentinel-destination-client-id (PR #92), appMode Existing, main rule only, destination created inactive in the ACME demo Abstract tenant (owner-approved for this proof), read back through the Abstract API, then deleted.",
+ "run_by": "coordinator session, 2026-12-03 about 09:35Z",
+ "azure": {"resource_group": "abs-acme-destproof-1203 (scratch, eastus, deleted)", "deployment": "azure-destination-sentinel-solution", "state": "Succeeded",
+  "parameters": "createWorkspace true, principalId and abstractClientId of a test app, deployContent false, deployPlaybooks false, deployDiscovery false, keyVaultMode Create with abstractApiKey (secure), abstractVendorAccountId, createAbstractDestination true, abstractDestinationName abstract-arm-proof-20261203, abstractDestinationActive false, abstractClientSecret (secure)"},
+ "first_attempt": "With the released template (before PR #92) the destination script failed: destination has no value for ['client_id']. PR #92 added abstractClientId.",
+ "output_abstractDestinations": [{"action": "created", "active": false, "configurationId": "1EoU…", "integrationId": "default.azure_sentinel_destination.0_1_1", "name": "abstract-arm-proof-20261203", "verified": true}],
+ "abstract_read_back": {"call": "GET /v2/configurations/{id} and GET /v2/configurations/?name=", "name": "abstract-arm-proof-20261203", "active": false, "integration_id": "default.azure_sentinel_destination.0_1_1",
+  "fields_present": ["client_id", "client_secret (present, value not read out)", "tenant_id", "data_collection_rule_id (dcr-…, the deployment's rule)", "data_collection_endpoint (the deployment's endpoint)", "log_stream_name Custom-AbstractEventLogs_CL"], "name_matches": 1},
+ "cleanup": {"abstract": "DELETE /v1/configurations/{id}?vendor_account_id=… returned 200; name search then 0 matches; GET by id 404", "azure": "test app deleted; scratch resource group deleted"},
+ "not_proven": ["destinations for lane family rules", "destination creation with appMode CreateWithScript", "update of an existing destination on a rerun, live", "deployPlaybooks false + keyVaultMode Create is what was run; the form path (playbooks on) was not"]
+}

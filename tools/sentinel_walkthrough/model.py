@@ -233,8 +233,13 @@ def lane_rows() -> list[dict]:
     return lanes.options()
 
 
+# These two map from the parsed Abstract fields: their transformations name event.original only as a fallback (DHCP, when
+# message is empty) or for one vendor (User Management, oracle), so Store Raw Events is not needed for them.
+RAW_NOT_NEEDED = {"asim-dhcp", "asim-user-management"}
+
+
 def reads_raw(option: str) -> bool:
-    return any("event.original" in l["transformKql"] for l in lanes.catalog() if l["option"] == option)
+    return option not in RAW_NOT_NEEDED and any("event.original" in l["transformKql"] for l in lanes.catalog() if l["option"] == option)
 
 
 def family_only_options() -> dict[str, str]:
@@ -1080,7 +1085,7 @@ def steps() -> list[dict]:
     S[-1]["needs_by_method"] = {k: ["template-parameters", "template-preview"] for k in FILE_METHODS}
     s7 = arm_h["s7"]
     add(id="template-outputs", title="Read the deployment outputs", phase="Azure resources", applies_when=IS_TEMPLATE, needs=["template-deploy"],
-        why="The outputs hold every value the Abstract destination needs except the app's client ID and secret.",
+        why="The outputs hold every value the Abstract destination needs except the client secret, and except the client ID when you registered the app yourself and gave no abstractClientId.",
         do={"template-portal": {"kind": "portal", "clicks": _lis(s7)[:3], "source": "tools/sentinel_guides/arm.py s7, Portal tab",
                                 "provenance": NO_LABEL, "verified": True,
                                 "done_when": "the Outputs page lists abstractDestination and dataCollectionRuleImmutableId."},
@@ -1176,7 +1181,7 @@ def steps() -> list[dict]:
                    _dl("rules/abstract-dcr.default.template.json", "The main rule with no lanes, ASIM or lake: what the page builds for the default answers."),
                    *[_dl(f"asim/{r['name']}.transform.kql", "An ASIM route part.", asim_cond(r["name"])) for r in dcr_model.load()[2]],
                    _dl("abstract-lake.transform.kql", "The lake part, for the default categories.", {"options.lake": [True]}),
-                   *[_dl(f"lanes/{r['option']}.dataflow.json", "The lane's dataflow, with Check Point beside it.", {"sources": [r["option"]]}) for r in lane_rows()],
+                   *[_dl(f"lanes/{r['option']}.dataflow.json", "The dataflow that fills this vendor's table.", {"sources": [r["option"]]}) for r in lane_rows()],
                    _dl("abstract-dcr-checkpoint.template.json", "The step-by-step guide's Check Point rule, which the lane files refer to.", {"sources": [r["option"] for r in lane_rows()]})],
         screenshots=_shots(m["rule"]["portal"], "sentinel-manual"),
         sets=["dataCollectionRuleName", "enableAsim", "asimSchemas", "excludeAsimFromAbstractTable", "lakeTableName", "lakeCategories",
@@ -1341,7 +1346,7 @@ def steps() -> list[dict]:
     # ------------------------------------------------------------------------------------------------ Verify
     chk = m["check"]
     add(id="verify", title="Check it worked", phase="Verify", applies_when=True, needs=["abstract-route"],
-        why="Query each table your answers write for Abstract's rows, and DCRLogErrors for rows Azure refused. Allow up to 20 minutes after the route for the first rows, and up to 30 minutes after the role.",
+        why="Query each table your answers write for Abstract's rows, and DCRLogErrors for rows Azure refused.",
         do={"*": {"kind": "portal", "clicks": _lis(chk["portal"]), "provenance": manual.label("portal", "check"),
                   "proof_status": _raw_status("portal", "check"), "source": "tools/sentinel_guides/manual.py step check, Portal tab",
                   "verified": True, "done_when": "Each table query returns Abstract rows; <code>DCRLogErrors</code> returns no rows."}},
@@ -1358,6 +1363,9 @@ def steps() -> list[dict]:
                 if also and also in s["do"]:
                     v["also"] = also
         s["done_when"] = {meth: v["done_when"] for meth, v in s["do"].items()}
+        for v in s["do"].values():   # the click paths of each click, as lists: the page draws them as chips
+            if v.get("clicks"):
+                v["paths"] = [click_paths(c) for c in v["clicks"]]
     return S
 
 
@@ -1415,6 +1423,7 @@ def template_does() -> dict:
         "app": {
             "applies_when": {"all": [IS_TEMPLATE, {"options.appMode": ["CreateWithScript"]}]},
             "title": "The template registers the Abstract app",
+            "main": "appMode",
             "what": ("The deployment registers the app and its service principal, stores a client secret in a Key Vault in the resource group, "
                      "and grants the app Monitoring Metrics Publisher on every Data Collection Rule it creates. You do not register an app or copy an Object ID."),
             "you_do": ["Create a user-assigned managed identity and grant it the Microsoft Graph application permission Application.ReadWrite.All. "
@@ -1434,6 +1443,7 @@ def template_does() -> dict:
         "content-hub": {
             "applies_when": {"all": [IS_TEMPLATE, {"options.installContentHub": [True]}, {"sources": hub_lanes}]},
             "title": "The template installs the Content hub solutions",
+            "main": "installContentHubSolutions",
             "what": ("The deployment installs, from Content hub, the Microsoft solution of every vendor you selected, after the tables exist: "
                      "its connector page, analytics rule templates, hunting queries, workbooks and parsers. It creates no Data Collection Rule, "
                      "table or polling connector, so Abstract stays the one path for that data."),
@@ -1442,18 +1452,20 @@ def template_does() -> dict:
             "outputs": ["contentHubSolutions", "contentHubSkippedLanes"],
             "done_when": "Microsoft Sentinel, Content hub shows each solution as Installed, and the output contentHubSolutions lists each one with status installed.",
             "needs": ["Owner, or User Access Administrator with Contributor, on the resource group: the deployment grants its install identity Microsoft Sentinel Contributor there.",
-                      "A vendor listed in the output contentHubSkippedLanes has no recorded solution: install it from Content hub by hand if Microsoft publishes one."],
+                      "Vendors with no recorded Content hub solution (AWS VPC Flow Logs; Sophos XG and Veeam of the Syslog appliances; the three ASIM routes) are listed in the output contentHubSkippedLanes.",
+                      "A selected vendor's solution that is installed at an older version is reinstalled at Content hub's current version."],
         },
         "abstract-destination": {
             "applies_when": {"all": [IS_TEMPLATE, {"options.createDestination": [True]}]},
             "title": "The template creates the Abstract destinations",
-            "what": ("The deployment creates one Azure Sentinel Destination in Abstract for the main Data Collection Rule and one for each lane family rule, "
-                     "each with the tenant ID, the app's client ID and secret, the endpoint, the rule ID and the stream. It uses the Abstract API key "
-                     "the deployment stores in Key Vault for the playbooks. It creates no routes."),
+            "main": "createAbstractDestination",
+            "what": ("The deployment creates the Azure Sentinel Destination in Abstract for the main Data Collection Rule, with the tenant ID, the app's client ID "
+                     "and secret, the endpoint, the rule ID and the stream. The setting covers each family rule in the same way: one destination per rule. "
+                     "It uses the Abstract API key the deployment stores in Key Vault. It creates no routes."),
             "you_do": ["Have your Abstract API key and vendor account ID ready: the form asks for them on the Playbooks tab; from a shell, pass the key at deploy time as the secure parameter abstractApiKey.",
                        "When you registered the app yourself, also give its Application (client) ID (abstractClientId), and its client secret (abstractClientSecret) or the Key Vault secret that holds it (abstractClientSecretUri).",
                        "Route your sources to each destination in Abstract afterwards."],
-            "set": [setp("deployPlaybooks", True, "The API key fields are on the Playbooks tab."),
+            "set": [setp("deployPlaybooks", True, "On the form only: the destination fields appear once the playbooks are installed and a key is stored. From a shell the parameter is not needed."),
                     setp("keyVaultMode", "Create", "Or Existing with keyVaultName. The key is stored once and serves the destinations and the playbooks."),
                     setp("abstractVendorAccountId", VENDOR_ACCOUNT),
                     setp("createAbstractDestination", True),
@@ -1636,6 +1648,33 @@ COPIED = {"template", "script", "discovery"}   # copied byte for byte: their mar
 
 def _sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+_SEP = "\x01"
+_SEG = r"(?:<b>[^<]*</b>|<code>[^<]*</code>|<i>[^<]*</i>|&[a-z#0-9]+;|\.(?=[\w<])|[^\x01<>:;,().&])+"
+PATH_RX = re.compile(_SEG + "(?:" + _SEP + _SEG + ")+")
+
+
+def mark_paths(text: str) -> str:
+    """A click path is typed 'A › B › C' (or 'A > B > C' in the template's descriptions): mark its separators."""
+    return text.replace(" › ", _SEP).replace(" > ", _SEP).replace(" &gt; ", _SEP)
+
+
+def split_path(run: str) -> tuple[str, list[str]]:
+    """(the words before the path, its segments). The first segment starts at its first bold or code name when it has one."""
+    segs = [x.strip() for x in run.split(_SEP)]
+    lead = ""
+    mt = re.search(r"<(b|code)>", segs[0])
+    if mt and mt.start() > 0:
+        lead, segs[0] = segs[0][:mt.start()], segs[0][mt.start():]
+    elif not mt and re.match(r"[a-z]", segs[0]) and len(segs) > 1:   # words that end a sentence, not a place in the portal
+        lead, segs = segs[0] + ", then ", segs[1:]
+    return lead, segs
+
+
+def click_paths(text: str) -> list[list[str]]:
+    """Every click path in a click, as a list of its segments (plain text)."""
+    return [[re.sub(r"<[^>]+>", "", html.unescape(x)) for x in split_path(mt.group(0))[1]] for mt in PATH_RX.finditer(mark_paths(text))]
 
 
 def unverified(model: dict) -> list[str]:
