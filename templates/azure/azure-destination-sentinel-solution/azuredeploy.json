@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "13326835557881572665"
+      "templateHash": "8850524775581088200"
     }
   },
   "parameters": {
@@ -204,7 +204,7 @@
       "type": "array",
       "defaultValue": [],
       "metadata": {
-        "description": "Vendor and ASim tables Abstract also fills, one dataflow each, so Content hub content works. Main rule (or family rule if listed): okta, crowdstrike-hosts, csl-cef, csl-acs, syslog, aws-cloudtrail, asim-alert, asim-dhcp, asim-user-management. Family rule only: windows-securityevent (opt-in, Analytics billing), crowdstrike-fdr, aws-vpcflow, zscaler-nss-web, syslog-appliances, cisco-umbrella. Tables, order: content/native-*.json, lane-precedence.json. Not with Microsoft's connector for one vendor (events twice). Unknown names fail before any change. Default: none. Example: ['okta', 'csl-cef']."
+        "description": "Vendor and ASim tables Abstract also fills, one dataflow each, so Content hub content works. Main rule (or family rule if listed): okta, crowdstrike-hosts, csl-cef, csl-acs, syslog, aws-cloudtrail, asim-alert, asim-dhcp, asim-user-management. Family rule only: windows-securityevent (opt-in, Analytics billing), crowdstrike-fdr, aws-vpcflow, zscaler-nss-web, syslog-appliances, cisco-umbrella. Pick a vendor no Microsoft connector already collects, or every event arrives twice. Unknown names fail before any change. Default: none. Example: ['okta', 'csl-cef']."
       }
     },
     "laneFamilies": {

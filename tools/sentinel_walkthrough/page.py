@@ -864,6 +864,7 @@ def form_tabs(ui: dict) -> list[dict]:
     out = []
     for tab, els in tabs:
         fields = []
+        stops = []   # the form's blocking boxes: shown only on a dead end, they keep Create disabled
 
         def walk(items):
             for e in items:
@@ -871,7 +872,11 @@ def form_tabs(ui: dict) -> list[dict]:
                 if t == "Section":
                     walk(e.get("elements", []))
                     continue
-                if t not in _FIELD_TYPES or e["name"].endswith("Block"):   # a ...Block box only carries a validation message
+                if e["name"].endswith("Block"):   # a ...Block box only carries a validation message: listed as a stop
+                    if isinstance(e.get("toolTip"), str) and (lab(e), e["toolTip"]) not in stops:
+                        stops.append((lab(e), e["toolTip"]))
+                    continue
+                if t not in _FIELD_TYPES:
                     continue
                 tt = e.get("toolTip")
                 if isinstance(tt, dict):
@@ -921,7 +926,7 @@ def form_tabs(ui: dict) -> list[dict]:
                                "shown": "Shown when " + " and ".join(shown) + "." if shown else "",
                                "options": list(opts.values())})
         walk(els)
-        out.append({"tab": tab, "fields": fields})
+        out.append({"tab": tab, "fields": fields, "stops": stops})
     return out
 
 
@@ -1066,7 +1071,10 @@ def arm_parts(ctx: Ctx) -> dict[str, Part]:
                          et(f["what"]) + opts + (f'<br><b>When to change it</b> {et(when)}' if when else "")
                          + (f'<br><span class="muted small">Where to look: {et(f["find"])}</span>' if f["find"] else ""),
                          f"<code>{et(f['default'])}</code>", et(f["consequence"])])
-        fh.append(expander(f"<span>{E(t['tab'])}</span>", form_shot(ctx, t["tab"]) + table(["Field", "What it does", "Default", "Consequence"], rows, cls="stack fields"),
+        stops = ("" if not t["stops"] else "<p><b>What keeps Create disabled on this tab.</b> Each of these choices would make Azure "
+                 "refuse the deployment, or fail it part way, so the form shows a red box and a required field you cannot fill "
+                 "until you change the choice:</p><ul>" + "".join(f"<li><b>{et(a)}</b>: {et(b)}</li>" for a, b in t["stops"]) + "</ul>")
+        fh.append(expander(f"<span>{E(t['tab'])}</span>", form_shot(ctx, t["tab"]) + table(["Field", "What it does", "Default", "Consequence"], rows, cls="stack fields") + stops,
                            meta=f"{len(t['fields'])} fields", eid=f"form-{re.sub(r'[^a-z]+', '-', t['tab'].lower())}"))
     fh.append(expander("<span>Review + create</span>", '<ol class="qacts"><li>Wait for validation to pass and read the summary.</li><li>Select <b>Create</b>.</li>'
                        "<li>Keep the deployment name shown at the top: the outputs are read from it.</li></ol>"

@@ -8,7 +8,7 @@
  },
  "steps": 31,
  "files": 94,
- "fields": 89,
+ "fields": 97,
  "settings": 75,
  "shots": [
   "app-overview.webp",
@@ -52,5 +52,5 @@
  ],
  "removed": [],
  "gate": [],
- "bytes": 769504
+ "bytes": 755529
 }

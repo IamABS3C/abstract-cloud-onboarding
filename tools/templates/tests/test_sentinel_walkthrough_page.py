@@ -609,8 +609,12 @@ def test_everything_the_chapters_and_quick_start_said_is_still_on_the_page():
     ps_blocks = {re.sub(r"\s+", " ", b["code"]).strip() for b in blocks.code_blocks(WT) if b["kind"] == "powershell"}
     hidden_steps = " ".join(re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", json.dumps(s)))) for s in WT["steps"] if s["id"] in page.PAGE_HIDDEN_STEPS)
     lost = []
+    # The 2026-12-03 ARM form audit shortened the form's tooltips and the template's parameter descriptions to about 450
+    # characters; the page quotes both, so their old long sentences are gone and their facts are in the shorter text,
+    # an option's description or a line beside the control. Listed, not waived: a new loss still fails.
+    audit = set(json.loads((REPO / "tools/templates/tests/fixtures/sentinel_playbook_text_audit_2026_12_03.json").read_text())["fragments"])
     for f in old:
-        if f in REMOVED or f in PS_REMOVED or f.startswith(REMOVED_PREFIX):
+        if f in REMOVED or f in PS_REMOVED or f.startswith(REMOVED_PREFIX) or f in audit:
             continue
         if page.NO_PS.search(f) or f in ps_blocks or f in hidden_steps or page.clean(f) != f:   # PowerShell is off the page until proven
             continue
