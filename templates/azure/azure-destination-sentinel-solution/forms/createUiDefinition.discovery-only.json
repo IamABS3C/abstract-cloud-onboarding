@@ -91,7 +91,7 @@
         "type": "Microsoft.Common.OptionsGroup",
         "label": "Log Analytics workspace",
         "defaultValue": "Create new",
-        "toolTip": "What: the Microsoft Sentinel workspace Abstract writes to. When: choose 'Create new' for a fresh workspace with Microsoft Sentinel switched on; choose 'Use existing' to add Abstract to a workspace that already runs Microsoft Sentinel. Consequence: an existing workspace is never modified (its retention, pricing tier and other tables are left alone). It must be in the resource group chosen above. Find yours: Azure portal > Microsoft Sentinel > the workspace > Overview > Resource group.",
+        "toolTip": "What: the Microsoft Sentinel workspace Abstract writes to. When: choose 'Create new' for a fresh workspace with Microsoft Sentinel switched on; choose 'Use existing' to add Abstract to a workspace that already runs Microsoft Sentinel. Consequence: with Use existing, Abstract's tables and content are added to the workspace, and the vendor tables you select (OktaV2_CL, CrowdStrikeHostsV2_CL, the Cisco Umbrella tables) get the template's columns even if they already exist. Its retention, pricing tier and other tables are left alone. It must be in the resource group chosen above. Find yours: Azure portal > Microsoft Sentinel > the workspace > Overview > Resource group.",
         "constraints": {
           "allowedValues": [
             {
@@ -111,7 +111,7 @@
         "name": "workspaceNameNew",
         "type": "Microsoft.Common.TextBox",
         "label": "New workspace name",
-        "toolTip": "What: the name of the new Log Analytics workspace. When: leave empty and the deployment names it abstract-sentinel-<unique suffix>. Consequence: the name cannot be changed later. 4 to 63 letters, digits and hyphens. The form checks it against the workspaces already in this resource group.",
+        "toolTip": "What: the name of the new Log Analytics workspace. When: leave empty and the deployment names it abstract-sentinel-<unique suffix>. Consequence: the name cannot be changed later. 4 to 63 letters, digits and hyphens. The form checks it against the workspaces already in this resource group. Portal: Log Analytics workspaces lists the names in use.",
         "constraints": {
           "required": false,
           "validations": [
@@ -137,14 +137,14 @@
         "max": 730,
         "defaultValue": 90,
         "showStepMarkers": false,
-        "toolTip": "What: how long the new workspace keeps data in its interactive (Analytics) tier. When: 90 days is included in the Microsoft Sentinel price; longer costs per GB per month. Consequence: applies to the new workspace only; change it later in Log Analytics workspace > Usage and estimated costs > Data retention.",
+        "toolTip": "What: how long the new workspace keeps data in its interactive (Analytics) tier. When: 90 days is included in the Microsoft Sentinel price; longer costs per GB per month. Consequence: applies to the new workspace only. Portal: change it later in Log Analytics workspace > Usage and estimated costs > Data retention.",
         "visible": "[and(and(or(or(equals('discovery-only', 'dataplane'), equals('discovery-only', 'dataplane-content'), equals('discovery-only', 'everything')), and(equals('discovery-only', 'custom'), bool('false'))), equals(basics('workspaceMode'), 'new')), equals(basics('depth'), 'all'))]"
       },
       {
         "name": "workspaceExisting",
         "type": "Microsoft.Common.DropDown",
         "label": "Existing Microsoft Sentinel workspace",
-        "toolTip": "What: the workspaces in this resource group that run Microsoft Sentinel, read live from Azure Resource Graph (a workspace counts when its SecurityInsights solution exists). When: pick the workspace your SOC uses. Consequence: the Data Collection Endpoint and Rule are created in this workspace's region, and Abstract's tables and content are added to it. Nothing else in it changes. Not listed? It is in another resource group (start again and choose that group) or Microsoft Sentinel is not on (Microsoft Sentinel > Create > the workspace > Add).",
+        "toolTip": "What: the workspaces in this resource group that run Microsoft Sentinel, read live from Azure Resource Graph (a workspace counts when its SecurityInsights solution exists). When: pick the workspace your SOC uses. Consequence: the Data Collection Endpoint and Rule are created in this workspace's region, and Abstract's tables and content are added to it. The vendor tables you select (OktaV2_CL, CrowdStrikeHostsV2_CL, the Cisco Umbrella tables) get the template's columns even if they already exist. Nothing else in it changes. Portal: Microsoft Sentinel lists every workspace that runs it. Not listed here? It is in another resource group (start again and choose that group) or Microsoft Sentinel is not on (Microsoft Sentinel > Create > the workspace > Add).",
         "multiLine": true,
         "constraints": {
           "allowedValues": "[if(empty(filter(coalesce(basics('wsApi').data, parse('[]')), (w) => equals(w.sentinel, 'yes'))), parse('[{\"label\":\"No workspace in this resource group runs Microsoft Sentinel\",\"value\":\"\"}]'), map(filter(coalesce(basics('wsApi').data, parse('[]')), (w) => equals(w.sentinel, 'yes')), (w) => parse(concat('{\"label\":\"', w.name, '\",\"description\":\"', w.location, ', retention ', string(w.retention), ' days, ', w.sku, ' pricing, Microsoft Sentinel on\",\"value\":\"', w.name, '\"}'))))]",

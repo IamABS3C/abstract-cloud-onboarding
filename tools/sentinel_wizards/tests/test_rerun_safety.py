@@ -53,7 +53,7 @@ def test_content_only_reads_the_existing_data_plane():
         doc = SOL_FORMS[name]
         els, outs = _els(doc), doc["parameters"]["outputs"]
         sec = els["on_existingDataPlane"]
-        assert sec["type"] == "Microsoft.Common.Section" and sec["label"] == "Your existing data plane", name
+        assert sec["type"] == "Microsoft.Common.Section" and sec["label"] == "Your existing Azure resources", name
         assert "Microsoft.Insights/dataCollectionRules/" in els["dpRuleApi"]["request"]["path"], name
         assert "Custom-AbstractEventLogs_CL" in els["dpListApi"]["request"]["body"]["query"], name
         for n in ("ctEnableAsim", "ctExcludeAsim", "ctNativeVendors", "ctExcludeNative"):
