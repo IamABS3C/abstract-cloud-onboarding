@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "8850524775581088200"
+      "templateHash": "17973921070574477227"
     }
   },
   "parameters": {
@@ -267,7 +267,7 @@
       "type": "array",
       "defaultValue": [],
       "metadata": {
-        "description": "Analytics rules to turn on: finding (one incident per Abstract finding), high-or-critical, repeated-auth-failures (failed sign-ins then a success), data-stopped (a source quiet 3 hours), new-source (first seen in 14 days), ingestion-errors (DCRLogErrors). Every deployment sets each rule from this list, so choose here, not in Sentinel > Analytics. Enabled rules run hourly and can create incidents. Default: none. Example: ['finding']."
+        "description": "Analytics rules to turn on: finding (one incident per Abstract finding), high-or-critical (high or critical Abstract events), repeated-auth-failures (failed sign-ins then a success), data-stopped (a source quiet 3 hours), new-source (first seen in 14 days), ingestion-errors (DCRLogErrors). Every deployment sets each rule from this list, so choose here, not in Sentinel > Analytics. Enabled rules run hourly and can create incidents. Default: none. Example: ['finding']."
       }
     },
     "deployHuntingQueries": {
@@ -470,7 +470,7 @@
         "Existing"
       ],
       "metadata": {
-        "description": "Where the playbooks' Abstract API key is stored. None: nowhere; they read keyVaultSecretUri, and you grant their roles. Create: a new RBAC vault here (7-day soft delete, purge protection, public access) holds abstractApiKey; a rerun reopens a locked-down vault, so rerun with Existing. Existing: vault keyVaultName in this resource group, RBAC. Create or Existing ignore keyVaultSecretUri. Find: Key vaults. Default: None. Example: Create."
+        "description": "Where the playbooks' Abstract API key is stored. None: nowhere; they read keyVaultSecretUri (empty: they only comment that the key is missing), and you grant their roles. Create: a new RBAC vault here (7-day soft delete, purge protection, public access, no network rules) holds abstractApiKey; a rerun reopens a locked-down vault, so rerun with Existing. Existing: vault keyVaultName in this resource group, RBAC. Create or Existing ignore keyVaultSecretUri. Find: Key vaults. Default: None. Example: Create."
       }
     },
     "abstractApiKey": {

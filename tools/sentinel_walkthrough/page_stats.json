@@ -31,8 +31,6 @@
   "deploy-outputs.webp",
   "diag-form.webp",
   "diag-list.webp",
-  "form-basics.webp",
-  "form-collection.webp",
   "iam-done.webp",
   "iam-members.webp",
   "iam-review.webp",
@@ -52,5 +50,5 @@
  ],
  "removed": [],
  "gate": [],
- "bytes": 755529
+ "bytes": 754970
 }

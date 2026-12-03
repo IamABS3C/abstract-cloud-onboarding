@@ -1,8 +1,8 @@
 {
   "template": {
     "path": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
-    "bytes": 1236110,
-    "sha256": "6e556d0e4dacde8c7635aaa5b115026d71c7733b37f22d03e59ac7e865d94f88",
+    "bytes": 1225223,
+    "sha256": "bbfc42fa254f4d74addd53078ed6450d0ecce75cde12ef911d37743f79cadb50",
     "templateLink": 0,
     "relativePath": 0,
     "primaryScriptUri": 0,
@@ -81,7 +81,7 @@
       {
         "changeType": "Create",
         "type": "Microsoft.Authorization/roleAssignments",
-        "name": "d57fc814-386b-57e9-b09f-e06be89acb5a"
+        "name": "d355c57b-008e-57e6-8ed1-7324b08c294d"
       },
       {
         "changeType": "Create",
@@ -91,12 +91,12 @@
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "2dc1fa27-f788-556c-8ced-c196937fb1de"
+        "name": "0eed6619-5ebf-5ba9-bc53-4ac6f065d8cc"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "8a80c695-f042-5039-8bc5-b40d315cd0c6"
+        "name": "e26b4070-bfbf-5885-a520-3d1d63cad6fc"
       },
       {
         "changeType": "Ignore",

@@ -394,7 +394,7 @@ def test_recorded_proofs_point_at_their_evidence():
     dest = feats["createAbstractDestination"]
     assert dest["status"] == "passed" and (REPO / dest["evidence"]).is_file()
     assert (REPO / dest["evidence_family_and_script"]).is_file()
-    assert dest["not_proven"] == ["update of an existing destination on a rerun"]
+    assert dest["not_proven"] == [] and (REPO / dest["evidence_rerun"]).is_file()   # the rerun update, lab evidence 210
     steps = {s["id"]: s for s in WT["steps"]}
     assert "one for each family rule" in steps["abstract-destination"]["template_does"]["what"] and "designed to" not in TEXT
 

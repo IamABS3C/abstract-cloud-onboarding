@@ -551,6 +551,7 @@ LAB_SWAP = [
     (re.compile(r"abstract-sentinel-discovery-[a-z0-9]{8,}"), "<discovery-identity>"),
     (re.compile(r"absdisc[a-z0-9]+"), "<discovery-storage-account>"),
     (re.compile(r"abstract-sentinel-[a-z0-9]{13}\b"), WS),
+    (re.compile(r"\bsentinel-ws-example\b"), WS),   # the scratch workspace of the 2026-12-03 record
 ]
 
 
