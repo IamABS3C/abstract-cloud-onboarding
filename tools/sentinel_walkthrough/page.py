@@ -523,13 +523,19 @@ def form_set_html(ctx: Ctx, answers: dict) -> str:
     return table(["Tab and field", "Set to"], base + [[E(a).replace(" > ", " &gt; "), E(b)] for a, b in rows], cls="stack formset")
 
 
+def hub_by(ctx: Ctx, h: dict) -> str:
+    """Who installs a vendor's solution: the template (a recorded Content hub id, and no failed install on record) or you."""
+    held = ctx.proof.get("features", {}).get("content_hub_by_hand", [])
+    return "The template, when you choose it" if h.get("content_id") and h["option"] not in held else "You, from Content hub"
+
+
 def hub_list(ctx: Ctx) -> str:
     rows = []
     for h in ctx.mod["content_hub"]:
         if not h or not h.get("solutions"):
             continue
-        rows.append((ctx.when({"sources": [h["option"]]}), [E(h["label"]), ", ".join(E(s) for s in h["solutions"]), ", ".join(f"<code>{E(t)}</code>" for t in h["tables"])]))
-    return table(["Vendor", "Content hub solution", "Table it reads"], rows)
+        rows.append((ctx.when({"sources": [h["option"]]}), [E(h["label"]), ", ".join(E(s) for s in h["solutions"]), ", ".join(f"<code>{E(t)}</code>" for t in h["tables"]), hub_by(ctx, h)]))
+    return table(["Vendor", "Content hub solution", "Table it reads", "Installed by"], rows)
 
 
 def queries_html(ctx: Ctx, quick: bool = False) -> str:
@@ -842,9 +848,9 @@ def ch_sources(ctx: Ctx):
 
 
 def hub_list_static(ctx: Ctx) -> str:
-    rows = [[E(h["label"]), ", ".join(E(s) for s in h["solutions"]), ", ".join(f"<code>{E(t)}</code>" for t in h["tables"])]
+    rows = [[E(h["label"]), ", ".join(E(s) for s in h["solutions"]), ", ".join(f"<code>{E(t)}</code>" for t in h["tables"]), hub_by(ctx, h)]
             for h in ctx.mod["content_hub"] if h and h.get("solutions")]
-    return table(["Vendor", "Content hub solution", "Table it reads"], rows)
+    return table(["Vendor", "Content hub solution", "Table it reads", "Installed by"], rows)
 
 
 def _how(text: str) -> str:
@@ -1026,7 +1032,7 @@ def render(ctx: Ctx) -> str:
                   f'<div class="heroart"><div class="hrail">{rail}</div></div></div></div>'
                   f'<div class="wrap layout qlayout"><div class="main">{q}</div></div></section>')
     data = {"param_map": ctx.mod["param_map"], "default": ctx.default, "labels": {c["value"]: c["label"] for qq in ctx.mod["questions"] for c in qq.get("choices", [])},
-            "views": ["quick"] + [c["id"] for c in chs], "identity": m.APP_IDENTITY, "vendor": m.VENDOR_ACCOUNT, "app": arm.APP,
+            "views": ["quick"] + [c["id"] for c in chs], "identity": m.APP_IDENTITY, "vendor": m.VENDOR_ACCOUNT, "client": m.APP_CLIENT, "app": arm.APP,
             "base_rows": [["Basics > Resource group and Region", "Your resource group and its region"],
                           ["Basics > Log Analytics workspace", "Create new, or Use existing and pick the workspace"],
                           ["Abstract app > How to identify the Abstract app", "Pick or register the app, or enter its Object ID"]]}

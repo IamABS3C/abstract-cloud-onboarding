@@ -254,6 +254,37 @@
    "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
   }
  },
+ "features": {
+  "appMode CreateWithScript": {
+   "result": "app registered with one credential, secret URI output, role assigned",
+   "status": "passed",
+   "where": "scratch resource group abs-pb-arm-1203a, deleted"
+  },
+  "content_hub_by_hand": [],
+  "createAbstractDestination": {
+   "not_proven": [
+    "destinations for lane family rules",
+    "destination creation together with appMode CreateWithScript"
+   ],
+   "scope": "appMode Existing, main rule only",
+   "source": "reported by the coordinator of this work on 2026-12-03 (the run behind PR #92); not run by the playbook's own lab session",
+   "status": "passed",
+   "what": "A real deployment with an existing app and abstractDestinationActive false created one Azure Sentinel Destination; the read-back showed the integration id, the inactive state and the six fields; the destination was deleted afterwards."
+  },
+  "installContentHubSolutions": {
+   "cisco-umbrella": {
+    "recorded": "2026-12-03",
+    "result": "contentHubSolutions: azuresentinel.azure-sentinel-solution-ciscoumbrella 3.3.4 installed; contentHubSkippedLanes empty; the solution added two GenericUI connector pages only, and the group held no Data Collection Rule or Endpoint besides abstract-dce, abstract-dcr and abstract-dcr-saas",
+    "status": "passed",
+    "where": "scratch resource group abs-pb-umb-1203b (nativeVendors cisco-umbrella, laneFamilies saas), deleted"
+   },
+   "csl-cef": {
+    "result": "Common Event Format 3.2.2 installed",
+    "status": "passed",
+    "where": "scratch resource group abs-pb-arm-1203a, deleted"
+   }
+  }
+ },
  "notes": [
   "abs-pb-arm-1203a: first-deploy ",
   "abs-pb-arm-1203a: second-deploy Failed",

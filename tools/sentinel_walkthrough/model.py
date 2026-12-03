@@ -69,6 +69,7 @@ LAB = manual.LAB
 LEARN = manual.LEARN
 APP_IDENTITY = "<app-creation-identity-resource-id>"
 VENDOR_ACCOUNT = "<abstract-vendor-account-id>"
+APP_CLIENT = "<abstract-app-client-id>"
 NOT_RUN = "Not run"
 NO_LABEL = "Not labelled in the source guide"
 
@@ -661,7 +662,7 @@ def questions() -> list[dict]:
         _q("createDestination", "Let the template create the Abstract destinations", "bool", t["createAbstractDestination"]["defaultValue"],
            _first_sentence(_desc("createAbstractDestination")), _desc("createAbstractDestination"),
            ["createAbstractDestination", "abstractDestinationName", "abstractDestinationActive", "abstractIntegrationId",
-            "abstractClientSecret", "abstractClientSecretUri", "abstractVendorAccountId"],
+            "abstractClientId", "abstractClientSecret", "abstractClientSecretUri", "abstractVendorAccountId"],
            shown_when=IS_TEMPLATE),
     ]
     for q in qs:
@@ -773,6 +774,8 @@ def params_file(answers: dict) -> dict:
         p["appManagedIdentityResourceId"] = APP_IDENTITY
     if answers["options"].get("createDestination"):               # the key itself is typed at deploy time, never in the file
         p["abstractVendorAccountId"] = VENDOR_ACCOUNT
+        if answers["options"].get("appMode") != "CreateWithScript":   # an app you registered: the template needs its client ID
+            p["abstractClientId"] = APP_CLIENT
     return {"$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
             "contentVersion": "1.0.0.0", "parameters": {k: {"value": v} for k, v in p.items()}}
 
@@ -1448,12 +1451,13 @@ def template_does() -> dict:
                      "each with the tenant ID, the app's client ID and secret, the endpoint, the rule ID and the stream. It uses the Abstract API key "
                      "the deployment stores in Key Vault for the playbooks. It creates no routes."),
             "you_do": ["Have your Abstract API key and vendor account ID ready: the form asks for them on the Playbooks tab; from a shell, pass the key at deploy time as the secure parameter abstractApiKey.",
-                       "When you registered the app yourself, also give its client secret (abstractClientSecret) or the Key Vault secret that holds it (abstractClientSecretUri).",
+                       "When you registered the app yourself, also give its Application (client) ID (abstractClientId), and its client secret (abstractClientSecret) or the Key Vault secret that holds it (abstractClientSecretUri).",
                        "Route your sources to each destination in Abstract afterwards."],
             "set": [setp("deployPlaybooks", True, "The API key fields are on the Playbooks tab."),
                     setp("keyVaultMode", "Create", "Or Existing with keyVaultName. The key is stored once and serves the destinations and the playbooks."),
                     setp("abstractVendorAccountId", VENDOR_ACCOUNT),
                     setp("createAbstractDestination", True),
+                    setp("abstractClientId", APP_CLIENT, "Only when you registered the app yourself: Microsoft Entra ID, App registrations, the app, Overview, Application (client) ID."),
                     setp("abstractDestinationName", "", "Empty gives sentinel-<workspace name>. Keep the name: a redeploy finds the destination by it.")],
             "outputs": ["abstractDestinations", "abstractApiKeySecretUri"],
             "done_when": "the output abstractDestinations lists one destination per rule, and Abstract shows each under Pipelines, Integrations, Configured.",

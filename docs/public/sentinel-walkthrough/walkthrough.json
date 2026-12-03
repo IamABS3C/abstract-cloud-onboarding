@@ -1138,6 +1138,7 @@
         "abstractDestinationName",
         "abstractDestinationActive",
         "abstractIntegrationId",
+        "abstractClientId",
         "abstractClientSecret",
         "abstractClientSecretUri",
         "abstractVendorAccountId"
@@ -1154,6 +1155,7 @@
         "Playbooks › Abstract integration version",
         "Playbooks › Abstract vendor account ID",
         "Playbooks › Also create the Abstract destinations with this key",
+        "Playbooks › Application (client) ID of the Abstract app",
         "Playbooks › Client secret of the Abstract app",
         "Playbooks › Create the destinations switched on",
         "Playbooks › Destination name in Abstract"
@@ -5285,7 +5287,7 @@
         "what": "The deployment creates one Azure Sentinel Destination in Abstract for the main Data Collection Rule and one for each lane family rule, each with the tenant ID, the app's client ID and secret, the endpoint, the rule ID and the stream. It uses the Abstract API key the deployment stores in Key Vault for the playbooks. It creates no routes.",
         "you_do": [
           "Have your Abstract API key and vendor account ID ready: the form asks for them on the Playbooks tab; from a shell, pass the key at deploy time as the secure parameter abstractApiKey.",
-          "When you registered the app yourself, also give its client secret (abstractClientSecret) or the Key Vault secret that holds it (abstractClientSecretUri).",
+          "When you registered the app yourself, also give its Application (client) ID (abstractClientId), and its client secret (abstractClientSecret) or the Key Vault secret that holds it (abstractClientSecretUri).",
           "Route your sources to each destination in Abstract afterwards."
         ],
         "set": [
@@ -5326,6 +5328,19 @@
               "Playbooks › Install the playbooks (Enrich incident, Verdict, Tune at source)",
               "Playbooks › Store my Abstract API key now"
             ]
+          },
+          {
+            "parameter": "abstractClientId",
+            "value": "<abstract-app-client-id>",
+            "form": [
+              "Playbooks › Application (client) ID of the Abstract app"
+            ],
+            "form_shown_when": [
+              "Playbooks › Install the playbooks (Enrich incident, Verdict, Tune at source)",
+              "Playbooks › Store my Abstract API key now",
+              "Playbooks › Also create the Abstract destinations with this key"
+            ],
+            "note": "Only when you registered the app yourself: Microsoft Entra ID, App registrations, the app, Overview, Application (client) ID."
           },
           {
             "parameter": "abstractDestinationName",
@@ -5812,8 +5827,8 @@
         "cli": "./Install-AbstractSentinel.ps1  |  ./Install-AbstractSentinel.ps1 -Level Advanced"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/scripts/Install-AbstractSentinel.ps1, byte for byte",
-      "sha256": "454dc24cc5da6ad6981f3a773eea6ce7439be48ed21526857d45d9d087a4e42c",
-      "bytes": 98886,
+      "sha256": "fab7a08704306798380fe8f9db6c0dca8f2498849ec88dd9c1098ddd27f157f3",
+      "bytes": 98906,
       "shell_placeholders": [],
       "used_by": [
         "template-deploy"
@@ -6262,8 +6277,8 @@
         "cli": "az deployment group create --template-file azuredeploy.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json, byte for byte (built from main.bicep)",
-      "sha256": "93d312e7440eddfe34b976d7aca557942f38c41f6df1b0cfa97705f48ccfe5a5",
-      "bytes": 1234217,
+      "sha256": "d8d861080624efceed732a6bb7542662c977f0e8e46846eedcc993009a4d1c0b",
+      "bytes": 1235593,
       "shell_placeholders": [],
       "used_by": [
         "get-template"
@@ -6292,8 +6307,8 @@
         "cli": "Not used by the command line."
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/createUiDefinition.json, byte for byte",
-      "sha256": "fc05f350370ba7953641e2d024a5bde8e2bd16a723b0a5db84c2dfd993667f14",
-      "bytes": 306577,
+      "sha256": "f4e5d01dc65137e32ef8a3fb193d34baac30d335617c85a6a91218ec3cb326e6",
+      "bytes": 308282,
       "shell_placeholders": [],
       "used_by": [
         "template-deploy"
@@ -6655,8 +6670,8 @@
         "cli": "az deployment group create ... --parameters @parameters.example.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/parameters.example.json, byte for byte",
-      "sha256": "11bb3ffdb62750eb615e4c7e8e7721521f4f8e3e8eaae28f619053212d428738",
-      "bytes": 4751,
+      "sha256": "81fab0f7eef49efce5a19521893a0bef1d2e800170466cc80ecba9d0393ed5dd",
+      "bytes": 4838,
       "shell_placeholders": [],
       "used_by": [
         "template-parameters"
@@ -8163,7 +8178,7 @@
       "solutions": [
         "Cisco Cloud Security"
       ],
-      "content_id": null,
+      "content_id": "azuresentinel.azure-sentinel-solution-ciscoumbrella",
       "name_source": "tools/sentinel_playbook/families.py DISPLAY_NAMES",
       "gives": null,
       "gives_source": null,
@@ -8562,10 +8577,6 @@
     {
       "where": "content_hub.syslog-appliances.gives",
       "what": "What installing the solution gives (connector page, analytics rules, workbooks, parsers) is not recorded in the repo for this lane."
-    },
-    {
-      "where": "content_hub.cisco-umbrella.content_id",
-      "what": "No contentId recorded for 'Cisco Cloud Security'."
     },
     {
       "where": "content_hub.cisco-umbrella.gives",

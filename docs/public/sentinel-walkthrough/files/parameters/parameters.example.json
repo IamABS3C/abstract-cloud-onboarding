@@ -219,6 +219,9 @@
     "abstractIntegrationId": {
       "value": "latest"
     },
+    "abstractClientId": {
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
     "abstractClientSecretUri": {
       "value": "https://abstract-kv.vault.azure.net/secrets/abstract-sentinel-client-secret"
     }

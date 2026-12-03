@@ -50,7 +50,10 @@
     if (answers.options.workspace === "existing") p.workspaceName = "<your-sentinel-workspace>";
     p.principalId = D.app;
     if (answers.options.appMode === "CreateWithScript") { delete p.principalId; p.appManagedIdentityResourceId = D.identity; }
-    if (answers.options.createDestination) p.abstractVendorAccountId = D.vendor;
+    if (answers.options.createDestination) {
+      p.abstractVendorAccountId = D.vendor;
+      if (answers.options.appMode !== "CreateWithScript") p.abstractClientId = D.client;
+    }
     var params = {};
     Object.keys(p).forEach(function (k) { params[k] = { value: p[k] }; });
     return { "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#", contentVersion: "1.0.0.0", parameters: params };
