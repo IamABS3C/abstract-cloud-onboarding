@@ -865,7 +865,7 @@
           "value": "parsers",
           "label": "ASim_AbstractEvent parser",
           "what": "Install the workspace function ASim_AbstractEvent, which reads every Abstract event wherever the routes stored it and gives it ASIM column names.",
-          "detail": "Install the workspace function ASim_AbstractEvent, which reads every Abstract event wherever the routes stored it and gives it ASIM column names. The hunting queries and the Abstract Security for Microsoft Sentinel workbook read it, so turning it off breaks them. Find it after deployment: Logs > Functions > ASim_AbstractEvent. Default: true. Example: true."
+          "detail": "Install the workspace function ASim_AbstractEvent, which reads every Abstract event wherever the routes stored it and gives it ASIM column names. Three of the four hunting queries and the Abstract Security for Microsoft Sentinel workbook read it, so turning it off breaks them. 'Sources stored only in the Abstract table' reads the tables directly. Find it after deployment: Logs > Functions > ASim_AbstractEvent. Default: true. Example: true."
         },
         {
           "value": "analytics-rules",
@@ -6930,8 +6930,8 @@
         "cli": "az deployment group create --template-file azuredeploy.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json, byte for byte (built from main.bicep)",
-      "sha256": "734f5f0b63ea35ed758b522a0ce612d91ca8eb14002ea5f73e95f5a07d03c448",
-      "bytes": 1235674,
+      "sha256": "3439f743f24889c7391ac9e3f244c5b7abd09b1d165c8a9ce8431a673e7f7f3e",
+      "bytes": 1235759,
       "shell_placeholders": [],
       "used_by": [
         "get-template"
@@ -6960,8 +6960,8 @@
         "cli": "Not used by the command line."
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/createUiDefinition.json, byte for byte",
-      "sha256": "af53db792990bc4bbdb5c41af2857b08e1c4659fd2110f0fa50f229308e44bbd",
-      "bytes": 308374,
+      "sha256": "f8e93d62f0d1c207149b4e0c1b21a953ef43fb7e1500d417e770fcf263caec06",
+      "bytes": 308396,
       "shell_placeholders": [],
       "used_by": [
         "template-deploy"

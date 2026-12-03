@@ -834,8 +834,8 @@ def build() -> tuple[list, list, dict, str]:
                  "Consequence: it adds connector pages, analytics rule templates, hunting queries, workbooks and parsers; it "
                  "creates no Data Collection Rule, table or polling connector, so Microsoft's own collection for the vendor "
                  "stays off and Abstract stays the one path for that data. A solution already at the latest version is left "
-                 "alone. Vendors with no recorded Content hub solution (AWS VPC Flow Logs, and Sophos XG and "
-                 "Veeam of Syslog appliances) are skipped and listed in the deployment output contentHubSkippedLanes. It runs "
+                 "alone. Vendors with no recorded Content hub solution (AWS VPC Flow Logs; Sophos XG and Veeam of the Syslog "
+                 "appliances; the three ASIM lanes) are skipped and listed in the deployment output contentHubSkippedLanes. It runs "
                  "a deployment script as an identity the deployment creates with Microsoft Sentinel Contributor on this "
                  "resource group; Azure Policy can block deployment scripts. Portal: Microsoft Sentinel > Content hub > "
                  "Installed.",

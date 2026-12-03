@@ -31,7 +31,7 @@ NEED = [
 
 ROLES = [
     ("Owner, or Contributor with User Access Administrator", "The resource group", "You, to deploy: create the resources and grant the Abstract app its role on the Data Collection Rule. With Discovery on, the deployment also grants Reader on the subscription: you need Owner or User Access Administrator there, or clear that setting."),
-    ("Monitoring Metrics Publisher", "The Data Collection Rule only", "The Abstract app. It is the only role this deployment gives the app. Its data actions are writing metrics and telemetry, which is what the Logs Ingestion API uses; it holds no action to read log data or to change the rule. The deployment grants it."),
+    ("Monitoring Metrics Publisher", "The Data Collection Rule only", "The Abstract app. Monitoring Metrics Publisher on this rule is the only role this deployment gives the app. Its only data actions are Metrics/Write and Telemetry/Write; it has no action to read log data or change the rule. The deployment grants it."),
     ("Rights to register an app", "The Entra tenant", "You, when you register the Abstract app yourself."),
     ("Microsoft Graph Application.ReadWrite.All, granted once", "The Entra tenant", "Only when the template registers the app: the managed identity its script runs as. Remove the permission after onboarding."),
     ("Microsoft Sentinel Contributor", "The resource group", "Only when the template installs Content hub solutions: an identity the deployment creates. The deployment grants it."),
@@ -98,7 +98,7 @@ KEEP_CURRENT = [
     "The health analytics rules Data stopped arriving, New source seen and Ingestion errors watch the feed once you turn them on.",
     "The data connector tile Abstract Security (Security Data Pipeline) shows whether Abstract rows are arriving.",
     "To change a choice, deploy again with the same deployment name and the new values. Keep the rule's name, so it keeps its ID and Abstract keeps sending.",
-    "A redeploy deletes no Azure resource. It replaces each rule's dataflows (a vendor you remove or move leaves the rule), sets every analytics and automation rule on or off from your choices, and with keyVaultMode Create re-opens the vault's network settings and writes a new key version. Remove a family rule or a playbook you no longer want by hand.",
+    "A redeploy deletes no Azure resource. Remove a family rule or a playbook you no longer want by hand. What a rerun writes again is listed under Scenarios, in chapter 01.",
 ]
 
 DONE_WHEN = [
@@ -140,7 +140,19 @@ OPTINS_NOTE = ("With all three on, a deployment (run twice on a new workspace, a
 PARSER = ("A workspace function that reads Abstract's events in the ASIM shape. Three of the four hunting queries and the Abstract workbook use it; the analytics rules "
           "and the query Sources stored only in the Abstract table read the tables directly. Install it before the hunting queries and the workbook.")
 
-RAW_NOT_NEEDED = "Maps from the parsed Abstract fields. Store Raw Events is not needed (DHCP uses the raw line only when message is empty)."
+RAW_NOT_NEEDED = {
+    "asim-dhcp": "Maps from the parsed Abstract fields. Store Raw Events is not needed (DHCP uses the raw line only when message is empty).",
+    "asim-user-management": "Maps from the parsed Abstract fields. Store Raw Events is not needed, except for Oracle events, whose additional details it reads from the original record.",
+}
+RERUN = [
+    "each rule's stream, destinations and dataflows;",
+    "the endpoint's settings (public network access Enabled);",
+    "the columns of the tables it creates;",
+    "the template's own analytics rules, hunting queries and workbooks (edits to them are replaced) and the Abstract rules' on or off state;",
+    "with keyVaultMode Create or Existing, a new version of the API key secret;",
+    "with keyVaultMode Create, and with appMode CreateWithScript and its default appKeyVaultMode Create, that vault's network settings back to open;",
+    "with createAbstractDestination, the Abstract destinations' values.",
+]
 
 OUTPUT_EXTRA = {
     "abstractApiKeySecretUri": "The Key Vault secret that holds the Abstract API key, for other automation to reuse.",
@@ -179,29 +191,31 @@ SCENARIOS = [
       "An existing workspace keeps its pricing tier, retention, daily cap, access mode, network settings and workspace transformation rule. The template does not set them.",
       "On a new workspace, deploy, then redeploy once Microsoft Sentinel has created its own tables."]),
     ("own-content", "You already have your own rules, workbooks, hunting queries or playbooks",
-     "The template installs and updates only its own content, under its own fixed names. Yours is not read or changed.",
+     "The template installs and updates only its own content, under its own fixed names. Yours is not changed.",
      ["Its own content: the package Abstract Security for Microsoft Sentinel, the six Abstract analytics rules, the four Abstract hunting queries, the two workbooks, the three Abstract playbooks and the Abstract automation rules.",
       "Every deployment sets each of the six Abstract analytics rules on or off from enabledAnalyticsRules, and the Abstract automation rules from enableAutomationRules. An Abstract rule you switched on in Microsoft Sentinel and left out of the parameter is switched off again by the next deployment.",
-      "To keep your choice, put it in the parameters file: list the rule in enabledAnalyticsRules, and set enableAutomationRules. On the form, tick the same rules on the Content tab each time."]),
+      "To keep your choice, put it in the parameters file: list the rule in enabledAnalyticsRules, and set enableAutomationRules. On the form, tick the same rules on the Content tab each time.",
+      "With Discovery on, it reads your rules, functions and hunting queries, with their KQL unless you leave it out, into the report. With Install the Content hub solutions on, a selected vendor's solution installed at an older version is reinstalled."]),
     ("edited", "You edited one of the template's own rules or workbooks",
      "A redeploy writes the template's definition of that item again, so the edit is replaced.",
      ["The template deploys each of its rules and workbooks under a fixed name, so the next deployment sets the item back to the template's definition.",
-      "To keep a change, save your version under another name (duplicate the rule, or Save as for the workbook) and leave the template's item off, or clear that item's switch on the Content tab so the deployment no longer installs it."]),
+      "To keep a change, save your version under another name (duplicate the rule, or Save as for the workbook) and leave the template's item off, or clear that kind of content on the Content tab (Analytics rules, Hunting queries, or the workbook's switch). The analytics-rules switch covers all six rules."]),
     ("same-names", "You already have a rule, endpoint or table with the same name",
      "The template takes over a resource that has the name it uses. Give its resources other names to avoid that.",
-     ["A Data Collection Rule named abstract-dcr: its dataflows are replaced with the template's. A Data Collection Endpoint named abstract-dce is updated in place. Set dataCollectionRuleName and dataCollectionEndpointName to other names when those names are yours.",
+     ["A Data Collection Rule named abstract-dcr: its stream declarations, destinations and dataflows are replaced with the template's. A Data Collection Endpoint named abstract-dce is updated in place, with public network access set to Enabled. Set dataCollectionRuleName and dataCollectionEndpointName to other names when those names are yours.",
       "A table named AbstractEventLogs_CL, or one of the vendor tables the template creates: every run sets its columns to the template's schema.",
       "A family rule, abstract-dcr-<family>: the form (on the Vendor tables tab) and deploy.sh stop when a rule of that name exists without the two tags the template gives its own family rules. A deployment run another way has no such check, so look in Monitor, Data Collection Rules first."]),
     ("vendors", "You add, remove or move a vendor later",
      "Redeploy with the new choice. The main rule keeps its ID, so its destination in Abstract stays as it is.",
      ["Add a vendor: add it to nativeVendors and redeploy with the same rule name. Its route is added to the rule. In Abstract, set Store Raw Events to On for that source when its vendor table needs it; no destination changes, unless the vendor runs only on a family rule.",
-      "Remove a vendor: take it out of nativeVendors and redeploy. Its route leaves the rule and its events land in AbstractEventLogs_CL from then on. A table the template created for it stays, with its data.",
+      "Remove a vendor on the main rule: take it out of nativeVendors and redeploy. Its route leaves the rule, and its events land in AbstractEventLogs_CL, or in the table of the next vendor or ASIM route that selects them. A table the template created for it stays, with its data.",
+      "Remove a vendor on a family rule: first route its sources to the main destination, because the family rule drops what its routes no longer select. If it was the family's last vendor, the family rule stays as it was, with its old routes, until you delete it.",
       "Move a family to its own rule: add the family to laneFamilies and redeploy. Its vendors' routes leave the main rule and a new rule, abstract-dcr-<family>, holds them. In Abstract, create a destination for the new rule and move those vendors' routes to it.",
       "Take a family back: remove it from laneFamilies and redeploy. Its routes return to the main rule. The family rule and its role assignment stay until you delete them; in Abstract, move the routes back to the main destination first, then delete the family destination and the rule."]),
     ("ms-connector", "A Microsoft connector already collects the same vendor",
      "One path per data set, never both.",
      ["Abstract and Microsoft's connector would both write the vendor's table, and every event would arrive twice. Choose one path for each vendor: disconnect Microsoft's connector for a vendor Abstract sends, or leave that vendor out of nativeVendors.",
-      "Installing the vendor's Content hub solution is safe: it adds the connector page, rules, workbooks and parsers and switches no collection on."]),
+      "Installing the vendor's Content hub solution adds its connector page, analytics rule and workbook templates, hunting queries and parsers, and switches no collection on. A solution already installed at an older version is reinstalled at the current one."]),
     ("several", "More than one workspace, region or subscription",
      "One deployment for each workspace.",
      ["The workspace has to be in the resource group you deploy to, so deploy once in each workspace's resource group and subscription.",
@@ -210,7 +224,7 @@ SCENARIOS = [
     ("rerun", "You run the same deployment again",
      "A rerun with the same inputs succeeds and keeps the rule's ID.",
      ["The rule keeps its ID, so Abstract keeps sending. When the template registered the app, its script finds and reuses that app.",
-      "A rerun writes these again: each rule's dataflows; the Abstract analytics and automation rules' on or off state; the columns of the tables it creates; and, with keyVaultMode Create or Existing, a new version of the API key secret. With keyVaultMode Create it also sets the vault's network settings back to open: once the vault exists, rerun with Existing.",
+      "@@RERUN@@",
       "It deletes no Azure resource. Remove a family rule or a playbook you no longer want by hand."]),
 ]
 SCENARIO_LINE = "Already have a workspace, rules of your own, or a rule with the same name? See what the deployment does in each case."
@@ -227,15 +241,19 @@ DEST_NAMES = ("Name them as the template does: a base name for the main rule's d
 DEST_VALUES = ("The settings script writes one set of six rows for each rule, so each destination's values come from its own rows. In the deployment's outputs, "
                "abstractDestination holds the main rule's values and laneDataCollectionRules holds each family rule's.")
 DEST_WHEN = [
-    "Azure allows 20 dataflows in one rule and 15,360 characters in one transformation. The template counts both before it changes anything and stops when a rule would pass either, so move a family to its own rule when the main rule is near 20.",
+    "Azure allows 20 dataflows in one rule. The template counts each rule before it changes anything and stops when a rule would pass 20, so move a family to its own rule when the main rule is near 20.",
+    "Azure allows 15,360 characters in one transformation. That limit is checked when the template is built, with every vendor on; it is not counted at deployment.",
     "Microsoft's limits for the Logs Ingestion API apply to each rule: 2 GB a minute and 12,000 requests a minute for one Data Collection Rule, and 1 MB for one call. A family with heavy volume on its own rule has those limits to itself.",
-    "Some vendors run only on a family rule; choosing one of them creates that rule.",
+    "Some vendors run only on a family rule ({family_only}). Choose their family under Lane families as well, or the deployment stops.",
 ]
 MS_LIMITS = ("Azure Monitor service limits", "https://learn.microsoft.com/en-us/azure/azure-monitor/fundamentals/service-limits")
 
 # Form fields whose own help is a validation message or names internals: the page's text for them, from the template's code.
 FIELD_TEXT = {
+    "workspaceMode": {"consequence": "With Use existing, Abstract's tables and content are added to the workspace, and the vendor tables you select (OktaV2_CL, CrowdStrikeHostsV2_CL, the Cisco Umbrella tables) get the template's columns even if they exist. Nothing else in it changes. It must be in the resource group chosen above."},
     "sp": {"what": "Picks the app registration Abstract signs in as, or registers a new one, and passes its service principal Object ID to the deployment.",
            "when": "you registered the app yourself: select Change selection and pick it by its name.",
            "consequence": "The selector also asks for a credential. The deployment does not read or store it; with no app picked, the role is not granted and Abstract cannot send until you grant it."},
 }
+
+SCENARIOS = [(a, b, c, ["A rerun writes these again: " + " ".join(RERUN) + " Once a vault exists, rerun with Existing." if x == "@@RERUN@@" else x for x in d]) for a, b, c, d in SCENARIOS]

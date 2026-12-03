@@ -69,6 +69,10 @@ def model() -> dict:
 # Text hygiene
 # ---------------------------------------------------------------------------------------------------------------------
 _SWAPS = [
+    (r"appears a few minutes after Microsoft Sentinel is switched on\. On a brand-new workspace, if the deployment", "appears shortly after Microsoft Sentinel is switched on. If the deployment"),
+    (r"This role lets the Abstract app send events through this rule and nothing else; it cannot read data or change the rule\.",
+     "Monitoring Metrics Publisher on this rule is the only role the app needs. Its only data actions are Metrics/Write and Telemetry/Write; it has no action to read log data or change the rule."),
+    (r"wait five minutes and deploy again with the same values", "wait, then deploy again with the same values"),
     (r"It installs switched off and needs the rules from 12\.2\.", "It installs switched off and needs the analytics rules."),
     (r"\s*Install it first if you install any of 12\.2 to 12\.4\.", ""),
     (r" › then as in component 3\. The wizard's own dataflow does not carry the template's category selection: replace the rule from the what-if route in component 4\.",
@@ -885,8 +889,10 @@ def form_tabs(ui: dict) -> list[dict]:
                     tt = tt.get("password") or next(iter(tt.values()), "")
                 bits = re.split(r"\s*\b(What|When|Consequence|Portal|Find yours|Find it):\s*", tt or "")
                 parts = {"What": bits[0].strip()} if bits[0].strip() else {}
-                for k, v in zip(bits[1::2], bits[2::2]):
-                    parts[k] = (parts.get(k, "") + " " + v.strip()).strip()
+                for k, v in zip(bits[1::2], bits[2::2]):   # each piece is its own sentence: capital first letter, full stop between
+                    v = v.strip()
+                    prev = parts.get(k, "")
+                    parts[k] = (prev + ("" if not prev or prev.endswith((".", "?", "!")) else ".") + " " + v[:1].upper() + v[1:]).strip() if prev else v
                 dv = e.get("defaultValue")
                 opts = {o["value"]: o["label"] for o in e.get("constraints", {}).get("allowedValues", []) if isinstance(o, dict) and "label" in o} \
                     if isinstance(e.get("constraints", {}).get("allowedValues"), list) else {}
@@ -916,6 +922,7 @@ def form_tabs(ui: dict) -> list[dict]:
                         shown.append("you have set " + ", ".join(dict.fromkeys(deps)))
                 cap = lambda x: x[:1].upper() + x[1:]  # noqa: E731
                 own = T.FIELD_TEXT.get(e["name"], {})
+                assert set(own) <= {"what", "when", "consequence"}
                 words = lambda x: quick_terms(E(x, quote=False)).replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")  # noqa: E731
                 fields.append({"name": e["name"], "label": lab(e), "type": t, "what": own.get("what") or words(cap(parts.get("What", ""))), "default": default,
                                "when": own.get("when") or words(parts.get("When", "")), "consequence": own.get("consequence") or words(cap(parts.get("Consequence", ""))),
@@ -1127,7 +1134,7 @@ def ch_sources(ctx: Ctx):
             continue
         h = hub.get(c["value"]) or {}
         gives = "".join(f"<li>{et(g['source'])}: {et(g['gives'])}</li>" for g in h.get("gives") or [])
-        body = (f"<p>{et(safe_text(c['detail']))}</p>" + (f"<p>{E(T.RAW_NOT_NEEDED)}</p>" if c["value"] in m.RAW_NOT_NEEDED else "")
+        body = (f"<p>{et(safe_text(c['detail']))}</p>" + (f"<p>{E(T.RAW_NOT_NEEDED[c['value']])}</p>" if c["value"] in m.RAW_NOT_NEEDED else "")
                 + (f"<p><b>What the Microsoft solution gives you</b></p><ul class=\"qlist\">{gives}</ul>" if gives else "")
                 + (f"<p>New table created when missing: {', '.join(f'<code>{E(t)}</code>' for t in c['new_tables'])}.</p>" if c["new_tables"] else "")
                 + f"<p>Lanes: {', '.join(f'<code>{E(x)}</code>' for x in c['lanes'])}.</p>")
@@ -1227,7 +1234,7 @@ def ch_connect(ctx: Ctx):
     count = (note(f"<b>The rule.</b> {E(T.DEST_RULE)}", "info") + f"<p>{E(T.DEST_ROUTE)}</p><p>{E(T.DEST_NAMES)}</p>"
              + table(["Destination name", "Its rule", "Vendors to route there"], drows, cls="stack dests")
              + f"<p><b>The six values of each destination</b></p><p>{E(T.DEST_VALUES)}</p>"
-             + "<p><b>When to give a family its own rule</b></p><ul class=\"qlist\">" + "".join(f"<li>{E(x)}</li>" for x in T.DEST_WHEN) + "</ul>"
+             + "<p><b>When to give a family its own rule</b></p><ul class=\"qlist\">" + "".join(f"<li>{E(x.format(family_only=', '.join(c['label'] for c in family_sources(mod))))}</li>" for x in T.DEST_WHEN) + "</ul>"
              + f'<p>Microsoft documents its limits in <a href="{E(T.MS_LIMITS[1])}" target="_blank" rel="noopener">{E(T.MS_LIMITS[0])}</a>.</p>')
     return [("connect-count", "How many destinations, and how to name them", "One for each rule.", count),
             ("connect-settings", "The settings file", "Six values, with where each one is in the portal.", p1),

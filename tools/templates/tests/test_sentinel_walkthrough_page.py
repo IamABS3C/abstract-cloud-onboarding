@@ -426,3 +426,19 @@ def test_each_form_field_reads_what_change_when_default_consequence():
             assert not re.search(r"\blanes?\b|catch-all|\bdata plane\b", f["what"] + f["when"] + f["consequence"]), f["name"]
     form = PAGE.split('id="arm-form"', 1)[1].split('id="arm-commands"', 1)[0]
     assert form.count("<b>When to change it</b>") == json.loads((REPO / "tools/sentinel_walkthrough/page_stats.json").read_text())["fields"]
+
+
+def test_the_reasons_for_a_family_rule_match_the_code():
+    """Row 46: the template counts dataflows at deployment, characters only when it is built. Row 47: a vendor that runs
+    only on a family rule stops the deployment unless its family is chosen."""
+    bicep = (REPO / "templates/azure/azure-destination-sentinel-solution/main.bicep").read_text()
+    gen = (REPO / "tools/sentinel-solution/lanes/scripts/gen_lanes.py").read_text()
+    assert "dataflows; Azure allows 20" in bicep and "more than 20 dataflows" in bicep     # counted at deployment
+    assert "15360" not in bicep and "15,360" not in re.sub(r"@description\('.*?'\)", "", bicep, flags=re.S) and "LIMIT = 15360" in gen
+    line = next(ln for ln in bicep.splitlines() if ln.startswith("var checkedNativeFlows"))
+    assert "familyOnlyOff" in line and "fail(" in line                                      # the deployment stops
+    connect = page.visible_text(PAGE.split('id="connect-count"', 1)[1].split('id="connect-settings"', 1)[0])
+    assert "checked when the template is built" in connect and "not counted at deployment" in connect
+    only = [c["label"] for c in WT["questions"][1]["choices"] if c.get("family_only")]
+    assert len(only) == 6 and all(x in connect for x in only) and "or the deployment stops" in connect
+    assert T.RAW_NOT_NEEDED["asim-user-management"] != T.RAW_NOT_NEEDED["asim-dhcp"] and "Oracle" in T.RAW_NOT_NEEDED["asim-user-management"]
