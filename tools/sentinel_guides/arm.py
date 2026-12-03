@@ -246,6 +246,9 @@ class Scope:
         if f == "bool":
             v = self.ev(a[0])
             return v if isinstance(v, bool) else str(v).lower() == "true"
+        if f == "createObject":
+            vals = [self.ev(x) for x in a]
+            return dict(zip(vals[0::2], vals[1::2]))
         if f == "coalesce":
             for x in a:
                 v = self.ev(x)
@@ -449,7 +452,9 @@ class Walk:
                         v = props["parameters"][n]
                         raw = v.get("value") if isinstance(v, dict) else v
                         try:
-                            inner_params[n] = scope.value(raw)
+                            got = scope.value(raw)
+                            # a whole-parameter expression (Bicep's form for a ternary over a module output) yields {value: x}
+                            inner_params[n] = got["value"] if isinstance(v, str) and isinstance(got, dict) and "value" in got else got
                         except Unknown:
                             if n == "additionalTables":
                                 inner_params[n] = self.lambdas["nativeTables"]
@@ -1111,6 +1116,13 @@ OUTPUT_USE = {
     "contentTemplateCount": "How many content items the package registered.",
     "abstractDestination": "The four values Abstract needs, in one object: tenant_id, data_collection_endpoint, data_collection_rule_id, log_stream_name.",
     "abstractApiKeySecretUri": "The Key Vault secret the playbooks read the Abstract API key from. Empty for Check Point.",
+    "abstractAppClientId": "With appMode CreateWithScript, the client ID of the app the script registered. Empty for Check Point.",
+    "abstractAppPrincipalId": "The service principal every Monitoring Metrics Publisher grant went to: principalId, or the created app's.",
+    "abstractClientSecretUri": "With appMode CreateWithScript, the Key Vault secret holding the app's client secret (the URI, never the value). Empty for Check Point.",
+    "contentHubSolutions": "With installContentHubSolutions, each Content hub solution installed or left alone. Empty for Check Point.",
+    "contentHubSkippedLanes": "With installContentHubSolutions, the selected vendor lanes that have no recorded Content hub solution. Empty for Check Point.",
+    "abstractDestinations": "With createAbstractDestination, each Abstract destination created or updated, with its configuration ID. Empty for Check Point.",
+    "abstractCommands": "The get-abstract-settings.sh and connect-abstract.sh commands for this deployment, ready to run in Cloud Shell.",
 }
 
 

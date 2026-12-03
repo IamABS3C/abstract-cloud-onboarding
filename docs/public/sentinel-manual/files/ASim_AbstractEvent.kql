@@ -26,7 +26,7 @@
 //     (aws-vpcflow) and the three CiscoUmbrella*_CL tables (cisco-umbrella). The last
 //     four carry no Abstract marker either, as OktaV2_CL.
 // The lake table (Auxiliary plan) is not read: the query API does not serve it.
-// The deployment fills in false and []
+// The deployment fills in false and ["csl-cef"]
 // from the routes it built, so the parser never counts one event twice.
 // AbstractSourceTable names the table each row came from. AbstractEvent is one bag per row in every case, so tiles that
 // read AbstractEvent.product, .severity or .aggregation_count work on all of them. risk_score, identity and tags are carried
@@ -34,7 +34,7 @@
 // =============================================================================
 let ASim_AbstractEvent = (disabled: bool = false) {
     let readAsim = false;
-    let nativeVendors = dynamic([]);
+    let nativeVendors = dynamic(["csl-cef"]);
     let fdrOn = tostring(nativeVendors) contains 'crowdstrike-fdr-';
     let abstractRows = AbstractEventLogs_CL
         | extend AbstractEvent = iff(isnotnull(column_ifexists('AbstractEvent', dynamic(null))), column_ifexists('AbstractEvent', dynamic(null)), pack_all()), Message = tostring(column_ifexists('Message', ''))

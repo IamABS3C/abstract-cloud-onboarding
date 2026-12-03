@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "7412215015073240815"
+      "templateHash": "9195555829475325554"
     }
   },
   "parameters": {
@@ -58,6 +58,57 @@
       "defaultValue": "",
       "metadata": {
         "description": "Object ID of the service principal Abstract signs in as. It gets Monitoring Metrics Publisher on the Data Collection Rule only, which is all the Logs Ingestion API needs. Find it: Microsoft Entra ID > Enterprise applications > the Abstract app > Overview > Object ID. Not the Application (client) ID, which fails with PrincipalNotFound or grants nothing. Default: empty, which skips the grant: Abstract then gets HTTP 403 until you grant the role yourself. Example: the object ID GUID shown on that page."
+      }
+    },
+    "appMode": {
+      "type": "string",
+      "defaultValue": "Existing",
+      "allowedValues": [
+        "Existing",
+        "CreateWithScript"
+      ],
+      "metadata": {
+        "description": "Where the Abstract app comes from. Existing (the default) uses principalId: an app you registered, or one Abstract gave you; nothing is created in Microsoft Entra ID. CreateWithScript registers the app, its service principal and, with appKeyVaultMode Create or Existing, a client secret stored in Key Vault, by a deployment script that runs as the user-assigned identity appManagedIdentityResourceId (the script of the azure-destination-sentinel-app-by-script template, nested here); the new service principal then gets every Monitoring Metrics Publisher grant principalId would, and principalId is ignored. CreateWithScript needs that identity to hold the Microsoft Graph application permission Application.ReadWrite.All with admin consent, which a Global Administrator grants once and which lets it add credentials to any app (treat it as tier-0 and remove the permission after onboarding), and deployment scripts need Microsoft.ContainerInstance and a storage account in this resource group, which Azure Policy can block. Find the result: outputs abstractAppClientId and abstractClientSecretUri; Microsoft Entra ID > App registrations > appDisplayName. Default: Existing. Example: CreateWithScript."
+      }
+    },
+    "appManagedIdentityResourceId": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Resource ID of the user-assigned managed identity the app-creation script runs as. Used only when appMode is CreateWithScript, and required then. It must already hold the Microsoft Graph application permission Application.ReadWrite.All with admin consent. Find it: Azure portal > Managed Identities > the identity > Properties > Resource ID. Default: empty. Example: /subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-app-creator."
+      }
+    },
+    "appDisplayName": {
+      "type": "string",
+      "defaultValue": "Abstract-Sentinel-App",
+      "metadata": {
+        "description": "Display name of the Entra app registration appMode CreateWithScript creates. It is also how a rerun finds the app again: an app of that name that this script created (tag abstract:sentinel-destination) is reused, and an app of that name it did not create stops the deployment. Used only when appMode is CreateWithScript. Find it: Microsoft Entra ID > App registrations. Default: Abstract-Sentinel-App. Example: Abstract-Sentinel-Prod."
+      }
+    },
+    "appKeyVaultMode": {
+      "type": "string",
+      "defaultValue": "Create",
+      "allowedValues": [
+        "Create",
+        "Existing",
+        "None"
+      ],
+      "metadata": {
+        "description": "Where appMode CreateWithScript keeps the app's client secret. Create makes a Key Vault in this resource group (RBAC authorization, soft delete, purge protection), Existing uses the vault appKeyVaultName names in this resource group, and the script stores the secret there; the deployment outputs only its URI, never the value. None creates no secret: add one in Microsoft Entra ID > App registrations > the app > Certificates & secrets and copy it into Abstract. A rerun reuses a stored secret that is valid for more than 30 days. Used only when appMode is CreateWithScript. Default: Create. Example: None."
+      }
+    },
+    "appKeyVaultName": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Key Vault for the app's client secret. Create: the new vault's name, 3 to 24 letters, digits and hyphens, unique in Azure; empty generates abskv-<hash of this resource group>, the name the azure-destination-sentinel-app-by-script template uses. Existing: a vault in this resource group with RBAC authorization. Used only when appMode is CreateWithScript. Default: empty. Example: abstract-app-kv."
+      }
+    },
+    "appSecretName": {
+      "type": "string",
+      "defaultValue": "abstract-sentinel-client-secret",
+      "metadata": {
+        "description": "Name of the Key Vault secret that holds the app's client secret. Used only when appMode is CreateWithScript and appKeyVaultMode is Create or Existing. Default: abstract-sentinel-client-secret. Example: abstract-sentinel-client-secret."
       }
     },
     "dataCollectionEndpointName": {
@@ -175,6 +226,13 @@
       "defaultValue": "",
       "metadata": {
         "description": "Your Okta org domain, written to the DomainName column of OktaV2_CL as Microsoft's own Okta connector does. Used only with okta in nativeVendors. Microsoft's Okta content does not filter on it, so empty works, but the column is then empty. Find it: the address you sign in to Okta with, without https://. Default: empty. Example: example.okta.com."
+      }
+    },
+    "installContentHubSolutions": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Also install, from Microsoft Sentinel Content hub, the Microsoft solution of every vendor in nativeVendors (for example Okta Single Sign-On for okta, Common Event Format for csl-cef), so its parsers, analytics rule templates, hunting queries and workbooks read the vendor tables Abstract fills. The install is the portal's own: a deployment script reads the solution from the workspace's Content hub catalog and deploys its package as hub-<package id>, as Content hub > Install does, after the tables exist. It installs connector pages, templates and parsers only: no Data Collection Rule, no table and no polling connector, so Microsoft's own collection for the vendor stays off and Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone. Lanes with no recorded Content hub solution are skipped and listed in the output contentHubSkippedLanes. The script runs as a user-assigned identity this deployment creates with Microsoft Sentinel Contributor on this resource group; deployment scripts need Microsoft.ContainerInstance and a storage account in this resource group, which Azure Policy can block. Find the result: Microsoft Sentinel > Content hub > Installed; output contentHubSolutions. Default: false. Example: true."
       }
     },
     "excludeNativeVendorsFromAsim": {
@@ -464,6 +522,48 @@
       "defaultValue": true,
       "metadata": {
         "description": "With grantPlaybookRoles, grant Key Vault Secrets User on the stored secret to each playbook. Turn it off when the playbooks already hold that role on the secret from an assignment made outside this deployment, which would otherwise fail with RoleAssignmentExists. It applies to all three playbooks, so if only some hold the role, grant it to the others yourself and turn this off. Find the grants: Key vaults > the vault > Objects > Secrets > the secret > Access control (IAM). Default: true. Example: false."
+      }
+    },
+    "createAbstractDestination": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Also create the Abstract Azure Sentinel Destination configurations through the Abstract API: one for the main Data Collection Rule and one for each lane family rule (laneDataCollectionRules), each with the tenant ID, the app's client ID and secret, the endpoint, the rule ID and the stream. No routes are created: route sources to each destination in Abstract. An existing configuration with the exact name is updated in place and keeps its active state; a name that matches more than one configuration, or one that is not an Azure Sentinel Destination, stops the deployment. It uses the Abstract API key this deployment stores for the playbooks, so it needs keyVaultMode Create or Existing and abstractApiKey: one key serves the destinations, the playbooks and later automation. It also needs abstractVendorAccountId, the app (appMode CreateWithScript with an app Key Vault, or principalId with abstractClientSecret or abstractClientSecretUri) and the data plane. A deployment script does the calls as a user-assigned identity this deployment creates, with Key Vault Secrets User on those two secrets only; deployment scripts need Microsoft.ContainerInstance and a storage account in this resource group, which Azure Policy can block. Find the result: in Abstract, Pipelines > Integrations > Configured, and the output abstractDestinations. Default: false. Example: true."
+      }
+    },
+    "abstractDestinationName": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Name of the Abstract destination for the main rule; each lane family rule's destination is this name plus -<family> (for example -endpoint). The name is how a rerun finds the destination again, so keep it. Used only when createAbstractDestination is true. Default: empty, which gives sentinel-<workspace name>. Example: sentinel-prod."
+      }
+    },
+    "abstractDestinationActive": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Create new Abstract destinations switched on. Off creates them inactive, for an instance near its cap on active configurations or a staged roll-out; an existing destination keeps its state either way. Used only when createAbstractDestination is true. Default: true. Example: false."
+      }
+    },
+    "abstractIntegrationId": {
+      "type": "string",
+      "defaultValue": "default.azure_sentinel_destination.0_1_1",
+      "metadata": {
+        "description": "Abstract integration version of the destinations: default.azure_sentinel_destination.<version>, pinned so a rerun is repeatable, or latest for the version the Abstract API marks as latest. An update never changes an existing destination's version. Used only when createAbstractDestination is true. Default: default.azure_sentinel_destination.0_1_1. Example: latest."
+      }
+    },
+    "abstractClientSecret": {
+      "type": "securestring",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Client secret of the Abstract app, for the destinations, when appMode is Existing. A secure parameter: never in the deployment's inputs, outputs or history, and never printed by the script. Give this or abstractClientSecretUri. Ignored when appMode is CreateWithScript (the script's Key Vault secret is used). Find it: Microsoft Entra ID > App registrations > the app > Certificates & secrets; Azure shows a value only when it is created. Default: empty."
+      }
+    },
+    "abstractClientSecretUri": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Key Vault secret that holds the Abstract app's client secret, when appMode is Existing: https://<vault>.vault.azure.net/secrets/<name>, for a vault in this resource group with RBAC authorization (the deployment grants its script identity Key Vault Secrets User on that secret). Used only when createAbstractDestination is true and abstractClientSecret is empty. Find it: Key vaults > the vault > Secrets > the secret > Secret Identifier, without the version. Default: empty. Example: https://abstract-kv.vault.azure.net/secrets/abstract-sentinel-client-secret."
       }
     }
   },
@@ -3195,6 +3295,132 @@
       ],
       "transformKql": "source\n| extend TimeGenerated = case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now())\n| extend acs_id = tostring(['id']), acs_type = iif(isnotempty(acs_type), acs_type, tostring(['type']))\n| project-away ['id'], ['type']\n"
     },
+    "$fxv#5": {
+      "_comment": "Generated by tools/sentinel-solution/form/build_forms.py from VENDOR_SOLUTIONS. Do not edit.",
+      "lanes": {
+        "okta": {
+          "solutions": [
+            "Okta Single Sign-On"
+          ],
+          "contentIds": [
+            "azuresentinel.azure-sentinel-solution-okta"
+          ],
+          "gap": ""
+        },
+        "crowdstrike-hosts": {
+          "solutions": [
+            "CrowdStrike Falcon Endpoint Protection"
+          ],
+          "contentIds": [
+            "azuresentinel.azure-sentinel-solution-crowdstrikefalconep"
+          ],
+          "gap": ""
+        },
+        "csl-cef": {
+          "solutions": [
+            "Common Event Format"
+          ],
+          "contentIds": [
+            "azuresentinel.azure-sentinel-solution-commoneventformat"
+          ],
+          "gap": ""
+        },
+        "csl-acs": {
+          "solutions": [
+            "Common Event Format"
+          ],
+          "contentIds": [
+            "azuresentinel.azure-sentinel-solution-commoneventformat"
+          ],
+          "gap": ""
+        },
+        "syslog": {
+          "solutions": [
+            "Syslog"
+          ],
+          "contentIds": [
+            "azuresentinel.azure-sentinel-solution-syslog"
+          ],
+          "gap": ""
+        },
+        "aws-cloudtrail": {
+          "solutions": [
+            "Amazon Web Services"
+          ],
+          "contentIds": [
+            "azuresentinel.azure-sentinel-solution-amazonwebservices"
+          ],
+          "gap": ""
+        },
+        "windows-securityevent": {
+          "solutions": [
+            "Windows Security Events"
+          ],
+          "contentIds": [
+            "azuresentinel.azure-sentinel-solution-securityevents"
+          ],
+          "gap": ""
+        },
+        "crowdstrike-fdr": {
+          "solutions": [
+            "CrowdStrike Falcon Endpoint Protection"
+          ],
+          "contentIds": [
+            "azuresentinel.azure-sentinel-solution-crowdstrikefalconep"
+          ],
+          "gap": ""
+        },
+        "aws-vpcflow": {
+          "solutions": [
+            "AWS VPC Flow Logs"
+          ],
+          "contentIds": [],
+          "gap": "no Content hub contentId recorded for AWS VPC Flow Logs"
+        },
+        "zscaler-nss-web": {
+          "solutions": [
+            "Zscaler Internet Access CCF"
+          ],
+          "contentIds": [
+            "zscaler.zscaler_zia"
+          ],
+          "gap": ""
+        },
+        "syslog-appliances": {
+          "solutions": [
+            "ISC Bind",
+            "Sophos XG Firewall",
+            "Veeam App"
+          ],
+          "contentIds": [
+            "azuresentinel.azure-sentinel-solution-iscbind"
+          ],
+          "gap": "no Content hub contentId recorded for Sophos XG Firewall; Veeam App"
+        },
+        "cisco-umbrella": {
+          "solutions": [
+            "CiscoUmbrella"
+          ],
+          "contentIds": [],
+          "gap": "no Content hub contentId recorded for CiscoUmbrella"
+        },
+        "asim-alert": {
+          "solutions": [],
+          "contentIds": [],
+          "gap": "no vendor Content hub solution: the lane writes a Microsoft ASim table"
+        },
+        "asim-dhcp": {
+          "solutions": [],
+          "contentIds": [],
+          "gap": "no vendor Content hub solution: the lane writes a Microsoft ASim table"
+        },
+        "asim-user-management": {
+          "solutions": [],
+          "contentIds": [],
+          "gap": "no vendor Content hub solution: the lane writes a Microsoft ASim table"
+        }
+      }
+    },
     "nativeCatalog": "[concat(variables('$fxv#0').vendors, variables('$fxv#1').lanes)]",
     "lanePrecedence": "[variables('$fxv#2').order]",
     "enabledNative": "[flatten(map(variables('lanePrecedence'), lambda('name', filter(variables('nativeCatalog'), lambda('vendor', and(equals(lambdaVariables('vendor').name, lambdaVariables('name')), contains(parameters('nativeVendors'), lambdaVariables('vendor').option)))))))]",
@@ -3238,7 +3464,19 @@
     "apiKeyGiven": "[or(or(not(variables('storeApiKey')), not(empty(parameters('abstractApiKey')))), fail(format('keyVaultMode {0} writes abstractApiKey into a Key Vault, so abstractApiKey is required. Give the key, or use keyVaultMode None with keyVaultSecretUri', parameters('keyVaultMode'))))]",
     "storedApiKeySecretUri": "[uri(format('https://{0}{1}/', variables('checkedApiKeyVaultName'), environment().suffixes.keyvaultDns), format('secrets/{0}?api-version=7.4', parameters('keyVaultSecretName')))]",
     "playbookSecretUri": "[if(variables('storeApiKey'), variables('storedApiKeySecretUri'), parameters('keyVaultSecretUri'))]",
-    "grantPlaybooks": "[and(and(and(parameters('grantPlaybookRoles'), parameters('deployContent')), parameters('deployPlaybooks')), or(parameters('grantPlaybookResponder'), and(variables('storeApiKey'), parameters('grantPlaybookSecretsUser'))))]"
+    "grantPlaybooks": "[and(and(and(parameters('grantPlaybookRoles'), parameters('deployContent')), parameters('deployPlaybooks')), or(parameters('grantPlaybookResponder'), and(variables('storeApiKey'), parameters('grantPlaybookSecretsUser'))))]",
+    "createApp": "[equals(parameters('appMode'), 'CreateWithScript')]",
+    "checkedCreateApp": "[if(and(variables('createApp'), empty(parameters('appManagedIdentityResourceId'))), fail('appMode CreateWithScript needs appManagedIdentityResourceId: the user-assigned identity that holds Microsoft Graph Application.ReadWrite.All.'), variables('createApp'))]",
+    "hubCatalog": "[variables('$fxv#5').lanes]",
+    "hubLanes": "[filter(parameters('nativeVendors'), lambda('v', contains(variables('hubCatalog'), lambdaVariables('v'))))]",
+    "hubContentIds": "[reduce(map(variables('hubLanes'), lambda('v', variables('hubCatalog')[lambdaVariables('v')].contentIds)), createArray(), lambda('acc', 'ids', union(lambdaVariables('acc'), lambdaVariables('ids'))))]",
+    "hubSkippedLanes": "[map(filter(variables('hubLanes'), lambda('v', not(empty(variables('hubCatalog')[lambdaVariables('v')].gap)))), lambda('v', createObject('lane', lambdaVariables('v'), 'reason', variables('hubCatalog')[lambdaVariables('v')].gap)))]",
+    "installHub": "[and(parameters('installContentHubSolutions'), not(empty(variables('hubContentIds'))))]",
+    "clientUriParts": "[split(replace(parameters('abstractClientSecretUri'), 'https://', ''), '/')]",
+    "clientSecretNameForDest": "[if(variables('createApp'), parameters('appSecretName'), if(greater(length(variables('clientUriParts')), 2), variables('clientUriParts')[2], ''))]",
+    "destinationProblems": "[filter(createArray(if(not(parameters('deployDataPlane')), 'deployDataPlane true (the destinations need the rule this deployment makes)', ''), if(not(variables('storeApiKey')), 'keyVaultMode Create or Existing with abstractApiKey (the destinations use the key the playbooks use)', ''), if(empty(parameters('abstractVendorAccountId')), 'abstractVendorAccountId', ''), if(and(not(variables('createApp')), empty(parameters('principalId'))), 'principalId, or appMode CreateWithScript', ''), if(and(variables('createApp'), equals(parameters('appKeyVaultMode'), 'None')), 'appKeyVaultMode Create or Existing (the client secret must be in Key Vault)', ''), if(and(and(not(variables('createApp')), empty(parameters('abstractClientSecret'))), empty(parameters('abstractClientSecretUri'))), 'abstractClientSecret or abstractClientSecretUri', ''), if(not(startsWith(parameters('abstractBaseUrl'), 'https://')), 'abstractBaseUrl starting with https://', '')), lambda('x', not(empty(lambdaVariables('x')))))]",
+    "checkedCreateDestination": "[if(and(parameters('createAbstractDestination'), not(empty(variables('destinationProblems')))), fail(format('createAbstractDestination needs: {0}.', join(variables('destinationProblems'), '; '))), parameters('createAbstractDestination'))]",
+    "commandApiKey": "[if(not(empty(variables('playbookSecretUri'))), format(' --api-key-uri {0}', split(variables('playbookSecretUri'), '?')[0]), '')]"
   },
   "resources": [
     {
@@ -3273,6 +3511,286 @@
       "dependsOn": [
         "[resourceId('Microsoft.KeyVault/vaults', variables('checkedApiKeyVaultName'))]"
       ]
+    },
+    {
+      "condition": "[variables('checkedCreateApp')]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "abstract-sentinel-app",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          },
+          "managedIdentityResourceId": {
+            "value": "[parameters('appManagedIdentityResourceId')]"
+          },
+          "appDisplayName": {
+            "value": "[parameters('appDisplayName')]"
+          },
+          "keyVaultMode": {
+            "value": "[parameters('appKeyVaultMode')]"
+          },
+          "keyVaultName": {
+            "value": "[parameters('appKeyVaultName')]"
+          },
+          "secretName": {
+            "value": "[parameters('appSecretName')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.47.16.16243",
+              "templateHash": "7903096253965019328"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {}
+            },
+            "managedIdentityResourceId": {
+              "type": "string",
+              "metadata": {
+                "description": "Resource ID of the user-assigned identity the script runs as."
+              }
+            },
+            "appDisplayName": {
+              "type": "string"
+            },
+            "keyVaultMode": {
+              "type": "string",
+              "defaultValue": "Create",
+              "allowedValues": [
+                "Create",
+                "Existing",
+                "None"
+              ]
+            },
+            "keyVaultName": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Create: the new vault's name, empty for abskv-<hash of the resource group> (the app-by-script template's name). Existing: a vault in this resource group."
+              }
+            },
+            "secretName": {
+              "type": "string",
+              "defaultValue": "abstract-sentinel-client-secret"
+            },
+            "validityYears": {
+              "type": "int",
+              "defaultValue": 1,
+              "minValue": 1,
+              "maxValue": 2
+            },
+            "forceSecretRotation": {
+              "type": "bool",
+              "defaultValue": false
+            },
+            "azCliVersion": {
+              "type": "string",
+              "defaultValue": "2.60.0"
+            }
+          },
+          "variables": {
+            "$fxv#0": "#!/usr/bin/env bash\n# =============================================================================\n#  Abstract Security - Sentinel destination identity, hardened deploymentScript\n#\n#  Runs inside Microsoft.Resources/deploymentScripts (AzureCLI) as the\n#  user-assigned provisioning identity. Tenant bootstrap grants the required\n#  Microsoft Graph application permissions with admin consent.\n#\n#  Replaces the original 16-line inline script in\n#  templates/destinations/sentinel-destination-with-app.bicep. Same job, but it\n#  survives the three failure modes the inline version did not:\n#\n#    1. SECRET CHURN. The original called `az ad app credential reset --append`\n#       on EVERY deployment. Re-run the template and you got a brand-new secret\n#       and a new Key Vault version while the value already configured in\n#       Abstract kept working - until someone assumed the newest version was\n#       correct. Now: only mint a secret when the vault holds none with more than\n#       30 days left.\n#    2. SILENT PARTIAL SUCCESS. Every step was unguarded, so an app created\n#       without a service principal still reported success and the DCR role\n#       assignment failed later with an opaque PrincipalNotFound.\n#    3. NO OUTPUT VERIFICATION. Nothing read back what it had created.\n#\n#  The app being created is Abstract's runtime identity. It receives DCR RBAC\n#  (Monitoring Metrics Publisher, plus Monitoring Contributor only if the template\n#  is told to) from the template;\n#  it is distinct from the provisioning identity running this script.\n#\n#  Environment (set by the template):\n#    APP_NAME       app display name - ALSO the idempotency key\n#    KEY_VAULT_MODE Create, Existing, or None\n#    KV_NAME        Key Vault that receives the secret (Create/Existing only)\n#    VAULT_URI      vault URI, for the returned secret reference (optional)\n#    SECRET_NAME    secret name in the vault\n#    SECRET_YEARS   secret lifetime in years\n#    FORCE_ROTATE   'true' to mint a new secret regardless of the existing one\n# =============================================================================\nset -euo pipefail\n\nlog()  { printf '==> %s\\n' \"$*\"; }\nok()   { printf '    + %s\\n' \"$*\"; }\nwarn() { printf '    ! %s\\n' \"$*\"; }\ndie()  { printf '    X %s\\n' \"$*\" >&2; exit 1; }\n\n: \"${APP_NAME:?APP_NAME not set}\"\n: \"${KEY_VAULT_MODE:=Create}\"\n: \"${KV_NAME:=}\"\n: \"${VAULT_URI:=}\"\n: \"${SECRET_NAME:=abstract-sentinel-client-secret}\"\n: \"${SECRET_YEARS:=1}\"\n: \"${FORCE_ROTATE:=false}\"\n\ncase \"$KEY_VAULT_MODE\" in\n  Create|Existing|None) ;;\n  *) die \"KEY_VAULT_MODE must be Create, Existing, or None\" ;;\nesac\n\nif [ \"$KEY_VAULT_MODE\" != \"None\" ] && { [ -z \"$KV_NAME\" ] || [ -z \"$VAULT_URI\" ]; }; then\n  die \"Key Vault name and URI are required when KEY_VAULT_MODE is $KEY_VAULT_MODE\"\nfi\n\nTENANT_ID=$(az account show --query tenantId -o tsv) || die \"cannot read tenant - is the script identity attached?\"\nok \"tenant $TENANT_ID\"\n\n# --- App registration -------------------------------------------------------\n# The display name is the idempotency key, but a name proves nothing: any app in\n# the tenant can carry it, and this identity can add credentials to any app. So\n# an existing app is reused only when exactly one has the name and it carries the\n# marker tag this template writes.\nMARKER=\"abstract:sentinel-destination\"\nlog \"Ensuring app registration '$APP_NAME'\"\n# A Graph permission granted to the identity in the same deployment can take a few\n# minutes to reach its tokens, so a refused list is retried before it is fatal.\nMATCHES=\"\"\nfor attempt in 1 2 3 4 5 6 7 8 9 10; do\n  if MATCHES=$(az ad app list --filter \"displayName eq '${APP_NAME}'\" --query \"[].{appId:appId, tags:tags}\" -o json 2>/tmp/app-list.err); then\n    break\n  fi\n  MATCHES=\"\"\n  [ \"$attempt\" -lt 10 ] && { warn \"cannot list app registrations yet (attempt $attempt/10), retrying in 30s\"; sleep 30; }\ndone\n[ -n \"$MATCHES\" ] || die \"cannot list app registrations - does the script identity hold Application.ReadWrite.All (or, for an app it owns, Application.ReadWrite.OwnedBy) with admin consent? $(head -c 300 /tmp/app-list.err)\"\nread -r MATCH_COUNT APP_ID MARKED <<<\"$(printf '%s' \"$MATCHES\" | python3 -c \"\nimport json, sys\napps = json.load(sys.stdin) or []\nfirst = apps[0] if apps else {}\nprint(len(apps), first.get('appId') or '-', 'yes' if '$MARKER' in (first.get('tags') or []) else 'no')\")\"\nif [ \"$MATCH_COUNT\" -gt 1 ]; then\n  die \"$MATCH_COUNT app registrations are named '$APP_NAME' - choose a unique appDisplayName\"\nelif [ \"$MATCH_COUNT\" -eq 1 ]; then\n  if [ \"$MARKED\" != yes ]; then\n    die \"an app named '$APP_NAME' ($APP_ID) exists but was not created by this template, so it will not be reused or given a credential. Choose another appDisplayName, or, if an earlier version of this template created it, mark it: az rest --method PATCH --url \\\"https://graph.microsoft.com/v1.0/applications(appId='$APP_ID')\\\" --body '{\\\"tags\\\":[\\\"$MARKER\\\"]}'\"\n  fi\n  ok \"reusing existing app $APP_ID\"\nelse\n  APP_ID=$(az ad app create --display-name \"$APP_NAME\" --sign-in-audience AzureADMyOrg --query appId -o tsv) \\\n    || die \"app creation failed - does the script identity hold Application.ReadWrite.All with admin consent?\"\n  ok \"created app $APP_ID\"\n  sleep 15   # directory replication before the tag and the SP create\n  az rest --method PATCH --url \"https://graph.microsoft.com/v1.0/applications(appId='${APP_ID}')\" \\\n    --headers \"Content-Type=application/json\" --body \"{\\\"tags\\\":[\\\"${MARKER}\\\"]}\" -o none \\\n    || die \"could not mark app $APP_ID as created by this template\"\nfi\n[ -z \"$APP_ID\" ] && die \"app id resolved empty\"\nAPP_OBJ_ID=$(az ad app show --id \"$APP_ID\" --query id -o tsv) || die \"cannot read app object id for $APP_ID\"\n\n# --- Service principal ----------------------------------------------------\n# The DCR role assignments target the SP object id, so if this is skipped the\n# template's own roleAssignments fail with PrincipalNotFound.\nlog \"Ensuring service principal\"\nSP_ID=$(az ad sp show --id \"$APP_ID\" --query id -o tsv 2>/dev/null || true)\nif [ -z \"$SP_ID\" ] || [ \"$SP_ID\" = \"None\" ]; then\n  SP_ID=$(az ad sp create --id \"$APP_ID\" --query id -o tsv) || die \"service principal creation failed\"\n  ok \"created SP $SP_ID\"\n  # Longer wait here on purpose: the template assigns DCR RBAC to this object id\n  # immediately afterwards, and RBAC on a freshly created SP is the classic\n  # PrincipalNotFound race.\n  sleep 30\nelse\n  ok \"reusing SP $SP_ID\"\nfi\n[ -z \"$SP_ID\" ] && die \"service principal id resolved empty\"\n\n# --- Secret: rotate only when necessary, or defer to the customer ----------\nNEED_SECRET=false\nSECRET_URI=\"\"\nif [ \"$KEY_VAULT_MODE\" = \"None\" ]; then\n  warn \"Key Vault skipped. No client secret will be generated or emitted.\"\n  warn \"After deployment, create a client secret for app $APP_ID in Entra and copy its value once into Abstract.\"\nelse\n  log \"Checking for a usable secret in $KV_NAME\"\n  NEED_SECRET=true\n  # The existing secret is always read, even for a forced rotation, so a same-named\n  # secret that belongs to another app is never overwritten.\n  if true; then\n    # Only a SecretNotFound answer means \"absent\". Any other failure (most often a\n    # 403 while the Key Vault role assignment made moments ago propagates) is\n    # retried, then fatal - treating it as absent would mint a secret that the\n    # vault then refuses, leaving a live credential nobody captured.\n    SHOW=\"{}\" ; SHOW_ERR=\"\" ; FOUND=false\n    for attempt in 1 2 3 4 5 6; do\n      if SHOW=$(az keyvault secret show --vault-name \"$KV_NAME\" --name \"$SECRET_NAME\" \\\n                 --query '{expires:attributes.expires, appId:tags.appId}' -o json 2>/tmp/kv-show.err); then\n        FOUND=true; break\n      fi\n      SHOW_ERR=$(cat /tmp/kv-show.err)\n      if printf '%s' \"$SHOW_ERR\" | grep -q 'SecretNotFound'; then break; fi\n      warn \"Key Vault read failed (attempt $attempt/6), retrying in 20s\"\n      sleep 20\n    done\n    if [ \"$FOUND\" != true ] && ! printf '%s' \"$SHOW_ERR\" | grep -q 'SecretNotFound'; then\n      die \"cannot read $KV_NAME: ${SHOW_ERR:-unknown error} - is Key Vault Secrets Officer granted to the script identity, and does the vault use RBAC authorization?\"\n    fi\n    if [ \"$FOUND\" = true ]; then\n      # A vault secret is only a stored copy of a client secret. Reuse it only when\n      # it was stored for this app and the app still holds a matching credential;\n      # after an app is recreated, or in an existing vault another app also uses,\n      # its expiry alone proves nothing.\n      CREDS=$(az ad app credential list --id \"$APP_ID\" \\\n                --query \"[?displayName=='${SECRET_NAME}'].endDateTime\" -o json 2>/dev/null || echo '[]')\n      VERDICT=$(python3 - \"$SHOW\" \"$CREDS\" \"$APP_ID\" <<'PY'\nimport datetime, json, re, sys\nsecret, creds, app_id = json.loads(sys.argv[1] or \"{}\"), json.loads(sys.argv[2] or \"[]\"), sys.argv[3]\nnow = datetime.datetime.now(datetime.timezone.utc)\ndef days_left(ts):\n    if not ts or ts == \"None\":\n        return -1\n    ts = re.sub(r\"(\\.\\d{6})\\d+\", r\"\\1\", str(ts)).replace(\"Z\", \"+00:00\")\n    return (datetime.datetime.fromisoformat(ts) - now).days\nif secret.get(\"appId\") and secret[\"appId\"] != app_id:\n    print(\"other-app\")\nelif not secret.get(\"appId\"):\n    print(\"untagged\")\nelif days_left(secret.get(\"expires\")) <= 30:\n    print(\"expiring\")\nelif not any(days_left(c) > 30 for c in creds):\n    print(\"no-credential\")\nelse:\n    print(\"reuse\")\nPY\n)\n      if [ \"$FORCE_ROTATE\" = \"true\" ] && [ \"$VERDICT\" != \"other-app\" ]; then\n        [ \"$VERDICT\" = \"untagged\" ] && warn \"the vault secret $SECRET_NAME has no appId tag - replacing it because forceSecretRotation is set\"\n        VERDICT=forced\n      fi\n      case \"$VERDICT\" in\n        forced)        warn \"forceSecretRotation - minting a new secret. Update Abstract with the new value.\" ;;\n        untagged)      die \"the vault secret $SECRET_NAME has no appId tag, so it may belong to something else - refusing to overwrite it. Choose a different secretName, or set forceSecretRotation if it is this app's secret.\" ;;\n        reuse)         NEED_SECRET=false\n                       ok \"existing secret belongs to app $APP_ID and is valid for >30 days - NOT rotating (re-running this template is safe)\" ;;\n        other-app)     die \"the vault secret $SECRET_NAME belongs to another app - refusing to overwrite it. Choose a different secretName or vault.\" ;;\n        expiring)      warn \"existing secret expires within 30 days - rotating\" ;;\n        no-credential) warn \"app $APP_ID holds no matching credential for the vault secret (was the app recreated?) - minting a new one\" ;;\n        *)             die \"could not evaluate the existing secret\" ;;\n      esac\n    else\n      ok \"no existing secret in the vault\"\n    fi\n  fi\n\n  if [ \"$NEED_SECRET\" = true ]; then\n    log \"Generating a client secret (${SECRET_YEARS} year(s))\"\n    BEFORE=$(az ad app credential list --id \"$APP_ID\" --query \"[].keyId\" -o tsv 2>/dev/null | sort || true)\n    SECRET=$(az ad app credential reset --id \"$APP_ID\" --append \\\n      --display-name \"$SECRET_NAME\" --years \"$SECRET_YEARS\" --query password -o tsv) \\\n      || die \"secret generation failed\"\n    [ -z \"$SECRET\" ] && die \"secret generation returned empty\"\n    END=$(python3 -c \"\nimport datetime\nprint((datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=365*int('$SECRET_YEARS'))).strftime('%Y-%m-%dT%H:%M:%SZ'))\")\n    STORED=false\n    for attempt in 1 2 3; do\n      # The value goes through a 0600 file, never the command line, so it cannot be read\n      # from the process list.\n      SECRET_FILE=$(mktemp); chmod 600 \"$SECRET_FILE\"; printf '%s' \"$SECRET\" > \"$SECRET_FILE\"\n      if az keyvault secret set --vault-name \"$KV_NAME\" --name \"$SECRET_NAME\" \\\n           --file \"$SECRET_FILE\" --encoding utf-8 --expires \"$END\" --tags appId=\"$APP_ID\" -o none; then\n        rm -f \"$SECRET_FILE\"\n        STORED=true; break\n      fi\n      rm -f \"$SECRET_FILE\"\n      warn \"Key Vault write failed (attempt $attempt/3), retrying in 20s\"\n      sleep 20\n    done\n    unset SECRET\n    if [ \"$STORED\" != true ]; then\n      # Never leave a live credential that exists nowhere but in Entra - but delete\n      # only a key that is provably the new one. The credential list can lag, and\n      # deleting an older key would revoke the secret Abstract is already using.\n      NEW_KEYS=\"\"\n      for attempt in 1 2 3; do\n        AFTER=$(az ad app credential list --id \"$APP_ID\" --query \"[].keyId\" -o tsv 2>/dev/null | sort || true)\n        NEW_KEYS=$(comm -13 <(printf '%s\\n' \"$BEFORE\") <(printf '%s\\n' \"$AFTER\") | sed '/^$/d')\n        [ -n \"$NEW_KEYS\" ] && break\n        sleep 10\n      done\n      if [ \"$(printf '%s\\n' \"$NEW_KEYS\" | sed '/^$/d' | wc -l | tr -d ' ')\" = \"1\" ]; then\n        az ad app credential delete --id \"$APP_ID\" --key-id \"$NEW_KEYS\" \\\n          && warn \"removed the unstored credential $NEW_KEYS\" \\\n          || warn \"could not remove credential $NEW_KEYS - delete it in Entra (app $APP_ID)\"\n      else\n        warn \"could not identify the new credential unambiguously - delete the newest '$SECRET_NAME' credential on app $APP_ID in Entra\"\n      fi\n      die \"could not write the secret to $KV_NAME - is Key Vault Secrets Officer granted to the script identity?\"\n    fi\n    ok \"secret stored at ${KV_NAME}/${SECRET_NAME}, expires ${END}\"\n    ok \"never emitted to deployment outputs or logs\"\n  fi\n  SECRET_URI=\"${VAULT_URI%/}/secrets/${SECRET_NAME}\"\nfi\n\n# --- Verify what we actually created -------------------------------------\nlog \"Verifying\"\naz ad app show --id \"$APP_ID\" --query displayName -o tsv >/dev/null || die \"app not readable after creation\"\naz ad sp show --id \"$APP_ID\" --query id -o tsv >/dev/null || die \"service principal not readable after creation\"\nif [ \"$KEY_VAULT_MODE\" != \"None\" ]; then\n  az keyvault secret show --vault-name \"$KV_NAME\" --name \"$SECRET_NAME\" --query id -o tsv >/dev/null \\\n    || die \"secret not present in $KV_NAME after creation\"\n  ok \"app, service principal and Key Vault secret all verified\"\nelse\n  ok \"app and service principal verified; no secret was generated\"\nfi\n\ncat > \"$AZ_SCRIPTS_OUTPUT_PATH\" <<JSON\n{\n  \"appId\": \"${APP_ID}\",\n  \"appObjectId\": \"${APP_OBJ_ID}\",\n  \"spObjectId\": \"${SP_ID}\",\n  \"tenantId\": \"${TENANT_ID}\",\n  \"keyVaultSecretUri\": \"${SECRET_URI}\",\n  \"secretRotated\": ${NEED_SECRET},\n  \"keyVaultMode\": \"${KEY_VAULT_MODE}\",\n  \"verified\": true\n}\nJSON\nok \"done\"\n",
+            "keyVaultSecretsOfficerRoleId": "b86a8fe4-44ce-4948-aee5-eccb2c155cd7",
+            "useVault": "[not(equals(parameters('keyVaultMode'), 'None'))]",
+            "vaultName": "[if(equals(parameters('keyVaultMode'), 'Create'), if(empty(parameters('keyVaultName')), format('abskv-{0}', uniqueString(resourceGroup().id)), parameters('keyVaultName')), if(variables('useVault'), parameters('keyVaultName'), 'unused-key-vault'))]",
+            "checkedVaultName": "[if(and(equals(parameters('keyVaultMode'), 'Existing'), empty(parameters('keyVaultName'))), fail('appKeyVaultMode Existing needs appKeyVaultName: a Key Vault in this resource group.'), variables('vaultName'))]"
+          },
+          "resources": [
+            {
+              "condition": "[equals(parameters('keyVaultMode'), 'Create')]",
+              "type": "Microsoft.KeyVault/vaults",
+              "apiVersion": "2026-02-01",
+              "name": "[variables('checkedVaultName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "sku": {
+                  "family": "A",
+                  "name": "standard"
+                },
+                "tenantId": "[subscription().tenantId]",
+                "enableRbacAuthorization": true,
+                "enableSoftDelete": true,
+                "softDeleteRetentionInDays": 7,
+                "enablePurgeProtection": true,
+                "publicNetworkAccess": "Enabled"
+              }
+            },
+            {
+              "type": "Microsoft.Resources/deploymentScripts",
+              "apiVersion": "2023-08-01",
+              "name": "abstract-create-app",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "kind": "AzureCLI",
+              "identity": {
+                "type": "UserAssigned",
+                "userAssignedIdentities": {
+                  "[format('{0}', parameters('managedIdentityResourceId'))]": {}
+                }
+              },
+              "properties": {
+                "azCliVersion": "[parameters('azCliVersion')]",
+                "retentionInterval": "PT1H",
+                "cleanupPreference": "Always",
+                "timeout": "PT30M",
+                "environmentVariables": [
+                  {
+                    "name": "APP_NAME",
+                    "value": "[parameters('appDisplayName')]"
+                  },
+                  {
+                    "name": "KV_NAME",
+                    "value": "[if(variables('useVault'), variables('checkedVaultName'), '')]"
+                  },
+                  {
+                    "name": "KEY_VAULT_MODE",
+                    "value": "[parameters('keyVaultMode')]"
+                  },
+                  {
+                    "name": "VAULT_URI",
+                    "value": "[if(variables('useVault'), format('https://{0}{1}/', variables('checkedVaultName'), environment().suffixes.keyvaultDns), '')]"
+                  },
+                  {
+                    "name": "SECRET_NAME",
+                    "value": "[parameters('secretName')]"
+                  },
+                  {
+                    "name": "SECRET_YEARS",
+                    "value": "[string(parameters('validityYears'))]"
+                  },
+                  {
+                    "name": "FORCE_ROTATE",
+                    "value": "[string(parameters('forceSecretRotation'))]"
+                  }
+                ],
+                "scriptContent": "[variables('$fxv#0')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Resources/deployments', 'abstract-app-kv-officer')]"
+              ]
+            },
+            {
+              "condition": "[variables('useVault')]",
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "abstract-app-kv-officer",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "keyVaultName": {
+                    "value": "[variables('checkedVaultName')]"
+                  },
+                  "principalId": {
+                    "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', split(parameters('managedIdentityResourceId'), '/')[2], split(parameters('managedIdentityResourceId'), '/')[4]), 'Microsoft.ManagedIdentity/userAssignedIdentities', last(split(parameters('managedIdentityResourceId'), '/'))), '2023-01-31').principalId]"
+                  },
+                  "principalType": {
+                    "value": "ServicePrincipal"
+                  },
+                  "roleDefinitionId": {
+                    "value": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('keyVaultSecretsOfficerRoleId'))]"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.47.16.16243",
+                      "templateHash": "16431700135770636192"
+                    }
+                  },
+                  "parameters": {
+                    "keyVaultName": {
+                      "type": "string"
+                    },
+                    "principalId": {
+                      "type": "string"
+                    },
+                    "roleDefinitionId": {
+                      "type": "string"
+                    },
+                    "principalType": {
+                      "type": "string",
+                      "defaultValue": "",
+                      "allowedValues": [
+                        "",
+                        "ServicePrincipal",
+                        "User",
+                        "Group"
+                      ],
+                      "metadata": {
+                        "description": "Principal type of principalId. Set it for a freshly created identity to avoid PrincipalNotFound while the directory replicates; leave empty when the type is not known (for example a user or group supplied by the deployer)."
+                      }
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName'))]",
+                      "name": "[guid(resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "roleDefinitionId": "[parameters('roleDefinitionId')]",
+                        "principalType": "[if(empty(parameters('principalType')), null(), parameters('principalType'))]"
+                      }
+                    }
+                  ]
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.KeyVault/vaults', variables('checkedVaultName'))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "clientId": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Resources/deploymentScripts', 'abstract-create-app'), '2023-08-01').outputs.appId]"
+            },
+            "servicePrincipalObjectId": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Resources/deploymentScripts', 'abstract-create-app'), '2023-08-01').outputs.spObjectId]"
+            },
+            "tenantId": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Resources/deploymentScripts', 'abstract-create-app'), '2023-08-01').outputs.tenantId]"
+            },
+            "clientSecretKeyVaultUri": {
+              "type": "string",
+              "value": "[if(variables('useVault'), reference(resourceId('Microsoft.Resources/deploymentScripts', 'abstract-create-app'), '2023-08-01').outputs.keyVaultSecretUri, '')]"
+            },
+            "keyVaultName": {
+              "type": "string",
+              "value": "[if(variables('useVault'), variables('checkedVaultName'), '')]"
+            }
+          }
+        }
+      }
     },
     {
       "condition": "[parameters('deployDataPlane')]",
@@ -3348,9 +3866,7 @@
           "grantMonitoringContributor": {
             "value": false
           },
-          "principalId": {
-            "value": "[parameters('principalId')]"
-          },
+          "principalId": "[if(variables('checkedCreateApp'), createObject('value', reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app'), '2025-04-01').outputs.servicePrincipalObjectId.value), createObject('value', parameters('principalId')))]",
           "principalType": {
             "value": "ServicePrincipal"
           },
@@ -4655,7 +5171,10 @@
             }
           }
         }
-      }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app')]"
+      ]
     },
     {
       "copy": {
@@ -4700,9 +5219,7 @@
           "tables": {
             "value": "[map(filter(variables('familyPlan')[copyIndex()].lanes, lambda('vendor', contains(lambdaVariables('vendor'), 'table'))), lambda('vendor', lambdaVariables('vendor').table))]"
           },
-          "principalId": {
-            "value": "[parameters('principalId')]"
-          },
+          "principalId": "[if(variables('checkedCreateApp'), createObject('value', reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app'), '2025-04-01').outputs.servicePrincipalObjectId.value), createObject('value', parameters('principalId')))]",
           "enableDcrErrorLogs": {
             "value": "[parameters('enableDcrErrorLogs')]"
           }
@@ -4931,6 +5448,7 @@
         }
       },
       "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app')]",
         "[resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane')]"
       ]
     },
@@ -11074,6 +11592,448 @@
       "dependsOn": [
         "[resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane')]"
       ]
+    },
+    {
+      "condition": "[variables('installHub')]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "abstract-sentinel-content-hub",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[variables('workspaceLocation')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          },
+          "workspaceName": "[if(variables('noWorkspaceTarget'), createObject('value', fail('deployDataPlane false needs createWorkspace false and workspaceName set to an existing workspace in this resource group.')), if(parameters('deployDataPlane'), createObject('value', reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.workspaceName.value), createObject('value', parameters('workspaceName'))))]",
+          "workspaceLocation": {
+            "value": "[variables('workspaceLocation')]"
+          },
+          "contentIds": {
+            "value": "[variables('hubContentIds')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.47.16.16243",
+              "templateHash": "9316263264737669234"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {}
+            },
+            "workspaceName": {
+              "type": "string"
+            },
+            "workspaceLocation": {
+              "type": "string"
+            },
+            "contentIds": {
+              "type": "array",
+              "metadata": {
+                "description": "Content hub solution ids (contentId) to install, without duplicates."
+              }
+            },
+            "rbacWaitMinutes": {
+              "type": "int",
+              "defaultValue": 20
+            },
+            "azCliVersion": {
+              "type": "string",
+              "defaultValue": "2.75.0"
+            }
+          },
+          "variables": {
+            "$fxv#0": "#!/usr/bin/env bash\n# =============================================================================\n#  Abstract Security - install Microsoft Sentinel Content hub solutions, the way the portal does\n#\n#  Runs inside Microsoft.Resources/deploymentScripts (AzureCLI) as a user-assigned identity that holds Microsoft\n#  Sentinel Contributor on the resource group. For each Content hub solution id it does what the portal's Install\n#  button does (measured: the lab's hub-* deployments, evidence content-hub-install.json):\n#\n#    1. finds the solution in the workspace's Content hub catalog (contentProductPackages, filtered by contentId);\n#    2. reads that package's packagedContent, the solution's own ARM template;\n#    3. deploys it into this resource group as hub-<first 50 characters of the package id, dots as hyphens>, with\n#       the workspace, its region, and every Deploy* switch the package declares set as the portal sets them:\n#       true, except DeployCustomDetection and DeployDefenderWorkbook (Defender portal content), which the portal\n#       left false.\n#\n#  Why a script and not a pure ARM resource: the catalog addresses a package by contentProductId, which is the\n#  contentId plus -sl- plus uniqueString(contentId, 'Solution', contentId, version). The version is part of the name,\n#  so a template could reach a package only by pinning a version, and would break the day Microsoft publishes the\n#  next one (GET by contentId: 404, measured 2026-12-02).\n#\n#  What an install creates: connector PAGES (StaticUI, GenericUI tiles and Customizable definitions), rule, hunting,\n#  workbook, parser and playbook TEMPLATES, parsers (saved searches), and the contentPackages record. It deploys no\n#  Data Collection Rule, no table and no polling connector (RestApiPoller): those exist only inside connector templates\n#  that someone must open and connect. So installing a solution never starts Microsoft's own collection for the vendor.\n#\n#  A solution already installed at the catalog's version is left alone, so re-running the deployment is safe.\n#\n#  Environment (set by the template):\n#    WORKSPACE         Log Analytics workspace name (Microsoft Sentinel on), in RESOURCE_GROUP\n#    RESOURCE_GROUP    resource group of the workspace; the solution deployments go here\n#    SUBSCRIPTION_ID   its subscription\n#    WORKSPACE_REGION  the workspace's region\n#    CONTENT_IDS       space-separated Content hub solution ids (contentId)\n#    RBAC_WAIT_MINUTES how long to retry while the identity's role assignment propagates\n# =============================================================================\nset -euo pipefail\n\nlog()  { printf '==> %s\\n' \"$*\"; }\nok()   { printf '    + %s\\n' \"$*\"; }\nwarn() { printf '    ! %s\\n' \"$*\"; }\ndie()  { printf '    X %s\\n' \"$*\" >&2; exit 1; }\n\n: \"${WORKSPACE:?WORKSPACE not set}\"\n: \"${RESOURCE_GROUP:?RESOURCE_GROUP not set}\"\n: \"${SUBSCRIPTION_ID:?SUBSCRIPTION_ID not set}\"\n: \"${WORKSPACE_REGION:?WORKSPACE_REGION not set}\"\n: \"${CONTENT_IDS:=}\"\n: \"${RBAC_WAIT_MINUTES:=20}\"\nAPI=\"2024-09-01\"\nSI=\"https://management.azure.com/subscriptions/${SUBSCRIPTION_ID}/resourceGroups/${RESOURCE_GROUP}/providers/Microsoft.OperationalInsights/workspaces/${WORKSPACE}/providers/Microsoft.SecurityInsights\"\nWORK=\"$(mktemp -d)\"\nRESULTS=\"$WORK/results.jsonl\"; : > \"$RESULTS\"\n\n# GET with retries: a role assignment made in the same deployment reaches the identity's token after minutes, so 401,\n# 403 and AuthorizationFailed are retried for up to RBAC_WAIT_MINUTES; anything else fails at once.\nget() {\n  local url=\"$1\" out=\"$2\" deadline=$(( $(date +%s) + RBAC_WAIT_MINUTES * 60 ))\n  while true; do\n    if az rest --method get --url \"$url\" -o json > \"$out\" 2> \"$WORK/err\"; then return 0; fi\n    if grep -qiE 'AuthorizationFailed|Forbidden|401|403|InvalidAuthenticationToken' \"$WORK/err\" && [ \"$(date +%s)\" -lt \"$deadline\" ]; then\n      warn \"not authorised yet (role assignment propagating), retrying in 30s\"; sleep 30; continue\n    fi\n    cat \"$WORK/err\" >&2; return 1\n  done\n}\n\nrecord() {  # contentId status [contentProductId version deployment]\n  python3 - \"$@\" >> \"$RESULTS\" <<'PY'\nimport json, sys\na = sys.argv[1:] + [\"\"] * 5\nprint(json.dumps({\"contentId\": a[0], \"status\": a[1], \"contentProductId\": a[2], \"version\": a[3], \"deployment\": a[4]}))\nPY\n}\n\n[ -n \"$CONTENT_IDS\" ] || warn \"no Content hub solution ids given\"\nfor CID in $CONTENT_IDS; do\n  log \"Content hub solution $CID\"\n  get \"${SI}/contentProductPackages?api-version=${API}&\\$filter=properties/contentId%20eq%20'${CID}'\" \"$WORK/list.json\" \\\n    || die \"cannot read the Content hub catalog of ${WORKSPACE}: does the identity hold Microsoft Sentinel Contributor on ${RESOURCE_GROUP}?\"\n  read -r PID VERSION <<<\"$(python3 - \"$WORK/list.json\" <<'PY'\nimport json, sys\nv = [p for p in (json.load(open(sys.argv[1])).get(\"value\") or []) if (p.get(\"properties\") or {}).get(\"contentKind\", \"Solution\") == \"Solution\"]\ndef key(p):\n    return [int(x) if x.isdigit() else 0 for x in str((p.get(\"properties\") or {}).get(\"version\", \"0\")).split(\".\")]\nv.sort(key=key, reverse=True)\nprint((v[0][\"name\"] + \" \" + v[0][\"properties\"].get(\"version\", \"\")) if v else \"- -\")\nPY\n)\"\n  if [ \"$PID\" = \"-\" ]; then\n    warn \"not in this workspace's Content hub catalog - skipped\"\n    record \"$CID\" \"not-in-catalog\"; continue\n  fi\n  INSTALLED=\"\"\n  if get \"${SI}/contentPackages?api-version=${API}&\\$filter=properties/contentId%20eq%20'${CID}'\" \"$WORK/installed.json\"; then\n    INSTALLED=\"$(python3 -c \"import json,sys; v=json.load(open(sys.argv[1])).get('value') or []; print(v[0]['properties'].get('version','') if v else '')\" \"$WORK/installed.json\")\"\n  fi\n  DEPLOYMENT=\"hub-$(printf '%s' \"$PID\" | tr '.' '-' | cut -c1-50)\"\n  if [ \"$INSTALLED\" = \"$VERSION\" ]; then\n    ok \"already installed at $VERSION - left alone\"\n    record \"$CID\" \"already-installed\" \"$PID\" \"$VERSION\" \"$DEPLOYMENT\"; continue\n  fi\n  get \"${SI}/contentProductPackages/${PID}?api-version=${API}\" \"$WORK/pkg.json\" || die \"cannot read package $PID\"\n  python3 - \"$WORK/pkg.json\" \"$WORK/template.json\" \"$WORK/params.json\" \"$WORKSPACE\" \"$WORKSPACE_REGION\" \"$RESOURCE_GROUP\" \"$SUBSCRIPTION_ID\" <<'PY'\nimport json, sys\npkg, tpl_out, prm_out, ws, region, rg, sub = sys.argv[1:8]\ntpl = json.load(open(pkg))[\"properties\"][\"packagedContent\"]\njson.dump(tpl, open(tpl_out, \"w\"))\ndeclared = {k.lower(): k for k in tpl.get(\"parameters\") or {}}\nwant = {\"workspace\": ws, \"workspace-location\": region, \"location\": region, \"resourcegroupname\": rg, \"subscription\": sub}\nparams = {declared[k]: {\"value\": v} for k, v in want.items() if k in declared}\nfor low, name in declared.items():\n    if low.startswith(\"deploy\"):\n        params[name] = {\"value\": low not in (\"deploycustomdetection\", \"deploydefenderworkbook\")}\njson.dump(params, open(prm_out, \"w\"))\nPY\n  log \"Installing $PID $VERSION (installed: ${INSTALLED:-none}) as deployment $DEPLOYMENT\"\n  deadline=$(( $(date +%s) + RBAC_WAIT_MINUTES * 60 ))\n  until az deployment group create -g \"$RESOURCE_GROUP\" -n \"$DEPLOYMENT\" --template-file \"$WORK/template.json\" \\\n          --parameters \"@$WORK/params.json\" --query properties.provisioningState -o tsv > \"$WORK/state\" 2> \"$WORK/err\"; do\n    if grep -qiE 'AuthorizationFailed|Forbidden|LinkedAuthorizationFailed' \"$WORK/err\" && [ \"$(date +%s)\" -lt \"$deadline\" ]; then\n      warn \"deployment not authorised yet, retrying in 30s\"; sleep 30; continue\n    fi\n    head -c 2000 \"$WORK/err\" >&2\n    die \"installing $PID failed (deployment $DEPLOYMENT in $RESOURCE_GROUP has the details)\"\n  done\n  ok \"installed: $(cat \"$WORK/state\")\"\n  record \"$CID\" \"installed\" \"$PID\" \"$VERSION\" \"$DEPLOYMENT\"\ndone\n\npython3 - \"$RESULTS\" > \"$AZ_SCRIPTS_OUTPUT_PATH\" <<'PY'\nimport json, sys\nrows = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]\nprint(json.dumps({\"solutions\": rows,\n                  \"installed\": [r[\"contentId\"] for r in rows if r[\"status\"] == \"installed\"],\n                  \"alreadyInstalled\": [r[\"contentId\"] for r in rows if r[\"status\"] == \"already-installed\"],\n                  \"notInCatalog\": [r[\"contentId\"] for r in rows if r[\"status\"] == \"not-in-catalog\"]}))\nPY\nok \"done\"\n",
+            "sentinelContributorRoleId": "ab8e14d6-4a74-4a29-9ba8-549422addade"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+              "apiVersion": "2023-01-31",
+              "name": "[format('abstract-content-hub-{0}', uniqueString(resourceGroup().id, parameters('workspaceName')))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]"
+            },
+            {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "name": "[guid(resourceGroup().id, resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-content-hub-{0}', uniqueString(resourceGroup().id, parameters('workspaceName')))), variables('sentinelContributorRoleId'))]",
+              "properties": {
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('sentinelContributorRoleId'))]",
+                "principalId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-content-hub-{0}', uniqueString(resourceGroup().id, parameters('workspaceName')))), '2023-01-31').principalId]",
+                "principalType": "ServicePrincipal",
+                "description": "Abstract Sentinel solution: install Content hub solutions for the enabled vendor lanes"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-content-hub-{0}', uniqueString(resourceGroup().id, parameters('workspaceName'))))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deploymentScripts",
+              "apiVersion": "2023-08-01",
+              "name": "[format('abstract-content-hub-install-{0}', uniqueString(resourceGroup().id, parameters('workspaceName')))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "kind": "AzureCLI",
+              "identity": {
+                "type": "UserAssigned",
+                "userAssignedIdentities": {
+                  "[format('{0}', resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-content-hub-{0}', uniqueString(resourceGroup().id, parameters('workspaceName')))))]": {}
+                }
+              },
+              "properties": {
+                "azCliVersion": "[parameters('azCliVersion')]",
+                "retentionInterval": "PT1H",
+                "cleanupPreference": "Always",
+                "timeout": "PT60M",
+                "environmentVariables": [
+                  {
+                    "name": "WORKSPACE",
+                    "value": "[parameters('workspaceName')]"
+                  },
+                  {
+                    "name": "RESOURCE_GROUP",
+                    "value": "[resourceGroup().name]"
+                  },
+                  {
+                    "name": "SUBSCRIPTION_ID",
+                    "value": "[subscription().subscriptionId]"
+                  },
+                  {
+                    "name": "WORKSPACE_REGION",
+                    "value": "[parameters('workspaceLocation')]"
+                  },
+                  {
+                    "name": "CONTENT_IDS",
+                    "value": "[join(parameters('contentIds'), ' ')]"
+                  },
+                  {
+                    "name": "RBAC_WAIT_MINUTES",
+                    "value": "[string(parameters('rbacWaitMinutes'))]"
+                  }
+                ],
+                "scriptContent": "[variables('$fxv#0')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-content-hub-{0}', uniqueString(resourceGroup().id, parameters('workspaceName'))))]",
+                "[resourceId('Microsoft.Authorization/roleAssignments', guid(resourceGroup().id, resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-content-hub-{0}', uniqueString(resourceGroup().id, parameters('workspaceName')))), variables('sentinelContributorRoleId')))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "identityPrincipalId": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-content-hub-{0}', uniqueString(resourceGroup().id, parameters('workspaceName')))), '2023-01-31').principalId]"
+            },
+            "solutions": {
+              "type": "array",
+              "value": "[reference(resourceId('Microsoft.Resources/deploymentScripts', format('abstract-content-hub-install-{0}', uniqueString(resourceGroup().id, parameters('workspaceName')))), '2023-08-01').outputs.solutions]"
+            },
+            "installed": {
+              "type": "array",
+              "value": "[reference(resourceId('Microsoft.Resources/deploymentScripts', format('abstract-content-hub-install-{0}', uniqueString(resourceGroup().id, parameters('workspaceName')))), '2023-08-01').outputs.installed]"
+            },
+            "alreadyInstalled": {
+              "type": "array",
+              "value": "[reference(resourceId('Microsoft.Resources/deploymentScripts', format('abstract-content-hub-install-{0}', uniqueString(resourceGroup().id, parameters('workspaceName')))), '2023-08-01').outputs.alreadyInstalled]"
+            },
+            "notInCatalog": {
+              "type": "array",
+              "value": "[reference(resourceId('Microsoft.Resources/deploymentScripts', format('abstract-content-hub-install-{0}', uniqueString(resourceGroup().id, parameters('workspaceName')))), '2023-08-01').outputs.notInCatalog]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane')]",
+        "familyDcr"
+      ]
+    },
+    {
+      "condition": "[variables('checkedCreateDestination')]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "abstract-sentinel-destination",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[variables('workspaceLocation')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          },
+          "seed": {
+            "value": "[uniqueString(resourceGroup().id, if(variables('noWorkspaceTarget'), fail('deployDataPlane false needs createWorkspace false and workspaceName set to an existing workspace in this resource group.'), if(parameters('deployDataPlane'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.workspaceName.value, parameters('workspaceName'))))]"
+          },
+          "apiUrl": {
+            "value": "[parameters('abstractBaseUrl')]"
+          },
+          "vendorAccountId": {
+            "value": "[parameters('abstractVendorAccountId')]"
+          },
+          "integrationId": {
+            "value": "[parameters('abstractIntegrationId')]"
+          },
+          "active": {
+            "value": "[parameters('abstractDestinationActive')]"
+          },
+          "destinations": {
+            "value": [
+              {
+                "name": "[if(empty(parameters('abstractDestinationName')), format('sentinel-{0}', if(variables('noWorkspaceTarget'), fail('deployDataPlane false needs createWorkspace false and workspaceName set to an existing workspace in this resource group.'), if(parameters('deployDataPlane'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.workspaceName.value, parameters('workspaceName')))), parameters('abstractDestinationName'))]",
+                "tenant_id": "[subscription().tenantId]",
+                "client_id": "[if(variables('createApp'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app'), '2025-04-01').outputs.clientId.value, '')]",
+                "data_collection_endpoint": "[reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.dataCollectionEndpointUrl.value]",
+                "data_collection_rule_id": "[reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.dataCollectionRuleImmutableId.value]",
+                "log_stream_name": "[reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.logStreamName.value]"
+              }
+            ]
+          },
+          "familyDestinations": {
+            "copy": [
+              {
+                "name": "value",
+                "count": "[length(variables('familyPlan'))]",
+                "input": "[createObject('name', format('{0}-{1}', if(empty(parameters('abstractDestinationName')), format('sentinel-{0}', if(variables('noWorkspaceTarget'), fail('deployDataPlane false needs createWorkspace false and workspaceName set to an existing workspace in this resource group.'), if(parameters('deployDataPlane'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.workspaceName.value, parameters('workspaceName')))), parameters('abstractDestinationName')), variables('familyPlan')[copyIndex('value')].family), 'tenant_id', subscription().tenantId, 'client_id', if(variables('createApp'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app'), '2025-04-01').outputs.clientId.value, ''), 'data_collection_endpoint', reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.dataCollectionEndpointUrl.value, 'data_collection_rule_id', reference(resourceId('Microsoft.Resources/deployments', format('abstract-sentinel-dcr-{0}', variables('familyPlan')[copyIndex('value')].family)), '2025-04-01').outputs.dataCollectionRuleImmutableId.value, 'log_stream_name', reference(resourceId('Microsoft.Resources/deployments', format('abstract-sentinel-dcr-{0}', variables('familyPlan')[copyIndex('value')].family)), '2025-04-01').outputs.logStreamName.value)]"
+              }
+            ]
+          },
+          "apiKeyVaultName": {
+            "value": "[variables('checkedApiKeyVaultName')]"
+          },
+          "apiKeySecretName": {
+            "value": "[parameters('keyVaultSecretName')]"
+          },
+          "clientSecretVaultName": "[if(variables('createApp'), if(equals(parameters('appKeyVaultMode'), 'None'), createObject('value', ''), createObject('value', reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app'), '2025-04-01').outputs.keyVaultName.value)), if(and(empty(parameters('abstractClientSecret')), not(empty(parameters('abstractClientSecretUri')))), createObject('value', split(variables('clientUriParts')[0], '.')[0]), createObject('value', '')))]",
+          "clientSecretName": {
+            "value": "[variables('clientSecretNameForDest')]"
+          },
+          "clientSecret": "[if(variables('createApp'), createObject('value', ''), createObject('value', parameters('abstractClientSecret')))]"
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.47.16.16243",
+              "templateHash": "11424844066414896296"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {}
+            },
+            "seed": {
+              "type": "string",
+              "metadata": {
+                "description": "Name seed for the identity and the script, so two workspaces in one resource group do not collide."
+              }
+            },
+            "apiUrl": {
+              "type": "string"
+            },
+            "vendorAccountId": {
+              "type": "string"
+            },
+            "integrationId": {
+              "type": "string"
+            },
+            "active": {
+              "type": "bool"
+            },
+            "destinations": {
+              "type": "array",
+              "metadata": {
+                "description": "One entry per destination: name, tenant_id, client_id, data_collection_endpoint, data_collection_rule_id, log_stream_name."
+              }
+            },
+            "familyDestinations": {
+              "type": "array",
+              "defaultValue": [],
+              "metadata": {
+                "description": "The lane family rules' destinations, the same shape."
+              }
+            },
+            "apiKeyVaultName": {
+              "type": "string",
+              "metadata": {
+                "description": "Key Vault (in this resource group) and secret that hold the Abstract API key."
+              }
+            },
+            "apiKeySecretName": {
+              "type": "string"
+            },
+            "clientSecretVaultName": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Key Vault (in this resource group) and secret that hold the app client secret; empty vault name: clientSecret is used."
+              }
+            },
+            "clientSecretName": {
+              "type": "string",
+              "defaultValue": ""
+            },
+            "clientSecret": {
+              "type": "securestring",
+              "defaultValue": ""
+            },
+            "rbacWaitMinutes": {
+              "type": "int",
+              "defaultValue": 20
+            },
+            "azCliVersion": {
+              "type": "string",
+              "defaultValue": "2.75.0"
+            }
+          },
+          "variables": {
+            "$fxv#0": "#!/usr/bin/env bash\n# =============================================================================\n#  Abstract Security - create or update the Abstract \"Azure Sentinel Destination\" configurations from a deployment\n#\n#  Runs inside Microsoft.Resources/deploymentScripts (AzureCLI) as a user-assigned identity that holds Key Vault\n#  Secrets User on the Abstract API key secret (and on the app's client secret when that is in Key Vault). The same\n#  logic and checks as azure-destination-sentinel-solution/scripts/connect-abstract.sh, for every destination at once\n#  (the main rule and each lane family rule):\n#    - an existing configuration with the exact name is updated in place (PATCH, its active state kept); otherwise one\n#      is created (active as ABSTRACT_ACTIVE says);\n#    - every page of results is read, and a name that matches more than one configuration stops the script;\n#    - a configuration with the name that is not an Azure Sentinel Destination is never touched;\n#    - the integration id is pinned unless ABSTRACT_INTEGRATION_ID is \"latest\";\n#    - after the write, the five non-secret parameters are read back and compared.\n#  It creates no route. Secrets live in process memory only: they are never printed, never on a command line, and are\n#  removed (raw, JSON-escaped and URL-encoded) from any API error text before it is shown.\n#\n#  Environment (set by the template):\n#    ABSTRACT_API          https base URL of the Abstract API\n#    ABSTRACT_VENDOR       vendor account id (X-AS-Vendor-Account-ID)\n#    ABSTRACT_INTEGRATION_ID  default.azure_sentinel_destination.<version>, or latest\n#    ABSTRACT_ACTIVE       true or false, for a NEW configuration\n#    DESTINATIONS          JSON list of {name, tenant_id, client_id, data_collection_endpoint, data_collection_rule_id,\n#                          log_stream_name}\n#    API_KEY_SECRET_URI    Key Vault secret holding the Abstract API key (the playbooks' secret)\n#    CLIENT_SECRET_URI     Key Vault secret holding the app's client secret, or empty\n#    CLIENT_SECRET         (secureValue) the client secret itself, when CLIENT_SECRET_URI is empty\n#    RBAC_WAIT_MINUTES     how long to retry Key Vault reads while role assignments propagate\n# =============================================================================\nset -euo pipefail\nexec python3 - <<'PY'\nimport json, os, sys, time, subprocess, urllib.request, urllib.parse, urllib.error\n\nE = os.environ\nKIND_PREFIX = \"default.azure_sentinel_destination\"\napi = E[\"ABSTRACT_API\"].rstrip(\"/\")\nvendor = E[\"ABSTRACT_VENDOR\"]\nintegration = E.get(\"ABSTRACT_INTEGRATION_ID\") or \"default.azure_sentinel_destination.0_1_1\"\nnew_active = (E.get(\"ABSTRACT_ACTIVE\") or \"true\").lower() == \"true\"\ndests = json.loads(E[\"DESTINATIONS\"])\nwait = int(E.get(\"RBAC_WAIT_MINUTES\") or \"20\") * 60\nSECRETS = []\n\n\ndef say(msg):\n    print(msg, flush=True)\n\n\ndef scrub(text):\n    for v in SECRETS:\n        if not v:\n            continue\n        j = json.dumps(v)[1:-1]\n        for f in sorted({v, j, json.dumps(j)[1:-1], urllib.parse.quote(v, safe=\"\"), urllib.parse.quote_plus(v)}, key=len, reverse=True):\n            text = text.replace(f, \"***\")\n    return text\n\n\ndef die(msg):\n    print(\"X \" + scrub(msg), file=sys.stderr, flush=True)\n    sys.exit(1)\n\n\nif not api.startswith(\"https://\") or len(api) <= len(\"https://\"):\n    die(f\"abstractBaseUrl must be an https:// address (got '{api}'); the API key is sent with every call\")\nif not vendor:\n    die(\"abstractVendorAccountId is required to create the Abstract destination\")\n\n\ndef kv(uri, what):\n    \"\"\"A secret's value, by az with the script identity. Retried while the role assignment propagates.\"\"\"\n    uri = uri.split(\"?\", 1)[0]\n    deadline = time.time() + wait\n    while True:\n        p = subprocess.run([\"az\", \"keyvault\", \"secret\", \"show\", \"--id\", uri, \"--query\", \"value\", \"-o\", \"tsv\"],\n                           capture_output=True, text=True)\n        if p.returncode == 0 and p.stdout.strip():\n            return p.stdout.rstrip(\"\\n\")\n        if time.time() > deadline:\n            die(f\"cannot read the {what} from Key Vault ({uri}): {p.stderr.strip()[:300]}\")\n        say(f\"! cannot read the {what} yet (role assignment propagating), retrying in 30s\")\n        time.sleep(30)\n\n\napi_key = kv(E[\"API_KEY_SECRET_URI\"], \"Abstract API key\")\nSECRETS.append(api_key)\nclient_secret = kv(E[\"CLIENT_SECRET_URI\"], \"app client secret\") if E.get(\"CLIENT_SECRET_URI\") else E.get(\"CLIENT_SECRET\", \"\")\nSECRETS.append(client_secret)\nif not client_secret:\n    die(\"no client secret for the Abstract app: give abstractClientSecret or abstractClientSecretUri, or use appMode \"\n        \"CreateWithScript with an app Key Vault\")\n\n\ndef call(method, path, fields=None):\n    \"\"\"(status, parsed body). Form fields go as multipart, as connect-abstract.sh sends them with curl --form-string.\"\"\"\n    data, headers = None, {\"Authorization\": \"Bearer \" + api_key, \"X-AS-Vendor-Account-ID\": vendor, \"Accept\": \"application/json\"}\n    if fields is not None:\n        boundary = \"abstractarmboundary7f3c\"\n        parts = []\n        for k, v in fields.items():\n            parts.append(f'--{boundary}\\r\\nContent-Disposition: form-data; name=\"{k}\"\\r\\n\\r\\n{v}\\r\\n')\n        parts.append(f\"--{boundary}--\\r\\n\")\n        data = \"\".join(parts).encode()\n        headers[\"Content-Type\"] = f\"multipart/form-data; boundary={boundary}\"\n    req = urllib.request.Request(api + path, data=data, method=method, headers=headers)\n    try:\n        with urllib.request.urlopen(req, timeout=60) as r:\n            status, raw = r.status, r.read().decode(errors=\"replace\")\n    except urllib.error.HTTPError as e:\n        status, raw = e.code, e.read().decode(errors=\"replace\")\n    except urllib.error.URLError as e:\n        die(f\"{method} {path}: could not reach {api}: {e.reason}\")\n    try:\n        body = json.loads(raw) if raw else {}\n    except ValueError:\n        body = {\"_text\": raw}\n    return status, body, raw\n\n\ndef fail(what, status, raw):\n    die(f\"{what} failed: HTTP {status} {raw[:600]}\")\n\n\nif integration == \"latest\":\n    st, body, raw = call(\"GET\", f\"/v2/integrations/versions/?prefixes={KIND_PREFIX}\")\n    if st // 100 != 2:\n        fail(\"looking up the latest integration version\", st, raw)\n    found = [v[\"integration_id\"] for p in body for v in p.get(\"versions\", []) if v.get(\"is_latest\")]\n    if not found:\n        die(f\"the API reported no latest version for {KIND_PREFIX}\")\n    integration = found[0]\nif not integration.startswith(KIND_PREFIX + \".\"):\n    die(f\"abstractIntegrationId must be {KIND_PREFIX}.<version> or latest (got '{integration}')\")\n\nresults = []\nfor d in dests:\n    name = d[\"name\"]\n    params = {k: d[k] for k in (\"tenant_id\", \"client_id\", \"data_collection_endpoint\", \"data_collection_rule_id\", \"log_stream_name\")}\n    missing = [k for k, v in params.items() if not v]\n    if missing:\n        die(f\"destination '{name}' has no value for {missing}\")\n    enc = urllib.parse.quote(name, safe=\"\")\n    matches, page = [], 1\n    while True:\n        st, body, raw = call(\"GET\", f\"/v2/configurations/?name={enc}&page_number={page}&page_size=100\")\n        if st // 100 != 2:\n            fail(\"listing configurations\", st, raw)\n        items = body.get(\"items\") or []\n        matches += [i for i in items if i.get(\"name\") == name]\n        if len(matches) > 1:\n            die(f\"{len(matches)} configurations are already named '{name}'; refusing to guess which to update\")\n        if not items or body.get(\"page_number\", 1) * body.get(\"page_size\", 0) >= body.get(\"total_count\", 0):\n            break\n        page += 1\n    cid = matches[0][\"nanoid\"] if matches else \"\"\n    if cid:\n        cur_integration = matches[0].get(\"integration_id\") or \"\"\n        if not cur_integration.startswith(KIND_PREFIX + \".\"):\n            die(f\"configuration {cid} is named '{name}' but is not an Azure Sentinel Destination \"\n                f\"(integration '{cur_integration or 'none'}'); choose another abstractDestinationName\")\n        cur_active = bool(matches[0].get(\"active\", True))\n    payload = json.dumps({**params, \"client_secret\": client_secret})\n    say(f\"plan: {'update' if cid else 'create'} destination '{name}' (integration {integration if not cid else cur_integration})\")\n    if not cid:\n        st, body, raw = call(\"POST\", \"/v2/configurations/\", {\"name\": name, \"integration_id\": integration, \"parameters\": payload,\n                                                             \"active\": \"true\" if new_active else \"false\",\n                                                             \"store_raw_event\": \"false\"})\n        if st // 100 != 2:\n            fail(f\"creating destination '{name}'\", st, raw)\n        cid = body.get(\"nanoid\") or \"\"\n        if not cid:\n            die(\"created, but the response carried no configuration id\")\n        action = \"created\"\n    else:\n        # PATCH always needs active; the current value is sent back. parameters carries the real secret, never the mask.\n        st, body, raw = call(\"PATCH\", f\"/v2/configurations/{cid}\", {\"parameters\": payload, \"active\": \"true\" if cur_active else \"false\"})\n        if st // 100 != 2:\n            fail(f\"updating destination '{name}'\", st, raw)\n        action = \"updated\"\n    st, body, raw = call(\"GET\", f\"/v2/configurations/{cid}\")\n    if st // 100 != 2:\n        fail(f\"reading destination '{name}' back\", st, raw)\n    held = body.get(\"parameters\") or {}\n    if isinstance(held, str):\n        held = json.loads(held)\n    for k, v in params.items():\n        if str(held.get(k, \"\")) != str(v):\n            die(f\"read-back mismatch on {k} for '{name}': the platform holds '{held.get(k)}', expected '{v}'\")\n    say(f\"+ {action} {cid}; read back the five non-secret parameters (the API masks client_secret)\")\n    results.append({\"name\": name, \"configurationId\": cid, \"action\": action, \"active\": body.get(\"active\"),\n                    \"integrationId\": body.get(\"integration_id\"), \"verified\": True})\n\nwith open(E[\"AZ_SCRIPTS_OUTPUT_PATH\"], \"w\") as f:\n    json.dump({\"destinations\": results}, f)\nsay(\"done\")\nPY\n",
+            "secretsUserRoleId": "4633458b-17de-408a-b874-0445c86b69e6",
+            "kvDns": "[environment().suffixes.keyvaultDns]"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+              "apiVersion": "2023-01-31",
+              "name": "[format('abstract-destination-{0}', parameters('seed'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]"
+            },
+            {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.KeyVault/vaults/secrets', parameters('apiKeyVaultName'), parameters('apiKeySecretName'))]",
+              "name": "[guid(resourceId('Microsoft.KeyVault/vaults/secrets', parameters('apiKeyVaultName'), parameters('apiKeySecretName')), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-destination-{0}', parameters('seed'))), variables('secretsUserRoleId'))]",
+              "properties": {
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('secretsUserRoleId'))]",
+                "principalId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-destination-{0}', parameters('seed'))), '2023-01-31').principalId]",
+                "principalType": "ServicePrincipal",
+                "description": "Abstract Sentinel solution: read the Abstract API key to create the Abstract destination"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-destination-{0}', parameters('seed')))]"
+              ]
+            },
+            {
+              "condition": "[not(empty(parameters('clientSecretVaultName')))]",
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.KeyVault/vaults/secrets', if(empty(parameters('clientSecretVaultName')), 'unused-key-vault', parameters('clientSecretVaultName')), if(empty(parameters('clientSecretName')), 'unused', parameters('clientSecretName')))]",
+              "name": "[guid(resourceId('Microsoft.KeyVault/vaults/secrets', if(empty(parameters('clientSecretVaultName')), 'unused-key-vault', parameters('clientSecretVaultName')), if(empty(parameters('clientSecretName')), 'unused', parameters('clientSecretName'))), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-destination-{0}', parameters('seed'))), variables('secretsUserRoleId'))]",
+              "properties": {
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('secretsUserRoleId'))]",
+                "principalId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-destination-{0}', parameters('seed'))), '2023-01-31').principalId]",
+                "principalType": "ServicePrincipal",
+                "description": "Abstract Sentinel solution: read the app client secret to create the Abstract destination"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-destination-{0}', parameters('seed')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deploymentScripts",
+              "apiVersion": "2023-08-01",
+              "name": "[format('abstract-destination-{0}', parameters('seed'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "kind": "AzureCLI",
+              "identity": {
+                "type": "UserAssigned",
+                "userAssignedIdentities": {
+                  "[format('{0}', resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-destination-{0}', parameters('seed'))))]": {}
+                }
+              },
+              "properties": {
+                "azCliVersion": "[parameters('azCliVersion')]",
+                "retentionInterval": "PT1H",
+                "cleanupPreference": "Always",
+                "timeout": "PT45M",
+                "environmentVariables": [
+                  {
+                    "name": "ABSTRACT_API",
+                    "value": "[parameters('apiUrl')]"
+                  },
+                  {
+                    "name": "ABSTRACT_VENDOR",
+                    "value": "[parameters('vendorAccountId')]"
+                  },
+                  {
+                    "name": "ABSTRACT_INTEGRATION_ID",
+                    "value": "[parameters('integrationId')]"
+                  },
+                  {
+                    "name": "ABSTRACT_ACTIVE",
+                    "value": "[string(parameters('active'))]"
+                  },
+                  {
+                    "name": "DESTINATIONS",
+                    "value": "[string(concat(parameters('destinations'), parameters('familyDestinations')))]"
+                  },
+                  {
+                    "name": "API_KEY_SECRET_URI",
+                    "value": "[format('https://{0}{1}/secrets/{2}', parameters('apiKeyVaultName'), variables('kvDns'), parameters('apiKeySecretName'))]"
+                  },
+                  {
+                    "name": "CLIENT_SECRET_URI",
+                    "value": "[if(empty(parameters('clientSecretVaultName')), '', format('https://{0}{1}/secrets/{2}', parameters('clientSecretVaultName'), variables('kvDns'), parameters('clientSecretName')))]"
+                  },
+                  {
+                    "name": "CLIENT_SECRET",
+                    "secureValue": "[parameters('clientSecret')]"
+                  },
+                  {
+                    "name": "RBAC_WAIT_MINUTES",
+                    "value": "[string(parameters('rbacWaitMinutes'))]"
+                  }
+                ],
+                "scriptContent": "[variables('$fxv#0')]"
+              },
+              "dependsOn": [
+                "[extensionResourceId(resourceId('Microsoft.KeyVault/vaults/secrets', parameters('apiKeyVaultName'), parameters('apiKeySecretName')), 'Microsoft.Authorization/roleAssignments', guid(resourceId('Microsoft.KeyVault/vaults/secrets', parameters('apiKeyVaultName'), parameters('apiKeySecretName')), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-destination-{0}', parameters('seed'))), variables('secretsUserRoleId')))]",
+                "[extensionResourceId(resourceId('Microsoft.KeyVault/vaults/secrets', if(empty(parameters('clientSecretVaultName')), 'unused-key-vault', parameters('clientSecretVaultName')), if(empty(parameters('clientSecretName')), 'unused', parameters('clientSecretName'))), 'Microsoft.Authorization/roleAssignments', guid(resourceId('Microsoft.KeyVault/vaults/secrets', if(empty(parameters('clientSecretVaultName')), 'unused-key-vault', parameters('clientSecretVaultName')), if(empty(parameters('clientSecretName')), 'unused', parameters('clientSecretName'))), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-destination-{0}', parameters('seed'))), variables('secretsUserRoleId')))]",
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-destination-{0}', parameters('seed')))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "destinations": {
+              "type": "array",
+              "value": "[reference(resourceId('Microsoft.Resources/deploymentScripts', format('abstract-destination-{0}', parameters('seed'))), '2023-08-01').outputs.destinations]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.KeyVault/vaults/secrets', variables('checkedApiKeyVaultName'), parameters('keyVaultSecretName'))]",
+        "[resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app')]",
+        "[resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane')]",
+        "familyDcr"
+      ]
     }
   ],
   "outputs": {
@@ -11099,7 +12059,7 @@
     },
     "abstractDestination": {
       "type": "object",
-      "value": "[if(parameters('deployDataPlane'), createObject('tenant_id', subscription().tenantId, 'data_collection_endpoint', reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.dataCollectionEndpointUrl.value, 'data_collection_rule_id', reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.dataCollectionRuleImmutableId.value, 'log_stream_name', reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.logStreamName.value), createObject())]"
+      "value": "[if(parameters('deployDataPlane'), union(if(variables('createApp'), createObject('client_id', reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app'), '2025-04-01').outputs.clientId.value), createObject()), createObject('tenant_id', subscription().tenantId, 'data_collection_endpoint', reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.dataCollectionEndpointUrl.value, 'data_collection_rule_id', reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.dataCollectionRuleImmutableId.value, 'log_stream_name', reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.logStreamName.value)), createObject())]"
     },
     "rbacAssigned": {
       "type": "bool",
@@ -11117,7 +12077,7 @@
       "type": "array",
       "copy": {
         "count": "[length(variables('familyPlan'))]",
-        "input": "[if(parameters('deployDataPlane'), createObject('family', variables('familyPlan')[copyIndex()].family, 'data_collection_rule_name', reference(resourceId('Microsoft.Resources/deployments', format('abstract-sentinel-dcr-{0}', variables('familyPlan')[copyIndex()].family)), '2025-04-01').outputs.dataCollectionRuleName.value, 'tenant_id', subscription().tenantId, 'data_collection_endpoint', reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.dataCollectionEndpointUrl.value, 'data_collection_rule_id', reference(resourceId('Microsoft.Resources/deployments', format('abstract-sentinel-dcr-{0}', variables('familyPlan')[copyIndex()].family)), '2025-04-01').outputs.dataCollectionRuleImmutableId.value, 'log_stream_name', reference(resourceId('Microsoft.Resources/deployments', format('abstract-sentinel-dcr-{0}', variables('familyPlan')[copyIndex()].family)), '2025-04-01').outputs.logStreamName.value, 'dataFlowCount', reference(resourceId('Microsoft.Resources/deployments', format('abstract-sentinel-dcr-{0}', variables('familyPlan')[copyIndex()].family)), '2025-04-01').outputs.dataFlowCount.value, 'outputStreams', reference(resourceId('Microsoft.Resources/deployments', format('abstract-sentinel-dcr-{0}', variables('familyPlan')[copyIndex()].family)), '2025-04-01').outputs.outputStreams.value), createObject())]"
+        "input": "[if(parameters('deployDataPlane'), union(if(variables('createApp'), createObject('client_id', reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app'), '2025-04-01').outputs.clientId.value), createObject()), createObject('family', variables('familyPlan')[copyIndex()].family, 'data_collection_rule_name', reference(resourceId('Microsoft.Resources/deployments', format('abstract-sentinel-dcr-{0}', variables('familyPlan')[copyIndex()].family)), '2025-04-01').outputs.dataCollectionRuleName.value, 'tenant_id', subscription().tenantId, 'data_collection_endpoint', reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.dataCollectionEndpointUrl.value, 'data_collection_rule_id', reference(resourceId('Microsoft.Resources/deployments', format('abstract-sentinel-dcr-{0}', variables('familyPlan')[copyIndex()].family)), '2025-04-01').outputs.dataCollectionRuleImmutableId.value, 'log_stream_name', reference(resourceId('Microsoft.Resources/deployments', format('abstract-sentinel-dcr-{0}', variables('familyPlan')[copyIndex()].family)), '2025-04-01').outputs.logStreamName.value, 'dataFlowCount', reference(resourceId('Microsoft.Resources/deployments', format('abstract-sentinel-dcr-{0}', variables('familyPlan')[copyIndex()].family)), '2025-04-01').outputs.dataFlowCount.value, 'outputStreams', reference(resourceId('Microsoft.Resources/deployments', format('abstract-sentinel-dcr-{0}', variables('familyPlan')[copyIndex()].family)), '2025-04-01').outputs.outputStreams.value)), createObject())]"
       }
     },
     "contentTemplateCount": {
@@ -11131,6 +12091,38 @@
     "discoveryReportBlobUrl": {
       "type": "string",
       "value": "[if(parameters('deployDiscovery'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-discovery'), '2025-04-01').outputs.reportBlobUrl.value, '')]"
+    },
+    "abstractAppClientId": {
+      "type": "string",
+      "value": "[if(variables('createApp'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app'), '2025-04-01').outputs.clientId.value, '')]"
+    },
+    "abstractAppPrincipalId": {
+      "type": "string",
+      "value": "[if(variables('checkedCreateApp'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app'), '2025-04-01').outputs.servicePrincipalObjectId.value, parameters('principalId'))]"
+    },
+    "abstractClientSecretUri": {
+      "type": "string",
+      "value": "[if(variables('createApp'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app'), '2025-04-01').outputs.clientSecretKeyVaultUri.value, '')]"
+    },
+    "contentHubSolutions": {
+      "type": "array",
+      "value": "[if(variables('installHub'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-content-hub'), '2025-04-01').outputs.solutions.value, createArray())]"
+    },
+    "contentHubSkippedLanes": {
+      "type": "array",
+      "value": "[if(parameters('installContentHubSolutions'), variables('hubSkippedLanes'), createArray())]"
+    },
+    "abstractDestinations": {
+      "type": "array",
+      "value": "[if(variables('checkedCreateDestination'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-destination'), '2025-04-01').outputs.destinations.value, createArray())]"
+    },
+    "abstractCommands": {
+      "type": "object",
+      "value": {
+        "getAbstractSettings": "[format('./scripts/get-abstract-settings.sh --resource-group {0} --deployment {1} {2}', resourceGroup().name, deployment().name, if(variables('createApp'), format('--client-id {0}', if(variables('createApp'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app'), '2025-04-01').outputs.clientId.value, '')), if(empty(parameters('principalId')), '--app-name YOUR_ABSTRACT_APP_NAME', format('--client-id \"$(az ad sp show --id {0} --query appId -o tsv)\"', parameters('principalId')))))]",
+        "connectAbstract": "[format('./scripts/connect-abstract.sh --resource-group {0} --deployment {1} --name \"{2}\" --vendor-account {3} --api {4} {5}{6}{7}', resourceGroup().name, deployment().name, if(empty(parameters('abstractDestinationName')), format('sentinel-{0}', if(variables('noWorkspaceTarget'), fail('deployDataPlane false needs createWorkspace false and workspaceName set to an existing workspace in this resource group.'), if(parameters('deployDataPlane'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.workspaceName.value, parameters('workspaceName')))), parameters('abstractDestinationName')), if(empty(parameters('abstractVendorAccountId')), 'YOUR_VENDOR_ACCOUNT_ID', parameters('abstractVendorAccountId')), parameters('abstractBaseUrl'), if(variables('createApp'), format('--client-id {0}', if(variables('createApp'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app'), '2025-04-01').outputs.clientId.value, '')), if(empty(parameters('principalId')), '--app-name YOUR_ABSTRACT_APP_NAME', format('--client-id \"$(az ad sp show --id {0} --query appId -o tsv)\"', parameters('principalId')))), if(not(empty(if(variables('createApp'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app'), '2025-04-01').outputs.clientSecretKeyVaultUri.value, ''))), format(' --client-secret-uri {0}', if(variables('createApp'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app'), '2025-04-01').outputs.clientSecretKeyVaultUri.value, '')), if(not(empty(parameters('abstractClientSecretUri'))), format(' --client-secret-uri {0}', parameters('abstractClientSecretUri')), '')), variables('commandApiKey'))]",
+        "connectAbstractNote": "[format('{0}{1}{2}connect-abstract.sh covers the main rule only; createAbstractDestination covers every rule.', if(empty(if(not(empty(if(variables('createApp'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app'), '2025-04-01').outputs.clientSecretKeyVaultUri.value, ''))), format(' --client-secret-uri {0}', if(variables('createApp'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app'), '2025-04-01').outputs.clientSecretKeyVaultUri.value, '')), if(not(empty(parameters('abstractClientSecretUri'))), format(' --client-secret-uri {0}', parameters('abstractClientSecretUri')), ''))), 'Set AZURE_CLIENT_SECRET in the shell first (the client secret is in no Key Vault this deployment knows). ', ''), if(empty(variables('commandApiKey')), 'Set ABSTRACT_API_KEY in the shell first (this deployment stored no Abstract API key). ', ''), if(empty(parameters('abstractVendorAccountId')), 'Replace YOUR_VENDOR_ACCOUNT_ID with your Abstract vendor account ID. ', ''))]"
+      }
     }
   }
 }

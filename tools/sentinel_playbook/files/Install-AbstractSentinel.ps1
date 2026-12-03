@@ -93,10 +93,11 @@ $script:ParameterGroups = @'
 [
   {"group": "Data plane", "parameters": ["location", "createWorkspace", "workspaceName", "workspaceRetentionDays",
     "existingWorkspaceLocation", "tags", "principalId", "dataCollectionEndpointName", "dataCollectionRuleName",
-    "customTablePlan", "customTableRetentionDays", "enableDcrErrorLogs", "deployDataPlane"]},
+    "customTablePlan", "customTableRetentionDays", "enableDcrErrorLogs", "deployDataPlane", "appMode",
+    "appManagedIdentityResourceId", "appDisplayName", "appKeyVaultMode", "appKeyVaultName", "appSecretName"]},
   {"group": "Routes and lane-family rules", "parameters": ["enableAsim", "asimSchemas", "excludeAsimFromAbstractTable",
     "lakeTableName", "lakeCategories", "lakeRetentionDays", "nativeVendors", "laneFamilies", "matchLaneKey", "oktaDomain",
-    "excludeNativeVendorsFromAsim"]},
+    "excludeNativeVendorsFromAsim", "installContentHubSolutions"]},
   {"group": "Content", "parameters": ["deployContent", "deployDataConnectors", "deployParsers", "deployAnalyticsRules",
     "enabledAnalyticsRules", "deployHuntingQueries", "deployWorkbooks", "deployDiscoveryWorkbook", "deployAutomationRules",
     "enableAutomationRules"]},
@@ -107,7 +108,8 @@ $script:ParameterGroups = @'
   {"group": "Playbooks, Key Vault and playbook grants", "parameters": ["deployPlaybooks", "deployPlaybookAutomationRules",
     "abstractBaseUrl", "abstractVendorAccountId", "keyVaultSecretUri", "lookbackHours", "keyVaultMode", "abstractApiKey",
     "keyVaultName", "keyVaultNameSuffix", "keyVaultSecretName", "grantPlaybookRoles", "grantPlaybookResponder",
-    "grantPlaybookSecretsUser"]}
+    "grantPlaybookSecretsUser", "createAbstractDestination", "abstractDestinationName", "abstractDestinationActive",
+    "abstractIntegrationId", "abstractClientSecret", "abstractClientSecretUri"]}
 ]
 '@ | ConvertFrom-Json
 

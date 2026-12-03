@@ -185,6 +185,42 @@
     },
     "discoveryRbacWaitMinutes": {
       "value": 30
+    },
+    "appMode": {
+      "value": "CreateWithScript"
+    },
+    "appManagedIdentityResourceId": {
+      "value": "/subscriptions/<subscription-id>/resourceGroups/<rg>/providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-app-creator"
+    },
+    "appDisplayName": {
+      "value": "Abstract-Sentinel-Prod"
+    },
+    "appKeyVaultMode": {
+      "value": "None"
+    },
+    "appKeyVaultName": {
+      "value": "abstract-app-kv"
+    },
+    "appSecretName": {
+      "value": "abstract-sentinel-client-secret"
+    },
+    "installContentHubSolutions": {
+      "value": true
+    },
+    "createAbstractDestination": {
+      "value": true
+    },
+    "abstractDestinationName": {
+      "value": "sentinel-prod"
+    },
+    "abstractDestinationActive": {
+      "value": false
+    },
+    "abstractIntegrationId": {
+      "value": "latest"
+    },
+    "abstractClientSecretUri": {
+      "value": "https://abstract-kv.vault.azure.net/secrets/abstract-sentinel-client-secret"
     }
   }
 }

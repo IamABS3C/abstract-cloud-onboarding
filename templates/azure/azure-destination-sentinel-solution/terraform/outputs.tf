@@ -67,3 +67,38 @@ output "abstractApiKeySecretUri" {
   description = "The Key Vault secret the playbooks read the Abstract API key from, with ?api-version, as they GET it. Not the key. Later content that calls the Abstract API can reuse it."
   value       = local.outputs["abstractApiKeySecretUri"]
 }
+
+output "abstractAppClientId" {
+  description = "With appMode CreateWithScript, the client ID of the app the script registered; empty otherwise."
+  value       = local.outputs["abstractAppClientId"]
+}
+
+output "abstractAppPrincipalId" {
+  description = "The service principal every Monitoring Metrics Publisher grant went to: principalId, or the created app's."
+  value       = local.outputs["abstractAppPrincipalId"]
+}
+
+output "abstractClientSecretUri" {
+  description = "With appMode CreateWithScript, the Key Vault secret holding the app's client secret. The URI, never the value."
+  value       = local.outputs["abstractClientSecretUri"]
+}
+
+output "contentHubSolutions" {
+  description = "With installContentHubSolutions, each Content hub solution installed or left alone."
+  value       = local.outputs["contentHubSolutions"]
+}
+
+output "contentHubSkippedLanes" {
+  description = "With installContentHubSolutions, the selected vendor lanes with no recorded Content hub solution."
+  value       = local.outputs["contentHubSkippedLanes"]
+}
+
+output "abstractDestinations" {
+  description = "With createAbstractDestination, each Abstract destination created or updated, with its configuration ID. No secrets."
+  value       = local.outputs["abstractDestinations"]
+}
+
+output "abstractCommands" {
+  description = "The get-abstract-settings.sh and connect-abstract.sh commands for this deployment."
+  value       = local.outputs["abstractCommands"]
+}

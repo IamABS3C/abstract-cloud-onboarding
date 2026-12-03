@@ -106,7 +106,8 @@ def build(outdir: Path) -> list[str]:
     out = Path(outdir)
     out.mkdir(parents=True, exist_ok=True)
     tmp = out / "_all"
-    ms.build_downloads(tmp)
+    # The vendor list the template computes for the Check Point values (parserNativeVendors), not an empty list.
+    ms.build_downloads(tmp, vendors=list(CHECKPOINT_PARAMS["nativeVendors"]))
     files: dict[str, str] = {
         "abstract-table.sample.json": json.dumps(table_sample(), indent=2) + "\n",
         "abstract-table.transform.kql": json.loads(SCHEMA.read_text())["transformKql"].rstrip("\n") + "\n",
