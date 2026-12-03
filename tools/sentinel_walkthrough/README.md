@@ -54,7 +54,14 @@ corresponds to). Optional: `queries` (verify), `store_raw_events`, `deploy_butto
 `powershell`, `abstract-console`, `files`), `clicks` (list; inline `<b>`, `<code>`, `<i>` only) or `code` with `shell`,
 `provenance` ("Run in the lab", "From Microsoft Learn", "Not run", "Not labelled in the source guide"),
 `proof_status` (the raw lab record), `source` (where it was copied from), `verified` (false when written for this
-walkthrough, with `why_unverified`), `done_when`, optional `note`.
+walkthrough, with `why_unverified`), `done_when`, optional `note`, optional `also` (a portal variant whose clicks
+say to run a command: show the named method's variant beside it). The step-level `done_when` maps each method to its
+variant's text. A choice may carry its own `shown_when` (keyVaultMode Create is hidden on the file-based template routes,
+because a parameters file must not hold the key).
+
+`verify` steps carry `queries`: `tables`, `kql`, `applies_when`, `expect`, `row_marker` (false when the table has no
+column marking Abstract's rows, with a `note`), and `page_fills` where the query holds the lane-list token
+(fill with `enabledNativeVendors`).
 
 A download: `file` (a file id), optional `note`, optional `applies_when`.
 
@@ -64,7 +71,7 @@ Each entry: `category`, `what`, `where` (`portal`, `cli`), `generated_from`, `sh
 `shell_placeholders` (markers such as `__WORKSPACE_RESOURCE_ID__` that the guide's `fill` helper replaces on the
 reader's machine), optional `page_fills` (tokens the page replaces from the answers), `page_sets`, `applies_when`.
 An entry with `assembled: true` is not in `files/`: the page builds it (`abstract-dcr.template.json`, one
-`abstract-dcr-<family>.template.json` per family rule, `abstract.parameters.json`).
+`rules/family/abstract-dcr-<family>.template.json` per family rule, `abstract.parameters.json`).
 
 Content files with `page_fills` (the parser, the six rules, a hunting query, the connector) carry
 `__ABSTRACT_NATIVE_VENDORS__` (a compact JSON array of lane names) and `__ABSTRACT_READ_ASIM__` (`true`/`false`), as the
@@ -74,7 +81,9 @@ replace inside the parsed strings and serialise with two-space indentation (`mod
 
 ### param_map
 
-Each entry: `parameter`, `op`, `from` (an answer path), optional `value`, `form`, `default`. Ops: `copy` (the answer),
+Each entry: `parameter`, `op`, `from` (an answer path), optional `value`, `form` (the Deploy to Azure fields that set
+it), `form_shown_when` (fields that must be on first), `form_advanced_only` (shown only under Show every setting),
+`default`. Ops: `copy` (the answer),
 `eq` (answer == value), `has` (value in the answer list), `lake_table` (value when the answer is true, else ""),
 `if_lake` (the answer when `options.lake`, else []), `sources` (sources minus `anything-else`), `families`
 (`options.laneFamilies` plus the family of each chosen family-only source, in `family_order`). Reference:
