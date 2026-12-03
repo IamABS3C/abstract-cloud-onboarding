@@ -906,7 +906,7 @@
       "default": [],
       "default_source": "template default",
       "what": "Analytics rules to turn on: finding (one incident per Abstract finding), high-or-critical (high or critical Abstract events), repeated-auth-failures (failed sign-ins then a success), data-stopped (a source quiet 3 hours), new-source (first seen in 14 days), ingestion-errors (DCRLogErrors).",
-      "detail": "Analytics rules to turn on: finding (one incident per Abstract finding), high-or-critical (high or critical Abstract events), repeated-auth-failures (failed sign-ins then a success), data-stopped (a source quiet 3 hours), new-source (first seen in 14 days), ingestion-errors (DCRLogErrors). Every deployment sets each rule from this list, so choose here, not in Sentinel > Analytics. Enabled rules run hourly and can create incidents. Default: none. Example: ['finding'].",
+      "detail": "Analytics rules to turn on: finding (one incident per Abstract finding), high-or-critical (high or critical Abstract events), repeated-auth-failures (failed sign-ins then a success), data-stopped (a source quiet 3 hours), new-source (first seen in 14 days), ingestion-errors (DCRLogErrors). Each deployment sets every rule from this list. Enabled rules run hourly and can create incidents. Default: none. Example: ['finding'].",
       "parameters": [
         "enabledAnalyticsRules"
       ],
@@ -994,7 +994,7 @@
       "default": "None",
       "default_source": "template default",
       "what": "Where the playbooks' Abstract API key is stored.",
-      "detail": "Where the playbooks' Abstract API key is stored. None: nowhere; they read keyVaultSecretUri (empty: they only comment that the key is missing), and you grant their roles. Create: a new RBAC vault here (7-day soft delete, purge protection, public access, no network rules) holds abstractApiKey; a rerun reopens a locked-down vault, so rerun with Existing. Existing: vault keyVaultName in this resource group, RBAC. Create or Existing ignore keyVaultSecretUri. Find: Key vaults. Default: None. Example: Create.",
+      "detail": "Where the playbooks' Abstract API key is stored. None: nowhere; they read keyVaultSecretUri (empty: they only comment that the key is missing), and you grant their roles. Create: a new RBAC vault here (7-day soft delete, purge protection, public access, no network rules) holds abstractApiKey; a rerun reopens a locked-down vault, so rerun with Existing. Existing: vault keyVaultName in this resource group, RBAC. Create or Existing ignore keyVaultSecretUri. Default: None. Example: Create.",
       "parameters": [
         "keyVaultMode"
       ],
@@ -2255,7 +2255,7 @@
         "keyVaultSecretUri",
         "keyVaultName"
       ],
-      "advanced": "<p>Purge protection cannot be turned off, and a deleted vault keeps its name for the 7-day retention; deleting the resource group does not free it. Redeploying with the same generated name then fails with VaultAlreadyExists (keyVaultNameSuffix).</p><p>Never put the key on a command line or in a file that syncs; the steps read it from a prompt.</p><p>With keyVaultMode None the template stores nothing; the playbooks read keyVaultSecretUri, or run without the Abstract API.</p><p>Where the playbooks&#x27; Abstract API key is stored. None: nowhere; they read keyVaultSecretUri (empty: they only comment that the key is missing), and you grant their roles. Create: a new RBAC vault here (7-day soft delete, purge protection, public access, no network rules) holds abstractApiKey; a rerun reopens a locked-down vault, so rerun with Existing. Existing: vault keyVaultName in this resource group, RBAC. Create or Existing ignore keyVaultSecretUri. Find: Key vaults. Default: None. Example: Create.</p>",
+      "advanced": "<p>Purge protection cannot be turned off, and a deleted vault keeps its name for the 7-day retention; deleting the resource group does not free it. Redeploying with the same generated name then fails with VaultAlreadyExists (keyVaultNameSuffix).</p><p>Never put the key on a command line or in a file that syncs; the steps read it from a prompt.</p><p>With keyVaultMode None the template stores nothing; the playbooks read keyVaultSecretUri, or run without the Abstract API.</p><p>Where the playbooks&#x27; Abstract API key is stored. None: nowhere; they read keyVaultSecretUri (empty: they only comment that the key is missing), and you grant their roles. Create: a new RBAC vault here (7-day soft delete, purge protection, public access, no network rules) holds abstractApiKey; a rerun reopens a locked-down vault, so rerun with Existing. Existing: vault keyVaultName in this resource group, RBAC. Create or Existing ignore keyVaultSecretUri. Default: None. Example: Create.</p>",
       "downloads": [],
       "screenshots": [],
       "screenshot": null,
@@ -6634,8 +6634,8 @@
         "cli": "az deployment group create --template-file azuredeploy.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json, byte for byte (built from main.bicep)",
-      "sha256": "df1048c8712caccd4bd4817b9450288927a9a1afd68018bd0a33e8c11ea5d23b",
-      "bytes": 976225,
+      "sha256": "9346921b9ef7354bf8b0df7b20479cd263503439db84a55f049e441f98e0e025",
+      "bytes": 976163,
       "shell_placeholders": [],
       "used_by": [
         "get-template"

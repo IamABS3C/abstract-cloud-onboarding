@@ -57,7 +57,7 @@ Measured through the real Deploy to Azure deep link (files served from a lab sto
 - A running count of DCR dataflows against Azure's limit of 20.
 - The automation-rule option checks for the role assignment it needs on the resource group.
 - Every control a customer fills in has a tooltip stating what it does, when to change it, the consequence and the portal path (`tests/test_forms.py` enforces this; the selector's per-field tips are the exception).
-- All 75 template parameters are set (`tests/test_forms.py` checks the form's outputs equal the template's parameters).
+- All 61 template parameters are set (`tests/test_forms.py` checks the form's outputs equal the template's parameters).
 - Every combination that would make the template refuse the deployment is blocked in the form (Create stays disabled):
   a vendor that runs only on its family rule without that family, the Abstract destinations without an app, a vendor
   account ID, a client ID or secret, or with an access-policy vault, a lake with no category, an endpoint or rule in

@@ -2,7 +2,7 @@
  "what": "The Deploy to Azure form's combination matrix (2026-12-03 audit, 54 combinations plus the probes added with the fixes) sent to az deployment group validate. Each combination's parameters are what the fixed form sends for those choices, computed with tools/sentinel-solution/form/cuidef_eval.py; form_blocks lists why the form keeps Create disabled.",
  "recorded": "2026-12-03T22:08Z",
  "where": "scratch resource group abs-form-matrix-1203c in the lab subscription; validate creates nothing; deleted after the run",
- "template": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json at the commit that adds this file",
+ "template": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json at commit 4d47804 (merge of main without Discovery, 61 parameters); later commits change only parameter descriptions",
  "rule": "every combination the form lets through passes validate",
  "totals": {
   "combinations": 64,
