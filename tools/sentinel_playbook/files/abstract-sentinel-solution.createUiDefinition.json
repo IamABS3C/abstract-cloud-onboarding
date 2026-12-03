@@ -1463,14 +1463,14 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Also install each selected vendor's Microsoft solution from Content hub",
                 "defaultValue": false,
-                "toolTip": "What: installs, for every vendor selected above, the Microsoft solution Content hub lists for it (for example Okta Single Sign-On, Common Event Format), the same way Content hub > Install does, after the tables exist. When: turn it on unless the solutions are already installed or your team installs them. Consequence: it adds connector pages, analytics rule templates, hunting queries, workbooks and parsers; it creates no Data Collection Rule, table or polling connector, so Microsoft's own collection for the vendor stays off and Abstract stays the one path for that data. A solution already at the latest version is left alone. Vendors with no recorded Content hub solution (AWS VPC Flow Logs, and Sophos XG and Veeam of Syslog appliances) are skipped and listed in the deployment output contentHubSkippedLanes. It runs a deployment script as an identity the deployment creates with Microsoft Sentinel Contributor on this resource group; Azure Policy can block deployment scripts. Portal: Microsoft Sentinel > Content hub > Installed.",
+                "toolTip": "What: installs, for every vendor selected above, the Microsoft solution Content hub lists for it (for example Okta Single Sign-On, Common Event Format), the same way Content hub > Install does, after the tables exist. When: turn it on unless the solutions are already installed or your team installs them. Consequence: it adds connector pages, analytics rule templates, hunting queries, workbooks and parsers; it creates no Data Collection Rule, table or polling connector, so Microsoft's own collection for the vendor stays off and Abstract stays the one path for that data. A solution already at the latest version is left alone. Vendors with no recorded Content hub solution (AWS VPC Flow Logs; Sophos XG and Veeam of the Syslog appliances; the three ASIM lanes) are skipped and listed in the deployment output contentHubSkippedLanes. It runs a deployment script as an identity the deployment creates with Microsoft Sentinel Contributor on this resource group; Azure Policy can block deployment scripts. Portal: Microsoft Sentinel > Content hub > Installed.",
                 "visible": true
               },
               {
                 "name": "laneFamilies",
                 "type": "Microsoft.Common.DropDown",
                 "label": "Lane families with their own rule",
-                "toolTip": "What: the lane families that get a Data Collection Rule of their own, on the same endpoint: csl (CEF lines, ACS-mapped firewalls, Zscaler NSS); syslog (Syslog lanes); windows (SecurityEvent); cloud (AWSCloudTrail, AWSVPCFlow); endpoint (CrowdStrike FDR into the ASim tables, CrowdStrike hosts); saas (Okta, Cisco Umbrella, Netskope). When: list a family to free the main rule's 20 dataflows and 15,360-character transformations, and for every lane marked as needing its family. Consequence: each family rule is a separate Abstract Sentinel destination (deployment output laneDataCollectionRules), and Abstract must send that family's sources to it: a family rule keeps only what its lanes select. Empty keeps every lane on the main rule, as before. Portal: Monitor > Data Collection Rules.",
+                "toolTip": "What: the lane families that get a Data Collection Rule of their own, on the same endpoint: csl (CEF lines, ACS-mapped firewalls, Zscaler NSS); syslog (Syslog lanes); windows (SecurityEvent); cloud (AWSCloudTrail, AWSVPCFlow); endpoint (CrowdStrike FDR into the ASim tables, CrowdStrike hosts); saas (Okta, Cisco Umbrella). When: list a family to free the main rule's 20 dataflows and 15,360-character transformations, and for every lane marked as needing its family. Consequence: each family rule is a separate Abstract Sentinel destination (deployment output laneDataCollectionRules), and Abstract must send that family's sources to it: a family rule keeps only what its lanes select. Empty keeps every lane on the main rule, as before. Portal: Monitor > Data Collection Rules.",
                 "multiLine": true,
                 "constraints": {
                   "allowedValues": [
@@ -1502,7 +1502,7 @@
                     {
                       "label": "saas",
                       "value": "saas",
-                      "description": "SaaS vendor tables (Okta, Cisco Umbrella, Netskope)."
+                      "description": "SaaS vendor tables (Okta, Cisco Umbrella)."
                     }
                   ],
                   "required": false
@@ -1641,7 +1641,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "ASim_AbstractEvent parser",
                 "defaultValue": true,
-                "toolTip": "What: a workspace function that presents AbstractEventLogs_CL in ASIM shape. The hunting queries use it. Consequence: without it the hunting queries fail. Portal: Log Analytics workspace > Logs > Functions. When: keep on if you use the hunting queries.",
+                "toolTip": "What: a workspace function that presents AbstractEventLogs_CL in ASIM shape. The hunting queries use it. Consequence: without it three of the four hunting queries and the Abstract workbook fail. Portal: Log Analytics workspace > Logs > Functions. When: keep on if you use the hunting queries.",
                 "visible": "[equals(basics('depth'), 'all')]"
               },
               {
@@ -2064,7 +2064,7 @@
                 "type": "Microsoft.Common.OptionsGroup",
                 "label": "Store my Abstract API key now",
                 "defaultValue": "Later",
-                "toolTip": "What: where the playbooks read the Abstract API key at run time. 'In a new Key Vault' creates a vault in this resource group and writes the key you enter below into it; 'In an existing Key Vault' writes it into a vault in this resource group; 'I already have a secret' points the playbooks at a secret you made yourself; 'Later' leaves it empty and asks for nothing, so the deployment never waits on a key. When: choose one of the first two when you have the key to hand, the third if it already sits in a vault. Consequence: with the first two the deployment also grants each playbook the two roles it needs (switch below), and the key travels only as a secure parameter, never in the outputs or the deployment history; until a secret is set, the playbooks run without the Abstract API and only add an incident comment saying the key is not configured. On a rerun, Later keeps the secret the installed playbooks read now (the form reads it from Abstract-Enrich-Incident). Portal: Key vaults > the vault > Objects > Secrets.",
+                "toolTip": "What: where the playbooks read the Abstract API key at run time. 'In a new Key Vault' creates a vault in this resource group and writes the key you enter below into it; 'In an existing Key Vault' writes it into a vault in this resource group; 'I already have a secret' points the playbooks at a secret you made yourself; 'Later' leaves it empty and asks for nothing, so the deployment never waits on a key. When: choose one of the first two when you have the key to hand, the third if it already sits in a vault. Consequence: with the first two the deployment also grants each playbook Key Vault Secrets User on the key (switch below); it grants Microsoft Sentinel Responder whichever you choose, and the key travels only as a secure parameter, never in the outputs or the deployment history; until a secret is set, the playbooks run without the Abstract API and only add an incident comment saying the key is not configured. On a rerun, Later keeps the secret the installed playbooks read now (the form reads it from Abstract-Enrich-Incident). Portal: Key vaults > the vault > Objects > Secrets.",
                 "constraints": {
                   "allowedValues": [
                     {

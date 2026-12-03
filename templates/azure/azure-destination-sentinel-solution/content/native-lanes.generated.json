@@ -8,7 +8,7 @@
     "windows": "Windows event lanes (SecurityEvent).",
     "cloud": "AWS and other cloud provider tables (AWSCloudTrail, AWSVPCFlow).",
     "endpoint": "Endpoint tables (CrowdStrike FDR into the ASim tables, CrowdStrike hosts).",
-    "saas": "SaaS vendor tables (Okta, Cisco Umbrella, Netskope)."
+    "saas": "SaaS vendor tables (Okta, Cisco Umbrella)."
   },
   "lanes": [
     {

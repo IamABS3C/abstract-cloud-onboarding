@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "6682892456391960672"
+      "templateHash": "5428362242726936077"
     }
   },
   "parameters": {
@@ -253,7 +253,7 @@
       "type": "bool",
       "defaultValue": true,
       "metadata": {
-        "description": "Install the workspace function ASim_AbstractEvent, which reads every Abstract event wherever the routes stored it and gives it ASIM column names. The hunting queries and the Abstract Security for Microsoft Sentinel workbook read it, so turning it off breaks them. Find it after deployment: Logs > Functions > ASim_AbstractEvent. Default: true. Example: true."
+        "description": "Install the workspace function ASim_AbstractEvent, which reads every Abstract event wherever the routes stored it and gives it ASIM column names. Three of the four hunting queries and the Abstract Security for Microsoft Sentinel workbook read it, so turning it off breaks them. 'Sources stored only in the Abstract table' reads the tables directly. Find it after deployment: Logs > Functions > ASim_AbstractEvent. Default: true. Example: true."
       }
     },
     "deployAnalyticsRules": {
@@ -423,7 +423,7 @@
       "type": "bool",
       "defaultValue": true,
       "metadata": {
-        "description": "Install the playbooks Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source (Logic Apps with a Sentinel API connection). They call the Abstract API with the key in the secret keyVaultMode stores, or in keyVaultSecretUri; with neither (keyVaultMode None and keyVaultSecretUri empty) they run without the Abstract API and only add an incident comment saying the key is not configured. Each playbook's managed identity needs Key Vault Secrets User on that secret and Microsoft Sentinel Responder on the workspace, or runs fail: the deployment grants both when it stores the key (keyVaultMode Create or Existing, grantPlaybookRoles); otherwise grant them after deployment. Find them: Microsoft Sentinel > Automation > Active playbooks. Default: true. Example: true. Logic App runs are billed per action."
+        "description": "Install the playbooks Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source (Logic Apps with a Sentinel API connection). They call the Abstract API with the key in the secret keyVaultMode stores, or in keyVaultSecretUri; with neither (keyVaultMode None and keyVaultSecretUri empty) they run without the Abstract API and only add an incident comment saying the key is not configured. Each playbook's managed identity needs Key Vault Secrets User on that secret and Microsoft Sentinel Responder on the workspace, or runs fail: with grantPlaybookRoles the deployment grants Microsoft Sentinel Responder whenever it installs the playbooks, and Key Vault Secrets User when it stores the key (keyVaultMode Create or Existing); otherwise grant them after deployment. Find them: Microsoft Sentinel > Automation > Active playbooks. Default: true. Example: true. Logic App runs are billed per action."
       }
     },
     "deployPlaybookAutomationRules": {
@@ -872,7 +872,7 @@
         "windows": "Windows event lanes (SecurityEvent).",
         "cloud": "AWS and other cloud provider tables (AWSCloudTrail, AWSVPCFlow).",
         "endpoint": "Endpoint tables (CrowdStrike FDR into the ASim tables, CrowdStrike hosts).",
-        "saas": "SaaS vendor tables (Okta, Cisco Umbrella, Netskope)."
+        "saas": "SaaS vendor tables (Okta, Cisco Umbrella)."
       },
       "lanes": [
         {

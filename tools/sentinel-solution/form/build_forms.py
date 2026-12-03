@@ -834,8 +834,8 @@ def build() -> tuple[list, list, dict, str]:
                  "Consequence: it adds connector pages, analytics rule templates, hunting queries, workbooks and parsers; it "
                  "creates no Data Collection Rule, table or polling connector, so Microsoft's own collection for the vendor "
                  "stays off and Abstract stays the one path for that data. A solution already at the latest version is left "
-                 "alone. Vendors with no recorded Content hub solution (AWS VPC Flow Logs, and Sophos XG and "
-                 "Veeam of Syslog appliances) are skipped and listed in the deployment output contentHubSkippedLanes. It runs "
+                 "alone. Vendors with no recorded Content hub solution (AWS VPC Flow Logs; Sophos XG and Veeam of the Syslog "
+                 "appliances; the three ASIM lanes) are skipped and listed in the deployment output contentHubSkippedLanes. It runs "
                  "a deployment script as an identity the deployment creates with Microsoft Sentinel Contributor on this "
                  "resource group; Azure Policy can block deployment scripts. Portal: Microsoft Sentinel > Content hub > "
                  "Installed.",
@@ -909,7 +909,7 @@ def build() -> tuple[list, list, dict, str]:
                  "it only shows whether data is arriving."),
         checkbox("deployParsers", "ASim_AbstractEvent parser",
                  "What: a workspace function that presents AbstractEventLogs_CL in ASIM shape. The hunting queries use "
-                 "it. Consequence: without it the hunting queries fail. Portal: Log Analytics workspace > Logs > "
+                 "it. Consequence: without it three of the four hunting queries and the Abstract workbook fail. Portal: Log Analytics workspace > Logs > "
                  "Functions."),
         checkbox("deployAnalyticsRules", "Analytics rules (6)",
                  "What: 'Abstract Security - High or Critical event', 'Abstract - Repeated auth failures followed by "
@@ -1182,7 +1182,7 @@ def build() -> tuple[list, list, dict, str]:
                 "in this resource group; 'I already have a secret' points the playbooks at a secret you made yourself; 'Later' "
                 "leaves it empty and asks for nothing, so the deployment never waits on a key. When: choose one of the first two "
                 "when you have the key to hand, the third if it already sits in a vault. Consequence: "
-                "with the first two the deployment also grants each playbook the two roles it needs (switch below), and the "
+                "with the first two the deployment also grants each playbook Key Vault Secrets User on the key (switch below); it grants Microsoft Sentinel Responder whichever you choose, and the "
                 "key travels only as a secure parameter, never in the outputs or the deployment history; until a secret is "
                 "set, the playbooks run without the Abstract API and only add an incident comment saying the key is not configured. On a rerun, Later keeps the secret the installed "
                 "playbooks read now (the form reads it from Abstract-Enrich-Incident). Portal: Key vaults > the vault > "

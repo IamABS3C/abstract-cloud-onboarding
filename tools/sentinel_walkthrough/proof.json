@@ -1,0 +1,486 @@
+{
+ "blocks": {
+  "0656f1aeb1d4e91b9f9ae3e10e78a40bac0b83fc4d090f74662f0a5e668e79db": {
+   "also": [
+    "steps.keyvault.do.bicep",
+    "steps.keyvault.do.template-cli"
+   ],
+   "errors": [],
+   "id": "steps.keyvault.do.manual-cli",
+   "recorded": "2026-12-03T08:37Z",
+   "replaced": [
+    [
+     "KV=<vault-name>",
+     "KV=abspbpbman1203a"
+    ]
+   ],
+   "status": "passed",
+   "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
+  },
+  "0ebf78145d69c552ecd8b305d29e41033bb528be346d1417aeb18120c71b73f1": {
+   "also": [
+    "steps.template-preview.do.bicep"
+   ],
+   "errors": [],
+   "id": "steps.template-deploy.do.bicep",
+   "recorded": "2026-12-03T08:37Z",
+   "replaced": [
+    [
+     "<resource-group>",
+     "abs-pb-arm-1203a"
+    ]
+   ],
+   "status": "passed",
+   "where": "scratch resource group abs-pb-arm-1203a (template session), deleted after the run"
+  },
+  "1517ecf77b2feee1c2461f866460cc671d95d715fc5e61463e68d74c93e28320": {
+   "also": [
+    "steps.template-outputs.do.bicep"
+   ],
+   "errors": [],
+   "id": "steps.template-outputs.do.template-cli",
+   "recorded": "2026-12-03T08:37Z",
+   "replaced": [
+    [
+     "<resource-group>",
+     "abs-pb-arm-1203a"
+    ]
+   ],
+   "status": "passed",
+   "where": "scratch resource group abs-pb-arm-1203a (template session), deleted after the run"
+  },
+  "29fe252dba7d8d214a5e4ee89a4d5acfa297fcadfe6a8c1a9986d2cf93fc685d": {
+   "also": [],
+   "errors": [],
+   "id": "steps.discovery.do.manual-cli",
+   "recorded": "2026-12-03T08:37Z",
+   "replaced": [
+    [
+     "SA=<storage-account-name>",
+     "SA=abspbpbman1203a"
+    ]
+   ],
+   "status": "passed",
+   "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
+  },
+  "30f7d6e5cef82b148ee6e30cf613e98427df2171de54820638f3e671e56a9bbd": {
+   "also": [],
+   "errors": [],
+   "id": "steps.content-hunting.do.manual-cli",
+   "recorded": "2026-12-03T08:37Z",
+   "replaced": [],
+   "status": "passed",
+   "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
+  },
+  "34df6a9af638fdced3e822df37c9b9a466339b08437c3582f964bd935780a421": {
+   "also": [],
+   "errors": [],
+   "id": "steps.lake-table.do.manual-cli",
+   "recorded": "2026-12-03T08:37Z",
+   "replaced": [],
+   "status": "passed",
+   "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
+  },
+  "34fda2c866cf526dbe3dac3185786e5c52d4a37992a9feb2e24648a3e22bbea3": {
+   "also": [],
+   "errors": [],
+   "id": "steps.content-connector.do.manual-cli",
+   "recorded": "2026-12-03T08:37Z",
+   "replaced": [],
+   "status": "passed",
+   "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
+  },
+  "3d666512306e0f92fe0cf2a899d8581e6b8577c7582a4a3f4143d7a0d6d4b1f2": {
+   "also": [],
+   "errors": [],
+   "id": "steps.rule-main.do.manual-cli",
+   "recorded": "2026-12-03T08:37Z",
+   "replaced": [],
+   "status": "passed",
+   "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
+  },
+  "41b8edd038378f2e894d7d7cfb1e1c056a4a82fba86aa0859bf9665075e739b0": {
+   "also": [],
+   "errors": [],
+   "id": "steps.app.template_does.prepare",
+   "recorded": "2026-12-03T08:37Z",
+   "replaced": [],
+   "status": "passed",
+   "where": "scratch resource group abs-pb-arm-1203a (template session), deleted after the run"
+  },
+  "63c1448ab65b38e5201cedc3d2bd2aa75e0a693d1448416b29c3ea1491e776f6": {
+   "also": [],
+   "errors": [],
+   "id": "steps.get-template.do.bicep",
+   "recorded": "2026-12-03T08:37Z",
+   "replaced": [],
+   "status": "passed",
+   "where": "scratch resource group none (a temporary folder; no Azure resource) (clone session), deleted after the run"
+  },
+  "67aea1287dd6f2bda69da68aa95a4ca07e37fdb71031b1c5e954a1c3a717388e": {
+   "also": [],
+   "errors": [],
+   "id": "steps.rule-family.do.manual-cli",
+   "recorded": "2026-12-03T08:37Z",
+   "replaced": [],
+   "status": "passed",
+   "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
+  },
+  "6ea4f7340219fe28d7168c4caadc2e59b5e9d5ac9f6314e5d4e6e4f0cfa1a5b0": {
+   "also": [],
+   "errors": [],
+   "id": "steps.content-discovery-workbook.do.manual-cli",
+   "recorded": "2026-12-03T08:37Z",
+   "replaced": [],
+   "status": "passed",
+   "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
+  },
+  "8191707e2cace11b33f88ecc2ff60f404e25ab3626cacc9b7b99f8abdac054f1": {
+   "also": [],
+   "errors": [],
+   "id": "steps.template-deploy.do.template-cli",
+   "recorded": "2026-12-03T08:37Z",
+   "replaced": [
+    [
+     "<resource-group>",
+     "abs-pb-arm-1203a"
+    ]
+   ],
+   "status": "passed",
+   "where": "scratch resource group abs-pb-arm-1203a (template session), deleted after the run"
+  },
+  "92cebfe71a04903c62e23419f225ab24b143028d5e2cb1370d3de37371b1dc8f": {
+   "also": [],
+   "errors": [],
+   "id": "steps.vendor-tables.do.manual-cli",
+   "recorded": "2026-12-03T08:37Z",
+   "replaced": [],
+   "status": "passed",
+   "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
+  },
+  "b2635504b13d31583505fe463966e10d4ca3c64194f125e22d8594c525a59a8a": {
+   "also": [],
+   "errors": [],
+   "id": "steps.dce.do.manual-cli",
+   "recorded": "2026-12-03T08:37Z",
+   "replaced": [],
+   "status": "passed",
+   "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
+  },
+  "b9a90f3b75788fd5b6271601827270ec756373a45fc38bcd5e19439222ee4c07": {
+   "also": [],
+   "errors": [],
+   "id": "steps.rule-errors.do.manual-cli",
+   "recorded": "2026-12-03T08:37Z",
+   "replaced": [],
+   "status": "passed",
+   "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
+  },
+  "c50c85827b52615fc214abcb66fdeedaf5a41aadb75c46be1281213c86e7ec6c": {
+   "also": [],
+   "errors": [],
+   "id": "steps.template-preview.do.template-cli",
+   "recorded": "2026-12-03T08:37Z",
+   "replaced": [
+    [
+     "<resource-group>",
+     "abs-pb-arm-1203a"
+    ],
+    [
+     "az account set --subscription \"<subscription-name-or-id>\"",
+     "az account set --subscription \"<lab-subscription>\""
+    ]
+   ],
+   "status": "passed",
+   "where": "scratch resource group abs-pb-arm-1203a (template session), deleted after the run"
+  },
+  "dac4f97a15509d04b157adc23bcd0ddfa167bb7142c7e657c26d1b6a86983596": {
+   "also": [
+    "steps.before.do.bicep",
+    "steps.before.do.manual-cli"
+   ],
+   "errors": [],
+   "id": "steps.before.do.template-cli",
+   "recorded": "2026-12-03T08:37Z",
+   "replaced": [
+    [
+     "az login ",
+     "# az login "
+    ],
+    [
+     "SUB=<subscription-id>",
+     "SUB=<lab-subscription>"
+    ],
+    [
+     "RG=<resource-group>",
+     "RG=abs-pb-arm-1203a"
+    ],
+    [
+     "LOCATION=<region>",
+     "LOCATION=eastus"
+    ],
+    [
+     "WS=<workspace-name>",
+     "WS=unused"
+    ],
+    [
+     "KV=<key-vault-name>",
+     "KV=unused"
+    ],
+    [
+     "<resource-group>",
+     "abs-pb-arm-1203a"
+    ]
+   ],
+   "status": "passed",
+   "where": "scratch resource group abs-pb-arm-1203a (template session), deleted after the run"
+  },
+  "df3f0da59f9db8cf26a6bb73ade32af269f60020312d32c1226d96296085b57b": {
+   "also": [],
+   "errors": [],
+   "id": "steps.workspace.do.manual-cli",
+   "recorded": "2026-12-03T08:37Z",
+   "replaced": [],
+   "status": "passed",
+   "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
+  },
+  "e44785428d1b6397ad9fb068f4e51298c158185b9ce1fb68a11aceb89825c38f": {
+   "also": [],
+   "errors": [],
+   "id": "steps.table.do.manual-cli",
+   "recorded": "2026-12-03T08:37Z",
+   "replaced": [],
+   "status": "passed",
+   "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
+  }
+ },
+ "features": {
+  "appMode CreateWithScript": {
+   "result": "app registered with one credential, secret URI output, role assigned",
+   "status": "passed",
+   "where": "scratch resource group abs-pb-arm-1203a, deleted"
+  },
+  "content_hub_by_hand": [],
+  "createAbstractDestination": {
+   "evidence": "tools/sentinel-solution/lab/evidence/206-acme-destination-proof.json",
+   "evidence_family_and_script": "tools/sentinel-solution/lab/evidence/207-acme-destination-family-createapp-proof.json",
+   "not_proven": [
+    "update of an existing destination on a rerun"
+   ],
+   "scope": "main rule and a family rule; an app you registered and an app the template registered",
+   "status": "passed",
+   "what": "206: an existing app, the main rule, one inactive destination, read back and deleted. 207: appMode CreateWithScript with the playbooks on created two inactive destinations in one deployment, the main rule's and the csl family rule's, each read back with its own rule ID, the same endpoint, app and stream, then deleted."
+  },
+  "installContentHubSolutions": {
+   "cisco-umbrella": {
+    "recorded": "2026-12-03",
+    "result": "contentHubSolutions: azuresentinel.azure-sentinel-solution-ciscoumbrella 3.3.4 installed; contentHubSkippedLanes empty; the solution added two GenericUI connector pages only, and the group held no Data Collection Rule or Endpoint besides abstract-dce, abstract-dcr and abstract-dcr-saas",
+    "status": "passed",
+    "where": "scratch resource group abs-pb-umb-1203b (nativeVendors cisco-umbrella, laneFamilies saas), deleted"
+   },
+   "csl-cef": {
+    "result": "Common Event Format 3.2.2 installed",
+    "status": "passed",
+    "where": "scratch resource group abs-pb-arm-1203a, deleted"
+   },
+   "six vendors": {
+    "recorded": "2026-12-03",
+    "result": {
+     "connectors": "the solutions added connector pages only (kinds StaticUI and GenericUI); no polling connector, Function App or Logic App; the group's only Data Collection Rules were abstract-dcr and the three family rules",
+     "first_run": "the first deployment into the new workspace stopped (the workspace's own tables did not exist yet); the second run with the same inputs succeeded",
+     "installed": {
+      "azuresentinel.azure-sentinel-solution-amazonwebservices": "3.2.2",
+      "azuresentinel.azure-sentinel-solution-crowdstrikefalconep": "3.4.4",
+      "azuresentinel.azure-sentinel-solution-iscbind": "3.0.2",
+      "azuresentinel.azure-sentinel-solution-securityevents": "3.2.1",
+      "azuresentinel.azure-sentinel-solution-syslog": "3.2.3",
+      "zscaler.zscaler_zia": "3.0.4"
+     },
+     "skipped": "syslog-appliances: no Content hub id recorded for Sophos XG Firewall and Veeam App"
+    },
+    "status": "passed",
+    "where": "scratch resource group abs-pb-hub-1203c (crowdstrike-hosts, aws-cloudtrail, windows-securityevent, zscaler-nss-web, syslog, syslog-appliances; laneFamilies windows, csl, syslog), deleted"
+   }
+  },
+  "role Monitoring Metrics Publisher": {
+   "command": "az role definition list --name \"Monitoring Metrics Publisher\" --query \"[].permissions\"",
+   "recorded": "2026-12-03",
+   "result": {
+    "actions": [
+     "Microsoft.Insights/Register/Action",
+     "Microsoft.Support/*",
+     "Microsoft.Resources/subscriptions/resourceGroups/read"
+    ],
+    "dataActions": [
+     "Microsoft.Insights/Metrics/Write",
+     "Microsoft.Insights/Telemetry/Write"
+    ],
+    "notActions": [],
+    "notDataActions": []
+   },
+   "status": "read"
+  }
+ },
+ "notes": [
+  "abs-pb-arm-1203a: first-deploy ",
+  "abs-pb-arm-1203a: second-deploy Failed",
+  "abs-pb-arm-1203a: rerun Succeeded"
+ ],
+ "queries": {
+  "21e52019ff81eee6ff42c328db13dc82d85edd1071cd462c31a95e7fe1198d5c": {
+   "empty_columns": [],
+   "exit": 0,
+   "filled": {
+    "__ABSTRACT_NATIVE_VENDORS__": "every lane name"
+   },
+   "id": "steps.verify.queries.AWSCloudTrail",
+   "recorded": "2026-12-03T08:20Z",
+   "rows": 1,
+   "status": "passed",
+   "types": [
+    "AWSCloudTrail"
+   ],
+   "where": "the standing lab workspace, read only"
+  },
+  "37a32c100bdca2f1164758c7e19067cee40e951e169860d8cfc26660e55536c4": {
+   "empty_columns": [],
+   "exit": 0,
+   "filled": {
+    "__ABSTRACT_NATIVE_VENDORS__": "every lane name"
+   },
+   "id": "steps.verify.queries.ASimAuditEventLogs+ASimAuthenticationEventLogs+ASimDnsActivityLogs+ASimFileEventLogs+ASimNetworkSessionLogs+ASimProcessEventLogs+ASimRegistryEventLogs+ASimWebSessionLogs+ASimAlertEventLogs+ASimDhcpEventLogs+ASimUserManagementActivityLogs",
+   "recorded": "2026-12-03T08:20Z",
+   "rows": 11,
+   "status": "passed",
+   "types": [
+    "ASimAlertEventLogs",
+    "ASimAuditEventLogs",
+    "ASimAuthenticationEventLogs",
+    "ASimDhcpEventLogs",
+    "ASimDnsActivityLogs",
+    "ASimFileEventLogs",
+    "ASimNetworkSessionLogs",
+    "ASimProcessEventLogs",
+    "ASimRegistryEventLogs",
+    "ASimUserManagementActivityLogs",
+    "ASimWebSessionLogs"
+   ],
+   "where": "the standing lab workspace, read only"
+  },
+  "4f10c85290ed43d2ccebaca74f0d8460f8ef3eabcc5a3a1a149bebab84e04812": {
+   "empty_columns": [],
+   "exit": 0,
+   "filled": {
+    "__ABSTRACT_NATIVE_VENDORS__": "every lane name"
+   },
+   "id": "steps.verify.queries.SecurityEvent",
+   "recorded": "2026-12-03T08:20Z",
+   "rows": 1,
+   "status": "passed",
+   "types": [
+    "SecurityEvent"
+   ],
+   "where": "the standing lab workspace, read only"
+  },
+  "7114a5c4fe8596eb5d87078a95d1c852a72f014810bbb253ac0b285d95b2c0bf": {
+   "empty_columns": [],
+   "exit": 0,
+   "filled": {},
+   "id": "steps.verify.queries.DCRLogErrors",
+   "recorded": "2026-12-03T08:20Z",
+   "rows": 1,
+   "status": "passed",
+   "types": [],
+   "where": "the standing lab workspace, read only"
+  },
+  "809dd53f18ac313c7b11eb0a973cdabefeab3cd464d4d9c5c28d7742f56060e3": {
+   "empty_columns": [],
+   "exit": 0,
+   "filled": {
+    "__ABSTRACT_NATIVE_VENDORS__": "every lane name"
+   },
+   "id": "steps.verify.queries.CrowdStrikeHostsV2_CL",
+   "recorded": "2026-12-03T08:20Z",
+   "rows": 1,
+   "status": "passed",
+   "types": [
+    "CrowdStrikeHostsV2_CL"
+   ],
+   "where": "the standing lab workspace, read only"
+  },
+  "cb87d358f22bbb0a83370aa1abfe3ff9eb0876309fec693612537b3d70ecce11": {
+   "empty_columns": [],
+   "exit": 0,
+   "filled": {
+    "__ABSTRACT_NATIVE_VENDORS__": "every lane name"
+   },
+   "id": "steps.verify.queries.OktaV2_CL",
+   "recorded": "2026-12-03T08:20Z",
+   "rows": 1,
+   "status": "passed",
+   "types": [
+    "OktaV2_CL"
+   ],
+   "where": "the standing lab workspace, read only"
+  },
+  "cbb09763c62c91ec63b65c1158ba6203d7f1ea15c49c8fc64d8d66f80d95a50d": {
+   "empty_columns": [],
+   "exit": 0,
+   "filled": {
+    "__ABSTRACT_NATIVE_VENDORS__": "every lane name"
+   },
+   "id": "steps.verify.queries.CiscoUmbrellaWebTraffic_CL+CiscoUmbrellaDNS_CL+CiscoUmbrellaCloudFirewall_CL",
+   "recorded": "2026-12-03T08:20Z",
+   "rows": 3,
+   "status": "passed",
+   "types": [
+    "CiscoUmbrellaCloudFirewall_CL",
+    "CiscoUmbrellaDNS_CL",
+    "CiscoUmbrellaWebTraffic_CL"
+   ],
+   "where": "the standing lab workspace, read only"
+  },
+  "e4713fd43464f2c3d226de7c60f72eea5f112eee7b3d3be66e5255ab783ef9a7": {
+   "empty_columns": [],
+   "exit": 0,
+   "filled": {
+    "__ABSTRACT_NATIVE_VENDORS__": "every lane name"
+   },
+   "id": "steps.verify.queries.AWSVPCFlow",
+   "recorded": "2026-12-03T08:20Z",
+   "rows": 1,
+   "status": "passed",
+   "types": [
+    "AWSVPCFlow"
+   ],
+   "where": "the standing lab workspace, read only"
+  },
+  "e66fd6b3aff3b8ea8d71da1ddb37f6cf4bce4f039ce5433a835f0c510f692902": {
+   "empty_columns": [],
+   "exit": 0,
+   "filled": {},
+   "id": "steps.verify.queries.CommonSecurityLog+Syslog",
+   "recorded": "2026-12-03T08:20Z",
+   "rows": 2,
+   "status": "passed",
+   "types": [
+    "CommonSecurityLog",
+    "Syslog"
+   ],
+   "where": "the standing lab workspace, read only"
+  },
+  "f1647f4b16453c7e46dd4a0a383d9c107223f93bbc339735a826fa5bd54a532a": {
+   "empty_columns": [],
+   "exit": 0,
+   "filled": {},
+   "id": "steps.verify.queries.AbstractEventLogs_CL",
+   "recorded": "2026-12-03T08:20Z",
+   "rows": 1,
+   "status": "passed",
+   "types": [
+    "AbstractEventLogs_CL"
+   ],
+   "where": "the standing lab workspace, read only"
+  }
+ }
+}

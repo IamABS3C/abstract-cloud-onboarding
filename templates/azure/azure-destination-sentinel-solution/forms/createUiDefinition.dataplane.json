@@ -1385,14 +1385,14 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Also install each selected vendor's Microsoft solution from Content hub",
                 "defaultValue": false,
-                "toolTip": "What: installs, for every vendor selected above, the Microsoft solution Content hub lists for it (for example Okta Single Sign-On, Common Event Format), the same way Content hub > Install does, after the tables exist. When: turn it on unless the solutions are already installed or your team installs them. Consequence: it adds connector pages, analytics rule templates, hunting queries, workbooks and parsers; it creates no Data Collection Rule, table or polling connector, so Microsoft's own collection for the vendor stays off and Abstract stays the one path for that data. A solution already at the latest version is left alone. Vendors with no recorded Content hub solution (AWS VPC Flow Logs, and Sophos XG and Veeam of Syslog appliances) are skipped and listed in the deployment output contentHubSkippedLanes. It runs a deployment script as an identity the deployment creates with Microsoft Sentinel Contributor on this resource group; Azure Policy can block deployment scripts. Portal: Microsoft Sentinel > Content hub > Installed.",
+                "toolTip": "What: installs, for every vendor selected above, the Microsoft solution Content hub lists for it (for example Okta Single Sign-On, Common Event Format), the same way Content hub > Install does, after the tables exist. When: turn it on unless the solutions are already installed or your team installs them. Consequence: it adds connector pages, analytics rule templates, hunting queries, workbooks and parsers; it creates no Data Collection Rule, table or polling connector, so Microsoft's own collection for the vendor stays off and Abstract stays the one path for that data. A solution already at the latest version is left alone. Vendors with no recorded Content hub solution (AWS VPC Flow Logs; Sophos XG and Veeam of the Syslog appliances; the three ASIM lanes) are skipped and listed in the deployment output contentHubSkippedLanes. It runs a deployment script as an identity the deployment creates with Microsoft Sentinel Contributor on this resource group; Azure Policy can block deployment scripts. Portal: Microsoft Sentinel > Content hub > Installed.",
                 "visible": true
               },
               {
                 "name": "laneFamilies",
                 "type": "Microsoft.Common.DropDown",
                 "label": "Lane families with their own rule",
-                "toolTip": "What: the lane families that get a Data Collection Rule of their own, on the same endpoint: csl (CEF lines, ACS-mapped firewalls, Zscaler NSS); syslog (Syslog lanes); windows (SecurityEvent); cloud (AWSCloudTrail, AWSVPCFlow); endpoint (CrowdStrike FDR into the ASim tables, CrowdStrike hosts); saas (Okta, Cisco Umbrella, Netskope). When: list a family to free the main rule's 20 dataflows and 15,360-character transformations, and for every lane marked as needing its family. Consequence: each family rule is a separate Abstract Sentinel destination (deployment output laneDataCollectionRules), and Abstract must send that family's sources to it: a family rule keeps only what its lanes select. Empty keeps every lane on the main rule, as before. Portal: Monitor > Data Collection Rules.",
+                "toolTip": "What: the lane families that get a Data Collection Rule of their own, on the same endpoint: csl (CEF lines, ACS-mapped firewalls, Zscaler NSS); syslog (Syslog lanes); windows (SecurityEvent); cloud (AWSCloudTrail, AWSVPCFlow); endpoint (CrowdStrike FDR into the ASim tables, CrowdStrike hosts); saas (Okta, Cisco Umbrella). When: list a family to free the main rule's 20 dataflows and 15,360-character transformations, and for every lane marked as needing its family. Consequence: each family rule is a separate Abstract Sentinel destination (deployment output laneDataCollectionRules), and Abstract must send that family's sources to it: a family rule keeps only what its lanes select. Empty keeps every lane on the main rule, as before. Portal: Monitor > Data Collection Rules.",
                 "multiLine": true,
                 "constraints": {
                   "allowedValues": [
@@ -1424,7 +1424,7 @@
                     {
                       "label": "saas",
                       "value": "saas",
-                      "description": "SaaS vendor tables (Okta, Cisco Umbrella, Netskope)."
+                      "description": "SaaS vendor tables (Okta, Cisco Umbrella)."
                     }
                   ],
                   "required": false

@@ -257,7 +257,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "ASim_AbstractEvent parser",
                 "defaultValue": true,
-                "toolTip": "What: a workspace function that presents AbstractEventLogs_CL in ASIM shape. The hunting queries use it. Consequence: without it the hunting queries fail. Portal: Log Analytics workspace > Logs > Functions. When: keep on if you use the hunting queries.",
+                "toolTip": "What: a workspace function that presents AbstractEventLogs_CL in ASIM shape. The hunting queries use it. Consequence: without it three of the four hunting queries and the Abstract workbook fail. Portal: Log Analytics workspace > Logs > Functions. When: keep on if you use the hunting queries.",
                 "visible": "[equals(basics('depth'), 'all')]"
               },
               {
@@ -680,7 +680,7 @@
                 "type": "Microsoft.Common.OptionsGroup",
                 "label": "Store my Abstract API key now",
                 "defaultValue": "Later",
-                "toolTip": "What: where the playbooks read the Abstract API key at run time. 'In a new Key Vault' creates a vault in this resource group and writes the key you enter below into it; 'In an existing Key Vault' writes it into a vault in this resource group; 'I already have a secret' points the playbooks at a secret you made yourself; 'Later' leaves it empty and asks for nothing, so the deployment never waits on a key. When: choose one of the first two when you have the key to hand, the third if it already sits in a vault. Consequence: with the first two the deployment also grants each playbook the two roles it needs (switch below), and the key travels only as a secure parameter, never in the outputs or the deployment history; until a secret is set, the playbooks run without the Abstract API and only add an incident comment saying the key is not configured. On a rerun, Later keeps the secret the installed playbooks read now (the form reads it from Abstract-Enrich-Incident). Portal: Key vaults > the vault > Objects > Secrets.",
+                "toolTip": "What: where the playbooks read the Abstract API key at run time. 'In a new Key Vault' creates a vault in this resource group and writes the key you enter below into it; 'In an existing Key Vault' writes it into a vault in this resource group; 'I already have a secret' points the playbooks at a secret you made yourself; 'Later' leaves it empty and asks for nothing, so the deployment never waits on a key. When: choose one of the first two when you have the key to hand, the third if it already sits in a vault. Consequence: with the first two the deployment also grants each playbook Key Vault Secrets User on the key (switch below); it grants Microsoft Sentinel Responder whichever you choose, and the key travels only as a secure parameter, never in the outputs or the deployment history; until a secret is set, the playbooks run without the Abstract API and only add an incident comment saying the key is not configured. On a rerun, Later keeps the secret the installed playbooks read now (the form reads it from Abstract-Enrich-Incident). Portal: Key vaults > the vault > Objects > Secrets.",
                 "constraints": {
                   "allowedValues": [
                     {

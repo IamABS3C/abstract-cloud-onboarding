@@ -37,6 +37,10 @@ FONTS = ("https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700"
 
 ANNOUNCEMENT = "Microsoft's own rules, workbooks and user behaviour analytics, running on everything Abstract sends you →"
 
+# The setup playbook (tools/sentinel_walkthrough) is the step-by-step route; this page links to it at its top.
+WALKTHROUGH = "../sentinel-walkthrough/"
+WALKTHROUGH_TEXT = "Setting it up? Open the setup playbook."
+
 # Links into the guide this page replaced keep working: its tab and section ids that the playbook renamed, mapped to the
 # playbook's view or element id. The guide's source tabs (okta, firewalls, syslog, cloudtrail, crowdstrike, asim, findings,
 # lake) are still element ids on Sources, and content is still a view, so they need no alias. The guide's Troubleshoot tab
@@ -231,7 +235,7 @@ def render(views: list[View], edition: Edition, data: dict | None = None, cover_
 {css}</style>
 <style>{print_head_css()}</style></head>
 <body>
-{_print_front(edition, cover_image)}<div class="ann">{ANNOUNCEMENT}</div>
+{_print_front(edition, cover_image)}<div class="ann">{ANNOUNCEMENT} <a href="{WALKTHROUGH}" style="color:inherit">{WALKTHROUGH_TEXT}</a></div>
 <header class="top">
   <div class="wrap topin"><a href="#start">{logo_svg()}</a><span class="for">Microsoft Sentinel playbook</span><span class="sp"></span>
     {pdf_button}<a class="cta" href="#plan">Build your plan <i>→</i></a></div>
