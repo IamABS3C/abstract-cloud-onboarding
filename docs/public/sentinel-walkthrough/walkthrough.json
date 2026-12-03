@@ -1016,7 +1016,16 @@
         {
           "value": "Create",
           "label": "Create",
-          "what": "See detail."
+          "what": "See detail.",
+          "shown_when": {
+            "method": [
+              "template-portal",
+              "manual-portal",
+              "manual-cli",
+              "manual-powershell"
+            ]
+          },
+          "why_hidden": "A parameters file must not hold the key (abstractApiKey is a secure parameter), so the file-based template routes use None or Existing."
         },
         {
           "value": "Existing",
@@ -1096,6 +1105,11 @@
       "form": [
         "Basics › Log Analytics workspace"
       ],
+      "form_shown_when": [
+        "Basics › What do you want to set up?",
+        "Basics › Data plane (workspace, endpoint, rule, tables, role for the Abstract app)"
+      ],
+      "form_advanced_only": false,
       "default": true
     },
     {
@@ -1105,6 +1119,8 @@
       "form": [
         "Data collection › Plan of AbstractEventLogs_CL"
       ],
+      "form_shown_when": [],
+      "form_advanced_only": true,
       "default": "Keep"
     },
     {
@@ -1115,6 +1131,12 @@
         "Data collection › Store each event once (keep events a vendor table or ASim table stores out of AbstractEventLogs_CL)",
         "Content › It stores each event once (keeps events a vendor table or ASim table stores out of AbstractEventLogs_CL)"
       ],
+      "form_shown_when": [
+        "Content › Data Collection Rule of the existing data plane",
+        "Content › The existing data plane writes Microsoft's ASIM tables",
+        "Content › Vendor tables it writes"
+      ],
+      "form_advanced_only": false,
       "default": false
     },
     {
@@ -1125,6 +1147,10 @@
         "ASIM › Write mapped events into Microsoft's ASIM tables",
         "Content › The existing data plane writes Microsoft's ASIM tables"
       ],
+      "form_shown_when": [
+        "Content › Data Collection Rule of the existing data plane"
+      ],
+      "form_advanced_only": false,
       "default": false
     },
     {
@@ -1135,6 +1161,8 @@
         "ASIM › Write mapped events into Microsoft's ASIM tables",
         "ASIM › ASIM schemas"
       ],
+      "form_shown_when": [],
+      "form_advanced_only": false,
       "default": [
         "*"
       ]
@@ -1147,6 +1175,10 @@
         "Vendor tables › Store each vendor event once",
         "Content › It keeps vendor events out of the ASIM tables"
       ],
+      "form_shown_when": [
+        "Content › Data Collection Rule of the existing data plane"
+      ],
+      "form_advanced_only": false,
       "default": true
     },
     {
@@ -1158,6 +1190,8 @@
         "Data lake › Send chosen categories to a data-lake table",
         "Data lake › Lake table name"
       ],
+      "form_shown_when": [],
+      "form_advanced_only": false,
       "default": ""
     },
     {
@@ -1169,6 +1203,8 @@
         "Data lake › Other categories",
         "Data lake › Event categories for the lake"
       ],
+      "form_shown_when": [],
+      "form_advanced_only": false,
       "default": []
     },
     {
@@ -1179,6 +1215,10 @@
         "Vendor tables › Vendor tables",
         "Content › Vendor tables it writes"
       ],
+      "form_shown_when": [
+        "Content › Data Collection Rule of the existing data plane"
+      ],
+      "form_advanced_only": false,
       "default": []
     },
     {
@@ -1205,6 +1245,10 @@
         "Vendor tables › Lane families with their own rule",
         "Content › Lane families it gave a rule of their own"
       ],
+      "form_shown_when": [
+        "Content › Data Collection Rule of the existing data plane"
+      ],
+      "form_advanced_only": false,
       "default": []
     },
     {
@@ -1214,6 +1258,8 @@
       "form": [
         "Vendor tables › Match the lane key Abstract stamps"
       ],
+      "form_shown_when": [],
+      "form_advanced_only": false,
       "default": false
     },
     {
@@ -1223,6 +1269,8 @@
       "form": [
         "Vendor tables › Okta domain"
       ],
+      "form_shown_when": [],
+      "form_advanced_only": false,
       "default": ""
     },
     {
@@ -1233,6 +1281,8 @@
       "form": [
         "Content › Data connector tile"
       ],
+      "form_shown_when": [],
+      "form_advanced_only": true,
       "default": true
     },
     {
@@ -1243,6 +1293,8 @@
       "form": [
         "Content › ASim_AbstractEvent parser"
       ],
+      "form_shown_when": [],
+      "form_advanced_only": true,
       "default": true
     },
     {
@@ -1253,6 +1305,8 @@
       "form": [
         "Content › Analytics rules (6)"
       ],
+      "form_shown_when": [],
+      "form_advanced_only": false,
       "default": true
     },
     {
@@ -1263,6 +1317,8 @@
       "form": [
         "Content › Hunting queries (4)"
       ],
+      "form_shown_when": [],
+      "form_advanced_only": true,
       "default": true
     },
     {
@@ -1273,6 +1329,8 @@
       "form": [
         "Content › Workbook: Abstract Security for Microsoft Sentinel"
       ],
+      "form_shown_when": [],
+      "form_advanced_only": true,
       "default": true
     },
     {
@@ -1283,6 +1341,8 @@
       "form": [
         "Content › Workbook: Sentinel Discovery"
       ],
+      "form_shown_when": [],
+      "form_advanced_only": true,
       "default": true
     },
     {
@@ -1293,6 +1353,8 @@
       "form": [
         "Content › Automation rule: tag and prioritise Abstract incidents"
       ],
+      "form_shown_when": [],
+      "form_advanced_only": true,
       "default": true
     },
     {
@@ -1303,6 +1365,8 @@
         "Content › Analytics rules (6)",
         "Content › Turn these rules on"
       ],
+      "form_shown_when": [],
+      "form_advanced_only": false,
       "default": []
     },
     {
@@ -1312,6 +1376,8 @@
       "form": [
         "Content › Turn the automation rules on"
       ],
+      "form_shown_when": [],
+      "form_advanced_only": false,
       "default": false
     },
     {
@@ -1321,6 +1387,8 @@
       "form": [
         "Playbooks › Install the playbooks (Enrich incident, Verdict, Tune at source)"
       ],
+      "form_shown_when": [],
+      "form_advanced_only": false,
       "default": true
     },
     {
@@ -1331,6 +1399,8 @@
         "Playbooks › Install the playbooks (Enrich incident, Verdict, Tune at source)",
         "Playbooks › Store my Abstract API key now"
       ],
+      "form_shown_when": [],
+      "form_advanced_only": false,
       "default": "None"
     },
     {
@@ -1340,6 +1410,10 @@
       "form": [
         "Basics › Discovery inventory (read-only, 5 to 15 minutes)"
       ],
+      "form_shown_when": [
+        "Basics › What do you want to set up?"
+      ],
+      "form_advanced_only": false,
       "default": false
     }
   ],
@@ -1437,7 +1511,16 @@
       "sets": [],
       "screenshots": [],
       "screenshot": null,
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "manual-portal": "The portal shows your directory at the top right, and your subscription is listed under Subscriptions.",
+        "manual-cli": "<code>az account show --query name -o tsv</code> prints your subscription's name.",
+        "manual-powershell": "<code>(Get-AzContext).Subscription.Name</code> prints your subscription's name.",
+        "template-portal": "The portal shows your directory at the top right, and your subscription is listed under Subscriptions.",
+        "template-cli": "<code>az account show --query name -o tsv</code> prints your subscription's name.",
+        "bicep": "<code>az account show --query name -o tsv</code> prints your subscription's name.",
+        "template-powershell": "<code>(Get-AzContext).Subscription.Name</code> prints your subscription's name."
+      }
     },
     {
       "id": "get-template",
@@ -1500,7 +1583,12 @@
       "sets": [],
       "screenshots": [],
       "screenshot": null,
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "template-cli": "azuredeploy.json is on disk.",
+        "template-powershell": "azuredeploy.json is on disk.",
+        "bicep": "you have a clone with main.bicep."
+      }
     },
     {
       "id": "app",
@@ -1631,7 +1719,16 @@
         "path": "sentinel-manual/shots/app-register.webp",
         "caption": "Register an application: the name and Single tenant only."
       },
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "manual-portal": "Certificates &amp; secrets lists <code>abstract-sentinel-secret</code>, and its value is stored in Key Vault or your password manager.",
+        "manual-cli": "<code>az ad app credential list --id \"$APP_ID\" --query \"[].displayName\" -o tsv</code> prints <code>abstract-sentinel-secret</code>, and\n<code>az keyvault secret show --vault-name \"$KV\" -n abstract-sentinel-client-secret --query attributes.enabled</code> prints <code>true</code>.",
+        "manual-powershell": "<code>(Get-AzADAppCredential -ApplicationId $App.AppId).EndDateTime</code> prints a date one year from today, and\n<code>(Get-AzKeyVaultSecret -VaultName $Kv -Name abstract-sentinel-client-secret).Updated</code> prints today's date.",
+        "template-portal": "Certificates &amp; secrets lists <code>abstract-sentinel-secret</code>, and its value is stored in Key Vault or your password manager.",
+        "template-cli": "<code>az ad app credential list --id \"$APP_ID\" --query \"[].displayName\" -o tsv</code> prints <code>abstract-sentinel-secret</code>, and\n<code>az keyvault secret show --vault-name \"$KV\" -n abstract-sentinel-client-secret --query attributes.enabled</code> prints <code>true</code>.",
+        "bicep": "<code>az ad app credential list --id \"$APP_ID\" --query \"[].displayName\" -o tsv</code> prints <code>abstract-sentinel-secret</code>, and\n<code>az keyvault secret show --vault-name \"$KV\" -n abstract-sentinel-client-secret --query attributes.enabled</code> prints <code>true</code>.",
+        "template-powershell": "<code>(Get-AzADAppCredential -ApplicationId $App.AppId).EndDateTime</code> prints a date one year from today, and\n<code>(Get-AzKeyVaultSecret -VaultName $Kv -Name abstract-sentinel-client-secret).Updated</code> prints today's date."
+      }
     },
     {
       "id": "keyvault",
@@ -1780,51 +1877,56 @@
         "manual-cli": {
           "kind": "cli",
           "shell": "bash",
-          "code": "# Run in bash (Azure Cloud Shell or a local shell with Azure CLI 2.60 or later).\nSUB=<subscription-id>; RG=<resource-group>; LOCATION=<region>     # the workspace's region\nWS=<workspace-name>; DCE=abstract-dce; DCR=abstract-dcr; TABLE=AbstractEventLogs_CL\nDL=./abstract-manual          # folder holding this guide's downloads\nOUT=./abstract-manual-filled  # filled copies are written here\naz account set --subscription \"$SUB\"\nTENANT=$(az account show --query tenantId -o tsv)\naz extension add --name monitor-control-service --upgrade --only-show-errors   # az monitor data-collection\nmkdir -p \"$OUT\"\nfill() {  # fill <download> : copy with placeholders replaced; prints the filled path\n  sed -e \"s|__SUBSCRIPTION_ID__|$SUB|g\" -e \"s|__RESOURCE_GROUP__|$RG|g\" -e \"s|__LOCATION__|$LOCATION|g\" \\\n      -e \"s|__TENANT_ID__|$TENANT|g\" -e \"s|__WORKSPACE_RESOURCE_ID__|${WS_ID:-}|g\" -e \"s|__DCE_RESOURCE_ID__|${DCE_ID:-}|g\" \\\n      -e \"s|__LAKE_TABLE__|${LAKE_TABLE:-}|g\" -e \"s|__ABSTRACT_BASE_URL__|${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}|g\" \\\n      -e \"s|__ABSTRACT_VENDOR_ACCOUNT_ID__|${ABSTRACT_VENDOR_ACCOUNT_ID:-}|g\" -e \"s|__KEY_VAULT_SECRET_URI__|${KV_SECRET_URI:-}|g\" \\\n      \"$DL/$1\" > \"$OUT/$1\" && echo \"$OUT/$1\"\n}\nARM=https://management.azure.com   # jq is also used (preinstalled in Cloud Shell)\nKV=<vault-name>    # 3 to 24 letters, digits and hyphens, unique in Azure\naz keyvault create -g \"$RG\" -n \"$KV\" -l \"$LOCATION\" --sku standard --enable-rbac-authorization true \\\n  --retention-days 7 --enable-purge-protection true --public-network-access Enabled -o none\nKV_ID=$(az keyvault show -g \"$RG\" -n \"$KV\" --query id -o tsv)\n# Written through ARM as the template does: no data-plane role needed. The key is read from a prompt into a 0600 file.\nread -rs -p \"Abstract API key: \" ABSTRACT_API_KEY; echo\nBODY=$(mktemp); chmod 600 \"$BODY\"\njq -n --arg v \"$ABSTRACT_API_KEY\" '{properties:{value:$v,contentType:\"Abstract API key\"}}' > \"$BODY\"; unset ABSTRACT_API_KEY\naz rest --method put --url \"$ARM$KV_ID/secrets/abstract-api-key?api-version=2026-02-01\" --body @\"$BODY\" -o none; rm -f \"$BODY\"\nKV_SECRET_URI=\"https://$KV.vault.azure.net/secrets/abstract-api-key?api-version=7.4\"",
-          "provenance": "Run in the lab",
-          "proof_status": "block_exit 0",
-          "source": "tools/sentinel_playbook/manual_steps.py component keyvault (with its own settings lines)",
-          "verified": true,
+          "code": "KV=<vault-name>    # 3 to 24 letters, digits and hyphens, unique in Azure\naz keyvault create -g \"$RG\" -n \"$KV\" -l \"$LOCATION\" --sku standard --enable-rbac-authorization true \\\n  --retention-days 7 --enable-purge-protection true --public-network-access Enabled -o none\nKV_ID=$(az keyvault show -g \"$RG\" -n \"$KV\" --query id -o tsv)\n# Written through ARM as the template does: no data-plane role needed. The key is read from a prompt into a 0600 file.\nread -rs -p \"Abstract API key: \" ABSTRACT_API_KEY; echo\nBODY=$(mktemp); chmod 600 \"$BODY\"\njq -n --arg v \"$ABSTRACT_API_KEY\" '{properties:{value:$v,contentType:\"Abstract API key\"}}' > \"$BODY\"; unset ABSTRACT_API_KEY\naz rest --method put --url \"$ARM$KV_ID/secrets/abstract-api-key?api-version=2026-02-01\" --body @\"$BODY\" -o none; rm -f \"$BODY\"\nKV_SECRET_URI=\"https://$KV.vault.azure.net/secrets/abstract-api-key?api-version=7.4\"",
+          "provenance": "Not run",
+          "verified": false,
+          "why_unverified": "The component block without its own settings lines, after this walkthrough's settings step; the lines are unchanged but never ran in this form.",
+          "proof_status": "whole block, with its settings lines: block_exit 0",
+          "source": "tools/sentinel_playbook/manual_steps.py component keyvault (block body)",
           "done_when": "<code>az keyvault show -n &quot;$KV&quot; --query &quot;{rbac:properties.enableRbacAuthorization,purge:properties.enablePurgeProtection,days:properties.softDeleteRetentionInDays}&quot;; az rest --method get --url &quot;$ARM$KV_ID/secrets/abstract-api-key?api-version=2026-02-01&quot; --query properties.secretUri -o tsv</code>: rbac true, purge true, days 7; the second prints https://&lt;vault&gt;.vault.azure.net/secrets/abstract-api-key (no value is returned)."
         },
         "template-cli": {
           "kind": "cli",
           "shell": "bash",
-          "code": "# Run in bash (Azure Cloud Shell or a local shell with Azure CLI 2.60 or later).\nSUB=<subscription-id>; RG=<resource-group>; LOCATION=<region>     # the workspace's region\nWS=<workspace-name>; DCE=abstract-dce; DCR=abstract-dcr; TABLE=AbstractEventLogs_CL\nDL=./abstract-manual          # folder holding this guide's downloads\nOUT=./abstract-manual-filled  # filled copies are written here\naz account set --subscription \"$SUB\"\nTENANT=$(az account show --query tenantId -o tsv)\naz extension add --name monitor-control-service --upgrade --only-show-errors   # az monitor data-collection\nmkdir -p \"$OUT\"\nfill() {  # fill <download> : copy with placeholders replaced; prints the filled path\n  sed -e \"s|__SUBSCRIPTION_ID__|$SUB|g\" -e \"s|__RESOURCE_GROUP__|$RG|g\" -e \"s|__LOCATION__|$LOCATION|g\" \\\n      -e \"s|__TENANT_ID__|$TENANT|g\" -e \"s|__WORKSPACE_RESOURCE_ID__|${WS_ID:-}|g\" -e \"s|__DCE_RESOURCE_ID__|${DCE_ID:-}|g\" \\\n      -e \"s|__LAKE_TABLE__|${LAKE_TABLE:-}|g\" -e \"s|__ABSTRACT_BASE_URL__|${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}|g\" \\\n      -e \"s|__ABSTRACT_VENDOR_ACCOUNT_ID__|${ABSTRACT_VENDOR_ACCOUNT_ID:-}|g\" -e \"s|__KEY_VAULT_SECRET_URI__|${KV_SECRET_URI:-}|g\" \\\n      \"$DL/$1\" > \"$OUT/$1\" && echo \"$OUT/$1\"\n}\nARM=https://management.azure.com   # jq is also used (preinstalled in Cloud Shell)\nKV=<vault-name>    # 3 to 24 letters, digits and hyphens, unique in Azure\naz keyvault create -g \"$RG\" -n \"$KV\" -l \"$LOCATION\" --sku standard --enable-rbac-authorization true \\\n  --retention-days 7 --enable-purge-protection true --public-network-access Enabled -o none\nKV_ID=$(az keyvault show -g \"$RG\" -n \"$KV\" --query id -o tsv)\n# Written through ARM as the template does: no data-plane role needed. The key is read from a prompt into a 0600 file.\nread -rs -p \"Abstract API key: \" ABSTRACT_API_KEY; echo\nBODY=$(mktemp); chmod 600 \"$BODY\"\njq -n --arg v \"$ABSTRACT_API_KEY\" '{properties:{value:$v,contentType:\"Abstract API key\"}}' > \"$BODY\"; unset ABSTRACT_API_KEY\naz rest --method put --url \"$ARM$KV_ID/secrets/abstract-api-key?api-version=2026-02-01\" --body @\"$BODY\" -o none; rm -f \"$BODY\"\nKV_SECRET_URI=\"https://$KV.vault.azure.net/secrets/abstract-api-key?api-version=7.4\"",
-          "provenance": "Run in the lab",
-          "proof_status": "block_exit 0",
-          "source": "tools/sentinel_playbook/manual_steps.py component keyvault (with its own settings lines)",
-          "verified": true,
+          "code": "KV=<vault-name>    # 3 to 24 letters, digits and hyphens, unique in Azure\naz keyvault create -g \"$RG\" -n \"$KV\" -l \"$LOCATION\" --sku standard --enable-rbac-authorization true \\\n  --retention-days 7 --enable-purge-protection true --public-network-access Enabled -o none\nKV_ID=$(az keyvault show -g \"$RG\" -n \"$KV\" --query id -o tsv)\n# Written through ARM as the template does: no data-plane role needed. The key is read from a prompt into a 0600 file.\nread -rs -p \"Abstract API key: \" ABSTRACT_API_KEY; echo\nBODY=$(mktemp); chmod 600 \"$BODY\"\njq -n --arg v \"$ABSTRACT_API_KEY\" '{properties:{value:$v,contentType:\"Abstract API key\"}}' > \"$BODY\"; unset ABSTRACT_API_KEY\naz rest --method put --url \"$ARM$KV_ID/secrets/abstract-api-key?api-version=2026-02-01\" --body @\"$BODY\" -o none; rm -f \"$BODY\"\nKV_SECRET_URI=\"https://$KV.vault.azure.net/secrets/abstract-api-key?api-version=7.4\"",
+          "provenance": "Not run",
+          "verified": false,
+          "why_unverified": "The component block without its own settings lines, after this walkthrough's settings step; the lines are unchanged but never ran in this form.",
+          "proof_status": "whole block, with its settings lines: block_exit 0",
+          "source": "tools/sentinel_playbook/manual_steps.py component keyvault (block body)",
           "done_when": "<code>az keyvault show -n &quot;$KV&quot; --query &quot;{rbac:properties.enableRbacAuthorization,purge:properties.enablePurgeProtection,days:properties.softDeleteRetentionInDays}&quot;; az rest --method get --url &quot;$ARM$KV_ID/secrets/abstract-api-key?api-version=2026-02-01&quot; --query properties.secretUri -o tsv</code>: rbac true, purge true, days 7; the second prints https://&lt;vault&gt;.vault.azure.net/secrets/abstract-api-key (no value is returned)."
         },
         "bicep": {
           "kind": "cli",
           "shell": "bash",
-          "code": "# Run in bash (Azure Cloud Shell or a local shell with Azure CLI 2.60 or later).\nSUB=<subscription-id>; RG=<resource-group>; LOCATION=<region>     # the workspace's region\nWS=<workspace-name>; DCE=abstract-dce; DCR=abstract-dcr; TABLE=AbstractEventLogs_CL\nDL=./abstract-manual          # folder holding this guide's downloads\nOUT=./abstract-manual-filled  # filled copies are written here\naz account set --subscription \"$SUB\"\nTENANT=$(az account show --query tenantId -o tsv)\naz extension add --name monitor-control-service --upgrade --only-show-errors   # az monitor data-collection\nmkdir -p \"$OUT\"\nfill() {  # fill <download> : copy with placeholders replaced; prints the filled path\n  sed -e \"s|__SUBSCRIPTION_ID__|$SUB|g\" -e \"s|__RESOURCE_GROUP__|$RG|g\" -e \"s|__LOCATION__|$LOCATION|g\" \\\n      -e \"s|__TENANT_ID__|$TENANT|g\" -e \"s|__WORKSPACE_RESOURCE_ID__|${WS_ID:-}|g\" -e \"s|__DCE_RESOURCE_ID__|${DCE_ID:-}|g\" \\\n      -e \"s|__LAKE_TABLE__|${LAKE_TABLE:-}|g\" -e \"s|__ABSTRACT_BASE_URL__|${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}|g\" \\\n      -e \"s|__ABSTRACT_VENDOR_ACCOUNT_ID__|${ABSTRACT_VENDOR_ACCOUNT_ID:-}|g\" -e \"s|__KEY_VAULT_SECRET_URI__|${KV_SECRET_URI:-}|g\" \\\n      \"$DL/$1\" > \"$OUT/$1\" && echo \"$OUT/$1\"\n}\nARM=https://management.azure.com   # jq is also used (preinstalled in Cloud Shell)\nKV=<vault-name>    # 3 to 24 letters, digits and hyphens, unique in Azure\naz keyvault create -g \"$RG\" -n \"$KV\" -l \"$LOCATION\" --sku standard --enable-rbac-authorization true \\\n  --retention-days 7 --enable-purge-protection true --public-network-access Enabled -o none\nKV_ID=$(az keyvault show -g \"$RG\" -n \"$KV\" --query id -o tsv)\n# Written through ARM as the template does: no data-plane role needed. The key is read from a prompt into a 0600 file.\nread -rs -p \"Abstract API key: \" ABSTRACT_API_KEY; echo\nBODY=$(mktemp); chmod 600 \"$BODY\"\njq -n --arg v \"$ABSTRACT_API_KEY\" '{properties:{value:$v,contentType:\"Abstract API key\"}}' > \"$BODY\"; unset ABSTRACT_API_KEY\naz rest --method put --url \"$ARM$KV_ID/secrets/abstract-api-key?api-version=2026-02-01\" --body @\"$BODY\" -o none; rm -f \"$BODY\"\nKV_SECRET_URI=\"https://$KV.vault.azure.net/secrets/abstract-api-key?api-version=7.4\"",
-          "provenance": "Run in the lab",
-          "proof_status": "block_exit 0",
-          "source": "tools/sentinel_playbook/manual_steps.py component keyvault (with its own settings lines)",
-          "verified": true,
+          "code": "KV=<vault-name>    # 3 to 24 letters, digits and hyphens, unique in Azure\naz keyvault create -g \"$RG\" -n \"$KV\" -l \"$LOCATION\" --sku standard --enable-rbac-authorization true \\\n  --retention-days 7 --enable-purge-protection true --public-network-access Enabled -o none\nKV_ID=$(az keyvault show -g \"$RG\" -n \"$KV\" --query id -o tsv)\n# Written through ARM as the template does: no data-plane role needed. The key is read from a prompt into a 0600 file.\nread -rs -p \"Abstract API key: \" ABSTRACT_API_KEY; echo\nBODY=$(mktemp); chmod 600 \"$BODY\"\njq -n --arg v \"$ABSTRACT_API_KEY\" '{properties:{value:$v,contentType:\"Abstract API key\"}}' > \"$BODY\"; unset ABSTRACT_API_KEY\naz rest --method put --url \"$ARM$KV_ID/secrets/abstract-api-key?api-version=2026-02-01\" --body @\"$BODY\" -o none; rm -f \"$BODY\"\nKV_SECRET_URI=\"https://$KV.vault.azure.net/secrets/abstract-api-key?api-version=7.4\"",
+          "provenance": "Not run",
+          "verified": false,
+          "why_unverified": "The component block without its own settings lines, after this walkthrough's settings step; the lines are unchanged but never ran in this form.",
+          "proof_status": "whole block, with its settings lines: block_exit 0",
+          "source": "tools/sentinel_playbook/manual_steps.py component keyvault (block body)",
           "done_when": "<code>az keyvault show -n &quot;$KV&quot; --query &quot;{rbac:properties.enableRbacAuthorization,purge:properties.enablePurgeProtection,days:properties.softDeleteRetentionInDays}&quot;; az rest --method get --url &quot;$ARM$KV_ID/secrets/abstract-api-key?api-version=2026-02-01&quot; --query properties.secretUri -o tsv</code>: rbac true, purge true, days 7; the second prints https://&lt;vault&gt;.vault.azure.net/secrets/abstract-api-key (no value is returned)."
         },
         "manual-powershell": {
           "kind": "powershell",
           "shell": "pwsh",
-          "code": "# Run in PowerShell 7 with the Az modules (Az.Accounts, Az.Resources, Az.OperationalInsights, Az.Monitor,\n# Az.SecurityInsights, Az.KeyVault, Az.ApplicationInsights, Az.LogicApp).\n$Sub = '<subscription-id>'; $Rg = '<resource-group>'; $Location = '<region>'\n$Ws = '<workspace-name>'; $Dce = 'abstract-dce'; $Dcr = 'abstract-dcr'; $Table = 'AbstractEventLogs_CL'\n$Dl = './abstract-manual'; $Out = './abstract-manual-filled'\nSet-AzContext -Subscription $Sub | Out-Null\n$Tenant = (Get-AzContext).Tenant.Id\nNew-Item -ItemType Directory -Force -Path $Out | Out-Null\nfunction Fill([string]$Name) {   # copy of a download with its placeholders replaced; returns the filled path\n  $t = Get-Content -Raw \"$Dl/$Name\"\n  $map = @{ '__SUBSCRIPTION_ID__' = $Sub; '__RESOURCE_GROUP__' = $Rg; '__LOCATION__' = $Location; '__TENANT_ID__' = $Tenant\n            '__WORKSPACE_RESOURCE_ID__' = $WsId; '__DCE_RESOURCE_ID__' = $DceId; '__LAKE_TABLE__' = $LakeTable\n            '__ABSTRACT_BASE_URL__' = ($AbstractBaseUrl ?? 'https://api.abstractsecurity.app')\n            '__ABSTRACT_VENDOR_ACCOUNT_ID__' = $AbstractVendorAccountId; '__KEY_VAULT_SECRET_URI__' = $KvSecretUri }\n  foreach ($k in $map.Keys) { $t = $t.Replace($k, [string]$map[$k]) }\n  Set-Content -Path \"$Out/$Name\" -Value $t -NoNewline; return \"$Out/$Name\"\n}\n$Kv = '<vault-name>'\nNew-AzKeyVault -ResourceGroupName $Rg -Name $Kv -Location $Location -Sku Standard -EnablePurgeProtection `\n  -SoftDeleteRetentionInDays 7 -PublicNetworkAccess Enabled           # RBAC authorization is the default\n# Set-AzKeyVaultSecret is a data-plane call: first give yourself Key Vault Secrets Officer on the vault.\nNew-AzRoleAssignment -SignInName (Get-AzContext).Account.Id -RoleDefinitionName 'Key Vault Secrets Officer' -Scope (Get-AzKeyVault -VaultName $Kv).ResourceId\n$Key = Read-Host -AsSecureString -Prompt 'Abstract API key'\nSet-AzKeyVaultSecret -VaultName $Kv -Name abstract-api-key -SecretValue $Key -ContentType 'Abstract API key'\n$KvSecretUri = \"https://$Kv.vault.azure.net/secrets/abstract-api-key?api-version=7.4\"",
-          "provenance": "From Microsoft Learn",
+          "code": "$Kv = '<vault-name>'\nNew-AzKeyVault -ResourceGroupName $Rg -Name $Kv -Location $Location -Sku Standard -EnablePurgeProtection `\n  -SoftDeleteRetentionInDays 7 -PublicNetworkAccess Enabled           # RBAC authorization is the default\n# Set-AzKeyVaultSecret is a data-plane call: first give yourself Key Vault Secrets Officer on the vault.\nNew-AzRoleAssignment -SignInName (Get-AzContext).Account.Id -RoleDefinitionName 'Key Vault Secrets Officer' -Scope (Get-AzKeyVault -VaultName $Kv).ResourceId\n$Key = Read-Host -AsSecureString -Prompt 'Abstract API key'\nSet-AzKeyVaultSecret -VaultName $Kv -Name abstract-api-key -SecretValue $Key -ContentType 'Abstract API key'\n$KvSecretUri = \"https://$Kv.vault.azure.net/secrets/abstract-api-key?api-version=7.4\"",
+          "provenance": "Not run",
+          "verified": false,
+          "why_unverified": "The component block without its own settings lines, after this walkthrough's settings step; the lines are unchanged but never ran in this form.",
           "proof_status": "sourced, not run (local pwsh broken)",
-          "source": "tools/sentinel_playbook/manual_steps.py component keyvault (with its own settings lines)",
-          "verified": true,
+          "source": "tools/sentinel_playbook/manual_steps.py component keyvault (block body)",
           "done_when": "<code>Get-AzKeyVaultSecret -VaultName $Kv -Name abstract-api-key | Select-Object Name, Enabled, ContentType</code>: Enabled True, ContentType Abstract API key."
         },
         "template-powershell": {
           "kind": "powershell",
           "shell": "pwsh",
-          "code": "# Run in PowerShell 7 with the Az modules (Az.Accounts, Az.Resources, Az.OperationalInsights, Az.Monitor,\n# Az.SecurityInsights, Az.KeyVault, Az.ApplicationInsights, Az.LogicApp).\n$Sub = '<subscription-id>'; $Rg = '<resource-group>'; $Location = '<region>'\n$Ws = '<workspace-name>'; $Dce = 'abstract-dce'; $Dcr = 'abstract-dcr'; $Table = 'AbstractEventLogs_CL'\n$Dl = './abstract-manual'; $Out = './abstract-manual-filled'\nSet-AzContext -Subscription $Sub | Out-Null\n$Tenant = (Get-AzContext).Tenant.Id\nNew-Item -ItemType Directory -Force -Path $Out | Out-Null\nfunction Fill([string]$Name) {   # copy of a download with its placeholders replaced; returns the filled path\n  $t = Get-Content -Raw \"$Dl/$Name\"\n  $map = @{ '__SUBSCRIPTION_ID__' = $Sub; '__RESOURCE_GROUP__' = $Rg; '__LOCATION__' = $Location; '__TENANT_ID__' = $Tenant\n            '__WORKSPACE_RESOURCE_ID__' = $WsId; '__DCE_RESOURCE_ID__' = $DceId; '__LAKE_TABLE__' = $LakeTable\n            '__ABSTRACT_BASE_URL__' = ($AbstractBaseUrl ?? 'https://api.abstractsecurity.app')\n            '__ABSTRACT_VENDOR_ACCOUNT_ID__' = $AbstractVendorAccountId; '__KEY_VAULT_SECRET_URI__' = $KvSecretUri }\n  foreach ($k in $map.Keys) { $t = $t.Replace($k, [string]$map[$k]) }\n  Set-Content -Path \"$Out/$Name\" -Value $t -NoNewline; return \"$Out/$Name\"\n}\n$Kv = '<vault-name>'\nNew-AzKeyVault -ResourceGroupName $Rg -Name $Kv -Location $Location -Sku Standard -EnablePurgeProtection `\n  -SoftDeleteRetentionInDays 7 -PublicNetworkAccess Enabled           # RBAC authorization is the default\n# Set-AzKeyVaultSecret is a data-plane call: first give yourself Key Vault Secrets Officer on the vault.\nNew-AzRoleAssignment -SignInName (Get-AzContext).Account.Id -RoleDefinitionName 'Key Vault Secrets Officer' -Scope (Get-AzKeyVault -VaultName $Kv).ResourceId\n$Key = Read-Host -AsSecureString -Prompt 'Abstract API key'\nSet-AzKeyVaultSecret -VaultName $Kv -Name abstract-api-key -SecretValue $Key -ContentType 'Abstract API key'\n$KvSecretUri = \"https://$Kv.vault.azure.net/secrets/abstract-api-key?api-version=7.4\"",
-          "provenance": "From Microsoft Learn",
+          "code": "$Kv = '<vault-name>'\nNew-AzKeyVault -ResourceGroupName $Rg -Name $Kv -Location $Location -Sku Standard -EnablePurgeProtection `\n  -SoftDeleteRetentionInDays 7 -PublicNetworkAccess Enabled           # RBAC authorization is the default\n# Set-AzKeyVaultSecret is a data-plane call: first give yourself Key Vault Secrets Officer on the vault.\nNew-AzRoleAssignment -SignInName (Get-AzContext).Account.Id -RoleDefinitionName 'Key Vault Secrets Officer' -Scope (Get-AzKeyVault -VaultName $Kv).ResourceId\n$Key = Read-Host -AsSecureString -Prompt 'Abstract API key'\nSet-AzKeyVaultSecret -VaultName $Kv -Name abstract-api-key -SecretValue $Key -ContentType 'Abstract API key'\n$KvSecretUri = \"https://$Kv.vault.azure.net/secrets/abstract-api-key?api-version=7.4\"",
+          "provenance": "Not run",
+          "verified": false,
+          "why_unverified": "The component block without its own settings lines, after this walkthrough's settings step; the lines are unchanged but never ran in this form.",
           "proof_status": "sourced, not run (local pwsh broken)",
-          "source": "tools/sentinel_playbook/manual_steps.py component keyvault (with its own settings lines)",
-          "verified": true,
+          "source": "tools/sentinel_playbook/manual_steps.py component keyvault (block body)",
           "done_when": "<code>Get-AzKeyVaultSecret -VaultName $Kv -Name abstract-api-key | Select-Object Name, Enabled, ContentType</code>: Enabled True, ContentType Abstract API key."
         }
       },
@@ -1837,7 +1939,16 @@
       "downloads": [],
       "screenshots": [],
       "screenshot": null,
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "manual-portal": "The vault › Objects › Secrets lists abstract-api-key, Enabled. The key is stored.",
+        "template-portal": "The vault › Objects › Secrets lists abstract-api-key, Enabled. The key is stored.",
+        "manual-cli": "<code>az keyvault show -n &quot;$KV&quot; --query &quot;{rbac:properties.enableRbacAuthorization,purge:properties.enablePurgeProtection,days:properties.softDeleteRetentionInDays}&quot;; az rest --method get --url &quot;$ARM$KV_ID/secrets/abstract-api-key?api-version=2026-02-01&quot; --query properties.secretUri -o tsv</code>: rbac true, purge true, days 7; the second prints https://&lt;vault&gt;.vault.azure.net/secrets/abstract-api-key (no value is returned).",
+        "template-cli": "<code>az keyvault show -n &quot;$KV&quot; --query &quot;{rbac:properties.enableRbacAuthorization,purge:properties.enablePurgeProtection,days:properties.softDeleteRetentionInDays}&quot;; az rest --method get --url &quot;$ARM$KV_ID/secrets/abstract-api-key?api-version=2026-02-01&quot; --query properties.secretUri -o tsv</code>: rbac true, purge true, days 7; the second prints https://&lt;vault&gt;.vault.azure.net/secrets/abstract-api-key (no value is returned).",
+        "bicep": "<code>az keyvault show -n &quot;$KV&quot; --query &quot;{rbac:properties.enableRbacAuthorization,purge:properties.enablePurgeProtection,days:properties.softDeleteRetentionInDays}&quot;; az rest --method get --url &quot;$ARM$KV_ID/secrets/abstract-api-key?api-version=2026-02-01&quot; --query properties.secretUri -o tsv</code>: rbac true, purge true, days 7; the second prints https://&lt;vault&gt;.vault.azure.net/secrets/abstract-api-key (no value is returned).",
+        "manual-powershell": "<code>Get-AzKeyVaultSecret -VaultName $Kv -Name abstract-api-key | Select-Object Name, Enabled, ContentType</code>: Enabled True, ContentType Abstract API key.",
+        "template-powershell": "<code>Get-AzKeyVaultSecret -VaultName $Kv -Name abstract-api-key | Select-Object Name, Enabled, ContentType</code>: Enabled True, ContentType Abstract API key."
+      }
     },
     {
       "id": "workspace",
@@ -1933,7 +2044,12 @@
         "path": "sentinel-manual/shots/ws-create.webp",
         "caption": "Create Log Analytics workspace: resource group, name and region."
       },
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "manual-portal": "Microsoft Sentinel opens with your workspace named under its title.",
+        "manual-cli": "<code>az rest --method get --url \"$ARM$WS_ID/providers/Microsoft.SecurityInsights/onboardingStates/default?api-version=2024-03-01\" --query name -o tsv</code>\nprints <code>default</code>. Right after the first command it can answer NotFound for a minute; run it again.",
+        "manual-powershell": "<code>(Get-AzSentinelOnboardingState -ResourceGroupName $Rg -WorkspaceName $Ws -Name default).Name</code> prints <code>default</code>."
+      }
     },
     {
       "id": "dce",
@@ -2009,7 +2125,12 @@
         "path": "sentinel-manual/shots/dce-create.webp",
         "caption": "Create data collection endpoint: name, resource group and region."
       },
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "manual-portal": "<code>abstract-dce</code> › Overview shows Provisioning Status <b>Succeeded</b> and a Logs Ingestion address ending in <code>.ingest.monitor.azure.com</code>.",
+        "manual-cli": "<code>az monitor data-collection endpoint show -g \"$RG\" -n \"$DCE\" --query logsIngestion.endpoint -o tsv</code> prints an address ending in <code>.ingest.monitor.azure.com</code>.",
+        "manual-powershell": "<code>(Get-AzDataCollectionEndpoint -ResourceGroupName $Rg -Name $Dce).LogIngestionEndpoint</code> prints an address ending in <code>.ingest.monitor.azure.com</code>."
+      }
     },
     {
       "id": "template-parameters",
@@ -2106,7 +2227,12 @@
       "advanced": "<p>Every other parameter keeps its default. Three you may need: existingWorkspaceLocation when the workspace is in another region, dataCollectionEndpointName and dataCollectionRuleName when abstract-dce or abstract-dcr already exist for something else, and tags.</p>",
       "screenshots": [],
       "screenshot": null,
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "template-cli": "abstract.parameters.json has your workspace name and the app's Object ID in place of the placeholders.",
+        "template-powershell": "abstract.parameters.json has your workspace name and the app's Object ID in place of the placeholders.",
+        "bicep": "abstract.parameters.json has your workspace name and the app's Object ID in place of the placeholders."
+      }
     },
     {
       "id": "template-preview",
@@ -2161,7 +2287,12 @@
       "sets": [],
       "screenshots": [],
       "screenshot": null,
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "template-cli": "the list shows Create or Modify for abstract-dce, abstract-dcr and AbstractEventLogs_CL, and no Delete.",
+        "template-powershell": "the list shows Create or Modify for abstract-dce, abstract-dcr and AbstractEventLogs_CL, and no Delete.",
+        "bicep": "the what-if lists Create or Modify and no Delete, then the deployment reports Succeeded."
+      }
     },
     {
       "id": "template-deploy",
@@ -2315,6 +2446,12 @@
           "template-parameters",
           "template-preview"
         ]
+      },
+      "done_when": {
+        "template-portal": "the deployment page says Your deployment is complete, and you have noted the deployment name.",
+        "template-cli": "the command prints \"provisioningState\": \"Succeeded\".",
+        "template-powershell": "the cmdlet prints ProvisioningState : Succeeded.",
+        "bicep": "the deployment reports Succeeded."
       }
     },
     {
@@ -2391,7 +2528,13 @@
         "path": "sentinel-arm/shots/deploy-outputs.webp",
         "caption": "The deployment's Outputs page after the Check Point deployment in a test subscription (names and IDs blurred): rbacAssigned true and dataFlowCount 2."
       },
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "template-portal": "the Outputs page lists abstractDestination and dataCollectionRuleImmutableId.",
+        "template-cli": "the command prints tenant_id, data_collection_endpoint, data_collection_rule_id and log_stream_name.",
+        "bicep": "the command prints tenant_id, data_collection_endpoint, data_collection_rule_id and log_stream_name.",
+        "template-powershell": "the cmdlet prints the four values."
+      }
     },
     {
       "id": "table",
@@ -2507,7 +2650,12 @@
         "path": "sentinel-manual/shots/table-basics.webp",
         "caption": "Create a custom log › Basics: table name, Analytics plan, the new rule abstract-dcr and the endpoint."
       },
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "manual-portal": "Tables lists <code>AbstractEventLogs_CL</code> with type Custom table and plan Analytics. The wizard also created <code>abstract-dcr</code> with one dataflow; step 6 replaces it with the Check Point rule under the same name.",
+        "manual-cli": "<code>az monitor log-analytics workspace table show -g \"$RG\" --workspace-name \"$WS\" -n AbstractEventLogs_CL --query \"length(schema.columns)\"</code> prints <code>75</code>.",
+        "manual-powershell": "<code>(Get-AzOperationalInsightsTable -ResourceGroupName $Rg -WorkspaceName $Ws -TableName AbstractEventLogs_CL).Schema.Columns.Count</code> prints <code>75</code>."
+      }
     },
     {
       "id": "vendor-tables",
@@ -2831,7 +2979,12 @@
       "sets": [],
       "screenshots": [],
       "screenshot": null,
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "manual-portal": "Log Analytics workspace › Tables lists each table with plan Analytics.",
+        "manual-cli": "<code>az monitor log-analytics workspace table show -g \"$RG\" --workspace-name \"$WS\" -n &lt;table&gt; --query plan -o tsv</code> prints <code>Analytics</code>.",
+        "manual-powershell": "<code>(Get-AzOperationalInsightsTable -ResourceGroupName $Rg -WorkspaceName $Ws -TableName &lt;table&gt;).Plan</code> prints <code>Analytics</code>."
+      }
     },
     {
       "id": "lake-table",
@@ -2902,21 +3055,23 @@
         "manual-cli": {
           "kind": "cli",
           "shell": "bash",
-          "code": "# Run in bash (Azure Cloud Shell or a local shell with Azure CLI 2.60 or later).\nSUB=<subscription-id>; RG=<resource-group>; LOCATION=<region>     # the workspace's region\nWS=<workspace-name>; DCE=abstract-dce; DCR=abstract-dcr; TABLE=AbstractEventLogs_CL\nDL=./abstract-manual          # folder holding this guide's downloads\nOUT=./abstract-manual-filled  # filled copies are written here\naz account set --subscription \"$SUB\"\nTENANT=$(az account show --query tenantId -o tsv)\naz extension add --name monitor-control-service --upgrade --only-show-errors   # az monitor data-collection\nmkdir -p \"$OUT\"\nfill() {  # fill <download> : copy with placeholders replaced; prints the filled path\n  sed -e \"s|__SUBSCRIPTION_ID__|$SUB|g\" -e \"s|__RESOURCE_GROUP__|$RG|g\" -e \"s|__LOCATION__|$LOCATION|g\" \\\n      -e \"s|__TENANT_ID__|$TENANT|g\" -e \"s|__WORKSPACE_RESOURCE_ID__|${WS_ID:-}|g\" -e \"s|__DCE_RESOURCE_ID__|${DCE_ID:-}|g\" \\\n      -e \"s|__LAKE_TABLE__|${LAKE_TABLE:-}|g\" -e \"s|__ABSTRACT_BASE_URL__|${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}|g\" \\\n      -e \"s|__ABSTRACT_VENDOR_ACCOUNT_ID__|${ABSTRACT_VENDOR_ACCOUNT_ID:-}|g\" -e \"s|__KEY_VAULT_SECRET_URI__|${KV_SECRET_URI:-}|g\" \\\n      \"$DL/$1\" > \"$OUT/$1\" && echo \"$OUT/$1\"\n}\nARM=https://management.azure.com   # jq is also used (preinstalled in Cloud Shell)\nWS_ID=$(az monitor log-analytics workspace show -g \"$RG\" -n \"$WS\" --query id -o tsv)\nLAKE_TABLE=AbstractLake_CL                     # your lakeTableName\naz rest --method put --url \"$ARM$WS_ID/tables/$LAKE_TABLE?api-version=2025-07-01\" --body @\"$(fill abstract-lake-table.json)\" -o none",
-          "provenance": "Run in the lab",
-          "proof_status": "block_exit 0",
-          "source": "tools/sentinel_playbook/manual_steps.py component lake (with its own settings lines)",
-          "verified": true,
+          "code": "WS_ID=$(az monitor log-analytics workspace show -g \"$RG\" -n \"$WS\" --query id -o tsv)\nLAKE_TABLE=AbstractLake_CL                     # your lakeTableName\naz rest --method put --url \"$ARM$WS_ID/tables/$LAKE_TABLE?api-version=2025-07-01\" --body \"$(sed \"s|__LAKE_TABLE__|$LAKE_TABLE|g\" \"$(fill abstract-lake-table.json)\")\" -o none",
+          "provenance": "Not run",
+          "verified": false,
+          "why_unverified": "The component block without its own settings lines, after this walkthrough's settings step; the lines are unchanged but never ran in this form. One line changed: --body \"$(sed \"s|__LAKE_TABLE__|$LAKE_TABLE|g\" \"$(fill abstract-lake-table.json)\")\"",
+          "proof_status": "whole block, with its settings lines: block_exit 0",
+          "source": "tools/sentinel_playbook/manual_steps.py component lake (block body)",
           "done_when": "<code>az monitor log-analytics workspace table show -g &quot;$RG&quot; --workspace-name &quot;$WS&quot; -n &quot;$LAKE_TABLE&quot; --query &quot;{plan:plan,total:totalRetentionInDays}&quot;</code>: plan Auxiliary, total 365."
         },
         "manual-powershell": {
           "kind": "powershell",
           "shell": "pwsh",
-          "code": "# Run in PowerShell 7 with the Az modules (Az.Accounts, Az.Resources, Az.OperationalInsights, Az.Monitor,\n# Az.SecurityInsights, Az.KeyVault, Az.ApplicationInsights, Az.LogicApp).\n$Sub = '<subscription-id>'; $Rg = '<resource-group>'; $Location = '<region>'\n$Ws = '<workspace-name>'; $Dce = 'abstract-dce'; $Dcr = 'abstract-dcr'; $Table = 'AbstractEventLogs_CL'\n$Dl = './abstract-manual'; $Out = './abstract-manual-filled'\nSet-AzContext -Subscription $Sub | Out-Null\n$Tenant = (Get-AzContext).Tenant.Id\nNew-Item -ItemType Directory -Force -Path $Out | Out-Null\nfunction Fill([string]$Name) {   # copy of a download with its placeholders replaced; returns the filled path\n  $t = Get-Content -Raw \"$Dl/$Name\"\n  $map = @{ '__SUBSCRIPTION_ID__' = $Sub; '__RESOURCE_GROUP__' = $Rg; '__LOCATION__' = $Location; '__TENANT_ID__' = $Tenant\n            '__WORKSPACE_RESOURCE_ID__' = $WsId; '__DCE_RESOURCE_ID__' = $DceId; '__LAKE_TABLE__' = $LakeTable\n            '__ABSTRACT_BASE_URL__' = ($AbstractBaseUrl ?? 'https://api.abstractsecurity.app')\n            '__ABSTRACT_VENDOR_ACCOUNT_ID__' = $AbstractVendorAccountId; '__KEY_VAULT_SECRET_URI__' = $KvSecretUri }\n  foreach ($k in $map.Keys) { $t = $t.Replace($k, [string]$map[$k]) }\n  Set-Content -Path \"$Out/$Name\" -Value $t -NoNewline; return \"$Out/$Name\"\n}\n$WsId = (Get-AzOperationalInsightsWorkspace -ResourceGroupName $Rg -Name $Ws).ResourceId\n$LakeTable = 'AbstractLake_CL'\nInvoke-AzRestMethod -Method PUT -Path \"$WsId/tables/$LakeTable`?api-version=2025-07-01\" -Payload (Get-Content -Raw (Fill 'abstract-lake-table.json'))",
-          "provenance": "From Microsoft Learn",
+          "code": "$WsId = (Get-AzOperationalInsightsWorkspace -ResourceGroupName $Rg -Name $Ws).ResourceId\n$LakeTable = 'AbstractLake_CL'\nInvoke-AzRestMethod -Method PUT -Path \"$WsId/tables/$LakeTable`?api-version=2025-07-01\" -Payload ((Get-Content -Raw (Fill 'abstract-lake-table.json')).Replace('__LAKE_TABLE__', $LakeTable))",
+          "provenance": "Not run",
+          "verified": false,
+          "why_unverified": "The component block without its own settings lines, after this walkthrough's settings step; the lines are unchanged but never ran in this form. One line changed: -Payload ((Get-Content -Raw (Fill 'abstract-lake-table.json')).Replace('__LAKE_TABLE__', $LakeTable))",
           "proof_status": "sourced, not run (local pwsh broken)",
-          "source": "tools/sentinel_playbook/manual_steps.py component lake (with its own settings lines)",
-          "verified": true,
+          "source": "tools/sentinel_playbook/manual_steps.py component lake (block body)",
           "done_when": "<code>(Get-AzOperationalInsightsTable -ResourceGroupName $Rg -WorkspaceName $Ws -TableName $LakeTable).Plan</code>: Auxiliary."
         }
       },
@@ -2929,10 +3084,15 @@
         "lakeTableName",
         "lakeRetentionDays"
       ],
-      "advanced": "<p>lakeRetentionDays: edit totalRetentionInDays (365) in abstract-lake-table.json, 30 to 4383.</p><p>No cmdlet or az table command creates an Auxiliary table: Microsoft Learn says to use az rest (REST, api-version 2025-07-01 here).</p><p>The /query API and the portal&#x27;s Logs page show 0 rows for an Auxiliary table even when it holds data; count with the /search API.</p><p>Analytics rules, ASIM parsers and this solution&#x27;s content do not run on lake rows.</p><p>Total retention of the lake table in days, 30 to 4383. Used only when the lake route is on. Lake retention is billed per GB-month at the data lake rate. Default: 365. Example: 730.</p><p>This block starts with the settings lines of the per-component reference (tools/sentinel_playbook/manual_steps.py); its fill helper also replaces __LAKE_TABLE__.</p>",
+      "advanced": "<p>lakeRetentionDays: edit totalRetentionInDays (365) in abstract-lake-table.json, 30 to 4383.</p><p>No cmdlet or az table command creates an Auxiliary table: Microsoft Learn says to use az rest (REST, api-version 2025-07-01 here).</p><p>The /query API and the portal&#x27;s Logs page show 0 rows for an Auxiliary table even when it holds data; count with the /search API.</p><p>Analytics rules, ASIM parsers and this solution&#x27;s content do not run on lake rows.</p><p>Total retention of the lake table in days, 30 to 4383. Used only when the lake route is on. Lake retention is billed per GB-month at the data lake rate. Default: 365. Example: 730.</p><p>The settings step's fill helper does not know __LAKE_TABLE__, so this block replaces it with the table name itself.</p>",
       "screenshots": [],
       "screenshot": null,
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "manual-portal": "Tables lists the table with plan Auxiliary. The lake table exists.",
+        "manual-cli": "<code>az monitor log-analytics workspace table show -g &quot;$RG&quot; --workspace-name &quot;$WS&quot; -n &quot;$LAKE_TABLE&quot; --query &quot;{plan:plan,total:totalRetentionInDays}&quot;</code>: plan Auxiliary, total 365.",
+        "manual-powershell": "<code>(Get-AzOperationalInsightsTable -ResourceGroupName $Rg -WorkspaceName $Ws -TableName $LakeTable).Plan</code>: Auxiliary."
+      }
     },
     {
       "id": "content-hub",
@@ -2977,7 +3137,10 @@
       "sets": [],
       "screenshots": [],
       "screenshot": null,
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "*": "Content hub shows each solution as Installed."
+      }
     },
     {
       "id": "rule-main",
@@ -3404,7 +3567,12 @@
         "path": "sentinel-manual/shots/dcr-deploy-editor.webp",
         "caption": "Edit template with abstract-dcr-checkpoint.template.json loaded."
       },
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "manual-portal": "The JSON View lists one dataflow per output stream the page shows for abstract-dcr.",
+        "manual-cli": "<code>az monitor data-collection rule show -g \"$RG\" -n \"$DCR\" --query \"dataFlows[].outputStream\" -o tsv</code> lists the output streams the page shows for abstract-dcr.",
+        "manual-powershell": "<code>(Get-AzDataCollectionRule -ResourceGroupName $Rg -Name $Dcr).DataFlow.OutputStream</code> lists the output streams the page shows for abstract-dcr."
+      }
     },
     {
       "id": "rule-family",
@@ -3452,7 +3620,7 @@
           "done_when": "Monitor › Data Collection Rules lists each abstract-dcr-&lt;family&gt;.",
           "clicks": [
             "Search for <b>Deploy a custom template</b> › <b>Build your own template in the editor</b>.",
-            "<b>Load file</b> › <code>abstract-dcr-&lt;family&gt;.template.json</code> (built by the page for your answers) › <b>Save</b>.",
+            "<b>Load file</b> › <code>rules/family/abstract-dcr-&lt;family&gt;.template.json</code> (built by the page for your answers) › <b>Save</b>.",
             "Resource group: the workspace's. Workspace Name: your workspace. Keep <code>abstract-dce</code> and Location; Data Collection Rule Name: <code>abstract-dcr-&lt;family&gt;</code>.",
             "<b>Review + create</b> › <b>Create</b>."
           ]
@@ -3464,7 +3632,7 @@
           "verified": false,
           "why_unverified": "The step-by-step guide's step 6 block with the Check Point file replaced by the rule the page assembles; this form was not run.",
           "done_when": "<code>az monitor data-collection rule list -g \"$RG\" --query \"[?starts_with(name, 'abstract-dcr-')].name\" -o tsv</code> lists each family rule.",
-          "code": "for f in \"$DL\"/abstract-dcr-*.template.json; do\n  r=$(basename \"$f\" .template.json)\n  az deployment group create -g \"$RG\" -n \"$r\" --template-file \"$f\" \\\n    --parameters workspaceName=\"$WS\" dataCollectionEndpointName=\"$DCE\" dataCollectionRuleName=\"$r\" -o none\ndone",
+          "code": "for f in \"$DL\"/rules/family/*.template.json; do\n  r=$(basename \"$f\" .template.json)\n  az deployment group create -g \"$RG\" -n \"$r\" --template-file \"$f\" \\\n    --parameters workspaceName=\"$WS\" dataCollectionEndpointName=\"$DCE\" dataCollectionRuleName=\"$r\" -o none\ndone",
           "shell": "bash"
         },
         "manual-powershell": {
@@ -3474,13 +3642,13 @@
           "verified": false,
           "why_unverified": "The step-by-step guide's step 6 block with the Check Point file replaced by the rule the page assembles; this form was not run.",
           "done_when": "<code>Get-AzDataCollectionRule -ResourceGroupName $Rg | Where-Object Name -like 'abstract-dcr-*'</code> lists each family rule.",
-          "code": "foreach ($f in Get-ChildItem \"$Dl\" -Filter \"abstract-dcr-*.template.json\") {\n  $r = $f.Name -replace '\\.template\\.json$', ''\n  New-AzResourceGroupDeployment -ResourceGroupName $Rg -Name $r -TemplateFile $f.FullName `\n    -workspaceName $Ws -dataCollectionEndpointName $Dce -dataCollectionRuleName $r | Out-Null\n}",
+          "code": "foreach ($f in Get-ChildItem \"$Dl/rules/family\" -Filter \"*.template.json\") {\n  $r = $f.Name -replace '\\.template\\.json$', ''\n  New-AzResourceGroupDeployment -ResourceGroupName $Rg -Name $r -TemplateFile $f.FullName `\n    -workspaceName $Ws -dataCollectionEndpointName $Dce -dataCollectionRuleName $r | Out-Null\n}",
           "shell": "pwsh"
         }
       },
       "downloads": [
         {
-          "file": "abstract-dcr-family.template.json",
+          "file": "rules/family/abstract-dcr-<family>.template.json",
           "note": "One per family rule, built by the page."
         },
         {
@@ -3598,7 +3766,12 @@
       "advanced": "<ul class='plain'><li><b>csl</b>: CommonSecurityLog lanes (CEF lines, ACS-mapped firewalls, Zscaler NSS).</li><li><b>syslog</b>: Syslog lanes.</li><li><b>windows</b>: Windows event lanes (SecurityEvent).</li><li><b>cloud</b>: AWS and other cloud provider tables (AWSCloudTrail, AWSVPCFlow).</li><li><b>endpoint</b>: Endpoint tables (CrowdStrike FDR into the ASim tables, CrowdStrike hosts).</li><li><b>saas</b>: SaaS vendor tables (Okta, Cisco Umbrella, Netskope).</li></ul><p>Lane families that get a Data Collection Rule of their own, on the same Data Collection Endpoint: csl, syslog, windows, cloud, endpoint, saas. Each family rule is named &lt;main rule&gt;-&lt;family&gt; and tagged abstract-lane-family and abstract-main-rule. Azure replaces a rule that already has that name, so deploy.sh and the portal form refuse to go ahead when a rule of that name exists without both tags (a rule another deployment or another tool made); a family rule this deployment made before is updated in place. The main rule keeps the catch-all, the ASIM routes, the lake, Abstract findings and the asim-dhcp and asim-user-management lanes. A lane whose family is listed runs on &lt;main rule&gt;-&lt;family&gt; (for example abstract-dcr-endpoint) instead of the main rule, so it no longer counts against the main rule&#x27;s 20 dataflows and 15,360 characters per transformation. Each family rule gets Monitoring Metrics Publisher for the Abstract app and its own DCRLogErrors setting, and is output in laneDataCollectionRules: Abstract needs one Sentinel destination per rule, routing only that family&#x27;s sources to it, because a family rule keeps only what its lanes select and drops the rest. Lanes added with families (for example windows-securityevent and crowdstrike-fdr) run only on their family&#x27;s rule, so their family must be listed. Empty keeps every lane on the main rule, exactly as before families existed. Find what each rule holds: Azure portal &gt; Monitor &gt; Data Collection Rules. Default: none. Example: [&#x27;endpoint&#x27;, &#x27;cloud&#x27;].</p>",
       "screenshots": [],
       "screenshot": null,
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "manual-portal": "Monitor › Data Collection Rules lists each abstract-dcr-&lt;family&gt;.",
+        "manual-cli": "<code>az monitor data-collection rule list -g \"$RG\" --query \"[?starts_with(name, 'abstract-dcr-')].name\" -o tsv</code> lists each family rule.",
+        "manual-powershell": "<code>Get-AzDataCollectionRule -ResourceGroupName $Rg | Where-Object Name -like 'abstract-dcr-*'</code> lists each family rule."
+      }
     },
     {
       "id": "rule-errors",
@@ -3669,7 +3842,12 @@
         "path": "sentinel-manual/shots/diag-form.webp",
         "caption": "Diagnostic setting: Log Errors sent to the workspace."
       },
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "manual-portal": "Diagnostic settings lists <code>abstract-dcr-errors</code> with your workspace.",
+        "manual-cli": "<code>az monitor diagnostic-settings show --name abstract-dcr-errors --resource \"$DCR_ID\" --query \"logs[0].enabled\"</code> prints <code>true</code>.",
+        "manual-powershell": "<code>(Get-AzDiagnosticSetting -ResourceId $DcrId -Name abstract-dcr-errors).Log.Enabled</code> prints <code>True</code>."
+      }
     },
     {
       "id": "rule-role",
@@ -3750,7 +3928,12 @@
         "path": "sentinel-manual/shots/iam-role.webp",
         "caption": "Add role assignment: Monitoring Metrics Publisher."
       },
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "manual-portal": "Role assignments, searched for the app's name, shows it under Monitoring Metrics Publisher with scope <b>This resource</b>.",
+        "manual-cli": "<code>az role assignment list --assignee \"$SP_OID\" --scope \"$DCR_ID\" --query \"[].roleDefinitionName\" -o tsv</code> prints <code>Monitoring Metrics Publisher</code>.",
+        "manual-powershell": "<code>(Get-AzRoleAssignment -ObjectId $SpId -Scope $DcrId).RoleDefinitionName</code> prints <code>Monitoring Metrics Publisher</code>."
+      }
     },
     {
       "id": "content-parser",
@@ -3821,7 +4004,12 @@
       "screenshots": [],
       "advanced": "",
       "screenshot": null,
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "manual-portal": "Logs › Functions lists <code>ASim_AbstractEvent</code>.",
+        "manual-cli": "<code>az monitor log-analytics workspace saved-search show -g \"$RG\" --workspace-name \"$WS\" -n ASim_AbstractEvent --query functionAlias -o tsv</code> prints <code>ASim_AbstractEvent</code>.",
+        "manual-powershell": "<code>(Get-AzOperationalInsightsSavedSearch -ResourceGroupName $Rg -WorkspaceName $Ws -SavedSearchId ASim_AbstractEvent).Properties.FunctionAlias</code> prints <code>ASim_AbstractEvent</code>."
+      }
     },
     {
       "id": "content-rules",
@@ -3859,7 +4047,8 @@
           "proof_status": "pass",
           "source": "tools/sentinel_guides/manual.py step content-rules, Portal tab",
           "verified": true,
-          "done_when": "Analytics lists the six Abstract rules, and the ones you chose show Enabled."
+          "done_when": "Analytics lists the six Abstract rules, and the ones you chose show Enabled.",
+          "also": "manual-cli"
         },
         "manual-cli": {
           "kind": "cli",
@@ -3917,7 +4106,12 @@
         "path": "sentinel-manual/shots/content-rules.webp",
         "caption": "Analytics: the six Abstract rules, installed and Disabled."
       },
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "manual-portal": "Analytics lists the six Abstract rules, and the ones you chose show Enabled.",
+        "manual-cli": "<code>az rest --method get --url \"$ARM$WS_ID/providers/Microsoft.SecurityInsights/alertRules?api-version=2023-02-01-preview\" --query \"length(value[?starts_with(properties.displayName, 'Abstract')])\"</code> prints <code>6</code>.",
+        "manual-powershell": "<code>(Get-AzSentinelAlertRule -ResourceGroupName $Rg -WorkspaceName $Ws | Where-Object DisplayName -like 'Abstract*').Count</code> prints <code>6</code>."
+      }
     },
     {
       "id": "content-hunting",
@@ -4008,7 +4202,12 @@
       "advanced": "",
       "screenshots": [],
       "screenshot": null,
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "manual-portal": "Microsoft Sentinel › Hunting › Queries lists the four Abstract queries.",
+        "manual-cli": "<code>az monitor log-analytics workspace saved-search list -g \"$RG\" --workspace-name \"$WS\" --query \"length([?category=='Hunting Queries'])\"</code> prints 4.",
+        "manual-powershell": "Microsoft Sentinel › Hunting › Queries lists the four Abstract queries."
+      }
     },
     {
       "id": "content-workbook",
@@ -4045,7 +4244,8 @@
           "proof_status": "not recorded",
           "source": "tools/sentinel_guides/manual.py step content-workbook, Portal tab",
           "verified": true,
-          "done_when": "My workbooks lists the workbook and it opens on your workspace."
+          "done_when": "My workbooks lists the workbook and it opens on your workspace.",
+          "also": "manual-cli"
         },
         "manual-cli": {
           "kind": "cli",
@@ -4090,7 +4290,12 @@
         "path": "sentinel-manual/shots/workbook-checkpoint.webp",
         "caption": "The workbook's Sources & coverage tab filtered to Vendor Check Point and Table CommonSecurityLog, on a test workspace with seeded data."
       },
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "manual-portal": "My workbooks lists the workbook and it opens on your workspace.",
+        "manual-cli": "<code>az resource list -g \"$RG\" --resource-type Microsoft.Insights/workbooks --query \"[?kind=='shared'] | length(@)\"</code> prints <code>1</code> or more.",
+        "manual-powershell": "<code>(Get-AzResource -ResourceGroupName $Rg -ResourceType Microsoft.Insights/workbooks).Count</code> prints <code>1</code> or more."
+      }
     },
     {
       "id": "content-discovery-workbook",
@@ -4163,7 +4368,12 @@
       "advanced": "",
       "screenshots": [],
       "screenshot": null,
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "manual-portal": "Workbooks › My workbooks lists Sentinel Discovery.",
+        "manual-cli": "<code>az resource list -g \"$RG\" --resource-type Microsoft.Insights/workbooks --query \"[?kind=='shared'] | length(@)\"</code> prints 1 or more.",
+        "manual-powershell": "Workbooks › My workbooks lists Sentinel Discovery."
+      }
     },
     {
       "id": "content-connector",
@@ -4199,7 +4409,8 @@
           "done_when": "Run the Azure CLI or PowerShell form; Data connectors then lists Abstract Security (Security Data Pipeline).",
           "clicks": [
             "Data connector page: no portal form. Use the Azure CLI or PowerShell step."
-          ]
+          ],
+          "also": "manual-cli"
         },
         "manual-cli": {
           "kind": "cli",
@@ -4233,7 +4444,12 @@
       "advanced": "",
       "screenshots": [],
       "screenshot": null,
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "manual-portal": "Run the Azure CLI or PowerShell form; Data connectors then lists Abstract Security (Security Data Pipeline).",
+        "manual-cli": "<code>az rest --method get --url \"$SI/dataConnectorDefinitions/AbstractSecurityConnector?api-version=2022-09-01-preview\" --query kind -o tsv</code> prints <code>Customizable</code>.",
+        "manual-powershell": "Microsoft Sentinel › Data connectors lists Abstract Security (Security Data Pipeline)."
+      }
     },
     {
       "id": "content-automation",
@@ -4321,7 +4537,12 @@
         "path": "sentinel-manual/shots/content-automation.webp",
         "caption": "Automation: the tag rule at order 1, from the Azure CLI or PowerShell tab."
       },
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "manual-portal": "Automation lists the rule with order 1.",
+        "manual-cli": "<code>az rest --method get --url \"$ARM$WS_ID/providers/Microsoft.SecurityInsights/automationRules/d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f?api-version=2023-02-01-preview\" --query properties.order</code> prints <code>1</code>.",
+        "manual-powershell": "<code>(Get-AzSentinelAutomationRule -ResourceGroupName $Rg -WorkspaceName $Ws -Id d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f).Order</code> prints <code>1</code>."
+      }
     },
     {
       "id": "content-playbooks",
@@ -4359,7 +4580,8 @@
           "proof_status": "not recorded",
           "source": "tools/sentinel_guides/manual.py step content-playbooks, Portal tab",
           "verified": true,
-          "done_when": "Microsoft Sentinel › Automation › Active playbooks lists the three playbooks."
+          "done_when": "Microsoft Sentinel › Automation › Active playbooks lists the three playbooks.",
+          "also": "manual-cli"
         },
         "manual-cli": {
           "kind": "cli",
@@ -4369,7 +4591,8 @@
           "proof_status": "pass",
           "source": "tools/sentinel_guides/manual.py step content-playbooks, Azure CLI tab",
           "verified": true,
-          "done_when": "<code>az logic workflow list -g \"$RG\" --query \"[?starts_with(name,'Abstract-')].name\" -o tsv</code> prints the three names."
+          "done_when": "<code>az logic workflow list -g \"$RG\" --query \"[?starts_with(name,'Abstract-')].name\" -o tsv</code> prints the three names.",
+          "note": "Set KV_SECRET_URI (PowerShell: $KvSecretUri) to the value the Key Vault step set, or leave it empty; the block's first assignment line holds placeholders."
         },
         "manual-powershell": {
           "kind": "powershell",
@@ -4379,7 +4602,8 @@
           "proof_status": "pass",
           "source": "tools/sentinel_guides/manual.py step content-playbooks, PowerShell tab",
           "verified": true,
-          "done_when": "<code>(Get-AzResource -ResourceGroupName $Rg -ResourceType Microsoft.Logic/workflows | Where-Object Name -like 'Abstract-*').Count</code> prints <code>3</code>."
+          "done_when": "<code>(Get-AzResource -ResourceGroupName $Rg -ResourceType Microsoft.Logic/workflows | Where-Object Name -like 'Abstract-*').Count</code> prints <code>3</code>.",
+          "note": "Set KV_SECRET_URI (PowerShell: $KvSecretUri) to the value the Key Vault step set, or leave it empty; the block's first assignment line holds placeholders."
         }
       },
       "downloads": [
@@ -4419,7 +4643,12 @@
       "advanced": "<p>With the Abstract API key in Key Vault, also give each playbook's identity <b>Key Vault Secrets User</b> on that secret, and set the secret's URI, ending in <code>?api-version=7.4</code>, in place of <code>&lt;secret-uri-or-empty&gt;</code>. With it empty the playbooks still run and add an incident comment saying the key is not configured.</p><p>A new role can take a few minutes to apply. If Azure answers RoleAssignmentExists, the role is already there.</p><div class=\"tblwrap\"><table class=\"kv\"><thead><tr><th>Role</th><th>Who gets it</th><th>Where</th></tr></thead><tbody><tr><td>Microsoft Sentinel Automation Contributor</td><td>Azure Security Insights (Sentinel's own app)</td><td>The playbooks' resource group</td></tr><tr><td>Microsoft Sentinel Responder</td><td>Each playbook's managed identity</td><td>The workspace</td></tr><tr><td>Key Vault Secrets User</td><td>Each playbook's managed identity, when the Abstract API key is in Key Vault</td><td>That secret only</td></tr></tbody></table></div><p>lookbackHours is 24 in playbook-Abstract-Enrich-Incident.workflow.json (parameters.lookbackHours.value); enableAutomationRules: set .properties.triggeringLogic.isEnabled to true in the two automation files before the PUT. In the lab run the RunPlaybook automation rules were accepted right after the Azure Security Insights grant; keep the 10-minute wait anyway.</p><p>Without Microsoft Sentinel Automation Contributor for Azure Security Insights the automation rules fail with &#x27;Missing required permissions for Microsoft Sentinel on the playbook resource&#x27;. Allow about 10 minutes after granting it.</p><p>With no key (keyVaultSecretUri empty) the playbooks still run and add an incident comment saying the key is not configured; they still need Microsoft Sentinel Responder.</p><p>Azure refuses a second assignment of a role an identity already holds on a scope (RoleAssignmentExists): skip a grant that exists.</p><p>The connection body uses the public-cloud Key Vault audience https://vault.azure.net (the template derives it from environment()).</p><p>Learn still marks managed-identity authentication for the Microsoft Sentinel connector as preview.</p>",
       "screenshots": [],
       "screenshot": null,
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "manual-portal": "Microsoft Sentinel › Automation › Active playbooks lists the three playbooks.",
+        "manual-cli": "<code>az logic workflow list -g \"$RG\" --query \"[?starts_with(name,'Abstract-')].name\" -o tsv</code> prints the three names.",
+        "manual-powershell": "<code>(Get-AzResource -ResourceGroupName $Rg -ResourceType Microsoft.Logic/workflows | Where-Object Name -like 'Abstract-*').Count</code> prints <code>3</code>."
+      }
     },
     {
       "id": "discovery",
@@ -4487,26 +4716,29 @@
             ]
           },
           "verified": true,
-          "done_when": "The run ends with a zip and summary.json; summary.json lists areas read and read errors. The inventory finished; read_errors.csv names any area that was not read."
+          "done_when": "The run ends with a zip and summary.json; summary.json lists areas read and read errors. The inventory finished; read_errors.csv names any area that was not read.",
+          "also": "manual-cli"
         },
         "manual-cli": {
           "kind": "cli",
           "shell": "bash",
-          "code": "# Run in bash (Azure Cloud Shell or a local shell with Azure CLI 2.60 or later).\nSUB=<subscription-id>; RG=<resource-group>; LOCATION=<region>     # the workspace's region\nWS=<workspace-name>; DCE=abstract-dce; DCR=abstract-dcr; TABLE=AbstractEventLogs_CL\nDL=./abstract-manual          # folder holding this guide's downloads\nOUT=./abstract-manual-filled  # filled copies are written here\naz account set --subscription \"$SUB\"\nTENANT=$(az account show --query tenantId -o tsv)\naz extension add --name monitor-control-service --upgrade --only-show-errors   # az monitor data-collection\nmkdir -p \"$OUT\"\nfill() {  # fill <download> : copy with placeholders replaced; prints the filled path\n  sed -e \"s|__SUBSCRIPTION_ID__|$SUB|g\" -e \"s|__RESOURCE_GROUP__|$RG|g\" -e \"s|__LOCATION__|$LOCATION|g\" \\\n      -e \"s|__TENANT_ID__|$TENANT|g\" -e \"s|__WORKSPACE_RESOURCE_ID__|${WS_ID:-}|g\" -e \"s|__DCE_RESOURCE_ID__|${DCE_ID:-}|g\" \\\n      -e \"s|__LAKE_TABLE__|${LAKE_TABLE:-}|g\" -e \"s|__ABSTRACT_BASE_URL__|${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}|g\" \\\n      -e \"s|__ABSTRACT_VENDOR_ACCOUNT_ID__|${ABSTRACT_VENDOR_ACCOUNT_ID:-}|g\" -e \"s|__KEY_VAULT_SECRET_URI__|${KV_SECRET_URI:-}|g\" \\\n      \"$DL/$1\" > \"$OUT/$1\" && echo \"$OUT/$1\"\n}\nARM=https://management.azure.com   # jq is also used (preinstalled in Cloud Shell)\nWS_ID=$(az monitor log-analytics workspace show -g \"$RG\" -n \"$WS\" --query id -o tsv)\n# The run itself needs PowerShell 7 and the Azure CLI (the kit reads through `az rest`), signed in as you:\n#   pwsh ./Get-SentinelInventory.ps1 -SubscriptionId \"$SUB\" -ResourceGroup \"$RG\" -WorkspaceName \"$WS\" \\\n#        -Days 30 -DeviceDays 1 -ProfileTopTables 15 [-SkipRuleQueryText] [-SkipContentQueryText] [-SkipEntra]\n#   python3 build_html_report.py sentinel-inventory-*.zip --out report.html   (the report builder from the discovery kit)\n# The in-Azure layout the template builds, if you want the output in a storage account:\nSA=<storage-account-name>      # 3 to 24 lowercase letters and digits\naz identity create -g \"$RG\" -n abstract-sentinel-discovery -l \"$LOCATION\" -o none\nMI_OID=$(az identity show -g \"$RG\" -n abstract-sentinel-discovery --query principalId -o tsv)\naz storage account create -g \"$RG\" -n \"$SA\" -l \"$LOCATION\" --kind StorageV2 --sku Standard_LRS --access-tier Hot \\\n  --allow-blob-public-access false --allow-shared-key-access false --min-tls-version TLS1_2 --https-only true -o none\naz storage container-rm create -g \"$RG\" --storage-account \"$SA\" -n sentinel-discovery --public-access off -o none\nC_ID=$(az storage container-rm show -g \"$RG\" --storage-account \"$SA\" -n sentinel-discovery --query id -o tsv)\naz role assignment create --assignee-object-id \"$MI_OID\" --assignee-principal-type ServicePrincipal --role ba92f5b4-2d11-453d-a403-e96b0029c9fe --scope \"$C_ID\" -o none\nfor role in acdd72a7-3385-48ef-bd42-f606fba81ae7 8d289c81-5878-46d4-8554-54e1e3d8b5cb 73c42c96-874c-492b-b04d-ab87d138a893; do\n  az role assignment create --assignee-object-id \"$MI_OID\" --assignee-principal-type ServicePrincipal --role \"$role\" \\\n    --scope \"/subscriptions/$SUB/resourceGroups/$RG\" -o none\ndone\n# Subscription Reader (discoveryAssignSubscriptionReader): --role acdd72a7-3385-48ef-bd42-f606fba81ae7 --scope \"/subscriptions/$SUB\"\naz monitor app-insights workbook create -g \"$RG\" -n \"$(uuidgen | tr A-Z a-z)\" -l \"$LOCATION\" --kind shared --category sentinel \\\n  --display-name \"Sentinel inventory ($WS)\" --version Notebook/1.0 --source-id \"$WS_ID\" --serialized-data @\"$DL/workbook-discovery-inventory.json\" -o none",
-          "provenance": "Run in the lab",
-          "proof_status": "block_exit 0",
-          "source": "tools/sentinel_playbook/manual_steps.py component discovery (with its own settings lines)",
-          "verified": true,
+          "code": "WS_ID=$(az monitor log-analytics workspace show -g \"$RG\" -n \"$WS\" --query id -o tsv)\n# The run itself needs PowerShell 7 and the Azure CLI (the kit reads through `az rest`), signed in as you:\n#   pwsh ./Get-SentinelInventory.ps1 -SubscriptionId \"$SUB\" -ResourceGroup \"$RG\" -WorkspaceName \"$WS\" \\\n#        -Days 30 -DeviceDays 1 -ProfileTopTables 15 [-SkipRuleQueryText] [-SkipContentQueryText] [-SkipEntra]\n#   python3 build_html_report.py sentinel-inventory-*.zip --out report.html   (the report builder from the discovery kit)\n# The in-Azure layout the template builds, if you want the output in a storage account:\nSA=<storage-account-name>      # 3 to 24 lowercase letters and digits\naz identity create -g \"$RG\" -n abstract-sentinel-discovery -l \"$LOCATION\" -o none\nMI_OID=$(az identity show -g \"$RG\" -n abstract-sentinel-discovery --query principalId -o tsv)\naz storage account create -g \"$RG\" -n \"$SA\" -l \"$LOCATION\" --kind StorageV2 --sku Standard_LRS --access-tier Hot \\\n  --allow-blob-public-access false --allow-shared-key-access false --min-tls-version TLS1_2 --https-only true -o none\naz storage container-rm create -g \"$RG\" --storage-account \"$SA\" -n sentinel-discovery --public-access off -o none\nC_ID=$(az storage container-rm show -g \"$RG\" --storage-account \"$SA\" -n sentinel-discovery --query id -o tsv)\naz role assignment create --assignee-object-id \"$MI_OID\" --assignee-principal-type ServicePrincipal --role ba92f5b4-2d11-453d-a403-e96b0029c9fe --scope \"$C_ID\" -o none\nfor role in acdd72a7-3385-48ef-bd42-f606fba81ae7 8d289c81-5878-46d4-8554-54e1e3d8b5cb 73c42c96-874c-492b-b04d-ab87d138a893; do\n  az role assignment create --assignee-object-id \"$MI_OID\" --assignee-principal-type ServicePrincipal --role \"$role\" \\\n    --scope \"/subscriptions/$SUB/resourceGroups/$RG\" -o none\ndone\n# Subscription Reader (discoveryAssignSubscriptionReader): --role acdd72a7-3385-48ef-bd42-f606fba81ae7 --scope \"/subscriptions/$SUB\"\naz monitor app-insights workbook create -g \"$RG\" -n \"$(uuidgen | tr A-Z a-z)\" -l \"$LOCATION\" --kind shared --category sentinel \\\n  --display-name \"Sentinel inventory ($WS)\" --version Notebook/1.0 --source-id \"$WS_ID\" --serialized-data @\"$DL/workbook-discovery-inventory.json\" -o none",
+          "provenance": "Not run",
+          "verified": false,
+          "why_unverified": "The component block without its own settings lines, after this walkthrough's settings step; the lines are unchanged but never ran in this form.",
+          "proof_status": "whole block, with its settings lines: block_exit 0",
+          "source": "tools/sentinel_playbook/manual_steps.py component discovery (block body)",
           "done_when": "<code>az role assignment list --assignee &quot;$MI_OID&quot; --all --query &quot;[].roleDefinitionName&quot; -o tsv; az storage account show -g &quot;$RG&quot; -n &quot;$SA&quot; --query &quot;{pub:allowBlobPublicAccess,key:allowSharedKeyAccess}&quot;</code>: Storage Blob Data Contributor, Reader, Microsoft Sentinel Reader, Log Analytics Reader; pub false, key false."
         },
         "manual-powershell": {
           "kind": "powershell",
           "shell": "pwsh",
-          "code": "# Run in PowerShell 7 with the Az modules (Az.Accounts, Az.Resources, Az.OperationalInsights, Az.Monitor,\n# Az.SecurityInsights, Az.KeyVault, Az.ApplicationInsights, Az.LogicApp).\n$Sub = '<subscription-id>'; $Rg = '<resource-group>'; $Location = '<region>'\n$Ws = '<workspace-name>'; $Dce = 'abstract-dce'; $Dcr = 'abstract-dcr'; $Table = 'AbstractEventLogs_CL'\n$Dl = './abstract-manual'; $Out = './abstract-manual-filled'\nSet-AzContext -Subscription $Sub | Out-Null\n$Tenant = (Get-AzContext).Tenant.Id\nNew-Item -ItemType Directory -Force -Path $Out | Out-Null\nfunction Fill([string]$Name) {   # copy of a download with its placeholders replaced; returns the filled path\n  $t = Get-Content -Raw \"$Dl/$Name\"\n  $map = @{ '__SUBSCRIPTION_ID__' = $Sub; '__RESOURCE_GROUP__' = $Rg; '__LOCATION__' = $Location; '__TENANT_ID__' = $Tenant\n            '__WORKSPACE_RESOURCE_ID__' = $WsId; '__DCE_RESOURCE_ID__' = $DceId; '__LAKE_TABLE__' = $LakeTable\n            '__ABSTRACT_BASE_URL__' = ($AbstractBaseUrl ?? 'https://api.abstractsecurity.app')\n            '__ABSTRACT_VENDOR_ACCOUNT_ID__' = $AbstractVendorAccountId; '__KEY_VAULT_SECRET_URI__' = $KvSecretUri }\n  foreach ($k in $map.Keys) { $t = $t.Replace($k, [string]$map[$k]) }\n  Set-Content -Path \"$Out/$Name\" -Value $t -NoNewline; return \"$Out/$Name\"\n}\n# PowerShell 7 and the Azure CLI, signed in as you (the kit calls `az rest`; it uses no Az module):\n./Get-SentinelInventory.ps1 -SubscriptionId $Sub -ResourceGroup $Rg -WorkspaceName $Ws -Days 30 -DeviceDays 1 -ProfileTopTables 15\n# In-Azure layout:\nNew-AzUserAssignedIdentity -ResourceGroupName $Rg -Name abstract-sentinel-discovery -Location $Location\nNew-AzStorageAccount -ResourceGroupName $Rg -Name '<storage-account-name>' -Location $Location -SkuName Standard_LRS -Kind StorageV2 `\n  -AllowBlobPublicAccess $false -AllowSharedKeyAccess $false -MinimumTlsVersion TLS1_2 -EnableHttpsTrafficOnly $true\n$ctx = New-AzStorageContext -StorageAccountName '<storage-account-name>' -UseConnectedAccount\nNew-AzStorageContainer -Name sentinel-discovery -Context $ctx -Permission Off",
-          "provenance": "From Microsoft Learn",
+          "code": "# PowerShell 7 and the Azure CLI, signed in as you (the kit calls `az rest`; it uses no Az module):\n./Get-SentinelInventory.ps1 -SubscriptionId $Sub -ResourceGroup $Rg -WorkspaceName $Ws -Days 30 -DeviceDays 1 -ProfileTopTables 15\n# In-Azure layout:\nNew-AzUserAssignedIdentity -ResourceGroupName $Rg -Name abstract-sentinel-discovery -Location $Location\nNew-AzStorageAccount -ResourceGroupName $Rg -Name '<storage-account-name>' -Location $Location -SkuName Standard_LRS -Kind StorageV2 `\n  -AllowBlobPublicAccess $false -AllowSharedKeyAccess $false -MinimumTlsVersion TLS1_2 -EnableHttpsTrafficOnly $true\n$ctx = New-AzStorageContext -StorageAccountName '<storage-account-name>' -UseConnectedAccount\nNew-AzStorageContainer -Name sentinel-discovery -Context $ctx -Permission Off",
+          "provenance": "Not run",
+          "verified": false,
+          "why_unverified": "The component block without its own settings lines, after this walkthrough's settings step; the lines are unchanged but never ran in this form.",
           "proof_status": "sourced, not run (local pwsh broken)",
-          "source": "tools/sentinel_playbook/manual_steps.py component discovery (with its own settings lines)",
-          "verified": true,
+          "source": "tools/sentinel_playbook/manual_steps.py component discovery (block body)",
           "done_when": "<code>Get-ChildItem ./sentinel-inventory-*/summary.json</code>: The file exists."
         }
       },
@@ -4524,7 +4756,12 @@
       "advanced": "<p>The template&#x27;s deployment scripts cannot be run by hand outside a template; running the kit as yourself gives the same output with your own rights (Reader, Microsoft Sentinel Reader and Log Analytics Reader are enough).</p><p>-SkipEntra skips the two Entra reads (licence counts, app-registration setting) that need Global Reader.</p><p>With shared keys off, even an Owner needs Storage Blob Data Reader on the container to open the report.</p><p>A workspace created the same day has nothing to inventory until its first complete day.</p>",
       "screenshots": [],
       "screenshot": null,
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "manual-portal": "The run ends with a zip and summary.json; summary.json lists areas read and read errors. The inventory finished; read_errors.csv names any area that was not read.",
+        "manual-cli": "<code>az role assignment list --assignee &quot;$MI_OID&quot; --all --query &quot;[].roleDefinitionName&quot; -o tsv; az storage account show -g &quot;$RG&quot; -n &quot;$SA&quot; --query &quot;{pub:allowBlobPublicAccess,key:allowSharedKeyAccess}&quot;</code>: Storage Blob Data Contributor, Reader, Microsoft Sentinel Reader, Log Analytics Reader; pub false, key false.",
+        "manual-powershell": "<code>Get-ChildItem ./sentinel-inventory-*/summary.json</code>: The file exists."
+      }
     },
     {
       "id": "abstract-settings",
@@ -4654,6 +4891,15 @@
         "bicep": [
           "template-outputs"
         ]
+      },
+      "done_when": {
+        "manual-portal": "You have the six values and the secret, and Abstract shows the destination under Pipelines › Integrations › Enabled after <b>Validate</b> passes.",
+        "manual-cli": "The script prints one row per Abstract field for <b>Destination 1: Rule abstract-dcr</b> and ends with <code>Wrote ./abstract-sentinel-settings.csv and ./abstract-sentinel-settings.json (1 destination(s), 6 rows).</code> Take the secret value from Key Vault, as in the Portal tab; the files never hold it.",
+        "manual-powershell": "Five lines print: the four values of the Azure CLI tab's files and the stream name. Take the secret value from Key Vault in the portal.",
+        "template-portal": "You have the six values and the secret, and Abstract shows the destination under Pipelines › Integrations › Enabled after <b>Validate</b> passes.",
+        "template-cli": "the script ends with Wrote ./abstract-sentinel-settings.csv and ./abstract-sentinel-settings.json; with lane families it reports one destination per rule.",
+        "bicep": "the script ends with Wrote ./abstract-sentinel-settings.csv and ./abstract-sentinel-settings.json; with lane families it reports one destination per rule.",
+        "template-powershell": "the cmdlet prints tenant_id, data_collection_endpoint, data_collection_rule_id and log_stream_name."
       }
     },
     {
@@ -4698,7 +4944,10 @@
       "sets": [],
       "screenshots": [],
       "screenshot": null,
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "*": "Abstract shows the destination under Pipelines › Integrations › Enabled after <b>Validate</b> passes."
+      }
     },
     {
       "id": "abstract-route",
@@ -4743,7 +4992,10 @@
       "sets": [],
       "screenshots": [],
       "screenshot": null,
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "*": "Each route appears between a source and its destination."
+      }
     },
     {
       "id": "verify",
@@ -4770,263 +5022,191 @@
       },
       "queries": [
         {
-          "table": "DCRLogErrors",
+          "tables": [
+            "DCRLogErrors"
+          ],
           "kql": "DCRLogErrors\n| where TimeGenerated > ago(1d)\n| summarize Errors = count() by OperationName, Message",
           "applies_when": true,
           "expect": "no rows",
-          "source": "tools/sentinel_guides/manual.py KQL_ERRORS"
+          "source": "tools/sentinel_guides/manual.py KQL_ERRORS",
+          "verified": true
         },
         {
-          "table": "AbstractEventLogs_CL",
-          "kql": "AbstractEventLogs_CL\n| where TimeGenerated > ago(1d) and isnotempty(acs_type)\n| summarize Rows = count() by vendor, product",
+          "tables": [
+            "AbstractEventLogs_CL"
+          ],
+          "kql": "AbstractEventLogs_CL\n| where TimeGenerated > ago(1d)\n| summarize Rows = count() by Type",
           "applies_when": true,
           "expect": "rows",
-          "source": "families.marker('AbstractEventLogs_CL')",
-          "verified": false
+          "source": "content/content.json variables.connectorBase (the data connector tile's status query)",
+          "verified": false,
+          "row_marker": true
         },
         {
-          "table": "ASimAlertEventLogs",
-          "kql": "ASimAlertEventLogs\n| where TimeGenerated > ago(1d) and isnotempty(tostring(AdditionalFields.AbstractEventId))\n| count",
+          "tables": [
+            "ASimAuditEventLogs",
+            "ASimAuthenticationEventLogs",
+            "ASimDnsActivityLogs",
+            "ASimFileEventLogs",
+            "ASimNetworkSessionLogs",
+            "ASimProcessEventLogs",
+            "ASimRegistryEventLogs",
+            "ASimWebSessionLogs",
+            "ASimAlertEventLogs",
+            "ASimDhcpEventLogs",
+            "ASimUserManagementActivityLogs"
+          ],
+          "kql": "union isfuzzy=true ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs, ASimFileEventLogs, ASimNetworkSessionLogs, ASimProcessEventLogs, ASimRegistryEventLogs, ASimWebSessionLogs, ASimAlertEventLogs, ASimDhcpEventLogs, ASimUserManagementActivityLogs\n| where TimeGenerated > ago(1d)\n| where isnotnull(AdditionalFields.AbstractEventId) or (tostring(dynamic(__ABSTRACT_NATIVE_VENDORS__)) contains 'crowdstrike-fdr-' and EventProduct == 'Falcon Data Replicator')\n| summarize Rows = count() by Type",
           "applies_when": {
             "sources": [
-              "asim-alert"
+              "asim-alert",
+              "asim-dhcp",
+              "asim-user-management",
+              "crowdstrike-fdr"
             ]
           },
           "expect": "rows",
-          "source": "tools/sentinel_playbook/families.py marker()",
-          "verified": false
+          "source": "content/content.json variables.connectorBase (the data connector tile's status query)",
+          "verified": false,
+          "row_marker": true,
+          "page_fills": {
+            "__ABSTRACT_NATIVE_VENDORS__": "enabledNativeVendors"
+          }
         },
         {
-          "table": "OktaV2_CL",
-          "kql": "OktaV2_CL\n| where TimeGenerated > ago(1d)\n| count",
+          "tables": [
+            "OktaV2_CL"
+          ],
+          "kql": "OktaV2_CL\n| where TimeGenerated > ago(1d)\n| where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'okta')\n| summarize Rows = count() by Type",
           "applies_when": {
             "sources": [
               "okta"
             ]
           },
           "expect": "rows",
-          "source": "no Abstract marker for this table (families.marker returns None)",
-          "verified": false
+          "source": "content/content.json variables.connectorBase (the data connector tile's status query)",
+          "verified": false,
+          "row_marker": false,
+          "page_fills": {
+            "__ABSTRACT_NATIVE_VENDORS__": "enabledNativeVendors"
+          },
+          "note": "This table has no column that marks Abstract's rows; the tile's query checks only that the lane is deployed. Rows from Microsoft's own connector for this vendor are counted too."
         },
         {
-          "table": "CrowdStrikeHostsV2_CL",
-          "kql": "CrowdStrikeHostsV2_CL\n| where TimeGenerated > ago(1d)\n| count",
+          "tables": [
+            "CommonSecurityLog",
+            "Syslog"
+          ],
+          "kql": "union isfuzzy=true CommonSecurityLog, Syslog\n| where TimeGenerated > ago(1d)\n| where CollectorHostName == 'Abstract'\n| summarize Rows = count() by Type",
           "applies_when": {
             "sources": [
-              "crowdstrike-hosts"
+              "csl-acs",
+              "csl-cef",
+              "syslog",
+              "syslog-appliances",
+              "zscaler-nss-web"
             ]
           },
           "expect": "rows",
-          "source": "no Abstract marker for this table (families.marker returns None)",
-          "verified": false
+          "source": "content/content.json variables.connectorBase (the data connector tile's status query)",
+          "verified": false,
+          "row_marker": true
         },
         {
-          "table": "ASimAuditEventLogs",
-          "kql": "ASimAuditEventLogs\n| where TimeGenerated > ago(1d) and isnotempty(tostring(AdditionalFields.AbstractEventId))\n| count",
-          "applies_when": {
-            "sources": [
-              "crowdstrike-fdr"
-            ]
-          },
-          "expect": "rows",
-          "source": "tools/sentinel_playbook/families.py marker()",
-          "verified": false
-        },
-        {
-          "table": "ASimFileEventLogs",
-          "kql": "ASimFileEventLogs\n| where TimeGenerated > ago(1d) and isnotempty(tostring(AdditionalFields.AbstractEventId))\n| count",
-          "applies_when": {
-            "sources": [
-              "crowdstrike-fdr"
-            ]
-          },
-          "expect": "rows",
-          "source": "tools/sentinel_playbook/families.py marker()",
-          "verified": false
-        },
-        {
-          "table": "ASimNetworkSessionLogs",
-          "kql": "ASimNetworkSessionLogs\n| where TimeGenerated > ago(1d) and isnotempty(tostring(AdditionalFields.AbstractEventId))\n| count",
-          "applies_when": {
-            "sources": [
-              "crowdstrike-fdr"
-            ]
-          },
-          "expect": "rows",
-          "source": "tools/sentinel_playbook/families.py marker()",
-          "verified": false
-        },
-        {
-          "table": "ASimProcessEventLogs",
-          "kql": "ASimProcessEventLogs\n| where TimeGenerated > ago(1d) and isnotempty(tostring(AdditionalFields.AbstractEventId))\n| count",
-          "applies_when": {
-            "sources": [
-              "crowdstrike-fdr"
-            ]
-          },
-          "expect": "rows",
-          "source": "tools/sentinel_playbook/families.py marker()",
-          "verified": false
-        },
-        {
-          "table": "ASimAuthenticationEventLogs",
-          "kql": "ASimAuthenticationEventLogs\n| where TimeGenerated > ago(1d) and isnotempty(tostring(AdditionalFields.AbstractEventId))\n| count",
-          "applies_when": {
-            "sources": [
-              "crowdstrike-fdr"
-            ]
-          },
-          "expect": "rows",
-          "source": "tools/sentinel_playbook/families.py marker()",
-          "verified": false
-        },
-        {
-          "table": "ASimDnsActivityLogs",
-          "kql": "ASimDnsActivityLogs\n| where TimeGenerated > ago(1d) and isnotempty(tostring(AdditionalFields.AbstractEventId))\n| count",
-          "applies_when": {
-            "sources": [
-              "crowdstrike-fdr"
-            ]
-          },
-          "expect": "rows",
-          "source": "tools/sentinel_playbook/families.py marker()",
-          "verified": false
-        },
-        {
-          "table": "ASimRegistryEventLogs",
-          "kql": "ASimRegistryEventLogs\n| where TimeGenerated > ago(1d) and isnotempty(tostring(AdditionalFields.AbstractEventId))\n| count",
-          "applies_when": {
-            "sources": [
-              "crowdstrike-fdr"
-            ]
-          },
-          "expect": "rows",
-          "source": "tools/sentinel_playbook/families.py marker()",
-          "verified": false
-        },
-        {
-          "table": "ASimUserManagementActivityLogs",
-          "kql": "ASimUserManagementActivityLogs\n| where TimeGenerated > ago(1d) and isnotempty(tostring(AdditionalFields.AbstractEventId))\n| count",
-          "applies_when": {
-            "sources": [
-              "crowdstrike-fdr",
-              "asim-user-management"
-            ]
-          },
-          "expect": "rows",
-          "source": "tools/sentinel_playbook/families.py marker()",
-          "verified": false
-        },
-        {
-          "table": "AWSCloudTrail",
-          "kql": "AWSCloudTrail\n| where TimeGenerated > ago(1d)\n| count",
-          "applies_when": {
-            "sources": [
-              "aws-cloudtrail"
-            ]
-          },
-          "expect": "rows",
-          "source": "no Abstract marker for this table (families.marker returns None)",
-          "verified": false
-        },
-        {
-          "table": "AWSVPCFlow",
-          "kql": "AWSVPCFlow\n| where TimeGenerated > ago(1d)\n| count",
-          "applies_when": {
-            "sources": [
-              "aws-vpcflow"
-            ]
-          },
-          "expect": "rows",
-          "source": "no Abstract marker for this table (families.marker returns None)",
-          "verified": false
-        },
-        {
-          "table": "SecurityEvent",
-          "kql": "SecurityEvent\n| where TimeGenerated > ago(1d)\n| count",
+          "tables": [
+            "SecurityEvent"
+          ],
+          "kql": "SecurityEvent\n| where TimeGenerated > ago(1d)\n| where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'windows-securityevent') and SourceSystem == 'Abstract'\n| summarize Rows = count() by Type",
           "applies_when": {
             "sources": [
               "windows-securityevent"
             ]
           },
           "expect": "rows",
-          "source": "no Abstract marker for this table (families.marker returns None)",
-          "verified": false
+          "source": "content/content.json variables.connectorBase (the data connector tile's status query)",
+          "verified": false,
+          "row_marker": true,
+          "page_fills": {
+            "__ABSTRACT_NATIVE_VENDORS__": "enabledNativeVendors"
+          }
         },
         {
-          "table": "CommonSecurityLog",
-          "kql": "CommonSecurityLog\n| where TimeGenerated > ago(1d) and CollectorHostName == \"Abstract\"\n| count",
+          "tables": [
+            "AWSCloudTrail"
+          ],
+          "kql": "AWSCloudTrail\n| where TimeGenerated > ago(1d)\n| where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'aws-cloudtrail')\n| summarize Rows = count() by Type",
           "applies_when": {
             "sources": [
-              "csl-cef",
-              "csl-acs",
-              "zscaler-nss-web"
+              "aws-cloudtrail"
             ]
           },
           "expect": "rows",
-          "source": "tools/sentinel_playbook/families.py marker()",
-          "verified": false
+          "source": "content/content.json variables.connectorBase (the data connector tile's status query)",
+          "verified": false,
+          "row_marker": false,
+          "page_fills": {
+            "__ABSTRACT_NATIVE_VENDORS__": "enabledNativeVendors"
+          },
+          "note": "This table has no column that marks Abstract's rows; the tile's query checks only that the lane is deployed. Rows from Microsoft's own connector for this vendor are counted too."
         },
         {
-          "table": "Syslog",
-          "kql": "Syslog\n| where TimeGenerated > ago(1d) and CollectorHostName == \"Abstract\"\n| count",
+          "tables": [
+            "AWSVPCFlow"
+          ],
+          "kql": "AWSVPCFlow\n| where TimeGenerated > ago(1d)\n| where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'aws-vpcflow')\n| summarize Rows = count() by Type",
           "applies_when": {
             "sources": [
-              "syslog",
-              "syslog-appliances"
+              "aws-vpcflow"
             ]
           },
           "expect": "rows",
-          "source": "tools/sentinel_playbook/families.py marker()",
-          "verified": false
+          "source": "content/content.json variables.connectorBase (the data connector tile's status query)",
+          "verified": false,
+          "row_marker": false,
+          "page_fills": {
+            "__ABSTRACT_NATIVE_VENDORS__": "enabledNativeVendors"
+          },
+          "note": "This table has no column that marks Abstract's rows; the tile's query checks only that the lane is deployed. Rows from Microsoft's own connector for this vendor are counted too."
         },
         {
-          "table": "CiscoUmbrellaWebTraffic_CL",
-          "kql": "CiscoUmbrellaWebTraffic_CL\n| where TimeGenerated > ago(1d)\n| count",
+          "tables": [
+            "CrowdStrikeHostsV2_CL"
+          ],
+          "kql": "CrowdStrikeHostsV2_CL\n| where TimeGenerated > ago(1d)\n| where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'crowdstrike-hosts')\n| summarize Rows = count() by Type",
+          "applies_when": {
+            "sources": [
+              "crowdstrike-hosts"
+            ]
+          },
+          "expect": "rows",
+          "source": "content/content.json variables.connectorBase (the data connector tile's status query)",
+          "verified": false,
+          "row_marker": false,
+          "page_fills": {
+            "__ABSTRACT_NATIVE_VENDORS__": "enabledNativeVendors"
+          },
+          "note": "This table has no column that marks Abstract's rows; the tile's query checks only that the lane is deployed. Rows from Microsoft's own connector for this vendor are counted too."
+        },
+        {
+          "tables": [
+            "CiscoUmbrellaWebTraffic_CL",
+            "CiscoUmbrellaDNS_CL",
+            "CiscoUmbrellaCloudFirewall_CL"
+          ],
+          "kql": "union isfuzzy=true CiscoUmbrellaWebTraffic_CL, CiscoUmbrellaDNS_CL, CiscoUmbrellaCloudFirewall_CL\n| where TimeGenerated > ago(1d)\n| where tostring(dynamic(__ABSTRACT_NATIVE_VENDORS__)) contains 'cisco-umbrella-'\n| summarize Rows = count() by Type",
           "applies_when": {
             "sources": [
               "cisco-umbrella"
             ]
           },
           "expect": "rows",
-          "source": "no Abstract marker for this table (families.marker returns None)",
-          "verified": false
-        },
-        {
-          "table": "CiscoUmbrellaDNS_CL",
-          "kql": "CiscoUmbrellaDNS_CL\n| where TimeGenerated > ago(1d)\n| count",
-          "applies_when": {
-            "sources": [
-              "cisco-umbrella"
-            ]
+          "source": "content/content.json variables.connectorBase (the data connector tile's status query)",
+          "verified": false,
+          "row_marker": false,
+          "page_fills": {
+            "__ABSTRACT_NATIVE_VENDORS__": "enabledNativeVendors"
           },
-          "expect": "rows",
-          "source": "no Abstract marker for this table (families.marker returns None)",
-          "verified": false
-        },
-        {
-          "table": "CiscoUmbrellaCloudFirewall_CL",
-          "kql": "CiscoUmbrellaCloudFirewall_CL\n| where TimeGenerated > ago(1d)\n| count",
-          "applies_when": {
-            "sources": [
-              "cisco-umbrella"
-            ]
-          },
-          "expect": "rows",
-          "source": "no Abstract marker for this table (families.marker returns None)",
-          "verified": false
-        },
-        {
-          "table": "ASimDhcpEventLogs",
-          "kql": "ASimDhcpEventLogs\n| where TimeGenerated > ago(1d) and isnotempty(tostring(AdditionalFields.AbstractEventId))\n| count",
-          "applies_when": {
-            "sources": [
-              "asim-dhcp"
-            ]
-          },
-          "expect": "rows",
-          "source": "tools/sentinel_playbook/families.py marker()",
-          "verified": false
+          "note": "This table has no column that marks Abstract's rows; the tile's query checks only that the lane is deployed. Rows from Microsoft's own connector for this vendor are counted too."
         }
       ],
       "screenshots": [
@@ -5050,7 +5230,10 @@
         "path": "sentinel-manual/shots/check-csl.webp",
         "caption": "Logs: Check Point rows in CommonSecurityLog with CollectorHostName Abstract."
       },
-      "needs_by_method": {}
+      "needs_by_method": {},
+      "done_when": {
+        "*": "Each table query returns Abstract rows; <code>DCRLogErrors</code> returns no rows."
+      }
     }
   ],
   "files": {
@@ -5242,21 +5425,6 @@
       "shell_placeholders": [],
       "used_by": [
         "rule-main"
-      ]
-    },
-    "abstract-dcr-family.template.json": {
-      "category": "rule-template",
-      "what": "One file per lane-family rule your answers create, named abstract-dcr-<family>.template.json, assembled by the page from the lanes of that family.",
-      "where": {
-        "portal": "Deploy a custom template › Build your own template in the editor › Load file › Save (the step-by-step guide's step 6 path)",
-        "cli": "az deployment group create -g \"$RG\" -n abstract-dcr-<family> --template-file \"$DL/abstract-dcr-<family>.template.json\" ..."
-      },
-      "generated_from": "assembled by the page; reference: model.assemble_rules()",
-      "assembled": true,
-      "sha256": null,
-      "bytes": null,
-      "used_by": [
-        "rule-family"
       ]
     },
     "abstract-dcr.template.json": {
@@ -6448,6 +6616,21 @@
       "shell_placeholders": [],
       "used_by": [
         "rule-main"
+      ]
+    },
+    "rules/family/abstract-dcr-<family>.template.json": {
+      "category": "rule-template",
+      "what": "One file per lane-family rule your answers create, rules/family/abstract-dcr-<family>.template.json, assembled by the page from the lanes of that family. Keep these files alone in rules/family/: the deploy loop reads every file there.",
+      "where": {
+        "portal": "Deploy a custom template › Build your own template in the editor › Load file › Save (the step-by-step guide's step 6 path)",
+        "cli": "az deployment group create -g \"$RG\" -n abstract-dcr-<family> --template-file \"$DL/rules/family/abstract-dcr-<family>.template.json\" ..."
+      },
+      "generated_from": "assembled by the page; reference: model.assemble_rules()",
+      "assembled": true,
+      "sha256": null,
+      "bytes": null,
+      "used_by": [
+        "rule-family"
       ]
     },
     "tables/CiscoUmbrellaCloudFirewall_CL.columns.txt": {
@@ -7853,7 +8036,7 @@
   "abstract_side": {
     "integration": "Azure Sentinel Destination",
     "manifest": {
-      "path": "abstract-integrations/microsoft/azure_sentinel_destination/manifest.json",
+      "id": "azure_sentinel_destination",
       "version": "0.1.1",
       "sha256": "ccdcab6bf2a50b637739e95e8cca222ca1a5518e09bddd7f60f9d1e77918af55",
       "read_on": "2026-12-02"
@@ -7993,6 +8176,11 @@
   "unverified": [
     "steps.get-template.do.template-cli",
     "steps.get-template.do.template-powershell",
+    "steps.keyvault.do.manual-cli",
+    "steps.keyvault.do.template-cli",
+    "steps.keyvault.do.bicep",
+    "steps.keyvault.do.manual-powershell",
+    "steps.keyvault.do.template-powershell",
     "steps.template-parameters.do.template-cli",
     "steps.template-parameters.do.template-powershell",
     "steps.template-parameters.do.bicep",
@@ -8000,6 +8188,8 @@
     "steps.vendor-tables.do.manual-portal",
     "steps.vendor-tables.do.manual-cli",
     "steps.vendor-tables.do.manual-powershell",
+    "steps.lake-table.do.manual-cli",
+    "steps.lake-table.do.manual-powershell",
     "steps.content-hub.do.*",
     "steps.rule-main.do.manual-portal",
     "steps.rule-main.do.manual-cli",
@@ -8016,27 +8206,17 @@
     "steps.content-connector.do.manual-portal",
     "steps.content-connector.do.manual-cli",
     "steps.content-connector.do.manual-powershell",
+    "steps.discovery.do.manual-cli",
+    "steps.discovery.do.manual-powershell",
     "steps.abstract-route.do.*",
     "steps.verify.queries.AbstractEventLogs_CL",
-    "steps.verify.queries.ASimAlertEventLogs",
+    "steps.verify.queries.ASimAuditEventLogs+ASimAuthenticationEventLogs+ASimDnsActivityLogs+ASimFileEventLogs+ASimNetworkSessionLogs+ASimProcessEventLogs+ASimRegistryEventLogs+ASimWebSessionLogs+ASimAlertEventLogs+ASimDhcpEventLogs+ASimUserManagementActivityLogs",
     "steps.verify.queries.OktaV2_CL",
-    "steps.verify.queries.CrowdStrikeHostsV2_CL",
-    "steps.verify.queries.ASimAuditEventLogs",
-    "steps.verify.queries.ASimFileEventLogs",
-    "steps.verify.queries.ASimNetworkSessionLogs",
-    "steps.verify.queries.ASimProcessEventLogs",
-    "steps.verify.queries.ASimAuthenticationEventLogs",
-    "steps.verify.queries.ASimDnsActivityLogs",
-    "steps.verify.queries.ASimRegistryEventLogs",
-    "steps.verify.queries.ASimUserManagementActivityLogs",
+    "steps.verify.queries.CommonSecurityLog+Syslog",
+    "steps.verify.queries.SecurityEvent",
     "steps.verify.queries.AWSCloudTrail",
     "steps.verify.queries.AWSVPCFlow",
-    "steps.verify.queries.SecurityEvent",
-    "steps.verify.queries.CommonSecurityLog",
-    "steps.verify.queries.Syslog",
-    "steps.verify.queries.CiscoUmbrellaWebTraffic_CL",
-    "steps.verify.queries.CiscoUmbrellaDNS_CL",
-    "steps.verify.queries.CiscoUmbrellaCloudFirewall_CL",
-    "steps.verify.queries.ASimDhcpEventLogs"
+    "steps.verify.queries.CrowdStrikeHostsV2_CL",
+    "steps.verify.queries.CiscoUmbrellaWebTraffic_CL+CiscoUmbrellaDNS_CL+CiscoUmbrellaCloudFirewall_CL"
   ]
 }

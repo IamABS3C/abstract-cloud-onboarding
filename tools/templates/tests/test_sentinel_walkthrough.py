@@ -260,8 +260,8 @@ def _matches(ref, offered):
     if any(n.startswith(ref + "/") for n in names):             # a folder the block lists (Get-ChildItem "$Dl/tables")
         return True
     for fid in offered:
-        if fid == "abstract-dcr-family.template.json":
-            names.add("abstract-dcr-csl.template.json")
+        if fid == m.FAMILY_FILE:
+            names.add("rules/family/abstract-dcr-csl.template.json")
     return any(fnmatch.fnmatch(n, pat) for n in names)
 
 
@@ -273,7 +273,7 @@ def test_each_method_has_a_complete_path(method):
         ids = [s["id"] for s in path]
         assert ids[0] == "before" and ids[-1] == "verify"
         assert {s["phase"] for s in path} >= {"Prepare", "Connect Abstract", "Verify"}
-        assert [m.PHASES.index(s["phase"]) for s in path] == sorted(m.PHASES.index(s["phase"]) for s in path) or True
+        assert [m.PHASES.index(s["phase"]) for s in path] == sorted(m.PHASES.index(s["phase"]) for s in path)
         for i, s in enumerate(path):
             v = _variant(s, method)
             assert v, f"{s['id']} applies to {method} but has no variant"
@@ -282,8 +282,13 @@ def test_each_method_has_a_complete_path(method):
             for need in s.get("needs_by_method", {}).get(method, s["needs"]):
                 assert need in ids[:i], f"{method}: {s['id']} needs {need}, which does not come before it"
             offered = _offered(path[: i + 1], a, method)
+            mine = {d["file"] for d in s["downloads"]}
             for ref in _refs(v.get("code", "")):
                 assert _matches(ref, offered), f"{method}: {s['id']} reads {ref}, which no step up to it offers"
+                if "*" in ref or ("$" not in ref and not re.search(r"\.\w+$", ref)):
+                    # a loop over a glob or a folder loads every file it matches: each must be one this step offers
+                    stray = {n for n in offered if fnmatch.fnmatch(n, _glob(ref)) or n.startswith(ref + "/")} - mine
+                    assert not stray, f"{method}: {s['id']} would also load {stray}"
             for d in s["downloads"]:
                 assert d["file"] in WT["files"]
 
@@ -298,7 +303,7 @@ def test_steps_are_in_phase_order_and_unique():
 
 
 def test_every_file_reference_in_any_block_is_a_file():
-    names = set(WT["files"]) | {"abstract-dcr-csl.template.json"}
+    names = set(WT["files"]) | {"rules/family/abstract-dcr-csl.template.json"}
     for s in WT["steps"]:
         for meth, v in s["do"].items():
             for ref in _refs(v.get("code", "")):
@@ -401,8 +406,7 @@ def test_verified_blocks_and_clicks_are_verbatim_from_a_guide():
             if "code" in v:
                 assert v["code"] in unesc or v["code"] in [c.get("az") for c in m.ms.COMPONENTS] + [c.get("powershell") for c in m.ms.COMPONENTS], (s["id"], meth)
             for c in v.get("clicks", []):
-                assert f"<li>{c}</li>" in pages or json.dumps(c, ensure_ascii=False)[1:-1] in comps or c in unesc \
-                    or c.split(": ", 1)[-1] in pages, (s["id"], meth, c)
+                assert f"<li>{c}</li>" in pages or json.dumps(c, ensure_ascii=False)[1:-1] in comps or c in pages, (s["id"], meth, c)
 
 
 def test_lab_labels_follow_the_proof_files():
@@ -488,3 +492,91 @@ def test_ingestion_modes_quote_only_the_parameter_descriptions():
         if x["cost_or_limit"] != "not stated":
             assert all(s in desc for s in x["cost_or_limit"])
         assert set(x["how"]) == set(m.METHODS)
+
+
+def test_portal_variants_that_defer_to_commands_carry_them():
+    for s in WT["steps"]:
+        for meth, v in s["do"].items():
+            if any(m.DEFERS.search(c) for c in v.get("clicks", [])) and meth in ("manual-portal", "template-portal"):
+                assert v.get("also") in s["do"], (s["id"], meth)
+
+
+def test_step_done_when_mirrors_the_variants():
+    for s in WT["steps"]:
+        assert s["done_when"] == {k: v["done_when"] for k, v in s["do"].items()}
+        assert all(s["done_when"].values()), s["id"]
+
+
+def test_verify_queries_use_the_tiles_own_filters():
+    import json as _j
+    base = _j.loads((REPO / "templates/azure/azure-destination-sentinel-solution/content/content.json").read_text())["variables"]["connectorBase"]
+    q = next(s for s in WT["steps"] if s["id"] == "verify")["queries"]
+    covered = {t for x in q for t in x["tables"]}
+    for r in m.lane_rows():
+        assert set(r["tables"]) <= covered, r["option"]
+    for x in q[1:]:
+        cond = x["kql"].split("| where ", 2)[2].split("\n| summarize")[0] if x["kql"].count("| where ") == 2 else ""
+        assert cond in base, x["tables"]
+        assert ("page_fills" in x) == (m.NATIVE_TOKEN in x["kql"])
+        assert x["row_marker"] or x.get("note")
+
+
+def test_verify_queries_fill_and_match_the_tile_for_fdr():
+    q = next(s for s in WT["steps"] if s["id"] == "verify")["queries"]
+    asim = next(x for x in q if "ASimNetworkSessionLogs" in x["tables"])
+    vals = m.content_values(m.params_for(answers(["crowdstrike-fdr"]), WT["param_map"]))
+    filled = asim["kql"].replace(m.NATIVE_TOKEN, json.dumps(vals[asim["page_fills"][m.NATIVE_TOKEN]], separators=(",", ":")))
+    assert "crowdstrike-fdr-network" in filled and "Falcon Data Replicator" in filled
+
+
+ASSIGN_SH = re.compile(r"(?m)^\s*(?:export\s+)?([A-Za-z_]\w*)=|\bread\b[^\n]*?\s([A-Za-z_]\w*)\s*;|\bfor\s+([A-Za-z_]\w*)\s+in\b|^\s*([A-Za-z_]\w*)\(\)\s*\{")
+USE_SH = re.compile(r"\$\{?([A-Za-z_]\w*)(?!:-)")
+ASSIGN_PS = re.compile(r"\$([A-Za-z_]\w*)\s*=(?!=)|foreach\s*\(\s*\$([A-Za-z_]\w*)\s+in|\[string\]\$([A-Za-z_]\w*)|function\s+([A-Za-z_]\w*)")
+USE_PS = re.compile(r"\$([A-Za-z_]\w*)")
+PS_AUTO = {"true", "false", "null", "_", "PSItem", "env", "args", "LASTEXITCODE", "map", "k", "c", "t", "r", "f"}
+SH_AUTO = {"HOME", "PATH", "PWD"}
+PLACEHOLDER = re.compile(r"(?m)^\s*(SUB|RG|LOCATION|WS|DCR|DCE|\$Sub|\$Rg|\$Location|\$Ws|\$Dcr|\$Dce)\s*=\s*'?<")
+
+
+def _strip_single(code, shell):
+    if shell == "bash":
+        return re.sub(r"'[^'\n]*'", "''", code)
+    return re.sub(r"'[^'\n]*'", "''", code)
+
+
+@pytest.mark.parametrize("method", ["manual-cli", "manual-powershell", "template-cli", "template-powershell", "bicep"])
+def test_command_blocks_never_reset_the_settings_and_read_only_what_is_set(method):
+    for a in [answers(method=method), answers(["okta", "crowdstrike-fdr"], method, lake=True, playbooks=True, keyVaultMode="Existing", discovery=True)]:
+        known = set()
+        for i, s in enumerate(_all_steps_applicable(a)):
+            v = _variant(s, method)
+            code = v.get("code")
+            if not code:
+                continue
+            if i > 0:
+                assert not PLACEHOLDER.search(code), f"{method}: {s['id']} resets the settings"
+            sh = v["shell"]
+            body = _strip_single(code, sh)
+            if sh == "bash":
+                for g in ASSIGN_SH.findall(body):
+                    known |= {x for x in g if x}
+                used = set(USE_SH.findall(body)) - SH_AUTO
+            else:
+                for g in ASSIGN_PS.findall(body):
+                    known |= {x for x in g if x}
+                used = {u for u in USE_PS.findall(body) if u.lower() not in {x.lower() for x in PS_AUTO}}
+            if s["id"] == "before":      # the settings step: its fill helpers read optional values (${X:-default}, if ($X))
+                continue
+            missing = {u for u in used if u not in known and u.lower() not in {k.lower() for k in known}}
+            assert not missing, f"{method}: {s['id']} reads {missing}, set by no earlier step"
+
+
+def test_published_json_names_no_internal_repository_or_lab():
+    raw = (OUT / "walkthrough.json").read_text()
+    assert "abstract-integrations" not in raw
+    assert internal_hits(raw) == []
+    lab = json.loads((REPO / "tools/sentinel_guides/manual_lab_ledger.json").read_text())
+    for o in lab["objects"]:
+        for k in ("appId", "objectId"):
+            if o.get(k):
+                assert o[k] not in raw

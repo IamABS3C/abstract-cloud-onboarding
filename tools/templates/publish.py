@@ -95,7 +95,12 @@ DOCS_SITE_GLOBS = {"sentinel-guide": ["index.html", "shots/*.webp",
                                        "files/abstract-table.columns.txt", "files/get-abstract-settings.sh",
                                        "files/lanes/*.dataflow.json"],
                    "sentinel-arm": ["index.html", "shots/*.webp", "files/azuredeploy.json", "files/checkpoint.parameters.json",
-                                    "files/connect-abstract.sh", "files/get-abstract-settings.sh"]}
+                                    "files/connect-abstract.sh", "files/get-abstract-settings.sh"],
+                   # The guided walkthrough's content model (tools/sentinel_walkthrough): the data a page renders, and its downloads.
+                   "sentinel-walkthrough": ["walkthrough.json", "files/*.json", "files/*.kql", "files/*.sh", "files/*.ps1",
+                                            "files/abstract-table.columns.txt", "files/lanes/*.dataflow.json", "files/asim/*.transform.kql",
+                                            "files/tables/*.json", "files/tables/*.columns.txt", "files/rules/*.template.json",
+                                            "files/parameters/*.json"]}
 # The one dotfile a template may publish: a Terraform root's committed provider lockfile, at the
 # template's top level only (part 1D Ruling 2: reproducible provider selection for the customer).
 TEMPLATE_DOTFILES = {"gcp": {".terraform.lock.hcl"}}
