@@ -948,7 +948,7 @@ FORM_CAPTIONS = {"form-basics.webp": "The form's Basics tab: what to set up, how
                  "block-lake-category.webp": "The lake with every category cleared: Create stays disabled until a category is chosen.",
                  "form-vendors-cef.webp": "The Vendor tables tab with CEF sources selected, its Content hub solution and the family rules.",
                  "block-family-only.webp": "A vendor that runs only on its family rule, without the family: Create stays disabled.",
-                 "form-playbooks.webp": "The Playbooks tab with the playbooks installed and the Abstract API key stored.",
+                 "form-playbooks.webp": "The Playbooks tab with the destinations on: the playbooks use the destinations' API key, vendor account ID and environment.",
                  "block-automation-role.webp": "Playbook automation rules without the Microsoft Sentinel Automation Contributor role: Create stays disabled."}
 SHOT_SRC = HERE / "shots"   # captured for this guide
 
