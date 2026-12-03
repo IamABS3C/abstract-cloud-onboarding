@@ -36,6 +36,9 @@ FONTS = ("https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700"
          "&family=Barlow+Semi+Condensed:wght@600;700;800&display=swap")
 # JetBrains Mono NL (no ligatures) is served beside the page: fonts/*.woff2, converted from the kit's OFL files.
 MONO_FILES = {400: "JetBrainsMonoNL-Regular.woff2", 500: "JetBrainsMonoNL-Medium.woff2", 700: "JetBrainsMonoNL-Bold.woff2"}
+# Everything the page links is beside it on the public site, or on one of these public hosts.
+PUBLIC_SITE = "https://iamabs3c.github.io/abstract-cloud-templates/sentinel-walkthrough/"
+ALLOWED_HOSTS = {"learn.microsoft.com", "portal.azure.com", "fonts.googleapis.com", "fonts.gstatic.com"}
 FOLDER = "abstract-manual"   # the one folder the zip unpacks to; every command reads its files from it
 EXPOSED = {"method", "sources", "options.workspace", "options.appMode", "options.installContentHub", "options.createDestination"}
 METHOD_TAB = {"template-portal": "Form", "template-cli": "Azure CLI", "template-powershell": "PowerShell", "bicep": "Bicep",
@@ -789,7 +792,9 @@ def quick(ctx: Ctx) -> str:
                       f'<div class="qbody"><ol class="qsub">{"".join(quick_step(ctx, s) for s in ss)}</ol>{last_done}</div></details></li>')
     tools = '<div class="qtools"><button type="button" class="linkbtn" id="qopen">Open every step</button></div>'
     part("q-steps", "", 'The <span class="bar">steps</span>',
-         chooser(ctx) + tools + f'<ol class="qsteps">{"".join(stages)}</ol>')
+         chooser(ctx) + tools + f'<ol class="qsteps">{"".join(stages)}</ol>'
+         + f'<p class="qdeep scn">{E(T.SCENARIO_LINE)} {link("arm", "arm-scenarios", "Scenarios, in chapter 01")}</p>'
+         + f'<p class="qalt"><b>How many destinations.</b> {E(T.DEST_RULE)} {link("connect", "connect-count", "How many destinations, in chapter 05")}</p>')
     # 6 routes
     cat = {c["option"]: c for c in mod["assembly"]["catalog"]}
     lanes_by_opt: dict[str, list[dict]] = {}
@@ -873,7 +878,7 @@ def form_tabs(ui: dict) -> list[dict]:
                 if t == "Section":
                     walk(e.get("elements", []))
                     continue
-                if t not in _FIELD_TYPES:
+                if t not in _FIELD_TYPES or e["name"].endswith("Block"):   # a ...Block box only carries a validation message
                     continue
                 tt = e.get("toolTip")
                 if isinstance(tt, dict):
@@ -910,8 +915,12 @@ def form_tabs(ui: dict) -> list[dict]:
                     if deps:
                         shown.append("you have set " + ", ".join(dict.fromkeys(deps)))
                 cap = lambda x: x[:1].upper() + x[1:]  # noqa: E731
-                fields.append({"name": e["name"], "label": lab(e), "type": t, "what": cap(parts.get("What", "")), "default": default,
-                               "when": " ".join(cap(x) for x in [parts.get("When", ""), parts.get("Consequence", "")] if x),
+                own = T.FIELD_TEXT.get(e["name"], {})
+                words = lambda x: quick_terms(E(x, quote=False)).replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")  # noqa: E731
+                fields.append({"name": e["name"], "label": lab(e), "type": t, "what": own.get("what") or words(cap(parts.get("What", ""))), "default": default,
+                               "when": own.get("when") or words(parts.get("When", "")), "consequence": own.get("consequence") or words(cap(parts.get("Consequence", ""))),
+                               "weak": sorted(set(([] if parts.get("When") and parts.get("Consequence") and len(parts) > 1 else ["no What, When and Consequence"])
+                                                  + [w.lower() for w in re.findall(r"\blanes?\b|catch-all|data plane", tt or "", re.I)])),
                                "find": parts.get("Portal") or parts.get("Find yours") or parts.get("Find it") or "",
                                "shown": "Shown when " + " and ".join(shown) + "." if shown else "",
                                "options": list(opts.values())})
@@ -1054,10 +1063,12 @@ def ch_arm(ctx: Ctx) -> list[tuple[str, str, str, str]]:
         for f in t["fields"]:
             ctx.fields += 1
             opts = f'<br><span class="muted small">Choices: {E(", ".join(f["options"][:8]))}{" and more" if len(f["options"]) > 8 else ""}</span>' if f["options"] and f["type"] in ("OptionsGroup",) else ""
+            when = f["when"][:1].upper() + f["when"][1:]
             rows.append([f"<b>{et(f['label'])}</b>" + (f'<br><span class="muted small">{et(f["shown"])}</span>' if f["shown"] else ""),
-                         et(f["what"]) + opts + (f'<br><span class="muted small">Where to look: {et(f["find"])}</span>' if f["find"] else ""),
-                         f"<code>{et(f['default'])}</code>", et(f["when"])])
-        fh.append(expander(f"<span>{E(t['tab'])}</span>", form_shot(ctx, t["tab"]) + table(["Field", "What it does", "Default", "When to change it"], rows, cls="stack fields"),
+                         et(f["what"]) + opts + (f'<br><b>When to change it</b> {et(when)}' if when else "")
+                         + (f'<br><span class="muted small">Where to look: {et(f["find"])}</span>' if f["find"] else ""),
+                         f"<code>{et(f['default'])}</code>", et(f["consequence"])])
+        fh.append(expander(f"<span>{E(t['tab'])}</span>", form_shot(ctx, t["tab"]) + table(["Field", "What it does", "Default", "Consequence"], rows, cls="stack fields"),
                            meta=f"{len(t['fields'])} fields", eid=f"form-{re.sub(r'[^a-z]+', '-', t['tab'].lower())}"))
     fh.append(expander("<span>Review + create</span>", '<ol class="qacts"><li>Wait for validation to pass and read the summary.</li><li>Select <b>Create</b>.</li>'
                        "<li>Keep the deployment name shown at the top: the outputs are read from it.</li></ol>"
@@ -1087,6 +1098,11 @@ def ch_arm(ctx: Ctx) -> list[tuple[str, str, str, str]]:
     orow = [[f"<code>{E(o)}</code>", et(safe_text(use.get(o, "")))] for o in tpl["outputs"]]
     parts.append(("arm-outputs", "Outputs", "What the deployment hands back, and where each value goes.",
                   table(["Output", "What it is for"], orow) + step_card(ctx, S["template-outputs"], m.TEMPLATED)))
+    names = sorted(json.loads((OUT / "files/azuredeploy.json").read_text())["parameters"], key=len, reverse=True)
+    pcode = lambda x: re.sub(r"(?<![\w<>-])(" + "|".join(names) + r"|abstract-dcr-&lt;family&gt;|abstract-dcr|abstract-dce|AbstractEventLogs_CL|deploy\.sh)(?![\w-])", r"<code>\1</code>", x)  # noqa: E731
+    sc = "".join(expander(f"<span>{E(t)}</span>", f"<p><b>{et(short)}</b></p>" + '<ul class="qlist">' + "".join(f"<li>{pcode(et(x))}</li>" for x in pts) + "</ul>", eid=f"sc-{sid}")
+                 for sid, t, short, pts in T.SCENARIOS)
+    parts.append(("arm-scenarios", "Scenarios: what happens to what you already have", "Open the case that matches yours.", sc))
     parts.append(("arm-first", "On a new workspace: deploy, then redeploy once", "Microsoft Sentinel creates its own tables shortly after it is switched on.", note(E(T.FIRST_DEPLOY), "info")))
     return parts
 
@@ -1192,7 +1208,29 @@ def ch_connect(ctx: Ctx):
     p3 = step_detail(ctx, S["abstract-route"], m.TEMPLATED + m.MANUAL)
     raw = [c["label"] for c in mod["questions"][1]["choices"] if c.get("store_raw_events")]
     p3 += "<p><b>Sources that need Store Raw Events On</b></p><p>" + ", ".join(E(x) for x in raw) + ".</p>"
-    return [("connect-settings", "The settings file", "Six values, with where each one is in the portal.", p1),
+    fam: dict[str, list[str]] = {}
+    main_v = []
+    for c in mod["questions"][1]["choices"]:
+        if c["value"] == m.CATCH_ALL:
+            continue
+        if c["family_only"]:
+            fam.setdefault(c["family"], []).append(c["label"])
+        else:
+            main_v.append(c["label"] + (f" (unless you move the {c['family']} family to its own rule)" if c["family"] != "main" else ""))
+            if c["family"] != "main":
+                fam.setdefault(c["family"], []).append(c["label"] + " (when you move the family)")
+    order = [e for e in mod["param_map"] if e["parameter"] == "laneFamilies"][0]["family_order"]
+    drows = [["<code>&lt;base&gt;</code>", "<code>abstract-dcr</code>", E("; ".join(main_v)) + "; every source with no vendor table"]]
+    drows += [[f"<code>&lt;base&gt;-{E(f)}</code>", f"<code>abstract-dcr-{E(f)}</code>", E("; ".join(fam[f]))] for f in order if f in fam]
+    lim = mod["assembly"]["limits"]
+    assert lim["dataflows_per_rule"] == 20 and lim["transform_chars"] == 15360
+    count = (note(f"<b>The rule.</b> {E(T.DEST_RULE)}", "info") + f"<p>{E(T.DEST_ROUTE)}</p><p>{E(T.DEST_NAMES)}</p>"
+             + table(["Destination name", "Its rule", "Vendors to route there"], drows, cls="stack dests")
+             + f"<p><b>The six values of each destination</b></p><p>{E(T.DEST_VALUES)}</p>"
+             + "<p><b>When to give a family its own rule</b></p><ul class=\"qlist\">" + "".join(f"<li>{E(x)}</li>" for x in T.DEST_WHEN) + "</ul>"
+             + f'<p>Microsoft documents its limits in <a href="{E(T.MS_LIMITS[1])}" target="_blank" rel="noopener">{E(T.MS_LIMITS[0])}</a>.</p>')
+    return [("connect-count", "How many destinations, and how to name them", "One for each rule.", count),
+            ("connect-settings", "The settings file", "Six values, with where each one is in the portal.", p1),
             ("connect-destination", "The destination, three ways", et(safe_text(S["abstract-destination"]["why"])), ways),
             ("connect-routes", "Routes", "Connect each source to the destination of the rule it belongs on.", p3)]
 

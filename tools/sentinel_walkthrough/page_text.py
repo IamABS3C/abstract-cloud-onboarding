@@ -165,3 +165,77 @@ INGESTION_INTRO = {
     "destinations": ("One destination per rule", "Abstract sends to a rule through one Azure Sentinel Destination. The main rule is one destination; each lane family rule is one more, "
                      "with the same app, endpoint and stream and its own rule ID. Send each source to one rule only."),
 }
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Scenarios: what happens to what you already have. Each answer restates the template's code (main.bicep and its
+# modules), its README (Never touches, Prerequisites) or a recorded deployment; none is a new measurement.
+# (id, title, the short answer, the points)
+# ---------------------------------------------------------------------------------------------------------------------
+SCENARIOS = [
+    ("workspace", "A new workspace, or one that already runs Microsoft Sentinel",
+     "The template creates a workspace with Microsoft Sentinel, or adds Abstract to the one you name.",
+     ["New: leave createWorkspace on. The template creates the workspace, switches Microsoft Sentinel on and names the workspace itself unless you set workspaceName.",
+      "Existing: set createWorkspace to false and workspaceName to the workspace. It must be in the resource group you deploy to and already run Microsoft Sentinel. When it is in another region than the resource group, set existingWorkspaceLocation to its region: the endpoint and the rule are created there.",
+      "An existing workspace keeps its pricing tier, retention, daily cap, access mode, network settings and workspace transformation rule. The template does not set them.",
+      "On a new workspace, deploy, then redeploy once Microsoft Sentinel has created its own tables."]),
+    ("own-content", "You already have your own rules, workbooks, hunting queries or playbooks",
+     "The template installs and updates only its own content, under its own fixed names. Yours is not read or changed.",
+     ["Its own content: the package Abstract Security for Microsoft Sentinel, the six Abstract analytics rules, the four Abstract hunting queries, the two workbooks, the three Abstract playbooks and the Abstract automation rules.",
+      "Every deployment sets each of the six Abstract analytics rules on or off from enabledAnalyticsRules, and the Abstract automation rules from enableAutomationRules. An Abstract rule you switched on in Microsoft Sentinel and left out of the parameter is switched off again by the next deployment.",
+      "To keep your choice, put it in the parameters file: list the rule in enabledAnalyticsRules, and set enableAutomationRules. On the form, tick the same rules on the Content tab each time."]),
+    ("edited", "You edited one of the template's own rules or workbooks",
+     "A redeploy writes the template's definition of that item again, so the edit is replaced.",
+     ["The template deploys each of its rules and workbooks under a fixed name, so the next deployment sets the item back to the template's definition.",
+      "To keep a change, save your version under another name (duplicate the rule, or Save as for the workbook) and leave the template's item off, or clear that item's switch on the Content tab so the deployment no longer installs it."]),
+    ("same-names", "You already have a rule, endpoint or table with the same name",
+     "The template takes over a resource that has the name it uses. Give its resources other names to avoid that.",
+     ["A Data Collection Rule named abstract-dcr: its dataflows are replaced with the template's. A Data Collection Endpoint named abstract-dce is updated in place. Set dataCollectionRuleName and dataCollectionEndpointName to other names when those names are yours.",
+      "A table named AbstractEventLogs_CL, or one of the vendor tables the template creates: every run sets its columns to the template's schema.",
+      "A family rule, abstract-dcr-<family>: the form (on the Vendor tables tab) and deploy.sh stop when a rule of that name exists without the two tags the template gives its own family rules. A deployment run another way has no such check, so look in Monitor, Data Collection Rules first."]),
+    ("vendors", "You add, remove or move a vendor later",
+     "Redeploy with the new choice. The main rule keeps its ID, so its destination in Abstract stays as it is.",
+     ["Add a vendor: add it to nativeVendors and redeploy with the same rule name. Its route is added to the rule. In Abstract, set Store Raw Events to On for that source when its vendor table needs it; no destination changes, unless the vendor runs only on a family rule.",
+      "Remove a vendor: take it out of nativeVendors and redeploy. Its route leaves the rule and its events land in AbstractEventLogs_CL from then on. A table the template created for it stays, with its data.",
+      "Move a family to its own rule: add the family to laneFamilies and redeploy. Its vendors' routes leave the main rule and a new rule, abstract-dcr-<family>, holds them. In Abstract, create a destination for the new rule and move those vendors' routes to it.",
+      "Take a family back: remove it from laneFamilies and redeploy. Its routes return to the main rule. The family rule and its role assignment stay until you delete them; in Abstract, move the routes back to the main destination first, then delete the family destination and the rule."]),
+    ("ms-connector", "A Microsoft connector already collects the same vendor",
+     "One path per data set, never both.",
+     ["Abstract and Microsoft's connector would both write the vendor's table, and every event would arrive twice. Choose one path for each vendor: disconnect Microsoft's connector for a vendor Abstract sends, or leave that vendor out of nativeVendors.",
+      "Installing the vendor's Content hub solution is safe: it adds the connector page, rules, workbooks and parsers and switches no collection on."]),
+    ("several", "More than one workspace, region or subscription",
+     "One deployment for each workspace.",
+     ["The workspace has to be in the resource group you deploy to, so deploy once in each workspace's resource group and subscription.",
+      "The endpoint and the rule are created in the workspace's region.",
+      "Each deployment has its own rule, so each needs its own destination in Abstract. Two workspaces in one resource group need different dataCollectionEndpointName and dataCollectionRuleName values, and a deployment name of their own."]),
+    ("rerun", "You run the same deployment again",
+     "A rerun with the same inputs succeeds and keeps the rule's ID.",
+     ["The rule keeps its ID, so Abstract keeps sending. When the template registered the app, its script finds and reuses that app.",
+      "A rerun writes these again: each rule's dataflows; the Abstract analytics and automation rules' on or off state; the columns of the tables it creates; and, with keyVaultMode Create or Existing, a new version of the API key secret. With keyVaultMode Create it also sets the vault's network settings back to open: once the vault exists, rerun with Existing.",
+      "It deletes no Azure resource. Remove a family rule or a playbook you no longer want by hand."]),
+]
+SCENARIO_LINE = "Already have a workspace, rules of your own, or a rule with the same name? See what the deployment does in each case."
+
+# ---------------------------------------------------------------------------------------------------------------------
+# How many Abstract destinations
+# ---------------------------------------------------------------------------------------------------------------------
+DEST_RULE = ("One Abstract Azure Sentinel Destination for each Data Collection Rule. With no family rule, one destination is enough. "
+             "Each family rule needs its own: the same app, endpoint and stream name (Custom-AbstractEventLogs_CL), and its own rule ID.")
+DEST_ROUTE = ("Route each source to exactly one destination: the one whose rule holds its vendor table. A source sent to the main rule and to a family rule "
+              "is stored twice, and a family rule drops any event its vendor routes do not select.")
+DEST_NAMES = ("Name them as the template does: a base name for the main rule's destination, and the base name with the family for each family rule's "
+              "(sentinel-prod, sentinel-prod-endpoint). The template's default base name is sentinel-<workspace name>.")
+DEST_VALUES = ("The settings script writes one set of six rows for each rule, so each destination's values come from its own rows. In the deployment's outputs, "
+               "abstractDestination holds the main rule's values and laneDataCollectionRules holds each family rule's.")
+DEST_WHEN = [
+    "Azure allows 20 dataflows in one rule and 15,360 characters in one transformation. The template counts both before it changes anything and stops when a rule would pass either, so move a family to its own rule when the main rule is near 20.",
+    "Microsoft's limits for the Logs Ingestion API apply to each rule: 2 GB a minute and 12,000 requests a minute for one Data Collection Rule, and 1 MB for one call. A family with heavy volume on its own rule has those limits to itself.",
+    "Some vendors run only on a family rule; choosing one of them creates that rule.",
+]
+MS_LIMITS = ("Azure Monitor service limits", "https://learn.microsoft.com/en-us/azure/azure-monitor/fundamentals/service-limits")
+
+# Form fields whose own help is a validation message or names internals: the page's text for them, from the template's code.
+FIELD_TEXT = {
+    "sp": {"what": "Picks the app registration Abstract signs in as, or registers a new one, and passes its service principal Object ID to the deployment.",
+           "when": "you registered the app yourself: select Change selection and pick it by its name.",
+           "consequence": "The selector also asks for a credential. The deployment does not read or store it; with no app picked, the role is not granted and Abstract cannot send until you grant it."},
+}

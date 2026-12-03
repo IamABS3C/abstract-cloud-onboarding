@@ -366,3 +366,63 @@ def test_recorded_proofs_point_at_their_evidence():
     dest = feats["createAbstractDestination"]
     assert dest["status"] == "passed" and (REPO / dest["evidence"]).is_file()
     assert "lane family" in " ".join(dest["not_proven"]) and "CreateWithScript" in " ".join(dest["not_proven"])
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Public site, scenarios, destinations, field text (owner's additions, 2026-12-03)
+# ---------------------------------------------------------------------------------------------------------------------
+def test_every_link_is_relative_or_on_an_allowed_public_host():
+    from urllib.parse import urlparse, unquote
+    refs = re.findall(r'(?:href|src)="([^"]+)"', PAGE) + re.findall(r"url\(([^)]+)\)", PAGE)
+    assert len(refs) > 500
+    mirror = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/"
+    for r in refs:
+        r = html.unescape(r)
+        if r.startswith("#"):
+            continue
+        u = urlparse(r)
+        if not u.scheme:
+            assert not r.startswith(("/", "..", "~")) and "Users/" not in r, r
+            target = OUT / unquote(r.split("#")[0])
+            assert target.is_file(), f"{r} is not beside the page"
+            continue
+        assert u.scheme == "https" and u.netloc in page.ALLOWED_HOSTS, r
+        if u.netloc == "portal.azure.com":   # the Deploy to Azure button loads the template and the form from the public mirror
+            loaded = [unquote(x) for x in re.findall(r"https%3A%2F%2F[^/]+", r)]
+            assert len(loaded) == 2 and all(x.startswith(mirror) for x in loaded), r
+    for bad in ("claude.ai", "github.com/IamABS3C/abstract-cloud-onboarding", "localhost", "file://"):
+        assert bad not in PAGE, bad
+    allowed = publish.DOCS_SITE_GLOBS["sentinel-walkthrough"]
+    import fnmatch
+    for r in {html.unescape(x).split("#")[0] for x in refs if not urlparse(html.unescape(x)).scheme and not x.startswith("#")}:
+        assert any(fnmatch.fnmatch(unquote(r), g) for g in allowed), f"{r} would not be published"
+
+
+def test_scenarios_and_destination_count_are_on_the_page():
+    arm_view = PAGE.split('data-view="arm"', 1)[1].split('data-view="sources"', 1)[0]
+    for sid, title, short, points in T.SCENARIOS:
+        assert f'id="sc-{sid}"' in arm_view and html.escape(title) in arm_view, sid
+        assert len(points) >= 2
+    assert len(T.SCENARIOS) == 8 and 'href="#arm-scenarios"' in QUICK and 'href="#connect-count"' in QUICK
+    connect = PAGE.split('id="connect-count"', 1)[1].split('id="connect-settings"', 1)[0]
+    order = [e for e in WT["param_map"] if e["parameter"] == "laneFamilies"][0]["family_order"]
+    rules = re.findall(r'<td data-l="Its rule"><code>([^<]+)</code>', connect)
+    assert rules == ["abstract-dcr"] + [f"abstract-dcr-{f}" for f in order]
+    for c in WT["questions"][1]["choices"]:   # every vendor is in the row of the rule it can run on
+        if c["value"] != m.CATCH_ALL:
+            assert html.escape(c["label"]) in connect, c["value"]
+    lim = WT["assembly"]["limits"]
+    assert f"{lim['dataflows_per_rule']} dataflows" in connect and f"{lim['transform_chars']:,} characters" in connect
+    assert T.MS_LIMITS[1] in connect and "pipeline-vendors" not in PAGE
+    assert "takes you from" not in TEXT
+
+
+def test_each_form_field_reads_what_change_when_default_consequence():
+    ui = json.loads((OUT / "files/createUiDefinition.json").read_text())
+    for t in page.form_tabs(ui):
+        for f in t["fields"]:
+            assert f["what"] and f["when"] and f["consequence"] and f["default"], (t["tab"], f["name"])
+            assert not f["name"].endswith("Block")
+            assert not re.search(r"\blanes?\b|catch-all|\bdata plane\b", f["what"] + f["when"] + f["consequence"]), f["name"]
+    form = PAGE.split('id="arm-form"', 1)[1].split('id="arm-commands"', 1)[0]
+    assert form.count("<b>When to change it</b>") == json.loads((REPO / "tools/sentinel_walkthrough/page_stats.json").read_text())["fields"]

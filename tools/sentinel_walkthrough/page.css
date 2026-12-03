@@ -151,3 +151,5 @@ pre,code,.mono{font-variant-ligatures:none;font-feature-settings:"calt" 0}
 .where.inl .sep{width:6px;height:6px;border-right:2px solid var(--pink-mid);border-top:2px solid var(--pink-mid);transform:rotate(45deg);margin:0 3px 0 0;background:none;padding:0}
 .where.inl b{font-weight:700} .where.inl code{background:none;padding:0;font-size:1em}
 @media (max-width:760px){table.stack td::before{font-size:11px}}
+.qdeep.scn{font-size:16px;margin-top:18px}
+@media (min-width:761px){table.dests td:nth-child(-n+2){white-space:nowrap}}

@@ -2,7 +2,7 @@
  "chapters": 8,
  "steps": 31,
  "files": 94,
- "fields": 95,
+ "fields": 89,
  "settings": 75,
  "shots": [
   "app-overview.webp",
@@ -61,5 +61,5 @@
   "steps.vendor-tables.do.manual-powershell"
  ],
  "gate": [],
- "bytes": 1006209
+ "bytes": 1019076
 }
