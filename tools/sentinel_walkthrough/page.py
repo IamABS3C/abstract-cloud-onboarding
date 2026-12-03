@@ -198,6 +198,22 @@ def cond_split(mod: dict, cond):
     return True, [n for n in [_opt_note(mod, path, vals)] if n]
 
 
+PS_CARD = {"template-powershell": "template-cli", "manual-powershell": "manual-cli"}   # PowerShell is a tab on these cards
+
+
+def on_cards(cond):
+    """A condition on a PowerShell method also holds on the Azure CLI card that shows its PowerShell blocks."""
+    if isinstance(cond, dict):
+        (k, v), = cond.items()
+        if k in ("all", "any"):
+            return {k: [on_cards(c) for c in v]}
+        if k == "not":
+            return {k: on_cards(v)}
+        if k == "method":
+            return {k: list(dict.fromkeys(v + [PS_CARD[x] for x in v if x in PS_CARD]))}
+    return cond
+
+
 class Ctx:
     def __init__(self, mod: dict, pdf: bool = False, answers: dict | None = None):
         self.mod, self.pdf = mod, pdf
@@ -215,6 +231,7 @@ class Ctx:
         core = cond if full else cond_split(self.mod, cond)[0]
         if core is None:
             core = True
+        core = on_cards(core)
         if core is True:
             return ""
         hid = "" if m.applies(core, self.default) else " hidden"
@@ -597,7 +614,7 @@ def chooser(ctx: Ctx) -> str:
     cards = []
     for meth, h, title, line in T.CARDS:
         chk = " checked" if meth == a["method"] else ""
-        n = len(flow_ids(mod, dict(a, method=meth)))
+        n = len(flow_ids(mod, dict(a, method=meth))) + 1   # Check it worked is the last step
         rec = '<em class="rec">Recommended</em>' if meth == "template-portal" else ""
         cards.append(f'<label class="card"><input type="radio" name="method" value="{meth}" data-hash="{h}"{chk}>'
                      f'<span class="ct">{E(title)}{rec}</span><span class="cl">{E(line)}</span>'

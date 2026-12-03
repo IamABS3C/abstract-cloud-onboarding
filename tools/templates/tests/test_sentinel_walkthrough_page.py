@@ -254,7 +254,7 @@ def test_the_steps_the_rail_and_the_card_count_number_the_same_list():
     visible = [n for _, h, n in nums if not h]
     assert visible == [str(i) for i in range(1, len(visible) + 1)]
     count = re.search(r'data-count-for="template-portal">(\d+)<', PAGE).group(1)
-    assert count == str(len(visible))
+    assert count == str(len(visible) + 1)                                # the card counts Check it worked too
 
 
 def test_headlines_name_their_section():
@@ -643,3 +643,13 @@ def test_the_quick_start_is_merged_into_the_flow():
 
 def ctx_phase(sid):
     return next(s["phase"] for s in WT["steps"] if s["id"] == sid)
+
+
+def test_every_conditional_block_shows_for_some_card():
+    """Content behind a condition no card can meet would be on the page but unreachable."""
+    vendors = [c["value"] for c in WT["questions"][1]["choices"]]
+    grid = [_answers(meth, srcs, **o) for meth in page.CARD_METHODS for srcs in (None, vendors, [m.CATCH_ALL])
+            for o in (dict(), dict(appMode="CreateWithScript", installContentHub=True, createDestination=True), dict(installContentHub=True, createDestination=True), dict(workspace="existing"))]
+    conds = {html.unescape(c) for c in re.findall(r"data-when='([^']*)'", PAGE)}
+    dead = [c for c in conds if not any(m.applies(json.loads(c), a) for a in grid)]
+    assert dead == []

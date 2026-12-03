@@ -133,7 +133,7 @@
       if (r) r.textContent = i + 1;
     });
     ["checknum", "railcheck"].forEach(function (k) { var e = document.getElementById(k); if (e) e.textContent = ids.length + 1; });
-    all("[data-count-for]").forEach(function (b) { b.textContent = flowFor(Object.assign(clone(answers), { method: b.getAttribute("data-count-for") })).length; });
+    all("[data-count-for]").forEach(function (b) { b.textContent = flowFor(Object.assign(clone(answers), { method: b.getAttribute("data-count-for") })).length + 1; });
     var os = document.getElementById("optsum");
     if (os) os.textContent = summary(answers);
     all(".mtabs").forEach(function (t) {
