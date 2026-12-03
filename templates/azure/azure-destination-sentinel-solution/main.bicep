@@ -784,9 +784,10 @@ output abstractDestinations array = checkedCreateDestination ? abstractDestinati
 // Azure Cloud Shell (Bash) from the template folder. get-abstract-settings.sh covers the main rule and every lane family
 // rule; connect-abstract.sh creates or updates the main rule's destination only (createAbstractDestination does every rule).
 var commandClient = createApp ? '--client-id ${appClientId}' : (empty(principalId) ? '--app-name YOUR_ABSTRACT_APP_NAME' : '--client-id "$(az ad sp show --id ${principalId} --query appId -o tsv)"')
-var commandSecret = !empty(appClientSecretUri) ? '--client-secret-uri ${appClientSecretUri}' : (!empty(abstractClientSecretUri) ? '--client-secret-uri ${abstractClientSecretUri}' : '(with AZURE_CLIENT_SECRET set in the environment)')
-var commandApiKey = !empty(playbookSecretUri) ? '--api-key-uri ${split(playbookSecretUri, '?')[0]}' : '(with ABSTRACT_API_KEY set in the environment)'
+var commandSecret = !empty(appClientSecretUri) ? ' --client-secret-uri ${appClientSecretUri}' : (!empty(abstractClientSecretUri) ? ' --client-secret-uri ${abstractClientSecretUri}' : '')
+var commandApiKey = !empty(playbookSecretUri) ? ' --api-key-uri ${split(playbookSecretUri, '?')[0]}' : ''
 output abstractCommands object = {
   getAbstractSettings: './scripts/get-abstract-settings.sh --resource-group ${resourceGroup().name} --deployment ${deployment().name} ${commandClient}'
-  connectAbstract: './scripts/connect-abstract.sh --resource-group ${resourceGroup().name} --deployment ${deployment().name} --name "${destinationBaseName}" --vendor-account ${empty(abstractVendorAccountId) ? 'YOUR_VENDOR_ACCOUNT_ID' : abstractVendorAccountId} --api ${abstractBaseUrl} ${commandClient} ${commandSecret} ${commandApiKey}'
+  connectAbstract: './scripts/connect-abstract.sh --resource-group ${resourceGroup().name} --deployment ${deployment().name} --name "${destinationBaseName}" --vendor-account ${empty(abstractVendorAccountId) ? 'YOUR_VENDOR_ACCOUNT_ID' : abstractVendorAccountId} --api ${abstractBaseUrl} ${commandClient}${commandSecret}${commandApiKey}'
+  connectAbstractNote: '${empty(commandSecret) ? 'Set AZURE_CLIENT_SECRET in the shell first (the client secret is in no Key Vault this deployment knows). ' : ''}${empty(commandApiKey) ? 'Set ABSTRACT_API_KEY in the shell first (this deployment stored no Abstract API key). ' : ''}${empty(abstractVendorAccountId) ? 'Replace YOUR_VENDOR_ACCOUNT_ID with your Abstract vendor account ID. ' : ''}connect-abstract.sh covers the main rule only; createAbstractDestination covers every rule.'
 }

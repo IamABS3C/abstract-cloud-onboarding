@@ -1,0 +1,208 @@
+{
+ "what": "Universal Sentinel ARM template, lab proof: appMode CreateWithScript, nativeVendors csl-cef and okta, store once on, ASIM off, content on, playbooks off, installContentHubSolutions true, deployed as one azuredeploy.json.",
+ "template": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json (branch sentinel-universal-arm)",
+ "parameters": "tools/sentinel-solution/lab/lab-universal-arm.parameters.json",
+ "resource_group": "abs-univarm-lab-1203 (scratch, eastus, deleted after the run)",
+ "deployment": "azure-destination-sentinel-solution",
+ "deploy": {
+  "attempt_1": "2026-12-03T06:02:05Z, Failed: InvalidOutputTable for Microsoft-CommonSecurityLog on dataFlows[2] (the new workspace's Sentinel tables not created yet; the known first-run case in the README). The app module had already Succeeded.",
+  "attempt_2": "2026-12-03T06:10:15Z to 06:14:53Z, same inputs, Succeeded (the app script found and reused its own tagged app)",
+  "dataFlowCount": 3,
+  "rbacAssigned": true
+ },
+ "prerequisite_identity": {
+  "name": "abstract-app-creator-1203 (user-assigned, in the scratch resource group)",
+  "granted": "Microsoft Graph application permission Application.ReadWrite.All (appRoleId 1bfe-\u2026), by POST /servicePrincipals/{id}/appRoleAssignments; nothing else. The template granted it Key Vault Secrets Officer on the new vault."
+ },
+ "app": {
+  "display_name": "abstract-arm-proof-20261203",
+  "tags": [
+   "abstract:sentinel-destination"
+  ],
+  "password_credentials": 1,
+  "client_id": "519\u2026",
+  "service_principal": "2075-\u2026",
+  "dcr_role_assignments": "az role assignment list --scope <abstract-dcr>: exactly 1, Monitoring Metrics Publisher, principalType ServicePrincipal, principal = the created app's service principal (2075-\u2026), which is the output abstractAppPrincipalId",
+  "secret": "stored by the script in Key Vault abskv-4xverd7s7auko as abstract-sentinel-client-secret; outputs carry only its URI",
+  "end_to_end": "the batch below was sent as this app, with the secret read from that vault into an environment variable (never printed): HTTP 204, so the created principal's role works"
+ },
+ "content_hub": {
+  "output_contentHubSolutions": [
+   {
+    "contentId": "azuresentinel.azure-sentinel-solution-commoneventformat",
+    "contentProductId": "azuresentinel.azure-sentinel-solution-commoneventf-sl-azk5ya2iazdfg",
+    "deployment": "hub-azuresentinel-azure-sentinel-solution-commoneventf",
+    "status": "installed",
+    "version": "3.2.2"
+   },
+   {
+    "contentId": "azuresentinel.azure-sentinel-solution-okta",
+    "contentProductId": "azuresentinel.azure-sentinel-solution-okta-sl-tbfqxh4zi6gbw",
+    "deployment": "hub-azuresentinel-azure-sentinel-solution-okta-sl-tbfq",
+    "status": "installed",
+    "version": "3.2.2"
+   }
+  ],
+  "output_contentHubSkippedLanes": [],
+  "contentPackages_after": [
+   "Abstract Security for Microsoft Sentinel 4.1.2 (this template's own package)",
+   "azuresentinel.azure-sentinel-solution-commoneventformat 3.2.2",
+   "azuresentinel.azure-sentinel-solution-okta 3.2.2"
+  ],
+  "contentTemplates_installed": {
+   "commoneventformat": {
+    "DataConnector": 2,
+    "Workbook": 1
+   },
+   "okta": {
+    "AnalyticsRule": 9,
+    "HuntingQuery": 10,
+    "Parser": 1,
+    "Playbook": 3,
+    "DataConnector": 1,
+    "ResourcesDataConnector": 1,
+    "LogicAppsCustomConnector": 1,
+    "Workbook": 1
+   }
+  },
+  "connector_pages": "dataConnectors (api 2025-07-01-preview): CEF (GenericUI) and CefAma (StaticUI) from Common Event Format, besides the workspace's built-in StaticUI tiles and the Defender XDR connector; dataConnectorDefinitions: OktaSSOv2 (Customizable) and Abstract's own AbstractSecurityConnector",
+  "microsoft_collection_switched_on": false,
+  "why": "0 connectors of a polling or collecting kind (no RestApiPoller, Push, AmazonWebServicesS3); the only Data Collection Rule in the resource group is abstract-dcr (az monitor data-collection rule list: 1); 0 Data Collection Rule associations on the workspace; analytics rules in the workspace: 7 (Abstract's 6 and Microsoft's default), the 9 Okta rules are templates only; the install deployed no table (packagedContent has no tables resource outside contentTemplates, evidence 204)",
+  "saved_searches": "Okta's parser (Backward Compatibility Parser for Okta SSO) was installed as a saved search"
+ },
+ "send": {
+  "script": "tools/sentinel-solution/lab/send_store_once.py",
+  "run": "universal-20261203061553",
+  "sent_at": "2026-12-03T06:15:54.793Z",
+  "checkpoint_events": 15,
+  "control_events": 1,
+  "http_status": 204,
+  "as": "the created app (client 519\u2026)",
+  "input": "15 captured Check Point CEF events (gitignored .manual-lab/cp-events.json), ids and times rewritten to the run"
+ },
+ "measurements": [
+  {
+   "query": "CommonSecurityLog | where CollectorHostName == 'Abstract' and ingestion_time() > datetime(2026-12-03T06:15:00Z) | summarize rows=count(), vendors=make_set(DeviceVendor), products=make_set(DeviceProduct)",
+   "result": {
+    "products": "[\"SmartDefense\",\"HTTPS Inspection\",\"URL Filtering\",\"VPN-1 & FireWall-1\",\"Application Control\"]",
+    "rows": "15",
+    "vendors": "[\"Check Point\"]"
+   },
+   "runs": 4,
+   "all_runs_equal": true
+  },
+  {
+   "query": "AbstractEventLogs_CL | where acs_id startswith 'universal-20261203061553-cp-' | count",
+   "result": {
+    "Count": "0"
+   },
+   "runs": 4,
+   "all_runs_equal": true
+  },
+  {
+   "query": "AbstractEventLogs_CL | where acs_id == 'universal-20261203061553-control' | count",
+   "result": {
+    "Count": "1"
+   },
+   "runs": 4,
+   "all_runs_equal": true
+  },
+  {
+   "query": "AbstractEventLogs_CL | summarize total=count(), ids=make_set(acs_id)",
+   "result": {
+    "ids": "[\"universal-20261203061553-control\"]",
+    "total": "1"
+   },
+   "runs": 4,
+   "all_runs_equal": true
+  },
+  {
+   "query": "DCRLogErrors | count",
+   "result": {
+    "Count": "0"
+   },
+   "runs": 4,
+   "all_runs_equal": true
+  }
+ ],
+ "measured_at": "2026-12-03T06:25Z",
+ "get_abstract_settings": {
+  "command": "scripts/get-abstract-settings.sh --resource-group abs-univarm-lab-1203 --deployment azure-destination-sentinel-solution --client-id 519\u2026",
+  "result": "1 destination (main rule), 6 rows",
+  "rows": [
+   {
+    "abstract_field": "Client ID",
+    "value": "5192-\u2026"
+   },
+   {
+    "abstract_field": "Client Secret Value",
+    "value": "(not written to this file: see where to find it)"
+   },
+   {
+    "abstract_field": "Application Tenant ID",
+    "value": "3593-\u2026"
+   },
+   {
+    "abstract_field": "Data Collection Rule ID",
+    "value": "dcr-\u2026"
+   },
+   {
+    "abstract_field": "Data Collection Endpoint",
+    "value": "https://abstract-dce-cddx.eastus-1.ingest.monitor.azure.com"
+   },
+   {
+    "abstract_field": "Log Stream Name",
+    "value": "Custom-AbstractEventLogs_CL"
+   }
+  ]
+ },
+ "outputs": {
+  "abstractApiKeySecretUri": "",
+  "abstractAppClientId": "5192-\u2026",
+  "abstractAppPrincipalId": "2075-\u2026",
+  "abstractClientSecretUri": "https://abskv-4xverd7s7auko.vault.azure.net/secrets/abstract-sentinel-client-secret",
+  "abstractCommands": {
+   "connectAbstract": "./scripts/connect-abstract.sh --resource-group abs-univarm-lab-1203 --deployment azure-destination-sentinel-solution --name \"sentinel-abstract-sentinel-4xverd7s7auko\" --vendor-account YOUR_VENDOR_ACCOUNT_ID --api https://api.abstractsecurity.app --client-id 5192-\u2026 --client-secret-uri https://abskv-4xverd7s7auko.vault.azure.net/secrets/abstract-sentinel-client-secret (with ABSTRACT_API_KEY set in the environment)",
+   "getAbstractSettings": "./scripts/get-abstract-settings.sh --resource-group abs-univarm-lab-1203 --deployment azure-destination-sentinel-solution --client-id 5192-\u2026"
+  },
+  "abstractDestination": {
+   "client_id": "5192-\u2026",
+   "data_collection_endpoint": "https://abstract-dce-cddx.eastus-1.ingest.monitor.azure.com",
+   "data_collection_rule_id": "dcr-\u2026",
+   "log_stream_name": "Custom-AbstractEventLogs_CL",
+   "tenant_id": "3593-\u2026"
+  },
+  "abstractDestinations": [],
+  "contentHubSkippedLanes": [],
+  "contentHubSolutions": [
+   {
+    "contentId": "azuresentinel.azure-sentinel-solution-commoneventformat",
+    "contentProductId": "azuresentinel.azure-sentinel-solution-commoneventf-sl-azk5ya2iazdfg",
+    "deployment": "hub-azuresentinel-azure-sentinel-solution-commoneventf",
+    "status": "installed",
+    "version": "3.2.2"
+   },
+   {
+    "contentId": "azuresentinel.azure-sentinel-solution-okta",
+    "contentProductId": "azuresentinel.azure-sentinel-solution-okta-sl-tbfqxh4zi6gbw",
+    "deployment": "hub-azuresentinel-azure-sentinel-solution-okta-sl-tbfq",
+    "status": "installed",
+    "version": "3.2.2"
+   }
+  ],
+  "contentTemplateCount": 17,
+  "dataCollectionEndpointUrl": "https://abstract-dce-cddx.eastus-1.ingest.monitor.azure.com",
+  "dataCollectionRuleImmutableId": "dcr-\u2026",
+  "dataFlowCount": 3,
+  "discoveryReportBlobUrl": "",
+  "laneDataCollectionRules": [],
+  "logStreamName": "Custom-AbstractEventLogs_CL",
+  "nativeVendorTables": [
+   "OktaV2_CL"
+  ],
+  "rbacAssigned": true,
+  "workspaceName": "abstract-sentinel-4xverd7s7auko",
+  "workspaceResourceId": "/subscriptions/507f-\u2026/resourceGroups/abs-univarm-lab-1203/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-4xverd7s7auko"
+ },
+ "not_done": "createAbstractDestination was not run against ACME: the permission system refused the step that reads the ACME API key and writes to the ACME tenant. The destination script is covered offline only (test_universal_arm.py)."
+}

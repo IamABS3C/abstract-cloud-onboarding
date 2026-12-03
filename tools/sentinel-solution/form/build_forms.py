@@ -1481,6 +1481,9 @@ def build() -> tuple[list, list, dict, str]:
         "abstractDestinationName": f"[if(and({pb_on}, {key_stored}, steps('playbooks').createAbstractDestination), coalesce(steps('playbooks').abstractDestinationName, ''), '')]",
         "abstractDestinationActive": f"[if(and({pb_on}, {key_stored}, steps('playbooks').createAbstractDestination), steps('playbooks').abstractDestinationActive, bool('true'))]",
         "abstractIntegrationId": f"[if(and({pb_on}, {key_stored}, steps('playbooks').createAbstractDestination), steps('playbooks').abstractIntegrationId, 'default.azure_sentinel_destination.0_1_1')]",
+        # Not asked by the form: the client secret is typed (abstractClientSecret) or comes from the app's own vault.
+        "abstractClientSecretUri": "",
+        "appSecretName": "abstract-sentinel-client-secret",
         "abstractClientSecret": f"[if(and({pb_on}, {key_stored}, steps('playbooks').createAbstractDestination), coalesce(steps('playbooks').abstractClientSecret, ''), '')]",
     }
     # Second sentences so every control answers what, when, consequence and where, without repeating a phrase already there.

@@ -248,6 +248,91 @@ HELP: dict[str, dict] = {
         example="/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-identity/providers/"
                 "Microsoft.ManagedIdentity/userAssignedIdentities/abstract-deployer",
         advanced=False),
+    "appMode": H(
+        label="Where the Abstract app comes from",
+        help="Existing uses principalId, an app you registered or one Abstract gave you; nothing is created in Entra. "
+             "CreateWithScript registers the app, its service principal and, with a Key Vault, its client secret, by a "
+             "deployment script that runs as a user-assigned identity holding Microsoft Graph Application.ReadWrite.All "
+             "with admin consent (tier-0: remove the permission after onboarding). The new service principal gets every "
+             "Monitoring Metrics Publisher grant. Deployment scripts need a storage account and container instances in "
+             "this resource group, which Azure Policy can block.",
+        find_it="Microsoft Entra ID > App registrations",
+        example="CreateWithScript", advanced=False,
+        labels={"Existing": "Use an app I already have", "CreateWithScript": "Create it with a deployment script"}),
+    "appManagedIdentityResourceId": H(
+        label="Resource ID of the app-creation identity",
+        help="The user-assigned managed identity the app-creation script runs as. It must already hold Microsoft Graph "
+             "Application.ReadWrite.All with admin consent, or the script stops before it creates anything.",
+        find_it="Azure portal > Managed Identities > the identity > Properties > Resource ID",
+        example="/subscriptions/<subscription-id>/resourceGroups/<rg>/providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-app-creator",
+        advanced=False),
+    "appKeyVaultMode": H(
+        label="Where the app's client secret is kept",
+        help="Create makes a Key Vault in this resource group and the script stores the client secret in it; Existing uses "
+             "a vault in this resource group; None creates no secret, and you create one in Entra afterwards. Only the "
+             "secret's URI is ever output, never its value.",
+        find_it="Azure portal > Key vaults",
+        example="Create", advanced=False,
+        labels={"Create": "Create a new Key Vault", "Existing": "Use a Key Vault in this resource group",
+                "None": "No Key Vault: create the secret in Entra afterwards"}),
+    "appKeyVaultName": H(
+        label="Key Vault for the app's client secret",
+        help="Create: the new vault's name, empty for abskv-<suffix>. Existing: a vault in this resource group with Azure "
+             "RBAC.",
+        find_it="Azure portal > Key vaults",
+        example="abstract-app-kv", advanced=True),
+    "appSecretName": H(
+        label="Client secret name in Key Vault",
+        help="The name of the Key Vault secret that holds the app's client secret.",
+        find_it="Key vaults > the vault > Objects > Secrets",
+        example="abstract-sentinel-client-secret", advanced=True),
+    "installContentHubSolutions": H(
+        label="Install each vendor's Microsoft solution from Content hub",
+        help="Installs, for every vendor in nativeVendors, the Microsoft solution Content hub lists for it, as Content hub "
+             "> Install does, after the tables exist. It adds connector pages, rule templates, hunting queries, workbooks "
+             "and parsers, and no Data Collection Rule, table or polling connector, so Microsoft's collection for the "
+             "vendor stays off. Vendors with no recorded solution are skipped and listed in contentHubSkippedLanes.",
+        find_it="Microsoft Sentinel > Content hub > Installed",
+        example=None, advanced=False),
+    "createAbstractDestination": H(
+        label="Create the Abstract destinations",
+        help="Creates, through the Abstract API, the Abstract Azure Sentinel Destination for the main rule and one per lane "
+             "family rule, with the API key the playbooks use. No routes. A destination with the same name is updated in "
+             "place; a name used twice in Abstract stops the deployment. Needs keyVaultMode Create or Existing, the "
+             "vendor account ID and the app's client secret.",
+        find_it="Abstract > Pipelines > Integrations > Configured",
+        example=None, advanced=False),
+    "abstractDestinationName": H(
+        label="Destination name in Abstract",
+        help="The main rule's destination name; each lane family rule's is this name plus -<family>. Empty gives "
+             "sentinel-<workspace name>. A rerun finds the destination by this name.",
+        find_it="Abstract > Pipelines > Integrations > Configured",
+        example="sentinel-prod", advanced=False),
+    "abstractDestinationActive": H(
+        label="Create the destinations switched on",
+        help="Off creates new destinations inactive, for a staged roll-out or an instance near its cap on active "
+             "configurations. An existing destination keeps its state.",
+        find_it="Abstract > the destination > Active",
+        example=None, advanced=True),
+    "abstractIntegrationId": H(
+        label="Abstract integration version",
+        help="default.azure_sentinel_destination.<version>, pinned so a rerun is repeatable, or latest. An update never "
+             "changes an existing destination's version.",
+        find_it="Abstract > Pipelines > Integrations > Available",
+        example="latest", advanced=True),
+    "abstractClientSecret": H(
+        label="Client secret of the Abstract app",
+        help="For an app you registered yourself (appMode Existing): the client secret the destinations sign in with. A "
+             "secure parameter, never in outputs or history. Ignored with CreateWithScript, which reads its own Key Vault "
+             "secret.",
+        find_it="Microsoft Entra ID > App registrations > the app > Certificates & secrets",
+        example=None, advanced=False),
+    "abstractClientSecretUri": H(
+        label="Key Vault secret holding the client secret",
+        help="Instead of abstractClientSecret: the secret's URI, without a version, for a vault in this resource group with "
+             "Azure RBAC. The deployment grants its script identity Key Vault Secrets User on that secret only.",
+        find_it="Key vaults > the vault > Secrets > the secret > Secret Identifier",
+        example="https://abstract-kv.vault.azure.net/secrets/abstract-sentinel-client-secret", advanced=True),
     "appDisplayName": H(
         label="App registration name",
         help="The display name of the Entra app the script creates for Abstract. A redeploy reuses an app only when it is "

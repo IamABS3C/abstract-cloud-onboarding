@@ -275,6 +275,15 @@ GLOBAL_SETTINGS = {
     "tags": "Add --tags (az) or -Tag (PowerShell) to each create command when your policy requires tags.",
     "deployDataPlane": "Components 1 to 8. Skip them when the data plane already exists.",
     "deployContent": "Components 10 and 11.",
+    "installContentHubSolutions": "By hand: Microsoft Sentinel > Content hub > the vendor's solution > Install, after component 4. The "
+                                  "template's switch does the same install with a deployment script.",
+    "createAbstractDestination": "By hand: in Abstract, one Azure Sentinel Destination per rule with the values component 8 lists, or "
+                                 "scripts/connect-abstract.sh for the main rule. The template's switch does it through the Abstract API.",
+    "abstractDestinationName": "The destination's name in Abstract (createAbstractDestination).",
+    "abstractDestinationActive": "Whether a new destination starts active (createAbstractDestination).",
+    "abstractIntegrationId": "The Azure Sentinel Destination version (createAbstractDestination).",
+    "abstractClientSecret": "The app's client secret for the destinations, when the app is yours (createAbstractDestination).",
+    "abstractClientSecretUri": "The Key Vault secret holding the app's client secret (createAbstractDestination).",
 }
 
 COMPONENTS: list[dict] = [
@@ -527,7 +536,8 @@ New-AzDiagnosticSetting -Name abstract-dcr-errors -ResourceId $DcrId -WorkspaceI
             "(display name abstract-sentinel-secret, 1 year, appended so existing secrets survive).",
             "No API permissions or admin consent: the app only receives the role in component 7.",
         ],
-        "settings": ["principalId"],
+        "settings": ["principalId", "appMode", "appManagedIdentityResourceId", "appDisplayName", "appKeyVaultMode", "appKeyVaultName",
+                     "appSecretName"],
         "portal": [
             "Microsoft Entra admin center › Entra ID › App registrations › New registration: name (for example Abstract-Sentinel-App), "
             "Accounts in this organizational directory only › Register.",

@@ -1,28 +1,28 @@
 {
   "template": {
     "path": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
-    "bytes": 1141249,
-    "sha256": "b560f9124013311e08e51441916facbf5a599073ac6b6587f02556c831e8f1d2",
+    "bytes": 1234230,
+    "sha256": "316bfb5d7dd767029f7f3e3b42676a0814b7ce40bff43844a5ff385d2fe949db",
     "templateLink": 0,
     "relativePath": 0,
     "primaryScriptUri": 0,
-    "parameters": 61,
-    "outputs": 13,
-    "top_level_resources": 7,
-    "resources_total": 100,
-    "nested_deployments": 10,
-    "top_nested": 5,
-    "inner_nested": 5,
+    "parameters": 74,
+    "outputs": 20,
+    "top_level_resources": 10,
+    "resources_total": 114,
+    "nested_deployments": 14,
+    "top_nested": 8,
+    "inner_nested": 6,
     "types": {
-      "Microsoft.Authorization/roleAssignments": 9,
+      "Microsoft.Authorization/roleAssignments": 13,
       "Microsoft.Insights/dataCollectionEndpoints": 1,
       "Microsoft.Insights/dataCollectionRules": 2,
       "Microsoft.Insights/diagnosticSettings": 2,
       "Microsoft.Insights/workbooks": 3,
-      "Microsoft.KeyVault/vaults": 1,
+      "Microsoft.KeyVault/vaults": 2,
       "Microsoft.KeyVault/vaults/secrets": 1,
       "Microsoft.Logic/workflows": 3,
-      "Microsoft.ManagedIdentity/userAssignedIdentities": 1,
+      "Microsoft.ManagedIdentity/userAssignedIdentities": 3,
       "Microsoft.OperationalInsights/workspaces": 1,
       "Microsoft.OperationalInsights/workspaces/providers/alertRules": 6,
       "Microsoft.OperationalInsights/workspaces/providers/automationRules": 3,
@@ -32,8 +32,8 @@
       "Microsoft.OperationalInsights/workspaces/providers/metadata": 20,
       "Microsoft.OperationalInsights/workspaces/savedSearches": 5,
       "Microsoft.OperationalInsights/workspaces/tables": 4,
-      "Microsoft.Resources/deploymentScripts": 2,
-      "Microsoft.Resources/deployments": 10,
+      "Microsoft.Resources/deploymentScripts": 5,
+      "Microsoft.Resources/deployments": 14,
       "Microsoft.SecurityInsights/onboardingStates": 1,
       "Microsoft.Storage/storageAccounts": 1,
       "Microsoft.Storage/storageAccounts/blobServices": 1,
@@ -48,7 +48,7 @@
     "byte_equal": false,
     "why_bytes_differ": "The committed file is the same JSON written with ASCII escapes (\\u2014 for an em dash), so compare parsed JSON, not bytes.",
     "repo_check": ".venv/bin/python -m tools.templates generate --check printed '0 file(s) stale'",
-    "checked": "2026-12-02"
+    "checked": "2026-12-03"
   },
   "mirror": {
     "url": "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
@@ -57,7 +57,7 @@
     "checked": "2026-12-02"
   },
   "whatif": {
-    "date": "2026-12-02",
+    "date": "2026-12-03",
     "status": "Succeeded",
     "command": "az deployment group what-if -g <resource-group> -n azure-destination-sentinel-solution --template-file azuredeploy.json --parameters @checkpoint.parameters.json --no-pretty-print",
     "parameters": "files/checkpoint.parameters.json with its two placeholders replaced by the lab workspace and the lab Abstract app's Object ID",
@@ -81,7 +81,7 @@
       {
         "changeType": "Create",
         "type": "Microsoft.Authorization/roleAssignments",
-        "name": "c548792f-2e43-5948-8d22-f2b13b6daec4"
+        "name": "06cbd196-97dd-5cfe-98c0-2d60c5e2aa9b"
       },
       {
         "changeType": "Create",
@@ -91,12 +91,12 @@
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "a839f4e4-dad5-5146-80ea-ec9cf3da057c"
+        "name": "10711ecc-45f8-5efc-a7de-f31ff6ab6bd7"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "ee64ac41-8bd7-528d-b874-a1a0d1d3dd82"
+        "name": "7e4c3450-9e13-5a0d-ad72-cffd58e86ece"
       },
       {
         "changeType": "Ignore",
@@ -351,7 +351,7 @@
     "portal: Build your own template in the editor": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/deploy-portal",
     "Bicep with Azure PowerShell: install the Bicep CLI manually; deployment name defaults to the file name": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/deploy-powershell",
     "az resource delete (removing leftovers in step 9, not run)": "https://learn.microsoft.com/en-us/cli/azure/resource#az-resource-delete",
-    "retrieved": "2026-12-02"
+    "retrieved": "2026-12-03"
   },
   "powershell": "Not run: local pwsh is broken. The PowerShell commands are written from the Microsoft Learn pages above.",
   "whatif_dcr": {
@@ -378,7 +378,7 @@
       }
     ]
   },
-  "step9_listing": "The az resource list command in step 11 was run read-only against the test resource group on 2026-12-02; the az resource delete commands were not run.",
+  "step9_listing": "The az resource list command in step 11 was run read-only against the test resource group on 2026-12-03; the az resource delete commands were not run.",
   "deployment": {
     "date": "2026-12-02",
     "command": "az deployment group create --mode Incremental -g <resource-group> -n azure-destination-sentinel-solution --template-file azuredeploy.json --parameters @checkpoint.parameters.json",

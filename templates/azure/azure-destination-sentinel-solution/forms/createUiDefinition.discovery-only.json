@@ -381,6 +381,8 @@
       "existingWorkspaceLocation": "[if(and(or(or(equals('discovery-only', 'dataplane'), equals('discovery-only', 'dataplane-content'), equals('discovery-only', 'everything')), and(equals('discovery-only', 'custom'), bool('false'))), equals(basics('workspaceMode'), 'new')), '', coalesce(coalesce(first(filter(coalesce(basics('wsApi').data, parse('[]')), (w) => equals(toLower(w.name), toLower(coalesce(basics('workspaceExisting'), ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).location, ''))]",
       "tags": "[if(equals(basics('depth'), 'all'), parse(if(contains(coalesce(basics('tags'), parse('{\"_\":\"\"}')), 'Microsoft.Insights/dataCollectionRules'), substring(string(coalesce(basics('tags'), parse('{\"_\":\"\"}'))), 42, sub(length(string(coalesce(basics('tags'), parse('{\"_\":\"\"}')))), 43)), '{}')), parse('{}'))]",
       "keyVaultNameSuffix": "",
+      "abstractClientSecretUri": "",
+      "appSecretName": "abstract-sentinel-client-secret",
       "deployDataPlane": "[or(or(equals('discovery-only', 'dataplane'), equals('discovery-only', 'dataplane-content'), equals('discovery-only', 'everything')), and(equals('discovery-only', 'custom'), bool('false')))]",
       "deployContent": "[or(or(equals('discovery-only', 'content'), equals('discovery-only', 'dataplane-content'), equals('discovery-only', 'everything')), and(equals('discovery-only', 'custom'), bool('false')))]",
       "deployDiscovery": "[or(or(equals('discovery-only', 'discovery-only'), equals('discovery-only', 'everything')), and(equals('discovery-only', 'custom'), bool('false')))]",

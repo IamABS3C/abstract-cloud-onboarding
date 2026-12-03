@@ -1548,6 +1548,8 @@
       "oktaDomain": "[coalesce(steps('vendors').on_vendors.oktaDomain, '')]",
       "matchLaneKey": "[if(or(or(equals('dataplane', 'dataplane'), equals('dataplane', 'dataplane-content'), equals('dataplane', 'everything')), and(equals('dataplane', 'custom'), bool('false'))), steps('vendors').on_vendors.matchLaneKey, bool('false'))]",
       "keyVaultNameSuffix": "",
+      "abstractClientSecretUri": "",
+      "appSecretName": "abstract-sentinel-client-secret",
       "deployDataPlane": "[or(or(equals('dataplane', 'dataplane'), equals('dataplane', 'dataplane-content'), equals('dataplane', 'everything')), and(equals('dataplane', 'custom'), bool('false')))]",
       "deployContent": "[or(or(equals('dataplane', 'content'), equals('dataplane', 'dataplane-content'), equals('dataplane', 'everything')), and(equals('dataplane', 'custom'), bool('false')))]",
       "deployDiscovery": "[or(or(equals('dataplane', 'discovery-only'), equals('dataplane', 'everything')), and(equals('dataplane', 'custom'), bool('false')))]"
