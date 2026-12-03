@@ -81,7 +81,7 @@
       {
         "changeType": "Create",
         "type": "Microsoft.Authorization/roleAssignments",
-        "name": "06cbd196-97dd-5cfe-98c0-2d60c5e2aa9b"
+        "name": "d57fc814-386b-57e9-b09f-e06be89acb5a"
       },
       {
         "changeType": "Create",
@@ -91,12 +91,12 @@
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "10711ecc-45f8-5efc-a7de-f31ff6ab6bd7"
+        "name": "2dc1fa27-f788-556c-8ced-c196937fb1de"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "7e4c3450-9e13-5a0d-ad72-cffd58e86ece"
+        "name": "8a80c695-f042-5039-8bc5-b40d315cd0c6"
       },
       {
         "changeType": "Ignore",
