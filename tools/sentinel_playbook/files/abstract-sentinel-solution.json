@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "2053438824846982448"
+      "templateHash": "9195555829475325554"
     }
   },
   "parameters": {
@@ -3552,7 +3552,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.47.16.16243",
-              "templateHash": "13353518758816266085"
+              "templateHash": "7903096253965019328"
             }
           },
           "parameters": {
@@ -3592,7 +3592,7 @@
               "type": "string",
               "defaultValue": "abstract-sentinel-client-secret"
             },
-            "secretValidityYears": {
+            "validityYears": {
               "type": "int",
               "defaultValue": 1,
               "minValue": 1,
@@ -3676,7 +3676,7 @@
                   },
                   {
                     "name": "SECRET_YEARS",
-                    "value": "[string(parameters('secretValidityYears'))]"
+                    "value": "[string(parameters('validityYears'))]"
                   },
                   {
                     "name": "FORCE_ROTATE",

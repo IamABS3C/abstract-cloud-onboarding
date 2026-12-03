@@ -33,7 +33,7 @@ param secretName string = 'abstract-sentinel-client-secret'
 
 @minValue(1)
 @maxValue(2)
-param secretValidityYears int = 1
+param validityYears int = 1
 
 param forceSecretRotation bool = false
 
@@ -105,7 +105,7 @@ resource appScript 'Microsoft.Resources/deploymentScripts@2023-08-01' = {
       { name: 'KEY_VAULT_MODE', value: keyVaultMode }
       { name: 'VAULT_URI', value: useVault ? 'https://${checkedVaultName}${environment().suffixes.keyvaultDns}/' : '' }
       { name: 'SECRET_NAME', value: secretName }
-      { name: 'SECRET_YEARS', value: string(secretValidityYears) }
+      { name: 'SECRET_YEARS', value: string(validityYears) }
       { name: 'FORCE_ROTATE', value: string(forceSecretRotation) }
     ]
     scriptContent: loadTextContent('../_modules/sentinel-app-deploymentscript.sh')
