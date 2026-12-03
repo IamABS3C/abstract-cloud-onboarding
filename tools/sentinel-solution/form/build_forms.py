@@ -101,7 +101,7 @@ ADVANCED = {"workspaceRetentionDays", "tags", "customTablePlan", "customTableRet
             "lookbackHours", "discoveryDeviceDays", "discoveryProfileTopTables", "discoverySkipRuleQueryText",
             "discoverySkipContentQueryText", "discoveryDeployWorkbook", "discoveryStorageAccountName",
             "discoveryAssignSubscriptionReader", "discoveryGrantDeployerBlobRead", "discoveryRbacWaitMinutes", "apiKeySecretName",
-            "destKeySecretName"}
+            "destKeySecretName", "destBaseUrlChoice"}
 # Output -> the advanced control it reads (outputs that read only advanced controls fall back to the template default).
 ADVANCED_OUTPUTS = {"workspaceRetentionDays", "tags", "customTablePlan", "customTableRetentionDays", "enableDcrErrorLogs",
                     "lakeRetentionDays", "deployDataConnectors", "deployParsers",
@@ -833,6 +833,20 @@ def build() -> tuple[list, list, dict, str]:
                 "Objects > Secrets.",
                 default="abstract-api-key", required=True, visible=f"[{dest}]",
                 validations=[{"regex": "^[0-9A-Za-z-]{1,127}$", "message": "1 to 127 letters, digits and hyphens."}]),
+        dropdown("destBaseUrlChoice", "Abstract environment",
+                 "What: which Abstract API the deployment creates the destinations through (and the playbooks call). When: "
+                 "Abstract tells you if your tenant is elsewhere. Consequence: the wrong environment refuses the key. Portal: "
+                 "the URL you sign in to Abstract with.",
+                 [{"label": "Abstract production (api.abstractsecurity.app)", "value": "https://api.abstractsecurity.app"},
+                  {"label": "Another Abstract environment", "value": "other"}],
+                 default="Abstract production (api.abstractsecurity.app)", visible=f"[{dest}]"),
+        textbox("destBaseUrlOther", "Abstract API base URL",
+                "What: the HTTPS base URL of the Abstract API, as Abstract gave it to you, without a trailing slash. When: only "
+                "for another Abstract environment. Consequence: the destinations are created there. Portal: none; Abstract "
+                "gives it to you.",
+                placeholder="https://api.example.abstractsecurity.app", required=True,
+                visible=f"[and({dest}, equals(steps('app').destBaseUrlChoice, 'other'))]",
+                validations=[{"regex": "^https://[A-Za-z0-9.-]+(:[0-9]+)?$", "message": "An https:// URL with no path or trailing slash."}]),
         textbox("abstractDestinationName", "Destination name in Abstract",
                 "What: the name of the main rule's destination; each family rule's is this name plus -<family>. When: "
                 "leave empty for sentinel-<workspace name>. Consequence: a rerun finds the destination by this name, so keep "
@@ -1515,19 +1529,19 @@ def build() -> tuple[list, list, dict, str]:
                  "What: which Abstract API the playbooks call. When: Abstract tells you if your tenant is elsewhere.",
                  [{"label": "Abstract production (api.abstractsecurity.app)", "value": "https://api.abstractsecurity.app"},
                   {"label": "Another Abstract environment", "value": "other"}],
-                 default="Abstract production (api.abstractsecurity.app)", visible=f"[{pb_on}]"),
+                 default="Abstract production (api.abstractsecurity.app)", visible=f"[{pbk}]"),
         textbox("baseUrlOther", "Abstract API base URL",
                 "What: the HTTPS base URL of the Abstract API the playbooks call, as Abstract gave it to you, without a "
                 "trailing slash.",
                 placeholder="https://api.example.abstractsecurity.app", required=True,
-                visible=f"[and({pb_on}, equals(steps('playbooks').baseUrlChoice, 'other'))]",
+                visible=f"[and({pbk}, equals(steps('playbooks').baseUrlChoice, 'other'))]",
                 validations=[{"regex": "^https://[A-Za-z0-9.-]+(:[0-9]+)?$", "message": "An https:// URL with no path or trailing slash."}]),
         textbox("abstractVendorAccountId", "Abstract vendor account ID",
                 "What: your Abstract tenant's vendor account ID, sent as x-as-vendor-account-id. When: leave empty to "
                 "set it later on each playbook (Logic app > Parameters). Portal: in Abstract, your account settings.",
                 placeholder="Leave empty to set it later", visible=f"[{pbk}]"),
-        info("pbUseDest", "The playbooks use the vendor account ID and the Abstract API key you gave for the Abstract "
-             "destinations on the Abstract app tab, so this tab does not ask for them.", visible=f"[and({pb_on}, {dest_pb})]"),
+        info("pbUseDest", "The playbooks use the vendor account ID, the Abstract API key and the Abstract environment you "
+             "gave for the Abstract destinations on the Abstract app tab, so this tab does not ask for them.", visible=f"[and({pb_on}, {dest_pb})]"),
         options("apiKeyMode", "Store my Abstract API key now",
                 TOOLTIP["apiKeyMode"],
                 [("In a new Key Vault", "create"), ("In an existing Key Vault (pick it)", "existing"),
@@ -1794,7 +1808,9 @@ def build() -> tuple[list, list, dict, str]:
                 "keyVaultMode": "if(equals(steps('app').destKeyMode, 'existing'), 'Existing', 'Create')",
                 "abstractApiKey": "steps('app').destApiKey",
                 "keyVaultName": dest_target_kv,
-                "keyVaultSecretName": DEST_SECRET_NAME}
+                "keyVaultSecretName": DEST_SECRET_NAME,
+                "abstractBaseUrl": "if(equals(steps('app').destBaseUrlChoice, 'other'), steps('app').destBaseUrlOther, "
+                                   "coalesce(steps('app').destBaseUrlChoice, 'https://api.abstractsecurity.app'))"}
     KEY_DUAL.clear()
     for name, dexpr in key_dest.items():
         KEY_DUAL[name] = (dexpr, outputs[name][1:-1])

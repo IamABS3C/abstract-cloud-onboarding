@@ -208,6 +208,14 @@ def test_finding_fails_on_origin_main(check):
     assert not ok
 
 
+def test_destination_only_run_sets_the_abstract_environment():
+    """Review finding: with no Playbooks tab, the destinations still need the Abstract API URL of the tenant."""
+    outs, why = run(NEW, "c31-dest-other-environment")
+    assert not why and outs["abstractBaseUrl"] == "https://api.example.abstractsecurity.app" and outs["createAbstractDestination"] is True
+    form = json.loads((SOLUTION / "forms" / "createUiDefinition.dataplane.json").read_text())
+    assert "destBaseUrlOther" in form["parameters"]["outputs"]["abstractBaseUrl"]
+
+
 def test_d08_app_vault_name_is_required():
     """d08 was 'probably blocked': the rule sat on an empty, non-required box. Now the box is required for Existing."""
     assert run(NEW, "d08-app-script-existing-vault-noname")[1]

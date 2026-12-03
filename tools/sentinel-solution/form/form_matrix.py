@@ -229,6 +229,8 @@ add('c27-dest-secret-in-kv', 'Destination, Object ID app, client secret already 
     {'basics.choice': 'dataplane', 'app.on_app.appMode': 'manual', 'app.on_app.principalIdManual': G1, 'app.on_app.abstractClientId': G2}, DEST,
     {'app.on_app.clientSecretMode': 'kv', 'app.on_app.clientSecretUri': 'https://auditkvrbac.vault.azure.net/secrets/abstract-client-secret',
      'app.on_app.destKeyMode': 'existing', 'app.on_app.destKvExisting': 'auditkvrbac', 'app.on_app.destKvListApi': EXISTING_POLICY_VAULT})
+add('c31-dest-other-environment', 'Destination on an Azure-resources-only run, another Abstract environment', {'basics.choice': 'dataplane', 'basics.depth': 'all'},
+    PICKED_APP, DEST, {'app.on_app.destBaseUrlChoice': 'other', 'app.on_app.destBaseUrlOther': 'https://api.example.abstractsecurity.app'})
 add('c28-dest-resources-only', 'Destination on an Azure-resources-only run (picked app, new vault)', {'basics.choice': 'dataplane'}, PICKED_APP, DEST)
 add('c29-picker-registered-new', 'Picker: an app registered in the selector that reports new (object id set)', {'basics.choice': 'dataplane',
     'app.on_app.sp': {'newOrExisting': 'new', 'objectId': [G1], 'appId': G2, 'password': FAKE}})

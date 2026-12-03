@@ -672,7 +672,7 @@
                   ],
                   "required": true
                 },
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(basics('depth'), 'all'))]",
+                "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))), equals(basics('depth'), 'all'))]",
                 "defaultValue": "Abstract production (api.abstractsecurity.app)"
               },
               {
@@ -689,7 +689,7 @@
                     }
                   ]
                 },
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.baseUrlChoice, 'other'))]",
+                "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))), equals(steps('playbooks').on_playbooks.baseUrlChoice, 'other'))]",
                 "placeholder": "https://api.example.abstractsecurity.app"
               },
               {
@@ -710,7 +710,7 @@
                 "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))]",
                 "options": {
                   "icon": "Info",
-                  "text": "The playbooks use the vendor account ID and the Abstract API key you gave for the Abstract destinations on the Abstract app tab, so this tab does not ask for them."
+                  "text": "The playbooks use the vendor account ID, the Abstract API key and the Abstract environment you gave for the Abstract destinations on the Abstract app tab, so this tab does not ask for them."
                 }
               },
               {

@@ -86,6 +86,7 @@
   "Picks the parts of Abstract Security for Microsoft Sentinel this deployment sets up. Every tab and field the choice does not use is hidden, and its part is not deployed.",
   "Resource ID of the user-assigned managed identity the app-creation script runs as. Used only when appMode is CreateWithScript, and required then. It must already hold the Microsoft Graph application permission Application.ReadWrite.All with admin consent. Find it:",
   "Shown when Show every setting is chosen on Basics and you have set Install the playbooks (Enrich incident, Verdict, Tune at source), Store my Abstract API key now.",
+  "Shown when you have set Install the playbooks (Enrich incident, Verdict, Tune at source), Abstract environment.",
   "Shown when you have set Install the playbooks (Enrich incident, Verdict, Tune at source), Store my Abstract API key now, Also create the Abstract destinations with this key.",
   "Shown when you have set Install the playbooks (Enrich incident, Verdict, Tune at source), Store my Abstract API key now, Your Abstract API key secret, Key Vault.",
   "Shown when you have set Install the playbooks (Enrich incident, Verdict, Tune at source), Store my Abstract API key now, Your Abstract API key secret.",

@@ -758,6 +758,45 @@
                 "defaultValue": "abstract-api-key"
               },
               {
+                "name": "destBaseUrlChoice",
+                "type": "Microsoft.Common.DropDown",
+                "label": "Abstract environment",
+                "toolTip": "What: which Abstract API the deployment creates the destinations through (and the playbooks call). When: Abstract tells you if your tenant is elsewhere. Consequence: the wrong environment refuses the key. Portal: the URL you sign in to Abstract with.",
+                "multiLine": true,
+                "constraints": {
+                  "allowedValues": [
+                    {
+                      "label": "Abstract production (api.abstractsecurity.app)",
+                      "value": "https://api.abstractsecurity.app"
+                    },
+                    {
+                      "label": "Another Abstract environment",
+                      "value": "other"
+                    }
+                  ],
+                  "required": true
+                },
+                "visible": "[and(steps('app').on_app.createAbstractDestination, equals(basics('depth'), 'all'))]",
+                "defaultValue": "Abstract production (api.abstractsecurity.app)"
+              },
+              {
+                "name": "destBaseUrlOther",
+                "type": "Microsoft.Common.TextBox",
+                "label": "Abstract API base URL",
+                "toolTip": "What: the HTTPS base URL of the Abstract API, as Abstract gave it to you, without a trailing slash. When: only for another Abstract environment. Consequence: the destinations are created there. Portal: none; Abstract gives it to you.",
+                "constraints": {
+                  "required": true,
+                  "validations": [
+                    {
+                      "regex": "^https://[A-Za-z0-9.-]+(:[0-9]+)?$",
+                      "message": "An https:// URL with no path or trailing slash."
+                    }
+                  ]
+                },
+                "visible": "[and(steps('app').on_app.createAbstractDestination, equals(steps('app').on_app.destBaseUrlChoice, 'other'))]",
+                "placeholder": "https://api.example.abstractsecurity.app"
+              },
+              {
                 "name": "abstractDestinationName",
                 "type": "Microsoft.Common.TextBox",
                 "label": "Destination name in Abstract",
@@ -2554,7 +2593,7 @@
                   ],
                   "required": true
                 },
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(basics('depth'), 'all'))]",
+                "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('everything', 'dataplane'), equals('everything', 'dataplane-content'), equals('everything', 'everything')), and(equals('everything', 'custom'), bool('false'))), steps('app').on_app.createAbstractDestination))), equals(basics('depth'), 'all'))]",
                 "defaultValue": "Abstract production (api.abstractsecurity.app)"
               },
               {
@@ -2571,7 +2610,7 @@
                     }
                   ]
                 },
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.baseUrlChoice, 'other'))]",
+                "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('everything', 'dataplane'), equals('everything', 'dataplane-content'), equals('everything', 'everything')), and(equals('everything', 'custom'), bool('false'))), steps('app').on_app.createAbstractDestination))), equals(steps('playbooks').on_playbooks.baseUrlChoice, 'other'))]",
                 "placeholder": "https://api.example.abstractsecurity.app"
               },
               {
@@ -2592,7 +2631,7 @@
                 "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, and(or(or(equals('everything', 'dataplane'), equals('everything', 'dataplane-content'), equals('everything', 'everything')), and(equals('everything', 'custom'), bool('false'))), steps('app').on_app.createAbstractDestination))]",
                 "options": {
                   "icon": "Info",
-                  "text": "The playbooks use the vendor account ID and the Abstract API key you gave for the Abstract destinations on the Abstract app tab, so this tab does not ask for them."
+                  "text": "The playbooks use the vendor account ID, the Abstract API key and the Abstract environment you gave for the Abstract destinations on the Abstract app tab, so this tab does not ask for them."
                 }
               },
               {
@@ -3243,7 +3282,7 @@
       "enableAutomationRules": "[steps('content').on_content.enableAutomationRules]",
       "deployPlaybooks": "[steps('playbooks').on_playbooks.deployPlaybooks]",
       "deployPlaybookAutomationRules": "[and(steps('playbooks').on_playbooks.deployPlaybooks, steps('playbooks').on_playbooks.deployPlaybookAutomationRules)]",
-      "abstractBaseUrl": "[if(equals(basics('depth'), 'all'), if(equals(steps('playbooks').on_playbooks.baseUrlChoice, 'other'), steps('playbooks').on_playbooks.baseUrlOther, coalesce(steps('playbooks').on_playbooks.baseUrlChoice, 'https://api.abstractsecurity.app')), 'https://api.abstractsecurity.app')]",
+      "abstractBaseUrl": "[if(equals(basics('depth'), 'all'), if(and(or(or(equals('everything', 'dataplane'), equals('everything', 'dataplane-content'), equals('everything', 'everything')), and(equals('everything', 'custom'), bool('false'))), steps('app').on_app.createAbstractDestination), if(equals(steps('app').on_app.destBaseUrlChoice, 'other'), steps('app').on_app.destBaseUrlOther, coalesce(steps('app').on_app.destBaseUrlChoice, 'https://api.abstractsecurity.app')), if(equals(steps('playbooks').on_playbooks.baseUrlChoice, 'other'), steps('playbooks').on_playbooks.baseUrlOther, coalesce(steps('playbooks').on_playbooks.baseUrlChoice, 'https://api.abstractsecurity.app'))), 'https://api.abstractsecurity.app')]",
       "abstractVendorAccountId": "[if(and(or(or(equals('everything', 'dataplane'), equals('everything', 'dataplane-content'), equals('everything', 'everything')), and(equals('everything', 'custom'), bool('false'))), steps('app').on_app.createAbstractDestination), coalesce(steps('app').on_app.destVendorAccountId, ''), coalesce(steps('playbooks').on_playbooks.abstractVendorAccountId, ''))]",
       "keyVaultSecretUri": "[if(and(or(or(equals('everything', 'dataplane'), equals('everything', 'dataplane-content'), equals('everything', 'everything')), and(equals('everything', 'custom'), bool('false'))), steps('app').on_app.createAbstractDestination), '', if(and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'later')), coalesce(coalesce(coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.properties, parse('{\"parameters\":{\"keyVaultSecretUri\":{\"value\":\"\"}}}')).parameters, parse('{\"keyVaultSecretUri\":{\"value\":\"\"}}')).keyVaultSecretUri, parse('{\"value\":\"\"}')).value, ''), if(not(and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'secret'))), '', if(equals(steps('playbooks').on_playbooks.kvMode, 'pick'), if(empty(coalesce(steps('playbooks').on_playbooks.kvSecret, '')), '', concat(steps('playbooks').on_playbooks.kvSecret, '?api-version=7.4')), if(equals(steps('playbooks').on_playbooks.kvMode, 'manual'), steps('playbooks').on_playbooks.kvUriManual, '')))))]",
       "lookbackHours": "[if(equals(basics('depth'), 'all'), coalesce(steps('playbooks').on_playbooks.lookbackHours, 24), 24)]",
