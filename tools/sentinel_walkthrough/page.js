@@ -21,7 +21,7 @@
   (function restore() {
     var s = load(KEY);
     if (!s || typeof s !== "object") return;
-    var meth = D.old[s.method] || s.method;   // the PowerShell methods of the earlier page live on the Azure CLI cards
+    var meth = D.old[s.method] || s.method;   // a method the earlier page offered without a card opens the Azure CLI card
     if (typeof meth === "string" && isMethod(meth)) answers.method = meth;
     if (Array.isArray(s.sources)) {
       var known = Object.keys(D.srcLabels);

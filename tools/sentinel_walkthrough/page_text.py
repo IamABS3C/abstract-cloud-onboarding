@@ -108,8 +108,7 @@ DONE_WHEN = [
 ]
 
 # The method cards at the top of the page: method id, the #hash that opens it, the card title, its one line.
-# Each card leads to its own step list. Azure PowerShell is not a card of its own: its deployment, preview and outputs
-# commands have no proof, so the Azure CLI card carries every PowerShell block that has one, beside the Azure CLI block.
+# Each card leads to its own step list. PowerShell has no card and is off the page until its commands are proven.
 _BEST = {w[0]: w[2] for w in WAYS}   # each card's line is what that way is best for, as the methods table says it
 CARDS = [
     ("template-portal", "form", "Deploy to Azure form", _BEST["template-portal"]),

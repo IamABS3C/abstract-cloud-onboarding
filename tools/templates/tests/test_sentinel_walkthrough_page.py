@@ -57,10 +57,16 @@ def test_the_model_has_the_three_template_opt_ins():
 
 def test_every_step_and_every_file_of_the_model_is_on_the_page():
     for s in WT["steps"]:
+        if s["id"] in page.PAGE_HIDDEN_STEPS:   # kept in the model, off the page until its PowerShell is proven
+            assert f'id="s-{s["id"]}"' not in PAGE, s["id"]
+            continue
         assert f'id="s-{s["id"]}"' in PAGE, s["id"]
         if s["id"] != "verify":   # each numbered step is in the rail, linked
             assert f'href="#s-{s["id"]}"' in PAGE and f'data-step="{s["id"]}"' in PAGE, s["id"]
     for fid, meta in WT["files"].items():
+        if page.NO_PS.search(fid):   # a PowerShell file: in the zip, not offered on the page
+            assert fid not in PAGE, fid
+            continue
         if meta.get("assembled"):
             assert html.escape(fid) in PAGE, fid
         else:
@@ -89,7 +95,7 @@ def test_one_flow_choose_then_steps_then_check_then_reference():
     assert '<details class="refall">' in PAGE and "<details open" not in PAGE             # the Reference is closed by default
     groups = re.findall(r'<details class="qgroup" id="(r-[a-z]+)">', PAGE)
     assert groups == [g[0] for g in page.REF_GROUPS]
-    assert 'class="rail"' in PAGE and PAGE.count('class="nextlink"') == len(WT["steps"]) - 1 and PAGE.count('href="#top"') >= len(WT["steps"]) - 1
+    assert 'class="rail"' in PAGE and PAGE.count('class="nextlink"') == len(WT["steps"]) - 1 - len(page.PAGE_HIDDEN_STEPS)
 
 
 def test_no_block_or_query_is_printed_without_proof():
@@ -515,7 +521,7 @@ def test_every_step_appears_under_at_least_one_method():
         for srcs in (None, EVERY_SOURCE):
             for o in variants:
                 seen |= set(page.flow_ids(WT, _answers(meth, srcs, **o)))
-    assert seen | {"verify"} == {s["id"] for s in WT["steps"]}
+    assert seen | {"verify"} | page.PAGE_HIDDEN_STEPS == {s["id"] for s in WT["steps"]} and not seen & page.PAGE_HIDDEN_STEPS
     assert 'id="check"' in PAGE and 'id="s-verify"' in PAGE.split('id="check"', 1)[1]   # verify is Check it worked, after the last step
 
 
@@ -573,6 +579,12 @@ REMOVED_PREFIX = (   # long ledes, matched by their start
     # the old chooser lead; its second and third sentences are kept whole under Options
     "Pick how you deploy and which vendors you send.",
 )
+PS_REMOVED = {   # pieces of PowerShell sentences, rows and Done whens split off by markup; off the page with PowerShell
+    "), after the settings block.", "Data connectors then lists it", "No portal form takes the full body:", "The Az module, or Cloud Shell.",
+    "Five lines print: the four values of the Azure CLI tab's files and the stream name. Take the secret value from Key Vault in the portal.",
+    "prints a date one year from today, and", "prints today's date.", "Only with Run the Sentinel discovery inventory",
+    "The read-only Sentinel inventory kit's script, which the by-hand discovery step runs as you.",
+}
 REWORDED = {   # old fragment -> the new one: only the pointer changed
     "With all three on, a deployment (run twice on a new workspace, as the last part of this chapter describes) registers the app, installs the solutions and creates the destinations, one for each rule. The identity that registers the app must exist first.":
         "With all three on, a deployment (run twice on a new workspace, as the deploy step's More detail describes) registers the app, installs the solutions and creates the destinations, one for each rule. The identity that registers the app must exist first.",
@@ -594,16 +606,20 @@ def test_everything_the_chapters_and_quick_start_said_is_still_on_the_page():
     old = json.loads((REPO / "tools/templates/tests/fixtures/sentinel_playbook_text_before_one_flow.json").read_text())["fragments"]
     norm = lambda x: page.quick_terms(html.escape(x, quote=False))  # noqa: E731
     new = {norm(x) for x in _fragments(PAGE)}
+    ps_blocks = {re.sub(r"\s+", " ", b["code"]).strip() for b in blocks.code_blocks(WT) if b["kind"] == "powershell"}
+    hidden_steps = " ".join(re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", json.dumps(s)))) for s in WT["steps"] if s["id"] in page.PAGE_HIDDEN_STEPS)
     lost = []
     for f in old:
-        if f in REMOVED or f.startswith(REMOVED_PREFIX):
+        if f in REMOVED or f in PS_REMOVED or f.startswith(REMOVED_PREFIX):
+            continue
+        if page.NO_PS.search(f) or f in ps_blocks or f in hidden_steps or page.clean(f) != f:   # PowerShell is off the page until proven
             continue
         if f in REWORDED:
             assert norm(REWORDED[f]) in new, f
             continue
         if norm(f) not in new:
             lost.append(f)
-    assert lost == [], f"{len(lost)} fragments of the old page are gone: {lost[:5]}"
+    assert lost == [], f"{len(lost)} fragments of the old page are gone: {lost}"
     assert len(old) > 2000
     with_chapter = [x for x in REWORDED.values() if "chapter" in x]
     assert with_chapter == []
@@ -653,3 +669,21 @@ def test_every_conditional_block_shows_for_some_card():
     conds = {html.unescape(c) for c in re.findall(r"data-when='([^']*)'", PAGE)}
     dead = [c for c in conds if not any(m.applies(json.loads(c), a) for a in grid)]
     assert dead == []
+
+
+POWERSHELL = re.compile(r"PowerShell|\.ps1\b", re.I)
+
+
+def test_no_powershell_on_the_page_or_in_the_pdf():
+    """Owner, 2026-12-03: PowerShell is off the page until its commands are proven. It stays in the model and the repo."""
+    assert not POWERSHELL.search(page.visible_text(PAGE)) and "PowerShell" not in PAGE
+    assert '<span class="lang">PowerShell</span>' not in PAGE and not re.search(r'href="files/[^"]*\.ps1"', PAGE)
+    assert not [c for c in T.CARDS if "powershell" in c[0]]
+    assert any(b["kind"] == "powershell" for b in blocks.code_blocks(WT))                 # still in the model
+    assert (OUT / "files/Install-AbstractSentinel.ps1").is_file()                          # and in the repo
+    pdftotext = shutil.which("pdftotext")
+    if pdftotext is None:
+        pytest.skip("pdftotext not installed")
+    text = subprocess.run([pdftotext, str(OUT / "abstract-sentinel-playbook.pdf"), "-"], check=True, capture_output=True, text=True).stdout
+    assert not POWERSHELL.search(text)
+    assert "quick start" not in text.lower()

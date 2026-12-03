@@ -61,7 +61,16 @@ def model() -> dict:
 # ---------------------------------------------------------------------------------------------------------------------
 # Text hygiene
 # ---------------------------------------------------------------------------------------------------------------------
+# PowerShell stays in the model and the repo but is off the page until its commands are proven (owner, 2026-12-03):
+# no PowerShell block, tab, card, file or sentence. These swaps turn "the Azure CLI or PowerShell tab" into the Azure CLI
+# alone; NO_PS then drops whatever sentence, click or file still names it.
+NO_PS = re.compile(r"PowerShell|\.ps1\b|New-Az|Get-Az|\$Kv[A-Z]")
+PS_METHODS = {"template-powershell", "manual-powershell"}
+PAGE_HIDDEN_STEPS = {"discovery"}   # by hand, the inventory runs as a PowerShell script
 _SWAPS = [
+    (r"\s*\(PowerShell:[^)]*\)", ""),
+    (r"(?:the )?Azure CLI or PowerShell (?:tab|step|form)", "the Azure CLI commands"),
+    (r"(?:the )?CLI or PowerShell step", "the Azure CLI commands"),
     (r"appears a few minutes after Microsoft Sentinel is switched on\. On a brand-new workspace, if the deployment", "appears shortly after Microsoft Sentinel is switched on. If the deployment"),
     (r"This role lets the Abstract app send events through this rule and nothing else; it cannot read data or change the rule\.",
      "Monitoring Metrics Publisher on this rule is the only role the app needs. Its only data actions are Metrics/Write and Telemetry/Write; it has no action to read log data or change the rule."),
@@ -138,7 +147,7 @@ def cap(html_text: str) -> str:
 
 def safe_text(text: str) -> str:
     """The sentences of a model text that the house rules allow; the rest stay in the model."""
-    return " ".join(s for s in sentences(text) if not BANNED.search(plain(s)))
+    return " ".join(s for s in sentences(text) if not BANNED.search(plain(s)) and not NO_PS.search(s))
 
 
 def safe_blocks(fragment: str) -> str:
@@ -147,7 +156,7 @@ def safe_blocks(fragment: str) -> str:
     out = []
     for mt in re.finditer(r"<(p|ol|ul)\b[^>]*>.*?</\1>", fragment, re.S):
         blk = mt.group(0)
-        if "<pre" in blk or BANNED.search(plain(re.sub(r"<[^>]+>", " ", blk))):
+        if "<pre" in blk or BANNED.search(plain(re.sub(r"<[^>]+>", " ", blk))) or NO_PS.search(clean(blk)):
             continue
         out.append(ch(blk))
     del parts
@@ -198,22 +207,6 @@ def cond_split(mod: dict, cond):
     return True, [n for n in [_opt_note(mod, path, vals)] if n]
 
 
-PS_CARD = {"template-powershell": "template-cli", "manual-powershell": "manual-cli"}   # PowerShell is a tab on these cards
-
-
-def on_cards(cond):
-    """A condition on a PowerShell method also holds on the Azure CLI card that shows its PowerShell blocks."""
-    if isinstance(cond, dict):
-        (k, v), = cond.items()
-        if k in ("all", "any"):
-            return {k: [on_cards(c) for c in v]}
-        if k == "not":
-            return {k: on_cards(v)}
-        if k == "method":
-            return {k: list(dict.fromkeys(v + [PS_CARD[x] for x in v if x in PS_CARD]))}
-    return cond
-
-
 class Ctx:
     def __init__(self, mod: dict, pdf: bool = False, answers: dict | None = None):
         self.mod, self.pdf = mod, pdf
@@ -231,7 +224,6 @@ class Ctx:
         core = cond if full else cond_split(self.mod, cond)[0]
         if core is None:
             core = True
-        core = on_cards(core)
         if core is True:
             return ""
         hid = "" if m.applies(core, self.default) else " hidden"
@@ -298,7 +290,7 @@ def variant(ctx: Ctx, step: dict, meth: str, with_done: bool = True) -> str | No
     """One method's way through a step: clicks or a proven command block, its note and its Done when. None when the
     method has no printable variant here (a command block without proof is left off the page)."""
     v = step["do"].get(meth) or step["do"].get("*")
-    if not v:
+    if not v or meth in PS_METHODS:
         return None
     out = []
     if v.get("code"):
@@ -309,12 +301,12 @@ def variant(ctx: Ctx, step: dict, meth: str, with_done: bool = True) -> str | No
             return None
         out.append(code(b["code"], "PowerShell" if v["kind"] == "powershell" else "Bash"))
     elif v.get("clicks"):
-        clicks = [c for c in v["clicks"] if not DROP_CLICK.search(c)]
+        clicks = [c for c in v["clicks"] if not DROP_CLICK.search(c) and not NO_PS.search(clean(c))]
         if meth in m.TEMPLATED and step["id"] == "abstract-settings":   # the by-hand guide names its own app; a template deployment has another
             clicks = [c.replace("<code>abstract-sentinel-destination</code>", TEMPLATE_APP) for c in clicks]
         out.append('<ol class="qacts">' + "".join(f"<li>{ch(c)}</li>" for c in clicks) + "</ol>")
     nt = v.get("note", "")
-    if nt and "checkpoint.parameters.json" not in nt and not BANNED.search(nt):
+    if nt and "checkpoint.parameters.json" not in nt and not BANNED.search(nt) and not NO_PS.search(clean(nt)):
         out.append(f'<p class="qalt">{et(nt)}</p>')
     if v.get("also"):
         other = variant(ctx, step, v["also"], with_done=False)
@@ -333,6 +325,8 @@ def downloads(ctx: Ctx, step: dict, methods: list[str] | None = None) -> str:
             continue
         meta = ctx.mod["files"][fid]
         cond = d.get("applies_when", True)
+        if NO_PS.search(fid) or not on_some_card(ctx.mod, cond_split(ctx.mod, cond)[0]):   # a PowerShell-only file stays off the page
+            continue
         if methods is not None and not any(m.applies(cond_split(ctx.mod, cond)[0], dict(ctx.default, method=x)) or not _method_cond(cond) for x in methods):
             continue
         w = ctx.when(cond)
@@ -361,6 +355,13 @@ def downloads(ctx: Ctx, step: dict, methods: list[str] | None = None) -> str:
         else:
             rows.append(f'<li{w}><a class="dl" href="files/{E(fid)}" download>{E(fid)}</a> <span>{why}</span></li>')
     return f'<ul class="dls">{"".join(rows)}</ul>' if rows else ""
+
+
+def on_some_card(mod: dict, cond) -> bool:
+    """True when some method card, with some vendors, can meet the condition."""
+    every = [c["value"] for c in mod["questions"][1]["choices"]]
+    base = page_default(mod)
+    return any(m.applies(cond, dict(base, method=x, sources=srcs)) for x in CARD_METHODS for srcs in (base["sources"], every, [m.CATCH_ALL]))
 
 
 def _method_cond(cond) -> bool:
@@ -456,8 +457,7 @@ def _title(step: dict) -> str:
 # ---------------------------------------------------------------------------------------------------------------------
 CARD_METHODS = [c[0] for c in T.CARDS]
 CARD_HASH = {c[0]: c[1] for c in T.CARDS}
-# a card that runs from a shell shows the PowerShell block beside the Azure CLI block wherever one has proof
-GROUP = {"template-cli": ["template-cli", "template-powershell"], "manual-cli": ["manual-cli", "manual-powershell"]}
+GROUP: dict[str, list[str]] = {}   # a card may show a second method's blocks as tabs; PowerShell is off the page for now
 TEMPLATE_CARDS = [x for x in CARD_METHODS if x in m.TEMPLATED]
 MANUAL_CARDS = [x for x in CARD_METHODS if x in m.MANUAL]
 
@@ -469,7 +469,7 @@ def step_core(mod: dict, step: dict):
 
 def flow_ids(mod: dict, answers: dict) -> list[str]:
     """The numbered steps for these answers, in order. Verify follows them as Check it worked. page.js mirrors it."""
-    return [s["id"] for s in mod["steps"] if s["id"] != "verify" and m.applies(step_core(mod, s), answers)]
+    return [s["id"] for s in mod["steps"] if s["id"] != "verify" and s["id"] not in PAGE_HIDDEN_STEPS and m.applies(step_core(mod, s), answers)]
 
 
 def options_summary(mod: dict, answers: dict) -> str:
@@ -641,7 +641,7 @@ def chooser(ctx: Ctx) -> str:
 def rail(ctx: Ctx, ids: list[str]) -> str:
     items = []
     for s in ctx.mod["steps"]:
-        if s["id"] == "verify":
+        if s["id"] == "verify" or s["id"] in PAGE_HIDDEN_STEPS:
             continue
         n = str(ids.index(s["id"]) + 1) if s["id"] in ids else ""
         items.append(f'<li data-step="{E(s["id"])}"{ctx.when(step_core(ctx.mod, s), full=True)}><input type="checkbox" data-tick="{E(s["id"])}" aria-label="{E(plain(_title(s)))} done">'
@@ -682,7 +682,7 @@ def render_flow(ctx: Ctx) -> tuple[str, list[str]]:
     """The numbered list, the rail beside it, Check it worked and the Reference."""
     parts = all_parts_cache(ctx)
     ids = flow_ids(ctx.mod, ctx.default)
-    lis = "".join(flow_step(ctx, s, str(ids.index(s["id"]) + 1) if s["id"] in ids else "", parts) for s in ctx.mod["steps"] if s["id"] != "verify")
+    lis = "".join(flow_step(ctx, s, str(ids.index(s["id"]) + 1) if s["id"] in ids else "", parts) for s in ctx.mod["steps"] if s["id"] != "verify" and s["id"] not in PAGE_HIDDEN_STEPS)
     foot = (f'<p class="flowfoot">{E(T.SCENARIO_LINE)} <a href="#arm-scenarios">Scenarios, in the Reference</a></p>'
             f'<p class="flowfoot"><b>How many destinations.</b> {E(T.DEST_RULE)} <a href="#connect-count">How many destinations, in the Reference</a></p>')
     return (f'<div class="wrap flowgrid" id="steps">{rail(ctx, ids)}<div class="fmain"><ol class="flow">{lis}</ol>{foot}'
@@ -1051,7 +1051,7 @@ def arm_parts(ctx: Ctx) -> dict[str, Part]:
                        "<li>The three template extras run as deployment scripts: the subscription needs the Microsoft.ContainerInstance and Microsoft.Storage providers registered, "
                        "and an Azure Policy that denies storage accounts with shared-key access or container instances blocks them.</li></ul>")
     P["hand-shell"] = ("Settings for the shell", "", "<p>Run the settings block of Before you start once in each shell session; later blocks read its values.</p>")
-    P["arm-commands"] = ("The same deployment from a shell", "", '<p>The same template from a shell. Where a step has no PowerShell tab, use its Azure CLI tab: both deploy the same file.</p>')
+    P["arm-commands"] = ("The same deployment from a shell", "", '<p>The same template from a shell.</p>')
     # the form
     ui = json.loads((OUT / "files/createUiDefinition.json").read_text())
     fh = ['<p>The button opens the form in the Azure portal. Each tab below lists every field in the order the form shows it. '
@@ -1261,7 +1261,7 @@ def overview_parts(ctx: Ctx) -> dict[str, Part]:
     tiles = "".join(f'<div><span class="big">{E(n)}</span><span>{E(t)}</span></div>' for n, t in T.COUNTS)
     cols = ('<div class="qcols"><div class="qcol add"><p class="vh">Added</p><ul>' + "".join(f"<li>{E(x)}</li>" for x in T.ADDED) + "</ul></div>"
             '<div class="qcol keep"><p class="vh">Stays exactly as it is</p><ul>' + "".join(f"<li>{E(x)}</li>" for x in T.KEPT) + "</ul></div></div>")
-    rows = [[f"<b>{E(w[1])}</b>" + (' <span class="rectag">Recommended</span>' if w[0] == "template-portal" else ""), E(w[2]), E(w[3]), E(w[4])] for w in T.WAYS]
+    rows = [[f"<b>{E(w[1])}</b>" + (' <span class="rectag">Recommended</span>' if w[0] == "template-portal" else ""), E(w[2]), E(w[3]), E(w[4])] for w in T.WAYS if w[0] not in PS_METHODS]
     drows = []
     for h in mod["content_hub"]:
         if not h or not h.get("solutions"):
@@ -1322,9 +1322,11 @@ def reference_parts(ctx: Ctx) -> dict[str, Part]:
     cats: dict[str, list] = {}
     nfiles = 0
     for fid, meta in mod["files"].items():
+        if NO_PS.search(fid):   # off the page with the PowerShell route; still in the model, the repo and the zip
+            continue
         nfiles += 1
-        used = ", ".join(f'<a href="#s-{E(s)}">{et(title[s])}</a>' for s in meta["used_by"]) or "Reference"
-        where = et(meta["where"]["portal"]) if isinstance(meta.get("where"), dict) and not re.search(r"Not used|az |New-Az", meta["where"]["portal"]) else "With the Azure CLI or PowerShell tab of its step"
+        used = ", ".join(f'<a href="#s-{E(s)}">{et(title[s])}</a>' for s in meta["used_by"] if s not in PAGE_HIDDEN_STEPS) or "Reference"
+        where = et(meta["where"]["portal"]) if isinstance(meta.get("where"), dict) and not re.search(r"Not used|az |New-Az|PowerShell", meta["where"]["portal"]) else "With the Azure CLI commands of its step"
         if meta.get("assembled"):
             name = f"<b>{E(fid)}</b><br><span class=\"muted small\">Built for your choices in the step that uses it</span>"
         else:
@@ -1375,8 +1377,8 @@ def kit_css() -> str:
 
 def render(ctx: Ctx) -> str:
     flow, ids = render_flow(ctx)
-    data = {"param_map": ctx.mod["param_map"], "default": ctx.default, "labels": {c["value"]: c["label"] for qq in ctx.mod["questions"] for c in qq.get("choices", [])},
-            "steps": [{"id": s["id"], "when": step_core(ctx.mod, s), "title": plain(_title(s))} for s in ctx.mod["steps"] if s["id"] != "verify"],
+    data = {"param_map": ctx.mod["param_map"], "default": ctx.default, "labels": {c["value"]: c["label"] for qq in ctx.mod["questions"] for c in qq.get("choices", []) if c["value"] not in PS_METHODS},
+            "steps": [{"id": s["id"], "when": step_core(ctx.mod, s), "title": plain(_title(s))} for s in ctx.mod["steps"] if s["id"] != "verify" and s["id"] not in PAGE_HIDDEN_STEPS],
             "cards": {meth: h for meth, h, _t, _l in T.CARDS}, "old": {"template-powershell": "template-cli", "manual-powershell": "manual-cli"},
             "srcLabels": {c["value"]: c["label"] for c in ctx.mod["questions"][1]["choices"]},
             "extras": [[k, on, name] for k, on, name in T.EXTRAS], "templated": m.TEMPLATED, "catchall": m.CATCH_ALL,

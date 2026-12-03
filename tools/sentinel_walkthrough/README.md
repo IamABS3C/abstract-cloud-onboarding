@@ -117,9 +117,9 @@ by hand in the portal, by hand with the Azure CLI; each card's line is what that
 Options line (vendors, workspace, the three template switches), then one numbered list of that method's steps. Each
 step carries its reason, its actions or command, its files and its Done when, and a closed More detail with the detail
 the chapters used to hold (`STEP_PARTS`). Check it worked is the last numbered step; a closed Reference (`REF_GROUPS`)
-follows. A `#form`, `#azure-cli`, `#bicep`, `#by-hand-portal` or `#by-hand-cli` link opens that method. The Azure
-PowerShell methods have no card: their deployment commands have no proof, so the Azure CLI cards show each proven
-PowerShell block beside the Azure CLI one. The PDF edition follows the same order: the methods as a table, one chapter
+follows. A `#form`, `#azure-cli`, `#bicep`, `#by-hand-portal` or `#by-hand-cli` link opens that method. PowerShell is
+off the page and out of the PDF for now (`page.NO_PS`, `PS_METHODS`, `PAGE_HIDDEN_STEPS`): its blocks, files and the
+by-hand discovery step stay in the model, the repo and the zip, ready to come back once proven. The PDF edition follows the same order: the methods as a table, one chapter
 per method, Check it worked, the Reference. It also writes `shots/`,
 `files/assembled/<vendor>/` (the rule files and the content files that name the vendor lanes, built for one vendor at a
 time) and `files/abstract-sentinel-files.zip`. Authored text is in `page_text.py`; `page.css` and `page.js` sit on the CS

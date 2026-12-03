@@ -202,8 +202,7 @@ def build(template: Path, out: Path) -> bool:
     d.part(ch0, uid("methods"), "The setup methods", f'<aside class="callout docs"><b>Recommended.</b> {E(T.RECOMMEND)}</aside>'
            '<div class="tbl dense"><table><thead><tr><th>Method</th><th>Best for</th><th>What you need</th><th>Steps</th></tr></thead>'
            f"<tbody>{rows}</tbody></table></div>"
-           "<p>Azure PowerShell: where a step has a PowerShell command, the Azure CLI chapters print it beside the Azure CLI command. "
-           "The steps count Check it worked, the last step of every method. This edition shows CEF sources; the page follows your own vendors and options.</p>",
+           "<p>The steps count Check it worked, the last step of every method. This edition shows CEF sources; the page follows your own vendors and options.</p>",
            eyebrow="Choose your method")
     # one chapter per method: its numbered steps, each with its More detail
     for meth, _h, title, line in T.CARDS:
