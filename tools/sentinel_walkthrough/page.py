@@ -66,7 +66,7 @@ def model() -> dict:
 # alone; NO_PS then drops whatever sentence, click or file still names it.
 NO_PS = re.compile(r"PowerShell|\.ps1\b|New-Az|Get-Az|\$Kv[A-Z]")
 PS_METHODS = {"template-powershell", "manual-powershell"}
-PAGE_HIDDEN_STEPS = {"discovery"}   # by hand, the inventory runs as a PowerShell script
+PAGE_HIDDEN_STEPS: set[str] = set()
 _SWAPS = [
     (r"\s*\(PowerShell:[^)]*\)", ""),
     (r"(?:the )?Azure CLI or PowerShell (?:tab|step|form)", "the Azure CLI commands"),
@@ -904,8 +904,8 @@ def form_tabs(ui: dict) -> list[dict]:
                         shown.append("Show every setting is chosen on Basics")
                     refs = [r for r in dict.fromkeys(re.findall(r"steps\('\w+'\)\.\w+\.(\w+)|basics\('(\w+)'\)", vis))]
                     names = [a or b for a, b in refs]
-                    deps = [labels[n] for n in names if n not in ("depth", "choice", "partDataPlane", "partContent", "partDiscovery", e["name"]) and labels.get(n)]
-                    if any(n in ("choice", "partDataPlane", "partContent", "partDiscovery") for n in names):
+                    deps = [labels[n] for n in names if n not in ("depth", "choice", "partDataPlane", "partContent", e["name"]) and labels.get(n)]
+                    if any(n in ("choice", "partDataPlane", "partContent") for n in names):
                         shown.append("its part is chosen on Basics")
                     if deps:
                         shown.append("you have set " + ", ".join(dict.fromkeys(deps)))
@@ -957,7 +957,6 @@ MODULES = {
     "abstract-sentinel-dcr-<family>": "One Data Collection Rule for each family you move to its own rule.",
     "abstract-sentinel-content": "The Sentinel content package and every item in it, each behind its own switch.",
     "abstract-sentinel-playbook-grants": "The playbooks' roles on the API key secret and the workspace.",
-    "abstract-sentinel-discovery": "A read-only inventory of the workspace, written to a storage account.",
     "abstract-sentinel-content-hub": "Installs the Microsoft solution of each selected vendor: an identity, its Microsoft Sentinel Contributor role on the resource group, and the install script.",
     "abstract-sentinel-destination": "Creates the Abstract destinations: an identity, its role on the two secrets, and the script.",
 }

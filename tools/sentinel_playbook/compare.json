@@ -252,33 +252,6 @@
   "retrieved": "2026-11-11"
  },
  {
-  "id": "cribl-toolkit-inventory",
-  "vendor": "Cribl",
-  "topic": "Discovery",
-  "kind": "summary",
-  "quote": "The toolkit inventories Data Collection Rules, previews schema drift, and checks analytic-rule and workbook coverage.",
-  "url": "https://github.com/criblio/Cribl-Microsoft",
-  "retrieved": "2026-11-11"
- },
- {
-  "id": "cribl-migration-analyzer",
-  "vendor": "Cribl",
-  "topic": "Discovery",
-  "kind": "quote",
-  "quote": "in development",
-  "url": "https://github.com/criblio/Cribl-Microsoft",
-  "retrieved": "2026-11-11"
- },
- {
-  "id": "databahn-clashes",
-  "vendor": "DataBahn",
-  "topic": "Discovery",
-  "kind": "quote",
-  "quote": "detection-dependency clashes",
-  "url": "https://techcommunity.microsoft.com/t5/microsoft-sentinel-blog/microsoft-partners-with-databahn-to-accelerate-enterprise/ba-p/4501055",
-  "retrieved": "2026-11-11"
- },
- {
   "id": "cribl-solution",
   "vendor": "Cribl",
   "topic": "Sentinel content",

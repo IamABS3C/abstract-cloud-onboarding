@@ -839,19 +839,17 @@
         "analytics-rules",
         "hunting",
         "workbook",
-        "discovery-workbook",
         "automation-rule"
       ],
       "default_source": "template default",
       "what": "Install the Microsoft Sentinel content: the data connector page, the ASim_AbstractEvent parser, analytics rules, hunting queries, workbooks, automation rules and playbooks, each behind its own switch.",
-      "detail": "Install the Microsoft Sentinel content: the data connector page, the ASim_AbstractEvent parser, analytics rules, hunting queries, workbooks, automation rules and playbooks, each behind its own switch. Turn it off for a deployment of the Azure resources only, or of discovery only. The analytics rules query AbstractEventLogs_CL, so content needs the Azure resources (endpoint, rule, tables) in the same workspace, from this deployment or an earlier one. Find it after deployment: Microsoft Sentinel > Content hub > Installed. Default: true. Example: false.",
+      "detail": "Install the Microsoft Sentinel content: the data connector page, the ASim_AbstractEvent parser, analytics rules, hunting queries, workbooks, automation rules and playbooks, each behind its own switch. Turn it off for a deployment of the Azure resources only. The analytics rules query AbstractEventLogs_CL, so content needs the Azure resources (endpoint, rule, tables) in the same workspace, from this deployment or an earlier one. Find it after deployment: Microsoft Sentinel > Content hub > Installed. Default: true. Example: false.",
       "parameters": [
         "deployDataConnectors",
         "deployParsers",
         "deployAnalyticsRules",
         "deployHuntingQueries",
         "deployWorkbooks",
-        "deployDiscoveryWorkbook",
         "deployAutomationRules"
       ],
       "choices": [
@@ -882,14 +880,8 @@
         {
           "value": "workbook",
           "label": "Workbook: Abstract Security for Microsoft Sentinel",
-          "what": "Install the workbook Abstract Security for Microsoft Sentinel (one workbook with tabs for overview, sources and coverage, data health, security activity, detections and response, and cost and volume) (the Sentinel Discovery workbook has its own switch).",
-          "detail": "Install the workbook Abstract Security for Microsoft Sentinel (one workbook with tabs for overview, sources and coverage, data health, security activity, detections and response, and cost and volume) (the Sentinel Discovery workbook has its own switch). Find them: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true. They query only when opened."
-        },
-        {
-          "value": "discovery-workbook",
-          "label": "Workbook: Sentinel Discovery",
-          "what": "Install the Sentinel Discovery workbook, which inventories the workspace (tables, connectors, rules, cost).",
-          "detail": "Install the Sentinel Discovery workbook, which inventories the workspace (tables, connectors, rules, cost). Find it: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true."
+          "what": "Install the workbook Abstract Security for Microsoft Sentinel (one workbook with tabs for overview, sources and coverage, data health, security activity, detections and response, and cost and volume).",
+          "detail": "Install the workbook Abstract Security for Microsoft Sentinel (one workbook with tabs for overview, sources and coverage, data health, security activity, detections and response, and cost and volume). Find them: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true. They query only when opened."
         },
         {
           "value": "automation-rule",
@@ -904,8 +896,7 @@
         "Content › Automation rule: tag and prioritise Abstract incidents",
         "Content › Data connector tile",
         "Content › Hunting queries (4)",
-        "Content › Workbook: Abstract Security for Microsoft Sentinel",
-        "Content › Workbook: Sentinel Discovery"
+        "Content › Workbook: Abstract Security for Microsoft Sentinel"
       ]
     },
     {
@@ -1044,21 +1035,6 @@
       ]
     },
     {
-      "id": "discovery",
-      "label": "Run the Sentinel discovery inventory",
-      "type": "bool",
-      "default": false,
-      "default_source": "template default",
-      "what": "Also run the Sentinel discovery inventory against this workspace (template azure-destination-sentinel-discovery as a module): a managed identity with read-only roles, a storage account for the report, and two short deployment scripts.",
-      "detail": "Also run the Sentinel discovery inventory against this workspace (template azure-destination-sentinel-discovery as a module): a managed identity with read-only roles, a storage account for the report, and two short deployment scripts. Off by default because it adds roles and runs for 5 to 15 minutes. Turn it on to get the report as part of this deployment. Find the output: the storage account in this resource group, container sentinel-discovery. Default: false. Example: false.",
-      "parameters": [
-        "deployDiscovery"
-      ],
-      "form": [
-        "Basics › Discovery inventory (read-only, 5 to 15 minutes)"
-      ]
-    },
-    {
       "id": "appMode",
       "label": "Who registers the Abstract app",
       "type": "single",
@@ -1189,14 +1165,12 @@
         "analytics-rules",
         "hunting",
         "workbook",
-        "discovery-workbook",
         "automation-rule"
       ],
       "enabledAnalyticsRules": [],
       "enableAutomationRules": false,
       "playbooks": false,
       "keyVaultMode": "None",
-      "discovery": false,
       "appMode": "Existing",
       "installContentHub": false,
       "createDestination": false
@@ -1440,18 +1414,6 @@
       "default": true
     },
     {
-      "parameter": "deployDiscoveryWorkbook",
-      "op": "has",
-      "from": "options.content",
-      "value": "discovery-workbook",
-      "form": [
-        "Content › Workbook: Sentinel Discovery"
-      ],
-      "form_shown_when": [],
-      "form_advanced_only": true,
-      "default": true
-    },
-    {
       "parameter": "deployAutomationRules",
       "op": "has",
       "from": "options.content",
@@ -1508,19 +1470,6 @@
       "form_shown_when": [],
       "form_advanced_only": false,
       "default": "None"
-    },
-    {
-      "parameter": "deployDiscovery",
-      "op": "copy",
-      "from": "options.discovery",
-      "form": [
-        "Basics › Discovery inventory (read-only, 5 to 15 minutes)"
-      ],
-      "form_shown_when": [
-        "Basics › What do you want to set up?"
-      ],
-      "form_advanced_only": false,
-      "default": false
     },
     {
       "parameter": "appMode",
@@ -2645,13 +2594,11 @@
         "deployAnalyticsRules",
         "deployHuntingQueries",
         "deployWorkbooks",
-        "deployDiscoveryWorkbook",
         "deployAutomationRules",
         "enabledAnalyticsRules",
         "enableAutomationRules",
         "deployPlaybooks",
         "keyVaultMode",
-        "deployDiscovery",
         "appMode",
         "installContentHubSolutions",
         "createAbstractDestination"
@@ -2858,13 +2805,11 @@
         "deployAnalyticsRules",
         "deployHuntingQueries",
         "deployWorkbooks",
-        "deployDiscoveryWorkbook",
         "deployAutomationRules",
         "enabledAnalyticsRules",
         "enableAutomationRules",
         "deployPlaybooks",
         "keyVaultMode",
-        "deployDiscovery",
         "appMode",
         "installContentHubSolutions",
         "createAbstractDestination"
@@ -2975,7 +2920,7 @@
           "caption": "Monitor › Data Collection Rules › abstract-dcr › Overview: the Immutable ID (painted over here) matches the output dataCollectionRuleImmutableId."
         }
       ],
-      "advanced": "<p><code>workspaceName</code>: The workspace the content went into.</p><p><code>workspaceResourceId</code>: The workspace&#x27;s full Azure ID.</p><p><code>dataCollectionRuleImmutableId</code>: Data collection rule ID in the Abstract destination (starts with dcr-).</p><p><code>dataCollectionEndpointUrl</code>: Data collection endpoint in the Abstract destination (https://…ingest.monitor.azure.com).</p><p><code>logStreamName</code>: Log stream name in the Abstract destination: Custom-AbstractEventLogs_CL.</p><p><code>rbacAssigned</code>: true means the Abstract app got Monitoring Metrics Publisher on the rule. false means principalId was empty: grant the role yourself.</p><p><code>dataFlowCount</code>: Dataflows on the main rule. With the Check Point file: 2 (the catch-all and the csl-cef lane). Azure allows 20.</p><p><code>nativeVendorTables</code>: Vendor tables the template created. Empty for Check Point: CommonSecurityLog already exists.</p><p><code>laneDataCollectionRules</code>: One entry per lane-family rule. Empty for Check Point.</p><p><code>discoveryReportBlobUrl</code>: The discovery report&#x27;s address. Empty unless deployDiscovery is true.</p><p><code>contentTemplateCount</code>: How many content items the package registered.</p><p><code>abstractDestination</code>: The four values Abstract needs, in one object: tenant_id, data_collection_endpoint, data_collection_rule_id, log_stream_name.</p><p><code>abstractApiKeySecretUri</code>: The Key Vault secret the playbooks read the Abstract API key from. Empty for Check Point.</p><p><code>abstractAppClientId</code>: With appMode CreateWithScript, the client ID of the app the script registered. Empty for Check Point.</p><p><code>abstractAppPrincipalId</code>: The service principal every Monitoring Metrics Publisher grant went to: principalId, or the created app&#x27;s.</p><p><code>abstractClientSecretUri</code>: With appMode CreateWithScript, the Key Vault secret holding the app&#x27;s client secret (the URI, never the value). Empty for Check Point.</p><p><code>contentHubSolutions</code>: With installContentHubSolutions, each Content hub solution installed or left alone. Empty for Check Point.</p><p><code>contentHubSkippedLanes</code>: With installContentHubSolutions, the selected vendor lanes that have no recorded Content hub solution. Empty for Check Point.</p><p><code>abstractDestinations</code>: With createAbstractDestination, each Abstract destination created or updated, with its configuration ID. Empty for Check Point.</p><p><code>abstractCommands</code>: The get-abstract-settings.sh and connect-abstract.sh commands for this deployment, ready to run in Cloud Shell.</p>",
+      "advanced": "<p><code>workspaceName</code>: The workspace the content went into.</p><p><code>workspaceResourceId</code>: The workspace&#x27;s full Azure ID.</p><p><code>dataCollectionRuleImmutableId</code>: Data collection rule ID in the Abstract destination (starts with dcr-).</p><p><code>dataCollectionEndpointUrl</code>: Data collection endpoint in the Abstract destination (https://…ingest.monitor.azure.com).</p><p><code>logStreamName</code>: Log stream name in the Abstract destination: Custom-AbstractEventLogs_CL.</p><p><code>rbacAssigned</code>: true means the Abstract app got Monitoring Metrics Publisher on the rule. false means principalId was empty: grant the role yourself.</p><p><code>dataFlowCount</code>: Dataflows on the main rule. With the Check Point file: 2 (the catch-all and the csl-cef lane). Azure allows 20.</p><p><code>nativeVendorTables</code>: Vendor tables the template created. Empty for Check Point: CommonSecurityLog already exists.</p><p><code>laneDataCollectionRules</code>: One entry per lane-family rule. Empty for Check Point.</p><p><code>contentTemplateCount</code>: How many content items the package registered.</p><p><code>abstractDestination</code>: The four values Abstract needs, in one object: tenant_id, data_collection_endpoint, data_collection_rule_id, log_stream_name.</p><p><code>abstractApiKeySecretUri</code>: The Key Vault secret the playbooks read the Abstract API key from. Empty for Check Point.</p><p><code>abstractAppClientId</code>: With appMode CreateWithScript, the client ID of the app the script registered. Empty for Check Point.</p><p><code>abstractAppPrincipalId</code>: The service principal every Monitoring Metrics Publisher grant went to: principalId, or the created app&#x27;s.</p><p><code>abstractClientSecretUri</code>: With appMode CreateWithScript, the Key Vault secret holding the app&#x27;s client secret (the URI, never the value). Empty for Check Point.</p><p><code>contentHubSolutions</code>: With installContentHubSolutions, each Content hub solution installed or left alone. Empty for Check Point.</p><p><code>contentHubSkippedLanes</code>: With installContentHubSolutions, the selected vendor lanes that have no recorded Content hub solution. Empty for Check Point.</p><p><code>abstractDestinations</code>: With createAbstractDestination, each Abstract destination created or updated, with its configuration ID. Empty for Check Point.</p><p><code>abstractCommands</code>: The get-abstract-settings.sh and connect-abstract.sh commands for this deployment, ready to run in Cloud Shell.</p>",
       "downloads": [],
       "sets": [],
       "screenshot": {
@@ -5066,101 +5011,6 @@
       }
     },
     {
-      "id": "content-discovery-workbook",
-      "title": "Workbook: Sentinel Discovery",
-      "phase": "Content",
-      "applies_when": {
-        "all": [
-          {
-            "method": [
-              "manual-portal",
-              "manual-cli",
-              "manual-powershell"
-            ]
-          },
-          {
-            "options.content": [
-              "discovery-workbook"
-            ]
-          }
-        ]
-      },
-      "needs": [
-        "rule-main"
-      ],
-      "why": "Install the Sentinel Discovery workbook, which inventories the workspace (tables, connectors, rules, cost).",
-      "do": {
-        "manual-portal": {
-          "kind": "portal",
-          "provenance": "Not run",
-          "source": "tools/sentinel_playbook/manual_steps.py component content, portal (Learn-sourced)",
-          "verified": false,
-          "why_unverified": "The per-component portal line, not run in the lab.",
-          "done_when": "Workbooks › My workbooks lists Sentinel Discovery.",
-          "clicks": [
-            "Workbooks: Microsoft Sentinel › Threat management › Workbooks › Add workbook › Edit › Advanced Editor (</>) › Gallery Template: paste workbook-abstract.json (filled) › Apply › Save as Abstract Security for Microsoft Sentinel. Repeat with workbook-discovery.json. (Pasting JSON into the Advanced Editor is not described on Learn; it describes copying out.)"
-          ],
-          "paths": [
-            [
-              [
-                "Microsoft Sentinel",
-                "Threat management",
-                "Workbooks",
-                "Add workbook",
-                "Edit",
-                "Advanced Editor"
-              ],
-              [
-                "Apply",
-                "Save as Abstract Security for Microsoft Sentinel"
-              ]
-            ]
-          ]
-        },
-        "manual-cli": {
-          "kind": "cli",
-          "provenance": "Not run",
-          "source": "tools/sentinel_playbook/manual_steps.py component content (Azure CLI), workbook loop with the discovery workbook only",
-          "verified": false,
-          "why_unverified": "Loop from the content block, limited to the discovery workbook; not run on its own.",
-          "done_when": "<code>az resource list -g \"$RG\" --resource-type Microsoft.Insights/workbooks --query \"[?kind=='shared'] | length(@)\"</code> prints 1 or more.",
-          "code": "WS_ID=$(az monitor log-analytics workspace show -g \"$RG\" -n \"$WS\" --query id -o tsv)\nfor w in workbook-discovery; do\n  az monitor app-insights workbook create -g \"$RG\" -n \"$(uuidgen | tr A-Z a-z)\" -l \"$LOCATION\" --kind shared --category sentinel \\\n    --display-name \"$(jq -r .displayName \"$DL/$w.meta.json\")\" --version 1.0 --source-id \"$WS_ID\" \\\n    --serialized-data @\"$(fill $w.json)\" -o none\ndone",
-          "shell": "bash"
-        },
-        "manual-powershell": {
-          "kind": "powershell",
-          "provenance": "Not run",
-          "source": "tools/sentinel_playbook/manual_steps.py component content (PowerShell), workbook loop",
-          "verified": false,
-          "why_unverified": "Loop from the content block, limited to the discovery workbook; not run on its own.",
-          "done_when": "Workbooks › My workbooks lists Sentinel Discovery.",
-          "code": "$WsId = (Get-AzOperationalInsightsWorkspace -ResourceGroupName $Rg -Name $Ws).ResourceId\nforeach ($w in 'workbook-discovery') {\n  $m = Get-Content -Raw \"$Dl/$w.meta.json\" | ConvertFrom-Json\n  $body = @{ location = $Location; kind = 'shared'; properties = @{ displayName = $m.displayName; category = 'sentinel'; version = '1.0'\n             sourceId = $WsId; serializedData = (Get-Content -Raw (Fill \"$w.json\")) } } | ConvertTo-Json -Depth 5\n  Invoke-AzRestMethod -Method PUT -Path \"/subscriptions/$Sub/resourceGroups/$Rg/providers/Microsoft.Insights/workbooks/$([guid]::NewGuid())?api-version=2022-04-01\" -Payload $body",
-          "shell": "pwsh"
-        }
-      },
-      "downloads": [
-        {
-          "file": "workbook-discovery.json"
-        },
-        {
-          "file": "workbook-discovery.meta.json"
-        }
-      ],
-      "sets": [
-        "deployDiscoveryWorkbook"
-      ],
-      "advanced": "",
-      "screenshots": [],
-      "screenshot": null,
-      "needs_by_method": {},
-      "template_does": null,
-      "done_when": {
-        "manual-portal": "Workbooks › My workbooks lists Sentinel Discovery.",
-        "manual-cli": "<code>az resource list -g \"$RG\" --resource-type Microsoft.Insights/workbooks --query \"[?kind=='shared'] | length(@)\"</code> prints 1 or more.",
-        "manual-powershell": "Workbooks › My workbooks lists Sentinel Discovery."
-      }
-    },
-    {
       "id": "content-connector",
       "title": "Data connector tile Abstract Security (Security Data Pipeline)",
       "phase": "Content",
@@ -5491,133 +5341,6 @@
         "manual-portal": "Microsoft Sentinel › Automation › Active playbooks lists the three playbooks.",
         "manual-cli": "<code>az logic workflow list -g \"$RG\" --query \"[?starts_with(name,'Abstract-')].name\" -o tsv</code> prints the three names.",
         "manual-powershell": "<code>(Get-AzResource -ResourceGroupName $Rg -ResourceType Microsoft.Logic/workflows | Where-Object Name -like 'Abstract-*').Count</code> prints <code>3</code>."
-      }
-    },
-    {
-      "id": "discovery",
-      "title": "Discovery inventory, by hand",
-      "phase": "Content",
-      "applies_when": {
-        "all": [
-          {
-            "method": [
-              "manual-portal",
-              "manual-cli",
-              "manual-powershell"
-            ]
-          },
-          {
-            "options.discovery": [
-              true
-            ]
-          }
-        ]
-      },
-      "needs": [
-        "before"
-      ],
-      "why": "Also run the Sentinel discovery inventory against this workspace (template azure-destination-sentinel-discovery as a module): a managed identity with read-only roles, a storage account for the report, and two short deployment scripts.",
-      "do": {
-        "manual-portal": {
-          "kind": "portal",
-          "clicks": [
-            "By hand there is no need for the identity, storage or deployment scripts: run the inventory as yourself.",
-            "Azure portal › Cloud Shell (PowerShell): upload Get-SentinelInventory.ps1 › run it as in the PowerShell form. It reads only (GET, Resource Graph and Log Analytics queries) and writes a zip to the current folder.",
-            "To keep the in-Azure layout instead, create the identity, storage account, container and roles as in the Azure CLI form; deployment scripts have no portal form outside a template."
-          ],
-          "provenance": "From Microsoft Learn",
-          "proof_status": "portal steps not run",
-          "source": "tools/sentinel_playbook/manual_steps.py component discovery, portal",
-          "learn": {
-            "sentinel_onboard": "https://learn.microsoft.com/en-us/azure/sentinel/quickstart-onboard",
-            "dce": "https://learn.microsoft.com/en-us/azure/azure-monitor/data-collection/data-collection-endpoint-overview",
-            "custom_table_wizard": "https://learn.microsoft.com/en-us/azure/azure-monitor/logs/tutorial-logs-ingestion-portal",
-            "custom_template": "https://learn.microsoft.com/en-us/azure/azure-monitor/logs/tutorial-logs-ingestion-api",
-            "dcr_edit_export": "https://learn.microsoft.com/en-us/azure/azure-monitor/data-collection/data-collection-rule-create-edit",
-            "dcr_error_logs": "https://learn.microsoft.com/en-us/azure/azure-monitor/data-collection/data-collection-monitor",
-            "app_registration": "https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app",
-            "client_secret": "https://learn.microsoft.com/en-us/entra/identity-platform/how-to-add-credentials",
-            "auxiliary_table": "https://learn.microsoft.com/en-us/azure/azure-monitor/logs/create-custom-table#create-a-custom-table",
-            "table_plan": "https://learn.microsoft.com/en-us/azure/azure-monitor/logs/logs-table-plans",
-            "retention": "https://learn.microsoft.com/en-us/azure/azure-monitor/logs/data-retention-configure",
-            "key_vault": "https://learn.microsoft.com/en-us/azure/key-vault/general/quick-create-portal",
-            "key_vault_rbac": "https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide",
-            "key_vault_secret": "https://learn.microsoft.com/en-us/azure/key-vault/secrets/quick-create-portal",
-            "functions": "https://learn.microsoft.com/en-us/azure/azure-monitor/logs/functions",
-            "import_rules": "https://learn.microsoft.com/en-us/azure/sentinel/import-export-analytics-rules",
-            "hunting": "https://learn.microsoft.com/en-us/azure/sentinel/hunts-custom-queries",
-            "workbooks": "https://learn.microsoft.com/en-us/azure/sentinel/monitor-your-data",
-            "workbook_json": "https://learn.microsoft.com/en-us/azure/azure-monitor/visualize/workbooks-automate",
-            "automation_rules": "https://learn.microsoft.com/en-us/azure/sentinel/create-manage-use-automation-rules",
-            "playbook_permissions": "https://learn.microsoft.com/en-us/azure/sentinel/automation/run-playbooks",
-            "logic_app_identity": "https://learn.microsoft.com/en-us/azure/logic-apps/authenticate-with-managed-identity",
-            "playbook_auth": "https://learn.microsoft.com/en-us/azure/sentinel/automation/authenticate-playbooks-to-sentinel",
-            "unconfirmed": [
-              "DCR Export template › Deploy edit flow (Learn names Export template and Deploy only)",
-              "Pasting JSON into the workbook Advanced Editor (Learn describes copying out)",
-              "Whether the custom log wizard adds a second dataflow to an existing rule (no Learn statement)"
-            ]
-          },
-          "verified": true,
-          "done_when": "The run ends with a zip and summary.json; summary.json lists areas read and read errors. The inventory finished; read_errors.csv names any area that was not read.",
-          "also": "manual-cli",
-          "paths": [
-            [],
-            [
-              [
-                "Azure portal",
-                "Cloud Shell"
-              ],
-              [
-                "run it as in the PowerShell form"
-              ]
-            ],
-            []
-          ]
-        },
-        "manual-cli": {
-          "kind": "cli",
-          "shell": "bash",
-          "code": "WS_ID=$(az monitor log-analytics workspace show -g \"$RG\" -n \"$WS\" --query id -o tsv)\n# The run itself needs PowerShell 7 and the Azure CLI (the kit reads through `az rest`), signed in as you:\n#   pwsh ./Get-SentinelInventory.ps1 -SubscriptionId \"$SUB\" -ResourceGroup \"$RG\" -WorkspaceName \"$WS\" \\\n#        -Days 30 -DeviceDays 1 -ProfileTopTables 15 [-SkipRuleQueryText] [-SkipContentQueryText] [-SkipEntra]\n#   python3 build_html_report.py sentinel-inventory-*.zip --out report.html   (the report builder from the discovery kit)\n# The in-Azure layout the template builds, if you want the output in a storage account:\nSA=<storage-account-name>      # 3 to 24 lowercase letters and digits\naz identity create -g \"$RG\" -n abstract-sentinel-discovery -l \"$LOCATION\" -o none\nMI_OID=$(az identity show -g \"$RG\" -n abstract-sentinel-discovery --query principalId -o tsv)\naz storage account create -g \"$RG\" -n \"$SA\" -l \"$LOCATION\" --kind StorageV2 --sku Standard_LRS --access-tier Hot \\\n  --allow-blob-public-access false --allow-shared-key-access false --min-tls-version TLS1_2 --https-only true -o none\naz storage container-rm create -g \"$RG\" --storage-account \"$SA\" -n sentinel-discovery --public-access off -o none\nC_ID=$(az storage container-rm show -g \"$RG\" --storage-account \"$SA\" -n sentinel-discovery --query id -o tsv)\naz role assignment create --assignee-object-id \"$MI_OID\" --assignee-principal-type ServicePrincipal --role ba92f5b4-2d11-453d-a403-e96b0029c9fe --scope \"$C_ID\" -o none\nfor role in acdd72a7-3385-48ef-bd42-f606fba81ae7 8d289c81-5878-46d4-8554-54e1e3d8b5cb 73c42c96-874c-492b-b04d-ab87d138a893; do\n  az role assignment create --assignee-object-id \"$MI_OID\" --assignee-principal-type ServicePrincipal --role \"$role\" \\\n    --scope \"/subscriptions/$SUB/resourceGroups/$RG\" -o none\ndone\n# Subscription Reader (discoveryAssignSubscriptionReader): --role acdd72a7-3385-48ef-bd42-f606fba81ae7 --scope \"/subscriptions/$SUB\"\naz monitor app-insights workbook create -g \"$RG\" -n \"$(uuidgen | tr A-Z a-z)\" -l \"$LOCATION\" --kind shared --category sentinel \\\n  --display-name \"Sentinel inventory ($WS)\" --version Notebook/1.0 --source-id \"$WS_ID\" --serialized-data @\"$DL/workbook-discovery-inventory.json\" -o none",
-          "provenance": "Not run",
-          "verified": false,
-          "why_unverified": "The component block without its own settings lines, after this walkthrough's settings step; the lines are unchanged but never ran in this form.",
-          "proof_status": "whole block, with its settings lines: block_exit 0",
-          "source": "tools/sentinel_playbook/manual_steps.py component discovery (block body)",
-          "done_when": "<code>az role assignment list --assignee &quot;$MI_OID&quot; --all --query &quot;[].roleDefinitionName&quot; -o tsv; az storage account show -g &quot;$RG&quot; -n &quot;$SA&quot; --query &quot;{pub:allowBlobPublicAccess,key:allowSharedKeyAccess}&quot;</code>: Storage Blob Data Contributor, Reader, Microsoft Sentinel Reader, Log Analytics Reader; pub false, key false."
-        },
-        "manual-powershell": {
-          "kind": "powershell",
-          "shell": "pwsh",
-          "code": "# PowerShell 7 and the Azure CLI, signed in as you (the kit calls `az rest`; it uses no Az module):\n./Get-SentinelInventory.ps1 -SubscriptionId $Sub -ResourceGroup $Rg -WorkspaceName $Ws -Days 30 -DeviceDays 1 -ProfileTopTables 15\n# In-Azure layout:\nNew-AzUserAssignedIdentity -ResourceGroupName $Rg -Name abstract-sentinel-discovery -Location $Location\nNew-AzStorageAccount -ResourceGroupName $Rg -Name '<storage-account-name>' -Location $Location -SkuName Standard_LRS -Kind StorageV2 `\n  -AllowBlobPublicAccess $false -AllowSharedKeyAccess $false -MinimumTlsVersion TLS1_2 -EnableHttpsTrafficOnly $true\n$ctx = New-AzStorageContext -StorageAccountName '<storage-account-name>' -UseConnectedAccount\nNew-AzStorageContainer -Name sentinel-discovery -Context $ctx -Permission Off",
-          "provenance": "Not run",
-          "verified": false,
-          "why_unverified": "The component block without its own settings lines, after this walkthrough's settings step; the lines are unchanged but never ran in this form.",
-          "proof_status": "sourced, not run (local pwsh broken)",
-          "source": "tools/sentinel_playbook/manual_steps.py component discovery (block body)",
-          "done_when": "<code>Get-ChildItem ./sentinel-inventory-*/summary.json</code>: The file exists."
-        }
-      },
-      "downloads": [
-        {
-          "file": "Get-SentinelInventory.ps1"
-        },
-        {
-          "file": "workbook-discovery-inventory.json"
-        }
-      ],
-      "sets": [
-        "deployDiscovery"
-      ],
-      "advanced": "<p>The template&#x27;s deployment scripts cannot be run by hand outside a template; running the kit as yourself gives the same output with your own rights (Reader, Microsoft Sentinel Reader and Log Analytics Reader are enough).</p><p>-SkipEntra skips the two Entra reads (licence counts, app-registration setting) that need Global Reader.</p><p>With shared keys off, even an Owner needs Storage Blob Data Reader on the container to open the report.</p><p>A workspace created the same day has nothing to inventory until its first complete day.</p>",
-      "screenshots": [],
-      "screenshot": null,
-      "needs_by_method": {},
-      "template_does": null,
-      "done_when": {
-        "manual-portal": "The run ends with a zip and summary.json; summary.json lists areas read and read errors. The inventory finished; read_errors.csv names any area that was not read.",
-        "manual-cli": "<code>az role assignment list --assignee &quot;$MI_OID&quot; --all --query &quot;[].roleDefinitionName&quot; -o tsv; az storage account show -g &quot;$RG&quot; -n &quot;$SA&quot; --query &quot;{pub:allowBlobPublicAccess,key:allowSharedKeyAccess}&quot;</code>: Storage Blob Data Contributor, Reader, Microsoft Sentinel Reader, Log Analytics Reader; pub false, key false.",
-        "manual-powershell": "<code>Get-ChildItem ./sentinel-inventory-*/summary.json</code>: The file exists."
       }
     },
     {
@@ -6457,21 +6180,6 @@
         "content-hunting"
       ]
     },
-    "Get-SentinelInventory.ps1": {
-      "category": "discovery",
-      "what": "The read-only Sentinel inventory kit's script, which the by-hand discovery step runs as you.",
-      "where": {
-        "portal": "Azure Cloud Shell (PowerShell) › Manage files › Upload",
-        "cli": "pwsh ./Get-SentinelInventory.ps1 -SubscriptionId ... -ResourceGroup ... -WorkspaceName ..."
-      },
-      "generated_from": "tools/sentinel-discovery/Get-SentinelInventory.ps1, byte for byte",
-      "sha256": "9fc90acf14ca08e9af75aff0e90e37d321c181d1827a8cd8aa51ff44cb2c6c54",
-      "bytes": 152130,
-      "shell_placeholders": [],
-      "used_by": [
-        "discovery"
-      ]
-    },
     "Install-AbstractSentinel.ps1": {
       "category": "script",
       "what": "The solution's guided installer (PowerShell 7.2 with the Azure CLI signed in): it deploys azuredeploy.json, asking Quick, Standard or Advanced questions, previews with what-if, and writes the settings Abstract needs. Upload azuredeploy.json beside it in a folder named for the script's ../azuredeploy.json path.",
@@ -6480,8 +6188,8 @@
         "cli": "./Install-AbstractSentinel.ps1  |  ./Install-AbstractSentinel.ps1 -Level Advanced"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/scripts/Install-AbstractSentinel.ps1, byte for byte",
-      "sha256": "fab7a08704306798380fe8f9db6c0dca8f2498849ec88dd9c1098ddd27f157f3",
-      "bytes": 98906,
+      "sha256": "7572e08429a79b4ba957484bca7e34731f220d80f327bdf14b2ad69fac24693f",
+      "bytes": 97992,
       "shell_placeholders": [],
       "used_by": [
         "template-deploy"
@@ -6930,8 +6638,8 @@
         "cli": "az deployment group create --template-file azuredeploy.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json, byte for byte (built from main.bicep)",
-      "sha256": "6e556d0e4dacde8c7635aaa5b115026d71c7733b37f22d03e59ac7e865d94f88",
-      "bytes": 1236110,
+      "sha256": "0bb664e7fdd52cbbacda6edc572b5597466a674129ba9d890c4e5d2dc1e812d0",
+      "bytes": 986861,
       "shell_placeholders": [],
       "used_by": [
         "get-template"
@@ -6960,8 +6668,8 @@
         "cli": "Not used by the command line."
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/createUiDefinition.json, byte for byte",
-      "sha256": "5ecada6f82251583cdf6f4c0a2c1ea0f6b99a90cfff17a379cb1e2700229a79a",
-      "bytes": 312010,
+      "sha256": "155648f250c240f32fffd14c4d93db982c139962443048a8ec30d4cbed72a82c",
+      "bytes": 297158,
       "shell_placeholders": [],
       "used_by": [
         "template-deploy"
@@ -7323,8 +7031,8 @@
         "cli": "az deployment group create ... --parameters @parameters.example.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/parameters.example.json, byte for byte",
-      "sha256": "81fab0f7eef49efce5a19521893a0bef1d2e800170466cc80ecba9d0393ed5dd",
-      "bytes": 4838,
+      "sha256": "0c77f27e8d502a1ebc6f4a33dab90d2558cf47cf60fdb6e4d0e6ab6014314a7a",
+      "bytes": 4036,
       "shell_placeholders": [],
       "used_by": [
         "template-parameters"
@@ -8039,51 +7747,6 @@
       "shell_placeholders": [],
       "used_by": [
         "content-workbook"
-      ]
-    },
-    "workbook-discovery-inventory.json": {
-      "category": "discovery",
-      "what": "The discovery template's own inventory workbook.",
-      "where": {
-        "portal": "Workbooks › Add workbook › Edit › Advanced Editor › Gallery Template: paste",
-        "cli": "Read by the by-hand discovery block."
-      },
-      "generated_from": "templates/azure/azure-destination-sentinel-discovery/payload/workbook.json via build_downloads()",
-      "sha256": "dd6cc98ae132c1ea6bc591f7f94adf7a6b4f5b9d1d45c181ab638ab0680a66f2",
-      "bytes": 26022,
-      "shell_placeholders": [],
-      "used_by": [
-        "discovery"
-      ]
-    },
-    "workbook-discovery.json": {
-      "category": "workbook",
-      "what": "The Sentinel Discovery workbook (serialized data), which inventories the workspace.",
-      "where": {
-        "portal": "Workbooks › Add workbook › Edit › Advanced Editor › Gallery Template: paste the filled file › Apply › Save",
-        "cli": "az monitor app-insights workbook create ... --serialized-data @\"$(fill workbook-discovery.json)\""
-      },
-      "generated_from": "build_downloads()",
-      "sha256": "81fbd9237bf1b50b2dafe1f4855fc119a2a23d29c24fa751311cec343e44f3dd",
-      "bytes": 23217,
-      "shell_placeholders": [],
-      "used_by": [
-        "content-discovery-workbook"
-      ]
-    },
-    "workbook-discovery.meta.json": {
-      "category": "workbook",
-      "what": "Display name, category and version of the Sentinel Discovery workbook.",
-      "where": {
-        "portal": "The display name to save the workbook as.",
-        "cli": "jq -r .displayName workbook-discovery.meta.json"
-      },
-      "generated_from": "build_downloads()",
-      "sha256": "4792e2f6512e631d17bc8d5a6715cee8a997bbaf39f4e7696e56095fa3f26c86",
-      "bytes": 127,
-      "shell_placeholders": [],
-      "used_by": [
-        "content-discovery-workbook"
       ]
     }
   },
@@ -9270,14 +8933,9 @@
     "steps.content-hunting.do.manual-portal",
     "steps.content-hunting.do.manual-cli",
     "steps.content-hunting.do.manual-powershell",
-    "steps.content-discovery-workbook.do.manual-portal",
-    "steps.content-discovery-workbook.do.manual-cli",
-    "steps.content-discovery-workbook.do.manual-powershell",
     "steps.content-connector.do.manual-portal",
     "steps.content-connector.do.manual-cli",
     "steps.content-connector.do.manual-powershell",
-    "steps.discovery.do.manual-cli",
-    "steps.discovery.do.manual-powershell",
     "steps.abstract-route.do.*",
     "steps.verify.queries.AbstractEventLogs_CL",
     "steps.verify.queries.ASimAuditEventLogs+ASimAuthenticationEventLogs+ASimDnsActivityLogs+ASimFileEventLogs+ASimNetworkSessionLogs+ASimProcessEventLogs+ASimRegistryEventLogs+ASimWebSessionLogs+ASimAlertEventLogs+ASimDhcpEventLogs+ASimUserManagementActivityLogs",

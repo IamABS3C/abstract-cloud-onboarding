@@ -145,7 +145,9 @@ def test_every_sentinel_template_has_one_label(views):
     from tools.sentinel_playbook.guide_content import TEMPLATE_LABELS
     from tools.sentinel_playbook.views.build import TEMPLATE_ORDER
 
-    folders = sorted(p.name for p in (REPO / "templates/azure").glob("azure-destination-sentinel*") if (p / "template.yml").is_file())
+    # The standalone discovery template stays in the repository as its own template; the guide does not offer it.
+    folders = sorted(p.name for p in (REPO / "templates/azure").glob("azure-destination-sentinel*") if (p / "template.yml").is_file()
+                     and p.name != "azure-destination-sentinel-discovery")
     assert sorted(TEMPLATE_LABELS) == folders == sorted(TEMPLATE_ORDER)
     body = html.unescape(views["build"].body)
     sec = body[body.index('id="build-templates"'):]

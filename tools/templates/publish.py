@@ -82,7 +82,6 @@ DOCS_GLOBS = ["*.md", "*.png", "*.svg", "*.drawio"]
 DOCS_SITE_GLOBS = {"sentinel-guide": ["index.html", "shots/*.webp",
                                       "files/abstract-sentinel-solution.json",
                                       "files/abstract-sentinel-solution.createUiDefinition.json",
-                                      "files/abstract-sentinel-discovery.json",
                                       "files/all_fields.json", "files/all_fields.transform.txt",
                                       "files/connect-abstract.sh",
                                       "files/Install-AbstractSentinel.ps1",

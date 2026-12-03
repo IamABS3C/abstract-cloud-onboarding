@@ -462,12 +462,7 @@ HELP: dict[str, dict] = {
     "deployWorkbooks": H(
         label="Workbook",
         help="Installs the workbook Abstract Security for Microsoft Sentinel, with tabs for " + "overview, sources and coverage, data health, security activity, detections and response, and cost and volume. It queries only when "
-             "opened. The Sentinel Discovery workbook has its own switch.",
-        find_it="Azure portal > Microsoft Sentinel > Workbooks > My workbooks", example=None, advanced=True),
-    "deployDiscoveryWorkbook": H(
-        label="Sentinel Discovery workbook",
-        help="Installs the Sentinel Discovery workbook, which inventories the workspace's tables, connectors, rules and "
-             "ingestion. It queries only when opened.",
+             "opened.",
         find_it="Azure portal > Microsoft Sentinel > Workbooks > My workbooks", example=None, advanced=True),
     "deployAutomationRules": H(
         label="Automation rule",
@@ -624,18 +619,11 @@ HELP: dict[str, dict] = {
              "ASIM content as well as in the vendor's own solution; the same event is then stored and billed twice.",
         find_it="Azure portal > Log Analytics workspaces > the workspace > Logs, query the vendor table",
         example=None, advanced=True),
-    "deployDiscovery": H(
-        label="Run Sentinel discovery",
-        help="Also runs the read-only Sentinel discovery inventory against the workspace: a managed identity with "
-             "read-only roles, a storage account for the report, and two short deployment scripts. It adds roles and "
-             "runs for 5 to 15 minutes, so it is off unless you want the report from this deployment.",
-        find_it="Azure portal > Storage accounts > the discovery account > Containers > sentinel-discovery",
-        example=None, advanced=False),
     "deployDataPlane": H(
         label="Deploy the data plane",
         help="Builds what Abstract sends to: the workspace (new or existing), Microsoft Sentinel on a new workspace, the "
              "Data Collection Endpoint, the Abstract table, the Data Collection Rule and its role for the Abstract app. "
-             "Turn it off only to install content or run discovery against a workspace that already has it. Off needs "
+             "Turn it off only to install content against a workspace that already has it. Off needs "
              "an existing workspace in this resource group, or the deployment fails.",
         find_it="Azure portal > Monitor > Settings > Data Collection Rules",
         example=None, advanced=False),
@@ -1005,39 +993,10 @@ CONTROLS: dict[str, dict] = {
 }
 
 
-# The one-deploy solution passes these through to its discovery module: same meaning and default as the discovery
-# template's parameter of the same name without the prefix, except where DISCOVERY_PASS_THROUGH_OVERRIDES says.
-DISCOVERY_PASS_THROUGH = {
-    "discoveryDays": "days", "discoveryDeviceDays": "deviceDays", "discoveryProfileTopTables": "profileTopTables",
-    "discoverySkipRuleQueryText": "skipRuleQueryText", "discoverySkipContentQueryText": "skipContentQueryText",
-    "discoveryDeployWorkbook": "deployWorkbook", "discoverySendToAbstract": "sendToAbstract",
-    "discoveryAbstractSasUrl": "abstractSasUrl", "discoveryStorageAccountName": "storageAccountName",
-    "discoveryAssignSubscriptionReader": "assignSubscriptionReader",
-    "discoveryGrantDeployerBlobRead": "grantDeployerBlobRead", "discoveryRbacWaitMinutes": "rbacWaitMinutes",
-}
-DISCOVERY_PASS_THROUGH_OVERRIDES = {
-    # Same default as the discovery template since the solution's 44bf877; hidden until Show every setting, as in the
-    # solution form (build_forms.ADVANCED).
-    "discoveryDeployWorkbook": dict(advanced=True),
-}
-
-
 def _merge(base: dict, over: dict | None) -> dict:
     out = dict(base)
     out.update(over or {})
     return out
-
-
-def _pass_through() -> dict[str, dict]:
-    out = {}
-    for name, src in DISCOVERY_PASS_THROUGH.items():
-        entry = _merge(HELP[src], HELP_BY_TEMPLATE[DISCOVERY].get(src))
-        entry = _merge(entry, {"help": entry["help"] + " Used only when the Sentinel discovery run is on."})
-        out[name] = _merge(entry, DISCOVERY_PASS_THROUGH_OVERRIDES.get(name))
-    return out
-
-
-HELP.update(_pass_through())
 
 
 def help_for(template: str, name: str) -> dict:

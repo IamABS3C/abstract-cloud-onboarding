@@ -1,5 +1,5 @@
 {
- "what": "origin/main azuredeploy.json before the universal-ARM opt-ins, recorded by test_universal_arm.py --record",
+ "what": "origin/main azuredeploy.json before the universal-ARM opt-ins, recorded by test_universal_arm.py --record; edited 2026-12-03 when the solution dropped its optional inventory module: that module, its parameters and output removed, and the content module's hash re-taken (its workbook list shrank)",
  "resources": {
   "[variables('checkedApiKeyVaultName')]": {
    "type": "Microsoft.KeyVault/vaults",
@@ -24,17 +24,12 @@
   "abstract-sentinel-content": {
    "type": "Microsoft.Resources/deployments",
    "condition": "[parameters('deployContent')]",
-   "sha256": "f7361360f44f63f45989e1fbb62e2cda8636264cfe2c34e9004208d2b79b5478"
+   "sha256": "643ef47464c7c1a46a702f6ea6f809d38e176d5c507e914db3240ead707c7aee"
   },
   "abstract-sentinel-playbook-grants": {
    "type": "Microsoft.Resources/deployments",
    "condition": "[variables('grantPlaybooks')]",
    "sha256": "053ec501b54f4ab86c36a9a215565807e9c07f6353a9ea1521e6d4c36ea05274"
-  },
-  "abstract-sentinel-discovery": {
-   "type": "Microsoft.Resources/deployments",
-   "condition": "[parameters('deployDiscovery')]",
-   "sha256": "d33921e97f33c2492b3a6929b900d408bd213dda13ddde17ab798dae3ea57c7a"
   }
  },
  "parameters": {
@@ -69,24 +64,10 @@
   "enabledAnalyticsRules": [],
   "deployHuntingQueries": true,
   "deployWorkbooks": true,
-  "deployDiscoveryWorkbook": true,
   "deployAutomationRules": true,
   "enableAutomationRules": false,
-  "deployDiscovery": false,
   "deployDataPlane": true,
   "deployContent": true,
-  "discoveryDays": 30,
-  "discoveryDeviceDays": 1,
-  "discoveryProfileTopTables": 15,
-  "discoverySkipRuleQueryText": false,
-  "discoverySkipContentQueryText": false,
-  "discoveryDeployWorkbook": true,
-  "discoverySendToAbstract": false,
-  "discoveryAbstractSasUrl": "",
-  "discoveryStorageAccountName": "",
-  "discoveryAssignSubscriptionReader": true,
-  "discoveryGrantDeployerBlobRead": true,
-  "discoveryRbacWaitMinutes": 20,
   "deployPlaybooks": true,
   "deployPlaybookAutomationRules": false,
   "abstractBaseUrl": "https://api.abstractsecurity.app",
@@ -109,7 +90,6 @@
   "dataCollectionEndpointUrl",
   "dataCollectionRuleImmutableId",
   "dataFlowCount",
-  "discoveryReportBlobUrl",
   "laneDataCollectionRules",
   "logStreamName",
   "nativeVendorTables",

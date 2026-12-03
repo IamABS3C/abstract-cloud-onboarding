@@ -8,7 +8,7 @@ from ._html import section
 
 C = "var(--amber)"
 
-# Example daily volumes (GB per day) the estimate uses when no discovery report is loaded. Labelled "example" on the page.
+# Example daily volumes (GB per day) the estimate uses when no report is loaded. Labelled "example" on the page.
 EXAMPLE_VOLUMES = {
     "CommonSecurityLog": 150, "ASimWebSessionLogs": 60, "ASimDnsActivityLogs": 30, "ASimProcessEventLogs": 25, "Syslog": 20,
     "AWSCloudTrail": 12, "OktaV2_CL": 3, "CrowdStrikeHostsV2_CL": 0.5, "ASimUserManagementActivityLogs": 0.2, "ASimAlertEventLogs": 0.01,
@@ -35,7 +35,7 @@ def view(edition: Edition, ctx: Ctx) -> View:
     )
     estimate = (
         '<div id="plan-est"></div>'
-        '<p class="fine">A shared table such as <code>CommonSecurityLog</code> counts all its sources together: the discovery reports volume per table, '
+        '<p class="fine">A shared table such as <code>CommonSecurityLog</code> counts all its sources together: the estimate counts volume per table, '
         'not per source, so a shared table moves to the lake only when every source that writes it chooses the lake.</p>'
     )
     export = (

@@ -587,7 +587,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    Template: [Abstract Security for Microsoft Sentinel: one-deploy solution](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-solution)
 
-   Set: `deployDataPlane` = `false`, `deployDiscovery` = `false`, `createWorkspace` = `false`
+   Set: `deployDataPlane` = `false`, `createWorkspace` = `false`
 
    **Check:** In Microsoft Sentinel, Content hub > Installed lists Abstract Security for Microsoft Sentinel, and Analytics lists the Abstract rules.
 
@@ -653,7 +653,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    Template: [Abstract Security for Microsoft Sentinel: one-deploy solution](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-solution)
 
-   Set: `deployDataPlane` = `false`, `deployDiscovery` = `false`, `createWorkspace` = `false`
+   Set: `deployDataPlane` = `false`, `createWorkspace` = `false`
 
    **Check:** In Microsoft Sentinel, Content hub > Installed lists Abstract Security for Microsoft Sentinel, and Analytics lists the Abstract rules.
 
@@ -721,7 +721,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    Template: [Abstract Security for Microsoft Sentinel: one-deploy solution](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-solution)
 
-   Set: `deployDataPlane` = `false`, `deployDiscovery` = `false`, `createWorkspace` = `false`
+   Set: `deployDataPlane` = `false`, `createWorkspace` = `false`
 
    **Check:** In Microsoft Sentinel, Content hub > Installed lists Abstract Security for Microsoft Sentinel, and Analytics lists the Abstract rules.
 
@@ -1117,7 +1117,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 No plan above needs these on their own.
 
 - [Abstract Security for Microsoft Sentinel: one-deploy solution](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-solution): One deployment that builds the Sentinel destination's ingestion stack and installs the Abstract content for Sentinel together, with optional ASIM, lake and vendor-native routes. Use it to install the Abstract content in Sentinel.
-- [Sentinel discovery: an inventory run from your own subscription](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-discovery): A read-only inventory of an existing Sentinel workspace, run from your own subscription, with a self-contained HTML report in a storage account you own. Deploy it alone, or as part of the solution with deployDiscovery.
+- [Sentinel discovery: an inventory run from your own subscription](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-discovery): A read-only inventory of an existing Sentinel workspace, run from your own subscription, with a self-contained HTML report in a storage account you own. Deploy it on its own.
 - [Read access to a Key Vault: one role assignment](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-access-key-vault-secrets-reader): A building block the Sentinel templates call for you. Deploy it alone only to grant one identity read access to an existing Key Vault.
 
 ## Guided installer

@@ -1,4 +1,4 @@
-"""The Sentinel playbook's Start, Discover, Plan, Prove, Compare, Automate and Resources views."""
+"""The Sentinel playbook's Start, Plan, Prove, Compare, Automate and Resources views."""
 import html
 import json
 import re
@@ -11,7 +11,7 @@ from tools.sentinel_playbook.shell import TABS, Edition, render
 
 REPO = Path(__file__).resolve().parents[3]
 PB = REPO / "tools/sentinel_playbook"
-REAL = ["start", "discover", "plan", "builder", "build", "sources", "content", "prove", "compare", "automate", "resources"]
+REAL = ["start", "plan", "builder", "build", "sources", "content", "prove", "compare", "automate", "resources"]
 PUBLIC = Edition("Public edition", None, None, True)
 
 
@@ -74,8 +74,9 @@ def test_start_story_and_panel(views):
     assert "One query that must return nothing" in text
     assert "@@MARK@@" in v.body  # the official mark at the centre of the lanes
     assert 'src="data:image/webp;base64,' in v.body
-    for stage in ("Discover", "Plan", "Build", "Prove"):
+    for stage in ("Plan", "Build", "Prove"):
         assert f"<h4>{stage}</h4>" in v.body
+    assert "<h4>Discover</h4>" not in v.body and 'href="#discover"' not in v.body
     # The scope switches: one per source family, filled by ui.js, and a hook every later tab can use (data-family).
     assert 'id="start-scope"' in v.body and 'id="scope-switches"' in v.body
     assert ("start-scope", "Your scope") in v.toc
@@ -179,17 +180,10 @@ def test_print_includes_all_views(page):
         assert f'href="#{tid}"' in toc
 
 
-def test_discover_deploy_link_matches_readme(views):
-    from tools.sentinel_playbook.guide_content import DEPLOY_DISCOVERY
-
-    readme = (REPO / "templates/azure/azure-destination-sentinel-discovery/README.md").read_text()
-    assert f"]({DEPLOY_DISCOVERY})" in readme
-    body = views["discover"].body
-    assert f'href="{DEPLOY_DISCOVERY}"' in body
-    for f in ("report.html", "inventory.zip", "csv/*.csv", "summary.json", "read_errors.csv"):
-        assert f in body
-    assert 'id="discover-steps"' in body
-    assert re.search(r'<input[^>]+type="file"[^>]+id="report-file"', body)
+def test_playbook_offers_no_discovery(views):
+    assert "discover" not in views
+    body = "".join(v.body for v in views.values())
+    assert "azure-destination-sentinel-discovery" not in body and 'id="report-file"' not in body
 
 
 def test_plan_view_mounts(views):
@@ -344,7 +338,7 @@ def test_usual_way_is_muted_not_struck_through(page):
 # The tab ids of the guide this page replaced (docs/public/sentinel-guide before the playbook): links to them are in READMEs,
 # emails and bookmarks.
 OLD_GUIDE_TABS = ["start", "foundation", "okta", "firewalls", "syslog", "cloudtrail", "crowdstrike", "asim", "findings",
-                  "lake", "discovery", "content", "verify", "fix"]
+                  "lake", "content", "verify", "fix"]
 
 
 def test_old_guide_links_land_on_their_part(page):
@@ -354,7 +348,8 @@ def test_old_guide_links_land_on_their_part(page):
     from tools.sentinel_playbook.shell import ROUTE_ALIASES
 
     assert aliases == ROUTE_ALIASES
-    assert {"discovery": "discover", "foundation": "build", "verify": "prove", "fix": "prove"}.items() <= aliases.items()
+    assert {"foundation": "build", "verify": "prove", "fix": "prove"}.items() <= aliases.items()
+    assert "discovery" not in aliases
 
     def resolves(h):
         return bool(re.search(rf'(?<![\w-])(?:id|data-view)="{re.escape(h)}"', page))
@@ -460,12 +455,7 @@ def test_refresh_keeps_assets_the_views_own(tmp_path):
 
 
 
-def test_report_loader_takes_the_zip_the_folder_or_dropped_files():
-    # Matt, 2026-11-27: the kit writes inventory.zip and a folder; the loader accepted only .csv and .json, so the zip was
-    # greyed out in the picker and a dropped folder did nothing. Proven in a browser with a real kit 1.3.0 report.
+def test_no_report_loader_on_the_page():
+    # The report loader read the discovery report, which the guide no longer offers.
     html = (REPO / "docs/public/sentinel-guide/index.html").read_text()
-    ui = (PB / "ui.js").read_text()
-    assert 'id="report-file" accept=".zip,.csv,.json' in html and 'id="report-folder" webkitdirectory' in html
-    assert 'id="report-drop"' in html and 'id="report-pick-folder"' in html
-    assert 'new DecompressionStream("deflate-raw")' in ui and "webkitGetAsEntry" in ui
-    assert "WANTED = /^(tables\\.csv|summary\\.json)$/i" in ui     # exact names: sentinel_scope_tables.csv is not tables.csv
+    assert 'id="report-file"' not in html and 'id="report-drop"' not in html

@@ -1,4 +1,4 @@
-"""The guide's build, source, content and discovery steps carried into the playbook (Task 5).
+"""The guide's build, source and content steps carried into the playbook (Task 5).
 
 Every test reads the committed snapshot (tools/sentinel_playbook/guide_parts.json); only test_refresh_matches_snapshot
 touches the guide's own folder, and it skips when that folder is absent."""
@@ -54,18 +54,18 @@ def _steps(html: str) -> int:
 
 
 def test_snapshot_has_every_part(parts):
-    assert set(parts) == {"foundation", *SOURCE_ORDER, "discovery", "content"}
+    assert set(parts) == {"foundation", *SOURCE_ORDER, "content"}
     for k, p in parts.items():
         assert {"id", "tab", "title", "lede", "body", "toc"} <= set(p), k
         assert p["body"].strip(), k
 
 
 def test_69_steps_carry_over(views):
-    build, sources, content, discover = (_steps(views[v].body) for v in ("build", "sources", "content", "discover"))
+    build, sources, content = (_steps(views[v].body) for v in ("build", "sources", "content"))
     # Foundation's own steps and its two alternatives (19), the guided installer's 9 and the command line's 6 (Build: 34), every
     # route, the content steps and the discovery steps.
-    assert build + sources + content + discover >= 69, (build, sources, content, discover)
-    assert (build, sources, content, discover) == (34, 40, 6, 4)
+    assert build + sources + content >= 65, (build, sources, content)
+    assert (build, sources, content) == (34, 40, 6)
     assert _steps(views["prove"].body) == 5  # the verification checklist every route ends at
     assert "foundation-s1" in views["build"].body and "register-s1" in views["build"].body and "loadfile-s1" in views["build"].body
 
@@ -86,22 +86,21 @@ def test_sources_has_the_eight_parts_in_order(views):
         assert re.search(rf'id="{i}"[^>]*style="--c:var\(--[a-z]+\)"', body), i
 
 
-def test_discover_hook_and_content_hook(views):
-    d = views["discover"].body
-    assert 'data-hook="discover-steps"' in d and "discovery-s1" in d and _steps(d) >= 4
+def test_content_hook(views):
+    assert "discover" not in views
     assert 'data-hook="content-workbooks"' in views["content"].body
 
 
 def test_deploy_links_match_readme(parts):
-    from tools.sentinel_playbook.guide_content import DEPLOY_DISCOVERY, DEPLOY_SOLUTION
+    from tools.sentinel_playbook.guide_content import DEPLOY_SOLUTION
 
     az = REPO / "templates/azure"
-    for folder, url in (("azure-destination-sentinel-solution", DEPLOY_SOLUTION), ("azure-destination-sentinel-discovery", DEPLOY_DISCOVERY)):
+    for folder, url in (("azure-destination-sentinel-solution", DEPLOY_SOLUTION),):
         assert f"]({url})" in (az / folder / "README.md").read_text(encoding="utf-8"), folder
     import html as h
 
     assert h.escape(DEPLOY_SOLUTION) in parts["foundation"]["body"]
-    assert h.escape(DEPLOY_DISCOVERY) in parts["discovery"]["body"]
+    assert "discovery" not in parts
 
 
 def test_shots_and_diagrams_exist(parts):
@@ -152,7 +151,7 @@ def test_every_internal_link_resolves(page, views):
 
 
 def test_router_finds_the_view_of_a_section(page, views):
-    for sid, vid in (("okta", "sources"), ("findings", "sources"), ("foundation-s1", "build"), ("content-s1", "content"), ("discovery-s1", "discover")):
+    for sid, vid in (("okta", "sources"), ("findings", "sources"), ("foundation-s1", "build"), ("content-s1", "content")):
         m = re.search(r'<section class="view" data-view="%s"[^>]*>(.*?)\n</section>\n(?=<section class="view"|</main>)' % vid, page, re.S)
         assert m and f'id="{sid}"' in m.group(1), (sid, vid)
 

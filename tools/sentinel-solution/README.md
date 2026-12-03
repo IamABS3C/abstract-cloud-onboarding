@@ -43,7 +43,7 @@ One Azure Resource Manager deployment sets up everything needed to receive Abstr
 | Health rule *Abstract Security - New source seen* | Disabled, Informational. One alert per source whose first event in 14 days arrived in the last hour |
 | Health rule *Abstract Security - Ingestion errors* | Disabled. Reads `DCRLogErrors` for the Abstract stream; one alert per rule, stream and operation with errors in the last hour |
 | Hunting queries *Rare or newly-seen product*, *High cumulative-risk identities*, *Daily value & reduction summary*, *Sources stored only in the Abstract table* | Saved searches |
-| Workbooks *Abstract Security for Microsoft Sentinel* (tabbed) and *Sentinel Discovery* | Shared workbooks |
+| Workbook *Abstract Security for Microsoft Sentinel* (tabbed) | Shared workbook |
 | Playbooks *Abstract-Enrich-Incident*, *Abstract-Verdict*, *Abstract-Tune-At-Source* | Logic Apps with a Sentinel API connection |
 | Automation rule *Tag & prioritize Abstract-originated incidents* | Disabled |
 | Automation rules *Run ASTRO Verdict* and *Tune at source* | Disabled, and off unless `deployPlaybookAutomationRules` is true |
@@ -119,13 +119,11 @@ This is a documented rerun, not a wait built into the template. A wait would nee
 | `nativeVendors` | array | `[]` | Lanes into vendor and Microsoft tables. On the main rule or their family's: `okta`, `crowdstrike-hosts` (not a default), `csl-cef`, `csl-acs`, `syslog`, `aws-cloudtrail`, `asim-alert`, `asim-dhcp`, `asim-user-management`. Only with their family in `laneFamilies`: `windows-securityevent` (opt-in), `crowdstrike-fdr`, `aws-vpcflow`, `zscaler-nss-web`, `syslog-appliances`, `cisco-umbrella` |
 | `laneFamilies` | array | `[]` | Lane families that get their own Data Collection Rule on the same endpoint: `csl`, `syslog`, `windows`, `cloud`, `endpoint`, `saas`. Empty keeps every lane on the main rule, as before |
 | `oktaDomain` | string | `''` | Okta org domain written to `OktaV2_CL.DomainName` (was always empty before) |
-| `deployDiscovery` | bool | `false` | Also run the Sentinel discovery template as a module |
 | `deployDataConnectors` | bool | `true` | Install the data connector tile |
 | `deployParsers` | bool | `true` | Install `ASim_AbstractEvent` |
 | `deployAnalyticsRules` | bool | `true` | Install the six analytics rules (disabled): three on events, three on pipeline health |
 | `deployHuntingQueries` | bool | `true` | Install the four hunting queries |
 | `deployWorkbooks` | bool | `true` | Install the tabbed workbook Abstract Security for Microsoft Sentinel |
-| `deployDiscoveryWorkbook` | bool | `true` | Install Sentinel Discovery |
 | `deployAutomationRules` | bool | `true` | Install the incident-labelling automation rule (disabled) |
 | `deployPlaybooks` | bool | `true` | Install the three playbooks |
 | `deployPlaybookAutomationRules` | bool | `false` | Install the two automation rules that run playbooks (disabled). See permissions |

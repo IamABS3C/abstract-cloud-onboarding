@@ -43,11 +43,6 @@ output "nativeVendorTables" {
   value       = local.outputs["nativeVendorTables"]
 }
 
-output "discoveryReportBlobUrl" {
-  description = "Passed through from the solution deployment: discoveryReportBlobUrl."
-  value       = local.outputs["discoveryReportBlobUrl"]
-}
-
 output "contentTemplateCount" {
   description = "Passed through from the solution deployment: contentTemplateCount."
   value       = local.outputs["contentTemplateCount"]

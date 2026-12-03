@@ -1,4 +1,4 @@
-// Node tests for the client helpers the views use: the discovery kit's tables.csv, stored choices, and the drift check.
+// Node tests for the client helpers the views use: a tables.csv, stored choices, and the drift check.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -176,7 +176,7 @@ test("ui_flags_a_shared_table_without_naming_a_source", () => {
   // The per-source "In your report" flag is only drawn for a table one source alone writes.
   assert.equal(ui.split('title="In your report"').length - 1, 1);
   assert.ok(ui.includes(`">table</i>'\n          : '<i class="inrep" title="In your report">report</i>')`));
-  assert.ok(!/report\.sources\.map/.test(ui), "the Discover list names sources from report.sources");
+  assert.ok(!/report\.sources\.map/.test(ui), "the report list names sources from report.sources");
 });
 
 test("family_note_names_the_sources_that_share_the_table", () => {

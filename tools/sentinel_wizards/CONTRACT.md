@@ -67,7 +67,7 @@ superlatives, no percentages or savings claims.
       "portalUrl": "<Deploy to Azure link that opens this route's preset form>",
       "scope": "resource-group",
       "terraform": true,                   // true when the template ships terraform/
-      "fixed": {"deployDataPlane": true, "deployContent": true, "deployDiscovery": false},   // set by the route, never shown
+      "fixed": {"deployDataPlane": true, "deployContent": true},   // set by the route, never shown
       "creates": ["..."], "neverTouches": ["..."],
       "permissions": [{"role": "...", "where": "...", "why": "..."}],
       "steps": [{"id": "workspace", "label": "Workspace", "intro": "...", "fields": ["createWorkspace", "workspaceName"]}],

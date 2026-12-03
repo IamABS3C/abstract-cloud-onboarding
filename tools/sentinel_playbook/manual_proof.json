@@ -8,11 +8,11 @@
   "runner": "Each az block from manual_steps.COMPONENTS ran unchanged except placeholders. The block exit status under set -eo pipefail is the authoritative pass signal. Per-command status comes from a bash DEBUG trap that logged each command TEXT (unexpanded, so no secret value) with its exit status; adjacent repeats were collapsed to the last status (the trap also logged a spurious rc 1 on the last command as the EXIT trap ran, removed by that collapse). Loop bodies that repeat a single command (content) appear once; loops with several commands (playbooks) appear per iteration. Downloads built by manual_steps.build_downloads().",
   "redaction": "No secrets recorded. The client secret went to a shell variable only; the Key Vault secret value was a random dummy (openssl rand), never a real key, written through a 0600 file that was deleted.",
   "totals": {
-    "az_commands_logged": 107,
-    "exit_0": 107,
-    "components_run": 12,
-    "blocks_exit_0": 13,
-    "blocks": 13
+    "az_commands_logged": 95,
+    "exit_0": 95,
+    "components_run": 11,
+    "blocks_exit_0": 12,
+    "blocks": 12
   },
   "components": {
     "workspace": {
@@ -790,94 +790,9 @@
         "key_vault_secrets_user_on_secret_scope": 3,
         "connection_overallStatus": "Ready"
       }
-    },
-    "discovery": {
-      "block_exit": 0,
-      "seconds": 46,
-      "commands": [
-        {
-          "rc": 0,
-          "cmd": "az account set --subscription \"$SUB\""
-        },
-        {
-          "rc": 0,
-          "cmd": "TENANT=$(az account show --query tenantId -o tsv)"
-        },
-        {
-          "rc": 0,
-          "cmd": "az extension add --name monitor-control-service --upgrade --only-show-errors"
-        },
-        {
-          "rc": 0,
-          "cmd": "WS_ID=$(az monitor log-analytics workspace show -g \"$RG\" -n \"$WS\" --query id -o tsv)"
-        },
-        {
-          "rc": 0,
-          "cmd": "az identity create -g \"$RG\" -n abstract-sentinel-discovery -l \"$LOCATION\" -o none"
-        },
-        {
-          "rc": 0,
-          "cmd": "MI_OID=$(az identity show -g \"$RG\" -n abstract-sentinel-discovery --query principalId -o tsv)"
-        },
-        {
-          "rc": 0,
-          "cmd": "az storage account create -g \"$RG\" -n \"$SA\" -l \"$LOCATION\" --kind StorageV2 --sku Standard_LRS --access-tier Hot --allow-blob-public-access false --allow-shared-key-access false --min-tls-version TLS1_2 --https-only true -o none"
-        },
-        {
-          "rc": 0,
-          "cmd": "az storage container-rm create -g \"$RG\" --storage-account \"$SA\" -n sentinel-discovery --public-access off -o none"
-        },
-        {
-          "rc": 0,
-          "cmd": "C_ID=$(az storage container-rm show -g \"$RG\" --storage-account \"$SA\" -n sentinel-discovery --query id -o tsv)"
-        },
-        {
-          "rc": 0,
-          "cmd": "az role assignment create --assignee-object-id \"$MI_OID\" --assignee-principal-type ServicePrincipal --role ba92f5b4-2d11-453d-a403-e96b0029c9fe --scope \"$C_ID\" -o none"
-        },
-        {
-          "rc": 0,
-          "cmd": "az role assignment create --assignee-object-id \"$MI_OID\" --assignee-principal-type ServicePrincipal --role \"$role\" --scope \"/subscriptions/$SUB/resourceGroups/$RG\" -o none"
-        },
-        {
-          "rc": 0,
-          "cmd": "az monitor app-insights workbook create -g \"$RG\" -n \"$(uuidgen | tr A-Z a-z)\" -l \"$LOCATION\" --kind shared --category sentinel --display-name \"Sentinel inventory ($WS)\" --version Notebook/1.0 --source-id \"$WS_ID\" --serialized-data @\"$DL/workbook-discovery-inventory.json\" -o none"
-        }
-      ],
-      "read_back": {
-        "exit": 0,
-        "output": "Storage Blob Data Contributor\nReader\nMicrosoft Sentinel Reader\nLog Analytics Reader\n{\n  \"key\": false,\n  \"pub\": false\n}"
-      },
-      "powershell": {
-        "status": "sourced, not run (local pwsh broken)",
-        "cmdlets": [
-          {
-            "cmdlet": "New-AzUserAssignedIdentity",
-            "module": "az.managedserviceidentity",
-            "learn": "https://learn.microsoft.com/en-us/powershell/module/az.managedserviceidentity/new-azuserassignedidentity?view=azps-17.1.0"
-          },
-          {
-            "cmdlet": "New-AzStorageAccount",
-            "module": "az.storage",
-            "learn": "https://learn.microsoft.com/en-us/powershell/module/az.storage/new-azstorageaccount?view=azps-17.1.0"
-          },
-          {
-            "cmdlet": "New-AzStorageContext",
-            "module": "az.storage",
-            "learn": "https://learn.microsoft.com/en-us/powershell/module/az.storage/new-azstoragecontext?view=azps-17.1.0"
-          },
-          {
-            "cmdlet": "New-AzStorageContainer",
-            "module": "az.storage",
-            "learn": "https://learn.microsoft.com/en-us/powershell/module/az.storage/new-azstoragecontainer?view=azps-17.1.0"
-          }
-        ]
-      }
     }
   },
   "not_run": [
-    "Subscription-scope Reader for the discovery identity (would outlive the scratch RG; command given, commented).",
-    "Get-SentinelInventory.ps1 and build_html_report.py (need pwsh 7; local pwsh broken).",
     "All PowerShell forms."
   ],
   "portal_sources": {

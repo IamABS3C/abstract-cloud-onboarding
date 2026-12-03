@@ -49,20 +49,6 @@
    "status": "passed",
    "where": "scratch resource group abs-pb-arm-1203a (template session), deleted after the run"
   },
-  "29fe252dba7d8d214a5e4ee89a4d5acfa297fcadfe6a8c1a9986d2cf93fc685d": {
-   "also": [],
-   "errors": [],
-   "id": "steps.discovery.do.manual-cli",
-   "recorded": "2026-12-03T08:37Z",
-   "replaced": [
-    [
-     "SA=<storage-account-name>",
-     "SA=abspbpbman1203a"
-    ]
-   ],
-   "status": "passed",
-   "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
-  },
   "30f7d6e5cef82b148ee6e30cf613e98427df2171de54820638f3e671e56a9bbd": {
    "also": [],
    "errors": [],
@@ -121,15 +107,6 @@
    "also": [],
    "errors": [],
    "id": "steps.rule-family.do.manual-cli",
-   "recorded": "2026-12-03T08:37Z",
-   "replaced": [],
-   "status": "passed",
-   "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
-  },
-  "6ea4f7340219fe28d7168c4caadc2e59b5e9d5ac9f6314e5d4e6e4f0cfa1a5b0": {
-   "also": [],
-   "errors": [],
-   "id": "steps.content-discovery-workbook.do.manual-cli",
    "recorded": "2026-12-03T08:37Z",
    "replaced": [],
    "status": "passed",

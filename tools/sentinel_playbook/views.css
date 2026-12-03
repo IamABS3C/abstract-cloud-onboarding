@@ -51,7 +51,7 @@ a.st:hover{transform:translateY(-3px);border-color:var(--c)}
 .steps span{display:block}
 .steps span b{display:inline;font:inherit;font-weight:700;text-transform:none;letter-spacing:0;color:#e6e6ee}
 .steps .path{color:var(--teal);font-size:12px}
-/* discover loader */
+/* report loader */
 .loader{max-width:760px}
 .drop{display:block;border:1px dashed #4a4a58;background:var(--panel);padding:22px 24px;cursor:pointer}
 .drop:hover,.drop.over{border-color:var(--teal)}

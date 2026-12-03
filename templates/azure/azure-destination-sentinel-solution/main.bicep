@@ -16,8 +16,8 @@
 //       created if missing. First vendor: okta (OktaV2_CL).
 //    3. The Sentinel content package: contentPackages + contentTemplates +
 //       metadata, and the live content behind switches (data connector tile,
-//       parser, analytics rules, hunting queries, workbooks including the
-//       Sentinel Discovery workbook, playbooks, automation rules).
+//       parser, analytics rules, hunting queries, workbooks, playbooks,
+//       automation rules).
 //    4. Optionally, the Abstract API key the playbooks use: a Key Vault (new or
 //       existing, in this resource group), the key as a secret, and the
 //       playbooks' two roles (playbook-grants.bicep). Off by default.
@@ -170,11 +170,8 @@ param enabledAnalyticsRules array = []
 @description('Install the hunting queries Rare or newly-seen product activity, High cumulative-risk identities, Daily value & reduction summary and Sources stored only in the Abstract table. Find them: Microsoft Sentinel > Hunting > Queries. Default: true. Example: true. They run only when someone runs them.')
 param deployHuntingQueries bool = true
 
-@description('Install the workbook Abstract Security for Microsoft Sentinel (one workbook with tabs for overview, sources and coverage, data health, security activity, detections and response, and cost and volume) (the Sentinel Discovery workbook has its own switch). Find them: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true. They query only when opened.')
+@description('Install the workbook Abstract Security for Microsoft Sentinel (one workbook with tabs for overview, sources and coverage, data health, security activity, detections and response, and cost and volume). Find them: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true. They query only when opened.')
 param deployWorkbooks bool = true
-
-@description('Install the Sentinel Discovery workbook, which inventories the workspace (tables, connectors, rules, cost). Find it: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true.')
-param deployDiscoveryWorkbook bool = true
 
 @description('Install the automation rule Tag & prioritize Abstract-originated incidents, which labels incidents from this solution\'s rules. It is on or off as enableAutomationRules says. Find it: Microsoft Sentinel > Automation. Default: true. Example: true.')
 param deployAutomationRules bool = true
@@ -182,63 +179,11 @@ param deployAutomationRules bool = true
 @description('Turn on the automation rules this deployment installs: Tag & prioritize Abstract-originated incidents and, with deployPlaybookAutomationRules, Run ASTRO Verdict and Tune at source. Every deployment sets them on or off from this value, so set it here rather than in Microsoft Sentinel > Automation, or the next deployment turns them off. Default: false. Example: true.')
 param enableAutomationRules bool = false
 
-@description('Also run the Sentinel discovery inventory against this workspace (template azure-destination-sentinel-discovery as a module): a managed identity with read-only roles, a storage account for the report, and two short deployment scripts. Off by default because it adds roles and runs for 5 to 15 minutes. Turn it on to get the report as part of this deployment. Find the output: the storage account in this resource group, container sentinel-discovery. Default: false. Example: false.')
-param deployDiscovery bool = false
-
-@description('Deploy the Azure resources: the workspace (new or existing), Microsoft Sentinel on a new workspace, the Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule and its role for the Abstract app. Turn it off only to install content or run discovery against a workspace that already has it, for example a second run after those resources were deployed once. Off needs createWorkspace false and workspaceName set to that workspace in this resource group, or the deployment fails. Find what exists: Azure portal > Monitor > Data Collection Rules. Default: true. Example: false.')
+@description('Deploy the Azure resources: the workspace (new or existing), Microsoft Sentinel on a new workspace, the Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule and its role for the Abstract app. Turn it off only to install content against a workspace that already has it, for example a second run after those resources were deployed once. Off needs createWorkspace false and workspaceName set to that workspace in this resource group, or the deployment fails. Find what exists: Azure portal > Monitor > Data Collection Rules. Default: true. Example: false.')
 param deployDataPlane bool = true
 
-@description('Install the Microsoft Sentinel content: the data connector page, the ASim_AbstractEvent parser, analytics rules, hunting queries, workbooks, automation rules and playbooks, each behind its own switch. Turn it off for a deployment of the Azure resources only, or of discovery only. The analytics rules query AbstractEventLogs_CL, so content needs the Azure resources (endpoint, rule, tables) in the same workspace, from this deployment or an earlier one. Find it after deployment: Microsoft Sentinel > Content hub > Installed. Default: true. Example: false.')
+@description('Install the Microsoft Sentinel content: the data connector page, the ASim_AbstractEvent parser, analytics rules, hunting queries, workbooks, automation rules and playbooks, each behind its own switch. Turn it off for a deployment of the Azure resources only. The analytics rules query AbstractEventLogs_CL, so content needs the Azure resources (endpoint, rule, tables) in the same workspace, from this deployment or an earlier one. Find it after deployment: Microsoft Sentinel > Content hub > Installed. Default: true. Example: false.')
 param deployContent bool = true
-
-// ---------------------------------------------------------------------------
-// Discovery settings, passed to the discovery module when deployDiscovery is true
-// ---------------------------------------------------------------------------
-@description('Discovery: look-back window in days for table volume, ingestion health, agents and rule activity, 1 to 90. A longer window evens out weekly patterns and makes the run slower. Used only when deployDiscovery is true. Default: 30. Example: 14.')
-@minValue(1)
-@maxValue(90)
-param discoveryDays int = 30
-
-@description('Discovery: window in days for the CEF and Syslog sender breakdowns, 1 to 7. These scan the raw tables, so each extra day adds query time and cost on a busy workspace; leave it at 1 unless the senders vary by day. Used only when deployDiscovery is true. Default: 1. Example: 1.')
-@minValue(1)
-@maxValue(7)
-param discoveryDeviceDays int = 1
-
-@description('Discovery: how many of the largest Analytics-plan tables to break down by two columns, 0 to 50. 0 turns the breakdown off. Used only when deployDiscovery is true. Default: 15. Example: 25.')
-@minValue(0)
-@maxValue(50)
-param discoveryProfileTopTables int = 15
-
-@description('Discovery: leave the KQL text of analytics rules out of the output; the rule-to-table mapping is still produced. Turn it on when rule logic must not leave the workspace, even into your own storage account. Used only when deployDiscovery is true. Default: false. Example: true.')
-param discoverySkipRuleQueryText bool = false
-
-@description('Discovery: leave the KQL text of functions, hunting queries and saved searches out of the output; the content-to-table mapping is still produced. Used only when deployDiscovery is true. Default: false. Example: true.')
-param discoverySkipContentQueryText bool = false
-
-@description('Discovery: also install the discovery template\'s own inventory workbook, Sentinel inventory (<workspace>). On by default, so this deployment and the standalone discovery template install the same resources. The content installs its own Sentinel Discovery workbook (deployDiscoveryWorkbook) as well, so both are installed by default; turn this off to keep only the content\'s workbook. Used only when deployDiscovery is true. Find it: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: false.')
-param discoveryDeployWorkbook bool = true
-
-@description('Discovery: send a copy of the output to Abstract. When on, exactly two files leave your tenant over HTTPS to discoveryAbstractSasUrl: inventory.zip and report.html. Off keeps everything in your storage account. Used only when deployDiscovery is true. Default: false. Example: false.')
-param discoverySendToAbstract bool = false
-
-@description('Discovery: the HTTPS SAS URL of the container Abstract gave you, with write permission on that container only. Used only when deployDiscovery and discoverySendToAbstract are true. Find it: from Abstract, with the request to send a copy. Default: empty.')
-@secure()
-param discoveryAbstractSasUrl string = ''
-
-@description('Discovery: name of the storage account the report is written to, 3 to 24 lowercase letters and digits, unique in Azure. Empty generates one. Created with public blob access and shared-key access off. Used only when deployDiscovery is true. Find it after the run: Storage accounts > the account > Containers > sentinel-discovery. Default: empty. Example: abstractdiscovery01.')
-@maxLength(24)
-param discoveryStorageAccountName string = ''
-
-@description('Discovery: grant the discovery identity Reader on the workspace subscription, so it can list data collection rules, endpoints, Sentinel workbooks and playbooks. Off: those areas are recorded as not read. Used only when deployDiscovery is true. Default: true. Example: true.')
-param discoveryAssignSubscriptionReader bool = true
-
-@description('Discovery: give the person deploying Storage Blob Data Reader on the report container. Shared keys are off, so without it even an Owner cannot open the report. Used only when deployDiscovery is true. Default: true. Example: true.')
-param discoveryGrantDeployerBlobRead bool = true
-
-@description('Discovery: minutes to wait for the new role assignments to take effect before failing, 1 to 45. Raise it when a run fails with an authorization error right after the roles were granted. Used only when deployDiscovery is true. Default: 20. Example: 30.')
-@minValue(1)
-@maxValue(45)
-param discoveryRbacWaitMinutes int = 20
 
 // ---------------------------------------------------------------------------
 // Playbooks
@@ -396,7 +341,7 @@ var parserReadsAsim = enableAsim && excludeAsimFromAbstractTable && asimFlowCoun
 // A family lane's events reach only its family rule, so the parser always reads that lane's table.
 var parserNativeVendors = union((excludeAsimFromAbstractTable && excludeNativeVendorsFromAsim) ? map(mainNative, vendor => vendor.name) : [], map(familyNative, vendor => vendor.name))
 
-// With the data plane off, content and discovery target an existing workspace in this resource group, named by workspaceName.
+// With the data plane off, content targets an existing workspace in this resource group, named by workspaceName.
 var noWorkspaceTarget = !deployDataPlane && (createWorkspace || empty(workspaceName))
 #disable-next-line BCP318
 var targetWorkspaceName = noWorkspaceTarget ? fail('deployDataPlane false needs createWorkspace false and workspaceName set to an existing workspace in this resource group.') : (deployDataPlane ? dataPlane.outputs.workspaceName : workspaceName)
@@ -550,7 +495,6 @@ module content 'content/content.json' = if (deployContent) {
     deployAnalyticsRules: deployAnalyticsRules
     deployHuntingQueries: deployHuntingQueries
     deployWorkbooks: deployWorkbooks
-    deployDiscoveryWorkbook: deployDiscoveryWorkbook
     deployPlaybooks: deployPlaybooks
     deployAutomationRules: deployAutomationRules
     deployPlaybookAutomationRules: deployPlaybookAutomationRules
@@ -617,30 +561,6 @@ module playbookGrants 'playbook-grants.bicep' = if (grantPlaybooks) {
   dependsOn: [
     apiKeySecret
   ]
-}
-
-// ---------------------------------------------------------------------------
-// 4. Optional: the Sentinel discovery inventory against this workspace
-// ---------------------------------------------------------------------------
-module discovery '../azure-destination-sentinel-discovery/main.bicep' = if (deployDiscovery) {
-  name: 'abstract-sentinel-discovery'
-  params: {
-    location: workspaceLocation
-    workspaceName: targetWorkspaceName
-    tags: tags
-    days: discoveryDays
-    deviceDays: discoveryDeviceDays
-    profileTopTables: discoveryProfileTopTables
-    skipRuleQueryText: discoverySkipRuleQueryText
-    skipContentQueryText: discoverySkipContentQueryText
-    deployWorkbook: discoveryDeployWorkbook
-    sendToAbstract: discoverySendToAbstract
-    abstractSasUrl: discoveryAbstractSasUrl
-    storageAccountName: discoveryStorageAccountName
-    assignSubscriptionReader: discoveryAssignSubscriptionReader
-    grantDeployerBlobRead: discoveryGrantDeployerBlobRead
-    rbacWaitMinutes: discoveryRbacWaitMinutes
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -764,8 +684,6 @@ output contentTemplateCount int = deployContent ? content.outputs.contentTemplat
 // The secret the playbooks read the Abstract API key from, as they GET it (with ?api-version). Not the key. Later content
 // that calls the Abstract API, such as watchlist refreshers or enrichment functions, can reuse it.
 output abstractApiKeySecretUri string = playbookSecretUri
-#disable-next-line BCP318
-output discoveryReportBlobUrl string = deployDiscovery ? discovery.outputs.reportBlobUrl : ''
 
 // The Abstract app. With appMode CreateWithScript: the app the script registered, the service principal every
 // Monitoring Metrics Publisher grant went to, and the Key Vault secret holding its client secret (the URI, never the value).

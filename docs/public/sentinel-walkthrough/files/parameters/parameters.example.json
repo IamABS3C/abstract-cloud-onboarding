@@ -102,12 +102,6 @@
     "deployWorkbooks": {
       "value": true
     },
-    "deployDiscovery": {
-      "value": false
-    },
-    "deployDiscoveryWorkbook": {
-      "value": true
-    },
     "deployAutomationRules": {
       "value": true
     },
@@ -152,39 +146,6 @@
     },
     "deployContent": {
       "value": false
-    },
-    "discoveryDays": {
-      "value": 14
-    },
-    "discoveryDeviceDays": {
-      "value": 1
-    },
-    "discoveryProfileTopTables": {
-      "value": 25
-    },
-    "discoverySkipRuleQueryText": {
-      "value": true
-    },
-    "discoverySkipContentQueryText": {
-      "value": true
-    },
-    "discoveryDeployWorkbook": {
-      "value": false
-    },
-    "discoverySendToAbstract": {
-      "value": false
-    },
-    "discoveryStorageAccountName": {
-      "value": "abstractdiscovery01"
-    },
-    "discoveryAssignSubscriptionReader": {
-      "value": true
-    },
-    "discoveryGrantDeployerBlobRead": {
-      "value": true
-    },
-    "discoveryRbacWaitMinutes": {
-      "value": 30
     },
     "appMode": {
       "value": "CreateWithScript"

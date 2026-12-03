@@ -13,7 +13,6 @@ GUIDE = ROOT / "docs" / "public" / "sentinel-guide"
 COPIES = {
     "abstract-sentinel-solution.json": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
     "abstract-sentinel-solution.createUiDefinition.json": "templates/azure/azure-destination-sentinel-solution/createUiDefinition.json",
-    "abstract-sentinel-discovery.json": "templates/azure/azure-destination-sentinel-discovery/azuredeploy.json",
     "all_fields.json": "templates/azure/_modules/sentinel/all_fields.json",
     "all_fields.transform.txt": "templates/azure/_modules/sentinel/all_fields.transform.kql",
     "connect-abstract.sh": "templates/azure/azure-destination-sentinel-solution/scripts/connect-abstract.sh",

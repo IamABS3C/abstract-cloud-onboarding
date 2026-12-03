@@ -51,9 +51,9 @@ def test_builder_tab_follows_plan_in_the_rail_and_the_print_contents(page):
     ids = [t[0] for t in TABS]
     assert ids.index("builder") == ids.index("plan") + 1
     rail = re.search(r'<nav class="wrap rail">(.*?)</nav>', page, re.S).group(1)
-    assert re.search(r'href="#builder" data-tab="builder"[^>]*><b>03</b>Builder</a>', rail)
+    assert re.search(r'href="#builder" data-tab="builder"[^>]*><b>02</b>Builder</a>', rail)
     toc = re.search(r'<nav class="print-toc">(.*?)</nav>', page, re.S).group(1)
-    assert '<a href="#builder"><b>03</b>Builder</a>' in toc
+    assert '<a href="#builder"><b>02</b>Builder</a>' in toc
 
 
 def test_every_route_is_on_the_page(page, data):

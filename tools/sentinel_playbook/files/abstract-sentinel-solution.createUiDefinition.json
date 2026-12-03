@@ -36,7 +36,7 @@
         "type": "Microsoft.Common.TextBlock",
         "visible": true,
         "options": {
-          "text": "Pick what to set up below, and the form shows only the tabs and fields that choice needs. The full set is the Log Analytics workspace (new or yours), the Data Collection Endpoint and Rule Abstract sends to, the AbstractEventLogs_CL table, optional routes into the Microsoft ASIM tables, a data-lake table and vendor tables, the Abstract content (data connector page, parser, analytics rules, hunting queries, workbooks, playbooks and automation rules) and the read-only discovery inventory. Have ready: Contributor and User Access Administrator (or Owner) on the resource group, and the Abstract app registration if Abstract has already given you one."
+          "text": "Pick what to set up below, and the form shows only the tabs and fields that choice needs. The full set is the Log Analytics workspace (new or yours), the Data Collection Endpoint and Rule Abstract sends to, the AbstractEventLogs_CL table, optional routes into the Microsoft ASIM tables, a data-lake table and vendor tables, the Abstract content (data connector page, parser, analytics rules, hunting queries, workbooks, playbooks and automation rules). Have ready: Contributor and User Access Administrator (or Owner) on the resource group, and the Abstract app registration if Abstract has already given you one."
         }
       },
       {
@@ -44,13 +44,9 @@
         "type": "Microsoft.Common.OptionsGroup",
         "label": "What do you want to set up?",
         "defaultValue": "Azure resources + content (recommended)",
-        "toolTip": "What: picks the parts of Abstract Security for Microsoft Sentinel this deployment sets up. Every tab and field the choice does not use is hidden, and its part is not deployed. When: 'Azure resources + content' is the usual first install; 'Discovery only' inventories an existing workspace without changing it; 'Content only' adds the content to a workspace whose Azure resources (endpoint, rule, tables) an earlier deployment created; 'Custom' lets you tick the parts. Consequence: you can run the deployment again later with another choice; parts already deployed are kept. Portal: Resource groups > this group > Deployments lists each run.",
+        "toolTip": "What: picks the parts of Abstract Security for Microsoft Sentinel this deployment sets up. Every tab and field the choice does not use is hidden, and its part is not deployed. When: 'Azure resources + content' is the usual first install; 'Content only' adds the content to a workspace whose Azure resources (endpoint, rule, tables) an earlier deployment created; 'Custom' lets you tick the parts. Consequence: you can run the deployment again later with another choice; parts already deployed are kept. Portal: Resource groups > this group > Deployments lists each run.",
         "constraints": {
           "allowedValues": [
-            {
-              "label": "Discovery only",
-              "value": "discovery-only"
-            },
             {
               "label": "Azure resources only",
               "value": "dataplane"
@@ -82,7 +78,7 @@
         "visible": true,
         "options": {
           "icon": "Info",
-          "text": "[if(equals(basics('choice'), 'discovery-only'), 'Runs the read-only Sentinel discovery inventory against a workspace in this resource group and writes the report to a storage account you own. It creates a managed identity with read-only roles, a storage account and two short deployment scripts, and changes nothing in the workspace. It takes 5 to 15 minutes.', if(equals(basics('choice'), 'dataplane'), 'Creates the Azure resources Abstract sends to: the workspace (new or yours), the Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule, and Monitoring Metrics Publisher for the Abstract app on that rule only. Optional routes into the Microsoft ASIM tables, a data-lake table and vendor tables.', if(equals(basics('choice'), 'content'), 'Installs the Abstract content into a workspace whose Azure resources (endpoint, rule, tables) an earlier deployment created: the data connector page, the ASim_AbstractEvent parser, analytics rules (installed disabled), hunting queries, workbooks, playbooks and automation rules.', if(equals(basics('choice'), 'dataplane-content'), 'The Azure resources (endpoint, rule, tables) and the content in one deployment. The usual first install.', if(equals(basics('choice'), 'everything'), 'The Azure resources (endpoint, rule, tables), the content, and the read-only discovery inventory of the workspace, in one deployment.', 'Tick the parts to deploy below.')))))]"
+          "text": "[if(equals(basics('choice'), 'dataplane'), 'Creates the Azure resources Abstract sends to: the workspace (new or yours), the Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule, and Monitoring Metrics Publisher for the Abstract app on that rule only. Optional routes into the Microsoft ASIM tables, a data-lake table and vendor tables.', if(equals(basics('choice'), 'content'), 'Installs the Abstract content into a workspace whose Azure resources (endpoint, rule, tables) an earlier deployment created: the data connector page, the ASim_AbstractEvent parser, analytics rules (installed disabled), hunting queries, workbooks, playbooks and automation rules.', if(equals(basics('choice'), 'dataplane-content'), 'The Azure resources (endpoint, rule, tables) and the content in one deployment. The usual first install.', if(equals(basics('choice'), 'everything'), 'The Azure resources (endpoint, rule, tables) and the content, in one deployment.', 'Tick the parts to deploy below.'))))]"
         }
       },
       {
@@ -102,14 +98,6 @@
         "visible": "[equals(basics('choice'), 'custom')]"
       },
       {
-        "name": "partDiscovery",
-        "type": "Microsoft.Common.CheckBox",
-        "label": "Discovery inventory (read-only, 5 to 15 minutes)",
-        "defaultValue": false,
-        "toolTip": "What: the read-only inventory of the workspace, written to a storage account you own. When: on to get the report with this deployment. Consequence: adds read-only roles and runs for 5 to 15 minutes. Portal: Storage accounts > the account > Containers > sentinel-discovery.",
-        "visible": "[equals(basics('choice'), 'custom')]"
-      },
-      {
         "name": "noPartBlock",
         "type": "Microsoft.Common.TextBox",
         "label": "Pick at least one part",
@@ -124,14 +112,14 @@
             }
           ]
         },
-        "visible": "[and(equals(basics('choice'), 'custom'), not(or(basics('partDataPlane'), basics('partContent'), basics('partDiscovery'))))]"
+        "visible": "[and(equals(basics('choice'), 'custom'), not(or(basics('partDataPlane'), basics('partContent'))))]"
       },
       {
         "name": "depth",
         "type": "Microsoft.Common.OptionsGroup",
         "label": "How much to show",
         "defaultValue": "Recommended settings",
-        "toolTip": "What: 'Recommended settings' shows only what a first install needs and uses Abstract's defaults for the rest; 'Show every setting' shows every option (retention, table plans, individual content switches, discovery tuning). When: keep the recommended view unless you have a reason to tune. Consequence: a hidden setting always sends its default, so switching back never deploys a value you set by mistake. Portal: every setting is also described in the template's README.",
+        "toolTip": "What: 'Recommended settings' shows only what a first install needs and uses Abstract's defaults for the rest; 'Show every setting' shows every option (retention, table plans, individual content switches). When: keep the recommended view unless you have a reason to tune. Consequence: a hidden setting always sends its default, so switching back never deploys a value you set by mistake. Portal: every setting is also described in the template's README.",
         "constraints": {
           "allowedValues": [
             {
@@ -1709,14 +1697,6 @@
                 "visible": "[equals(basics('depth'), 'all')]"
               },
               {
-                "name": "deployDiscoveryWorkbook",
-                "type": "Microsoft.Common.CheckBox",
-                "label": "Workbook: Sentinel Discovery",
-                "defaultValue": true,
-                "toolTip": "What: a workbook that inventories the workspace's tables, connectors and ingestion so you can see what Abstract could take over. Portal: Microsoft Sentinel > Workbooks > My workbooks. When: keep on. Consequence: none on data; opened on demand.",
-                "visible": "[equals(basics('depth'), 'all')]"
-              },
-              {
                 "name": "deployAutomationRules",
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Automation rule: tag and prioritise Abstract incidents",
@@ -2555,168 +2535,6 @@
             }
           }
         ]
-      },
-      {
-        "name": "discovery",
-        "label": "Discovery",
-        "elements": [
-          {
-            "name": "on_discovery",
-            "type": "Microsoft.Common.Section",
-            "label": "Discovery",
-            "elements": [
-              {
-                "name": "discoveryInfo",
-                "type": "Microsoft.Common.InfoBox",
-                "visible": true,
-                "options": {
-                  "icon": "Info",
-                  "text": "Discovery is read-only. It reads the workspace's tables, ingestion volume, connectors, data collection rules, analytics rules, hunting queries, workbooks and playbooks, and writes a zip, one CSV per area and a self-contained HTML report to a storage account in this resource group. It creates a user-assigned managed identity with read-only roles (Log Analytics Reader on the workspace, Reader on the subscription unless you turn that off), the storage account and two short deployment scripts, and runs for 5 to 15 minutes. Nothing in the workspace changes. Find the report afterwards: Storage accounts > the account > Containers > sentinel-discovery."
-                }
-              },
-              {
-                "name": "discoveryDays",
-                "type": "Microsoft.Common.Slider",
-                "label": "Look-back window",
-                "subLabel": "days",
-                "min": 1,
-                "max": 90,
-                "defaultValue": 30,
-                "showStepMarkers": false,
-                "toolTip": "What: how many days back discovery reads table volume, ingestion health, agents and rule activity, 1 to 90. When: 30 days evens out weekly patterns; use 7 to 14 on a very busy workspace. Consequence: a longer window makes the queries slower and scans more data. Portal: the report's header states the window it used.",
-                "visible": true
-              },
-              {
-                "name": "discoveryDeviceDays",
-                "type": "Microsoft.Common.Slider",
-                "label": "Sender breakdown window",
-                "subLabel": "days",
-                "min": 1,
-                "max": 7,
-                "defaultValue": 1,
-                "showStepMarkers": false,
-                "toolTip": "What: the window for the CEF and Syslog sender breakdowns, 1 to 7 days. When: leave at 1 unless senders vary by weekday. Consequence: these scan the raw CommonSecurityLog and Syslog tables, so each extra day adds query time and cost on a busy workspace. Portal: Log Analytics workspace > Tables shows those tables' size.",
-                "visible": "[equals(basics('depth'), 'all')]"
-              },
-              {
-                "name": "discoveryProfileTopTables",
-                "type": "Microsoft.Common.Slider",
-                "label": "Largest tables to profile",
-                "subLabel": "tables",
-                "min": 0,
-                "max": 50,
-                "defaultValue": 15,
-                "showStepMarkers": false,
-                "toolTip": "What: how many of the largest Analytics-plan tables discovery breaks down by two columns, 0 to 50. When: raise it to profile more of a long tail of tables; 0 turns the breakdown off. Consequence: each table adds one query. Portal: Log Analytics workspace > Tables, sorted by size.",
-                "visible": "[equals(basics('depth'), 'all')]"
-              },
-              {
-                "name": "discoverySkipRuleQueryText",
-                "type": "Microsoft.Common.CheckBox",
-                "label": "Leave analytics rule KQL out of the output",
-                "defaultValue": false,
-                "toolTip": "What: leaves the KQL text of analytics rules out of the output; which rule reads which table is still recorded. When: your policy does not allow detection logic in a file, even in your own storage account. Consequence: the report cannot show rule logic. Portal: Microsoft Sentinel > Analytics lists the rules.",
-                "visible": "[equals(basics('depth'), 'all')]"
-              },
-              {
-                "name": "discoverySkipContentQueryText",
-                "type": "Microsoft.Common.CheckBox",
-                "label": "Leave function, hunting and saved-search KQL out of the output",
-                "defaultValue": false,
-                "toolTip": "What: leaves the KQL text of functions, hunting queries and saved searches out of the output; which content reads which table is still recorded. When: the same policy as for rule text. Consequence: the report cannot show that logic. Portal: Microsoft Sentinel > Hunting, and Logs > Functions.",
-                "visible": "[equals(basics('depth'), 'all')]"
-              },
-              {
-                "name": "discoveryDeployWorkbook",
-                "type": "Microsoft.Common.CheckBox",
-                "label": "Also install the discovery template's inventory workbook",
-                "defaultValue": true,
-                "toolTip": "What: installs the discovery template's own inventory workbook, Sentinel inventory (<workspace>), as the standalone discovery template does. When: on by default; clear it to keep only the Sentinel Discovery workbook the Content tab installs. Consequence: on, both workbooks are installed and show much the same inventory. Portal: Microsoft Sentinel > Workbooks > My workbooks.",
-                "visible": "[equals(basics('depth'), 'all')]"
-              },
-              {
-                "name": "discoveryAssignSubscriptionReader",
-                "type": "Microsoft.Common.CheckBox",
-                "label": "Grant the discovery identity Reader on this subscription",
-                "defaultValue": true,
-                "toolTip": "What: gives the discovery identity Reader on this subscription, so it can list data collection rules, endpoints, Sentinel workbooks and playbooks. When: keep on unless policy forbids subscription-wide Reader. Consequence: off, those areas are recorded as not read and the report has gaps. Portal: Subscriptions > the subscription > Access control (IAM).",
-                "visible": "[equals(basics('depth'), 'all')]"
-              },
-              {
-                "name": "discoveryGrantDeployerBlobRead",
-                "type": "Microsoft.Common.CheckBox",
-                "label": "Let me open the report (Storage Blob Data Reader for the deployer)",
-                "defaultValue": true,
-                "toolTip": "What: gives you, the person deploying, Storage Blob Data Reader on the report container. When: keep on. Consequence: shared keys are off on the storage account, so without it even an Owner cannot open the report until someone grants a data role. Portal: Storage accounts > the account > Access control (IAM).",
-                "visible": "[equals(basics('depth'), 'all')]"
-              },
-              {
-                "name": "discoveryStorageAccountName",
-                "type": "Microsoft.Common.TextBox",
-                "label": "Report storage account name",
-                "toolTip": "What: the storage account the report is written to, 3 to 24 lowercase letters and digits, unique in Azure. When: set it to follow a naming standard; empty generates one. Consequence: the account is created with public blob access and shared-key access off. Portal: Storage accounts > the account > Containers > sentinel-discovery. Example: abstractdiscovery01.",
-                "constraints": {
-                  "required": false,
-                  "validations": [
-                    {
-                      "regex": "^$|^[a-z0-9]{3,24}$",
-                      "message": "3 to 24 lowercase letters and digits, or empty."
-                    }
-                  ]
-                },
-                "visible": "[equals(basics('depth'), 'all')]",
-                "placeholder": "Leave empty to generate a name"
-              },
-              {
-                "name": "discoveryRbacWaitMinutes",
-                "type": "Microsoft.Common.Slider",
-                "label": "Wait for new roles",
-                "subLabel": "minutes",
-                "min": 1,
-                "max": 45,
-                "defaultValue": 20,
-                "showStepMarkers": false,
-                "toolTip": "What: how long discovery waits for its new role assignments to take effect before failing, 1 to 45 minutes. When: raise it if a run failed with an authorization error right after the roles were granted. Consequence: the wait only lasts until the roles work. Portal: Resource groups > this group > Deployments shows the run.",
-                "visible": "[equals(basics('depth'), 'all')]"
-              },
-              {
-                "name": "discoverySendToAbstract",
-                "type": "Microsoft.Common.CheckBox",
-                "label": "Send a copy of the output to Abstract",
-                "defaultValue": false,
-                "toolTip": "What: sends a copy of the output to Abstract. Exactly two files leave your tenant over HTTPS: inventory.zip and report.html. When: only when Abstract asked for it and gave you a SAS URL. Consequence: off keeps everything in your storage account. Portal: the copy goes to the container the SAS URL names.",
-                "visible": true
-              },
-              {
-                "name": "discoveryAbstractSasUrl",
-                "type": "Microsoft.Common.PasswordBox",
-                "label": {
-                  "password": "SAS URL from Abstract",
-                  "confirmPassword": "Confirm the SAS URL"
-                },
-                "toolTip": "What: the HTTPS SAS URL of the container Abstract gave you, with write permission on that container only. When: only with the copy to Abstract turned on. Consequence: a wrong or expired URL fails the upload at the end of the run; the report in your account is still written. Portal: none; Abstract sends it to you. It is a secret: anyone holding it can write to that container until it expires.",
-                "constraints": {
-                  "required": true,
-                  "regex": "^https://",
-                  "validationMessage": "An https:// SAS URL, as Abstract gave it."
-                },
-                "options": {
-                  "hideConfirmation": false
-                },
-                "visible": "[steps('discovery').on_discovery.discoverySendToAbstract]"
-              }
-            ],
-            "visible": "[or(or(equals(basics('choice'), 'discovery-only'), equals(basics('choice'), 'everything')), and(equals(basics('choice'), 'custom'), basics('partDiscovery')))]"
-          },
-          {
-            "name": "off_discovery",
-            "type": "Microsoft.Common.TextBlock",
-            "visible": "[not(or(or(equals(basics('choice'), 'discovery-only'), equals(basics('choice'), 'everything')), and(equals(basics('choice'), 'custom'), basics('partDiscovery'))))]",
-            "options": {
-              "text": "Not used by what you chose on Basics, so nothing on this tab is deployed. Go to Review + create, or go back to Basics and change the choice."
-            }
-          }
-        ]
       }
     ],
     "outputs": {
@@ -2754,7 +2572,6 @@
       "deployAnalyticsRules": "[steps('content').on_content.deployAnalyticsRules]",
       "deployHuntingQueries": "[if(equals(basics('depth'), 'all'), steps('content').on_content.deployHuntingQueries, bool('true'))]",
       "deployWorkbooks": "[if(equals(basics('depth'), 'all'), steps('content').on_content.deployWorkbooks, bool('true'))]",
-      "deployDiscoveryWorkbook": "[if(equals(basics('depth'), 'all'), steps('content').on_content.deployDiscoveryWorkbook, bool('true'))]",
       "deployAutomationRules": "[if(equals(basics('depth'), 'all'), steps('content').on_content.deployAutomationRules, bool('true'))]",
       "enabledAnalyticsRules": "[if(steps('content').on_content.deployAnalyticsRules, coalesce(steps('content').on_content.enabledAnalyticsRules, parse('[]')), parse('[]'))]",
       "enableAutomationRules": "[steps('content').on_content.enableAutomationRules]",
@@ -2781,20 +2598,7 @@
       "abstractClientId": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')), steps('playbooks').on_playbooks.createAbstractDestination), coalesce(steps('playbooks').on_playbooks.abstractClientId, ''), '')]",
       "abstractClientSecret": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')), steps('playbooks').on_playbooks.createAbstractDestination), coalesce(steps('playbooks').on_playbooks.abstractClientSecret, ''), '')]",
       "deployDataPlane": "[or(or(equals(basics('choice'), 'dataplane'), equals(basics('choice'), 'dataplane-content'), equals(basics('choice'), 'everything')), and(equals(basics('choice'), 'custom'), basics('partDataPlane')))]",
-      "deployContent": "[or(or(equals(basics('choice'), 'content'), equals(basics('choice'), 'dataplane-content'), equals(basics('choice'), 'everything')), and(equals(basics('choice'), 'custom'), basics('partContent')))]",
-      "deployDiscovery": "[or(or(equals(basics('choice'), 'discovery-only'), equals(basics('choice'), 'everything')), and(equals(basics('choice'), 'custom'), basics('partDiscovery')))]",
-      "discoveryDays": "[steps('discovery').on_discovery.discoveryDays]",
-      "discoveryDeviceDays": "[if(equals(basics('depth'), 'all'), steps('discovery').on_discovery.discoveryDeviceDays, 1)]",
-      "discoveryProfileTopTables": "[if(equals(basics('depth'), 'all'), steps('discovery').on_discovery.discoveryProfileTopTables, 15)]",
-      "discoverySkipRuleQueryText": "[if(equals(basics('depth'), 'all'), steps('discovery').on_discovery.discoverySkipRuleQueryText, bool('false'))]",
-      "discoverySkipContentQueryText": "[if(equals(basics('depth'), 'all'), steps('discovery').on_discovery.discoverySkipContentQueryText, bool('false'))]",
-      "discoveryDeployWorkbook": "[if(equals(basics('depth'), 'all'), steps('discovery').on_discovery.discoveryDeployWorkbook, bool('true'))]",
-      "discoveryAssignSubscriptionReader": "[if(equals(basics('depth'), 'all'), steps('discovery').on_discovery.discoveryAssignSubscriptionReader, bool('true'))]",
-      "discoveryGrantDeployerBlobRead": "[if(equals(basics('depth'), 'all'), steps('discovery').on_discovery.discoveryGrantDeployerBlobRead, bool('true'))]",
-      "discoveryRbacWaitMinutes": "[if(equals(basics('depth'), 'all'), steps('discovery').on_discovery.discoveryRbacWaitMinutes, 20)]",
-      "discoverySendToAbstract": "[steps('discovery').on_discovery.discoverySendToAbstract]",
-      "discoveryStorageAccountName": "[if(equals(basics('depth'), 'all'), coalesce(steps('discovery').on_discovery.discoveryStorageAccountName, ''), '')]",
-      "discoveryAbstractSasUrl": "[if(steps('discovery').on_discovery.discoverySendToAbstract, steps('discovery').on_discovery.discoveryAbstractSasUrl, '')]"
+      "deployContent": "[or(or(equals(basics('choice'), 'content'), equals(basics('choice'), 'dataplane-content'), equals(basics('choice'), 'everything')), and(equals(basics('choice'), 'custom'), basics('partContent')))]"
     }
   }
 }

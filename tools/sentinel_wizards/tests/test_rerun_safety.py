@@ -43,7 +43,7 @@ def _els(doc):
 
 SOL_FORMS = {"main": _json(SOL / "createUiDefinition.json"),
              **{c: _json(SOL / "forms" / f"createUiDefinition.{c}.json")
-                for c in ("content", "dataplane", "dataplane-content", "everything", "discovery-only")}}
+                for c in ("content", "dataplane", "dataplane-content", "everything")}}
 PACK_FORM = json.loads(forms.render("content-pack"))
 
 
