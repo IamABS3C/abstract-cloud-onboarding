@@ -1,0 +1,53 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "createWorkspace": {
+      "value": true
+    },
+    "appMode": {
+      "value": "CreateWithScript"
+    },
+    "appManagedIdentityResourceId": {
+      "value": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-univarm-lab-1203/providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-app-creator-1203"
+    },
+    "appDisplayName": {
+      "value": "abstract-arm-proof-20261203"
+    },
+    "appKeyVaultMode": {
+      "value": "Create"
+    },
+    "nativeVendors": {
+      "value": [
+        "csl-cef",
+        "okta"
+      ]
+    },
+    "excludeAsimFromAbstractTable": {
+      "value": true
+    },
+    "enableAsim": {
+      "value": false
+    },
+    "deployContent": {
+      "value": true
+    },
+    "deployPlaybooks": {
+      "value": false
+    },
+    "deployDiscovery": {
+      "value": false
+    },
+    "installContentHubSolutions": {
+      "value": true
+    },
+    "tags": {
+      "value": {
+        "purpose": "abstract-universal-arm-proof"
+      }
+    },
+    "keyVaultMode": {
+      "value": "None"
+    }
+  }
+}

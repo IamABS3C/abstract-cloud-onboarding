@@ -391,3 +391,92 @@ variable "discoveryRbacWaitMinutes" {
   default     = 20
   description = "Discovery: minutes to wait for the new role assignments to take effect before failing, 1 to 45. Raise it when a run fails with an authorization error right after the roles were granted. Used only when deployDiscovery is true. Default: 20. Example: 30."
 }
+
+variable "appMode" {
+  type        = string
+  default     = "Existing"
+  description = "Where the Abstract app comes from. Existing (the default) uses principalId: an app you registered, or one Abstract gave you; nothing is created in Microsoft Entra ID. CreateWithScript registers the app, its service principal and, with appKeyVaultMode Create or Existing, a client secret stored in Key Vault, by a deployment script that runs as the user-assigned identity appManagedIdentityResourceId (the script of the azure-destination-sentinel-app-by-script template, nested here); the new service principal then gets every Monitoring Metrics Publisher grant principalId would, and principalId is ignored. CreateWithScript needs that identity to hold the Microsoft Graph application permission Application.ReadWrite.All with admin consent, which a Global Administrator grants once and which lets it add credentials to any app (treat it as tier-0 and remove the permission after onboarding), and deployment scripts need Microsoft.ContainerInstance and a storage account in this resource group, which Azure Policy can block. Find the result: outputs abstractAppClientId and abstractClientSecretUri; Microsoft Entra ID > App registrations > appDisplayName. Default: Existing. Example: CreateWithScript."
+
+  validation {
+    condition     = contains(["Existing", "CreateWithScript"], var.appMode)
+    error_message = "appMode must be Existing or CreateWithScript."
+  }
+}
+
+variable "appManagedIdentityResourceId" {
+  type        = string
+  default     = ""
+  description = "Resource ID of the user-assigned managed identity the app-creation script runs as. Used only when appMode is CreateWithScript, and required then. It must already hold the Microsoft Graph application permission Application.ReadWrite.All with admin consent. Find it: Azure portal > Managed Identities > the identity > Properties > Resource ID. Default: empty. Example: /subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-app-creator."
+}
+
+variable "appDisplayName" {
+  type        = string
+  default     = "Abstract-Sentinel-App"
+  description = "Display name of the Entra app registration appMode CreateWithScript creates. It is also how a rerun finds the app again: an app of that name that this script created (tag abstract:sentinel-destination) is reused, and an app of that name it did not create stops the deployment. Used only when appMode is CreateWithScript. Find it: Microsoft Entra ID > App registrations. Default: Abstract-Sentinel-App. Example: Abstract-Sentinel-Prod."
+}
+
+variable "appKeyVaultMode" {
+  type        = string
+  default     = "Create"
+  description = "Where appMode CreateWithScript keeps the app's client secret. Create makes a Key Vault in this resource group (RBAC authorization, soft delete, purge protection), Existing uses the vault appKeyVaultName names in this resource group, and the script stores the secret there; the deployment outputs only its URI, never the value. None creates no secret: add one in Microsoft Entra ID > App registrations > the app > Certificates & secrets and copy it into Abstract. A rerun reuses a stored secret that is valid for more than 30 days. Used only when appMode is CreateWithScript. Default: Create. Example: None."
+
+  validation {
+    condition     = contains(["Create", "Existing", "None"], var.appKeyVaultMode)
+    error_message = "appKeyVaultMode must be Create or Existing or None."
+  }
+}
+
+variable "appKeyVaultName" {
+  type        = string
+  default     = ""
+  description = "Key Vault for the app's client secret. Create: the new vault's name, 3 to 24 letters, digits and hyphens, unique in Azure; empty generates abskv-<hash of this resource group>, the name the azure-destination-sentinel-app-by-script template uses. Existing: a vault in this resource group with RBAC authorization. Used only when appMode is CreateWithScript. Default: empty. Example: abstract-app-kv."
+}
+
+variable "appSecretName" {
+  type        = string
+  default     = "abstract-sentinel-client-secret"
+  description = "Name of the Key Vault secret that holds the app's client secret. Used only when appMode is CreateWithScript and appKeyVaultMode is Create or Existing. Default: abstract-sentinel-client-secret. Example: abstract-sentinel-client-secret."
+}
+
+variable "installContentHubSolutions" {
+  type        = bool
+  default     = false
+  description = "Also install, from Microsoft Sentinel Content hub, the Microsoft solution of every vendor in nativeVendors (for example Okta Single Sign-On for okta, Common Event Format for csl-cef), so its parsers, analytics rule templates, hunting queries and workbooks read the vendor tables Abstract fills. The install is the portal's own: a deployment script reads the solution from the workspace's Content hub catalog and deploys its package as hub-<package id>, as Content hub > Install does, after the tables exist. It installs connector pages, templates and parsers only: no Data Collection Rule, no table and no polling connector, so Microsoft's own collection for the vendor stays off and Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone. Lanes with no recorded Content hub solution are skipped and listed in the output contentHubSkippedLanes. The script runs as a user-assigned identity this deployment creates with Microsoft Sentinel Contributor on this resource group; deployment scripts need Microsoft.ContainerInstance and a storage account in this resource group, which Azure Policy can block. Find the result: Microsoft Sentinel > Content hub > Installed; output contentHubSolutions. Default: false. Example: true."
+}
+
+variable "createAbstractDestination" {
+  type        = bool
+  default     = false
+  description = "Also create the Abstract Azure Sentinel Destination configurations through the Abstract API: one for the main Data Collection Rule and one for each lane family rule (laneDataCollectionRules), each with the tenant ID, the app's client ID and secret, the endpoint, the rule ID and the stream. No routes are created: route sources to each destination in Abstract. An existing configuration with the exact name is updated in place and keeps its active state; a name that matches more than one configuration, or one that is not an Azure Sentinel Destination, stops the deployment. It uses the Abstract API key this deployment stores for the playbooks, so it needs keyVaultMode Create or Existing and abstractApiKey: one key serves the destinations, the playbooks and later automation. It also needs abstractVendorAccountId, the app (appMode CreateWithScript with an app Key Vault, or principalId with abstractClientSecret or abstractClientSecretUri) and the data plane. A deployment script does the calls as a user-assigned identity this deployment creates, with Key Vault Secrets User on those two secrets only; deployment scripts need Microsoft.ContainerInstance and a storage account in this resource group, which Azure Policy can block. Find the result: in Abstract, Pipelines > Integrations > Configured, and the output abstractDestinations. Default: false. Example: true."
+}
+
+variable "abstractDestinationName" {
+  type        = string
+  default     = ""
+  description = "Name of the Abstract destination for the main rule; each lane family rule's destination is this name plus -<family> (for example -endpoint). The name is how a rerun finds the destination again, so keep it. Used only when createAbstractDestination is true. Default: empty, which gives sentinel-<workspace name>. Example: sentinel-prod."
+}
+
+variable "abstractDestinationActive" {
+  type        = bool
+  default     = true
+  description = "Create new Abstract destinations switched on. Off creates them inactive, for an instance near its cap on active configurations or a staged roll-out; an existing destination keeps its state either way. Used only when createAbstractDestination is true. Default: true. Example: false."
+}
+
+variable "abstractIntegrationId" {
+  type        = string
+  default     = "default.azure_sentinel_destination.0_1_1"
+  description = "Abstract integration version of the destinations: default.azure_sentinel_destination.<version>, pinned so a rerun is repeatable, or latest for the version the Abstract API marks as latest. An update never changes an existing destination's version. Used only when createAbstractDestination is true. Default: default.azure_sentinel_destination.0_1_1. Example: latest."
+}
+
+variable "abstractClientSecret" {
+  type        = string
+  default     = ""
+  sensitive   = true
+  description = "Client secret of the Abstract app, for the destinations, when appMode is Existing. A secure parameter: never in the deployment's inputs, outputs or history, and never printed by the script. Give this or abstractClientSecretUri. Ignored when appMode is CreateWithScript (the script's Key Vault secret is used). Find it: Microsoft Entra ID > App registrations > the app > Certificates & secrets; Azure shows a value only when it is created. Default: empty. Terraform marks it sensitive, which hides it in plan output, but it is still written in plain text to the Terraform state through the deployment's parameters_content; from Terraform prefer abstractClientSecretUri."
+}
+
+variable "abstractClientSecretUri" {
+  type        = string
+  default     = ""
+  description = "Key Vault secret that holds the Abstract app's client secret, when appMode is Existing: https://<vault>.vault.azure.net/secrets/<name>, for a vault in this resource group with RBAC authorization (the deployment grants its script identity Key Vault Secrets User on that secret). Used only when createAbstractDestination is true and abstractClientSecret is empty. Find it: Key vaults > the vault > Secrets > the secret > Secret Identifier, without the version. Default: empty. Example: https://abstract-kv.vault.azure.net/secrets/abstract-sentinel-client-secret."
+}

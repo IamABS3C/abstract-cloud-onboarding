@@ -462,7 +462,8 @@ def build() -> tuple[list, list, dict, str]:
                 "for, such as a multitenant app Abstract provides; 'Skip' leaves the grant for later. Consequence: "
                 "'Skip' deploys everything except the role assignment, and no data arrives until someone grants "
                 "Monitoring Metrics Publisher on the Data Collection Rule to the app.",
-                [("Pick or register", "picker"), ("Enter the Object ID", "manual"), ("Skip: grant the role later", "skip")],
+                [("Pick or register", "picker"), ("Enter the Object ID", "manual"),
+                 ("Create it with a deployment script", "script"), ("Skip: grant the role later", "skip")],
                 "Pick or register"),
         {"name": "sp", "type": "Microsoft.Common.ServicePrincipalSelector",
          "label": {"password": "Client secret (not used by this deployment)", "certificateThumbprint": "Certificate thumbprint (not used)",
@@ -495,6 +496,48 @@ def build() -> tuple[list, list, dict, str]:
                 visible="[equals(steps('app').appMode, 'manual')]",
                 validations=[{"regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
                               "message": "A GUID such as 00000000-0000-0000-0000-000000000000."}]),
+        info("appScriptInfo",
+             "The deployment registers the app, its service principal and a client secret with a deployment script (the "
+             "script of the azure-destination-sentinel-app-by-script template), and grants the new service principal "
+             "Monitoring Metrics Publisher on every Data Collection Rule. Before you continue: (1) a user-assigned managed "
+             "identity that a Global Administrator has granted the Microsoft Graph application permission "
+             "Application.ReadWrite.All, with admin consent. It can add a credential to any app in the tenant, so treat it "
+             "as tier-0 and remove the permission after onboarding. (2) Deployment scripts run in Azure Container Instances "
+             "with a storage account Azure creates in this resource group: an Azure Policy that denies those blocks the "
+             "deployment. The client secret goes into Key Vault and is never shown in the deployment.",
+             icon="Warning", visible="[equals(steps('app').appMode, 'script')]"),
+        textbox("appIdentityId", "Resource ID of the app-creation identity",
+                "What: the user-assigned managed identity the script runs as. When: it must already hold Microsoft Graph "
+                "Application.ReadWrite.All with admin consent. Consequence: without that permission the script stops with "
+                "'cannot list app registrations' and nothing is created in Entra. Portal: Managed Identities > the identity "
+                "> Properties > Resource ID.",
+                placeholder="/subscriptions/.../providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-app-creator",
+                required=True, visible="[equals(steps('app').appMode, 'script')]",
+                validations=[{"regex": "^/subscriptions/[^/]+/resource[Gg]roups/[^/]+/providers/Microsoft\\.ManagedIdentity/userAssignedIdentities/[^/]+$",
+                              "message": "The full resource ID of a user-assigned managed identity."}]),
+        textbox("appDisplayName", "Name of the new app registration",
+                "What: the display name of the app the script registers. When: keep the default unless your naming standard "
+                "says otherwise. Consequence: a rerun finds the app again by this name; an app of this name that this script "
+                "did not create stops the deployment rather than being reused. Portal: Microsoft Entra ID > App registrations.",
+                default="Abstract-Sentinel-App", required=True, visible="[equals(steps('app').appMode, 'script')]",
+                validations=[{"regex": "^[^'\"]{1,120}$", "message": "1 to 120 characters, without quotes."}]),
+        options("appKeyVaultMode", "Where to keep the app's client secret",
+                "What: the Key Vault the script writes the client secret into. 'In a new Key Vault' creates abskv-<hash> (or "
+                "the name below) in this resource group; 'In an existing Key Vault' uses a vault in this resource group with "
+                "Azure RBAC; 'Do not create a secret' leaves it to you. When: keep a vault so the secret is never copied by "
+                "hand. Consequence: only the secret's URI appears in the deployment outputs, never its value; without a vault, "
+                "create the secret in Entra and copy it into Abstract. Portal: Key vaults > the vault > Objects > Secrets.",
+                [("In a new Key Vault", "Create"), ("In an existing Key Vault in this resource group", "Existing"),
+                 ("Do not create a secret", "None")], "In a new Key Vault", visible="[equals(steps('app').appMode, 'script')]"),
+        textbox("appKeyVaultName", "Key Vault name for the client secret",
+                "What: the vault for the client secret. When: a new vault: leave empty for abskv-<hash>; an existing vault: "
+                "its exact name in this resource group. Consequence: a new vault has purge protection, so its name stays "
+                "reserved for 7 days after a delete. Portal: Key vaults.",
+                placeholder="Leave empty for abskv-<hash> (new vault only)",
+                required=False, visible="[and(equals(steps('app').appMode, 'script'), not(equals(steps('app').appKeyVaultMode, 'None')))]",
+                validations=[{"regex": "^$|^[A-Za-z][A-Za-z0-9-]{1,22}[A-Za-z0-9]$", "message": "3 to 24 letters, digits and hyphens."},
+                             {"isValid": "[or(not(equals(steps('app').appKeyVaultMode, 'Existing')), not(empty(steps('app').appKeyVaultName)))]",
+                              "message": "Name the existing vault."}]),
     ]
 
     # -------------------------------------------------------------------------------------------- Data collection
@@ -781,6 +824,19 @@ def build() -> tuple[list, list, dict, str]:
                  "AbstractEventLogs_CL keeps only the events no vendor table, ASIM route or lake table takes, with or without "
                  "ASIM; with either off, it also keeps every vendor event.",
                  vendor_values, default=[], multiselect=True, required=False),
+        checkbox("installContentHubSolutions", "Also install each selected vendor's Microsoft solution from Content hub",
+                 "What: installs, for every vendor selected above, the Microsoft solution Content hub lists for it (for "
+                 "example Okta Single Sign-On, Common Event Format), the same way Content hub > Install does, after the "
+                 "tables exist. When: turn it on unless the solutions are already installed or your team installs them. "
+                 "Consequence: it adds connector pages, analytics rule templates, hunting queries, workbooks and parsers; it "
+                 "creates no Data Collection Rule, table or polling connector, so Microsoft's own collection for the vendor "
+                 "stays off and Abstract stays the one path for that data. A solution already at the latest version is left "
+                 "alone. Vendors with no recorded Content hub solution (AWS VPC Flow Logs, Cisco Umbrella, and Sophos XG and "
+                 "Veeam of Syslog appliances) are skipped and listed in the deployment output contentHubSkippedLanes. It runs "
+                 "a deployment script as an identity the deployment creates with Microsoft Sentinel Contributor on this "
+                 "resource group; Azure Policy can block deployment scripts. Portal: Microsoft Sentinel > Content hub > "
+                 "Installed.",
+                 default=False),
         dropdown("laneFamilies", "Lane families with their own rule",
                  "What: the lane families that get a Data Collection Rule of their own, on the same endpoint: "
                  + "; ".join(f"{f} ({d.split('(')[1].rstrip(').') if '(' in d else d.rstrip('.')})" for f, d in families.items() if f != "main")
@@ -1193,6 +1249,45 @@ def build() -> tuple[list, list, dict, str]:
                 "the latest version. Portal: Key vaults > the vault > Objects > Secrets.",
                 default="abstract-api-key", required=True, visible=f"[and({pb_on}, {key_stored})]",
                 validations=[{"regex": "^[0-9A-Za-z-]{1,127}$", "message": "1 to 127 letters, digits and hyphens."}]),
+        checkbox("createAbstractDestination", "Also create the Abstract destinations with this key",
+                 "What: creates, through the Abstract API, the Abstract Azure Sentinel Destination for the main Data "
+                 "Collection Rule and one for each lane family rule, with every value filled in. It uses the API key above, "
+                 "the same key the playbooks use. When: turn it on when the vendor account ID above is set and the app "
+                 "has a client secret (created by the deployment script on the Abstract app tab, or entered below). "
+                 "Consequence: a destination with the same name is updated in place; a name used twice in Abstract stops the "
+                 "deployment. No routes are created: route your sources to each destination in Abstract. Portal: in Abstract, "
+                 "Pipelines > Integrations > Configured.",
+                 default=False, visible=f"[and({pb_on}, {key_stored})]"),
+        textbox("abstractDestinationName", "Destination name in Abstract",
+                "What: the name of the main rule's destination; each lane family rule's is this name plus -<family>. When: "
+                "leave empty for sentinel-<workspace name>. Consequence: a rerun finds the destination by this name, so keep "
+                "it. Portal: in Abstract, Pipelines > Integrations > Configured.",
+                placeholder="Leave empty for sentinel-<workspace name>",
+                visible=f"[and({pb_on}, {key_stored}, steps('playbooks').createAbstractDestination)]",
+                validations=[{"regex": "^$|^[A-Za-z0-9][A-Za-z0-9 ._-]{0,100}$", "message": "Letters, digits, spaces, dots, underscores and hyphens."}]),
+        checkbox("abstractDestinationActive", "Create the destinations switched on",
+                 "What: whether a new destination starts active. When: clear it for a staged roll-out, or when the Abstract "
+                 "instance is near its cap on active configurations. Consequence: an existing destination keeps its state. "
+                 "Portal: in Abstract, the destination's Active switch.",
+                 default=True, visible=f"[and({pb_on}, {key_stored}, steps('playbooks').createAbstractDestination)]"),
+        textbox("abstractIntegrationId", "Abstract integration version",
+                "What: the Azure Sentinel Destination version the destinations use. When: keep the pinned default so a rerun "
+                "is repeatable; enter latest for the newest version. Consequence: an update never changes an existing "
+                "destination's version. Portal: in Abstract, Pipelines > Integrations > Available.",
+                default="default.azure_sentinel_destination.0_1_1", required=True,
+                visible=f"[and({pb_on}, {key_stored}, steps('playbooks').createAbstractDestination)]",
+                validations=[{"regex": "^(latest|default\\.azure_sentinel_destination\\.[0-9_]+)$",
+                              "message": "latest, or default.azure_sentinel_destination.<version>."}]),
+        {"name": "abstractClientSecret", "type": "Microsoft.Common.PasswordBox",
+         "label": {"password": "Client secret of the Abstract app", "confirmPassword": "Confirm the client secret"},
+         "toolTip": "What: the client secret Abstract signs in with, for the destinations. When: only for an app you "
+                    "registered yourself; leave empty when the Abstract app tab creates the app with a deployment script, which "
+                    "reads its own secret from Key Vault. Consequence: sent to the template as a secure parameter only, never in "
+                    "the outputs or the deployment history. Portal: Microsoft Entra ID > App registrations > the app > "
+                    "Certificates & secrets.",
+         "constraints": {"required": False},
+         "options": {"hideConfirmation": False},
+         "visible": f"[and({pb_on}, {key_stored}, steps('playbooks').createAbstractDestination)]"},
         checkbox("grantPlaybookRoles", "Grant the playbooks their roles",
                  "What: gives each playbook's managed identity Key Vault Secrets User on this secret only (not the vault) and "
                  "Microsoft Sentinel Responder on the workspace. When: keep on; clear it only if your team grants roles "
@@ -1330,6 +1425,12 @@ def build() -> tuple[list, list, dict, str]:
         "tags": tags_output,
         "principalId": f"[if(equals(steps('app').appMode, 'manual'), steps('app').principalIdManual, if(and(equals(steps('app').appMode, 'picker'), "
                        f"equals({sp}.newOrExisting, 'existing')), coalesce(first({sp}.objectId), ''), ''))]",
+        "appMode": "[if(equals(steps('app').appMode, 'script'), 'CreateWithScript', 'Existing')]",
+        "appManagedIdentityResourceId": "[if(equals(steps('app').appMode, 'script'), steps('app').appIdentityId, '')]",
+        "appDisplayName": "[if(equals(steps('app').appMode, 'script'), coalesce(steps('app').appDisplayName, 'Abstract-Sentinel-App'), 'Abstract-Sentinel-App')]",
+        "appKeyVaultMode": "[if(equals(steps('app').appMode, 'script'), steps('app').appKeyVaultMode, 'Create')]",
+        "appKeyVaultName": "[if(and(equals(steps('app').appMode, 'script'), not(equals(steps('app').appKeyVaultMode, 'None'))), coalesce(steps('app').appKeyVaultName, ''), '')]",
+        "installContentHubSolutions": f"[if({DP_ON}, steps('vendors').installContentHubSolutions, bool('false'))]",
         "dataCollectionEndpointName": f"[{dce_name}]",
         "dataCollectionRuleName": f"[{dcr_name}]",
         "customTablePlan": "[steps('collection').customTablePlan]",
@@ -1376,6 +1477,14 @@ def build() -> tuple[list, list, dict, str]:
         # The form asks for the new vault's name, so the generated name and its suffix are never used.
         # A plain "", because the portal does not evaluate a bare [''] and sends that text (sandbox, 2026-11-12).
         "keyVaultNameSuffix": "",
+        "createAbstractDestination": f"[if(and({pb_on}, {key_stored}), steps('playbooks').createAbstractDestination, bool('false'))]",
+        "abstractDestinationName": f"[if(and({pb_on}, {key_stored}, steps('playbooks').createAbstractDestination), coalesce(steps('playbooks').abstractDestinationName, ''), '')]",
+        "abstractDestinationActive": f"[if(and({pb_on}, {key_stored}, steps('playbooks').createAbstractDestination), steps('playbooks').abstractDestinationActive, bool('true'))]",
+        "abstractIntegrationId": f"[if(and({pb_on}, {key_stored}, steps('playbooks').createAbstractDestination), steps('playbooks').abstractIntegrationId, 'default.azure_sentinel_destination.0_1_1')]",
+        # Not asked by the form: the client secret is typed (abstractClientSecret) or comes from the app's own vault.
+        "abstractClientSecretUri": "",
+        "appSecretName": "abstract-sentinel-client-secret",
+        "abstractClientSecret": f"[if(and({pb_on}, {key_stored}, steps('playbooks').createAbstractDestination), coalesce(steps('playbooks').abstractClientSecret, ''), '')]",
     }
     # Second sentences so every control answers what, when, consequence and where, without repeating a phrase already there.
     for el in [e for group in [basics] + [st["elements"] for st in steps] for e in group]:
@@ -1742,8 +1851,39 @@ def installer(form: dict) -> dict:
     }
 
 
+HUB_SOLUTIONS = SOLUTION / "content" / "content-hub-solutions.json"
+
+
+def content_hub_solutions() -> dict:
+    """content/content-hub-solutions.json, which main.bicep loads for installContentHubSolutions: per vendor lane option,
+    the Content hub solutions VENDOR_SOLUTIONS names and the contentIds it records. A lane whose solutions outnumber its
+    recorded ids, or that has none, carries a gap: it is skipped and named in the deployment's contentHubSkippedLanes,
+    never guessed. Written from VENDOR_SOLUTIONS so the two cannot drift (build_forms.py --check)."""
+    lanes = {}
+    for option, v in VENDOR_SOLUTIONS.items():
+        names = [n.strip() for n in v.get("solution", "").split(",") if n.strip()]
+        ids = [i for i in [v.get("contentId", "")] if i]
+        if not names:
+            gap = "no vendor Content hub solution: the lane writes a Microsoft ASim table"
+        elif len(ids) < len(names):
+            known = "; ".join(names[len(ids):]) if ids else "; ".join(names)
+            gap = f"no Content hub contentId recorded for {known}"
+        else:
+            gap = ""
+        lanes[option] = {"solutions": names, "contentIds": ids, "gap": gap}
+    return {"_comment": "Generated by tools/sentinel-solution/form/build_forms.py from VENDOR_SOLUTIONS. Do not edit.",
+            "lanes": lanes}
+
+
 def main(check: bool = False) -> int:
     cuid, form = render()
+    hub_text = json.dumps(content_hub_solutions(), indent=2) + "\n"
+    if check:
+        if not HUB_SOLUTIONS.is_file() or HUB_SOLUTIONS.read_text() != hub_text:
+            print(f"stale: {HUB_SOLUTIONS.relative_to(REPO)}")
+            return 1
+    else:
+        HUB_SOLUTIONS.write_text(hub_text)
     docs = [(SOLUTION / "createUiDefinition.json", cuid), (TEMPLATE_SPEC / "uiFormDefinition.json", form),
             (TEMPLATE_SPEC / "templateSpec.installer.json", installer(form))]
     docs += [(PRESETS / f"createUiDefinition.{c}.json", preset(cuid, c)) for c in PARTS_BY_CHOICE]

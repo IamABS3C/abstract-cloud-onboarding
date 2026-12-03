@@ -1,0 +1,36 @@
+{
+  "what": "How Content hub installs a solution, and why installContentHubSolutions uses a deployment script rather than a pure ARM resource.",
+  "measured": "2026-12-02/03, lab subscription, scratch resource group abs-univarm-probe-1202 (deleted) and read-only reads of abstract-sentinel-solution-lab",
+  "portal_installs_read": {
+    "resource_group": "abstract-sentinel-solution-lab (read only)",
+    "deployments": "11 named hub-<first 50 characters of the package's contentProductId, dots as hyphens>, e.g. hub-azuresentinel-azure-sentinel-solution-iscbind-sl-k, hub-azuresentinel-azure-sentinel-solution-paloaltopano",
+    "template": "the package's packagedContent, deployed inline (templateLink null)",
+    "parameters_portal_sent": "workspace, workspace-location, location (and resourceGroupName, subscription where declared); every Deploy* switch true except DeployCustomDetection and DeployDefenderWorkbook, which were false"
+  },
+  "pure_arm_rejected": {
+    "attempt": "existing Microsoft.SecurityInsights/contentProductPackages/<contentId> referenced from a template (reference().packagedContent as a nested deployment's template)",
+    "result": "HTTP 404 Not Found for azuresentinel.azure-sentinel-solution-iscbind and azuresentinel.azure-sentinel-solution-okta",
+    "why": "the catalog names a package by contentProductId = contentId + '-sl-' + uniqueString(contentId, '-', 'Solution', '-', contentId, '-', version). Computed in ARM for iscbind 3.0.2: k2qiwzwiuldxu, equal to the catalog's azuresentinel.azure-sentinel-solution-iscbind-sl-k2qiwzwiuldxu; five other formulas tried did not match. The version is in the name, so a template would have to pin each solution's version and would 404 once Microsoft publishes the next one."
+  },
+  "catalog_lookup_used_instead": "GET .../contentProductPackages?$filter=properties/contentId eq '<contentId>' (api-version 2024-09-01) returns the package; GET by its name returns packagedContent",
+  "what_an_install_deploys": {
+    "method": "every resource at the top of packagedContent and inside its nested Microsoft.Resources/deployments, not inside contentTemplates (those are stored templates, deployed only when someone creates or connects from them)",
+    "per_package": {
+      "azuresentinel.azure-sentinel-solution-okta 3.2.2": "37 contentTemplates, 1 dataConnectorDefinition (Customizable), 1 savedSearch (parser), metadata; 0 dataConnectors, 0 Data Collection Rules, 0 tables",
+      "azuresentinel.azure-sentinel-solution-commoneventformat 3.2.2": "4 contentTemplates, 2 dataConnectors of kind GenericUI and StaticUI (connector pages), metadata; 0 Data Collection Rules, 0 tables",
+      "azuresentinel.azure-sentinel-solution-crowdstrikefalconep 3.4.4": "dataConnectors GenericUI only; 0 Data Collection Rules, 0 tables at install",
+      "azuresentinel.azure-sentinel-solution-amazonwebservices 3.2.2": "dataConnectors StaticUI and GenericUI only; 0 Data Collection Rules, 0 tables at install",
+      "azuresentinel.azure-sentinel-solution-securityevents 3.2.1": "dataConnectors GenericUI only",
+      "azuresentinel.azure-sentinel-solution-syslog 3.2.3": "dataConnectors StaticUI only",
+      "azuresentinel.azure-sentinel-solution-iscbind 3.0.2": "1 contentTemplate, 1 savedSearch (parser), metadata",
+      "zscaler.zscaler_zia 3.0.4": "57 contentTemplates, 15 dataConnectorDefinitions (Customizable); 0 dataConnectors, 0 Data Collection Rules, 0 tables at install"
+    },
+    "polling_connectors": "RestApiPoller, Push and AmazonWebServicesS3 connectors, Data Collection Rules and tables appear only inside contentTemplates' mainTemplate (the Connect step), never at install"
+  },
+  "prototype": {
+    "module": "templates/azure/azure-destination-sentinel-solution/content-hub.bicep with _modules/sentinel-content-hub-install.sh",
+    "workspace": "a new Sentinel workspace in abs-univarm-probe-1202",
+    "contentIds": ["azuresentinel.azure-sentinel-solution-commoneventformat", "azuresentinel.azure-sentinel-solution-okta"],
+    "result": "Succeeded in 3m13s; both installed at 3.2.2 as deployments hub-azuresentinel-azure-sentinel-solution-commoneventf and hub-azuresentinel-azure-sentinel-solution-okta-sl-tbfq, the portal's own names"
+  }
+}

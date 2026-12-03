@@ -245,6 +245,10 @@
                       "value": "manual"
                     },
                     {
+                      "label": "Create it with a deployment script",
+                      "value": "script"
+                    },
+                    {
                       "label": "Skip: grant the role later",
                       "value": "skip"
                     }
@@ -313,6 +317,95 @@
                 },
                 "visible": "[equals(steps('app').on_app.appMode, 'manual')]",
                 "placeholder": "00000000-0000-0000-0000-000000000000"
+              },
+              {
+                "name": "appScriptInfo",
+                "type": "Microsoft.Common.InfoBox",
+                "visible": "[equals(steps('app').on_app.appMode, 'script')]",
+                "options": {
+                  "icon": "Warning",
+                  "text": "The deployment registers the app, its service principal and a client secret with a deployment script (the script of the azure-destination-sentinel-app-by-script template), and grants the new service principal Monitoring Metrics Publisher on every Data Collection Rule. Before you continue: (1) a user-assigned managed identity that a Global Administrator has granted the Microsoft Graph application permission Application.ReadWrite.All, with admin consent. It can add a credential to any app in the tenant, so treat it as tier-0 and remove the permission after onboarding. (2) Deployment scripts run in Azure Container Instances with a storage account Azure creates in this resource group: an Azure Policy that denies those blocks the deployment. The client secret goes into Key Vault and is never shown in the deployment."
+                }
+              },
+              {
+                "name": "appIdentityId",
+                "type": "Microsoft.Common.TextBox",
+                "label": "Resource ID of the app-creation identity",
+                "toolTip": "What: the user-assigned managed identity the script runs as. When: it must already hold Microsoft Graph Application.ReadWrite.All with admin consent. Consequence: without that permission the script stops with 'cannot list app registrations' and nothing is created in Entra. Portal: Managed Identities > the identity > Properties > Resource ID.",
+                "constraints": {
+                  "required": true,
+                  "validations": [
+                    {
+                      "regex": "^/subscriptions/[^/]+/resource[Gg]roups/[^/]+/providers/Microsoft\\.ManagedIdentity/userAssignedIdentities/[^/]+$",
+                      "message": "The full resource ID of a user-assigned managed identity."
+                    }
+                  ]
+                },
+                "visible": "[equals(steps('app').on_app.appMode, 'script')]",
+                "placeholder": "/subscriptions/.../providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-app-creator"
+              },
+              {
+                "name": "appDisplayName",
+                "type": "Microsoft.Common.TextBox",
+                "label": "Name of the new app registration",
+                "toolTip": "What: the display name of the app the script registers. When: keep the default unless your naming standard says otherwise. Consequence: a rerun finds the app again by this name; an app of this name that this script did not create stops the deployment rather than being reused. Portal: Microsoft Entra ID > App registrations.",
+                "constraints": {
+                  "required": true,
+                  "validations": [
+                    {
+                      "regex": "^[^'\"]{1,120}$",
+                      "message": "1 to 120 characters, without quotes."
+                    }
+                  ]
+                },
+                "visible": "[equals(steps('app').on_app.appMode, 'script')]",
+                "defaultValue": "Abstract-Sentinel-App"
+              },
+              {
+                "name": "appKeyVaultMode",
+                "type": "Microsoft.Common.OptionsGroup",
+                "label": "Where to keep the app's client secret",
+                "defaultValue": "In a new Key Vault",
+                "toolTip": "What: the Key Vault the script writes the client secret into. 'In a new Key Vault' creates abskv-<hash> (or the name below) in this resource group; 'In an existing Key Vault' uses a vault in this resource group with Azure RBAC; 'Do not create a secret' leaves it to you. When: keep a vault so the secret is never copied by hand. Consequence: only the secret's URI appears in the deployment outputs, never its value; without a vault, create the secret in Entra and copy it into Abstract. Portal: Key vaults > the vault > Objects > Secrets.",
+                "constraints": {
+                  "allowedValues": [
+                    {
+                      "label": "In a new Key Vault",
+                      "value": "Create"
+                    },
+                    {
+                      "label": "In an existing Key Vault in this resource group",
+                      "value": "Existing"
+                    },
+                    {
+                      "label": "Do not create a secret",
+                      "value": "None"
+                    }
+                  ],
+                  "required": true
+                },
+                "visible": "[equals(steps('app').on_app.appMode, 'script')]"
+              },
+              {
+                "name": "appKeyVaultName",
+                "type": "Microsoft.Common.TextBox",
+                "label": "Key Vault name for the client secret",
+                "toolTip": "What: the vault for the client secret. When: a new vault: leave empty for abskv-<hash>; an existing vault: its exact name in this resource group. Consequence: a new vault has purge protection, so its name stays reserved for 7 days after a delete. Portal: Key vaults.",
+                "constraints": {
+                  "required": false,
+                  "validations": [
+                    {
+                      "regex": "^$|^[A-Za-z][A-Za-z0-9-]{1,22}[A-Za-z0-9]$",
+                      "message": "3 to 24 letters, digits and hyphens."
+                    },
+                    {
+                      "isValid": "[or(not(equals(steps('app').on_app.appKeyVaultMode, 'Existing')), not(empty(steps('app').on_app.appKeyVaultName)))]",
+                      "message": "Name the existing vault."
+                    }
+                  ]
+                },
+                "visible": "[and(equals(steps('app').on_app.appMode, 'script'), not(equals(steps('app').on_app.appKeyVaultMode, 'None')))]",
+                "placeholder": "Leave empty for abskv-<hash> (new vault only)"
               }
             ],
             "visible": "[or(or(equals('dataplane', 'dataplane'), equals('dataplane', 'dataplane-content'), equals('dataplane', 'everything')), and(equals('dataplane', 'custom'), bool('false')))]"
@@ -1288,6 +1381,14 @@
                 "selectAll": true
               },
               {
+                "name": "installContentHubSolutions",
+                "type": "Microsoft.Common.CheckBox",
+                "label": "Also install each selected vendor's Microsoft solution from Content hub",
+                "defaultValue": false,
+                "toolTip": "What: installs, for every vendor selected above, the Microsoft solution Content hub lists for it (for example Okta Single Sign-On, Common Event Format), the same way Content hub > Install does, after the tables exist. When: turn it on unless the solutions are already installed or your team installs them. Consequence: it adds connector pages, analytics rule templates, hunting queries, workbooks and parsers; it creates no Data Collection Rule, table or polling connector, so Microsoft's own collection for the vendor stays off and Abstract stays the one path for that data. A solution already at the latest version is left alone. Vendors with no recorded Content hub solution (AWS VPC Flow Logs, Cisco Umbrella, and Sophos XG and Veeam of Syslog appliances) are skipped and listed in the deployment output contentHubSkippedLanes. It runs a deployment script as an identity the deployment creates with Microsoft Sentinel Contributor on this resource group; Azure Policy can block deployment scripts. Portal: Microsoft Sentinel > Content hub > Installed.",
+                "visible": true
+              },
+              {
                 "name": "laneFamilies",
                 "type": "Microsoft.Common.DropDown",
                 "label": "Lane families with their own rule",
@@ -1424,6 +1525,12 @@
       "existingWorkspaceLocation": "[if(and(or(or(equals('dataplane', 'dataplane'), equals('dataplane', 'dataplane-content'), equals('dataplane', 'everything')), and(equals('dataplane', 'custom'), bool('false'))), equals(basics('workspaceMode'), 'new')), '', coalesce(coalesce(first(filter(coalesce(basics('wsApi').data, parse('[]')), (w) => equals(toLower(w.name), toLower(coalesce(basics('workspaceExisting'), ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).location, ''))]",
       "tags": "[if(equals(basics('depth'), 'all'), parse(if(contains(coalesce(basics('tags'), parse('{\"_\":\"\"}')), 'Microsoft.Insights/dataCollectionRules'), substring(string(coalesce(basics('tags'), parse('{\"_\":\"\"}'))), 42, sub(length(string(coalesce(basics('tags'), parse('{\"_\":\"\"}')))), 43)), '{}')), parse('{}'))]",
       "principalId": "[if(equals(steps('app').on_app.appMode, 'manual'), steps('app').on_app.principalIdManual, if(and(equals(steps('app').on_app.appMode, 'picker'), equals(steps('app').on_app.sp.newOrExisting, 'existing')), coalesce(first(steps('app').on_app.sp.objectId), ''), ''))]",
+      "appMode": "[if(equals(steps('app').on_app.appMode, 'script'), 'CreateWithScript', 'Existing')]",
+      "appManagedIdentityResourceId": "[if(equals(steps('app').on_app.appMode, 'script'), steps('app').on_app.appIdentityId, '')]",
+      "appDisplayName": "[if(equals(steps('app').on_app.appMode, 'script'), coalesce(steps('app').on_app.appDisplayName, 'Abstract-Sentinel-App'), 'Abstract-Sentinel-App')]",
+      "appKeyVaultMode": "[if(equals(steps('app').on_app.appMode, 'script'), steps('app').on_app.appKeyVaultMode, 'Create')]",
+      "appKeyVaultName": "[if(and(equals(steps('app').on_app.appMode, 'script'), not(equals(steps('app').on_app.appKeyVaultMode, 'None'))), coalesce(steps('app').on_app.appKeyVaultName, ''), '')]",
+      "installContentHubSolutions": "[if(or(or(equals('dataplane', 'dataplane'), equals('dataplane', 'dataplane-content'), equals('dataplane', 'everything')), and(equals('dataplane', 'custom'), bool('false'))), steps('vendors').on_vendors.installContentHubSolutions, bool('false'))]",
       "dataCollectionEndpointName": "[if(equals(steps('collection').on_collection.dceMode, 'new'), steps('collection').on_collection.dceNameNew, steps('collection').on_collection.dceExisting)]",
       "dataCollectionRuleName": "[if(equals(steps('collection').on_collection.dcrMode, 'new'), steps('collection').on_collection.dcrNameNew, steps('collection').on_collection.dcrExisting)]",
       "customTablePlan": "[if(equals(basics('depth'), 'all'), steps('collection').on_collection.customTablePlan, 'Keep')]",
@@ -1441,6 +1548,8 @@
       "oktaDomain": "[coalesce(steps('vendors').on_vendors.oktaDomain, '')]",
       "matchLaneKey": "[if(or(or(equals('dataplane', 'dataplane'), equals('dataplane', 'dataplane-content'), equals('dataplane', 'everything')), and(equals('dataplane', 'custom'), bool('false'))), steps('vendors').on_vendors.matchLaneKey, bool('false'))]",
       "keyVaultNameSuffix": "",
+      "abstractClientSecretUri": "",
+      "appSecretName": "abstract-sentinel-client-secret",
       "deployDataPlane": "[or(or(equals('dataplane', 'dataplane'), equals('dataplane', 'dataplane-content'), equals('dataplane', 'everything')), and(equals('dataplane', 'custom'), bool('false')))]",
       "deployContent": "[or(or(equals('dataplane', 'content'), equals('dataplane', 'dataplane-content'), equals('dataplane', 'everything')), and(equals('dataplane', 'custom'), bool('false')))]",
       "deployDiscovery": "[or(or(equals('dataplane', 'discovery-only'), equals('dataplane', 'everything')), and(equals('dataplane', 'custom'), bool('false')))]"

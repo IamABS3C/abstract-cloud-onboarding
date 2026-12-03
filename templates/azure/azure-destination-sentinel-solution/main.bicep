@@ -56,6 +56,33 @@ param tags object = {}
 @description('Object ID of the service principal Abstract signs in as. It gets Monitoring Metrics Publisher on the Data Collection Rule only, which is all the Logs Ingestion API needs. Find it: Microsoft Entra ID > Enterprise applications > the Abstract app > Overview > Object ID. Not the Application (client) ID, which fails with PrincipalNotFound or grants nothing. Default: empty, which skips the grant: Abstract then gets HTTP 403 until you grant the role yourself. Example: the object ID GUID shown on that page.')
 param principalId string = ''
 
+@description('Where the Abstract app comes from. Existing (the default) uses principalId: an app you registered, or one Abstract gave you; nothing is created in Microsoft Entra ID. CreateWithScript registers the app, its service principal and, with appKeyVaultMode Create or Existing, a client secret stored in Key Vault, by a deployment script that runs as the user-assigned identity appManagedIdentityResourceId (the script of the azure-destination-sentinel-app-by-script template, nested here); the new service principal then gets every Monitoring Metrics Publisher grant principalId would, and principalId is ignored. CreateWithScript needs that identity to hold the Microsoft Graph application permission Application.ReadWrite.All with admin consent, which a Global Administrator grants once and which lets it add credentials to any app (treat it as tier-0 and remove the permission after onboarding), and deployment scripts need Microsoft.ContainerInstance and a storage account in this resource group, which Azure Policy can block. Find the result: outputs abstractAppClientId and abstractClientSecretUri; Microsoft Entra ID > App registrations > appDisplayName. Default: Existing. Example: CreateWithScript.')
+@allowed([
+  'Existing'
+  'CreateWithScript'
+])
+param appMode string = 'Existing'
+
+@description('Resource ID of the user-assigned managed identity the app-creation script runs as. Used only when appMode is CreateWithScript, and required then. It must already hold the Microsoft Graph application permission Application.ReadWrite.All with admin consent. Find it: Azure portal > Managed Identities > the identity > Properties > Resource ID. Default: empty. Example: /subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-app-creator.')
+param appManagedIdentityResourceId string = ''
+
+@description('Display name of the Entra app registration appMode CreateWithScript creates. It is also how a rerun finds the app again: an app of that name that this script created (tag abstract:sentinel-destination) is reused, and an app of that name it did not create stops the deployment. Used only when appMode is CreateWithScript. Find it: Microsoft Entra ID > App registrations. Default: Abstract-Sentinel-App. Example: Abstract-Sentinel-Prod.')
+param appDisplayName string = 'Abstract-Sentinel-App'
+
+@description('Where appMode CreateWithScript keeps the app\'s client secret. Create makes a Key Vault in this resource group (RBAC authorization, soft delete, purge protection), Existing uses the vault appKeyVaultName names in this resource group, and the script stores the secret there; the deployment outputs only its URI, never the value. None creates no secret: add one in Microsoft Entra ID > App registrations > the app > Certificates & secrets and copy it into Abstract. A rerun reuses a stored secret that is valid for more than 30 days. Used only when appMode is CreateWithScript. Default: Create. Example: None.')
+@allowed([
+  'Create'
+  'Existing'
+  'None'
+])
+param appKeyVaultMode string = 'Create'
+
+@description('Key Vault for the app\'s client secret. Create: the new vault\'s name, 3 to 24 letters, digits and hyphens, unique in Azure; empty generates abskv-<hash of this resource group>, the name the azure-destination-sentinel-app-by-script template uses. Existing: a vault in this resource group with RBAC authorization. Used only when appMode is CreateWithScript. Default: empty. Example: abstract-app-kv.')
+param appKeyVaultName string = ''
+
+@description('Name of the Key Vault secret that holds the app\'s client secret. Used only when appMode is CreateWithScript and appKeyVaultMode is Create or Existing. Default: abstract-sentinel-client-secret. Example: abstract-sentinel-client-secret.')
+param appSecretName string = 'abstract-sentinel-client-secret'
+
 // ---------------------------------------------------------------------------
 // Data routing
 // ---------------------------------------------------------------------------
@@ -118,6 +145,9 @@ param matchLaneKey bool = false
 
 @description('Your Okta org domain, written to the DomainName column of OktaV2_CL as Microsoft\'s own Okta connector does. Used only with okta in nativeVendors. Microsoft\'s Okta content does not filter on it, so empty works, but the column is then empty. Find it: the address you sign in to Okta with, without https://. Default: empty. Example: example.okta.com.')
 param oktaDomain string = ''
+
+@description('Also install, from Microsoft Sentinel Content hub, the Microsoft solution of every vendor in nativeVendors (for example Okta Single Sign-On for okta, Common Event Format for csl-cef), so its parsers, analytics rule templates, hunting queries and workbooks read the vendor tables Abstract fills. The install is the portal\'s own: a deployment script reads the solution from the workspace\'s Content hub catalog and deploys its package as hub-<package id>, as Content hub > Install does, after the tables exist. It installs connector pages, templates and parsers only: no Data Collection Rule, no table and no polling connector, so Microsoft\'s own collection for the vendor stays off and Abstract stays the one path for that data. A solution already installed at the catalog\'s version is left alone. Lanes with no recorded Content hub solution are skipped and listed in the output contentHubSkippedLanes. The script runs as a user-assigned identity this deployment creates with Microsoft Sentinel Contributor on this resource group; deployment scripts need Microsoft.ContainerInstance and a storage account in this resource group, which Azure Policy can block. Find the result: Microsoft Sentinel > Content hub > Installed; output contentHubSolutions. Default: false. Example: true.')
+param installContentHubSolutions bool = false
 
 @description('Keep each vendor event in its vendor table only. On: an event a vendor lane on the main rule takes (a vendor in nativeVendors) is not also written to the ASim tables or the lake, and, with excludeAsimFromAbstractTable on, not to AbstractEventLogs_CL either, whether or not enableAsim is on. Without it the same Okta event lands in both ASimAuditEventLogs and OktaV2_CL and is billed twice, and AbstractEventLogs_CL keeps a copy too. Turn it off only if you need that vendor in Microsoft\'s ASIM content as well as in the vendor\'s own solution. With both on, this solution\'s event rules, the connector tile and ASim_AbstractEvent read that vendor\'s table, so they still see its events, but Microsoft\'s own ASIM rules and parsers do not. Find what a vendor lane takes: Logs, then query the vendor table, for example OktaV2_CL. Default: true. Example: true.')
 param excludeNativeVendorsFromAsim bool = true
@@ -267,6 +297,28 @@ param grantPlaybookResponder bool = true
 param grantPlaybookSecretsUser bool = true
 
 // ---------------------------------------------------------------------------
+// Abstract destination (optional): created through the Abstract API
+// ---------------------------------------------------------------------------
+@description('Also create the Abstract Azure Sentinel Destination configurations through the Abstract API: one for the main Data Collection Rule and one for each lane family rule (laneDataCollectionRules), each with the tenant ID, the app\'s client ID and secret, the endpoint, the rule ID and the stream. No routes are created: route sources to each destination in Abstract. An existing configuration with the exact name is updated in place and keeps its active state; a name that matches more than one configuration, or one that is not an Azure Sentinel Destination, stops the deployment. It uses the Abstract API key this deployment stores for the playbooks, so it needs keyVaultMode Create or Existing and abstractApiKey: one key serves the destinations, the playbooks and later automation. It also needs abstractVendorAccountId, the app (appMode CreateWithScript with an app Key Vault, or principalId with abstractClientSecret or abstractClientSecretUri) and the data plane. A deployment script does the calls as a user-assigned identity this deployment creates, with Key Vault Secrets User on those two secrets only; deployment scripts need Microsoft.ContainerInstance and a storage account in this resource group, which Azure Policy can block. Find the result: in Abstract, Pipelines > Integrations > Configured, and the output abstractDestinations. Default: false. Example: true.')
+param createAbstractDestination bool = false
+
+@description('Name of the Abstract destination for the main rule; each lane family rule\'s destination is this name plus -<family> (for example -endpoint). The name is how a rerun finds the destination again, so keep it. Used only when createAbstractDestination is true. Default: empty, which gives sentinel-<workspace name>. Example: sentinel-prod.')
+param abstractDestinationName string = ''
+
+@description('Create new Abstract destinations switched on. Off creates them inactive, for an instance near its cap on active configurations or a staged roll-out; an existing destination keeps its state either way. Used only when createAbstractDestination is true. Default: true. Example: false.')
+param abstractDestinationActive bool = true
+
+@description('Abstract integration version of the destinations: default.azure_sentinel_destination.<version>, pinned so a rerun is repeatable, or latest for the version the Abstract API marks as latest. An update never changes an existing destination\'s version. Used only when createAbstractDestination is true. Default: default.azure_sentinel_destination.0_1_1. Example: latest.')
+param abstractIntegrationId string = 'default.azure_sentinel_destination.0_1_1'
+
+@description('Client secret of the Abstract app, for the destinations, when appMode is Existing. A secure parameter: never in the deployment\'s inputs, outputs or history, and never printed by the script. Give this or abstractClientSecretUri. Ignored when appMode is CreateWithScript (the script\'s Key Vault secret is used). Find it: Microsoft Entra ID > App registrations > the app > Certificates & secrets; Azure shows a value only when it is created. Default: empty.')
+@secure()
+param abstractClientSecret string = ''
+
+@description('Key Vault secret that holds the Abstract app\'s client secret, when appMode is Existing: https://<vault>.vault.azure.net/secrets/<name>, for a vault in this resource group with RBAC authorization (the deployment grants its script identity Key Vault Secrets User on that secret). Used only when createAbstractDestination is true and abstractClientSecret is empty. Find it: Key vaults > the vault > Secrets > the secret > Secret Identifier, without the version. Default: empty. Example: https://abstract-kv.vault.azure.net/secrets/abstract-sentinel-client-secret.')
+param abstractClientSecretUri string = ''
+
+// ---------------------------------------------------------------------------
 // Derived values
 // ---------------------------------------------------------------------------
 var nativeCatalog = concat(loadJsonContent('content/native-vendors.json').vendors, loadJsonContent('content/native-lanes.generated.json').lanes)
@@ -363,6 +415,63 @@ var storedApiKeySecretUri = uri('https://${checkedApiKeyVaultName}${environment(
 var playbookSecretUri = storeApiKey ? storedApiKeySecretUri : keyVaultSecretUri
 var grantPlaybooks = grantPlaybookRoles && deployContent && deployPlaybooks && (grantPlaybookResponder || (storeApiKey && grantPlaybookSecretsUser))
 
+// The Abstract app. CreateWithScript: the app-script module registers it and its service principal gets every grant.
+var createApp = appMode == 'CreateWithScript'
+var checkedCreateApp = createApp && empty(appManagedIdentityResourceId) ? fail('appMode CreateWithScript needs appManagedIdentityResourceId: the user-assigned identity that holds Microsoft Graph Application.ReadWrite.All.') : createApp
+#disable-next-line BCP318
+var effectivePrincipalId = checkedCreateApp ? appCreate.outputs.servicePrincipalObjectId : principalId
+#disable-next-line BCP318
+var appClientId = createApp ? appCreate.outputs.clientId : ''
+#disable-next-line BCP318
+var appClientSecretUri = createApp ? appCreate.outputs.clientSecretKeyVaultUri : ''
+// client_id joins the Abstract destination objects only when this deployment knows it (it made the app).
+#disable-next-line BCP318
+var clientIdField = createApp ? { client_id: appCreate.outputs.clientId } : {}
+
+// Content hub solutions for the enabled vendor lanes, from content/content-hub-solutions.json (generated by
+// tools/sentinel-solution/form/build_forms.py from VENDOR_SOLUTIONS, the ids measured in the lab's Content hub catalog).
+var hubCatalog = loadJsonContent('content/content-hub-solutions.json').lanes
+var hubLanes = filter(nativeVendors, v => contains(hubCatalog, v))
+var hubContentIds = reduce(map(hubLanes, v => hubCatalog[v].contentIds), [], (acc, ids) => union(acc, ids))
+var hubSkippedLanes = map(filter(hubLanes, v => !empty(hubCatalog[v].gap)), v => {
+  lane: v
+  reason: hubCatalog[v].gap
+})
+var installHub = installContentHubSolutions && !empty(hubContentIds)
+
+// The Abstract destinations: the API key is the playbooks' secret, which this deployment stores (keyVaultMode).
+var destinationBaseName = empty(abstractDestinationName) ? 'sentinel-${targetWorkspaceName}' : abstractDestinationName
+var clientUriParts = split(replace(abstractClientSecretUri, 'https://', ''), '/')
+#disable-next-line BCP318
+var clientSecretVault = createApp ? (appKeyVaultMode == 'None' ? '' : appCreate.outputs.keyVaultName) : (empty(abstractClientSecret) && !empty(abstractClientSecretUri) ? split(clientUriParts[0], '.')[0] : '')
+var clientSecretNameForDest = createApp ? appSecretName : (length(clientUriParts) > 2 ? clientUriParts[2] : '')
+var destinationProblems = filter([
+  !deployDataPlane ? 'deployDataPlane true (the destinations need the rule this deployment makes)' : ''
+  !storeApiKey ? 'keyVaultMode Create or Existing with abstractApiKey (the destinations use the key the playbooks use)' : ''
+  empty(abstractVendorAccountId) ? 'abstractVendorAccountId' : ''
+  !createApp && empty(principalId) ? 'principalId, or appMode CreateWithScript' : ''
+  createApp && appKeyVaultMode == 'None' ? 'appKeyVaultMode Create or Existing (the client secret must be in Key Vault)' : ''
+  !createApp && empty(abstractClientSecret) && empty(abstractClientSecretUri) ? 'abstractClientSecret or abstractClientSecretUri' : ''
+  !startsWith(abstractBaseUrl, 'https://') ? 'abstractBaseUrl starting with https://' : ''
+], x => !empty(x))
+var checkedCreateDestination = createAbstractDestination && !empty(destinationProblems) ? fail('createAbstractDestination needs: ${join(destinationProblems, '; ')}.') : createAbstractDestination
+
+// ---------------------------------------------------------------------------
+// 0. Optional: the Abstract app, registered by a deployment script (app-script.bicep, appMode CreateWithScript)
+// ---------------------------------------------------------------------------
+module appCreate 'app-script.bicep' = if (checkedCreateApp) {
+  name: 'abstract-sentinel-app'
+  params: {
+    location: location
+    tags: tags
+    managedIdentityResourceId: appManagedIdentityResourceId
+    appDisplayName: appDisplayName
+    keyVaultMode: appKeyVaultMode
+    keyVaultName: appKeyVaultName
+    secretName: appSecretName
+  }
+}
+
 // ---------------------------------------------------------------------------
 // 1 + 2. Data plane and vendor lanes (the Azure Sentinel Destination template)
 // ---------------------------------------------------------------------------
@@ -390,7 +499,7 @@ module dataPlane '../azure-destination-sentinel/main.bicep' = if (deployDataPlan
     customTableRetentionDays: customTableRetentionDays
     customTablePlan: customTablePlan
     grantMonitoringContributor: false
-    principalId: principalId
+    principalId: effectivePrincipalId
     principalType: 'ServicePrincipal'
     additionalTables: nativeTables
     additionalDataFlows: checkedNativeFlows
@@ -413,7 +522,7 @@ module familyDcr 'family-dcr.bicep' = [for (plan, k) in familyPlan: if (deployDa
     streamColumns: streamColumns
     flows: checkedFamilyFlows[k]
     tables: map(filter(plan.lanes, vendor => contains(vendor, 'table')), vendor => vendor.table)
-    principalId: principalId
+    principalId: effectivePrincipalId
     enableDcrErrorLogs: enableDcrErrorLogs
   }
 }]
@@ -530,6 +639,74 @@ module discovery '../azure-destination-sentinel-discovery/main.bicep' = if (depl
 }
 
 // ---------------------------------------------------------------------------
+// 5. Optional: Microsoft Content hub solutions for the enabled vendor lanes (content-hub.bicep), after the tables exist
+// ---------------------------------------------------------------------------
+module contentHub 'content-hub.bicep' = if (installHub) {
+  name: 'abstract-sentinel-content-hub'
+  params: {
+    location: workspaceLocation
+    tags: tags
+    workspaceName: targetWorkspaceName
+    workspaceLocation: workspaceLocation
+    contentIds: hubContentIds
+  }
+  dependsOn: [
+    familyDcr
+  ]
+}
+
+// ---------------------------------------------------------------------------
+// 6. Optional: the Abstract destinations, through the Abstract API (abstract-destination.bicep); no routes
+// ---------------------------------------------------------------------------
+#disable-next-line BCP318
+module abstractDestinations 'abstract-destination.bicep' = if (checkedCreateDestination) {
+  name: 'abstract-sentinel-destination'
+  params: {
+    location: workspaceLocation
+    tags: tags
+    seed: uniqueString(resourceGroup().id, targetWorkspaceName)
+    apiUrl: abstractBaseUrl
+    vendorAccountId: abstractVendorAccountId
+    integrationId: abstractIntegrationId
+    active: abstractDestinationActive
+    destinations: [
+      {
+        name: destinationBaseName
+        tenant_id: subscription().tenantId
+        #disable-next-line BCP318
+        client_id: createApp ? appCreate.outputs.clientId : ''
+        #disable-next-line BCP318
+        data_collection_endpoint: dataPlane.outputs.dataCollectionEndpointUrl
+        #disable-next-line BCP318
+        data_collection_rule_id: dataPlane.outputs.dataCollectionRuleImmutableId
+        #disable-next-line BCP318
+        log_stream_name: dataPlane.outputs.logStreamName
+      }
+    ]
+    familyDestinations: [for (plan, k) in familyPlan: {
+      name: '${destinationBaseName}-${plan.family}'
+      tenant_id: subscription().tenantId
+      #disable-next-line BCP318
+      client_id: createApp ? appCreate.outputs.clientId : ''
+      #disable-next-line BCP318
+      data_collection_endpoint: dataPlane.outputs.dataCollectionEndpointUrl
+      #disable-next-line BCP318
+      data_collection_rule_id: familyDcr[k].outputs.dataCollectionRuleImmutableId
+      #disable-next-line BCP318
+      log_stream_name: familyDcr[k].outputs.logStreamName
+    }]
+    apiKeyVaultName: checkedApiKeyVaultName
+    apiKeySecretName: keyVaultSecretName
+    clientSecretVaultName: clientSecretVault
+    clientSecretName: clientSecretNameForDest
+    clientSecret: createApp ? '' : abstractClientSecret
+  }
+  dependsOn: [
+    apiKeySecret
+  ]
+}
+
+// ---------------------------------------------------------------------------
 // Outputs: the three values the Abstract Azure Sentinel Destination needs, and what was deployed
 // ---------------------------------------------------------------------------
 output workspaceName string = targetWorkspaceName
@@ -544,7 +721,7 @@ output logStreamName string = deployDataPlane ? dataPlane.outputs.logStreamName 
 // only knows the principal's object id; the app id is looked up from it (Entra admin center or `az ad sp show`).
 // Empty values when the data plane was not deployed by this run.
 #disable-next-line BCP318
-output abstractDestination object = deployDataPlane ? {
+output abstractDestination object = deployDataPlane ? union(clientIdField, {
   tenant_id: subscription().tenantId
   #disable-next-line BCP318
   data_collection_endpoint: dataPlane.outputs.dataCollectionEndpointUrl
@@ -552,7 +729,7 @@ output abstractDestination object = deployDataPlane ? {
   data_collection_rule_id: dataPlane.outputs.dataCollectionRuleImmutableId
   #disable-next-line BCP318
   log_stream_name: dataPlane.outputs.logStreamName
-} : {}
+}) : {}
 #disable-next-line BCP318
 output rbacAssigned bool = deployDataPlane ? dataPlane.outputs.rbacAssigned : false
 #disable-next-line BCP318
@@ -561,7 +738,7 @@ output nativeVendorTables array = map(filter(enabledNative, vendor => contains(v
 // One entry per lane family rule this deployment made (laneFamilies), with the values of the Abstract Sentinel
 // destination each one needs (abstractDestination is the main rule's): Abstract sends each family's sources to its rule.
 #disable-next-line BCP318
-output laneDataCollectionRules array = [for (plan, k) in familyPlan: deployDataPlane ? {
+output laneDataCollectionRules array = [for (plan, k) in familyPlan: deployDataPlane ? union(clientIdField, {
   family: plan.family
   #disable-next-line BCP318
   data_collection_rule_name: familyDcr[k].outputs.dataCollectionRuleName
@@ -576,7 +753,7 @@ output laneDataCollectionRules array = [for (plan, k) in familyPlan: deployDataP
   dataFlowCount: familyDcr[k].outputs.dataFlowCount
   #disable-next-line BCP318
   outputStreams: familyDcr[k].outputs.outputStreams
-} : {}]
+}) : {}]
 #disable-next-line BCP318
 output contentTemplateCount int = deployContent ? content.outputs.contentTemplateCount : 0
 // The secret the playbooks read the Abstract API key from, as they GET it (with ?api-version). Not the key. Later content
@@ -584,3 +761,33 @@ output contentTemplateCount int = deployContent ? content.outputs.contentTemplat
 output abstractApiKeySecretUri string = playbookSecretUri
 #disable-next-line BCP318
 output discoveryReportBlobUrl string = deployDiscovery ? discovery.outputs.reportBlobUrl : ''
+
+// The Abstract app. With appMode CreateWithScript: the app the script registered, the service principal every
+// Monitoring Metrics Publisher grant went to, and the Key Vault secret holding its client secret (the URI, never the value).
+// With Existing: empty client id and secret URI, and principalId.
+output abstractAppClientId string = appClientId
+output abstractAppPrincipalId string = effectivePrincipalId
+output abstractClientSecretUri string = appClientSecretUri
+
+// Content hub solutions (installContentHubSolutions): what the script did per solution, and the enabled lanes it skipped
+// because no Content hub solution is recorded for them.
+#disable-next-line BCP318
+output contentHubSolutions array = installHub ? contentHub.outputs.solutions : []
+output contentHubSkippedLanes array = installContentHubSolutions ? hubSkippedLanes : []
+
+// The Abstract destinations this deployment created or updated (createAbstractDestination): name, configuration id,
+// created or updated, active, integration id. No secrets.
+#disable-next-line BCP318
+output abstractDestinations array = checkedCreateDestination ? abstractDestinations.outputs.destinations : []
+
+// Ready-to-run commands for the two helper scripts in this template's scripts/ folder, for this deployment. Run them in
+// Azure Cloud Shell (Bash) from the template folder. get-abstract-settings.sh covers the main rule and every lane family
+// rule; connect-abstract.sh creates or updates the main rule's destination only (createAbstractDestination does every rule).
+var commandClient = createApp ? '--client-id ${appClientId}' : (empty(principalId) ? '--app-name YOUR_ABSTRACT_APP_NAME' : '--client-id "$(az ad sp show --id ${principalId} --query appId -o tsv)"')
+var commandSecret = !empty(appClientSecretUri) ? ' --client-secret-uri ${appClientSecretUri}' : (!empty(abstractClientSecretUri) ? ' --client-secret-uri ${abstractClientSecretUri}' : '')
+var commandApiKey = !empty(playbookSecretUri) ? ' --api-key-uri ${split(playbookSecretUri, '?')[0]}' : ''
+output abstractCommands object = {
+  getAbstractSettings: './scripts/get-abstract-settings.sh --resource-group ${resourceGroup().name} --deployment ${deployment().name} ${commandClient}'
+  connectAbstract: './scripts/connect-abstract.sh --resource-group ${resourceGroup().name} --deployment ${deployment().name} --name "${destinationBaseName}" --vendor-account ${empty(abstractVendorAccountId) ? 'YOUR_VENDOR_ACCOUNT_ID' : abstractVendorAccountId} --api ${abstractBaseUrl} ${commandClient}${commandSecret}${commandApiKey}'
+  connectAbstractNote: '${empty(commandSecret) ? 'Set AZURE_CLIENT_SECRET in the shell first (the client secret is in no Key Vault this deployment knows). ' : ''}${empty(commandApiKey) ? 'Set ABSTRACT_API_KEY in the shell first (this deployment stored no Abstract API key). ' : ''}${empty(abstractVendorAccountId) ? 'Replace YOUR_VENDOR_ACCOUNT_ID with your Abstract vendor account ID. ' : ''}connect-abstract.sh covers the main rule only; createAbstractDestination covers every rule.'
+}
