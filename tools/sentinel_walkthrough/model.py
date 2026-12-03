@@ -1,0 +1,1566 @@
+"""The content model of the guided Microsoft Sentinel setup walkthrough (docs/public/sentinel-walkthrough).
+
+    python -m tools.sentinel_walkthrough.model                     # writes walkthrough.json and files/
+    python -m tools.sentinel_walkthrough.model --out DIR
+
+A page (built separately) reads walkthrough.json: it asks the questions, evaluates each step's applies_when against the
+answers (tools/sentinel_walkthrough/applies.js), shows one step per screen and offers the downloads the answers need.
+
+Nothing here is typed from memory. The facts come from the files the template loads and the two existing guides:
+  - the template: templates/azure/azure-destination-sentinel-solution (azuredeploy.json, createUiDefinition.json, its
+    parameters' @description text, content/*.json, scripts/), and templates/azure/_modules/sentinel;
+  - the step-by-step guide's steps and proven blocks: tools/sentinel_guides/manual.py, with their lab labels from
+    manual_proof_ps.json (manual.label);
+  - the template guide's commands and form clicks: tools/sentinel_guides/arm.py, read out of the HTML it renders;
+  - the per-component blocks of tools/sentinel_playbook/manual_steps.py and their lab record manual_proof.json;
+  - the lane catalogs and Content hub names: tools/sentinel_guides/lanes.py, tools/sentinel_playbook/families.py and
+    tools/sentinel-solution/form/build_forms.py VENDOR_SOLUTIONS; what each lane gives: tools/sentinel_playbook/catalog.py;
+  - the Abstract destination's field labels: abstract-integrations microsoft/azure_sentinel_destination/manifest.json
+    (read only), snapshotted in destination_manifest.json beside this file.
+Every file under files/ is generated from those sources. A block or click path written for this walkthrough, and not
+copied from an existing guide, carries "verified": false.
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import hashlib
+import html
+import json
+import re
+import shutil
+import sys
+from functools import lru_cache
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).resolve().parent
+OUT = REPO / "docs/public/sentinel-walkthrough"
+SOLUTION = REPO / "templates/azure/azure-destination-sentinel-solution"
+MODULES = REPO / "templates/azure/_modules/sentinel"
+TEMPLATE = SOLUTION / "azuredeploy.json"
+UI = SOLUTION / "createUiDefinition.json"
+MANIFEST_SNAPSHOT = HERE / "destination_manifest.json"
+MANIFEST_LIVE = Path.home() / "Documents/GitHub/abstract-integrations/microsoft/azure_sentinel_destination/manifest.json"
+DISCOVERY_SCRIPT = REPO / "tools/sentinel-discovery/Get-SentinelInventory.ps1"
+
+sys.path.insert(0, str(REPO / "tools/sentinel-solution/lanes/scripts"))
+import dcr_model  # noqa: E402
+
+from tools.sentinel_guides import arm, lanes, manual, manual_files  # noqa: E402
+from tools.sentinel_playbook import catalog as pb_catalog  # noqa: E402
+from tools.sentinel_playbook import families  # noqa: E402
+from tools.sentinel_playbook import manual_steps as ms  # noqa: E402
+from tools.sentinel_playbook import settings_ref  # noqa: E402
+
+METHODS = ["template-portal", "template-cli", "template-powershell", "bicep", "manual-portal", "manual-cli", "manual-powershell"]
+MANUAL = ["manual-portal", "manual-cli", "manual-powershell"]
+TEMPLATED = ["template-portal", "template-cli", "template-powershell", "bicep"]
+PHASES = ["Prepare", "Azure resources", "Tables and mappings", "Data collection rules", "Content", "Connect Abstract", "Verify"]
+CATCH_ALL = "anything-else"
+STREAM = "Custom-AbstractEventLogs_CL"
+DESTINATION = ms.DESTINATION
+LAKE_TABLE = pb_catalog.LAKE
+NATIVE_TOKEN = "__ABSTRACT_NATIVE_VENDORS__"
+ASIM_TOKEN = "__ABSTRACT_READ_ASIM__"
+_SENTINEL = "@@NV@@"
+LAB = manual.LAB
+LEARN = manual.LEARN
+NOT_RUN = "Not run"
+NO_LABEL = "Not labelled in the source guide"
+
+
+# =====================================================================================================================
+# Reading the existing guides
+# =====================================================================================================================
+def _lis(h: str) -> list[str]:
+    """The items of every <ol class="clicks"> in an HTML fragment, inline HTML kept (b, code, i)."""
+    out = []
+    for ol in re.findall(r'<ol class=.clicks.[^>]*>(.*?)</ol>', h, re.S):
+        out += [x.strip() for x in re.findall(r"<li>(.*?)</li>", ol, re.S)]
+    return out
+
+
+def _codes(h: str) -> list[str]:
+    return [html.unescape(c) for c in re.findall(r"<pre><code>(.*?)</code></pre>", h, re.S)]
+
+
+def _shots(h: str, folder: str) -> list[dict]:
+    return [{"path": f"{folder}/{src}", "caption": html.unescape(alt)}
+            for src, alt in re.findall(r'<img src="(shots/[^"]+)" alt="([^"]*)"', h)]
+
+
+@lru_cache(maxsize=1)
+def _manual() -> dict:
+    return {s["id"]: s for s in manual.steps()}
+
+
+@lru_cache(maxsize=1)
+def _manual_proof() -> dict:
+    return json.loads(manual.PROOF.read_text())
+
+
+def _raw_status(kind: str, sid: str) -> str:
+    sect = {"portal": "portal", "az": "azure_cli", "ps": "powershell"}[kind]
+    return _manual_proof().get(sect, {}).get("blocks", {}).get(sid, {}).get("status", "not recorded")
+
+
+@lru_cache(maxsize=1)
+def _components() -> dict:
+    return {c["id"]: c for c in ms.COMPONENTS}
+
+
+@lru_cache(maxsize=1)
+def _component_proof() -> dict:
+    return json.loads((REPO / "tools/sentinel_playbook/manual_proof.json").read_text())
+
+
+@lru_cache(maxsize=1)
+def _template() -> dict:
+    return json.loads(TEMPLATE.read_text())
+
+
+@lru_cache(maxsize=1)
+def _arm_html() -> dict:
+    t = _template()
+    proof = json.loads(arm.PROOF.read_text())
+    arm.PARAM_NAMES.clear()
+    arm.PARAM_NAMES.update(t["parameters"])
+    return {"s2": arm.s2_get(arm.template_facts(), proof), "s4": arm.s4_preview(proof), "s5": arm.s5_deploy(),
+            "s6": arm.s6_settings(), "s7": arm.s7_outputs(t)}
+
+
+@lru_cache(maxsize=1)
+def _arm_proof() -> dict:
+    return json.loads(arm.PROOF.read_text())
+
+
+@lru_cache(maxsize=1)
+def _form() -> dict:
+    return {s.name: s for s in settings_ref.settings("azure-destination-sentinel-solution")}
+
+
+def _desc(param: str) -> str:
+    return _template()["parameters"][param].get("metadata", {}).get("description", "").strip()
+
+
+def _first_sentence(text: str) -> str:
+    m = re.match(r"(.+?\.)(\s|$)", text)
+    return m.group(1) if m else text
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Variant builders: one entry of a step's `do`
+# ---------------------------------------------------------------------------------------------------------------------
+def manual_variant(sid: str, kind: str) -> dict:
+    """A tab of the step-by-step guide, unchanged: portal clicks or the CLI / PowerShell block, with its lab label."""
+    s = _manual()[sid]
+    if kind == "portal":
+        return {"kind": "portal", "clicks": _lis(s["portal"]), "provenance": manual.label("portal", sid),
+                "proof_status": _raw_status("portal", sid), "source": f"tools/sentinel_guides/manual.py step {sid}, Portal tab",
+                "verified": True, "done_when": s["portal_done"]}
+    key = {"az": "az", "ps": "ps"}[kind]
+    return {"kind": "cli" if kind == "az" else "powershell", "shell": "bash" if kind == "az" else "pwsh", "code": s[key],
+            "provenance": manual.label(kind, sid), "proof_status": _raw_status(kind, sid),
+            "source": f"tools/sentinel_guides/manual.py step {sid}, {'Azure CLI' if kind == 'az' else 'PowerShell'} tab",
+            "verified": True, "done_when": s[f"{key}_done"]}
+
+
+def manual_trio(sid: str) -> dict:
+    return {"manual-portal": manual_variant(sid, "portal"), "manual-cli": manual_variant(sid, "az"),
+            "manual-powershell": manual_variant(sid, "ps")}
+
+
+def component_variant(cid: str, kind: str, body_only: bool = False, lines: tuple[int, int] | None = None) -> dict:
+    """A form of a manual_steps component. Whole blocks keep their own settings preamble and are labelled from the
+    component lab record; an excerpt (lines) is marked verified false, because it never ran on its own."""
+    c = _components()[cid]
+    rec = _component_proof()["components"].get(cid, {})
+    src = f"tools/sentinel_playbook/manual_steps.py component {cid}"
+    if kind == "portal":
+        return {"kind": "portal", "clicks": list(c["portal"]), "provenance": LEARN, "proof_status": "portal steps not run",
+                "source": src + ", portal", "learn": _component_proof().get("portal_sources", {}),
+                "verified": True, "done_when": c["done_when"]["portal"]["check"] + " " + c["done_when"]["portal"]["proves"]}
+    pre = ms.PREAMBLE_AZ if kind == "az" else ms.PREAMBLE_PS
+    block = c["az" if kind == "az" else "powershell"]
+    text = block[len(pre):].lstrip("\n") if body_only else block
+    verified = lines is None
+    if lines is not None:
+        text = "\n".join(text.splitlines()[lines[0]:lines[1]])
+    if kind == "az":
+        prov = LAB if str(rec.get("block_exit")) == "0" and lines is None and not body_only else NOT_RUN
+    else:
+        prov = LEARN
+    dw = c["done_when"]["az" if kind == "az" else "powershell"]
+    return {"kind": "cli" if kind == "az" else "powershell", "shell": "bash" if kind == "az" else "pwsh", "code": text,
+            "provenance": prov, "proof_status": f"block_exit {rec.get('block_exit')}" if kind == "az" else str(rec.get("powershell", {}).get("status", "")),
+            "source": src + (", lines " + f"{lines[0] + 1}-{lines[1]} of the block body" if lines else "") +
+            (" (with its own settings lines)" if not body_only else ""),
+            "verified": verified, "done_when": f"<code>{html.escape(dw['check'])}</code>: {html.escape(dw['proves'])}"}
+
+
+def arm_code(section: str, index: int) -> str:
+    return _codes(_arm_html()[section])[index]
+
+
+def arm_variant(kind: str, section: str, index: int, done: str, provenance: str, note: str = "") -> dict:
+    return {"kind": kind, "shell": "bash" if kind == "cli" else "pwsh", "code": arm_code(section, index),
+            "provenance": provenance, "source": f"tools/sentinel_guides/arm.py {section} code block {index + 1}",
+            "verified": True, "done_when": done, **({"note": note} if note else {})}
+
+
+def new_variant(kind: str, *, clicks=None, code=None, shell=None, source: str, done: str, why_new: str) -> dict:
+    v = {"kind": kind, "provenance": NOT_RUN, "source": source, "verified": False, "why_unverified": why_new, "done_when": done}
+    if clicks is not None:
+        v["clicks"] = clicks
+    if code is not None:
+        v["code"] = code
+        v["shell"] = shell or ("bash" if kind == "cli" else "pwsh")
+    return v
+
+
+# =====================================================================================================================
+# Sources and lanes
+# =====================================================================================================================
+@lru_cache(maxsize=1)
+def lane_rows() -> list[dict]:
+    return lanes.options()
+
+
+def reads_raw(option: str) -> bool:
+    return any("event.original" in l["transformKql"] for l in lanes.catalog() if l["option"] == option)
+
+
+def family_only_options() -> dict[str, str]:
+    return {r["option"]: r["family"] for r in lane_rows() if r["familyOnly"]}
+
+
+def table_options() -> dict[str, list[dict]]:
+    """Options whose lanes need a _CL table that may not exist yet, with the table definitions."""
+    return {r["option"]: r["newTables"] for r in lane_rows() if r["newTables"]}
+
+
+# =====================================================================================================================
+# Files
+# =====================================================================================================================
+FILE_TEXT: dict[str, dict] = {}   # id -> {category, what, portal, cli, generated_from, applies_when?, page_fills?}
+
+
+def _reg(fid: str, category: str, what: str, portal: str, cli: str, generated_from: str, **extra):
+    FILE_TEXT[fid] = {"category": category, "what": what, "where": {"portal": portal, "cli": cli},
+                      "generated_from": generated_from, **extra}
+
+
+def _tokenize(text: str, json_file: bool) -> str:
+    """Put the content token back where build_downloads wrote the sentinel list."""
+    probe = json.dumps([_SENTINEL], separators=(",", ":"))
+    if json_file:
+        return text.replace(json.dumps(probe)[1:-1], NATIVE_TOKEN)
+    return text.replace(probe, NATIVE_TOKEN)
+
+
+# Which content files carry the deployment's lane list, and which list (main.bicep: parserNativeVendors or
+# enabledNativeVendors, read off content/content.json's resource expressions).
+CONTENT_FILLS = {
+    "ASim_AbstractEvent.kql": {NATIVE_TOKEN: "parserNativeVendors", ASIM_TOKEN: "parserReadsAsim"},
+    "rule-high-or-critical.json": {NATIVE_TOKEN: "parserNativeVendors"},
+    "rule-repeated-auth-failures.json": {NATIVE_TOKEN: "parserNativeVendors"},
+    "rule-finding.json": {NATIVE_TOKEN: "parserNativeVendors"},
+    "rule-data-stopped.json": {NATIVE_TOKEN: "enabledNativeVendors"},
+    "rule-new-source.json": {NATIVE_TOKEN: "enabledNativeVendors"},
+    "Abstract_SourcesOnlyInAbstractTable.kql": {NATIVE_TOKEN: "enabledNativeVendors"},
+    "Abstract_SourcesOnlyInAbstractTable.savedsearch.json": {NATIVE_TOKEN: "enabledNativeVendors"},
+    "data-connector.json": {NATIVE_TOKEN: "parserNativeVendors"},
+}
+RULE_ENABLE = {f"rule-{s}.json": s for s, _, _ in manual.RULES}
+
+
+def dcr_template(flows: list[dict], rule_name: str) -> dict:
+    """A one-resource ARM template holding one Data Collection Rule, the same shape as the step-by-step guide's
+    abstract-dcr-checkpoint.template.json (manual_files.checkpoint_template), with these dataflows."""
+    tpl = manual_files.checkpoint_template()
+    tpl["parameters"]["dataCollectionRuleName"]["defaultValue"] = rule_name
+    tpl["resources"][0]["properties"]["dataFlows"] = [
+        {"streams": [STREAM], "destinations": [DESTINATION], "transformKql": f["transformKql"], "outputStream": f["outputStream"]}
+        for f in flows]
+    return tpl
+
+
+def table_template(t: dict) -> dict:
+    """A one-resource ARM template that creates a vendor _CL table on the Analytics plan, for the portal's Deploy a custom
+    template page. Columns from the lane catalog's table definition."""
+    return {
+        "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+        "contentVersion": "1.0.0.0",
+        "parameters": {"workspaceName": {"type": "string", "metadata": {"description": "The Microsoft Sentinel workspace, in this resource group."}}},
+        "resources": [{"type": "Microsoft.OperationalInsights/workspaces/tables", "apiVersion": "2022-10-01",
+                       "name": f"[concat(parameters('workspaceName'), '/{t['name']}')]",
+                       "properties": {"plan": "Analytics", "schema": {"name": t["name"], "columns": t["columns"]}}}],
+    }
+
+
+def build_files(out: Path) -> None:
+    """Writes every downloadable file under out (files/), each generated from the template sources or copied from them."""
+    out = Path(out)
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    FILE_TEXT.clear()
+    tmp = out.parent / "_build"
+    if tmp.exists():
+        shutil.rmtree(tmp)
+
+    # --- the step-by-step guide's files (manual_files.build): table, sample, transform, content, settings script ----
+    manual_files.build(tmp / "mf")
+    for n in ["abstract-table.sample.json", "abstract-table.transform.kql", "abstract-table.columns.txt", "abstract-table.json",
+              "abstract-dcr-checkpoint.template.json", "get-abstract-settings.sh", "workbook-abstract.json", "automation-tag.json"]:
+        shutil.copyfile(tmp / "mf" / n, out / n)
+    # --- manual_steps.build_downloads: the rest of the content, with the lane list as a token -------------------------
+    ms.build_downloads(tmp / "ms", vendors=[_SENTINEL])
+    for n in ["Abstract_DailyValueSummary", "Abstract_HighRiskIdentities", "Abstract_RareProduct", "Abstract_SourcesOnlyInAbstractTable"]:
+        for ext in (".kql", ".savedsearch.json"):
+            f = n + ext
+            (out / f).write_text(_tokenize((tmp / "ms" / f).read_text(), f.endswith(".json")))
+    for f in ["data-connector.json", "automation-run-verdict.json", "automation-tune-at-source.json", "workbook-abstract.meta.json",
+              "workbook-discovery.json", "workbook-discovery.meta.json", "workbook-discovery-inventory.json", "abstract-lake-table.json",
+] + [f"rule-{s}.json" for s, _, _ in manual.RULES] + manual.PLAYBOOK_FILES:
+        (out / f).write_text(_tokenize((tmp / "ms" / f).read_text(), f.endswith(".json")))
+    # The parser with both tokens, as content/content.json carries it before the deployment fills it in.
+    content = json.loads((SOLUTION / "content/content.json").read_text())
+    (out / "ASim_AbstractEvent.kql").write_text(content["variables"]["parserQuery"])
+    shutil.rmtree(tmp)
+
+    # --- template, form, scripts: copied byte for byte -----------------------------------------------------------------
+    for src in [TEMPLATE, UI, SOLUTION / "scripts/connect-abstract.sh", SOLUTION / "scripts/Install-AbstractSentinel.ps1", DISCOVERY_SCRIPT]:
+        shutil.copyfile(src, out / src.name)
+    (out / "parameters").mkdir()
+    shutil.copyfile(SOLUTION / "parameters.example.json", out / "parameters/parameters.example.json")
+    (out / "parameters/checkpoint.parameters.json").write_text(json.dumps(arm.checkpoint_parameters(), indent=2) + "\n")
+
+    # --- every lane option: the step-by-step guide's lane file (Check Point plus that option) --------------------------
+    lanes.build_files(out)
+    # --- vendor _CL tables a lane needs -------------------------------------------------------------------------------
+    (out / "tables").mkdir()
+    for option, tables in table_options().items():
+        for t in tables:
+            (out / f"tables/{t['name']}.columns.txt").write_text(" ".join(f"{c['name']}={c['type']}" for c in t["columns"]) + "\n")
+            (out / f"tables/{t['name']}.json").write_text(json.dumps({"properties": {"plan": "Analytics", "schema": {"name": t["name"], "columns": t["columns"]}}}, indent=2) + "\n")
+            (out / f"tables/{t['name']}.template.json").write_text(json.dumps(table_template(t), indent=2) + "\n")
+    # --- ASIM routes -------------------------------------------------------------------------------------------------
+    catalog_, order, routes, schema = dcr_model.load()
+    (out / "asim").mkdir()
+    for r in routes:
+        (out / f"asim/{r['name']}.transform.kql").write_text(r["transformKql"].rstrip("\n") + "\n")
+    # --- lake: the lake dataflow for the walkthrough's default lake answer -----------------------------------------------
+    lake_flows = dcr_model.main_rule(schema, routes, [], lake_table=LAKE_TABLE, lake_categories=default_lake_categories())
+    (out / "abstract-lake.transform.kql").write_text(lake_flows[-1]["transformKql"].rstrip("\n") + "\n")
+    # --- rule templates ----------------------------------------------------------------------------------------------
+    (out / "rules").mkdir()
+    (out / "rules/dcr-shell.template.json").write_text(json.dumps(dcr_template([], "abstract-dcr"), indent=2) + "\n")
+    default_rules = assemble_rules(params_for(default_answers()))
+    (out / "rules/abstract-dcr.default.template.json").write_text(json.dumps(dcr_template(default_rules["abstract-dcr"], "abstract-dcr"), indent=2) + "\n")
+    ordered_lanes = dcr_model.ordered(catalog_, order)
+    for fam in dcr_model.family_order(catalog_):
+        flows = dcr_model.lane_flows([l for l in ordered_lanes if l.get("family") == fam])
+        (out / f"rules/abstract-dcr-{fam}.all-lanes.template.json").write_text(json.dumps(dcr_template(flows, f"abstract-dcr-{fam}"), indent=2) + "\n")
+    _register_files(out)
+
+
+def default_lake_categories() -> list[str]:
+    return [question_by_id("lakeCategories")["default"][0]]
+
+
+def _register_files(out: Path) -> None:
+    sch = "templates/azure/_modules/sentinel/sentinel-destination.schema.json"
+    dep = "Deploy a custom template › Build your own template in the editor › Load file › Save (the step-by-step guide's step 6 path)"
+    _reg("abstract-table.sample.json", "portal-sample",
+         "The sample file the portal's custom-log wizard builds AbstractEventLogs_CL from: the template's sample event plus id and type, so the wizard makes acs_id and acs_type.",
+         "Log Analytics workspace › Settings › Tables › Create › New custom log (DCR-based) › Next › Upload sample file › Browse for files",
+         "Not used: the Azure CLI creates the table from abstract-table.columns.txt.", "manual_files.table_sample() from templates/azure/_modules/sentinel/all_fields.json")
+    _reg("abstract-table.transform.kql", "transform",
+         "The catch-all transformation: every Abstract event into AbstractEventLogs_CL with the template's 75 columns. The portal wizard's transformation, and the first dataflow of the main rule when store-once, ASIM routes and the lake are off.",
+         "Custom-log wizard › Transformation editor: replace the text with this file › Run › Apply",
+         "Inside the main rule's first dataflow (transformKql); the assembled rule carries it.", sch + " transformKql")
+    _reg("abstract-table.columns.txt", "schema", "The AbstractEventLogs_CL columns as name=type pairs, for az monitor log-analytics workspace table create --columns.",
+         "Not used in the portal.", 'az monitor log-analytics workspace table create ... --columns $(cat "$DL/abstract-table.columns.txt")', sch + " tableColumns")
+    _reg("abstract-table.json", "schema", "The Abstract table schema (AbstractEventLogs_CL, 75 columns) as a table body.",
+         "Not used in the portal.", "PowerShell: New-AzOperationalInsightsTable -Column, read from properties.schema.columns", sch + " tableColumns")
+    _reg("abstract-dcr-checkpoint.template.json", "rule-template",
+         "The step-by-step guide's Check Point rule (nativeVendors [csl-cef], store-once on, ASIM off) as a one-resource ARM template. The lane files below describe their rules relative to it.",
+         dep, 'az deployment group create -g "$RG" --template-file "$DL/abstract-dcr-checkpoint.template.json" --parameters workspaceName="$WS"',
+         "tools/sentinel_guides/manual_files.py checkpoint_template()")
+    _reg("get-abstract-settings.sh", "script",
+         "Reads Azure only and writes abstract-sentinel-settings.csv and .json: every Abstract destination field, its value and where it is in the Azure portal, one set of six rows per Data Collection Rule. Never reads or writes the client secret.",
+         "Azure Cloud Shell (Bash) › Manage files › Upload", 'bash "$DL/get-abstract-settings.sh" --resource-group "$RG" --dce "$DCE" --dcr "$DCR" --app-name "$APP_NAME"',
+         "templates/azure/azure-destination-sentinel-solution/scripts/get-abstract-settings.sh, byte for byte")
+    _reg("connect-abstract.sh", "script",
+         "Reads a template deployment's outputs and creates or updates the Azure Sentinel Destination through the Abstract API. Takes the Abstract API key and the client secret from Key Vault or environment variables, never from the command line.",
+         "Azure Cloud Shell (Bash) › Manage files › Upload", "bash connect-abstract.sh --resource-group <resource-group> --deployment azure-destination-sentinel-solution --name \"Microsoft Sentinel\" --vendor-account <abstract-vendor-account-id> --dry-run",
+         "templates/azure/azure-destination-sentinel-solution/scripts/connect-abstract.sh, byte for byte")
+    _reg("Install-AbstractSentinel.ps1", "script",
+         "The solution's guided installer (PowerShell 7.2 with the Azure CLI signed in): it deploys azuredeploy.json, asking Quick, Standard or Advanced questions, previews with what-if, and writes the settings Abstract needs. Upload azuredeploy.json beside it in a folder named for the script's ../azuredeploy.json path.",
+         "Azure Cloud Shell (PowerShell) › Manage files › Upload",
+         "./Install-AbstractSentinel.ps1  |  ./Install-AbstractSentinel.ps1 -Level Advanced", "templates/azure/azure-destination-sentinel-solution/scripts/Install-AbstractSentinel.ps1, byte for byte")
+    _reg("Get-SentinelInventory.ps1", "discovery", "The read-only Sentinel inventory kit's script, which the by-hand discovery step runs as you.",
+         "Azure Cloud Shell (PowerShell) › Manage files › Upload", "pwsh ./Get-SentinelInventory.ps1 -SubscriptionId ... -ResourceGroup ... -WorkspaceName ...",
+         "tools/sentinel-discovery/Get-SentinelInventory.ps1, byte for byte")
+    _reg("azuredeploy.json", "template", "The solution template, fully nested: every module and all Sentinel content inline.",
+         "Deploy a custom template › Build your own template in the editor › Load file", "az deployment group create --template-file azuredeploy.json",
+         "templates/azure/azure-destination-sentinel-solution/azuredeploy.json, byte for byte (built from main.bicep)")
+    _reg("createUiDefinition.json", "template", "The portal form the Deploy to Azure button opens with the template: one tab per area, each field explained.",
+         "Used by the Deploy to Azure button; no upload needed.", "Not used by the command line.",
+         "templates/azure/azure-destination-sentinel-solution/createUiDefinition.json, byte for byte")
+    _reg("parameters/parameters.example.json", "parameters", "The template folder's example parameters file: every parameter with an example value.",
+         "Deploy a custom template › Edit parameters › Load file", "az deployment group create ... --parameters @parameters.example.json",
+         "templates/azure/azure-destination-sentinel-solution/parameters.example.json, byte for byte")
+    _reg("parameters/checkpoint.parameters.json", "parameters", "The template guide's Check Point parameters file: only the values that differ from the defaults.",
+         "Deploy a custom template › Edit parameters › Load file", "az deployment group create ... --parameters @checkpoint.parameters.json  |  New-AzResourceGroupDeployment -TemplateParameterFile ./checkpoint.parameters.json",
+         "tools/sentinel_guides/arm.py checkpoint_parameters()")
+    _reg("ASim_AbstractEvent.kql", "parser",
+         "The ASim_AbstractEvent workspace function: every Abstract event, wherever the rules stored it, with ASIM column names. Carries two tokens the page fills from the answers (page_fills).",
+         "Microsoft Sentinel › Logs (KQL mode) › paste › Save › Save as function: ASim_AbstractEvent, Legacy category ASIM",
+         'az monitor log-analytics workspace saved-search create ... --func-alias ASim_AbstractEvent --saved-query @"$DL/ASim_AbstractEvent.kql"',
+         "content/content.json variables.parserQuery", page_fills=CONTENT_FILLS["ASim_AbstractEvent.kql"])
+    for s, rid, title in manual.RULES:
+        f = f"rule-{s}.json"
+        _reg(f, "analytics-rule", f"The analytics rule {title}, as a Microsoft.SecurityInsights alertRules body. Ships with enabled false; the page sets it from the rules you turn on.",
+             "No portal form takes the full body: Microsoft Sentinel › Configuration › Analytics lists it after the CLI or PowerShell step; Enable it there.",
+             f'az rest --method put --url "$ARM$WS_ID/providers/Microsoft.SecurityInsights/alertRules/{rid}?api-version=2023-02-01-preview" --body @"$DL/{f}"',
+             "tools/sentinel_playbook/manual_steps.py build_downloads() from content/content.json",
+             **({"page_fills": CONTENT_FILLS[f]} if f in CONTENT_FILLS else {}), page_sets={"properties.enabled": f"'{s}' in options.enabledAnalyticsRules"})
+    hunt = {"Abstract_DailyValueSummary": "Daily value & reduction summary", "Abstract_HighRiskIdentities": "High cumulative-risk identities",
+            "Abstract_RareProduct": "Rare or newly-seen product activity", "Abstract_SourcesOnlyInAbstractTable": "Sources stored only in the Abstract table"}
+    for n, title in hunt.items():
+        extra = {"page_fills": CONTENT_FILLS[n + ".kql"]} if n + ".kql" in CONTENT_FILLS else {}
+        _reg(f"{n}.kql", "hunting", f"The hunting query {n} ({title}): its KQL.",
+             "Microsoft Sentinel › Threat management › Hunting › Queries › New query: paste the query",
+             f'Read by the saved-search body {n}.savedsearch.json', "tools/sentinel_playbook/manual_steps.py build_downloads()", **extra)
+        extra = {"page_fills": CONTENT_FILLS[n + ".savedsearch.json"]} if n + ".savedsearch.json" in CONTENT_FILLS else {}
+        _reg(f"{n}.savedsearch.json", "hunting", f"The hunting query {n} as a saved-search body (category Hunting Queries, with its tactics tags).",
+             "Not used in the portal: copy name, query and tags into New query.",
+             f'az rest --method put --url "$ARM$WS_ID/savedSearches/{n}?api-version=2022-10-01" --body @"$DL/{n}.savedsearch.json"',
+             "tools/sentinel_playbook/manual_steps.py build_downloads()", **extra)
+    _reg("workbook-abstract.json", "workbook", "The workbook Abstract Security for Microsoft Sentinel (serialized data). Holds __WORKSPACE_RESOURCE_ID__, which the guide's fill helper replaces.",
+         "Workbooks › Add workbook › Edit › Advanced Editor › Gallery Template: paste the filled file › Apply › Save",
+         'az monitor app-insights workbook create ... --serialized-data @"$(fill workbook-abstract.json)"', "manual_files.build() (build_downloads)")
+    _reg("workbook-abstract.meta.json", "workbook", "Display name, category and version of the Abstract workbook.", "The display name to save the workbook as.",
+         "jq -r .displayName workbook-abstract.meta.json", "build_downloads()")
+    _reg("workbook-discovery.json", "workbook", "The Sentinel Discovery workbook (serialized data), which inventories the workspace.",
+         "Workbooks › Add workbook › Edit › Advanced Editor › Gallery Template: paste the filled file › Apply › Save",
+         'az monitor app-insights workbook create ... --serialized-data @"$(fill workbook-discovery.json)"', "build_downloads()")
+    _reg("workbook-discovery.meta.json", "workbook", "Display name, category and version of the Sentinel Discovery workbook.", "The display name to save the workbook as.",
+         "jq -r .displayName workbook-discovery.meta.json", "build_downloads()")
+    _reg("workbook-discovery-inventory.json", "discovery", "The discovery template's own inventory workbook.",
+         "Workbooks › Add workbook › Edit › Advanced Editor › Gallery Template: paste", "Read by the by-hand discovery block.",
+         "templates/azure/azure-destination-sentinel-discovery/payload/workbook.json via build_downloads()")
+    _reg("data-connector.json", "data-connector",
+         "The data connector tile Abstract Security (Security Data Pipeline), as a dataConnectorDefinitions body. Its status queries carry the lane-list token the page fills.",
+         "No portal form: use the Azure CLI or PowerShell step. Microsoft Sentinel › Data connectors then lists it.",
+         'az rest --method put --url "$SI/dataConnectorDefinitions/AbstractSecurityConnector?api-version=2022-09-01-preview" --body @"$DL/data-connector.json"',
+         "build_downloads() from content/content.json", page_fills=CONTENT_FILLS["data-connector.json"])
+    _reg("automation-tag.json", "automation-rule", "The automation rule Tag & prioritize Abstract-originated incidents (ships switched off).",
+         "Microsoft Sentinel › Configuration › Automation › Create › Automation rule (fields from this file)",
+         f'az rest --method put --url "$ARM$WS_ID/providers/Microsoft.SecurityInsights/automationRules/{manual.AUTOMATION_ID}?api-version=2023-02-01-preview" --body @"$(fill automation-tag.json)"',
+         "build_downloads()")
+    for n, what in [("automation-run-verdict.json", "Run ASTRO Verdict"), ("automation-tune-at-source.json", "Tune at source")]:
+        _reg(n, "automation-rule", f"The automation rule that runs a playbook ({what}); installed with the playbooks' automation rules, switched off.",
+             "Microsoft Sentinel › Configuration › Automation › Create › Automation rule: action Run playbook",
+             f'az rest --method put --url "$SI/automationRules/<id>?api-version=2023-02-01-preview" --body @"$(fill {n})"', "build_downloads()")
+    for p in ("Abstract-Enrich-Incident", "Abstract-Verdict", "Abstract-Tune-At-Source"):
+        _reg(f"playbook-{p}.connection.json", "playbook", f"The Microsoft Sentinel API connection azuresentinel-{p} the playbook {p} signs in through (managed identity).",
+             "No portal form loads it: use the Azure CLI or PowerShell step.",
+             f'az rest --method put --url "$RGP/Microsoft.Web/connections/azuresentinel-{p}?api-version=2016-06-01" --body @"$(fill playbook-{p}.connection.json)"', "build_downloads()")
+        _reg(f"playbook-{p}.workflow.json", "playbook", f"The Logic App {p}: its workflow definition, system-assigned identity and Abstract API parameters.",
+             "No portal form loads a full Logic App definition: use the Azure CLI or PowerShell step.",
+             f'az rest --method put --url "$RGP/Microsoft.Logic/workflows/{p}?api-version=2017-07-01" --body @"$(fill playbook-{p}.workflow.json)"', "build_downloads()")
+    _reg("abstract-lake-table.json", "lake", "The data-lake table body (Auxiliary plan, 365 days total retention), with __LAKE_TABLE__ for its name.",
+         "Log Analytics workspace › Tables › Create › New custom log (DCR-based): Table plan Auxiliary",
+         'az rest --method put --url "$ARM$WS_ID/tables/$LAKE_TABLE?api-version=2025-07-01" --body @"$(fill abstract-lake-table.json)"', "build_downloads()")
+    _reg("abstract-lake.transform.kql", "lake",
+         f"The lake dataflow's transformation for the walkthrough's default lake answer (categories {default_lake_categories()}): the events of those categories into the lake table. The assembled main rule carries the one for your answers.",
+         "Inside the main rule (assembled); not loaded on its own.", "Inside the main rule (assembled); not loaded on its own.",
+         "tools/sentinel-solution/lanes/scripts/dcr_model.py main_rule (checked against the compiled template)")
+    _reg("rules/dcr-shell.template.json", "rule-template",
+         "The Data Collection Rule as a one-resource ARM template with an empty dataFlows array: the page puts the assembled dataflows of one rule in it and names the copy <rule>.template.json.",
+         dep, 'az deployment group create -g "$RG" -n "<rule>" --template-file "<rule>.template.json" --parameters workspaceName="$WS" dataCollectionEndpointName="$DCE" dataCollectionRuleName="<rule>"',
+         "tools/sentinel_walkthrough/model.py dcr_template() (same shape as manual_files.checkpoint_template)")
+    _reg("rules/abstract-dcr.default.template.json", "rule-template",
+         "The main rule for the walkthrough's default answers (no vendor lanes, ASIM and lake off): the catch-all into AbstractEventLogs_CL only.",
+         dep, 'az deployment group create ... --template-file rules/abstract-dcr.default.template.json', "dcr_model.rules() for the default answers")
+    _reg("abstract-dcr.template.json", "rule-template",
+         "The main rule for your answers, assembled by the page from assembly (catch-all, ASIM routes, lake and the lanes on the main rule) into rules/dcr-shell.template.json.",
+         dep, 'az deployment group create -g "$RG" -n abstract-dcr --template-file "$DL/abstract-dcr.template.json" --parameters workspaceName="$WS" dataCollectionEndpointName="$DCE" dataCollectionRuleName=abstract-dcr',
+         "assembled by the page; reference: model.assemble_rules()", assembled=True)
+    _reg("abstract-dcr-family.template.json", "rule-template",
+         "One file per lane-family rule your answers create, named abstract-dcr-<family>.template.json, assembled by the page from the lanes of that family.",
+         dep, 'az deployment group create -g "$RG" -n abstract-dcr-<family> --template-file "$DL/abstract-dcr-<family>.template.json" ...',
+         "assembled by the page; reference: model.assemble_rules()", assembled=True)
+    _reg("abstract.parameters.json", "parameters", "The parameters file for your answers, assembled by the page from param_map.",
+         "Deploy a custom template › Edit parameters › Load file", "az deployment group create ... --parameters @abstract.parameters.json  |  New-AzResourceGroupDeployment -TemplateParameterFile ./abstract.parameters.json",
+         "assembled by the page; reference: model.params_file()", assembled=True)
+    for r in lane_rows():
+        o = r["option"]
+        _reg(f"lanes/{o}.dataflow.json", "lane-dataflow",
+             f"The {r['label']} lane ({o}): the dataflows of every rule the template builds for Check Point plus this option, which rules change, the tables to create, and laneDataFlows (the option on its own, as the catalog has it).",
+             "Deploy a custom template: copy abstract-dcr-checkpoint.template.json and replace its dataFlows with a rule's dataFlows from this file (the step-by-step guide's Every vendor recipe)",
+             "The step-by-step guide's Every vendor block reads it with jq", "tools/sentinel_guides/lanes.py lane_file() through tools/templates/armeval.py",
+             applies_when={"sources": [o]})
+    for option, tables in table_options().items():
+        for t in tables:
+            n = t["name"]
+            _reg(f"tables/{n}.columns.txt", "table-definition", f"The {n} columns as name=type pairs, for az ... table create --columns.",
+                 "Not used in the portal.", f'az monitor log-analytics workspace table create -g "$RG" --workspace-name "$WS" -n {n} --plan Analytics --columns $(cat "$DL/tables/{n}.columns.txt")',
+                 "the lane catalog's table definition (content/native-*.json)", applies_when={"sources": [option]})
+            _reg(f"tables/{n}.json", "table-definition", f"The {n} table body (plan Analytics, the columns Microsoft's connector uses).",
+                 "Not used in the portal.", "PowerShell: New-AzOperationalInsightsTable -Column, read from properties.schema.columns",
+                 "the lane catalog's table definition", applies_when={"sources": [option]})
+            _reg(f"tables/{n}.template.json", "table-definition", f"A one-resource ARM template that creates {n} on the Analytics plan.",
+                 dep, f'az deployment group create -g "$RG" --template-file "$DL/tables/{n}.template.json" --parameters workspaceName="$WS"',
+                 "tools/sentinel_walkthrough/model.py table_template()", applies_when={"sources": [option]})
+    for r in dcr_model.load()[2]:
+        _reg(f"asim/{r['name']}.transform.kql", "asim-route",
+             f"The ASIM route for {r['name']}: Abstract events of that schema into {r['table']}, before the template splices in the vendor-lane exclusion.",
+             "Inside the main rule (assembled); not loaded on its own.", "Inside the main rule (assembled); not loaded on its own.",
+             "templates/azure/_modules/sentinel/sentinel-asim-routes.generated.json",
+             applies_when=asim_cond(r["name"]))
+    for fam in dcr_model.family_order(dcr_model.load()[0]):
+        _reg(f"rules/abstract-dcr-{fam}.all-lanes.template.json", "rule-template",
+             f"The {fam} family rule with every lane of the family on, as a one-resource ARM template. The page assembles the rule for the lanes you chose.",
+             dep, f"az deployment group create ... --template-file rules/abstract-dcr-{fam}.all-lanes.template.json --parameters dataCollectionRuleName=abstract-dcr-{fam}",
+             "dcr_model.lane_flows() for the family's lanes")
+
+
+# =====================================================================================================================
+# Questions
+# =====================================================================================================================
+def _q(qid, label, kind, default, what, detail, parameters=(), choices=None, shown_when=None, default_source="template default"):
+    q = {"id": qid, "label": label, "type": kind, "default": default, "default_source": default_source, "what": what,
+         "detail": detail, "parameters": list(parameters)}
+    if choices is not None:
+        q["choices"] = choices
+    if shown_when is not None:
+        q["shown_when"] = shown_when
+    return q
+
+
+def _choice(value, label, what, detail=""):
+    return {"value": value, "label": label, "what": what, **({"detail": detail} if detail else {})}
+
+
+@lru_cache(maxsize=1)
+def questions() -> list[dict]:
+    t = _template()["parameters"]
+    method_choices = [
+        _choice("template-portal", "Deploy to Azure form", "The portal form opens with the template; you answer its tabs.",
+                "The button in the template guide (docs/public/sentinel-arm, step 5a). Needs no command line."),
+        _choice("template-cli", "Template with the Azure CLI", "az deployment group create with the template and a parameters file.",
+                "The template guide's steps 4 and 5c."),
+        _choice("template-powershell", "Template with Azure PowerShell", "New-AzResourceGroupDeployment with the template and a parameters file.",
+                "The template guide's steps 4 and 5d."),
+        _choice("bicep", "Bicep source", "Deploy main.bicep from a clone of the repository.", "The template guide's step 5e."),
+        _choice("manual-portal", "By hand in the Azure portal", "Every resource created by hand in the portal.", "The step-by-step guide's Portal tabs."),
+        _choice("manual-cli", "By hand with the Azure CLI", "Every resource created with az commands.", "The step-by-step guide's Azure CLI tabs."),
+        _choice("manual-powershell", "By hand with Azure PowerShell", "Every resource created with Az cmdlets.", "The step-by-step guide's PowerShell tabs."),
+    ]
+    src_choices = []
+    for r in lane_rows():
+        sol = families.DISPLAY_NAMES.get(r["option"]) or r["solution"]
+        detail = (f"Writes {', '.join(r['tables'])}. Lane family {r['family']}" + (" (only on its own family rule)" if r["familyOnly"] else "") + ". "
+                  + (f"Microsoft Content hub solution: {sol}. " if sol else "No Microsoft Content hub solution: Microsoft's built-in ASIM parsers read this table. ")
+                  + (f"Opt-in: {r['optIn']} " if r["optIn"] else "")
+                  + ("Its dataflow rebuilds each row from the event's original record, so Store Raw Events must be On for its sources in Abstract." if reads_raw(r["option"]) else ""))
+        src_choices.append({**_choice(r["option"], r["label"], f"Writes {', '.join(r['tables'])} so Microsoft's content for it works.", detail.strip()),
+                            "tables": r["tables"], "family": r["family"], "family_only": r["familyOnly"], "lanes": r["lanes"],
+                            "new_tables": [x["name"] for x in r["newTables"]], "solution": sol or None,
+                            "store_raw_events": reads_raw(r["option"]), "catalog_default": r["default"], "opt_in": r["optIn"] or None})
+    src_choices.append({**_choice(CATCH_ALL, "Anything else (AbstractEventLogs_CL)",
+                                  "Every event no vendor lane takes lands in AbstractEventLogs_CL, the catch-all. Always on.",
+                                  _manual()["table"]["why"]),
+                        "tables": ["AbstractEventLogs_CL"], "family": "main", "family_only": False, "lanes": [], "new_tables": [],
+                        "solution": None, "store_raw_events": False, "required": True})
+    form = _form()
+    lake_cats = [_choice(c, c, txt) for c, txt in families._forms().LAKE_CATEGORIES]
+    rules = [_choice(s, title, f"Turn on {title}.") for s, _, title in manual.RULES]
+    content_items = [
+        ("connector", "deployDataConnectors", "Data connector tile"), ("parsers", "deployParsers", "ASim_AbstractEvent parser"),
+        ("analytics-rules", "deployAnalyticsRules", "Analytics rules (6)"), ("hunting", "deployHuntingQueries", "Hunting queries (4)"),
+        ("workbook", "deployWorkbooks", "Workbook: Abstract Security for Microsoft Sentinel"),
+        ("discovery-workbook", "deployDiscoveryWorkbook", "Workbook: Sentinel Discovery"),
+        ("automation-rule", "deployAutomationRules", "Automation rule: tag and prioritise Abstract incidents")]
+    families_ = [f for f in families.ORDER if f != "main"]
+    fam_text = lanes.family_text()
+    qs = [
+        _q("method", "How do you want to set it up?", "single", "template-portal",
+           "The template deploys everything in one go; by hand you create each resource yourself.",
+           "Both guides build the same resources. The template routes use azuredeploy.json (built from main.bicep); the by-hand routes "
+           "follow the step-by-step guide.", choices=method_choices, default_source="walkthrough choice: the form needs no command line"),
+        _q("sources", "Which sources or vendors will Abstract send?", "multi", [CATCH_ALL],
+           "Pick the vendors whose Microsoft tables you want filled. Everything else goes to AbstractEventLogs_CL.",
+           _desc("nativeVendors"), ["nativeVendors", "laneFamilies"], choices=src_choices,
+           default_source="template default (nativeVendors empty); the catch-all is always on"),
+        _q("workspace", "Log Analytics workspace", "single", "new", _first_sentence(_desc("createWorkspace")), _desc("createWorkspace"),
+           ["createWorkspace", "workspaceName"], choices=[_choice("new", "Create new", "A new workspace with Microsoft Sentinel on."),
+                                                           _choice("existing", "Use existing", "A workspace that already runs Microsoft Sentinel in this resource group.")]),
+        _q("tablePlan", "Plan of AbstractEventLogs_CL (ingestion mode)", "single", t["customTablePlan"]["defaultValue"],
+           _first_sentence(_desc("customTablePlan")), _desc("customTablePlan"), ["customTablePlan"],
+           choices=[_choice(v, v, "See ingestion_modes.") for v in t["customTablePlan"]["allowedValues"]]),
+        _q("storeOnce", "Store each event once", "bool", True, _first_sentence(_desc("excludeAsimFromAbstractTable")),
+           _desc("excludeAsimFromAbstractTable"), ["excludeAsimFromAbstractTable"],
+           default_source="both guides set it on (tools/sentinel_guides/arm.py CHECKPOINT); the template default is false"),
+        _q("asim", "Write Microsoft's ASIM tables", "bool", False, _first_sentence(_desc("enableAsim")), _desc("enableAsim"), ["enableAsim"]),
+        _q("asimSchemas", "ASIM schemas", "multi", ["*"], _first_sentence(_desc("asimSchemas")), _desc("asimSchemas"), ["asimSchemas"],
+           choices=[_choice("*", "All eight", "Every schema below.")] + [_choice(r["name"], r["name"], f"Into {r['table']}.") for r in dcr_model.load()[2]],
+           shown_when={"options.asim": [True]}),
+        _q("excludeNativeVendorsFromAsim", "Keep each vendor event in its vendor table only", "bool", True,
+           _first_sentence(_desc("excludeNativeVendorsFromAsim")), _desc("excludeNativeVendorsFromAsim"), ["excludeNativeVendorsFromAsim"]),
+        _q("lake", "Send chosen categories to a data-lake table", "bool", False, _first_sentence(_desc("lakeTableName")),
+           _desc("lakeTableName"), ["lakeTableName"], default_source="template default (lakeTableName empty)"),
+        _q("lakeCategories", "Event categories for the lake", "multi", ["network"], _first_sentence(_desc("lakeCategories")),
+           _desc("lakeCategories"), ["lakeCategories"], choices=lake_cats, shown_when={"options.lake": [True]},
+           default_source="the form's LAKE_CATEGORIES list names network as the usual lake candidate"),
+        _q("laneFamilies", "Lane families with their own rule", "multi", [], _first_sentence(_desc("laneFamilies")), _desc("laneFamilies"),
+           ["laneFamilies"], choices=[_choice(f, f, fam_text[f]) for f in families_], shown_when={"sources": list(lanes.order_text().split(", "))}),
+        _q("matchLaneKey", "Match the lane key Abstract stamps", "bool", False, _first_sentence(_desc("matchLaneKey")), _desc("matchLaneKey"),
+           ["matchLaneKey"], shown_when={"sources": list(lanes.order_text().split(", "))}),
+        _q("oktaDomain", "Okta domain", "text", "", _first_sentence(_desc("oktaDomain")), _desc("oktaDomain"), ["oktaDomain"],
+           shown_when={"sources": ["okta"]}),
+        _q("content", "Abstract content to install", "multi", [c for c, p, _ in content_items if t[p]["defaultValue"]],
+           _first_sentence(_desc("deployContent")), _desc("deployContent"), [p for _, p, _ in content_items],
+           choices=[_choice(c, lab, _first_sentence(_desc(p)), _desc(p)) for c, p, lab in content_items]),
+        _q("enabledAnalyticsRules", "Analytics rules to turn on", "multi", list(t["enabledAnalyticsRules"]["defaultValue"]),
+           _first_sentence(_desc("enabledAnalyticsRules")), _desc("enabledAnalyticsRules"), ["enabledAnalyticsRules"], choices=rules,
+           shown_when={"options.content": ["analytics-rules"]}),
+        _q("enableAutomationRules", "Turn the automation rules on", "bool", t["enableAutomationRules"]["defaultValue"],
+           _first_sentence(_desc("enableAutomationRules")), _desc("enableAutomationRules"), ["enableAutomationRules"],
+           shown_when={"options.content": ["automation-rule"]}),
+        _q("playbooks", "Install the playbooks", "bool", False, _first_sentence(_desc("deployPlaybooks")), _desc("deployPlaybooks"),
+           ["deployPlaybooks"], default_source="the template guide leaves them out of a first deployment (arm.py CHECKPOINT deployPlaybooks false); the template default is true"),
+        _q("keyVaultMode", "Where the Abstract API key is kept", "single", t["keyVaultMode"]["defaultValue"], _first_sentence(_desc("keyVaultMode")),
+           _desc("keyVaultMode"), ["keyVaultMode"], choices=[_choice(v, v, "See detail.") for v in t["keyVaultMode"]["allowedValues"]],
+           shown_when={"options.playbooks": [True]}),
+        _q("discovery", "Run the Sentinel discovery inventory", "bool", t["deployDiscovery"]["defaultValue"], _first_sentence(_desc("deployDiscovery")),
+           _desc("deployDiscovery"), ["deployDiscovery"]),
+    ]
+    for q in qs:
+        q["form"] = sorted({f for p in q["parameters"] if p in form for f in form[p].form})
+    return qs
+
+
+def question_by_id(qid: str) -> dict:
+    return next(q for q in questions() if q["id"] == qid)
+
+
+def default_answers() -> dict:
+    qs = questions()
+    return {"method": qs[0]["default"], "sources": list(qs[1]["default"]),
+            "options": {q["id"]: copy.deepcopy(q["default"]) for q in qs[2:]}}
+
+
+# =====================================================================================================================
+# Answers -> template parameters (declared in walkthrough.json param_map; params_for executes the declaration)
+# =====================================================================================================================
+CONTENT_PARAMS = {"connector": "deployDataConnectors", "parsers": "deployParsers", "analytics-rules": "deployAnalyticsRules",
+                  "hunting": "deployHuntingQueries", "workbook": "deployWorkbooks", "discovery-workbook": "deployDiscoveryWorkbook",
+                  "automation-rule": "deployAutomationRules"}
+
+
+def param_map() -> list[dict]:
+    """How each template parameter follows from the answers. op: copy (the answer as it is), eq (answer == value),
+    has (value in the answer list), lake_table (LAKE_TABLE when options.lake, else ''), if_lake (the answer when
+    options.lake, else []), sources (sources minus anything-else), families (options.laneFamilies plus the family of each
+    chosen family-only source, in family order)."""
+    m = [
+        {"parameter": "createWorkspace", "op": "eq", "from": "options.workspace", "value": "new"},
+        {"parameter": "customTablePlan", "op": "copy", "from": "options.tablePlan"},
+        {"parameter": "excludeAsimFromAbstractTable", "op": "copy", "from": "options.storeOnce"},
+        {"parameter": "enableAsim", "op": "copy", "from": "options.asim"},
+        {"parameter": "asimSchemas", "op": "copy", "from": "options.asimSchemas"},
+        {"parameter": "excludeNativeVendorsFromAsim", "op": "copy", "from": "options.excludeNativeVendorsFromAsim"},
+        {"parameter": "lakeTableName", "op": "lake_table", "from": "options.lake", "value": LAKE_TABLE},
+        {"parameter": "lakeCategories", "op": "if_lake", "from": "options.lakeCategories"},
+        {"parameter": "nativeVendors", "op": "sources", "from": "sources"},
+        {"parameter": "laneFamilies", "op": "families", "from": "options.laneFamilies",
+         "family_only": family_only_options(), "family_order": [f for f in families.ORDER if f != "main"]},
+        {"parameter": "matchLaneKey", "op": "copy", "from": "options.matchLaneKey"},
+        {"parameter": "oktaDomain", "op": "copy", "from": "options.oktaDomain"},
+        *[{"parameter": p, "op": "has", "from": "options.content", "value": c} for c, p in CONTENT_PARAMS.items()],
+        {"parameter": "enabledAnalyticsRules", "op": "copy", "from": "options.enabledAnalyticsRules"},
+        {"parameter": "enableAutomationRules", "op": "copy", "from": "options.enableAutomationRules"},
+        {"parameter": "deployPlaybooks", "op": "copy", "from": "options.playbooks"},
+        {"parameter": "keyVaultMode", "op": "copy", "from": "options.keyVaultMode"},
+        {"parameter": "deployDiscovery", "op": "copy", "from": "options.discovery"},
+    ]
+    form = _form()
+    for e in m:
+        e["form"] = form[e["parameter"]].form
+        e["default"] = _template()["parameters"][e["parameter"]].get("defaultValue")
+    return m
+
+
+def _get(answers: dict, path: str):
+    cur = answers
+    for part in path.split("."):
+        cur = cur.get(part) if isinstance(cur, dict) else None
+    return cur
+
+
+def params_for(answers: dict, pmap: list[dict] | None = None) -> dict:
+    """Every mapped template parameter's value for these answers (reference implementation of param_map)."""
+    out = {}
+    for e in pmap or param_map():
+        v = _get(answers, e["from"])
+        op = e["op"]
+        if op == "copy":
+            out[e["parameter"]] = copy.deepcopy(v)
+        elif op == "eq":
+            out[e["parameter"]] = v == e["value"]
+        elif op == "has":
+            out[e["parameter"]] = e["value"] in (v or [])
+        elif op == "lake_table":
+            out[e["parameter"]] = e["value"] if v else ""
+        elif op == "if_lake":
+            out[e["parameter"]] = list(v or []) if _get(answers, "options.lake") else []
+        elif op == "sources":
+            out[e["parameter"]] = [s for s in v if s != CATCH_ALL]
+        elif op == "families":
+            forced = {e["family_only"][s] for s in answers["sources"] if s in e["family_only"]}
+            want = set(v or []) | forced
+            out[e["parameter"]] = [f for f in e["family_order"] if f in want]
+        else:
+            raise ValueError(op)
+    return out
+
+
+def params_file(answers: dict) -> dict:
+    """The parameters file for these answers: only what differs from the template default, plus the two values the
+    reader must type (workspaceName, principalId) as placeholders. No secure parameter is ever written."""
+    p = {k: v for k, v in params_for(answers).items() if v != _template()["parameters"][k].get("defaultValue")}
+    p["workspaceName"] = "<your-sentinel-workspace>" if answers["options"]["workspace"] == "existing" else ""
+    p["principalId"] = arm.APP
+    if not p["workspaceName"]:
+        del p["workspaceName"]
+    return {"$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+            "contentVersion": "1.0.0.0", "parameters": {k: {"value": v} for k, v in p.items()}}
+
+
+# =====================================================================================================================
+# Rule assembly
+# =====================================================================================================================
+@lru_cache(maxsize=1)
+def assembly() -> dict:
+    catalog_, order, routes, schema = dcr_model.load()
+    keep = ("name", "option", "family", "familyOnly", "outputStream", "selectKql", "transformKql")
+    return {
+        "what": "Everything the page needs to build each Data Collection Rule for the answers, the way main.bicep builds it. "
+                "Combining is not plain concatenation: see rule.",
+        "rule": [
+            "Turn the answers into template parameters with param_map.",
+            "Enabled lanes: the lanes (in order) whose option is in nativeVendors. A lane whose family is in laneFamilies runs on "
+            "abstract-dcr-<family>; every other lane runs on the main rule.",
+            "Each lane on a rule after the first: replace the line '| where <its selectKql>\\n' in its transformKql with "
+            "'| where (<its selectKql>) and not((<earlier selectKql>) or ...)\\n', listing every earlier lane of the same rule. "
+            "With matchLaneKey the line becomes \"| where tostring(ext.abstract_lane) == '<lane>' or (not(tostring(ext.abstract_lane) in "
+            "('<lane>', ...)) and <the condition above, or (<selectKql>) for the first lane>)\\n\". Then replace 'DomainName = \"\"' with "
+            "'DomainName = \"<oktaDomain>\"'.",
+            "Main rule, in this order: the catch-all into Custom-AbstractEventLogs_CL; one dataflow per enabled ASIM route; the "
+            "lake dataflow when lakeTableName and lakeCategories are set; then the main rule's lanes.",
+            "native = the main-rule lanes' selectKql, each in parentheses, joined with ' or ' (prefixed with the lane-key test "
+            "when matchLaneKey), only when excludeNativeVendorsFromAsim is on and the main rule has lanes. An ASIM route then starts "
+            "'source\\n| where not(<native>)\\n' followed by its transformKql minus its first line.",
+            "The catch-all is schema.transformKql unless store-once with an ASIM route, the lake, or store-once with native is on. "
+            "Then it is 'source', '| extend _lane = (<native>)' (when native), each enabled route's selectionKql, the lake lines, "
+            "'| where not(<drops>)', '| project-away <temporary columns>', then schema.transformKql minus its first line. "
+            "drops joins, with ' or ', the routes' selectedFlag test (store-once with routes), _lake (lake), _lane (store-once with native).",
+            "Each family rule holds only its lanes (no catch-all), spliced as above. Rule names: dataCollectionRuleName "
+            "(abstract-dcr) and abstract-dcr-<family>, families in family_order.",
+            "Every dataflow gets streams [Custom-AbstractEventLogs_CL] and destinations [abstractSentinelWorkspace], and the rule "
+            "goes into rules/dcr-shell.template.json's resources[0].properties.dataFlows.",
+            "Refuse a rule over the limits: more than 20 dataflows, or a transformKql over 15,360 characters.",
+        ],
+        "reference": "tools/sentinel_walkthrough/model.py assemble_rules(), which runs tools/sentinel-solution/lanes/scripts/dcr_model.py "
+                     "rules() on the parts below; tests compare it with tools/templates/armeval.py over `az bicep build` of main.bicep.",
+        "limits": {"dataflows_per_rule": dcr_model.FLOWS, "transform_chars": dcr_model.LIMIT, "okta_domain_max": dcr_model.OKTA_DOMAIN_MAX},
+        "lane_key": dcr_model.LANE_KEY,
+        "family_order": dcr_model.family_order(catalog_),
+        "order": order,
+        "catalog": [{k: l[k] for k in keep if k in l} for l in catalog_],
+        "routes": [{k: r[k] for k in ("name", "outputStream", "table", "transformKql", "selectionKql", "selectedFlag", "tempColumns")} for r in routes],
+        "schema": {"transformKql": schema["transformKql"]},
+        "stream": STREAM, "destination": DESTINATION, "shell_file": "rules/dcr-shell.template.json",
+    }
+
+
+def assemble_rules(params: dict, parts: dict | None = None) -> dict[str, list[dict]]:
+    """{rule name: dataflows} for template parameters, from the assembly parts (walkthrough.json's, or this build's)."""
+    a = parts or assembly()
+    return dcr_model.rules(params, a["catalog"], a["order"], a["routes"], a["schema"])
+
+
+def full_flows(flows: list[dict]) -> list[dict]:
+    return [{"streams": [STREAM], "destinations": [DESTINATION], "transformKql": f["transformKql"], "outputStream": f["outputStream"]} for f in flows]
+
+
+def rule_problems(rules: dict[str, list[dict]]) -> list[str]:
+    out = []
+    for name, flows in rules.items():
+        if len(flows) > dcr_model.FLOWS:
+            out.append(f"{name}: {len(flows)} dataflows, Azure allows {dcr_model.FLOWS}")
+        out += [f"{name}: {f['outputStream']} is {len(f['transformKql'])} characters, Azure allows {dcr_model.LIMIT}"
+                for f in flows if len(f["transformKql"]) > dcr_model.LIMIT]
+    return out
+
+
+# =====================================================================================================================
+# Content tokens
+# =====================================================================================================================
+def content_values(params: dict, parts: dict | None = None) -> dict:
+    """parserNativeVendors, enabledNativeVendors and parserReadsAsim, computed as main.bicep computes them."""
+    a = parts or assembly()
+    chosen = params.get("nativeVendors", [])
+    by = {}
+    for l in a["catalog"]:
+        by.setdefault(l["name"], []).append(l)
+    enabled = [l for n in a["order"] for l in by.get(n, []) if l.get("option", l["name"]) in chosen]
+    fams = params.get("laneFamilies", [])
+    main = [l for l in enabled if l.get("family", "main") not in fams]
+    fam = [l for l in enabled if l.get("family", "main") in fams]
+    schemas = params.get("asimSchemas", ["*"])
+    asim_count = len([r for r in a["routes"] if "*" in schemas or r["name"] in schemas]) if params.get("enableAsim") else 0
+    once = params.get("excludeAsimFromAbstractTable", False)
+    parser = ([l["name"] for l in main] if once and params.get("excludeNativeVendorsFromAsim", True) else [])
+    parser += [l["name"] for l in fam if l["name"] not in parser]
+    return {"parserNativeVendors": parser, "enabledNativeVendors": [l["name"] for l in enabled],
+            "parserReadsAsim": bool(params.get("enableAsim")) and once and asim_count > 0}
+
+
+def fill_text(fid: str, text: str, values: dict, enabled_rules: list[str] | None = None) -> str:
+    """A content file with its page_fills tokens replaced (and, for a rule file, enabled set). JSON files are filled on
+    the parsed value, so the list's quotes are escaped as JSON requires."""
+    fills = CONTENT_FILLS.get(fid, {})
+
+    def rep(s: str) -> str:
+        for token, src in fills.items():
+            v = values[src]
+            s = s.replace(token, ("true" if v else "false") if isinstance(v, bool) else json.dumps(v, separators=(",", ":")))
+        return s
+    if not fid.endswith(".json"):
+        return rep(text)
+
+    def walk(o):
+        if isinstance(o, str):
+            return rep(o)
+        if isinstance(o, list):
+            return [walk(x) for x in o]
+        if isinstance(o, dict):
+            return {k: walk(v) for k, v in o.items()}
+        return o
+    obj = walk(json.loads(text))
+    if fid in RULE_ENABLE and enabled_rules is not None:
+        obj["properties"]["enabled"] = RULE_ENABLE[fid] in enabled_rules
+    return json.dumps(obj, indent=2)
+
+
+# =====================================================================================================================
+# Conditions
+# =====================================================================================================================
+def applies(cond, answers: dict) -> bool:
+    """Evaluate a condition (format in README.md). Mirrors applies.js."""
+    if cond is True or cond is None:
+        return True
+    if cond is False:
+        return False
+    if not isinstance(cond, dict) or len(cond) != 1:
+        raise ValueError(f"bad condition {cond!r}")
+    (k, v), = cond.items()
+    if k == "all":
+        return all(applies(c, answers) for c in v)
+    if k == "any":
+        return any(applies(c, answers) for c in v)
+    if k == "not":
+        return not applies(v, answers)
+    if k == "nonempty":
+        x = _get(answers, v)
+        return bool(x)
+    x = _get(answers, k)
+    if isinstance(x, list):
+        return any(i in v for i in x)
+    return x in v
+
+
+M = lambda *ms_: {"method": list(ms_)}  # noqa: E731
+IS_MANUAL = M(*MANUAL)
+IS_TEMPLATE = M(*TEMPLATED)
+FILE_METHODS = ["template-cli", "template-powershell", "bicep"]
+
+
+def needs_family_rule():
+    return {"any": [{"sources": sorted(family_only_options())}, {"nonempty": "options.laneFamilies"}]}
+
+
+def has_content(item: str):
+    return {"options.content": [item]}
+
+
+# =====================================================================================================================
+# Steps
+# =====================================================================================================================
+def _dl(fid: str, why: str = "", applies_when=None) -> dict:
+    d = {"file": fid}
+    if why:
+        d["note"] = why
+    if applies_when is not None:
+        d["applies_when"] = applies_when
+    return d
+
+
+def _shot(folder: str, name: str) -> dict:
+    return {"path": f"{folder}/shots/{name}"}
+
+
+def _first_shot(h: str, folder: str):
+    s = _shots(h, folder)
+    return s[0] if s else None
+
+
+def steps() -> list[dict]:
+    S: list[dict] = []
+    m = _manual()
+    arm_h = _arm_html()
+    mirror = _arm_proof().get("mirror_note", "")
+
+    def add(**kw):
+        kw.setdefault("needs", [])
+        kw.setdefault("downloads", [])
+        kw.setdefault("advanced", "")
+        kw.setdefault("sets", [])
+        kw.setdefault("screenshots", [])
+        kw["screenshot"] = kw["screenshots"][0] if kw["screenshots"] else None
+        S.append(kw)
+
+    # ------------------------------------------------------------------------------------------------- Prepare
+    before = manual_trio("before")
+    add(id="before", title="Before you start", phase="Prepare", applies_when=True,
+        why="Sign in with the rights the setup needs, and start each command session from the same settings.",
+        do={**before,
+            "template-portal": before["manual-portal"],
+            "template-cli": dict(before["manual-cli"], note="The settings block of the step-by-step guide; the app step below reads $APP_NAME and $KV from it."),
+            "bicep": dict(before["manual-cli"], note="The settings block of the step-by-step guide; the app step below reads $APP_NAME and $KV from it."),
+            "template-powershell": dict(before["manual-powershell"], note="The settings block of the step-by-step guide; the app step below reads $AppName and $Kv from it.")},
+        advanced=m["before"]["intro"])
+
+    s2 = arm_h["s2"]
+    add(id="get-template", title="Get the template", phase="Prepare", applies_when=M(*FILE_METHODS),
+        why="The command routes deploy azuredeploy.json, or main.bicep from a clone of the repository.",
+        do={"template-cli": new_variant("files", clicks=["Download azuredeploy.json below and keep it next to your parameters file."],
+                                        source="tools/sentinel_guides/arm.py s2 (Download azuredeploy.json)", done="azuredeploy.json is on disk.",
+                                        why_new="Click wording condensed from the template guide's step 2."),
+            "template-powershell": new_variant("files", clicks=["Download azuredeploy.json below and keep it next to your parameters file."],
+                                               source="tools/sentinel_guides/arm.py s2", done="azuredeploy.json is on disk.",
+                                               why_new="Click wording condensed from the template guide's step 2."),
+            "bicep": arm_variant("cli", "s2", 2, "you have a clone with main.bicep.", NO_LABEL)},
+        downloads=[_dl("azuredeploy.json", applies_when=M("template-cli", "template-powershell"))],
+        advanced=("<p>The published copy the --template-uri commands use:</p><pre><code>" + html.escape(arm_code("s2", 0)) + "</code></pre>"
+                  f"<p>{html.escape(mirror)}</p><p>Compare the Bicep build with the file:</p><pre><code>" + html.escape(arm_code("s2", 3)) + "</code></pre>"))
+
+    app = manual_trio("app")
+    obj_id = ("For the template routes you also need the service principal's Object ID (principalId): Entra ID › Enterprise applications › "
+              "the app › Overview › Object ID. It is not the Application (client) ID.")
+    add(id="app", title="Register the Abstract app in Entra and create its secret", phase="Prepare", applies_when=True, needs=["before"],
+        why=m["app"]["why"],
+        do={**app, "template-portal": app["manual-portal"], "template-cli": app["manual-cli"], "bicep": app["manual-cli"],
+            "template-powershell": app["manual-powershell"]},
+        screenshots=_shots(m["app"]["portal"], "sentinel-manual"), sets=["principalId"],
+        advanced="".join(f"<p>{n}</p>" for n in m["app"].get("notes", [])) + f"<p>{obj_id}</p>",
+        done_extra={"methods": TEMPLATED, "text": obj_id})
+
+    kv_cond = {"all": [{"options.playbooks": [True]}, {"any": [
+        {"all": [IS_MANUAL, {"options.keyVaultMode": ["Create", "Existing"]}]},
+        {"all": [IS_TEMPLATE, {"options.keyVaultMode": ["Existing"]}]}]}]}
+    add(id="keyvault", title="Key Vault and the Abstract API key", phase="Prepare", applies_when=kv_cond, needs=["before"],
+        why="The playbooks read the Abstract API key from a Key Vault secret at run time; the key is never written to a file or a command line.",
+        do={"manual-portal": component_variant("keyvault", "portal"), "template-portal": component_variant("keyvault", "portal"),
+            "manual-cli": component_variant("keyvault", "az"), "template-cli": component_variant("keyvault", "az"), "bicep": component_variant("keyvault", "az"),
+            "manual-powershell": component_variant("keyvault", "ps"), "template-powershell": component_variant("keyvault", "ps")},
+        sets=["keyVaultMode", "keyVaultSecretUri", "keyVaultName"],
+        advanced="".join(f"<p>{html.escape(n)}</p>" for n in _components()["keyvault"]["notes"]) + f"<p>{html.escape(_desc('keyVaultMode'))}</p>")
+
+    # ------------------------------------------------------------------------------------- Azure resources
+    add(id="workspace", title=m["workspace"]["title"], phase="Azure resources", applies_when={"all": [IS_MANUAL, {"options.workspace": ["new"]}]},
+        needs=["before"], why=m["workspace"]["why"], do=manual_trio("workspace"), screenshots=_shots(m["workspace"]["portal"], "sentinel-manual"),
+        sets=["createWorkspace", "workspaceName", "workspaceRetentionDays"])
+    add(id="dce", title=m["dce"]["title"], phase="Azure resources", applies_when=IS_MANUAL, needs=["before"], why=m["dce"]["why"],
+        do=manual_trio("dce"), screenshots=_shots(m["dce"]["portal"], "sentinel-manual"), sets=["dataCollectionEndpointName"])
+
+    # template routes: parameters, preview, deploy, outputs
+    add(id="template-parameters", title="Write the parameters file", phase="Azure resources", applies_when=M(*FILE_METHODS), needs=["app"],
+        why="The parameters file holds every choice in one place, so the preview, the deployment and any redeploy use the same values.",
+        do={k: new_variant("files", clicks=["Download abstract.parameters.json below: the page builds it from your answers (only values that differ from the template's defaults).",
+                                            "Replace the values in angle brackets: your workspace name, and the app's service principal Object ID."],
+                           source="tools/sentinel_guides/arm.py s3 (the Check Point file), generalised by param_map",
+                           done="abstract.parameters.json has your workspace name and the app's Object ID in place of the placeholders.",
+                           why_new="The parameters file is assembled from the answers; the template guide's file is for Check Point only.") for k in FILE_METHODS},
+        downloads=[_dl("abstract.parameters.json"), _dl("parameters/checkpoint.parameters.json", "The template guide's worked example."),
+                   _dl("parameters/parameters.example.json", "Every parameter with an example value.")],
+        sets=[e["parameter"] for e in param_map()],
+        advanced=("<p>Every other parameter keeps its default. Three you may need: existingWorkspaceLocation when the workspace is in another region, "
+                  "dataCollectionEndpointName and dataCollectionRuleName when abstract-dce or abstract-dcr already exist for something else, and tags.</p>"))
+    add(id="template-preview", title="Preview the changes", phase="Azure resources", applies_when=M(*FILE_METHODS), needs=["template-parameters", "get-template"],
+        why="What-if lists what the deployment would create, change or leave alone, and changes nothing.",
+        do={"template-cli": dict(arm_variant("cli", "s4", 0, "the list shows Create or Modify for abstract-dce, abstract-dcr and AbstractEventLogs_CL, and no Delete.", LAB),
+                                 note="Replace checkpoint.parameters.json with abstract.parameters.json."),
+            "template-powershell": dict(arm_variant("powershell", "s4", 1, "the list shows Create or Modify for abstract-dce, abstract-dcr and AbstractEventLogs_CL, and no Delete.", LEARN),
+                                        note="Replace checkpoint.parameters.json with abstract.parameters.json."),
+            "bicep": dict(arm_variant("cli", "s5", 4, "the what-if lists Create or Modify and no Delete, then the deployment reports Succeeded.", NO_LABEL),
+                          note="This block runs the what-if and then the deployment; stop after the what-if to preview only. Replace checkpoint.parameters.json with abstract.parameters.json.")},
+        advanced="<p>From the published file instead (see the mirror note in Get the template):</p><pre><code>" + html.escape(arm_code("s4", 2)) + "</code></pre>")
+    s5 = arm_h["s5"]
+    clicks_5a = _lis(s5)[:9]
+    add(id="template-deploy", title="Deploy the template", phase="Azure resources", applies_when=IS_TEMPLATE, needs=["app"],
+        why="One deployment creates the data plane (workspace, endpoint, rule, tables, role) and installs the content you chose. Always incremental: complete mode deletes every other resource in the resource group.",
+        do={"template-portal": new_variant("portal", clicks=[
+                "Open the Deploy to Azure button (the address is under More detail).",
+                "On each tab, set the fields the page lists for your answers (param_map form paths); leave every other field as the form shows it.",
+                clicks_5a[-1]],
+                source="tools/sentinel_guides/arm.py s5 5a, with the field list generated from createUiDefinition.json (tools/sentinel_playbook/settings_ref.py)",
+                done="the deployment page says Your deployment is complete, and you have noted the deployment name.",
+                why_new="The template guide's form clicks are for Check Point; this list is generated per answer from the form's own labels."),
+            "template-cli": dict(arm_variant("cli", "s5", 0, 'the command prints "provisioningState": "Succeeded".',
+                                             LAB if _arm_proof().get("deployment", {}).get("provisioningState") == "Succeeded" else NO_LABEL),
+                                 note="Replace checkpoint.parameters.json with abstract.parameters.json."),
+            "template-powershell": dict(arm_variant("powershell", "s5", 2, "the cmdlet prints ProvisioningState : Succeeded.", LEARN),
+                                        note="Replace checkpoint.parameters.json with abstract.parameters.json."),
+            "bicep": dict(arm_variant("cli", "s5", 4, "the deployment reports Succeeded.", NO_LABEL), note="Replace checkpoint.parameters.json with abstract.parameters.json.")},
+        downloads=[_dl("createUiDefinition.json", "The form the button opens; nothing to upload.", M("template-portal")),
+                   _dl("Install-AbstractSentinel.ps1", "Another PowerShell route: the guided installer asks its own questions and deploys the same template.", M("template-powershell"))],
+        screenshots=_shots(s5, "sentinel-arm"), sets=[e["parameter"] for e in param_map()],
+        deploy_button=arm.DEPLOY_BUTTON,
+        advanced=("<p>The template guide's worked example, Check Point, on the form:</p><ol>" + "".join(f"<li>{c}</li>" for c in clicks_5a) + "</ol>"
+                  + f"<p>{html.escape(mirror)}</p>"
+                  + "<p>Deploy in the portal from the file instead (5b): " + " ".join(_lis(s5)[9:17]) + "</p>"
+                  + "<p>Bicep with Azure PowerShell:</p><pre><code>" + html.escape(arm_code("s5", 5)) + "</code></pre>"
+                  + "<p>Without downloading the template:</p><pre><code>" + html.escape(arm_code("s5", 1)) + "</code></pre>"
+                  + "<p>" + html.escape(_desc("abstractApiKey")) + "</p>"))
+    S[-1]["needs_by_method"] = {k: ["template-parameters", "template-preview"] for k in FILE_METHODS}
+    s7 = arm_h["s7"]
+    add(id="template-outputs", title="Read the deployment outputs", phase="Azure resources", applies_when=IS_TEMPLATE, needs=["template-deploy"],
+        why="The outputs hold every value the Abstract destination needs except the app's client ID and secret.",
+        do={"template-portal": {"kind": "portal", "clicks": _lis(s7)[:3], "source": "tools/sentinel_guides/arm.py s7, Portal tab",
+                                "provenance": NO_LABEL, "verified": True,
+                                "done_when": "the Outputs page lists abstractDestination and dataCollectionRuleImmutableId."},
+            "template-cli": arm_variant("cli", "s7", 0, "the command prints tenant_id, data_collection_endpoint, data_collection_rule_id and log_stream_name.", NO_LABEL),
+            "bicep": arm_variant("cli", "s7", 0, "the command prints tenant_id, data_collection_endpoint, data_collection_rule_id and log_stream_name.", NO_LABEL),
+            "template-powershell": arm_variant("powershell", "s7", 1, "the cmdlet prints the four values.", LEARN)},
+        screenshots=_shots(s7, "sentinel-arm"),
+        advanced="".join(f"<p><code>{html.escape(n)}</code>: {html.escape(t)}</p>" for n, t in arm.OUTPUT_USE.items()))
+
+    # ------------------------------------------------------------------------------------ Tables and mappings
+    tbl = manual_trio("table")
+    add(id="table", title=m["table"]["title"], phase="Tables and mappings", applies_when=IS_MANUAL, needs=["dce"], why=m["table"]["why"],
+        do=tbl, screenshots=_shots(m["table"]["portal"], "sentinel-manual"),
+        downloads=[_dl("abstract-table.sample.json", applies_when=M("manual-portal")), _dl("abstract-table.transform.kql", applies_when=M("manual-portal")),
+                   _dl("abstract-table.columns.txt", applies_when=M("manual-cli")), _dl("abstract-table.json", applies_when=M("manual-powershell"))],
+        sets=["customTablePlan", "customTableRetentionDays"],
+        advanced="".join(f"<p>{html.escape(n)}</p>" for n in _components()["table"]["notes"]) + f"<p>{html.escape(_desc('customTablePlan'))}</p>")
+    tab_opts = sorted(table_options())
+    add(id="vendor-tables", title="Create the vendor tables your lanes write", phase="Tables and mappings",
+        applies_when={"all": [IS_MANUAL, {"sources": tab_opts}]}, needs=["dce"],
+        why="These lanes write a custom table Microsoft's connector would otherwise create. Create it before the rule, or the rule deployment stops with InvalidOutputTable.",
+        do={"manual-portal": new_variant("portal", clicks=[
+                "Search for <b>Deploy a custom template</b> › <b>Build your own template in the editor</b>.",
+                "<b>Load file</b> › <code>tables/&lt;table&gt;.template.json</code> › <b>Save</b>.",
+                "Resource group: the workspace's. Workspace Name: your workspace. <b>Review + create</b> › <b>Create</b>. Repeat for each table file."],
+                source="tools/sentinel_guides/manual.py step rule (Deploy a custom template path), with a table template",
+                done="Log Analytics workspace › Tables lists each table with plan Analytics.",
+                why_new="The step-by-step guide uses this path for the rule; the table templates are new and were not deployed in the lab."),
+            "manual-cli": new_variant("cli", code='for f in "$DL"/tables/*.columns.txt; do\n  t=$(basename "$f" .columns.txt)\n'
+                                       '  az monitor log-analytics workspace table create -g "$RG" --workspace-name "$WS" -n "$t" \\\n'
+                                       '    --columns $(cat "$f") --plan Analytics -o none\ndone',
+                                       source="tools/sentinel_guides/manual.py step table (Azure CLI) and the Every vendor block's table loop",
+                                       done='<code>az monitor log-analytics workspace table show -g "$RG" --workspace-name "$WS" -n &lt;table&gt; --query plan -o tsv</code> prints <code>Analytics</code>.',
+                                       why_new="Same command as the proven AbstractEventLogs_CL block, looped over the table files; this loop was not run."),
+            "manual-powershell": new_variant("powershell", code='foreach ($f in Get-ChildItem "$Dl/tables" -Filter *.json | Where-Object Name -notlike \'*.template.json\') {\n'
+                                              '  $t = Get-Content -Raw $f.FullName | ConvertFrom-Json\n  $cols = @{}\n'
+                                              '  foreach ($c in $t.properties.schema.columns) { $cols[$c.name] = $c.type }\n'
+                                              '  New-AzOperationalInsightsTable -ResourceGroupName $Rg -WorkspaceName $Ws -TableName $t.properties.schema.name -Column $cols -Plan Analytics | Out-Null\n}',
+                                              source="tools/sentinel_guides/manual.py step table (PowerShell), looped over the table files",
+                                              done="<code>(Get-AzOperationalInsightsTable -ResourceGroupName $Rg -WorkspaceName $Ws -TableName &lt;table&gt;).Plan</code> prints <code>Analytics</code>.",
+                                              why_new="Same cmdlet as the proven AbstractEventLogs_CL block, looped over the table files; this loop was not run.")},
+        downloads=[_dl(f"tables/{t['name']}.{ext}", applies_when={"sources": [o]}) for o, ts in table_options().items() for t in ts
+                   for ext, meth in (("template.json", None), ("columns.txt", None), ("json", None))])
+    for d in S[-1]["downloads"]:
+        ext = d["file"].rsplit("/", 1)[1].split(".", 1)[1]
+        meth = {"template.json": "manual-portal", "columns.txt": "manual-cli", "json": "manual-powershell"}[ext]
+        d["applies_when"] = {"all": [d["applies_when"], M(meth)]}
+    lake_c = _components()["lake"]
+    add(id="lake-table", title="Data lake table (Auxiliary plan)", phase="Tables and mappings", applies_when={"all": [IS_MANUAL, {"options.lake": [True]}]},
+        needs=["before"], why=_first_sentence(_desc("lakeTableName")) + " Create the table before the rule that writes it.",
+        do={"manual-portal": component_variant("lake", "portal"), "manual-cli": component_variant("lake", "az"),
+            "manual-powershell": component_variant("lake", "ps")},
+        downloads=[_dl("abstract-lake-table.json")], sets=["lakeTableName", "lakeRetentionDays"],
+        advanced="".join(f"<p>{html.escape(n)}</p>" for n in lake_c["notes"]) + f"<p>{html.escape(_desc('lakeRetentionDays'))}</p>"
+                 "<p>This block starts with the settings lines of the per-component reference (tools/sentinel_playbook/manual_steps.py); "
+                 "its fill helper also replaces __LAKE_TABLE__.</p>")
+    add(id="content-hub", title="Install the Microsoft Content hub solutions for your vendors", phase="Tables and mappings",
+        applies_when={"sources": [r["option"] for r in lane_rows() if families.DISPLAY_NAMES.get(r["option"]) or r["solution"]]},
+        needs=["before"],
+        why="A vendor lane fills the table a Microsoft solution reads; installing the solution gives you its rules, workbooks and parsers on Abstract's rows. Use the lane instead of, not as well as, Microsoft's own connector for that vendor, or every event arrives twice.",
+        do={"*": new_variant("portal", clicks=["Microsoft Sentinel › <b>Content hub</b>: search for each solution the page lists for your vendors (content_hub), select it, then <b>Install</b>.",
+                                               "Do not connect the solution's own data connector for a vendor Abstract sends: the lane already fills its table."],
+                             source="tools/sentinel_guides/arm.py s10 (\"Install the vendor's solution from Microsoft Sentinel › Content hub\") and the nativeVendors @description",
+                             done="Content hub shows each solution as Installed.",
+                             why_new="The guides name the Content hub step in one sentence; these clicks spell it out and were not captured.")},
+        advanced=f"<p>{html.escape(_desc('nativeVendors'))}</p>")
+
+    # ------------------------------------------------------------------------------------ Data collection rules
+    rule_portal_clicks = ["Search for <b>Deploy a custom template</b> › <b>Build your own template in the editor</b>.",
+                          "<b>Load file</b> › <code>abstract-dcr.template.json</code> (built by the page for your answers) › <b>Save</b>.",
+                          "Resource group: the workspace's. Workspace Name: your workspace. Keep <code>abstract-dce</code>, <code>abstract-dcr</code> and Location as they are.",
+                          "<b>Review + create</b> › <b>Create</b>.",
+                          "Open the rule: Monitor › Data Collection Rules › <code>abstract-dcr</code> › Overview › <b>JSON View</b>."]
+    rule_az = 'az deployment group create -g "$RG" -n abstract-dcr --template-file "$DL/abstract-dcr.template.json" \\\n  --parameters workspaceName="$WS" dataCollectionEndpointName="$DCE" dataCollectionRuleName="$DCR" -o none'
+    rule_ps = 'New-AzResourceGroupDeployment -ResourceGroupName $Rg -Name abstract-dcr -TemplateFile "$Dl/abstract-dcr.template.json" `\n  -workspaceName $Ws -dataCollectionEndpointName $Dce -dataCollectionRuleName $Dcr | Out-Null'
+    why_new_rule = "The step-by-step guide's step 6 block with the Check Point file replaced by the rule the page assembles; this form was not run."
+    add(id="rule-main", title="Data Collection Rule abstract-dcr", phase="Data collection rules", applies_when=IS_MANUAL,
+        needs=["table", "dce"],
+        why="The rule decides where each event is stored: the catch-all into AbstractEventLogs_CL, the ASIM routes, the lake and the vendor lanes on the main rule. The portal has no form for a rule with several dataflows, so every route deploys a one-resource template.",
+        do={"manual-portal": new_variant("portal", clicks=rule_portal_clicks, source="tools/sentinel_guides/manual.py step rule (Portal), file name changed",
+                                         done="The JSON View lists one dataflow per output stream the page shows for abstract-dcr.",
+                                         why_new="The Portal tab of step 6 is marked not re-proven in manual_proof_ps.json; here it loads the assembled file."),
+            "manual-cli": new_variant("cli", code=rule_az, source="tools/sentinel_guides/manual.py step rule (Azure CLI)",
+                                      done='<code>az monitor data-collection rule show -g "$RG" -n "$DCR" --query "dataFlows[].outputStream" -o tsv</code> lists the output streams the page shows for abstract-dcr.',
+                                      why_new=why_new_rule),
+            "manual-powershell": new_variant("powershell", code=rule_ps, source="tools/sentinel_guides/manual.py step rule (PowerShell)",
+                                             done="<code>(Get-AzDataCollectionRule -ResourceGroupName $Rg -Name $Dcr).DataFlow.OutputStream</code> lists the output streams the page shows for abstract-dcr.",
+                                             why_new=why_new_rule)},
+        downloads=[_dl("abstract-dcr.template.json", "Built by the page from assembly."), _dl("rules/dcr-shell.template.json", "The empty shell the page fills."),
+                   _dl("abstract-table.transform.kql", "The catch-all part."),
+                   _dl("rules/abstract-dcr.default.template.json", "The main rule with no lanes, ASIM or lake: what the page builds for the default answers."),
+                   *[_dl(f"asim/{r['name']}.transform.kql", "An ASIM route part.", asim_cond(r["name"])) for r in dcr_model.load()[2]],
+                   _dl("abstract-lake.transform.kql", "The lake part, for the default categories.", {"options.lake": [True]}),
+                   *[_dl(f"lanes/{r['option']}.dataflow.json", "The lane's dataflow, with Check Point beside it.", {"sources": [r["option"]]}) for r in lane_rows()],
+                   _dl("abstract-dcr-checkpoint.template.json", "The step-by-step guide's Check Point rule, which the lane files refer to.", {"sources": [r["option"] for r in lane_rows()]})],
+        screenshots=_shots(m["rule"]["portal"], "sentinel-manual"),
+        sets=["dataCollectionRuleName", "enableAsim", "asimSchemas", "excludeAsimFromAbstractTable", "lakeTableName", "lakeCategories",
+              "nativeVendors", "matchLaneKey", "oktaDomain", "excludeNativeVendorsFromAsim"],
+        advanced="".join(f"<p>{n}</p>" for n in m["rule"]["notes"][:5]) +
+                 "<p>The Check Point worked example, as the step-by-step guide runs it:</p><pre><code>" + html.escape(m["rule"]["az"]) + "</code></pre>")
+    fam_az = ('for f in "$DL"/abstract-dcr-*.template.json; do\n  r=$(basename "$f" .template.json)\n'
+              '  az deployment group create -g "$RG" -n "$r" --template-file "$f" \\\n'
+              '    --parameters workspaceName="$WS" dataCollectionEndpointName="$DCE" dataCollectionRuleName="$r" -o none\ndone')
+    fam_ps = ('foreach ($f in Get-ChildItem "$Dl" -Filter "abstract-dcr-*.template.json") {\n  $r = $f.Name -replace \'\\.template\\.json$\', \'\'\n'
+              '  New-AzResourceGroupDeployment -ResourceGroupName $Rg -Name $r -TemplateFile $f.FullName `\n'
+              '    -workspaceName $Ws -dataCollectionEndpointName $Dce -dataCollectionRuleName $r | Out-Null\n}')
+    add(id="rule-family", title="Lane family rules abstract-dcr-<family>", phase="Data collection rules",
+        applies_when={"all": [IS_MANUAL, needs_family_rule()]}, needs=["rule-main"],
+        why="A lane family runs on a rule of its own on the same endpoint. A family rule has no catch-all, so it keeps only what its lanes take, and it is a separate Abstract destination.",
+        do={"manual-portal": new_variant("portal", clicks=[c.replace("abstract-dcr.template.json", "abstract-dcr-&lt;family&gt;.template.json")
+                                                           .replace("Keep <code>abstract-dce</code>, <code>abstract-dcr</code> and Location as they are.",
+                                                                    "Keep <code>abstract-dce</code> and Location; Data Collection Rule Name: <code>abstract-dcr-&lt;family&gt;</code>.")
+                                                           for c in rule_portal_clicks[:4]],
+                                         source="tools/sentinel_guides/manual.py step rule (Portal), once per family file",
+                                         done="Monitor › Data Collection Rules lists each abstract-dcr-&lt;family&gt;.", why_new=why_new_rule),
+            "manual-cli": new_variant("cli", code=fam_az, source="tools/sentinel_guides/manual.py step rule (Azure CLI), looped over the family files",
+                                      done='<code>az monitor data-collection rule list -g "$RG" --query "[?starts_with(name, \'abstract-dcr-\')].name" -o tsv</code> lists each family rule.',
+                                      why_new=why_new_rule),
+            "manual-powershell": new_variant("powershell", code=fam_ps, source="tools/sentinel_guides/manual.py step rule (PowerShell), looped over the family files",
+                                             done="<code>Get-AzDataCollectionRule -ResourceGroupName $Rg | Where-Object Name -like 'abstract-dcr-*'</code> lists each family rule.",
+                                             why_new=why_new_rule)},
+        downloads=[_dl("abstract-dcr-family.template.json", "One per family rule, built by the page."),
+                   *[_dl(f"rules/abstract-dcr-{f}.all-lanes.template.json", "Every lane of the family, for reference.",
+                         {"any": [{"options.laneFamilies": [f]}, {"sources": [o for o, fam in family_only_options().items() if fam == f] or ["-"]}]})
+                     for f in dcr_model.family_order(dcr_model.load()[0])]],
+        sets=["laneFamilies"],
+        advanced=lanes.families_html() + "<p>" + html.escape(_desc("laneFamilies")) + "</p>")
+    errors = manual_trio("errors")
+    add(id="rule-errors", title=m["errors"]["title"], phase="Data collection rules", applies_when=IS_MANUAL, needs=["rule-main"],
+        why=m["errors"]["why"], do=errors, screenshots=_shots(m["errors"]["portal"], "sentinel-manual"), sets=["enableDcrErrorLogs"],
+        advanced="<p>For each lane family rule, run this step again with <code>DCR=abstract-dcr-&lt;family&gt;</code> (PowerShell: <code>$Dcr</code>), "
+                 "after the settings block.</p>")
+    add(id="rule-role", title=m["role"]["title"], phase="Data collection rules", applies_when=IS_MANUAL, needs=["rule-main", "app"],
+        why=m["role"]["why"], do=manual_trio("role"), screenshots=_shots(m["role"]["portal"], "sentinel-manual"), sets=["principalId"],
+        advanced="<p>For each lane family rule, run this step again with <code>DCR=abstract-dcr-&lt;family&gt;</code> (PowerShell: <code>$Dcr</code>).</p>")
+
+    # ------------------------------------------------------------------------------------------------ Content
+    def manual_content(sid, item, files, sets, extra_cond=None):
+        cond = {"all": [IS_MANUAL, has_content(item)] + ([extra_cond] if extra_cond else [])}
+        add(id=sid, title=m[sid]["title"].replace("Optional: ", ""), phase="Content", applies_when=cond, needs=["rule-main"],
+            why=m[sid]["why"], do=manual_trio(sid), downloads=[_dl(f) for f in files], sets=sets,
+            screenshots=_shots(m[sid]["portal"], "sentinel-manual"),
+            advanced="".join(f"<p>{n}</p>" for n in m[sid].get("notes", [])) + (m[sid].get("intro", "") or ""))
+    manual_content("content-parser", "parsers", ["ASim_AbstractEvent.kql"], ["deployParsers"])
+    manual_content("content-rules", "analytics-rules", [f"rule-{s}.json" for s, _, _ in manual.RULES], ["deployAnalyticsRules", "enabledAnalyticsRules"])
+    hunt_az = _manual_body_lines("content", "az", "for q in Abstract_RareProduct", 3)
+    hunt_ps = _manual_body_lines("content", "powershell", "foreach ($q in 'Abstract_RareProduct'", 6)
+    add(id="content-hunting", title="Hunting queries", phase="Content", applies_when={"all": [IS_MANUAL, has_content("hunting")]}, needs=["rule-main"],
+        why=_first_sentence(_desc("deployHuntingQueries")),
+        do={"manual-portal": new_variant("portal", clicks=[c for c in _components()["content"]["portal"] if c.startswith("Hunting")],
+                                         source="tools/sentinel_playbook/manual_steps.py component content, portal (Learn-sourced)",
+                                         done="Microsoft Sentinel › Hunting › Queries lists the four Abstract queries.",
+                                         why_new="The per-component portal line, not run in the lab."),
+            "manual-cli": new_variant("cli", code=_AZ_WS() + "\n" + hunt_az, source="tools/sentinel_playbook/manual_steps.py component content (Azure CLI), hunting lines",
+                                      done='<code>az monitor log-analytics workspace saved-search list -g "$RG" --workspace-name "$WS" --query "length([?category==\'Hunting Queries\'])"</code> prints 4.',
+                                      why_new="Lines taken unchanged from the content block, which ran in the lab as a whole; not run on their own."),
+            "manual-powershell": new_variant("powershell", code=_PS_WS() + "\n" + hunt_ps, source="tools/sentinel_playbook/manual_steps.py component content (PowerShell), hunting lines",
+                                             done="Microsoft Sentinel › Hunting › Queries lists the four Abstract queries.",
+                                             why_new="Lines taken unchanged from the content block (sourced from Microsoft Learn); not run on their own.")},
+        downloads=[_dl(f"{n}{ext}") for n in ["Abstract_RareProduct", "Abstract_HighRiskIdentities", "Abstract_DailyValueSummary", "Abstract_SourcesOnlyInAbstractTable"]
+                   for ext in (".kql", ".savedsearch.json")], sets=["deployHuntingQueries"])
+    manual_content("content-workbook", "workbook", ["workbook-abstract.json", "workbook-abstract.meta.json"], ["deployWorkbooks"])
+    wb_az = _manual_body_lines("content", "az", "for w in workbook-abstract workbook-discovery", 5)
+    add(id="content-discovery-workbook", title="Workbook: Sentinel Discovery", phase="Content",
+        applies_when={"all": [IS_MANUAL, has_content("discovery-workbook")]}, needs=["rule-main"],
+        why=_first_sentence(_desc("deployDiscoveryWorkbook")),
+        do={"manual-portal": new_variant("portal", clicks=[c for c in _components()["content"]["portal"] if c.startswith("Workbooks")],
+                                         source="tools/sentinel_playbook/manual_steps.py component content, portal (Learn-sourced)",
+                                         done="Workbooks › My workbooks lists Sentinel Discovery.", why_new="The per-component portal line, not run in the lab."),
+            "manual-cli": new_variant("cli", code=_AZ_WS() + "\n" + wb_az.replace("workbook-abstract workbook-discovery", "workbook-discovery"),
+                                      source="tools/sentinel_playbook/manual_steps.py component content (Azure CLI), workbook loop with the discovery workbook only",
+                                      done='<code>az resource list -g "$RG" --resource-type Microsoft.Insights/workbooks --query "[?kind==\'shared\'] | length(@)"</code> prints 1 or more.',
+                                      why_new="Loop from the content block, limited to the discovery workbook; not run on its own."),
+            "manual-powershell": new_variant("powershell", code=_PS_WS() + "\n" + _manual_body_lines("content", "powershell", "foreach ($w in 'workbook-abstract','workbook-discovery')", 5)
+                                             .replace("'workbook-abstract','workbook-discovery'", "'workbook-discovery'"),
+                                             source="tools/sentinel_playbook/manual_steps.py component content (PowerShell), workbook loop",
+                                             done="Workbooks › My workbooks lists Sentinel Discovery.",
+                                             why_new="Loop from the content block, limited to the discovery workbook; not run on its own.")},
+        downloads=[_dl("workbook-discovery.json"), _dl("workbook-discovery.meta.json")], sets=["deployDiscoveryWorkbook"])
+    conn_az = _manual_body_lines("content", "az", "az rest --method put --url \"$SI/dataConnectorDefinitions", 2)
+    conn_ps = _manual_body_lines("content", "powershell", "Invoke-AzRestMethod -Method PUT -Path \"$Si/dataConnectorDefinitions", 1)
+    add(id="content-connector", title="Data connector tile Abstract Security (Security Data Pipeline)", phase="Content",
+        applies_when={"all": [IS_MANUAL, has_content("connector")]}, needs=["rule-main"], why=_first_sentence(_desc("deployDataConnectors")),
+        do={"manual-portal": new_variant("portal", clicks=[c for c in _components()["content"]["portal"] if c.startswith("Data connector")],
+                                         source="tools/sentinel_playbook/manual_steps.py component content, portal",
+                                         done="Run the Azure CLI or PowerShell form; Data connectors then lists Abstract Security (Security Data Pipeline).",
+                                         why_new="There is no portal form; this line says so."),
+            "manual-cli": new_variant("cli", code=_AZ_WS() + '\nSI="$ARM$WS_ID/providers/Microsoft.SecurityInsights"\n' + conn_az,
+                                      source="tools/sentinel_playbook/manual_steps.py component content (Azure CLI), connector lines",
+                                      done='<code>az rest --method get --url "$SI/dataConnectorDefinitions/AbstractSecurityConnector?api-version=2022-09-01-preview" --query kind -o tsv</code> prints <code>Customizable</code>.',
+                                      why_new="Lines taken unchanged from the content block, which ran in the lab as a whole; not run on their own."),
+            "manual-powershell": new_variant("powershell", code=_PS_WS() + '\n$Si = "$WsId/providers/Microsoft.SecurityInsights"\n' + conn_ps,
+                                             source="tools/sentinel_playbook/manual_steps.py component content (PowerShell), connector line",
+                                             done="Microsoft Sentinel › Data connectors lists Abstract Security (Security Data Pipeline).",
+                                             why_new="Line taken unchanged from the content block (sourced from Microsoft Learn); not run on its own.")},
+        downloads=[_dl("data-connector.json")], sets=["deployDataConnectors"])
+    manual_content("content-automation", "automation-rule", ["automation-tag.json"], ["deployAutomationRules", "enableAutomationRules"])
+    S[-1]["needs"].append("content-rules")
+    S[-1]["applies_when"]["all"].append(has_content("analytics-rules"))
+    add(id="content-playbooks", title=m["content-playbooks"]["title"].replace("Optional: ", ""), phase="Content",
+        applies_when={"all": [IS_MANUAL, {"options.playbooks": [True]}]}, needs=["rule-main"], why=m["content-playbooks"]["why"],
+        do=manual_trio("content-playbooks"), downloads=[_dl(f) for f in manual.PLAYBOOK_FILES] +
+        [_dl("automation-run-verdict.json", "The automation rules that run Verdict and Tune at source (deployPlaybookAutomationRules)."), _dl("automation-tune-at-source.json")],
+        sets=["deployPlaybooks", "keyVaultSecretUri", "abstractVendorAccountId", "abstractBaseUrl", "grantPlaybookRoles"],
+        advanced="".join(f"<p>{n}</p>" for n in m["content-playbooks"].get("notes", [])) + m["content-playbooks"].get("intro", "")
+                 + "".join(f"<p>{html.escape(n)}</p>" for n in _components()["playbooks"]["notes"]))
+    add(id="discovery", title="Discovery inventory, by hand", phase="Content", applies_when={"all": [IS_MANUAL, {"options.discovery": [True]}]},
+        needs=["before"], why=_first_sentence(_desc("deployDiscovery")),
+        do={"manual-portal": component_variant("discovery", "portal"), "manual-cli": component_variant("discovery", "az"),
+            "manual-powershell": component_variant("discovery", "ps")},
+        downloads=[_dl("Get-SentinelInventory.ps1"), _dl("workbook-discovery-inventory.json")], sets=["deployDiscovery"],
+        advanced="".join(f"<p>{html.escape(n)}</p>" for n in _components()["discovery"]["notes"]))
+
+    # -------------------------------------------------------------------------------------- Connect Abstract
+    dest = m["destination"]
+    s6 = arm_h["s6"]
+    add(id="abstract-settings", title="Write the Abstract settings file", phase="Connect Abstract", applies_when=True,
+        needs=["rule-role"],
+        why="Abstract needs six values from Azure to send to each rule. The settings script writes them, with where each one is in the portal, "
+            "to abstract-sentinel-settings.csv and .json; it reads Azure only and never reads or writes the client secret.",
+        do={**manual_trio("destination"),
+            "template-portal": dict(manual_variant("destination", "portal"), note="Use the deployment's Outputs page for the endpoint and the rule ID."),
+            "template-cli": arm_variant("cli", "s6", 0, "the script ends with Wrote ./abstract-sentinel-settings.csv and ./abstract-sentinel-settings.json; with lane families it reports one destination per rule.", LAB),
+            "bicep": arm_variant("cli", "s6", 0, "the script ends with Wrote ./abstract-sentinel-settings.csv and ./abstract-sentinel-settings.json; with lane families it reports one destination per rule.", LAB),
+            "template-powershell": arm_variant("powershell", "s7", 1, "the cmdlet prints tenant_id, data_collection_endpoint, data_collection_rule_id and log_stream_name.", LEARN)},
+        downloads=[_dl("get-abstract-settings.sh", applies_when={"method": ["manual-cli", "template-cli", "bicep"]})],
+        screenshots=_shots(dest["portal"], "sentinel-manual"),
+        advanced=(dest.get("after", "") + "<p>For a lane family rule add <code>--dcr abstract-dcr-&lt;family&gt;</code> to the by-hand script: the files then hold one set of six rows per rule.</p>"))
+    S[-1]["needs_by_method"] = {k: ["template-outputs"] for k in TEMPLATED}
+    console = _lis(m["route"]["intro"])
+    dest_intro = re.search(r"<p>In Abstract: (.*?)</p>", dest["intro"], re.S).group(1)
+    add(id="abstract-destination", title="Create the Azure Sentinel Destination in Abstract", phase="Connect Abstract", applies_when=True,
+        needs=["abstract-settings"],
+        why="Abstract sends to a rule only through a destination that holds its values. Each Data Collection Rule is one destination: abstract-dcr, and one per lane family rule.",
+        do={"*": {"kind": "abstract-console", "clicks": [f"In Abstract: {s.strip()}" if i == 0 else s.strip()
+                                                         for i, s in enumerate(re.split(r"(?<=\.) ", dest_intro))],
+                  "provenance": manual.label("portal", "destination"), "proof_status": _raw_status("portal", "destination"),
+                  "source": "tools/sentinel_guides/manual.py step destination (intro)", "verified": True,
+                  "done_when": "Abstract shows the destination under Pipelines › Integrations › Enabled after <b>Validate</b> passes."}},
+        downloads=[_dl("connect-abstract.sh", "Creates the destination through the Abstract API from the deployment's outputs.", IS_TEMPLATE)],
+        advanced="<p>connect-abstract.sh, after a template deployment:</p><pre><code>" + html.escape(arm_code("s7", 2)) + "</code></pre>")
+    raw = [r["option"] for r in lane_rows() if reads_raw(r["option"])]
+    add(id="abstract-route", title="Route your sources to the destination", phase="Connect Abstract", applies_when=True, needs=["abstract-destination"],
+        why=m["route"]["why"].replace("The Check Point dataflow rebuilds", "A vendor lane rebuilds"),
+        do={"*": new_variant("abstract-console", clicks=[
+                c.replace("your Check Point source", "each source whose lane reads the original record (store_raw_events)")
+                 .replace("from the Check Point source to <b>Microsoft Sentinel</b>", "from each source to the destination of the rule its lane runs on") for c in console],
+                source="tools/sentinel_guides/manual.py step route, generalised from Check Point",
+                done="Each route appears between a source and its destination.",
+                why_new="The step-by-step guide's two clicks name Check Point; here they name every chosen source.")},
+        store_raw_events=raw,
+        advanced=("<p>Send each source to one rule only. " + html.escape(_readme_line(66)) + "</p><p>" + html.escape(_desc("matchLaneKey")) + "</p>"))
+
+    # ------------------------------------------------------------------------------------------------ Verify
+    chk = m["check"]
+    add(id="verify", title="Check it worked", phase="Verify", applies_when=True, needs=["abstract-route"],
+        why="Query each table your answers write for Abstract's rows, and DCRLogErrors for rows Azure refused. Allow up to 20 minutes after the route for the first rows, and up to 30 minutes after the role.",
+        do={"*": {"kind": "portal", "clicks": _lis(chk["portal"]), "provenance": manual.label("portal", "check"),
+                  "proof_status": _raw_status("portal", "check"), "source": "tools/sentinel_guides/manual.py step check, Portal tab",
+                  "verified": True, "done_when": "Each table query returns Abstract rows; <code>DCRLogErrors</code> returns no rows."}},
+        queries=verify_queries(), screenshots=_shots(chk["portal"], "sentinel-manual"),
+        advanced="".join(f"<p>{n}</p>" for n in chk.get("notes", [])))
+    for s in S:
+        assert s["phase"] in PHASES, s["id"]
+        s.setdefault("needs_by_method", {})
+    return S
+
+
+def asim_cond(name: str) -> dict:
+    return {"all": [{"options.asim": [True]}, {"options.asimSchemas": ["*", name]}]}
+
+
+def _AZ_WS() -> str:
+    return manual.AZ_WS
+
+
+def _PS_WS() -> str:
+    return manual.PS_WS
+
+
+def _manual_body_lines(cid: str, kind: str, start: str, count: int) -> str:
+    """`count` lines of a manual_steps block, starting at the line that begins with `start`, unchanged."""
+    block = _components()[cid]["az" if kind == "az" else "powershell"].splitlines()
+    i = next(n for n, l in enumerate(block) if l.startswith(start))
+    return "\n".join(block[i:i + count])
+
+
+def _readme_line(n: int) -> str:
+    return (SOLUTION / "README.md").read_text().splitlines()[n - 1].lstrip("- ").strip()
+
+
+def verify_queries() -> list[dict]:
+    """One query per table a chosen source writes, using the Abstract-row filter the playbook guide's acceptance query uses
+    (families.marker), plus DCRLogErrors from the step-by-step guide."""
+    out = [{"table": "DCRLogErrors", "kql": manual.KQL_ERRORS, "applies_when": True, "expect": "no rows",
+            "source": "tools/sentinel_guides/manual.py KQL_ERRORS"},
+           {"table": "AbstractEventLogs_CL", "kql": "AbstractEventLogs_CL\n| where TimeGenerated > ago(1d) and isnotempty(acs_type)\n| summarize Rows = count() by vendor, product",
+            "applies_when": True, "expect": "rows", "source": "families.marker('AbstractEventLogs_CL')", "verified": False}]
+    seen = {"AbstractEventLogs_CL"}
+    for r in lane_rows():
+        for t in [x for x in r["tables"] if x != "AbstractEventLogs_CL"]:
+            mk = families.marker(t)
+            if t in seen:
+                for q in out:
+                    if q["table"] == t:
+                        q["applies_when"]["sources"].append(r["option"])
+                continue
+            seen.add(t)
+            out.append({"table": t, "kql": f"{t}\n| where TimeGenerated > ago(1d)" + (f" and {mk}" if mk else "") + "\n| count",
+                        "applies_when": {"sources": [r["option"]]}, "expect": "rows",
+                        "source": "tools/sentinel_playbook/families.py marker()" if mk else "no Abstract marker for this table (families.marker returns None)",
+                        "verified": False})
+    return out
+
+
+# =====================================================================================================================
+# Content hub, ingestion modes, connectors, Abstract side
+# =====================================================================================================================
+def content_hub() -> tuple[list[dict], list[dict]]:
+    vs = families._forms().VENDOR_SOLUTIONS
+    gives = {}
+    for s in pb_catalog.SOURCES:
+        for o in s.options:
+            if o.lane:
+                gives.setdefault(o.lane, []).append({"source": s.name, "table": o.table, "gives": o.gives, "lights": list(o.lights)})
+    dup = next(s for s in re.split(r"(?<=\.) ", _desc("nativeVendors")) if "arrives twice" in s)
+    entries, gaps = [], []
+    for r in lane_rows():
+        o = r["option"]
+        meta = vs[o]
+        name = families.DISPLAY_NAMES.get(o) or meta.get("solution") or None
+        e = {"option": o, "label": meta["label"], "tables": r["tables"], "solutions": [name] if name else [],
+             "content_id": meta.get("contentId") or None,
+             "name_source": "tools/sentinel_playbook/families.py DISPLAY_NAMES" if o in families.DISPLAY_NAMES else "build_forms.py VENDOR_SOLUTIONS",
+             "gives": gives.get(o) or None, "gives_source": "tools/sentinel_playbook/catalog.py SOURCES (options with this lane)" if o in gives else None,
+             "duplicate_warning": dup if name else None}
+        if not name:
+            gaps.append({"where": f"content_hub.{o}.solutions", "what": "No Content hub solution named in the repo for this lane; VENDOR_SOLUTIONS leaves it empty "
+                         "and lanes.py says Microsoft's built-in ASIM parsers read the table."})
+        if name and not e["content_id"]:
+            gaps.append({"where": f"content_hub.{o}.content_id", "what": f"No contentId recorded for '{name}'"
+                         + (" (build_forms.py: no Content hub package on the lab workspace)" if o in ("aws-vpcflow",) else "") + "."})
+        if o == "syslog-appliances":
+            e["solutions"] = [s.strip() for s in meta["solution"].split(",")]
+            gaps.append({"where": "content_hub.syslog-appliances.content_id", "what": "Three solutions are named (ISC Bind, Sophos XG Firewall, Veeam App) but only one contentId (iscbind) is recorded."})
+        if not e["gives"]:
+            gaps.append({"where": f"content_hub.{o}.gives", "what": "What installing the solution gives (connector page, analytics rules, workbooks, parsers) is not recorded in the repo for this lane."})
+        entries.append(e)
+    return entries, gaps
+
+
+def _cost_sentences(text: str) -> list[str]:
+    return [s for s in re.split(r"(?<=\.) ", text) if re.search(r"\b(bill|billed|cost|costs|price|cheap|charged|free|allowance|limit|allowed|at most|cannot|only)\b", s, re.I)]
+
+
+def ingestion_modes() -> list[dict]:
+    t = _template()["parameters"]
+    form = _form()
+    out = []
+
+    def how(param, manual_step, manual_note):
+        f = form[param].form
+        return {"template-portal": ("Form: " + " / ".join(f)) if f else settings_ref.NO_FORM,
+                "template-cli": f'parameters file: "{param}": {{"value": ...}}', "template-powershell": f'parameters file: "{param}": {{"value": ...}}',
+                "bicep": f'parameters file: "{param}": {{"value": ...}}',
+                "manual-portal": f"step {manual_step}: {manual_note}", "manual-cli": f"step {manual_step}: {manual_note}",
+                "manual-powershell": f"step {manual_step}: {manual_note}"}
+    for v in t["customTablePlan"]["allowedValues"]:
+        out.append({"id": f"table-plan-{v.lower()}", "what": f"AbstractEventLogs_CL on table plan {v}", "parameter": "customTablePlan", "value": v,
+                    "stated": _desc("customTablePlan"),
+                    "cost_or_limit": [s for s in _cost_sentences(_desc("customTablePlan")) if v in s] or "not stated",
+                    "how": how("customTablePlan", "table", _components()["table"]["notes"][0])})
+    for p, step in [("customTableRetentionDays", "table"), ("workspaceRetentionDays", "workspace"), ("lakeTableName", "lake-table"),
+                    ("lakeCategories", "rule-main"), ("lakeRetentionDays", "lake-table")]:
+        out.append({"id": p, "what": _first_sentence(_desc(p)), "parameter": p, "default": t[p].get("defaultValue"),
+                    "limits": {k: t[p][k] for k in ("minValue", "maxValue") if k in t[p]},
+                    "stated": _desc(p), "cost_or_limit": _cost_sentences(_desc(p)) or "not stated",
+                    "how": how(p, step, "see the step's More detail")})
+    return out
+
+
+def connectors() -> list[dict]:
+    return [
+        {"id": "abstract-tile", "what": "The Abstract data connector tile, Abstract Security (Security Data Pipeline), that this solution installs. "
+                                       "It does not collect anything: its status counts Abstract rows in the tables the routes write.",
+         "stated": _desc("deployDataConnectors"),
+         "install": {"template-portal": "Form: " + " / ".join(_form()["deployDataConnectors"].form), "template-cli": "deployDataConnectors true (default)",
+                     "template-powershell": "deployDataConnectors true (default)", "bicep": "deployDataConnectors true (default)",
+                     "manual-portal": "step content-connector", "manual-cli": "step content-connector", "manual-powershell": "step content-connector"},
+         "file": "data-connector.json"},
+        {"id": "microsoft-vendor-connectors", "what": "Microsoft's own data connectors, installed with a vendor's Content hub solution. "
+                                                      "For a vendor Abstract sends through a lane, do not connect them as well.",
+         "stated": next(s for s in re.split(r"(?<=\.) ", _desc("nativeVendors")) if "arrives twice" in s),
+         "install": {k: "step content-hub (install the solution; leave its connector unconnected)" for k in METHODS}},
+        {"id": "abstract-destination", "what": "The Azure Sentinel Destination in the Abstract console: the integration that sends Abstract's events to a "
+                                               "Data Collection Rule. One per rule.",
+         "install": {k: "steps abstract-settings, abstract-destination and abstract-route" for k in METHODS}},
+    ]
+
+
+def manifest() -> dict:
+    snap = json.loads(MANIFEST_SNAPSHOT.read_text())
+    return snap
+
+
+def abstract_side() -> dict:
+    snap = manifest()
+    where = {"client_id": "Microsoft Entra admin center › App registrations › the app › Overview › Application (client) ID",
+             "client_secret": "The value stored when the secret was created (Key Vault › Objects › Secrets › abstract-sentinel-client-secret › Show Secret Value)",
+             "tenant_id": "Microsoft Entra admin center › Overview › Tenant ID",
+             "data_collection_rule_id": "Monitor › Data Collection Rules › the rule › Overview › JSON View › immutableId (starts with dcr-); template output dataCollectionRuleImmutableId",
+             "data_collection_endpoint": "Monitor › Data Collection Endpoints › abstract-dce › Overview › Logs Ingestion; template output dataCollectionEndpointUrl",
+             "log_stream_name": "Custom-AbstractEventLogs_CL; template output logStreamName"}
+    fields = []
+    for st in snap["manifest"]["configuration"]:
+        for f in st["fields"]:
+            fields.append({"step": st["label"], "label": f["label"], "key": f["key"], "type": f["type"], "mandatory": f["mandatory"],
+                           "description": f["description"], "where_in_azure": where[f["key"]]})
+    return {
+        "integration": snap["manifest"]["name"], "manifest": {k: snap[k] for k in ("path", "version", "sha256", "read_on")},
+        "console_path": "Pipelines › Integrations › Available › Azure Sentinel Destination",
+        "fields": fields,
+        "destinations": "One destination per Data Collection Rule: abstract-dcr, and abstract-dcr-<family> for each lane family rule. "
+                        "Each gets the same client ID, secret, tenant ID, endpoint and stream name, and its own rule ID.",
+        "routing": "Route each source to the destination of the rule its lane runs on; a source with no lane goes to abstract-dcr. "
+                   + _readme_line(66),
+        "store_raw_events": [r["option"] for r in lane_rows() if reads_raw(r["option"])],
+        "lane_key": _desc("matchLaneKey"),
+    }
+
+
+def refresh_manifest() -> Path:
+    raw = MANIFEST_LIVE.read_bytes()
+    m = json.loads(raw)
+    MANIFEST_SNAPSHOT.write_text(json.dumps({
+        "path": "abstract-integrations/microsoft/azure_sentinel_destination/manifest.json", "version": m.get("version"),
+        "sha256": hashlib.sha256(raw).hexdigest(), "read_on": __import__("datetime").date.today().isoformat(),
+        "manifest": m}, indent=2) + "\n")
+    return MANIFEST_SNAPSHOT
+
+
+# =====================================================================================================================
+# Build
+# =====================================================================================================================
+COPIED = {"template", "script", "discovery"}   # copied byte for byte: their markers are their own
+
+
+def _sha(p: Path) -> str:
+    return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def unverified(model: dict) -> list[str]:
+    out = []
+    for s in model["steps"]:
+        for meth, v in s["do"].items():
+            if not v.get("verified", True):
+                out.append(f"steps.{s['id']}.do.{meth}")
+        for q in s.get("queries", []):
+            if q.get("verified") is False:
+                out.append(f"steps.{s['id']}.queries.{q['table']}")
+    return out
+
+
+def build(out: Path = OUT) -> Path:
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    build_files(out / "files")
+    S = steps()
+    files = {}
+    for fid, meta in sorted(FILE_TEXT.items()):
+        p = out / "files" / fid
+        entry = dict(meta)
+        if meta.get("assembled"):
+            entry.update({"sha256": None, "bytes": None})
+        else:
+            assert p.is_file(), fid
+            text = p.read_bytes()
+            marks = [] if meta["category"] in COPIED else sorted(set(re.findall(r"__[A-Z][A-Z_]+__", text.decode("utf-8", "replace"))) - set(meta.get("page_fills", {})))
+            entry.update({"sha256": hashlib.sha256(text).hexdigest(), "bytes": len(text), "shell_placeholders": marks})
+        entry["used_by"] = [s["id"] for s in S if any(d["file"] == fid for d in s["downloads"])]
+        files[fid] = entry
+    hub, gaps = content_hub()
+    if not DISCOVERY_SCRIPT.is_file():
+        gaps.append({"where": "files.Get-SentinelInventory.ps1", "what": "Not found in the repo."})
+    model = {
+        "schema_version": 1,
+        "title": "Set up Abstract in Microsoft Sentinel",
+        "generated_by": "python -m tools.sentinel_walkthrough.model",
+        "methods": METHODS, "method_groups": {"manual": MANUAL, "template": TEMPLATED}, "phases": PHASES,
+        "questions": questions(), "default_answers": default_answers(), "param_map": param_map(),
+        "steps": S, "files": files, "assembly": assembly(),
+        "content_fills": {"tokens": {NATIVE_TOKEN: "compact JSON array of lane names", ASIM_TOKEN: "true or false"},
+                          "values": {"parserNativeVendors": "main.bicep parserNativeVendors: the main rule's lanes when store-once and excludeNativeVendorsFromAsim are both on, plus every family rule's lanes (lane names, precedence order)",
+                                     "enabledNativeVendors": "every enabled lane name, precedence order",
+                                     "parserReadsAsim": "enableAsim and store-once and at least one ASIM route"},
+                          "json_files": "Replace inside the parsed JSON strings, then serialise with two-space indentation.",
+                          "rule_files": "Also set properties.enabled to whether the rule's id is in options.enabledAnalyticsRules."},
+        "content_hub": hub, "ingestion_modes": ingestion_modes(), "connectors": connectors(), "abstract_side": abstract_side(),
+        "proof": {"template_mirror": _arm_proof().get("mirror_note"), "manual_guide": "tools/sentinel_guides/manual_proof_ps.json",
+                  "template_guide": "tools/sentinel_guides/arm_proof.json", "components": "tools/sentinel_playbook/manual_proof.json"},
+    }
+    model["gaps"] = gaps
+    model["unverified"] = unverified(model)
+    (out / "walkthrough.json").write_text(json.dumps(model, indent=2, ensure_ascii=False) + "\n")
+    return out / "walkthrough.json"
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description="Build the Sentinel walkthrough content model.")
+    ap.add_argument("--out", type=Path, default=OUT)
+    ap.add_argument("--refresh-manifest", action="store_true", help="re-read the destination manifest (read only) into destination_manifest.json")
+    a = ap.parse_args(argv)
+    if a.refresh_manifest:
+        print(refresh_manifest())
+    print(build(a.out))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

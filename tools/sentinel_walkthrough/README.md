@@ -1,0 +1,101 @@
+# Sentinel walkthrough content model
+
+`python -m tools.sentinel_walkthrough.model` writes `docs/public/sentinel-walkthrough/walkthrough.json` and every
+download under `docs/public/sentinel-walkthrough/files/`. It is data only: a separate page renders it as a guided
+wizard (questions first, then one step per screen). Tests: `tools/templates/tests/test_sentinel_walkthrough.py`.
+
+Every fact comes from the template folder, the two existing guides (`tools/sentinel_guides/manual.py`, `arm.py`), the
+per-component reference (`tools/sentinel_playbook/manual_steps.py`) and their lab records. The destination's field
+labels are a snapshot of the integration manifest (`destination_manifest.json`; refresh with `--refresh-manifest`,
+which only reads that repository).
+
+## walkthrough.json
+
+| Key | What it holds |
+| --- | --- |
+| `methods`, `method_groups` | The seven setup methods; `manual` and `template` groups. |
+| `phases` | Prepare, Azure resources, Tables and mappings, Data collection rules, Content, Connect Abstract, Verify. |
+| `questions` | Ordered. `method`, `sources`, then one entry per option. Each: `id`, `label`, `type` (`single`, `multi`, `bool`, `text`), `choices`, `default`, `default_source`, `what` (one line), `detail` (more detail), `parameters` (template parameters it sets), `form` (Deploy to Azure form fields, "Tab › Field"), optional `shown_when` (a condition). |
+| `default_answers` | The answers object at every default. |
+| `param_map` | How each template parameter follows from the answers (see below). |
+| `steps` | Ordered list (below). |
+| `files` | `{file id: entry}`; the id is the path under `files/`. |
+| `assembly` | The parts and the rule for building each Data Collection Rule (below). |
+| `content_fills` | The two tokens some content files carry and where their values come from. |
+| `content_hub` | Per vendor lane: Microsoft Content hub solution(s), content id, what installing it gives, the duplicate-data warning. `null` where the repo has no source. |
+| `ingestion_modes` | Table plans, retention and the lake: what the parameter descriptions state, the cost or limit sentences they contain (else "not stated"), how to set each per method. |
+| `connectors` | The Abstract tile, Microsoft's vendor connectors and the Abstract-side destination, and how each is installed per method. |
+| `abstract_side` | The Azure Sentinel Destination: its fields (labels from the manifest), where each value is in Azure, one destination per rule, routing, which sources need Store Raw Events. |
+| `gaps` | Everything the repo has no source for. |
+| `unverified` | Every `do` variant and query written for this walkthrough rather than copied from an existing guide. |
+
+### Answers
+
+```json
+{"method": "manual-cli",
+ "sources": ["csl-cef", "okta", "anything-else"],
+ "options": {"workspace": "existing", "tablePlan": "Keep", "storeOnce": true, "asim": false, "asimSchemas": ["*"],
+             "excludeNativeVendorsFromAsim": true, "lake": false, "lakeCategories": ["network"], "laneFamilies": [],
+             "matchLaneKey": false, "oktaDomain": "", "content": ["connector", "parsers", "..."],
+             "enabledAnalyticsRules": [], "enableAutomationRules": false, "playbooks": false, "keyVaultMode": "None",
+             "discovery": false}}
+```
+
+`anything-else` (the catch-all into AbstractEventLogs_CL) is always in `sources`.
+
+### Steps
+
+Each step: `id`, `title`, `phase`, `applies_when` (condition), `needs` (step ids that must come first; `needs_by_method`
+overrides it for a method), `why`, `do`, `downloads`, `screenshot` (first of `screenshots`, or null), `done_when` (inside
+each `do` variant), `advanced` (longer detail, HTML, hidden by default), `sets` (template parameters the step sets or
+corresponds to). Optional: `queries` (verify), `store_raw_events`, `deploy_button`.
+
+`do` maps a method to a variant; `"*"` is the variant for every method. A variant: `kind` (`portal`, `cli`,
+`powershell`, `abstract-console`, `files`), `clicks` (list; inline `<b>`, `<code>`, `<i>` only) or `code` with `shell`,
+`provenance` ("Run in the lab", "From Microsoft Learn", "Not run", "Not labelled in the source guide"),
+`proof_status` (the raw lab record), `source` (where it was copied from), `verified` (false when written for this
+walkthrough, with `why_unverified`), `done_when`, optional `note`.
+
+A download: `file` (a file id), optional `note`, optional `applies_when`.
+
+### Files
+
+Each entry: `category`, `what`, `where` (`portal`, `cli`), `generated_from`, `sha256`, `bytes`, `used_by` (step ids),
+`shell_placeholders` (markers such as `__WORKSPACE_RESOURCE_ID__` that the guide's `fill` helper replaces on the
+reader's machine), optional `page_fills` (tokens the page replaces from the answers), `page_sets`, `applies_when`.
+An entry with `assembled: true` is not in `files/`: the page builds it (`abstract-dcr.template.json`, one
+`abstract-dcr-<family>.template.json` per family rule, `abstract.parameters.json`).
+
+Content files with `page_fills` (the parser, the six rules, a hunting query, the connector) carry
+`__ABSTRACT_NATIVE_VENDORS__` (a compact JSON array of lane names) and `__ABSTRACT_READ_ASIM__` (`true`/`false`), as the
+template does. Compute the values as `content_fills.values` says (reference: `model.content_values`); in a `.json` file
+replace inside the parsed strings and serialise with two-space indentation (`model.fill_text`). Rule files also get
+`properties.enabled` from `options.enabledAnalyticsRules`.
+
+### param_map
+
+Each entry: `parameter`, `op`, `from` (an answer path), optional `value`, `form`, `default`. Ops: `copy` (the answer),
+`eq` (answer == value), `has` (value in the answer list), `lake_table` (value when the answer is true, else ""),
+`if_lake` (the answer when `options.lake`, else []), `sources` (sources minus `anything-else`), `families`
+(`options.laneFamilies` plus the family of each chosen family-only source, in `family_order`). Reference:
+`model.params_for`; `model.params_file` writes only values that differ from the template defaults.
+
+### assembly
+
+Combining rules is not plain concatenation: each lane loses what earlier lanes of the same rule take, the ASIM routes
+and the catch-all exclude the lanes, store-once and the lake rewrite the catch-all, and family lanes move to their own
+rule. `assembly.rule` states the algorithm; `catalog`, `order`, `routes`, `schema`, `limits` are its inputs.
+Reference: `model.assemble_rules(params, assembly)`, which runs `dcr_model.rules` on these parts; the tests compare it
+with the template compiled by `az bicep build` and evaluated by `tools/templates/armeval.py`.
+
+## Conditions
+
+JSON, evaluated by `applies()` in `model.py` and `applies.js` (same results; a test runs both):
+
+- `true` (or absent): always.
+- `{"all": [c, ...]}`, `{"any": [c, ...]}`, `{"not": c}`.
+- `{"nonempty": "<path>"}`: the answer at the path is a non-empty list or string, or true.
+- `{"<path>": [v, ...]}`: the answer at the dotted path (`method`, `sources`, `options.asim`, ...) is one of the
+  values; when the answer is a list, at least one of its items is.
+
+Example: `{"all": [{"method": ["manual-portal", "manual-cli", "manual-powershell"]}, {"options.lake": [true]}]}`.

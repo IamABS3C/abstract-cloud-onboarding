@@ -1,0 +1,83 @@
+{
+  "path": "abstract-integrations/microsoft/azure_sentinel_destination/manifest.json",
+  "version": "0.1.1",
+  "sha256": "ccdcab6bf2a50b637739e95e8cca222ca1a5518e09bddd7f60f9d1e77918af55",
+  "read_on": "2026-12-02",
+  "manifest": {
+    "name": "Azure Sentinel Destination",
+    "id": "azure_sentinel_destination",
+    "mode": "PULL",
+    "type": "Event Destination",
+    "category": [
+      "other"
+    ],
+    "version": "0.1.1",
+    "description": "Send events to Azure Sentinel.",
+    "configuration": [
+      {
+        "label": "Authentication",
+        "name": "auth",
+        "type": "step",
+        "description": "Add your Azure App credentials used for authentication.",
+        "fields": [
+          {
+            "label": "Client ID",
+            "key": "client_id",
+            "type": "text",
+            "default": "",
+            "mandatory": true,
+            "description": "Client ID of your Azure app"
+          },
+          {
+            "label": "Client Secret Value",
+            "key": "client_secret",
+            "type": "password",
+            "default": "",
+            "mandatory": true,
+            "description": "Client Secret Value"
+          },
+          {
+            "label": "Application Tenant ID",
+            "key": "tenant_id",
+            "type": "text",
+            "default": "",
+            "mandatory": true,
+            "description": "Application ID of your Azure app"
+          }
+        ]
+      },
+      {
+        "label": "Azure Monitor Details",
+        "name": "config",
+        "type": "step",
+        "description": "Azure Log and Data Collection Details",
+        "fields": [
+          {
+            "label": "Data Collection Rule ID",
+            "key": "data_collection_rule_id",
+            "type": "text",
+            "default": "",
+            "mandatory": true,
+            "description": "Configured Rule ID in Azure to collect the logs"
+          },
+          {
+            "label": "Data Collection Endpoint",
+            "key": "data_collection_endpoint",
+            "type": "text",
+            "default": "",
+            "mandatory": true,
+            "description": "Configured Rule in Azure to collect the logs"
+          },
+          {
+            "label": "Log Stream Name",
+            "key": "log_stream_name",
+            "type": "text",
+            "default": "",
+            "mandatory": true,
+            "description": "The streamDeclaration name as defined in the Data Collection Rule"
+          }
+        ]
+      }
+    ]
+  }
+}

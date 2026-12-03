@@ -1,0 +1,292 @@
+{
+  "location": "__LOCATION__",
+  "identity": {
+    "type": "SystemAssigned"
+  },
+  "properties": {
+    "state": "Enabled",
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "type": "Object"
+        },
+        "abstractBaseUrl": {
+          "type": "string"
+        },
+        "abstractVendorAccountId": {
+          "type": "string"
+        },
+        "keyVaultSecretUri": {
+          "type": "string"
+        }
+      },
+      "triggers": {
+        "Microsoft_Sentinel_incident": {
+          "type": "ApiConnectionWebhook",
+          "inputs": {
+            "body": {
+              "callback_url": "@{listCallbackUrl()}"
+            },
+            "host": {
+              "connection": {
+                "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+              }
+            },
+            "path": "/incident-creation"
+          }
+        }
+      },
+      "actions": {
+        "Abstract_key_configured": {
+          "type": "If",
+          "expression": {
+            "not": {
+              "equals": [
+                "@coalesce(parameters('keyVaultSecretUri'), '')",
+                ""
+              ]
+            }
+          },
+          "actions": {
+            "Get_Abstract_insight_id": {
+              "type": "Compose",
+              "inputs": "@coalesce(first(coalesce(json(string(coalesce(first(coalesce(triggerBody()?['object']?['properties']?['Alerts'], createArray()))?['properties']?['additionalData']?['Custom Details'], '{}')))?['AbstractInsightId'], createArray(''))), '')",
+              "runAfter": {
+                "Get_Abstract_key": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Has_insight_id": {
+              "runAfter": {
+                "Get_Abstract_insight_id": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@outputs('Get_Abstract_insight_id')",
+                    ""
+                  ]
+                }
+              },
+              "actions": {
+                "Start_verdict_workflow": {
+                  "type": "Http",
+                  "runtimeConfiguration": {
+                    "secureData": {
+                      "properties": [
+                        "inputs"
+                      ]
+                    }
+                  },
+                  "inputs": {
+                    "method": "POST",
+                    "uri": "@{parameters('abstractBaseUrl')}/v1/ase/workflows/verdict",
+                    "headers": {
+                      "Authorization": "Bearer @{body('Get_Abstract_key')?['value']}",
+                      "x-as-vendor-account-id": "@parameters('abstractVendorAccountId')",
+                      "Content-Type": "application/json"
+                    },
+                    "body": {
+                      "insight_id": "@outputs('Get_Abstract_insight_id')"
+                    }
+                  }
+                },
+                "Poll_until_complete": {
+                  "runAfter": {
+                    "Start_verdict_workflow": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Until",
+                  "expression": "@not(empty(coalesce(body('Get_verdict_status')?['verdict'], '')))",
+                  "limit": {
+                    "count": 30,
+                    "timeout": "PT10M"
+                  },
+                  "actions": {
+                    "Delay_10s": {
+                      "type": "Wait",
+                      "inputs": {
+                        "interval": {
+                          "count": 10,
+                          "unit": "Second"
+                        }
+                      }
+                    },
+                    "Get_verdict_status": {
+                      "runAfter": {
+                        "Delay_10s": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Http",
+                      "runtimeConfiguration": {
+                        "secureData": {
+                          "properties": [
+                            "inputs"
+                          ]
+                        }
+                      },
+                      "inputs": {
+                        "method": "GET",
+                        "uri": "@{parameters('abstractBaseUrl')}/v1/ase/workflows/verdict/@{body('Start_verdict_workflow')?['task_id']}",
+                        "headers": {
+                          "Authorization": "Bearer @{body('Get_Abstract_key')?['value']}",
+                          "x-as-vendor-account-id": "@parameters('abstractVendorAccountId')"
+                        }
+                      }
+                    }
+                  }
+                },
+                "Comment_verdict": {
+                  "runAfter": {
+                    "Poll_until_complete": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "ApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connection": {
+                        "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                      }
+                    },
+                    "method": "post",
+                    "path": "/Incidents/Comment",
+                    "body": {
+                      "incidentArmId": "@triggerBody()?['object']?['id']",
+                      "message": "<h3>Abstract ASTRO \u2014 Verdict</h3><p><b>Verdict:</b> @{coalesce(body('Get_verdict_status')?['verdict'], 'UNKNOWN')} &nbsp; <b>Confidence:</b> @{coalesce(body('Get_verdict_status')?['confidence'], 0)}%</p><p>@{coalesce(body('Get_verdict_status')?['summary'], 'No summary returned.')}</p><p><b>Recommended actions:</b></p><pre>@{string(coalesce(body('Get_verdict_status')?['recommended_actions'], json('[]')))}</pre><p><i>Events analyzed: @{coalesce(body('Get_verdict_status')?['total_events_analyzed'], 0)} \u00b7 IOCs enriched: @{coalesce(body('Get_verdict_status')?['iocs_enriched'], 0)}</i></p>"
+                    }
+                  }
+                },
+                "If_malicious_raise_severity": {
+                  "runAfter": {
+                    "Comment_verdict": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "If",
+                  "expression": {
+                    "equals": [
+                      "@coalesce(body('Get_verdict_status')?['verdict'], '')",
+                      "MALICIOUS"
+                    ]
+                  },
+                  "actions": {
+                    "Update_incident_severity": {
+                      "type": "ApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connection": {
+                            "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                          }
+                        },
+                        "method": "put",
+                        "path": "/Incidents",
+                        "body": {
+                          "incidentArmId": "@triggerBody()?['object']?['id']",
+                          "severity": "High"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Comment_no_mapping": {
+                    "type": "ApiConnection",
+                    "inputs": {
+                      "host": {
+                        "connection": {
+                          "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                        }
+                      },
+                      "method": "post",
+                      "path": "/Incidents/Comment",
+                      "body": {
+                        "incidentArmId": "@triggerBody()?['object']?['id']",
+                        "message": "Abstract Verdict playbook ran, but no <code>AbstractInsightId</code> custom detail was found on this incident. Map it on the originating analytics rule to enable agentic verdicts."
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "Get_Abstract_key": {
+              "type": "Http",
+              "runtimeConfiguration": {
+                "secureData": {
+                  "properties": [
+                    "outputs"
+                  ]
+                }
+              },
+              "inputs": {
+                "method": "GET",
+                "uri": "@{parameters('keyVaultSecretUri')}",
+                "authentication": {
+                  "type": "ManagedServiceIdentity",
+                  "audience": "https://vault.azure.net"
+                }
+              },
+              "runAfter": {}
+            }
+          },
+          "else": {
+            "actions": {
+              "Comment_key_not_configured": {
+                "type": "ApiConnection",
+                "inputs": {
+                  "host": {
+                    "connection": {
+                      "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                    }
+                  },
+                  "method": "post",
+                  "path": "/Incidents/Comment",
+                  "body": {
+                    "incidentArmId": "@triggerBody()?['object']?['id']",
+                    "message": "<p><b>Abstract Security</b>: Abstract-Verdict ran, but the Abstract API key is not configured (the playbook's keyVaultSecretUri is empty), so no ASTRO verdict was requested for this incident.</p><p>To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key, or set keyVaultSecretUri to the Key Vault secret that holds the key (with keyVaultMode None, or in this playbook: Logic app &gt; Parameters); the playbook's managed identity needs Key Vault Secrets User on that secret.</p>"
+                  }
+                }
+              }
+            }
+          },
+          "runAfter": {}
+        }
+      }
+    },
+    "parameters": {
+      "$connections": {
+        "value": {
+          "azuresentinel": {
+            "connectionId": "/subscriptions/__SUBSCRIPTION_ID__/resourceGroups/__RESOURCE_GROUP__/providers/Microsoft.Web/connections/azuresentinel-Abstract-Verdict",
+            "connectionName": "azuresentinel-Abstract-Verdict",
+            "id": "/subscriptions/__SUBSCRIPTION_ID__/providers/Microsoft.Web/locations/__LOCATION__/managedApis/azuresentinel",
+            "connectionProperties": {
+              "authentication": {
+                "type": "ManagedServiceIdentity"
+              }
+            }
+          }
+        }
+      },
+      "abstractBaseUrl": {
+        "value": "__ABSTRACT_BASE_URL__"
+      },
+      "abstractVendorAccountId": {
+        "value": "__ABSTRACT_VENDOR_ACCOUNT_ID__"
+      },
+      "keyVaultSecretUri": {
+        "value": "__KEY_VAULT_SECRET_URI__"
+      }
+    }
+  }
+}
