@@ -320,6 +320,12 @@ HELP: dict[str, dict] = {
              "changes an existing destination's version.",
         find_it="Abstract > Pipelines > Integrations > Available",
         example="latest", advanced=True),
+    "abstractClientId": H(
+        label="Application (client) ID of the Abstract app",
+        help="For an app you registered yourself (appMode Existing): the client ID the destinations sign in with. Required "
+             "with createAbstractDestination; not the Object ID. Ignored with CreateWithScript.",
+        find_it="Microsoft Entra ID > App registrations > the app > Overview > Application (client) ID",
+        example="00000000-0000-0000-0000-000000000000", advanced=False),
     "abstractClientSecret": H(
         label="Client secret of the Abstract app",
         help="For an app you registered yourself (appMode Existing): the client secret the destinations sign in with. A "

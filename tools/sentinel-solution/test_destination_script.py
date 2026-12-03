@@ -149,3 +149,18 @@ def test_secrets_are_scrubbed_from_an_api_error(monkeypatch, tmp_path, capsys):
     err = capsys.readouterr().err
     assert "creating destination" in err and "***" in err
     assert CLIENT_SECRET not in err and json.dumps(CLIENT_SECRET)[1:-1] not in err and API_KEY not in err
+
+
+def test_existing_app_destination_carries_the_given_client_id(monkeypatch, tmp_path):
+    """appMode Existing: the client ID comes from abstractClientId and the secret from the secure parameter."""
+    api = FakeApi()
+    run(monkeypatch, tmp_path, api, dests=[{**DEST, "client_id": "byo-client"}])
+    (c,) = api.configs.values()
+    assert c["parameters"]["client_id"] == "byo-client" and c["parameters"]["client_secret"] == CLIENT_SECRET
+
+
+def test_an_empty_client_id_stops_before_any_write(monkeypatch, tmp_path):
+    api = FakeApi()
+    with pytest.raises(SystemExit):
+        run(monkeypatch, tmp_path, api, dests=[{**DEST, "client_id": ""}])
+    assert not any(m in ("POST", "PATCH") for m, _ in api.calls)

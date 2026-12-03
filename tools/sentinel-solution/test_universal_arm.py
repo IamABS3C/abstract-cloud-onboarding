@@ -183,9 +183,11 @@ def test_content_hub_opt_in_installs_each_recorded_solution_once(stubbed):
 
 def test_content_hub_gaps_are_recorded_not_guessed():
     gaps = {k for k, v in HUB.items() if v["gap"]}
-    assert {"aws-vpcflow", "cisco-umbrella", "syslog-appliances"} <= gaps
+    assert {"aws-vpcflow", "syslog-appliances"} <= gaps and "cisco-umbrella" not in gaps
     assert HUB["syslog-appliances"]["contentIds"] == ["azuresentinel.azure-sentinel-solution-iscbind"]
-    assert HUB["aws-vpcflow"]["contentIds"] == [] and HUB["cisco-umbrella"]["contentIds"] == []
+    assert HUB["aws-vpcflow"]["contentIds"] == []
+    # approved by the owner 2026-12-03 from the lab catalog's id; not yet lab-proven as an install
+    assert HUB["cisco-umbrella"]["contentIds"] == ["azuresentinel.azure-sentinel-solution-ciscoumbrella"]
 
 
 def test_destination_opt_in_refuses_without_the_stored_key():
@@ -217,3 +219,24 @@ if __name__ == "__main__":
         record(sys.argv[2])
     else:
         print(__doc__)
+
+
+EXISTING = dict(NO_CONTENT, nativeVendors=["csl-cef"], laneFamilies=["csl"], keyVaultMode="Create", abstractApiKey="k",
+                abstractVendorAccountId="v", createAbstractDestination=True, principalId="sp-mine",
+                abstractClientSecret="s", abstractDestinationName="byo")
+
+
+def test_destination_with_an_existing_app_needs_its_client_id():
+    """appMode Existing: validation refuses the destinations without abstractClientId, before anything is created (the
+    ACME run of 2026-12-03 found the script failing on an empty client_id instead)."""
+    with pytest.raises(armeval.Fail, match="abstractClientId"):
+        armeval.deploy(TEMPLATE, EXISTING, want=All())
+
+
+def test_destination_with_an_existing_app_sends_its_client_id_to_every_rule(stubbed):
+    rs = armeval.deploy(TEMPLATE, dict(EXISTING, abstractClientId="client-mine"), want=All())
+    script = next(r for r in rs if r.type == "Microsoft.Resources/deploymentScripts" and r.name.startswith("abstract-destination-"))
+    env = {e["name"]: e for e in script.properties["environmentVariables"]}
+    dests = json.loads(env["DESTINATIONS"]["value"])
+    assert [(d["name"], d["client_id"]) for d in dests] == [("byo", "client-mine"), ("byo-csl", "client-mine")]
+    assert env["CLIENT_SECRET_URI"]["value"] == "" and "secureValue" in env["CLIENT_SECRET"]

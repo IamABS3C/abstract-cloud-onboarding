@@ -109,7 +109,7 @@ $script:ParameterGroups = @'
     "abstractBaseUrl", "abstractVendorAccountId", "keyVaultSecretUri", "lookbackHours", "keyVaultMode", "abstractApiKey",
     "keyVaultName", "keyVaultNameSuffix", "keyVaultSecretName", "grantPlaybookRoles", "grantPlaybookResponder",
     "grantPlaybookSecretsUser", "createAbstractDestination", "abstractDestinationName", "abstractDestinationActive",
-    "abstractIntegrationId", "abstractClientSecret", "abstractClientSecretUri"]}
+    "abstractIntegrationId", "abstractClientId", "abstractClientSecret", "abstractClientSecretUri"]}
 ]
 '@ | ConvertFrom-Json
 

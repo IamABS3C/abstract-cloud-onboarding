@@ -104,8 +104,10 @@
       "solutions": [
         "CiscoUmbrella"
       ],
-      "contentIds": [],
-      "gap": "no Content hub contentId recorded for CiscoUmbrella"
+      "contentIds": [
+        "azuresentinel.azure-sentinel-solution-ciscoumbrella"
+      ],
+      "gap": ""
     },
     "asim-alert": {
       "solutions": [],
