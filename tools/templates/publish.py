@@ -88,7 +88,14 @@ DOCS_SITE_GLOBS = {"sentinel-guide": ["index.html", "shots/*.webp",
                                       "files/Install-AbstractSentinel.ps1",
                                       "files/abstract-sentinel-push-connector.json",
                                       "files/abstract-sentinel-push-connector.form.json",
-                                      "files/Abstract-Sentinel-Playbook.pdf"]}
+                                      "files/Abstract-Sentinel-Playbook.pdf",
+                                      "files/abstract-manual.zip", "files/abstract-manual/*"],
+                   # The two standalone guides (tools/sentinel_guides): the manual one by hand, the ARM/Bicep one with the template.
+                   "sentinel-manual": ["index.html", "shots/*.webp", "files/index.html", "files/*.json", "files/*.kql",
+                                       "files/abstract-table.columns.txt", "files/get-abstract-settings.sh",
+                                       "files/lanes/*.dataflow.json"],
+                   "sentinel-arm": ["index.html", "shots/*.webp", "files/azuredeploy.json", "files/checkpoint.parameters.json",
+                                    "files/connect-abstract.sh", "files/get-abstract-settings.sh"]}
 # The one dotfile a template may publish: a Terraform root's committed provider lockfile, at the
 # template's top level only (part 1D Ruling 2: reproducible provider selection for the customer).
 TEMPLATE_DOTFILES = {"gcp": {".terraform.lock.hcl"}}
@@ -559,6 +566,7 @@ def check_mirror(out: Path, name_patterns: str | None = None) -> list[str]:
     for md in sorted(f for f in out.rglob("*") if f.suffix in LINK_CHECKED and f.is_file() and not f.is_symlink()):
         for url in _URL.findall(md.read_text(encoding="utf-8", errors="replace")):
             rel = md.relative_to(out)
+            url = re.split(r"&(?:quot|#x27|#39|lt|gt);", url)[0]   # an HTML page escapes the quote that ends a URL
             url = url.rstrip(".,;:\\")
             try:
                 u = urlparse(url)

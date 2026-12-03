@@ -150,7 +150,7 @@ def test_no_internal_names(page):
     from tools.sentinel_playbook.wording import internal_hits, visible_text
 
     assert internal_hits(visible_text(page)) == []
-    assert internal_hits("Run ASTRO Verdict") == ["ASTRO"] and internal_hits("the qa1 tenant") == []  # QA1 is matched as written
+    assert internal_hits("Run ASTRO Verdict") == [] and internal_hits("the qa1 tenant") == []  # ASTRO is the product name (2026-12-02); QA1 matched as written
 
 
 def test_scope_switches_drive_the_page():

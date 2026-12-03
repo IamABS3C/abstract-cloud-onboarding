@@ -21,7 +21,7 @@ def banned_hits(text: str) -> list[str]:
 
 
 # Internal names that never reach a public page (product code names, test environments, lab accounts and resources).
-INTERNAL = ["ASTRO", "QA1", "AliensFault", "AZFault", "abstract-sentinel-solution-lab", "rdkarswaom2d2", "35939e4f"]
+INTERNAL = ["QA1", "AliensFault", "AZFault", "abstract-sentinel-solution-lab", "rdkarswaom2d2", "35939e4f"]
 
 
 def internal_hits(text: str) -> list[str]:

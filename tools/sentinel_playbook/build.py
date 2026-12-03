@@ -15,6 +15,7 @@ import argparse
 import json
 import os
 import shutil
+import zipfile
 from pathlib import Path
 
 from .catalog import SOURCES, catalog_json
@@ -78,7 +79,23 @@ def build(out_dir: Path, edition: Edition | None = None) -> Path:
     for sub in ASSET_DIRS:  # the guide's screenshots, diagrams and download files, referenced relatively by the page
         if (HERE / sub).is_dir():  # git tracks no empty folder: a fresh checkout has no diagrams/
             shutil.copytree(HERE / sub, out_dir / sub, dirs_exist_ok=True)
+    write_manual_downloads(out_dir)
     return target
+
+
+def write_manual_downloads(out_dir: Path) -> list[str]:
+    """The files the Settings tab's manual steps load, generated from the template, plus one zip of them all."""
+    from .manual_steps import build_downloads
+    from .views.setup import DOWNLOAD_DIR, DOWNLOAD_ZIP
+    folder = out_dir / DOWNLOAD_DIR
+    names = build_downloads(folder)
+    zpath = out_dir / DOWNLOAD_ZIP
+    with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
+        for n in sorted(names):
+            info = zipfile.ZipInfo(f"abstract-manual/{n}", date_time=(2026, 1, 1, 0, 0, 0))  # fixed time: the zip is reproducible
+            info.compress_type = zipfile.ZIP_DEFLATED
+            z.writestr(info, (folder / n).read_bytes())
+    return names
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -15,7 +15,10 @@
     },
     "workspaceLocation": {
       "type": "string",
-      "defaultValue": "[resourceGroup().location]"
+      "defaultValue": "[resourceGroup().location]",
+      "metadata": {
+        "description": "Region of the workspace named in workspace. Leave the default when the workspace is in this resource group's region; otherwise give the workspace's region (Azure portal > the workspace > Overview > Location)."
+      }
     },
     "customTableName": {
       "type": "string",

@@ -62,8 +62,8 @@ def load_ctx(slots: dict[str, str] | None = None) -> Ctx:
 
 
 def all_views(edition: Edition, ctx: Ctx) -> list[View]:
-    from . import automate, build, compare, content, discover, plan, prove, resources, sources, start, wizard
+    from . import automate, build, compare, content, discover, plan, prove, resources, setup, sources, start, wizard
 
-    real = {m.__name__.rsplit(".", 1)[1]: m for m in (start, discover, plan, build, sources, content, prove, compare, automate, resources)}
+    real = {m.__name__.rsplit(".", 1)[1]: m for m in (start, discover, plan, build, setup, sources, content, prove, compare, automate, resources)}
     real["builder"] = wizard  # the Builder tab; the module keeps the name tools/sentinel_wizards/CONTRACT.md gives it
     return [real[tab_id].view(edition, ctx) for tab_id, _, _ in TABS]

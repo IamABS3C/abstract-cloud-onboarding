@@ -1,0 +1,354 @@
+{
+  "guide": "docs/public/sentinel-manual/index.html",
+  "lab": "a test subscription and Entra tenant (ids kept in tools/sentinel_guides/manual_lab_ledger.json)",
+  "portal": {
+    "what": "Portal tabs done for real in the lab in a 1600x1000 browser, every screen captured. The Entra Register and New client secret buttons could not complete in the automation browser (its write requests to Microsoft Graph were refused before leaving the browser), so the app and its secret were created with the az commands of the Azure CLI tab and the remaining Entra screens captured from the real app.",
+    "blocks": {
+      "before": {
+        "status": "pass"
+      },
+      "workspace": {
+        "status": "pass"
+      },
+      "dce": {
+        "status": "pass"
+      },
+      "table": {
+        "status": "pass"
+      },
+      "rule": {
+        "status": "not re-proven",
+        "note": "The portal clicks ran on 2026-12-02 with the earlier three-dataflow file. After the file became the two-dataflow rule, the step 6 Azure CLI block deployed it on a new scratch group and the JSON View picture (dcr-json) was taken again from that rule; the Deploy a custom template clicks themselves were not repeated."
+      },
+      "errors": {
+        "status": "pass"
+      },
+      "role": {
+        "status": "pass"
+      },
+      "destination": {
+        "status": "pass"
+      },
+      "check": {
+        "status": "pass"
+      },
+      "app": {
+        "status": "pass",
+        "note": "Register and New client secret \u203a Add completed in the Entra admin center (app abstract-manual-guide-app-portal) once a page-only browser route let that one app's writes through; the first app's forms were captured before that, and its Register/Add were done with az."
+      },
+      "content-rules": {
+        "status": "pass",
+        "note": "Analytics view captured after the PowerShell block; the portal tab itself only enables rules"
+      }
+    },
+    "not_reproven": [
+      "rule"
+    ]
+  },
+  "azure_cli": {
+    "what": "Each Azure CLI block exported by `python -m tools.sentinel_guides.manual --export-az`, run unchanged after the settings block with lab values (resource group abstract-guides-proof, eastus, workspace abstract-guides-ws, endpoint abstract-dce, rule abstract-dcr, app abstract-guides-proof-app, a scratch Key Vault in the same group). Block 12.5 had <abstract-tenant-id> set to a dummy and <secret-uri-or-empty> left empty. Pass = block exit 0 under set -eo pipefail AND the tab's Done-when read-back printed the expected value. Re-run on 2026-12-02 after the rule became two dataflows (no ASIM route) and step 9 became the settings script; the earlier run's record was replaced.",
+    "ran_on": "2026-12-02",
+    "az_version": "2.87.0",
+    "shell": "bash on macOS",
+    "blocks": {
+      "before": {
+        "status": "pass",
+        "exit": 0,
+        "seconds": 0,
+        "read_back": "az account show printed the lab subscription's name",
+        "sha256": "644afbab0caec9ed478109da5214b1fe2d9081b0aa07135d95ecba055c389338"
+      },
+      "app": {
+        "status": "pass",
+        "exit": 0,
+        "seconds": 8,
+        "read_back": "abstract-sentinel-secret; Key Vault secret enabled true",
+        "sha256": "d3ee7e188ccaed47eae567fb645e2ed612f4f4516821e97442370d2d44db2896"
+      },
+      "workspace": {
+        "status": "pass",
+        "exit": 0,
+        "seconds": 46,
+        "read_back": "default",
+        "sha256": "be0d41dbb6f2f19000358f3d969267b40465010462e4290d95a504c168aee119"
+      },
+      "dce": {
+        "status": "pass",
+        "exit": 0,
+        "seconds": 4,
+        "read_back": "https://abstract-dce-....eastus-1.ingest.monitor.azure.com",
+        "sha256": "06210988aac2b4063c182961d05ae2e7a495912a5329914dfd7992c13670755f"
+      },
+      "table": {
+        "status": "pass",
+        "exit": 0,
+        "seconds": 35,
+        "read_back": "75",
+        "sha256": "cb77dc383dd8f1e67269bd0695e1f3f73e58e84944e70f7887cf5424e80acace"
+      },
+      "rule": {
+        "status": "pass",
+        "exit": 0,
+        "seconds": 36,
+        "read_back": "Custom-AbstractEventLogs_CL, Microsoft-CommonSecurityLog (stored dataflows equal manual_checkpoint_rule.json string for string)",
+        "sha256": "15a3262d01e9f1dae39fe5897902ca98544e7a0f2df250eb70324f751dd4a9d6"
+      },
+      "errors": {
+        "status": "pass",
+        "exit": 0,
+        "seconds": 6,
+        "read_back": "true",
+        "sha256": "831babfa3945aeecc0f3c34317fff8f488c62c89988f6725091044acef31f09b"
+      },
+      "role": {
+        "status": "pass",
+        "exit": 0,
+        "seconds": 6,
+        "read_back": "Monitoring Metrics Publisher",
+        "sha256": "ed618d8940295ad3e8f4f20b0ad8b98deb94edd4f019dde32c8e284e2f916fb5"
+      },
+      "destination": {
+        "status": "pass",
+        "exit": 0,
+        "seconds": 5,
+        "read_back": "Destination 1: Rule abstract-dcr, six rows; Wrote ./abstract-sentinel-settings.csv and ./abstract-sentinel-settings.json (1 destination(s), 6 rows)",
+        "sha256": "170f052d16518bac70eecafd2c6ebc9c8f4faa572536d08bdd26668355e584bf"
+      },
+      "check": {
+        "status": "pass",
+        "exit": 0,
+        "seconds": 9,
+        "read_back": "15 Check Point rows by DeviceVendor, DeviceProduct, Activity; DCRLogErrors no rows",
+        "sha256": "87c8a4e385063a06779b63445872ff6d4ccb42544011b90b410f57ed188c4a8b"
+      },
+      "content-parser": {
+        "status": "pass",
+        "exit": 0,
+        "seconds": 4,
+        "read_back": "ASim_AbstractEvent",
+        "sha256": "341b9c49575638f18bba04589a5988157870c87d38851a807d733ae253929c71"
+      },
+      "content-rules": {
+        "status": "pass",
+        "exit": 0,
+        "seconds": 7,
+        "read_back": "6",
+        "sha256": "9c8a4cb0482992610366dbf057e7231e393e4031d80607fde98823c8e8c2dd39"
+      },
+      "content-workbook": {
+        "status": "pass",
+        "exit": 0,
+        "seconds": 6,
+        "read_back": "1",
+        "sha256": "e1f8222fe4f8772a7aeb164bcb4717c841b28641a2386da78d2f054b1b5b91c4"
+      },
+      "content-automation": {
+        "status": "pass",
+        "exit": 0,
+        "seconds": 5,
+        "read_back": "1",
+        "sha256": "a100d81654f3466900ee20626bf73965c87ca57a5b5acb6cac3343347842f0e5"
+      },
+      "content-playbooks": {
+        "status": "pass",
+        "exit": 0,
+        "seconds": 34,
+        "read_back": "Abstract-Enrich-Incident Abstract-Tune-At-Source Abstract-Verdict",
+        "sha256": "bfaa9979f817a6dc82555ed6d98aef53be3358d125d78204f86b332a14c710f6"
+      }
+    }
+  },
+  "powershell": {
+    "what": "Each PowerShell block exported by `python -m tools.sentinel_guides.manual --export-ps`, run in Azure Cloud Shell (PowerShell 7, Az 16.4.0) in the same browser, dot-sourced after the settings block with lab values (resource group abstract-manual-guide, workspace abstract-manual-ws-ps, endpoint abstract-dce-ps, rule abstract-dcr-ps, app abstract-manual-guide-app-ps, the scratch Key Vault). Connect-AzAccount was skipped (Cloud Shell is signed in); block 12.5 had <abstract-tenant-id> set to a dummy and <secret-uri-or-empty> left empty. Pass = no terminating error AND the tab's Done-when read-back printed the expected value. Context checked first: the expected lab tenant and subscription.",
+    "ran_on": "2026-12-02",
+    "shell": "Azure Cloud Shell, PowerShell, Az 16.4.0",
+    "blocks": {
+      "workspace": {
+        "status": "pass",
+        "seconds": 39,
+        "read_back": "default",
+        "sha256": "58f8267b97d18f813d2c2393bc2d5fc048351690a80b5cac6dc8a3e541b1645f"
+      },
+      "dce": {
+        "status": "pass",
+        "seconds": 13,
+        "read_back": "https://abstract-dce-ps-....eastus-1.ingest.monitor.azure.com",
+        "sha256": "35e61a40759fb8f4699d3290266c0ee09b00d784bfbaab3b8396939a39f9ea7d"
+      },
+      "table": {
+        "status": "pass",
+        "seconds": 22,
+        "read_back": "75",
+        "sha256": "c18753b2cccc8fe413c5d0d421ee2fb144d4054d66f1364ba9707c0ef4765431"
+      },
+      "app": {
+        "status": "pass",
+        "seconds": 3,
+        "read_back": "credential EndDateTime one year out; Key Vault secret Updated at run time",
+        "sha256": "71c2078d03a5fd8b8924b37dee5b8d98c2f69973f93369c054370976d9c2725b"
+      },
+      "rule": {
+        "status": "not re-proven",
+        "seconds": 8,
+        "read_back": "Custom-AbstractEventLogs_CL, Microsoft-CommonSecurityLog",
+        "sha256": "a2b95d8a2ff9877350e0ea23c900783fce23bad24b429a3725854d1828d39488",
+        "note": "The block text is unchanged, but it ran in Cloud Shell against the earlier three-dataflow rule file. The file is now the two-dataflow rule and local pwsh cannot run it, so the guide labels the block From Microsoft Learn."
+      },
+      "errors": {
+        "status": "pass",
+        "seconds": 3,
+        "read_back": "True",
+        "sha256": "0522d8003c067bc3d662f4b8ae4caceda26447e8aebcff61d0763b1a7786b401"
+      },
+      "role": {
+        "status": "pass",
+        "seconds": 5,
+        "read_back": "Monitoring Metrics Publisher",
+        "sha256": "c54f5c2d7e2a200ec6d89a6379ed8d0b98929f8ace89b65ca787fcba03f96182"
+      },
+      "destination": {
+        "status": "pass",
+        "seconds": 1,
+        "read_back": "five values printed (no secret)",
+        "sha256": "ca8e8434fd3afaf1090505d8272c391c95dae84b990c590a0fc6c704b564f617"
+      },
+      "check": {
+        "status": "pass",
+        "seconds": 4,
+        "read_back": "rerun with the current text (ago(1d)) against abstract-manual-ws: 15 Check Point rows with CollectorHostName Abstract",
+        "sha256": "99e2d14159ecc0b255ba0f52b0ae2a7d5502508875599c6f55cbc70dc264cd49"
+      },
+      "content-parser": {
+        "status": "pass",
+        "seconds": 2,
+        "read_back": "ASim_AbstractEvent",
+        "sha256": "44be85c03737c328187b5f02298ebdb5f816c3a9a50b04fbda7b598621a4b2d1"
+      },
+      "content-rules": {
+        "status": "pass",
+        "seconds": 8,
+        "read_back": "6",
+        "sha256": "8a5ee1e548fdc731cfc2599ed2ac4bac669963610006badd85495b99df9009f2"
+      },
+      "content-workbook": {
+        "status": "pass",
+        "seconds": 2,
+        "read_back": "3 workbooks in the resource group (CLI run 1, PowerShell runs 2)",
+        "sha256": "1c4eb13ed036a33c7dbb74916d55939f1d7f3097de5d126232081f4f7eb069ff"
+      },
+      "content-automation": {
+        "status": "pass",
+        "seconds": 1,
+        "read_back": "1",
+        "sha256": "dccc661c42e2657e5d705dfd4fe9fc43bb6adad4911890f1d5ee9d6b13b16500"
+      },
+      "content-playbooks": {
+        "status": "pass",
+        "seconds": 10,
+        "read_back": "3",
+        "sha256": "2676d0fddf19b71c9d52bb9436e242a3d6d258664e60d07afe3dea2b405484cb"
+      },
+      "before": {
+        "sha256": "704c3f4d5265491c16e8fc0cbc0ee0ae0507a42b3d6da2bfe36de6a29e9cb76a",
+        "status": "pass",
+        "read_back": "settings block (current text, with Put) dot-sourced in Cloud Shell; Connect-AzAccount skipped"
+      }
+    },
+    "fixed": [
+      {
+        "block": "app",
+        "first_run": "fail: New-AzADAppCredential -PasswordCredentials @{ displayName = ...; endDateTime = ... } stopped with 'An item with the same key has already been added. Key: displayName' (Az.Resources 10.2.1), so no secret was made.",
+        "fix": "New-AzADAppCredential -ApplicationId ... -StartDate (Get-Date) -EndDate (Get-Date).AddYears(1); the half-made app from the failed run was deleted before the rerun, which passed."
+      },
+      {
+        "block": "content-playbooks",
+        "first_run": "fail: New-AzRoleAssignment stopped with Conflict RoleAssignmentExists for Microsoft Sentinel Automation Contributor, which the CLI run had already granted on the same resource group.",
+        "fix": "Each grant now checks Get-AzRoleAssignment first; rerun passed."
+      },
+      {
+        "block": "content-playbooks (Done when)",
+        "first_run": "the read-back (Get-AzLogicApp -ResourceGroupName).Count printed 0 although the three Logic Apps existed (az logic workflow list showed them updated by the run, and 3 Responder grants on the workspace).",
+        "fix": "Done when now uses Get-AzResource -ResourceType Microsoft.Logic/workflows, which printed 3."
+      },
+      {
+        "block": "content-rules, content-workbook, content-automation, content-playbooks",
+        "first_run": "passed, but Invoke-AzRestMethod does not stop on an HTTP error, so a pass did not prove the PUT.",
+        "fix": "A Put helper in the settings block throws on any status of 300 or more; these four blocks were rerun with it and passed."
+      }
+    ],
+    "note_on_settings": "Blocks 2 to 12.1 ran after an earlier settings block that lacked the Put helper; none of them calls Put. Blocks 12.2 to 12.5 and 11 ran with the current settings.",
+    "not_reproven": [
+      "rule"
+    ]
+  },
+  "wizard": {
+    "question": "Does the portal's New custom log (DCR-based) wizard accept a sample with id and type and the template's full transformation?",
+    "result": "yes",
+    "sample": "files/abstract-table.sample.json (the template's all_fields.json plus id and type)",
+    "transformation": "files/abstract-table.transform.kql (sentinel-destination.schema.json transformKql)",
+    "evidence": [
+      "The wizard loaded the sample with id and type listed; it only noted that TimeGenerated is not in the sample.",
+      "The transformation ran in the wizard's editor and returned TimeGenerated, acs_id and acs_type.",
+      "Read back with az: AbstractEventLogs_CL has 75 columns, the same names and types as the template's tableColumns (0 missing, 0 extra, 0 type differences); the wizard's rule had 1 dataflow and 75 stream columns.",
+      "15 captured Check Point events sent through the replaced rule landed in AbstractEventLogs_CL with acs_id filled (15 of 15)."
+    ]
+  },
+  "rule_matches_whatif": "manual_checkpoint_rule.json is the abstract-dcr rule tools/templates/armeval.py computes from azuredeploy.json for nativeVendors [csl-cef], enableAsim false, excludeAsimFromAbstractTable true: 2 dataflows. The rule Azure stored after the step 6 Azure CLI block equals it string for string (outputStream and transformKql of both dataflows), and the ARM guide's what-if computed the same two output streams (tools/sentinel_guides/arm_proof.json whatif_dcr).",
+  "test_data": "15 captured Check Point CEF events (gitignored .manual-lab/cp-events.json; in the lab copy the CEF rt value was set to the send time, nothing else changed) and one control event no lane takes, sent with tools/sentinel-solution/lab/send_store_once.py as the step 2 app (Monitoring Metrics Publisher from step 8), HTTP 204. Run guides-20261202230704, sent 2026-12-02T23:07:04Z, first rows ingested 23:14:33Z.",
+  "rule_redeploy": "On 2026-12-02 abstract-dcr was deployed three times from the guide's blocks (step 6, the Every vendor block with okta, step 6 again); its immutableId was the same after each.",
+  "rule_history": "Earlier runs used a three-dataflow rule (an ASIM NetworkSession route kept the store-once drop on). PR #87 made store once work without an ASIM route, so the file is now the two-dataflow rule; the Azure CLI blocks were re-run end to end on a new scratch group on 2026-12-02 and the PowerShell rule block is marked not re-proven.",
+  "store_once": {
+    "run": "guides-20261202230704",
+    "measured": "2026-12-02T23:19Z, each query three times, timespan P2D, new workspace",
+    "results": [
+      {
+        "query": "CommonSecurityLog | where TimeGenerated > ago(1d) and CollectorHostName == \"Abstract\" and DeviceVendor == \"Check Point\" | count",
+        "runs": [
+          "15",
+          "15",
+          "15"
+        ]
+      },
+      {
+        "query": "AbstractEventLogs_CL | where acs_id startswith \"guides-20261202230704-cp-\" | count",
+        "runs": [
+          "0",
+          "0",
+          "0"
+        ]
+      },
+      {
+        "query": "AbstractEventLogs_CL | where TimeGenerated > ago(1d) and vendor == \"Check Point\" | count",
+        "runs": [
+          "0",
+          "0",
+          "0"
+        ]
+      },
+      {
+        "query": "AbstractEventLogs_CL | where acs_id == \"guides-20261202230704-control\" | count",
+        "runs": [
+          "1",
+          "1",
+          "1"
+        ]
+      },
+      {
+        "query": "DCRLogErrors | count",
+        "runs": [
+          "0",
+          "0",
+          "0"
+        ]
+      }
+    ],
+    "summary": "CommonSecurityLog 15 Check Point rows (the batch); AbstractEventLogs_CL 0 Check Point rows by id and by vendor; the control event 1 (the table and the query path work, so the 0 is not a silent zero); DCRLogErrors 0."
+  },
+  "lane_recipe": {
+    "status": "pass",
+    "exit": 0,
+    "seconds": 68,
+    "sha256": "e6c8741ad370cbd1dc72e570e4c9585f477d00649fcf3ec9f7c6f8dfe758675b",
+    "what": "The Every vendor Azure CLI block, run unchanged with OPT=okta on the lab rule: it created OktaV2_CL (58 columns) and redeployed abstract-dcr; the stored dataflows (catch-all, Custom-OktaV2_CL, Microsoft-CommonSecurityLog) equal the okta file's abstract-dcr entry string for string. The step 6 block then restored the Check Point rule; the rule's immutableId was the same before and after both deployments."
+  }
+}
