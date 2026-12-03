@@ -2,8 +2,8 @@
  "what": "A real deployment made through the portal form (Template Spec form view, uiFormDefinition.json) with Create, and what the form sent compared with tools/sentinel-solution/form/cuidef_eval.py's prediction for the same choices.",
  "deployment": {
   "state": "Succeeded",
-  "timestamp": "2026-12-03T21:05:16.311074+00:00",
-  "duration": "PT39.0713843S",
+  "timestamp": "2026-12-03T22:25:58.244148+00:00",
+  "duration": "PT38.7128686S",
   "outputs": [
    "abstractApiKeySecretUri",
    "abstractAppClientId",
@@ -18,7 +18,6 @@
    "dataCollectionEndpointUrl",
    "dataCollectionRuleImmutableId",
    "dataFlowCount",
-   "discoveryReportBlobUrl",
    "laneDataCollectionRules",
    "logStreamName",
    "nativeVendorTables",
@@ -28,7 +27,7 @@
   ]
  },
  "payload_vs_prediction": {
-  "parameters": 74,
+  "parameters": 60,
   "mismatches": [],
   "rows": {
    "createWorkspace": "sent, equals the prediction",
@@ -66,24 +65,10 @@
    "enabledAnalyticsRules": "sent, equals the prediction",
    "deployHuntingQueries": "sent, equals the prediction",
    "deployWorkbooks": "sent, equals the prediction",
-   "deployDiscoveryWorkbook": "sent, equals the prediction",
    "deployAutomationRules": "sent, equals the prediction",
    "enableAutomationRules": "sent, equals the prediction",
-   "deployDiscovery": "sent, equals the prediction",
    "deployDataPlane": "sent, equals the prediction",
    "deployContent": "sent, equals the prediction",
-   "discoveryDays": "sent, equals the prediction",
-   "discoveryDeviceDays": "sent, equals the prediction",
-   "discoveryProfileTopTables": "sent, equals the prediction",
-   "discoverySkipRuleQueryText": "sent, equals the prediction",
-   "discoverySkipContentQueryText": "sent, equals the prediction",
-   "discoveryDeployWorkbook": "sent, equals the prediction",
-   "discoverySendToAbstract": "sent, equals the prediction",
-   "discoveryAbstractSasUrl": "secure: not returned by Azure",
-   "discoveryStorageAccountName": "sent, equals the prediction",
-   "discoveryAssignSubscriptionReader": "sent, equals the prediction",
-   "discoveryGrantDeployerBlobRead": "sent, equals the prediction",
-   "discoveryRbacWaitMinutes": "sent, equals the prediction",
    "deployPlaybooks": "sent, equals the prediction",
    "deployPlaybookAutomationRules": "sent, equals the prediction",
    "abstractBaseUrl": "sent, equals the prediction",
@@ -107,15 +92,30 @@
    "abstractClientSecretUri": "sent, equals the prediction"
   }
  },
- "resources_in_group": 8,
+ "resources_in_group": 7,
  "operations": 5,
- "commit": "5606ad9",
- "form": "Template Spec form view (uiFormDefinition.json) of this commit's template, published as a Template Spec version in a scratch resource group; opened at portal.azure.com #create/Microsoft.Template/templateSpecVersionId",
+ "commit": "9f2c097",
+ "form": "Template Spec form view (uiFormDefinition.json) of this commit's template (61 parameters, no Discovery), published as Template Spec abstract-sentinel-solution 1.0.0 in a scratch resource group and opened at portal.azure.com #create/Microsoft.Template/templateSpecVersionId",
  "choices": "Azure resources + content (recommended), Recommended settings, new workspace (generated name), Store each event once on, Vendor tables CEF sources, content on, Install the playbooks off, no opt-ins (no destinations, no app script, no Content hub install)",
- "attempt_1": "Create clicked in the portal form at 15:03 CST; failed with InvalidOutputTable on Microsoft-CommonSecurityLog (the new workspace's CommonSecurityLog did not exist yet), the documented first-run behaviour",
+ "attempt_1": "Create clicked in the portal form; failed with InvalidOutputTable on Microsoft-CommonSecurityLog (the new workspace's CommonSecurityLog did not exist yet), the documented first-run behaviour",
  "attempt_2": "redeployed once with the same deployment name, the same Template Spec version and exactly the parameters the form sent (read back from attempt 1; no secure value was set), az deployment group create; Succeeded",
- "tab_never_opened": "Create was enabled after opening only Basics, Data collection, Vendor tables and Playbooks (Abstract app, ASIM, Data lake, Content and Discovery never opened): the README's Review + create hang (audit unproven path 15) did not occur on this form",
- "probe_resources": "an access-policy Key Vault and a westus Data Collection Endpoint were in the group for the blocking-box shots; not used by the deployment",
- "where": "scratch resource groups abs-form-deploy-1203 and abs-form-ts-1203 (lab subscription), deleted after the run",
- "cleanup": "2026-12-03: az group exists abs-form-deploy-1203 -> false; the probe Key Vault purged. The Template Spec group is deleted at the end of the portal session."
+ "tab_never_opened": "Create was enabled after opening only Basics, Data collection, Vendor tables and Playbooks (Abstract app, ASIM, Data lake and Content never opened): the README's Review + create hang (audit unproven path 15) did not occur on this form",
+ "earlier_run": "the same choices were also deployed through the form before Discovery left the solution (75 parameters): InvalidOutputTable, then Succeeded on the redeploy, payload equal to the prediction",
+ "probe_resources": "an access-policy Key Vault and a westus Data Collection Endpoint were in the group for the blocking-box pictures; not used by the deployment",
+ "where": "scratch resource groups sentinel-prod-rg and sentinel-templates-rg (lab subscription), deleted after the run",
+ "cleanup": "2026-12-03: the scratch resource groups were deleted (az group exists false for each) and the probe Key Vault purged.",
+ "portal_blocking_boxes": {
+  "form": "the same Template Spec form, resource group with an access-policy Key Vault and a westus endpoint",
+  "method": "each box triggered alone (other required fields filled with fake values), then Review + create",
+  "results": {
+   "destinations with Skip (App needed)": "Validation failed, Create disabled",
+   "vendor that runs only on its family rule, no family": "Validation failed, Create disabled",
+   "playbook automation rules without the Sentinel role": "Validation failed, Create disabled",
+   "lake with every category cleared": "Validation failed, Create disabled",
+   "existing endpoint in another region": "Validation failed, Create disabled",
+   "destination key in an access-policy vault": "Validation failed, Create disabled",
+   "control: every opt-in on with valid values": "Create enabled"
+  },
+  "pictures": "tools/sentinel_walkthrough/shots/ (form-*.webp, block-*.webp), OCR-checked for tenant names, ids and emails: 0 hits"
+ }
 }
