@@ -365,7 +365,8 @@ def brand_form(ctx, doc, file):
         target = props["steps"][0]
         elements = target.setdefault("elements", [])
     details = _form_details(target.get("description", ""), entry)
-    target["description"] = f'{form_logo(ctx)}\n\n**{entry["title"]}**\n\n{entry["description"]}' + (f"\n\n{details}" if details else "")
+    logo = (f'![{ctx.b["product"]["shortName"]}]({ctx.form_logo_url})' if entry.get("logoMarkdown") else form_logo(ctx))
+    target["description"] = f'{logo}\n\n**{entry["title"]}**\n\n{entry["description"]}' + (f"\n\n{details}" if details else "")
     sup = ctx.b["forms"]["support"]
     elements[:] = [e for e in elements if e.get("name") != sup["name"]]
     elements.append({"name": sup["name"], "type": "Microsoft.Common.InfoBox", "visible": True,

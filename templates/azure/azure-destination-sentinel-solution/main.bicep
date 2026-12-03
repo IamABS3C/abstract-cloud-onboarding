@@ -164,7 +164,7 @@ param deployParsers bool = true
 @description('Install the rules Abstract Security - Finding, - High or Critical event, Abstract - Repeated auth failures followed by success, and the health rules Abstract Security - Data stopped arriving, - New source seen and - Ingestion errors, each on or off per enabledAnalyticsRules. They read the tables directly, calling no function. Find: Microsoft Sentinel > Analytics. Default: true. Example: true.')
 param deployAnalyticsRules bool = true
 
-@description('Analytics rules to turn on: finding (one incident per Abstract finding), high-or-critical, repeated-auth-failures (failed sign-ins then a success), data-stopped (a source quiet 3 hours), new-source (first seen in 14 days), ingestion-errors (DCRLogErrors). Every deployment sets each rule from this list, so choose here, not in Sentinel > Analytics. Enabled rules run hourly and can create incidents. Default: none. Example: [\'finding\'].')
+@description('Analytics rules to turn on: finding (one incident per Abstract finding), high-or-critical (high or critical Abstract events), repeated-auth-failures (failed sign-ins then a success), data-stopped (a source quiet 3 hours), new-source (first seen in 14 days), ingestion-errors (DCRLogErrors). Every deployment sets each rule from this list, so choose here, not in Sentinel > Analytics. Enabled rules run hourly and can create incidents. Default: none. Example: [\'finding\'].')
 param enabledAnalyticsRules array = []
 
 @description('Install the hunting queries Rare or newly-seen product activity, High cumulative-risk identities, Daily value & reduction summary and Sources stored only in the Abstract table. Find them: Microsoft Sentinel > Hunting > Queries. Default: true. Example: true. They run only when someone runs them.')
@@ -264,7 +264,7 @@ param lookbackHours int = 24
 // ---------------------------------------------------------------------------
 // Abstract API key: stored by this deployment, and the playbooks' roles
 // ---------------------------------------------------------------------------
-@description('Where the playbooks\' Abstract API key is stored. None: nowhere; they read keyVaultSecretUri, and you grant their roles. Create: a new RBAC vault here (7-day soft delete, purge protection, public access) holds abstractApiKey; a rerun reopens a locked-down vault, so rerun with Existing. Existing: vault keyVaultName in this resource group, RBAC. Create or Existing ignore keyVaultSecretUri. Find: Key vaults. Default: None. Example: Create.')
+@description('Where the playbooks\' Abstract API key is stored. None: nowhere; they read keyVaultSecretUri (empty: they only comment that the key is missing), and you grant their roles. Create: a new RBAC vault here (7-day soft delete, purge protection, public access, no network rules) holds abstractApiKey; a rerun reopens a locked-down vault, so rerun with Existing. Existing: vault keyVaultName in this resource group, RBAC. Create or Existing ignore keyVaultSecretUri. Find: Key vaults. Default: None. Example: Create.')
 @allowed([
   'None'
   'Create'

@@ -302,7 +302,9 @@
       },
       "azure-destination-sentinel-solution": {
         "title": "Abstract Security for Microsoft Sentinel: one-deploy solution",
-        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. One Azure deployment that creates the Data Collection Endpoint, Data Collection Rule and tables that Abstract Security sends events to through the Logs Ingestion API, and installs Microsoft Sentinel content for that data."
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. One Azure deployment that creates the Data Collection Endpoint, Data Collection Rule and tables that Abstract Security sends events to through the Logs Ingestion API, and installs Microsoft Sentinel content for that data.",
+        "logoMarkdown": true,
+        "_logoMarkdown": "Basics logo as a markdown image: Microsoft Learn documents markdown and links in config.basics.description, not HTML (2026-12-03 ARM form audit); rendered in the portal 2026-12-03."
       },
       "azure-destination-sentinel": {
         "title": "Abstract to Microsoft Sentinel: with your app registration",

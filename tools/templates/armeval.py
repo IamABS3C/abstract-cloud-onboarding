@@ -409,6 +409,9 @@ _FUNCS = {
     "items": lambda d: [{"key": k, "value": v} for k, v in d.items()], "objectkeys": lambda d: list(d),
     "trygetvalue": lambda d, k: (d or {}).get(k) if isinstance(d, dict) else None,
     "tryget": lambda d, k: (d or {}).get(k) if isinstance(d, dict) else None,
+    # utcNow is allowed only in a parameter default (the destination script's forceUpdateTag); a fixed value keeps the
+    # evaluation repeatable.
+    "utcnow": lambda fmt="yyyyMMddTHHmmssZ": "20261203T000000Z",
     "uniquestring": _hash, "guid": _guid, "uri": lambda base, rel: base.rstrip("/") + "/" + rel.lstrip("/") if not base.endswith("/") else base + rel,
     "range": lambda a, n: list(range(a, a + n)),
 }

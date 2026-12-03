@@ -462,8 +462,8 @@ TOOLTIP = {
         "Collection Rules."
     ),
     "ctExcludeAsim": (
-        "What: whether that deployment had Store each event once on (Data collection tab). It must match it: only "
-        "then does the parser read the ASim tables and the main rule's vendor tables. When: the form could not read "
+        "What: whether that deployment had Store each event once on (Data collection tab). It must describe what that deployment set: "
+        "the parser reads the ASim tables and the main rule's vendor tables only with it on. When: the form could not read "
         "the rule. Consequence: a wrong answer makes the parser miss those events or count them twice. Portal: Log "
         "Analytics workspace > Logs, query AbstractEventLogs_CL."
     ),
@@ -2192,26 +2192,6 @@ def content_hub_solutions() -> dict:
             "lanes": lanes}
 
 
-LOGO_IMG = re.compile(r'<img src="(https://[^"]+)"[^>]*?alt="([^"]*)"[^>]*>')
-
-
-def _markdown_logo(doc: dict) -> dict:
-    """The brand's HTML <img> at the top of Basics, written as a markdown image: Microsoft Learn documents markdown and
-    links in the Basics description, not HTML (create-uidefinition-overview, read 2026-12-03). Only that description is
-    touched (workbooks keep their <img>); in the installer, inside the embedded form text."""
-    md = lambda t: LOGO_IMG.sub(lambda m: f"![{m.group(2)}]({m.group(1)})", t)  # noqa: E731
-    if doc.get("handler") == "Microsoft.Azure.CreateUIDef":
-        b = doc["parameters"]["config"]["basics"]
-        b["description"] = md(b["description"])
-    elif isinstance(doc.get("view"), dict):
-        st = doc["view"]["properties"]["steps"][0]
-        st["description"] = md(st["description"])
-    elif "uiFormText" in doc.get("variables", {}):
-        form = _markdown_logo(json.loads(doc["variables"]["uiFormText"]))
-        doc["variables"]["uiFormText"] = json.dumps(form, separators=(",", ":"), ensure_ascii=False)
-    return doc
-
-
 def main(check: bool = False) -> int:
     cuid, form = render()
     hub_text = json.dumps(content_hub_solutions(), indent=2) + "\n"
@@ -2226,7 +2206,7 @@ def main(check: bool = False) -> int:
     docs += [(PRESETS / f"createUiDefinition.{c}.json", preset(cuid, c)) for c in PARTS_BY_CHOICE]
     stale = 0
     for path, doc in docs:
-        text = json.dumps(_markdown_logo(_brand(doc)), indent=2, ensure_ascii=False) + "\n"
+        text = json.dumps(_brand(doc), indent=2, ensure_ascii=False) + "\n"
         if check:
             if not path.is_file() or path.read_text() != text:
                 print(f"stale: {path.relative_to(REPO)}")

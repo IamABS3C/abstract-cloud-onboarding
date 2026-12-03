@@ -264,12 +264,11 @@
   "createAbstractDestination": {
    "evidence": "tools/sentinel-solution/lab/evidence/206-acme-destination-proof.json",
    "evidence_family_and_script": "tools/sentinel-solution/lab/evidence/207-acme-destination-family-createapp-proof.json",
-   "not_proven": [
-    "update of an existing destination on a rerun"
-   ],
-   "scope": "main rule and a family rule; an app you registered and an app the template registered",
+   "evidence_rerun": "tools/sentinel-solution/lab/evidence/210-destination-update-rerun.json",
+   "not_proven": [],
+   "scope": "main rule and a family rule; an app you registered and an app the template registered; a rerun updating the same destination in place and adding a family destination",
    "status": "passed",
-   "what": "206: an existing app, the main rule, one inactive destination, read back and deleted. 207: appMode CreateWithScript with the playbooks on created two inactive destinations in one deployment, the main rule's and the csl family rule's, each read back with its own rule ID, the same endpoint, app and stream, then deleted."
+   "what": "206: an existing app, the main rule, one inactive destination, read back and deleted. 207: appMode CreateWithScript with the playbooks on created two inactive destinations in one deployment, the main rule's and the csl family rule's, each read back with its own rule ID, the same endpoint, app and stream, then deleted. 210: a rerun with a new app and the csl family updated the main destination in place (same id, one configuration of that name, client_id changed, updated_at set) and added the csl destination; it needs forceUpdateTag on the destination script (a rerun without it left Abstract unchanged)."
   },
   "installContentHubSolutions": {
    "cisco-umbrella": {
