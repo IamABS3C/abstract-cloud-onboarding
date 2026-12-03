@@ -1459,9 +1459,9 @@ def template_does() -> dict:
             "applies_when": {"all": [IS_TEMPLATE, {"options.createDestination": [True]}]},
             "title": "The template creates the Abstract destinations",
             "main": "createAbstractDestination",
-            "what": ("The deployment creates the Azure Sentinel Destination in Abstract for the main Data Collection Rule, with the tenant ID, the app's client ID "
-                     "and secret, the endpoint, the rule ID and the stream. The setting covers each family rule in the same way: one destination per rule. "
-                     "It uses the Abstract API key the deployment stores in Key Vault. It creates no routes."),
+            "what": ("The deployment creates one Azure Sentinel Destination in Abstract for the main Data Collection Rule and one for each family rule, "
+                     "each with the tenant ID, the app's client ID and secret, the endpoint, the rule ID and the stream. It uses the Abstract API key "
+                     "the deployment stores in Key Vault. It creates no routes."),
             "you_do": ["Have your Abstract API key and vendor account ID ready: the form asks for them on the Playbooks tab; from a shell, pass the key at deploy time as the secure parameter abstractApiKey.",
                        "When you registered the app yourself, also give its Application (client) ID (abstractClientId), and its client secret (abstractClientSecret) or the Key Vault secret that holds it (abstractClientSecretUri).",
                        "Route your sources to each destination in Abstract afterwards."],

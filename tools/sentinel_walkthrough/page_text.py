@@ -135,7 +135,7 @@ FIRST_DEPLOY = ("A route into one of Microsoft Sentinel's own tables (CommonSecu
                 "With keyVaultMode Create or Existing it writes a new version of the key. If the first run reports InvalidOutputTable, that is this case.")
 
 OPTINS_NOTE = ("With all three on, a deployment (run twice on a new workspace, as the last part of this chapter describes) registers the app, installs the solutions "
-               "and creates the destination of the main rule. The identity that registers the app must exist first.")
+               "and creates the destinations, one for each rule. The identity that registers the app must exist first.")
 
 PARSER = ("A workspace function that reads Abstract's events in the ASIM shape. Three of the four hunting queries and the Abstract workbook use it; the analytics rules "
           "and the query Sources stored only in the Abstract table read the tables directly. Install it before the hunting queries and the workbook.")
@@ -151,7 +151,7 @@ RERUN = [
     "the template's own analytics rules, hunting queries and workbooks (edits to them are replaced) and the Abstract rules' on or off state;",
     "with keyVaultMode Create or Existing, a new version of the API key secret;",
     "with keyVaultMode Create, and with appMode CreateWithScript and its default appKeyVaultMode Create, that vault's network settings back to open;",
-    "with createAbstractDestination, the Abstract destinations' values.",
+    "with createAbstractDestination, the setting updates a destination of the same name in place and keeps its active state.",
 ]
 
 OUTPUT_EXTRA = {

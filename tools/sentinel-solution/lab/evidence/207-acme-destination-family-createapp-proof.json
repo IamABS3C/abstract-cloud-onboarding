@@ -1,0 +1,18 @@
+{
+ "what": "createAbstractDestination proven live for the two cases evidence 206 left open: appMode CreateWithScript (the template registered the app) and a lane family rule, with playbooks on. ACME demo Abstract tenant (owner-approved for this proof); destinations created inactive, read back, then deleted.",
+ "run_by": "coordinator session, 2026-12-03 15:38Z to 15:58Z; script center/proof2/run.sh, log center/proof2/run.log",
+ "template": "aco-release main 87252b1 (released template, includes PRs #90 and #92)",
+ "azure": {"resource_group": "abs-acme-destproof2-1203 (scratch, eastus, deleted)", "deployment": "azure-destination-sentinel-solution",
+  "parameters": "createWorkspace true, appMode CreateWithScript (user-assigned identity granted Microsoft Graph Application.ReadWrite.All only), appDisplayName abstract-arm-proof2-app, appKeyVaultMode Create, nativeVendors [csl-cef], laneFamilies [csl], excludeAsimFromAbstractTable true, deployContent true, deployPlaybooks true, deployDiscovery false, keyVaultMode Create with abstractApiKey (secure), abstractVendorAccountId, createAbstractDestination true, abstractDestinationName abstract-arm-proof2-20261203, abstractDestinationActive false",
+  "attempt_1": "15:38:57Z Failed: Data collection rule is invalid; Table for output stream 'Microsoft-CommonSecurityLog' is not available (new workspace, Sentinel tables not yet created)",
+  "attempt_2": "15:48:08Z same inputs, Succeeded",
+  "rules": {"abstract-dcr": "dcr-e83d…", "abstract-dcr-csl": "dcr-e51f…"}},
+ "output_abstractDestinations": [
+  {"action": "created", "active": false, "name": "abstract-arm-proof2-20261203", "integrationId": "default.azure_sentinel_destination.0_1_1", "verified": true},
+  {"action": "created", "active": false, "name": "abstract-arm-proof2-20261203-csl", "integrationId": "default.azure_sentinel_destination.0_1_1", "verified": true}],
+ "abstract_read_back": {
+  "abstract-arm-proof2-20261203": "inactive; client_id (the template-registered app), client_secret present (not read out), tenant_id, data_collection_rule_id = abstract-dcr's immutable id, data_collection_endpoint = the deployment's endpoint, log_stream_name Custom-AbstractEventLogs_CL",
+  "abstract-arm-proof2-20261203-csl": "inactive; same app, secret present, same tenant, data_collection_rule_id = abstract-dcr-csl's immutable id, same endpoint, log_stream_name Custom-AbstractEventLogs_CL"},
+ "cleanup": {"abstract": "both deleted with DELETE /v1/configurations/{id}?vendor_account_id= (200), GET by id then 404", "azure": "template-registered app deleted; scratch resource group deleted with the identity; the vault keeps its name for 7 days (purge protection)"},
+ "still_not_proven": ["update of an existing destination on a rerun, live"]
+}

@@ -365,7 +365,10 @@ def test_recorded_proofs_point_at_their_evidence():
     feats = json.loads((REPO / "tools/sentinel_walkthrough/proof.json").read_text())["features"]
     dest = feats["createAbstractDestination"]
     assert dest["status"] == "passed" and (REPO / dest["evidence"]).is_file()
-    assert "lane family" in " ".join(dest["not_proven"]) and "CreateWithScript" in " ".join(dest["not_proven"])
+    assert (REPO / dest["evidence_family_and_script"]).is_file()
+    assert dest["not_proven"] == ["update of an existing destination on a rerun"]
+    steps = {s["id"]: s for s in WT["steps"]}
+    assert "one for each family rule" in steps["abstract-destination"]["template_does"]["what"] and "designed to" not in TEXT
 
 
 # ---------------------------------------------------------------------------------------------------------------------

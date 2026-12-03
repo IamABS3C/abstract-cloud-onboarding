@@ -263,13 +263,13 @@
   "content_hub_by_hand": [],
   "createAbstractDestination": {
    "evidence": "tools/sentinel-solution/lab/evidence/206-acme-destination-proof.json",
+   "evidence_family_and_script": "tools/sentinel-solution/lab/evidence/207-acme-destination-family-createapp-proof.json",
    "not_proven": [
-    "destinations for lane family rules",
-    "destination creation together with appMode CreateWithScript"
+    "update of an existing destination on a rerun"
    ],
-   "scope": "appMode Existing, main rule only",
+   "scope": "main rule and a family rule; an app you registered and an app the template registered",
    "status": "passed",
-   "what": "A real deployment with an existing app created one Azure Sentinel Destination, inactive; the read-back through the Abstract API showed the integration id, the inactive state and the six fields; the destination was deleted afterwards."
+   "what": "206: an existing app, the main rule, one inactive destination, read back and deleted. 207: appMode CreateWithScript with the playbooks on created two inactive destinations in one deployment, the main rule's and the csl family rule's, each read back with its own rule ID, the same endpoint, app and stream, then deleted."
   },
   "installContentHubSolutions": {
    "cisco-umbrella": {
