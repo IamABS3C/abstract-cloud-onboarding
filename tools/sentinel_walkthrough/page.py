@@ -3,11 +3,14 @@
     python -m tools.sentinel_walkthrough.page            # index.html, shots/, files/assembled/, the zip of every file
     python -m tools.sentinel_walkthrough.pdf_edition     # the PDF edition, from the same content
 
-A quick start that holds every upfront fact, then eight chapters (guide pattern of the house playbooks). The page is
-static HTML with every expander closed; page.js filters the quick start by the reader's method, vendors and the three
-template opt-ins, and reads correctly with no choice made (the Deploy to Azure form, Check Point). A command block or
-query is printed only when blocks.block_ok / query_ok finds its proof; the build stops on a block it would have to
-print without one, and on any wording the house rules ban.
+One guided flow. At the top the reader picks a method from five cards (T.CARDS) and, under Options, the vendors, the
+workspace and the three template switches. Below, one numbered list holds the steps of that method only, each with its
+reason, its actions or command, its files, its Done when and a closed More detail that carries the detail the chapters
+used to hold. Check it worked follows the last step, then one closed Reference. The page is static HTML with every
+expander closed; page.js filters it by the reader's choices and renumbers the steps, and it reads correctly with no
+choice made (the Deploy to Azure form, CEF sources). A command block or query is printed only when blocks.block_ok /
+query_ok finds its proof; the build stops on a block it would have to print without one, and on any wording the house
+rules ban.
 """
 from __future__ import annotations
 
@@ -44,16 +47,6 @@ EXPOSED = {"method", "sources", "options.workspace", "options.appMode", "options
 METHOD_TAB = {"template-portal": "Form", "template-cli": "Azure CLI", "template-powershell": "PowerShell", "bicep": "Bicep",
               "manual-portal": "Portal", "manual-cli": "Azure CLI", "manual-powershell": "PowerShell"}
 FALLBACK = {"template-powershell": "template-cli", "manual-powershell": "manual-cli", "bicep": "template-cli"}
-# quick start stage -> the model phases it holds
-STAGES = [
-    ("Prepare", ["Prepare"], "plan", "you are signed in with the rights the setup needs, and the Abstract app exists or the template is set to register it."),
-    ("Build the Azure side", ["Azure resources", "Tables and mappings", "Data collection rules"], "build",
-     "the rule abstract-dcr exists with its tables, and you have the endpoint, the rule ID and the stream name."),
-    ("Install the content", ["Content"], "build", "Microsoft Sentinel shows the Abstract parser, rules, hunting queries and workbooks you chose."),
-    ("Connect Abstract", ["Connect Abstract"], "route", "Abstract shows the destination after Validate passes, and each source is routed to it."),
-    ("Verify", ["Verify"], "prove", "each table you chose returns Abstract rows, and DCRLogErrors returns none.")]
-STEP_CHAPTER = {"Prepare": "arm", "Azure resources": "arm", "Tables and mappings": "sources", "Data collection rules": "byhand",
-                "Content": "content", "Connect Abstract": "connect", "Verify": "verify"}
 # wording the house rules keep off a customer page (checked on the visible text, outside code blocks)
 BANNED = re.compile(
     r"Run in the lab|\blabs?\b|\btested\b|\bverified\b|\bmeasured\b|\bwe ran\b|Not run\b|\bbeats\b|Cribl|DataBahn|Bindplane|"
@@ -68,7 +61,16 @@ def model() -> dict:
 # ---------------------------------------------------------------------------------------------------------------------
 # Text hygiene
 # ---------------------------------------------------------------------------------------------------------------------
+# PowerShell stays in the model and the repo but is off the page until its commands are proven (owner, 2026-12-03):
+# no PowerShell block, tab, card, file or sentence. These swaps turn "the Azure CLI or PowerShell tab" into the Azure CLI
+# alone; NO_PS then drops whatever sentence, click or file still names it.
+NO_PS = re.compile(r"PowerShell|\.ps1\b|New-Az|Get-Az|\$Kv[A-Z]")
+PS_METHODS = {"template-powershell", "manual-powershell"}
+PAGE_HIDDEN_STEPS = {"discovery"}   # by hand, the inventory runs as a PowerShell script
 _SWAPS = [
+    (r"\s*\(PowerShell:[^)]*\)", ""),
+    (r"(?:the )?Azure CLI or PowerShell (?:tab|step|form)", "the Azure CLI commands"),
+    (r"(?:the )?CLI or PowerShell step", "the Azure CLI commands"),
     (r"appears a few minutes after Microsoft Sentinel is switched on\. On a brand-new workspace, if the deployment", "appears shortly after Microsoft Sentinel is switched on. If the deployment"),
     (r"This role lets the Abstract app send events through this rule and nothing else; it cannot read data or change the rule\.",
      "Monitoring Metrics Publisher on this rule is the only role the app needs. Its only data actions are Metrics/Write and Telemetry/Write; it has no action to read log data or change the rule."),
@@ -145,7 +147,7 @@ def cap(html_text: str) -> str:
 
 def safe_text(text: str) -> str:
     """The sentences of a model text that the house rules allow; the rest stay in the model."""
-    return " ".join(s for s in sentences(text) if not BANNED.search(plain(s)))
+    return " ".join(s for s in sentences(text) if not BANNED.search(plain(s)) and not NO_PS.search(s))
 
 
 def safe_blocks(fragment: str) -> str:
@@ -154,7 +156,7 @@ def safe_blocks(fragment: str) -> str:
     out = []
     for mt in re.finditer(r"<(p|ol|ul)\b[^>]*>.*?</\1>", fragment, re.S):
         blk = mt.group(0)
-        if "<pre" in blk or BANNED.search(plain(re.sub(r"<[^>]+>", " ", blk))):
+        if "<pre" in blk or BANNED.search(plain(re.sub(r"<[^>]+>", " ", blk))) or NO_PS.search(clean(blk)):
             continue
         out.append(ch(blk))
     del parts
@@ -206,9 +208,9 @@ def cond_split(mod: dict, cond):
 
 
 class Ctx:
-    def __init__(self, mod: dict, pdf: bool = False):
+    def __init__(self, mod: dict, pdf: bool = False, answers: dict | None = None):
         self.mod, self.pdf = mod, pdf
-        self.default = page_default(mod)
+        self.default = answers or page_default(mod)
         self.proof = blocks.load_proof()
         self.blocks = {(b["step"], b["method"]): b for b in blocks.code_blocks(mod)}
         self.steps = {s["id"]: s for s in mod["steps"]}
@@ -269,11 +271,6 @@ def tags(notes: list[str]) -> str:
     return f'<span class="opt">Only with {E(names[0])}</span>' if names else ""
 
 
-def link(view: str, anchor: str, text: str, cls: str = "") -> str:
-    c = f' class="{cls}"' if cls else ""
-    return f'<a{c} href="#{E(anchor or view)}">{E(text)}</a>'
-
-
 def fig(ctx: Ctx, shot: dict) -> str:
     src = PUBLIC / shot["path"]
     if not src.is_file() or src.name.startswith("form-"):   # the form's pictures sit with the form, tab by tab
@@ -293,7 +290,7 @@ def variant(ctx: Ctx, step: dict, meth: str, with_done: bool = True) -> str | No
     """One method's way through a step: clicks or a proven command block, its note and its Done when. None when the
     method has no printable variant here (a command block without proof is left off the page)."""
     v = step["do"].get(meth) or step["do"].get("*")
-    if not v:
+    if not v or meth in PS_METHODS:
         return None
     out = []
     if v.get("code"):
@@ -304,12 +301,12 @@ def variant(ctx: Ctx, step: dict, meth: str, with_done: bool = True) -> str | No
             return None
         out.append(code(b["code"], "PowerShell" if v["kind"] == "powershell" else "Bash"))
     elif v.get("clicks"):
-        clicks = [c for c in v["clicks"] if not DROP_CLICK.search(c)]
+        clicks = [c for c in v["clicks"] if not DROP_CLICK.search(c) and not NO_PS.search(clean(c))]
         if meth in m.TEMPLATED and step["id"] == "abstract-settings":   # the by-hand guide names its own app; a template deployment has another
             clicks = [c.replace("<code>abstract-sentinel-destination</code>", TEMPLATE_APP) for c in clicks]
         out.append('<ol class="qacts">' + "".join(f"<li>{ch(c)}</li>" for c in clicks) + "</ol>")
     nt = v.get("note", "")
-    if nt and "checkpoint.parameters.json" not in nt and not BANNED.search(nt):
+    if nt and "checkpoint.parameters.json" not in nt and not BANNED.search(nt) and not NO_PS.search(clean(nt)):
         out.append(f'<p class="qalt">{et(nt)}</p>')
     if v.get("also"):
         other = variant(ctx, step, v["also"], with_done=False)
@@ -328,6 +325,8 @@ def downloads(ctx: Ctx, step: dict, methods: list[str] | None = None) -> str:
             continue
         meta = ctx.mod["files"][fid]
         cond = d.get("applies_when", True)
+        if NO_PS.search(fid) or not on_some_card(ctx.mod, cond_split(ctx.mod, cond)[0]):   # a PowerShell-only file stays off the page
+            continue
         if methods is not None and not any(m.applies(cond_split(ctx.mod, cond)[0], dict(ctx.default, method=x)) or not _method_cond(cond) for x in methods):
             continue
         w = ctx.when(cond)
@@ -356,6 +355,13 @@ def downloads(ctx: Ctx, step: dict, methods: list[str] | None = None) -> str:
         else:
             rows.append(f'<li{w}><a class="dl" href="files/{E(fid)}" download>{E(fid)}</a> <span>{why}</span></li>')
     return f'<ul class="dls">{"".join(rows)}</ul>' if rows else ""
+
+
+def on_some_card(mod: dict, cond) -> bool:
+    """True when some method card, with some vendors, can meet the condition."""
+    every = [c["value"] for c in mod["questions"][1]["choices"]]
+    base = page_default(mod)
+    return any(m.applies(cond, dict(base, method=x, sources=srcs)) for x in CARD_METHODS for srcs in (base["sources"], every, [m.CATCH_ALL]))
 
 
 def _method_cond(cond) -> bool:
@@ -441,154 +447,246 @@ def step_tabs(ctx: Ctx, step: dict, group: list[str]) -> str:
     return f'<div class="mtabs"><div class="tabs" role="tablist">{bar}</div>{body}</div>'
 
 
-def step_detail(ctx: Ctx, step: dict, group: list[str], shots: bool = True) -> str:
-    """The full step for a chapter: why, the variants, screenshots, downloads, more detail."""
-    out = [f'<p class="lead2">{why_html(step)}</p>']
-    td = step.get("template_does")
-    body = step_tabs(ctx, step, group)
-    if step["id"] == "before":
-        body = "<p><b>The files</b></p>" + files_home() + "<p><b>Sign in and settings</b></p>" + body
-    if step["id"] == "template-parameters":
-        body = params_help(ctx)
-    if step["id"] == "abstract-settings" and any(g in m.TEMPLATED for g in group):
-        out.append(expander("After the Deploy to Azure form: collect the six values", six_values(ctx), cls="qmore2"))
-    if step.get("done_extra") and any(g in m.TEMPLATED for g in group):
-        body += f"<p class=\"qalt\">{et(step['done_extra']['text'])}</p>"
-    if td and any(g in m.TEMPLATED for g in group):
-        out.append(expander("If the template does this step", template_does_html(ctx, step), cls="qmore2"))
-        out.append("<p><b>If you do it yourself</b></p>")
-    out.append(body)
-    if shots:
-        figs = "".join(fig(ctx, s) for s in step.get("screenshots") or [])
-        if figs:
-            out.append(expander("Screenshots", f'<div class="figs">{figs}</div>', cls="qmore2"))
-    dl = downloads(ctx, step, None)
-    if dl:
-        out.append("<p><b>Files for this step</b></p>" + dl)
-    adv = safe_blocks(step.get("advanced") or "")
-    if adv:
-        out.append(expander("More detail", adv, cls="qmore2"))
-    return "".join(out)
-
-
-def _shot_fits(shot: dict, group: list[str]) -> bool:
-    templated = any(g in m.TEMPLATED for g in group)
-    return ("sentinel-arm" in shot["path"]) == templated or "sentinel-manual" in shot["path"] and not templated or templated
-
-
-def step_card(ctx: Ctx, step: dict, group: list[str], n: str = "") -> str:
-    """A step as a closed expander in a chapter."""
-    notes = ctx.notes(step["applies_when"])
-    title = f'{E(n)} {et(_title(step))}' if n else et(_title(step))
-    return expander(f"<span>{title}</span>{tags(notes)}", step_detail(ctx, step, group), eid=f"s-{step['id']}",
-                    meta=E(" · ".join(dict.fromkeys(METHOD_TAB.get(x, "Every method") for x in step_methods(step, group)))))
-
-
 def _title(step: dict) -> str:
     t = step["title"]
     return t[0].upper() + t[1:]
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Quick start
+# One guided flow: pick a method, then the numbered steps for that method only
 # ---------------------------------------------------------------------------------------------------------------------
-def chooser(ctx: Ctx) -> str:
-    mod = ctx.mod
-    methods = {c["value"]: c for c in mod["questions"][0]["choices"]}
-    way = {w[0]: w for w in T.WAYS}
-
-    def radio(v):
-        chk = " checked" if v == ctx.default["method"] else ""
-        rec = ' <em>Recommended</em>' if v == "template-portal" else ""
-        return f'<label class="pick"><input type="radio" name="method" value="{v}"{chk}><span>{E(way[v][1])}{rec}</span></label>'
-
-    groups = (f'<div class="pickgroup"><b>ARM template</b>{"".join(radio(v) for v in m.TEMPLATED)}</div>'
-              f'<div class="pickgroup"><b>By hand</b>{"".join(radio(v) for v in m.MANUAL)}</div>')
-    srcs = "".join(f'<label class="pick chip"><input type="checkbox" name="source" value="{E(c["value"])}"{" checked" if c["value"] in ctx.default["sources"] else ""}>'
-                   f'<span>{E(c["label"])}</span></label>' for c in mod["questions"][1]["choices"] if c["value"] != m.CATCH_ALL)
-    opts = []
-    for qid, on in (("appMode", "CreateWithScript"), ("installContentHub", True), ("createDestination", True)):
-        q = next(q for q in mod["questions"] if q["id"] == qid)
-        lab = {"appMode": "Register the Abstract app", "installContentHub": "Install the Content hub solutions", "createDestination": "Create the Abstract destinations"}[qid]
-        opts.append(f'<label class="pick"><input type="checkbox" name="opt" value="{qid}"><span>{E(lab)}</span></label>')
-    del methods
-    return ('<section class="chooser" id="chooser" aria-label="Your setup"><p class="kicker">Your setup</p>'
-            '<p class="chlead">Pick how you deploy and which vendors you send. The steps and files below follow your choices. With nothing picked, '
-            'the guide shows the Deploy to Azure form with CEF sources selected (for example Check Point, which arrives as CEF).</p>'
-            f'<fieldset><legend>How you deploy</legend><div class="pickrow">{groups}</div></fieldset>'
-            '<fieldset><legend>Workspace</legend><div class="pickrow">'
-            '<label class="pick"><input type="radio" name="workspace" value="new" checked><span>Create a new one</span></label>'
-            '<label class="pick"><input type="radio" name="workspace" value="existing"><span>Use an existing one</span></label></div></fieldset>'
-            f'<fieldset><legend>Vendors Abstract sends</legend><div class="pickrow chips">{srcs}</div>'
-            '<p class="muted small">Everything else lands in AbstractEventLogs_CL, always.</p></fieldset>'
-            f"<fieldset{ctx.when({'method': m.TEMPLATED})} id=\"optins\"><legend>Let the template also</legend><div class=\"pickrow\">{''.join(opts)}</div></fieldset>"
-            '<p class="chfoot"><span id="chsaved">Your choices are kept in this browser.</span> <button type="button" class="linkbtn" id="chreset">Reset</button></p></section>')
+CARD_METHODS = [c[0] for c in T.CARDS]
+CARD_HASH = {c[0]: c[1] for c in T.CARDS}
+GROUP: dict[str, list[str]] = {}   # a card may show a second method's blocks as tabs; PowerShell is off the page for now
+TEMPLATE_CARDS = [x for x in CARD_METHODS if x in m.TEMPLATED]
+MANUAL_CARDS = [x for x in CARD_METHODS if x in m.MANUAL]
 
 
-def quick_step(ctx: Ctx, step: dict) -> str:
-    """One model step inside a quick start stage: title, why, and the way for the chosen method, closed."""
-    ms = [x for x in ctx.mod["methods"] if x in step["do"]] if "*" not in step["do"] else ["*"]
+def step_core(mod: dict, step: dict):
+    """The part of a step's condition the chooser decides (method, vendors, workspace, the three template switches)."""
+    return cond_split(mod, step["applies_when"])[0]
+
+
+def flow_ids(mod: dict, answers: dict) -> list[str]:
+    """The numbered steps for these answers, in order. Verify follows them as Check it worked. page.js mirrors it."""
+    return [s["id"] for s in mod["steps"] if s["id"] != "verify" and s["id"] not in PAGE_HIDDEN_STEPS and m.applies(step_core(mod, s), answers)]
+
+
+def options_summary(mod: dict, answers: dict) -> str:
+    """The Options line in words. page.js mirrors it."""
+    labels = {c["value"]: c["label"] for c in mod["questions"][1]["choices"]}
+    vend = [labels[s] for s in answers["sources"] if s != m.CATCH_ALL]
+    o = answers["options"]
+    out = ["Vendors: " + (", ".join(vend) or "none, everything goes to AbstractEventLogs_CL"),
+           "Workspace: " + ("use an existing one" if o["workspace"] == "existing" else "create a new one")]
+    if answers["method"] in m.TEMPLATED:
+        extras = [name for k, on, name in T.EXTRAS if o.get(k) == on]
+        out.append("The template also: " + (", ".join(extras) if extras else "nothing extra"))
+    return " · ".join(out)
+
+
+def way_blocks(ctx: Ctx, step: dict) -> list[tuple[object, str]]:
+    """(condition, html) for the way through a step: one block per distinct text across the cards."""
+    if "*" in step["do"]:
+        return [(True, variant(ctx, step, "*") or "")]
+    seen: dict[str, list[str]] = {}
+    for x in CARD_METHODS:
+        if x not in step["do"] or (step["id"] == "abstract-settings" and x == "template-portal"):
+            continue
+        h = step_tabs(ctx, step, [g for g in GROUP.get(x, [x]) if g in step["do"]])
+        if not h and FALLBACK.get(x) in step["do"]:
+            h = step_tabs(ctx, step, [FALLBACK[x]])
+            h = '<p class="qalt">This step uses the Azure CLI.</p>' + h if h else ""
+        if h:
+            seen.setdefault(h, []).append(x)
+    return [({"method": xs}, h) for h, xs in seen.items()]
+
+
+FILES_HEAD = {"shell": f"Each file is in the <code>{FOLDER}</code> folder you unpacked; the commands read it from there.",
+              "portal": f"Each file is also in the <code>{FOLDER}</code> folder; the actions above say where to load it."}
+
+
+def step_body(ctx: Ctx, step: dict) -> str:
+    """The step itself: the actions or command for the chosen method, its files and its Done when."""
     td = step.get("template_does")
     inner = []
-    title_html = f'<span class="qst">{et(_title(step))}</span>'
-    if step["id"] == "before":   # the files have one home: the zip, unpacked once
-        inner.append(f"<div{ctx.when({'method': [x for x in ctx.mod['methods'] if x != 'template-portal']})}>{files_home()}</div>")
+    if step["id"] == "before":   # what you need comes first; the files have one home: the zip, unpacked once
+        title, _lede, body = all_parts_cache(ctx)["q-need"]
+        inner.append(f'<div class="rpart need" id="q-need"><h4>{E(title)}</h4>{body}</div>')
+        inner.append(f"<div{ctx.when({'method': [x for x in CARD_METHODS if x != 'template-portal']})}>{files_home()}</div>")
     if step["id"] == "abstract-settings":
-        ms = [x for x in ms if x != "template-portal"]
         form = {"method": ["template-portal"]}
         dest = ctx.steps["abstract-destination"]["template_does"]["applies_when"]
-        title_html = (f"<span class=\"qst\"{ctx.when({'not': form})}>{et(_title(step))}</span>"
-                      f'<span class="qst"{ctx.when(form)}>Collect the six destination values</span>')
         inner.append(f"<div{ctx.when({'all': [form, {'not': dest}]})}>{six_values(ctx)}</div>")
         inner.append(f"<div{ctx.when({'all': [form, dest]})}><p class=\"tdo\"><b>The template passes these values to Abstract.</b></p>"
                      "<p>With the destinations created by the template, there is nothing to collect: the deployment reads the six values itself.</p>"
                      + done("The output <code>abstractDestinations</code> lists the destination.") + "</div>")
     if step["id"] == "template-parameters":
-        inner.append(params_help(ctx))
-    groups: dict[str, list[str]] = {}
-    for x in ms:
-        h = variant(ctx, step, x)
-        if h is None:
-            fb = FALLBACK.get(x)
-            h2 = variant(ctx, step, fb) if fb and fb in step["do"] else None
-            if h2 is None:
-                portal = {"template-powershell": "template-portal", "manual-powershell": "manual-portal"}.get(x)
-                h2 = variant(ctx, step, portal) if portal and portal in step["do"] else None
-                h = ('<p class="qalt">This step is done in the portal.</p>' + h2) if h2 else '<p class="qalt">Follow the full steps in the chapter.</p>'
-            else:
-                h = '<p class="qalt">This step uses the Azure CLI.</p>' + h2
-        groups.setdefault(h, []).append(x)
-    for h, xs in groups.items():
-        cond = True if xs == ["*"] else {"method": xs}
-        if step["id"] == "template-parameters":
-            continue
-        if td:
-            cond = {"all": [cond, {"not": td["applies_when"]}]} if cond is not True else {"not": td["applies_when"]}
-        inner.append(f"<div{ctx.when(cond)}>{h}</div>")
+        inner.append(params_help(ctx) + params_box(ctx))
+    else:
+        for cond, h in way_blocks(ctx, step):
+            if td:
+                cond = {"not": td["applies_when"]} if cond is True else {"all": [cond, {"not": td["applies_when"]}]}
+            inner.append(f"<div{ctx.when(cond)}>{h}</div>")
     if td:
         inner.append(f"<div{ctx.when(td['applies_when'])}><p class=\"tdo\"><b>{et(td['title'])}.</b></p>{template_does_html(ctx, step)}</div>")
     if step["id"] == "template-deploy":
         inner.append(f"<div{ctx.when({'method': ['template-portal']})}><p><a class=\"btn\" href=\"{E(step['deploy_button'])}\" target=\"_blank\" rel=\"noopener\">Deploy to Azure</a></p>"
-                     '<p><b>Fields to set for your choices</b></p><div id="formset">' + form_set_html(ctx, ctx.default) + "</div></div>")
+                     '<p><b>Fields to set for your choices</b></p><div class="formset">' + form_set_html(ctx, ctx.default) + "</div></div>")
     if step["id"] == "content-hub":
         inner.append(hub_list(ctx))
-    if step["id"] == "verify":
-        inner.append(queries_html(ctx, quick=True))
+    if step.get("done_extra"):   # where the Object ID the template asks for comes from
+        inner.append(f"<p class=\"qalt\"{ctx.when({'method': step['done_extra']['methods']})}>{et(step['done_extra']['text'])}</p>")
     dl = downloads(ctx, step)
     if dl:
-        inner.append(dl)
-    chapter = STEP_CHAPTER[step["phase"]] if step["id"] not in ("workspace", "dce", "table", "vendor-tables", "lake-table") else "byhand"
-    if step["phase"] == "Content" or (step["phase"] in ("Azure resources",) and step["id"] in ("workspace", "dce")):
-        chapter = "byhand" if step["applies_when"] != True else chapter  # noqa: E712
-    num = next(c[1] for c in T.CHAPTERS if c[0] == chapter)
-    name = next(c[3] for c in T.CHAPTERS if c[0] == chapter)
-    inner.append(f'<p class="qdeep">Full steps: <a href="#s-{E(step["id"])}" data-from="q-{E(step["id"])}">chapter {num}, {E(name)}</a></p>')
-    if step.get("done_extra"):   # where the Object ID the template asks for comes from
-        inner.insert(-1, f"<p class=\"qalt\"{ctx.when({'method': step['done_extra']['methods']})}>{et(step['done_extra']['text'])}</p>")
-    return (f"<li class=\"qstep\" id=\"q-{E(step['id'])}\"{ctx.when(step['applies_when'], full=True)}><details><summary>{title_html}"
-            f'<span class="qsw">{ch((sentences(why_text(step)) or [""])[0])}</span></summary><div class="qsb">{"".join(inner)}</div></details></li>')
+        shell = [x for x in CARD_METHODS if x not in ("template-portal", "manual-portal")]
+        none = re.search(r"<li(?![^>]* hidden)[ >]", dl) is None   # page.js hides the head again whenever every file is hidden
+        inner.append(f'<div class="files"{" hidden" if none else ""}><p class="fh"><b>Files for this step</b> '
+                     f"<span{ctx.when({'method': shell})}>{FILES_HEAD['shell']}</span>"
+                     f"<span{ctx.when({'not': {'method': shell}})}>{FILES_HEAD['portal']}</span></p>{dl}</div>")
+    return "".join(inner)
 
 
+def params_box(ctx: Ctx) -> str:
+    return ('<div class="pbox"><p><b>Your parameters file</b></p><p class="muted">Built from your choices at the top of this page. Replace each value in angle brackets.</p>'
+            f'<div class="paramsview">{code(json.dumps(m.params_file(ctx.default), indent=2), "JSON")}</div>'
+            '<p><button class="btn" type="button" data-build="parameters">Download abstract.parameters.json</button></p></div>')
+
+
+def rpart(pid: str, title: str, lede: str, body: str, attrs: str = "") -> str:
+    """A block of former chapter detail, kept whole under its old anchor."""
+    return (f'<div class="rpart" id="{E(pid)}"{attrs}><h4>{E(title)}</h4>' + (f'<p class="lead2">{lede}</p>' if lede else "") + body + "</div>")
+
+
+def step_more(ctx: Ctx, step: dict, parts: dict) -> str:
+    """More detail: the whole reason, screenshots, the longer detail and the reference blocks that belong to this step."""
+    out = [f'<p class="lead2">{why_html(step)}</p>'] if why_text(step) else []
+    figs = "".join(fig(ctx, s) for s in step.get("screenshots") or [])
+    if figs:
+        out.append(expander("Screenshots", f'<div class="figs">{figs}</div>', cls="qmore2"))
+    adv = safe_blocks(step.get("advanced") or "")
+    if adv:
+        out.append(adv)
+    if step["id"] == "abstract-settings":   # the step itself shows the form reader the six values; here, each one in the portal
+        out.append(f"<div{ctx.when({'method': ['template-portal']})}><p><b>Each value in the portal</b></p>{variant(ctx, step, 'template-portal') or ''}</div>")
+    for pid, cond in STEP_PARTS.get(step["id"], []):
+        title, lede, body = parts[pid]
+        out.append(rpart(pid, title, lede, body, ctx.when(cond)))
+    return "".join(out)
+
+
+def step_title(ctx: Ctx, step: dict) -> str:
+    if step["id"] == "abstract-settings":
+        form = {"method": ["template-portal"]}
+        return (f"<span{ctx.when({'not': form})}>{et(_title(step))}</span>"
+                f"<span{ctx.when(form)}>Collect the six destination values</span>")
+    return et(_title(step))
+
+
+def next_of(ctx: Ctx, sid: str) -> tuple[str, str]:
+    """The step after this one, for the default answers (page.js recomputes it for the reader's choices)."""
+    for meth in [ctx.default["method"]] + CARD_METHODS:
+        ids = flow_ids(ctx.mod, dict(ctx.default, method=meth))
+        if sid in ids:
+            i = ids.index(sid)
+            return ("s-" + ids[i + 1], plain(_title(ctx.steps[ids[i + 1]]))) if i + 1 < len(ids) else ("check", "Check it worked")
+    return ("check", "Check it worked")
+
+
+def flow_step(ctx: Ctx, step: dict, n: str, parts: dict) -> str:
+    sid = step["id"]
+    core = step_core(ctx.mod, step)
+    why1 = (sentences(why_text(step)) or [""])[0]
+    nid, ntitle = next_of(ctx, sid)
+    head = (f'<div class="fhead"><span class="fnum" aria-hidden="true">{E(n)}</span><div class="ftit"><h3>{step_title(ctx, step)}{tags(ctx.notes(step["applies_when"]))}</h3>'
+            + (f'<p class="fwhy">{ch(why1)}</p>' if why1 else "") + "</div>"
+            f'<label class="fdone"><input type="checkbox" data-tick="{E(sid)}"><span>Done</span></label></div>')
+    body = quick_terms(head + f'<div class="fbody">{step_body(ctx, step)}</div>')
+    more = step_more(ctx, step, parts)
+    more_html = f'<details class="more"><summary>More detail</summary><div class="qmb">{more}</div></details>' if more else ""
+    nav = (f'<p class="fnav"><a class="nextlink" href="#{E(nid)}">Next: <span>{E(ntitle)}</span></a>'
+           '<a class="totop" href="#top">Back to the top</a></p>')
+    return f'<li class="fstep" id="s-{E(sid)}"{ctx.when(core, full=True)}>{body}{more_html}{nav}</li>'
+
+
+def chooser(ctx: Ctx) -> str:
+    mod, a = ctx.mod, ctx.default
+    cards = []
+    for meth, h, title, line in T.CARDS:
+        chk = " checked" if meth == a["method"] else ""
+        n = len(flow_ids(mod, dict(a, method=meth))) + 1   # Check it worked is the last step
+        rec = '<em class="rec">Recommended</em>' if meth == "template-portal" else ""
+        cards.append(f'<label class="card"><input type="radio" name="method" value="{meth}" data-hash="{h}"{chk}>'
+                     f'<span class="ct">{E(title)}{rec}</span><span class="cl">{E(line)}</span>'
+                     f'<span class="cc"><b data-count-for="{meth}">{n}</b> steps</span></label>')
+    srcs = "".join(f'<label class="pick chip"><input type="checkbox" name="source" value="{E(c["value"])}"{" checked" if c["value"] in a["sources"] else ""}>'
+                   f'<span>{E(c["label"])}</span></label>' for c in mod["questions"][1]["choices"] if c["value"] != m.CATCH_ALL)
+    opts = "".join(f'<label class="pick"><input type="checkbox" name="opt" value="{k}"><span>{E(name)}</span></label>' for k, _on, name in T.EXTRAS)
+    return ('<section class="chooser" id="chooser" aria-label="Your setup">'
+            '<h3 class="chh">Choose how you <span class="bar">set it up</span></h3>'
+            f'<div class="cards" role="radiogroup" aria-label="How you set it up">{"".join(cards)}</div>'
+            f'<details class="opts" id="options"><summary><b>Options</b><span id="optsum">{E(options_summary(mod, a))}</span><span class="optedit">Change</span></summary>'
+            '<div class="optbody"><p class="chlead">The steps and files below follow your choices. With nothing picked, '
+            'the guide shows the Deploy to Azure form with CEF sources selected (for example Check Point, which arrives as CEF).</p>'
+            f'<fieldset><legend>Vendors Abstract sends</legend><div class="pickrow chips">{srcs}</div>'
+            '<p class="muted small">Everything else lands in AbstractEventLogs_CL, always.</p></fieldset>'
+            '<fieldset><legend>Workspace</legend><div class="pickrow">'
+            '<label class="pick"><input type="radio" name="workspace" value="new" checked><span>Create a new one</span></label>'
+            '<label class="pick"><input type="radio" name="workspace" value="existing"><span>Use an existing one</span></label></div></fieldset>'
+            f"<fieldset{ctx.when({'method': m.TEMPLATED})} id=\"optins\"><legend>Let the template also</legend><div class=\"pickrow\">{opts}</div></fieldset>"
+            '<p class="chfoot"><span id="chsaved">Your choices are kept in this browser.</span> <button type="button" class="linkbtn" id="chreset">Reset</button></p>'
+            "</div></details></section>")
+
+
+def rail(ctx: Ctx, ids: list[str]) -> str:
+    items = []
+    for s in ctx.mod["steps"]:
+        if s["id"] == "verify" or s["id"] in PAGE_HIDDEN_STEPS:
+            continue
+        n = str(ids.index(s["id"]) + 1) if s["id"] in ids else ""
+        items.append(f'<li data-step="{E(s["id"])}"{ctx.when(step_core(ctx.mod, s), full=True)}><input type="checkbox" data-tick="{E(s["id"])}" aria-label="{E(plain(_title(s)))} done">'
+                     f'<a href="#s-{E(s["id"])}"><b>{n}</b><span>{quick_terms(step_title(ctx, s))}</span></a></li>')
+    items.append(f'<li class="rx rcheck"><a href="#check"><b id="railcheck">{len(ids) + 1}</b><span>Check it worked</span></a></li>')
+    items.append('<li class="rx"><a href="#reference"><b></b><span>Reference</span></a></li>')
+    return f'<nav class="rail" aria-label="Your steps"><p class="railh">Your steps</p><ol>{"".join(items)}</ol></nav>'
+
+
+def check_section(ctx: Ctx) -> str:
+    v = ctx.steps["verify"]
+    figs = "".join(fig(ctx, s) for s in v.get("screenshots") or [])
+    adv = safe_blocks(v.get("advanced") or "")
+    more = (expander("Screenshots", f'<div class="figs">{figs}</div>', cls="qmore2") if figs else "") + adv
+    body = ((f'<p class="lead2">{why_html(v)}</p>' if why_text(v) else "") + (variant(ctx, v, "*") or "")
+            + rpart("verify-queries", "The queries", "One for each table group. The first shows rows Azure refused; it should return none.", queries_html(ctx))
+            + (f'<details class="more"><summary>More detail</summary><div class="qmb">{more}</div></details>' if more else ""))
+    keep = ('<p class="lead">After go-live, run the checks of the Verify step: the error query, and one query for each table you chose. Afterwards the health rules watch the feed.</p>'
+            + '<ul class="qlist">' + "".join(f"<li>{E(x)}</li>" for x in T.KEEP_CURRENT) + "</ul>")
+    n = len(flow_ids(ctx.mod, ctx.default)) + 1
+    return ('<section class="check" id="check"><p class="kicker">The last step</p>'
+            f'<div class="chead"><span class="fnum" id="checknum" aria-hidden="true">{n}</span><h2 class="sh">Check it <span class="bar">worked</span></h2></div>'
+            f'<div id="s-verify">{body}</div>'
+            f'<h4>Keep it current</h4>{keep}<h4>Done when</h4><ul class="donelist">' + "".join(f"<li>{E(x)}</li>" for x in T.DONE_WHEN) + "</ul></section>")
+
+
+def reference(ctx: Ctx, parts: dict) -> str:
+    groups = []
+    for gid, title, line, pids in REF_GROUPS:
+        body = "".join(rpart(pid.replace("@", "-"), *parts[pid.split("@")[0]]) for pid in pids)   # x@all: a second copy of a step's block
+        groups.append(expander(f"<span>{E(title)}</span>", f'<p class="muted">{E(line)}</p>' + body, eid=gid))
+    return ('<section class="refsec" id="reference"><details class="refall"><summary><span class="sh">Reference</span>'
+            '<span class="refline">Every file, every setting, every vendor and table, scenarios, how many Abstract destinations, Microsoft\'s own way and the limits. Closed until you need it.</span></summary>'
+            f'<div class="refbody">{"".join(groups)}</div></details></section>')
+
+
+def render_flow(ctx: Ctx) -> tuple[str, list[str]]:
+    """The numbered list, the rail beside it, Check it worked and the Reference."""
+    parts = all_parts_cache(ctx)
+    ids = flow_ids(ctx.mod, ctx.default)
+    lis = "".join(flow_step(ctx, s, str(ids.index(s["id"]) + 1) if s["id"] in ids else "", parts) for s in ctx.mod["steps"] if s["id"] != "verify" and s["id"] not in PAGE_HIDDEN_STEPS)
+    foot = (f'<p class="flowfoot">{E(T.SCENARIO_LINE)} <a href="#arm-scenarios">Scenarios, in the Reference</a></p>'
+            f'<p class="flowfoot"><b>How many destinations.</b> {E(T.DEST_RULE)} <a href="#connect-count">How many destinations, in the Reference</a></p>')
+    return (f'<div class="wrap flowgrid" id="steps">{rail(ctx, ids)}<div class="fmain"><ol class="flow">{lis}</ol>{foot}'
+            f"{check_section(ctx)}{reference(ctx, parts)}</div></div>"), ids
 def files_home() -> str:
     return ('<ol class="qacts"><li>Download <a class="dl" href="files/abstract-sentinel-files.zip" download>abstract-sentinel-files.zip</a> and unzip it. '
             f"It unpacks to one folder, <code>{FOLDER}</code>, which holds every file this guide uses.</li>"
@@ -738,115 +836,6 @@ def quick_terms(fragment: str) -> str:
                 part = re.sub(rx, to, part)
         out.append(part)
     return "".join(out)
-
-
-def stage_vis(mod: dict, phases: list[str]):
-    """When a quick start stage shows: when any of its steps does. The list, the hero rail and the badge all use it."""
-    conds = [s["applies_when"] for s in mod["steps"] if s["phase"] in phases]
-    return True if any(c is True for c in conds) else {"any": conds}
-
-
-def hero_rail(ctx: Ctx) -> tuple[str, int]:
-    out, n = [], 0
-    for name, phases, st, _d in STAGES:
-        vis = stage_vis(ctx.mod, phases)
-        n += m.applies(vis, ctx.default)
-        out.append(f'<a href="#q-steps" class="hstep" style="--c:{T.STAGE_COLOR[st]}"{ctx.when(vis, full=True)}><b>{n}</b><span>{E(name)}</span></a>')
-    return "".join(out), n
-
-
-def quick(ctx: Ctx) -> str:
-    mod = ctx.mod
-    P = []
-
-    def part(pid, _kicker, title_html, body):
-        n = len(P) + 1
-        P.append(f'<section class="part" id="{pid}"><p class="kicker">Quick start · {n} of 9</p><h3>{title_html}</h3>{body}</section>')
-
-    # 1 what this does
-    flow = "".join((f'<span class="{c}">{E(t)}</span>' if c else f"<span>{E(t)}</span>") + ('<b aria-hidden="true"></b>' if i < len(T.FLOW) - 1 else "")
-                   for i, (t, c) in enumerate(T.FLOW))
-    dia = expander("The architecture", '<figure class="diagram"><button class="zoom" type="button" data-src="shots/architecture.png" aria-label="How the deployment fits together">'
-                   '<img src="shots/architecture.png" alt="How the deployment fits together" loading="lazy"></button></figure>', cls="qmore2")
-    part("q-what", "", 'What this <span class="bar">does</span>', f'<p class="lead">{E(T.WHAT_SHORT)}</p><div class="qflow">{flow}</div>{dia}')
-    # 2 what you need
-    need = table(["Party", "What it needs", "Who provides it"], [[f"<b>{E(a)}</b>", E(b), E(c)] for a, b, c in T.NEED])
-    roles = expander("Every role and permission", table(["Role", "On", "Who holds it, and why"], [[f"<b>{E(a)}</b>", E(b), E(c)] for a, b, c in T.ROLES]), cls="qmore2")
-    part("q-need", "", 'What you <span class="bar">need</span>', need + roles)
-    # 3 what changes
-    tiles = "".join(f'<div><span class="big">{E(n)}</span><span>{E(t)}</span></div>' for n, t in T.COUNTS)
-    cols = ('<div class="qcols"><div class="qcol add"><p class="vh">Added</p><ul>' + "".join(f"<li>{E(x)}</li>" for x in T.ADDED) + "</ul></div>"
-            '<div class="qcol keep"><p class="vh">Stays exactly as it is</p><ul>' + "".join(f"<li>{E(x)}</li>" for x in T.KEPT) + "</ul></div></div>")
-    part("q-changes", "What changes", 'What <span class="bar">changes</span>', f'<div class="facts big6">{tiles}</div>{cols}')
-    # 4 how to deploy
-    rows = [[f"<b>{E(w[1])}</b>" + (' <span class="rectag">Recommended</span>' if w[0] == "template-portal" else ""), E(w[2]), E(w[3]), E(w[4])] for w in T.WAYS]
-    part("q-deploy", "", 'How to <span class="bar">deploy</span>',
-         note(f"<b>Recommended.</b> {E(T.RECOMMEND)}", "info") + table(["Way", "Best for", "What you need", "How to undo"], rows))
-    # 5 the steps
-    stages = []
-    shown_n = 0
-    for name, phases, stage, stage_done in STAGES:
-        ss = [s for s in mod["steps"] if s["phase"] in phases]
-        vis = stage_vis(mod, phases)
-        shown_n += m.applies(vis, ctx.default)
-        i = shown_n
-        last_done = done(cap(E(stage_done)))
-        stages.append(f"<li class=\"qs\" style=\"--c:{T.STAGE_COLOR[stage]}\"{ctx.when(vis, full=True)}><details><summary><span class=\"qn\">{i}</span><span class=\"qb\">"
-                      f'<span class="qt">{E(name)}</span><span class="qw"><b>{E(T.STAGE_NAME[stage])}</b><span class="qcnt" data-count></span></span></span><span class="qx"></span></summary>'
-                      f'<div class="qbody"><ol class="qsub">{"".join(quick_step(ctx, s) for s in ss)}</ol>{last_done}</div></details></li>')
-    tools = '<div class="qtools"><button type="button" class="linkbtn" id="qopen">Open every step</button></div>'
-    part("q-steps", "", 'The <span class="bar">steps</span>',
-         chooser(ctx) + tools + f'<ol class="qsteps">{"".join(stages)}</ol>'
-         + f'<p class="qdeep scn">{E(T.SCENARIO_LINE)} {link("arm", "arm-scenarios", "Scenarios, in chapter 01")}</p>'
-         + f'<p class="qalt"><b>How many destinations.</b> {E(T.DEST_RULE)} {link("connect", "connect-count", "How many destinations, in chapter 05")}</p>')
-    # 6 routes
-    cat = {c["option"]: c for c in mod["assembly"]["catalog"]}
-    lanes_by_opt: dict[str, list[dict]] = {}
-    for c in mod["assembly"]["catalog"]:
-        lanes_by_opt.setdefault(c["option"], []).append(c)
-    del cat
-    routes = []
-    for c in mod["questions"][1]["choices"]:
-        if c["value"] == m.CATCH_ALL:
-            body = ("<p>Route every source with no vendor table to the destination of the main rule, <code>abstract-dcr</code>. "
-                    "No filter: the rule keeps each event no vendor table or ASIM table took.</p>")
-            routes.append(expander(f"<span>{E(c['label'])}</span>", body, meta="Always on"))
-            continue
-        rule = f"abstract-dcr-{c['family']}" if c["family_only"] else "abstract-dcr" if c["family"] == "main" else "abstract-dcr, or abstract-dcr-" + c["family"] + " when you split that family off"
-        always = " These routes always run on the main rule." if c["family"] == "main" else ""
-        lrows = [[f"<code>{E(x['name'])}</code>", f"<code>{E(x['selectKql'])}</code>", f"<code>{E(x['outputStream'].replace('Custom-', '').replace('Microsoft-', ''))}</code>"] for x in lanes_by_opt.get(c["value"], [])]
-        hub = next((h for h in mod["content_hub"] if h and h["option"] == c["value"]), None)
-        sol = ", ".join(hub["solutions"]) if hub and hub.get("solutions") else "Microsoft's built-in ASIM parsers"
-        body = (f"<p>Route this source in Abstract to the destination of <code>{E(rule)}</code>.{always}"
-                + (" Set <b>Store Raw Events</b> to On for it: the rule rebuilds Microsoft's row from the original record." if c["store_raw_events"] else "") + "</p>"
-                + table(["Route on the rule", "Filter", "Table it feeds"], lrows, cls="stack wrapcode")
-                + f"<p>Read by: {E(sol)}.</p>")
-        routes.append(expander(f"<span>{E(c['label'])}</span>", body, meta=E(", ".join(c["tables"][:2]) + (" and more" if len(c["tables"]) > 2 else "")),
-                               attrs=ctx.when({"sources": [c["value"]]})))
-    part("q-routes", "", '<span class="bar">Routes</span>',
-         '<p class="lead">One expander for each vendor you picked: where to route it in Abstract, the filter each route applies on the rule, and the table it feeds. '
-         'A family rule is a second Data Collection Rule that holds one group of vendors, named <code>abstract-dcr-&lt;family&gt;</code>; it has its own destination in Abstract.</p>'
-         + "".join(routes) + f'<p class="qdeep">Every vendor: {link("sources", "sources", "chapter 02, Sources and tables")}</p>')
-    # 7 Microsoft's documentation
-    drows = []
-    for h in mod["content_hub"]:
-        if not h or not h.get("solutions"):
-            continue
-        drows.append((ctx.when({"sources": [h["option"]]}),
-                      [f"<b>{E(h['label'])}</b>", E(", ".join(h["solutions"])) + " with its own data connector",
-                       "Abstract fills " + ", ".join(f"<code>{E(t)}</code>" for t in h["tables"]) + ". Install the solution for its content; leave its connector disconnected."]))
-    pages = '<div class="docs"><p class="vh">Microsoft\'s key pages</p><ul>' + "".join(f'<li><a href="{E(u)}" target="_blank" rel="noopener">{E(t)}</a></li>' for t, u in T.MS_PAGES) + "</ul></div>"
-    part("q-docs", "", 'Microsoft\'s documentation, and <span class="bar">how this differs</span>',
-         note(f"<b>The rule.</b> {E(T.ONE_PATH)}", "warn") + table(["Vendor", "Microsoft's own path", "This guide"], drows) + pages)
-    # 8 check and keep current
-    part("q-check", "Check and keep current", 'Check and <span class="bar">keep current</span>',
-         '<p class="lead">After go-live, run the checks of the Verify step: the error query, and one query for each table you chose. Afterwards the health rules watch the feed.</p>'
-         + '<ul class="qlist">' + "".join(f"<li>{E(x)}</li>" for x in T.KEEP_CURRENT) + "</ul>"
-         + f'<p class="qdeep">The queries: {link("verify", "verify-queries", "chapter 06, Verify")}</p>')
-    # 9 done when
-    part("q-done", "Done when", '<span class="bar">Done</span> when', '<ul class="donelist">' + "".join(f"<li>{E(x)}</li>" for x in T.DONE_WHEN) + "</ul>")
-    return "".join(P)
-
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Chapter 1: the ARM template
@@ -1046,26 +1035,28 @@ def resource_groups(tpl: dict) -> dict[str, list]:
             module[0] = "Top level"
             groups["Top level"].append(row(r))
     return groups
+# ---------------------------------------------------------------------------------------------------------------------
+# Detail that used to fill the chapters: each block is kept whole, under its old anchor, in a step's More detail or in
+# the Reference
+# ---------------------------------------------------------------------------------------------------------------------
+Part = tuple[str, str, str]   # title, lede (HTML), body (HTML)
 
 
-def ch_arm(ctx: Ctx) -> list[tuple[str, str, str, str]]:
-    mod, S = ctx.mod, ctx.steps
-    parts = []
-    # before
-    pre = (table(["Role", "On", "Who holds it, and why"], [[f"<b>{E(a)}</b>", E(b), E(c)] for a, b, c in T.ROLES])
-           + '<ul class="qlist"><li>An existing workspace must be in the resource group you deploy to and already run Microsoft Sentinel.</li>'
-             "<li>Deploy in Incremental mode only. Complete mode deletes everything else in the resource group.</li>"
-             "<li>The three template extras run as deployment scripts: the subscription needs the Microsoft.ContainerInstance and Microsoft.Storage providers registered, "
-             "and an Azure Policy that denies storage accounts with shared-key access or container instances blocks them.</li></ul>"
-           + step_card(ctx, S["before"], m.TEMPLATED) + step_card(ctx, S["app"], m.TEMPLATED))
-    parts.append(("arm-before", "Before you deploy", "Roles, the resource group and the Abstract app.", pre))
+def arm_parts(ctx: Ctx) -> dict[str, Part]:
+    S = ctx.steps
+    P: dict[str, Part] = {}
+    P["arm-before"] = ("Before you deploy", "The resource group and the template extras.",
+                       '<ul class="qlist"><li>An existing workspace must be in the resource group you deploy to and already run Microsoft Sentinel.</li>'
+                       "<li>Deploy in Incremental mode only. Complete mode deletes everything else in the resource group.</li>"
+                       "<li>The three template extras run as deployment scripts: the subscription needs the Microsoft.ContainerInstance and Microsoft.Storage providers registered, "
+                       "and an Azure Policy that denies storage accounts with shared-key access or container instances blocks them.</li></ul>")
+    P["hand-shell"] = ("Settings for the shell", "", "<p>Run the settings block of Before you start once in each shell session; later blocks read its values.</p>")
+    P["arm-commands"] = ("The same deployment from a shell", "", '<p>The same template from a shell.</p>')
     # the form
     ui = json.loads((OUT / "files/createUiDefinition.json").read_text())
-    tabs = form_tabs(ui)
-    fh = [f'<p><a class="btn" href="{E(S["template-deploy"]["deploy_button"])}" target="_blank" rel="noopener">Deploy to Azure</a></p>'
-          '<p>The button opens the form in the Azure portal. Each tab below lists every field in the order the form shows it. '
+    fh = ['<p>The button opens the form in the Azure portal. Each tab below lists every field in the order the form shows it. '
           "Recommended settings shows the fields a first install needs; Show every setting, on Basics, shows the rest.</p>"]
-    for t in tabs:
+    for t in form_tabs(ui):
         rows = []
         for f in t["fields"]:
             ctx.fields += 1
@@ -1080,44 +1071,33 @@ def ch_arm(ctx: Ctx) -> list[tuple[str, str, str, str]]:
     fh.append(expander("<span>Review + create</span>", '<ol class="qacts"><li>Wait for validation to pass and read the summary.</li><li>Select <b>Create</b>.</li>'
                        "<li>Keep the deployment name shown at the top: the outputs are read from it.</li></ol>"
                        + "".join(fig(ctx, s) for s in S["template-outputs"].get("screenshots") or []), meta="Last tab"))
-    parts.append(("arm-form", "The Deploy to Azure form, tab by tab", "Every field: its label, what it does, its default and when to change it.", "".join(fh)))
-    # the same by command
-    cmd = ('<p class="lead2">The same template from a shell. Where a step has no PowerShell tab, use its Azure CLI tab: both deploy the same file.</p>'
-           + "".join(step_card(ctx, S[sid], m.FILE_METHODS, str(i)) for i, sid in enumerate(["get-template", "template-parameters", "template-preview", "template-deploy"], 1))
-           + '<div class="pbox"><p><b>Your parameters file</b></p><p class="muted">Built from the choices at the top of the quick start. Replace each value in angle brackets.</p>'
-             f'<div id="paramsview">{code(json.dumps(m.params_file(ctx.default), indent=2), "JSON")}</div>'
-             '<p><button class="btn" type="button" data-build="parameters">Download abstract.parameters.json</button></p></div>')
-    parts.append(("arm-commands", "The same deployment by Azure CLI, PowerShell and Bicep", "Get the template, write the parameters file, preview, deploy.", cmd))
-    # the three opt-ins
+    P["arm-form"] = ("The Deploy to Azure form, tab by tab", "Every field: its label, what it does, its default and when to change it.", "".join(fh))
     opt = "".join(expander(f"<span>{et(S[sid]['template_does']['title'])}</span>", template_does_html(ctx, S[sid]), eid=f"optin-{sid}",
                            meta=E(S[sid]["template_does"]["main"]))
                   for sid in ("app", "content-hub", "abstract-destination"))
-    parts.append(("arm-optins", "Three things the template can do for you", "Register the app, install the Content hub solutions, create the Abstract destinations. Each is off until you choose it.",
-                  note(E(T.OPTINS_NOTE), "info") + opt))
-    # what it creates
+    P["arm-optins"] = ("Three things the template can do for you", "Register the app, install the Content hub solutions, create the Abstract destinations. Each is off until you choose it.",
+                       note(E(T.OPTINS_NOTE), "info") + opt)
     tpl = json.loads((OUT / "files/azuredeploy.json").read_text())
     cr = "".join(expander(f"<span>{E(g)}</span>", (f"<p>{E(MODULES[g])}</p>" if MODULES.get(g) else "") + table(["Resource", "Type", "What it is for", "Depends on"], rows, cls="stack wrapcode"),
                           meta=f"{len(rows)} resources") for g, rows in resource_groups(tpl).items())
-    parts.append(("arm-creates", "What the template creates, resource by resource", "Each group is one part of the deployment; the last column names the settings that switch a resource on.", cr))
-    # outputs
+    P["arm-creates"] = ("What the template creates, resource by resource", "Each group is one part of the deployment; the last column names the settings that switch a resource on.", cr)
     use = dict(arm.OUTPUT_USE)
     use.update(T.OUTPUT_EXTRA)
     orow = [[f"<code>{E(o)}</code>", et(safe_text(use.get(o, "")))] for o in tpl["outputs"]]
-    parts.append(("arm-outputs", "Outputs", "What the deployment hands back, and where each value goes.",
-                  table(["Output", "What it is for"], orow) + step_card(ctx, S["template-outputs"], m.TEMPLATED)))
-    names = sorted(json.loads((OUT / "files/azuredeploy.json").read_text())["parameters"], key=len, reverse=True)
+    P["arm-outputs"] = ("Outputs", "What the deployment hands back, and where each value goes.", table(["Output", "What it is for"], orow))
+    names = sorted(tpl["parameters"], key=len, reverse=True)
     pcode = lambda x: re.sub(r"(?<![\w<>-])(" + "|".join(names) + r"|abstract-dcr-&lt;family&gt;|abstract-dcr|abstract-dce|AbstractEventLogs_CL|deploy\.sh)(?![\w-])", r"<code>\1</code>", x)  # noqa: E731
     sc = "".join(expander(f"<span>{E(t)}</span>", f"<p><b>{et(short)}</b></p>" + '<ul class="qlist">' + "".join(f"<li>{pcode(et(x))}</li>" for x in pts) + "</ul>", eid=f"sc-{sid}")
                  for sid, t, short, pts in T.SCENARIOS)
-    parts.append(("arm-scenarios", "Scenarios: what happens to what you already have", "Open the case that matches yours.", sc))
-    parts.append(("arm-first", "On a new workspace: deploy, then redeploy once", "Microsoft Sentinel creates its own tables shortly after it is switched on.", note(E(T.FIRST_DEPLOY), "info")))
-    return parts
+    P["arm-scenarios"] = ("Scenarios: what happens to what you already have", "Open the case that matches yours.", sc)
+    P["arm-first"] = ("On a new workspace: deploy, then redeploy once", "Microsoft Sentinel creates its own tables shortly after it is switched on.", note(E(T.FIRST_DEPLOY), "info"))
+    return P
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Chapters 2 to 8
+# Vendors, ingestion, files and settings
 # ---------------------------------------------------------------------------------------------------------------------
-def ch_sources(ctx: Ctx):
+def sources_parts(ctx: Ctx) -> dict[str, Part]:
     mod = ctx.mod
     hub = {h["option"]: h for h in mod["content_hub"] if h}
     rows = []
@@ -1139,11 +1119,14 @@ def ch_sources(ctx: Ctx):
                 + (f"<p>New table created when missing: {', '.join(f'<code>{E(t)}</code>' for t in c['new_tables'])}.</p>" if c["new_tables"] else "")
                 + f"<p>Lanes: {', '.join(f'<code>{E(x)}</code>' for x in c['lanes'])}.</p>")
         det.append(expander(f"<span>{E(c['label'])}</span>", body, meta=E(c["tables"][0]), eid=f"src-{c['value']}"))
-    S = ctx.steps
-    p3 = (note(f"<b>The rule.</b> {E(T.ONE_PATH)}", "warn") + step_card(ctx, S["content-hub"], m.TEMPLATED + m.MANUAL) + hub_list_static(ctx))
-    return [("sources-all", "Every vendor option", "Pick a vendor and Abstract fills the table Microsoft's content for it reads. Check Point is the worked example throughout: it arrives as CEF, in CommonSecurityLog.", p1),
+    p3 = note(f"<b>The rule.</b> {E(T.ONE_PATH)}", "warn") + hub_list_static(ctx)
+    return _parts([("sources-all", "Every vendor option", "Pick a vendor and Abstract fills the table Microsoft's content for it reads. Check Point is the worked example throughout: it arrives as CEF, in CommonSecurityLog.", p1),
             ("sources-detail", "Vendor by vendor", "What each option writes and what reads it.", "".join(det)),
-            ("sources-hub", "Content hub solutions", "Install the solution; leave its connector disconnected.", p3)]
+            ("sources-hub", "Content hub solutions", "Install the solution; leave its connector disconnected.", p3)])
+
+
+def _parts(rows: list[tuple[str, str, str, str]]) -> dict[str, Part]:
+    return {pid: (title, lede, body) for pid, title, lede, body in rows}
 
 
 def hub_list_static(ctx: Ctx) -> str:
@@ -1158,7 +1141,7 @@ def _how(text: str) -> str:
     return safe_text(t)
 
 
-def ch_ingestion(ctx: Ctx):
+def ingestion_parts(ctx: Ctx) -> dict[str, Part]:
     mod = ctx.mod
     q = {x["id"]: x for x in mod["questions"]}
     parts = []
@@ -1183,11 +1166,11 @@ def ch_ingestion(ctx: Ctx):
                   + f"<p>{et(safe_text(q['matchLaneKey']['detail']))}</p>"))
     t, intro = T.INGESTION_INTRO["destinations"]
     parts.append(("ing-destinations", t, E(intro), f"<p>{et(mod['abstract_side']['destinations'])}</p><p>{et(sentences(mod['abstract_side']['routing'])[0])}</p>"))
-    return parts
+    return _parts(parts)
 
 
-def ch_content(ctx: Ctx):
-    mod, S = ctx.mod, ctx.steps
+def content_parts(ctx: Ctx) -> dict[str, Part]:
+    mod = ctx.mod
     q = {x["id"]: x for x in mod["questions"]}
     rows = [[f"<b>{et(c['label'])}</b>", et(safe_text(c.get("detail") or c["what"]))] for c in q["content"]["choices"]]
     p1 = table(["Item", "What it is"], rows) + "<p>With the template, each item is a switch on the Content tab and is on by default. The analytics rules install switched off: turn on the ones you want.</p>"
@@ -1195,26 +1178,22 @@ def ch_content(ctx: Ctx):
     pb = (f"<p>{et(safe_text(q['playbooks']['detail']))}</p><p>{et(safe_text(q['keyVaultMode']['detail']))}</p>"
           + note("One Abstract API key serves the playbooks, the destinations the template creates, and later automation. It is stored once, in Key Vault, and its address is the output "
                  "<code>abstractApiKeySecretUri</code>.", "info"))
-    hand = "".join(step_card(ctx, s, m.MANUAL) for s in mod["steps"] if s["phase"] == "Content")
-    return [("content-items", "What is installed", "The package Abstract Security for Microsoft Sentinel, item by item.", p1),
-            ("content-connectors", "The connector tile and Microsoft's connectors", "The tile shows status; it collects nothing.", conn),
-            ("content-playbooks", "Playbooks and the shared API key", "Three playbooks, one key.", pb + step_card(ctx, S["keyvault"], m.TEMPLATED + m.MANUAL)),
-            ("content-hand", "Each item by hand", "The same content, created one item at a time.", hand)]
+    return {"content-items": ("What is installed", "The package Abstract Security for Microsoft Sentinel, item by item.", p1),
+            "content-connectors": ("The connector tile and Microsoft's connectors", "The tile shows status; it collects nothing.", conn),
+            "content-playbooks": ("Playbooks and the shared API key", "Three playbooks, one key.", pb)}
 
 
-def ch_connect(ctx: Ctx):
+def connect_parts(ctx: Ctx) -> dict[str, Part]:
     mod, S = ctx.mod, ctx.steps
     a = mod["abstract_side"]
     rows = [[f"<b>{et(f['label'])}</b>", et(f["step"]), et(f["where_in_azure"])] for f in a["fields"]]
-    p1 = (f"<p>In Abstract: {et(a['console_path'])}.</p>" + table(["Field in Abstract", "Section", "Where the value is in Azure"], rows)
-          + step_card(ctx, S["abstract-settings"], m.TEMPLATED + m.MANUAL))
+    p1 = f"<p>In Abstract: {et(a['console_path'])}.</p>" + table(["Field in Abstract", "Section", "Where the value is in Azure"], rows)
     ways = (expander("<span>The template creates it</span>", template_does_html(ctx, S["abstract-destination"]), meta="Template")
             + expander("<span>A script creates it</span>", "<p>After a template deployment, <code>connect-abstract.sh</code> creates or updates the main rule's destination through the Abstract API from the deployment's outputs. "
                        "The output <code>abstractCommands</code> holds the command for your deployment.</p>" + downloads(ctx, S["abstract-destination"], None), meta="Script")
             + expander("<span>By hand in Abstract</span>", variant(ctx, S["abstract-destination"], "*") or "", meta="Abstract console"))
-    p3 = step_detail(ctx, S["abstract-route"], m.TEMPLATED + m.MANUAL)
     raw = [c["label"] for c in mod["questions"][1]["choices"] if c.get("store_raw_events")]
-    p3 += "<p><b>Sources that need Store Raw Events On</b></p><p>" + ", ".join(E(x) for x in raw) + ".</p>"
+    p3 = "<p><b>Sources that need Store Raw Events On</b></p><p>" + ", ".join(E(x) for x in raw) + ".</p>" + routes_html(ctx)
     fam: dict[str, list[str]] = {}
     main_v = []
     for c in mod["questions"][1]["choices"]:
@@ -1236,46 +1215,118 @@ def ch_connect(ctx: Ctx):
              + f"<p><b>The six values of each destination</b></p><p>{E(T.DEST_VALUES)}</p>"
              + "<p><b>When to give a family its own rule</b></p><ul class=\"qlist\">" + "".join(f"<li>{E(x.format(family_only=', '.join(c['label'] for c in family_sources(mod))))}</li>" for x in T.DEST_WHEN) + "</ul>"
              + f'<p>Microsoft documents its limits in <a href="{E(T.MS_LIMITS[1])}" target="_blank" rel="noopener">{E(T.MS_LIMITS[0])}</a>.</p>')
-    return [("connect-count", "How many destinations, and how to name them", "One for each rule.", count),
-            ("connect-settings", "The settings file", "Six values, with where each one is in the portal.", p1),
-            ("connect-destination", "The destination, three ways", et(safe_text(S["abstract-destination"]["why"])), ways),
-            ("connect-routes", "Routes", "Connect each source to the destination of the rule it belongs on.", p3)]
+    return {"connect-count": ("How many destinations, and how to name them", "One for each rule.", count),
+            "connect-settings": ("The settings file", "Six values, with where each one is in the portal.", p1),
+            "connect-destination": ("The destination, three ways", et(safe_text(S["abstract-destination"]["why"])), ways),
+            "connect-routes": ("Routes", "Connect each source to the destination of the rule it belongs on.", p3)}
 
 
-def ch_verify(ctx: Ctx):
-    S = ctx.steps
-    v = S["verify"]
-    figs = "".join(fig(ctx, s) for s in v.get("screenshots") or [])
-    p1 = f'<p class="lead2">{why_html(v)}</p>' + (variant(ctx, v, "*") or "") + (expander("Screenshots", f'<div class="figs">{figs}</div>', cls="qmore2") if figs else "")
-    return [("verify-run", "Run the checks", "In Microsoft Sentinel, Logs.", p1),
-            ("verify-queries", "The queries", "One for each table group. The first shows rows Azure refused; it should return none.", queries_html(ctx).replace(" hidden", "").replace("data-when", "data-w0"))]
-
-
-def ch_byhand(ctx: Ctx):
+def routes_html(ctx: Ctx) -> str:
+    """One expander per vendor: where to route it in Abstract, each route's filter on the rule, the table it feeds."""
     mod = ctx.mod
-    parts = []
-    intro = ('<p class="lead2">Each step opens to three tabs: the Azure portal, the Azure CLI and Azure PowerShell. Where a step has no PowerShell tab, use its Azure CLI tab. '
-             "Run the settings block of Before you start once in each shell session; later blocks read its values.</p>")
-    for phase in mod["phases"]:
-        ss = [s for s in mod["steps"] if s["phase"] == phase and any(x in s["do"] for x in m.MANUAL + ["*"])
-              and m.applies(cond_split(mod, s["applies_when"])[0], dict(ctx.default, method="manual-cli", sources=[c["value"] for c in mod["questions"][1]["choices"]]))]
-        if not ss or phase == "Content":
+    lanes_by_opt: dict[str, list[dict]] = {}
+    for c in mod["assembly"]["catalog"]:
+        lanes_by_opt.setdefault(c["option"], []).append(c)
+    routes = ['<p>One expander for each vendor you picked: where to route it in Abstract, the filter each route applies on the rule, and the table it feeds. '
+              'A family rule is a second Data Collection Rule that holds one group of vendors, named <code>abstract-dcr-&lt;family&gt;</code>; it has its own destination in Abstract.</p>']
+    for c in mod["questions"][1]["choices"]:
+        if c["value"] == m.CATCH_ALL:
+            body = ("<p>Route every source with no vendor table to the destination of the main rule, <code>abstract-dcr</code>. "
+                    "No filter: the rule keeps each event no vendor table or ASIM table took.</p>")
+            routes.append(expander(f"<span>{E(c['label'])}</span>", body, meta="Always on"))
             continue
-        body = "".join(step_card(ctx, s, m.MANUAL) for s in ss)
-        parts.append((f"hand-{re.sub(r'[^a-z]+', '-', phase.lower())}", phase, "", (intro if not parts else "") + body))
-    parts.append(("hand-content", "Content", "", f'<p>Each content item by hand is in {link("content", "content-hand", "chapter 04, Content")}.</p>'))
-    return parts
+        rule = f"abstract-dcr-{c['family']}" if c["family_only"] else "abstract-dcr" if c["family"] == "main" else "abstract-dcr, or abstract-dcr-" + c["family"] + " when you split that family off"
+        always = " These routes always run on the main rule." if c["family"] == "main" else ""
+        lrows = [[f"<code>{E(x['name'])}</code>", f"<code>{E(x['selectKql'])}</code>", f"<code>{E(x['outputStream'].replace('Custom-', '').replace('Microsoft-', ''))}</code>"] for x in lanes_by_opt.get(c["value"], [])]
+        hub = next((h for h in mod["content_hub"] if h and h["option"] == c["value"]), None)
+        sol = ", ".join(hub["solutions"]) if hub and hub.get("solutions") else "Microsoft's built-in ASIM parsers"
+        body = (f"<p>Route this source in Abstract to the destination of <code>{E(rule)}</code>.{always}"
+                + (" Set <b>Store Raw Events</b> to On for it: the rule rebuilds Microsoft's row from the original record." if c["store_raw_events"] else "") + "</p>"
+                + table(["Route on the rule", "Filter", "Table it feeds"], lrows, cls="stack wrapcode")
+                + f"<p>Read by: {E(sol)}.</p>")
+        routes.append(expander(f"<span>{E(c['label'])}</span>", body, meta=E(", ".join(c["tables"][:2]) + (" and more" if len(c["tables"]) > 2 else "")),
+                               attrs=ctx.when({"sources": [c["value"]]})))
+    return "".join(routes)
 
 
-def ch_reference(ctx: Ctx):
+def overview_parts(ctx: Ctx) -> dict[str, Part]:
+    """What used to be the quick start's facts: how it fits together, what you need, what changes, the methods, Microsoft's way."""
+    mod = ctx.mod
+    flow = "".join((f'<span class="{c}">{E(t)}</span>' if c else f"<span>{E(t)}</span>") + ('<b aria-hidden="true"></b>' if i < len(T.FLOW) - 1 else "")
+                   for i, (t, c) in enumerate(T.FLOW))
+    dia = ('<figure class="diagram"><button class="zoom" type="button" data-src="shots/architecture.png" aria-label="How the deployment fits together">'
+           '<img src="shots/architecture.png" alt="How the deployment fits together" loading="lazy"></button></figure>')
+    need = table(["Party", "What it needs", "Who provides it"], [[f"<b>{E(a)}</b>", E(b), E(c)] for a, b, c in T.NEED])
+    roles = "<p><b>Every role and permission</b></p>" + table(["Role", "On", "Who holds it, and why"], [[f"<b>{E(a)}</b>", E(b), E(c)] for a, b, c in T.ROLES])
+    tiles = "".join(f'<div><span class="big">{E(n)}</span><span>{E(t)}</span></div>' for n, t in T.COUNTS)
+    cols = ('<div class="qcols"><div class="qcol add"><p class="vh">Added</p><ul>' + "".join(f"<li>{E(x)}</li>" for x in T.ADDED) + "</ul></div>"
+            '<div class="qcol keep"><p class="vh">Stays exactly as it is</p><ul>' + "".join(f"<li>{E(x)}</li>" for x in T.KEPT) + "</ul></div></div>")
+    rows = [[f"<b>{E(w[1])}</b>" + (' <span class="rectag">Recommended</span>' if w[0] == "template-portal" else ""), E(w[2]), E(w[3]), E(w[4])] for w in T.WAYS if w[0] not in PS_METHODS]
+    drows = []
+    for h in mod["content_hub"]:
+        if not h or not h.get("solutions"):
+            continue
+        drows.append((ctx.when({"sources": [h["option"]]}),
+                      [f"<b>{E(h['label'])}</b>", E(", ".join(h["solutions"])) + " with its own data connector",
+                       "Abstract fills " + ", ".join(f"<code>{E(t)}</code>" for t in h["tables"]) + ". Install the solution for its content; leave its connector disconnected."]))
+    pages = '<div class="docs"><p class="vh">Microsoft\'s key pages</p><ul>' + "".join(f'<li><a href="{E(u)}" target="_blank" rel="noopener">{E(t)}</a></li>' for t, u in T.MS_PAGES) + "</ul></div>"
+    return {"q-what": ("What this does", E(T.WHAT_SHORT), f'<div class="qflow">{flow}</div>{dia}'),
+            "q-need": ("What you need", "", need + roles),
+            "q-changes": ("What changes", "", f'<div class="facts big6">{tiles}</div>{cols}'),
+            "q-deploy": ("How to deploy", "", note(f"<b>Recommended.</b> {E(T.RECOMMEND)}", "info") + table(["Way", "Best for", "What you need", "How to undo"], rows)),
+            "q-docs": ("Microsoft's documentation, and how this differs", "",
+                       note(f"<b>The rule.</b> {E(T.ONE_PATH)}", "warn") + table(["Vendor", "Microsoft's own path", "This guide"], drows) + pages)}
+
+
+def all_parts_cache(ctx: Ctx) -> dict[str, Part]:
+    if not hasattr(ctx, "_parts"):
+        ctx._parts = all_parts(ctx)
+    return ctx._parts
+
+
+def all_parts(ctx: Ctx) -> dict[str, Part]:
+    out: dict[str, Part] = {}
+    for fn in (overview_parts, arm_parts, sources_parts, ingestion_parts, content_parts, connect_parts, reference_parts):
+        got = fn(ctx)
+        assert not set(got) & set(out), set(got) & set(out)
+        out.update(got)
+    return out
+
+
+STEP_PARTS = {   # step id -> [(part id, the cards it shows for)]
+    "before": [("q-what", True), ("arm-before", {"method": TEMPLATE_CARDS}), ("hand-shell", {"method": ["manual-cli"]})],
+    "get-template": [("arm-commands", True)],
+    "template-deploy": [("q-changes", True), ("arm-form", {"method": ["template-portal"]}), ("arm-first", True), ("arm-creates", True)],
+    "template-outputs": [("arm-outputs", True)],
+    "abstract-settings": [("connect-settings", True)],
+    "abstract-destination": [("connect-destination", True)],
+    "abstract-route": [("connect-routes", True), ("q-docs", True)],
+}
+REF_GROUPS = [   # id, title, one line, the parts inside
+    ("r-methods", "The setup methods", "Every way to build it, what each is best for, what it needs and how to undo it.", ["q-deploy"]),
+    ("r-changes", "What changes", "What the deployment adds, and what stays exactly as it is.", ["q-changes@all"]),
+    ("r-template", "What the template can do for you", "The three template switches, each off until you choose it.", ["arm-optins"]),
+    ("r-vendors", "Every vendor and table", "Each vendor option, the table it fills and the Microsoft solution that reads it.", ["sources-all", "sources-detail", "sources-hub"]),
+    ("r-storage", "Ingestion and storage", "Storing each event once, Microsoft's ASIM tables, table plans and the data lake, families of vendors.", ["ing-store-once", "ing-asim", "ing-plans", "ing-families", "ing-destinations"]),
+    ("r-content", "The Abstract content", "The parser, rules, workbooks, hunting queries, the connector tile, the playbooks and their API key.", ["content-items", "content-connectors", "content-playbooks"]),
+    ("r-destinations", "How many Abstract destinations, and Azure's limits", "One destination for each Data Collection Rule.", ["connect-count"]),
+    ("r-scenarios", "Scenarios", "What the deployment does with what you already have.", ["arm-scenarios"]),
+    ("r-files", "Every file", "What each file is, where it goes and the step that uses it.", ["ref-files"]),
+    ("r-settings", "Every setting", "Each parameter of the template, grouped by the form tab that sets it.", ["ref-settings"]),
+]
+
+
+def reference_parts(ctx: Ctx) -> dict[str, Part]:
     mod = ctx.mod
     title = {s["id"]: _title(s) for s in mod["steps"]}
     cats: dict[str, list] = {}
     nfiles = 0
     for fid, meta in mod["files"].items():
+        if NO_PS.search(fid):   # off the page with the PowerShell route; still in the model, the repo and the zip
+            continue
         nfiles += 1
-        used = ", ".join(f'<a href="#s-{E(s)}">{et(title[s])}</a>' for s in meta["used_by"]) or "Reference"
-        where = et(meta["where"]["portal"]) if isinstance(meta.get("where"), dict) and not re.search(r"Not used|az |New-Az", meta["where"]["portal"]) else "With the Azure CLI or PowerShell tab of its step"
+        used = ", ".join(f'<a href="#s-{E(s)}">{et(title[s])}</a>' for s in meta["used_by"] if s not in PAGE_HIDDEN_STEPS) or "Reference"
+        where = et(meta["where"]["portal"]) if isinstance(meta.get("where"), dict) and not re.search(r"Not used|az |New-Az|PowerShell", meta["where"]["portal"]) else "With the Azure CLI commands of its step"
         if meta.get("assembled"):
             name = f"<b>{E(fid)}</b><br><span class=\"muted small\">Built for your choices in the step that uses it</span>"
         else:
@@ -1295,28 +1346,13 @@ def ch_reference(ctx: Ctx):
     sett = "".join(expander(f"<span>{E(g)}</span>", table(["Parameter", "On the form", "Default", "What it does"], rows, cls="stack wrapcode"), meta=f"{len(rows)} settings")
                    for g, rows in groups.items())
     ctx.nfiles, ctx.nsettings = nfiles, len(settings)
-    return [("ref-files", "Every file", "What each file is, where it goes and the step that uses it.", files),
-            ("ref-settings", "Every setting", "Each parameter of the template, grouped by the form tab that sets it.", sett)]
-
-
-CHAPTER_FN = {"arm": ch_arm, "sources": ch_sources, "ingestion": ch_ingestion, "content": ch_content, "connect": ch_connect,
-              "verify": ch_verify, "byhand": ch_byhand, "reference": ch_reference}
+    return _parts([("ref-files", "Every file", "What each file is, where it goes and the step that uses it.", files),
+            ("ref-settings", "Every setting", "Each parameter of the template, grouped by the form tab that sets it.", sett)])
 
 
 # ---------------------------------------------------------------------------------------------------------------------
 # The page
 # ---------------------------------------------------------------------------------------------------------------------
-def title_html(words) -> str:
-    return " ".join(f'<span class="bar">{E(t)}</span>' if hi else E(t) for t, hi in words)
-
-
-def chapters(ctx: Ctx) -> list[dict]:
-    out = []
-    for cid, num, stage, tab, words, lede in T.CHAPTERS:
-        out.append({"id": cid, "num": num, "stage": stage, "tab": tab, "words": words, "lede": lede, "parts": CHAPTER_FN[cid](ctx)})
-    return out
-
-
 def _logo(name: str) -> str:
     svg = (LOGOS / f"abstract-logo-{name}.svg").read_text()
     svg = re.sub(r"<\?xml[^>]*\?>", "", svg)
@@ -1339,56 +1375,43 @@ def kit_css() -> str:
                     for w, f in MONO_FILES.items())
     return faces + css.replace('--mono:"JetBrains Mono",', '--mono:"JetBrains Mono NL",')
 
-
 def render(ctx: Ctx) -> str:
-    q = quick_terms(quick(ctx))
-    chs = chapters(ctx)
-    tabs = "".join(f'<a href="#{c["id"]}" data-tab="{c["id"]}" style="--c:{T.STAGE_COLOR[c["stage"]]}"><b>{c["num"]}</b>{E(c["tab"])}</a>' for c in chs)
-    jump = "".join(f'<li><a class="jm" href="#{c["id"]}"><b>{c["num"]}</b>{E(c["tab"])}</a><ul>' + "".join(f'<li><a href="#{p[0]}">{E(p[1])}</a></li>' for p in c["parts"]) + "</ul></li>" for c in chs)
-    views = []
-    for i, c in enumerate(chs):
-        toc = "".join(f'<li><a href="#{p[0]}">{E(p[1])}</a></li>' for p in c["parts"])
-        body = "".join(f'<section class="part" id="{p[0]}"><p class="kicker">{c["num"]} · {E(T.STAGE_NAME[c["stage"]])}</p><h3>{E(p[1])}</h3>'
-                       + (f'<p class="lead">{p[2]}</p>' if p[2] else "") + p[3] + "</section>" for p in c["parts"])
-        prev = chs[i - 1] if i else None
-        nxt = chs[i + 1] if i + 1 < len(chs) else None
-        pnav = ('<nav class="pnav" aria-label="Chapters">'
-                + (f'<a href="#{prev["id"]}"><small>Previous</small>{E(prev["tab"])}</a>' if prev else '<a href="#quick"><small>Previous</small>Quick start</a>')
-                + '<a class="pq" href="#quick">Quick start</a>'
-                + (f'<a class="nx" href="#{nxt["id"]}"><small>Next</small>{E(nxt["tab"])}</a>' if nxt else '<a class="nx" href="#quick"><small>Back to</small>Quick start</a>') + "</nav>")
-        views.append(f'<section class="view" data-view="{c["id"]}" id="{c["id"]}" style="--c:{T.STAGE_COLOR[c["stage"]]}" hidden>'
-                     f'<div class="hero"><div class="wrap herogrid"><div><p class="eyebrow">Chapter {c["num"]} · {E(T.STAGE_NAME[c["stage"]])}</p><h2>{title_html(c["words"])}</h2>'
-                     f'<p class="lede">{E(c["lede"])}</p></div><div class="stagenum"><b>{c["num"]}</b><span>{E(T.STAGE_NAME[c["stage"]])}</span></div></div></div>'
-                     f'<div class="wrap layout"><nav class="toc" aria-label="In this chapter"><p>In this chapter</p><ol>{toc}</ol></nav><div class="main">{body}{pnav}</div></div></section>')
-    rail, nstages = hero_rail(ctx)
-    quick_view = ('<section class="view" data-view="quick" id="view-quick"><div class="hero start"><div class="wrap herogrid"><div>'
-                  '<p class="eyebrow">Quick start · Microsoft Sentinel</p>'
-                  '<h2>Abstract Security for <span class="bar">Microsoft Sentinel</span></h2>'
-                  f'<p class="lede">{E(T.WHAT)}</p><div class="heroact"><a class="btn" href="#q-steps">Start the steps <i id="stagecount">{nstages}</i></a>'
-                  '<a class="btn ghost" href="#arm">Full playbook</a><a class="btn ghost" href="abstract-sentinel-playbook.pdf">PDF edition</a></div></div>'
-                  f'<div class="heroart"><div class="hrail">{rail}</div></div></div></div>'
-                  f'<div class="wrap layout qlayout"><div class="main">{q}</div></div></section>')
-    data = {"param_map": ctx.mod["param_map"], "default": ctx.default, "labels": {c["value"]: c["label"] for qq in ctx.mod["questions"] for c in qq.get("choices", [])},
-            "views": ["quick"] + [c["id"] for c in chs], "identity": m.APP_IDENTITY, "vendor": m.VENDOR_ACCOUNT, "client": m.APP_CLIENT, "app": arm.APP,
-            "sep": m._SEP, "folder": FOLDER}
+    flow, ids = render_flow(ctx)
+    data = {"param_map": ctx.mod["param_map"], "default": ctx.default, "labels": {c["value"]: c["label"] for qq in ctx.mod["questions"] for c in qq.get("choices", []) if c["value"] not in PS_METHODS},
+            "steps": [{"id": s["id"], "when": step_core(ctx.mod, s), "title": plain(_title(s))} for s in ctx.mod["steps"] if s["id"] != "verify" and s["id"] not in PAGE_HIDDEN_STEPS],
+            "cards": {meth: h for meth, h, _t, _l in T.CARDS}, "old": {"template-powershell": "template-cli", "manual-powershell": "manual-cli"},
+            "srcLabels": {c["value"]: c["label"] for c in ctx.mod["questions"][1]["choices"]},
+            "extras": [[k, on, name] for k, on, name in T.EXTRAS], "templated": m.TEMPLATED, "catchall": m.CATCH_ALL,
+            "identity": m.APP_IDENTITY, "vendor": m.VENDOR_ACCOUNT, "client": m.APP_CLIENT, "app": arm.APP, "sep": m._SEP, "folder": FOLDER,
+            "moved": OLD_ANCHORS}
     css = kit_css() + (HERE / "page.css").read_text()
     js = (HERE / "applies.js").read_text() + (HERE / "page.js").read_text()
     head = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f"<title>{E(T.TITLE)}: setup playbook</title>"
-            '<meta name="description" content="Set up Abstract Security for Microsoft Sentinel: quick start, the ARM template field by field, every vendor, and every file.">'
+            '<meta name="description" content="Set up Abstract Security for Microsoft Sentinel: pick how you set it up, then follow the numbered steps for that method. Every file and setting is in the Reference.">'
             '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
             f'<link rel="stylesheet" href="{FONTS}"><style>{css}</style></head>')
-    top = ('<body class="quickmode"><div class="ann">Setup playbook · <b>ARM template first</b> · <a href="#q-steps">Go to the steps</a></div>'
-           f'<header class="top"><div class="wrap topin"><a class="brand" href="#quick" aria-label="Quick start">{_logo("white")}</a>'
+    top = ('<body><div class="ann">Setup playbook · <b>Pick a method, then follow its steps</b> · <a href="#steps">Go to the steps</a></div>'
+           f'<header class="top"><div class="wrap topin"><a class="brand" href="#top" aria-label="Back to the top">{_logo("white")}</a>'
            '<span class="for">Microsoft Sentinel</span><div class="topact">'
-           '<a class="btn ghost modebtn tofull" href="#arm">Full playbook</a><a class="btn ghost modebtn toquick" href="#quick">Quick start</a>'
-           f'<details class="jump"><summary class="btn">Chapters</summary><nav class="jumpnav" aria-label="Chapters"><ol><li><a class="jm" href="#quick"><b>00</b>Quick start</a></li>{jump}</ol></nav></details>'
-           f'</div></div><nav class="wrap tabs-main" aria-label="Chapters">{tabs}</nav></header><main>')
-    foot = ('</main><a class="backpill" id="backpill" href="#q-steps" hidden>Back to the quick start</a>'
-            '<dialog id="lightbox"><button class="close" type="button">Close</button><img alt=""></dialog>'
+           '<a class="btn ghost" href="#reference">Reference</a><a class="btn ghost" href="abstract-sentinel-playbook.pdf">PDF edition</a>'
+           "</div></div></header><main id=\"top\">")
+    hero = ('<section class="hero onehero"><div class="wrap"><p class="eyebrow">Setup playbook · Microsoft Sentinel</p>'
+            '<h2>Abstract Security for <span class="bar">Microsoft Sentinel</span></h2>'
+            f'<p class="lede">{E(T.WHAT)}</p></div></section>')
+    pick = f'<div class="wrap pickwrap">{quick_terms(chooser(ctx))}</div>'
+    foot = ('</main><dialog id="lightbox"><button class="close" type="button">Close</button><img alt=""></dialog>'
             '<footer class="foot"><div class="wrap">Abstract Security · Abstract Security for Microsoft Sentinel · setup playbook</div></footer>'
             f'<script type="application/json" id="wt-data">{json.dumps(data, separators=(",", ":")).replace("</", "<\\/")}</script><script>{js}</script></body></html>')
-    return head + top + quick_view + "".join(views) + foot
+    del ids
+    return head + top + hero + pick + flow + foot
+
+
+# where the anchors of the old chapter views and quick start parts now live, so an old link still lands
+OLD_ANCHORS = {"quick": "top", "view-quick": "top", "q-steps": "steps", "q-routes": "connect-routes", "q-check": "check", "q-done": "check",
+               "arm": "s-template-deploy", "sources": "r-vendors", "ingestion": "r-storage", "content": "r-content",
+               "connect": "s-abstract-settings", "verify": "check", "verify-run": "check", "byhand": "s-workspace"}
+
 
 
 def visible_text(page: str) -> str:
@@ -1464,7 +1487,7 @@ def build(out: Path = OUT, strict: bool = True) -> dict:
                 zi.compress_type = zipfile.ZIP_DEFLATED
                 zi.external_attr = 0o644 << 16
                 zf.writestr(zi, p.read_bytes())
-    stats = {"chapters": len(T.CHAPTERS), "steps": len(mod["steps"]), "files": len(mod["files"]), "fields": ctx.fields,
+    stats = {"methods": {meth: len(flow_ids(mod, dict(ctx.default, method=meth))) for meth in CARD_METHODS}, "steps": len(mod["steps"]), "files": len(mod["files"]), "fields": ctx.fields,
              "settings": getattr(ctx, "nsettings", 0), "shots": sorted(ctx.shots), "removed": sorted(set(ctx.removed)), "gate": hits,
              "bytes": len(page.encode())}
     (HERE / "page_stats.json").write_text(json.dumps(stats, indent=1) + "\n")

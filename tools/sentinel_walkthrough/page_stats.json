@@ -1,5 +1,11 @@
 {
- "chapters": 8,
+ "methods": {
+  "template-portal": 9,
+  "template-cli": 12,
+  "bicep": 12,
+  "manual-portal": 23,
+  "manual-cli": 23
+ },
  "steps": 31,
  "files": 94,
  "fields": 89,
@@ -44,22 +50,7 @@
   "ws-done.webp",
   "ws-review.webp"
  ],
- "removed": [
-  "steps.abstract-settings.do.template-powershell",
-  "steps.content-connector.do.manual-powershell",
-  "steps.content-discovery-workbook.do.manual-powershell",
-  "steps.content-hunting.do.manual-powershell",
-  "steps.discovery.do.manual-powershell",
-  "steps.keyvault.do.manual-powershell",
-  "steps.keyvault.do.template-powershell",
-  "steps.lake-table.do.manual-powershell",
-  "steps.rule-family.do.manual-powershell",
-  "steps.rule-main.do.manual-powershell",
-  "steps.template-deploy.do.template-powershell",
-  "steps.template-outputs.do.template-powershell",
-  "steps.template-preview.do.template-powershell",
-  "steps.vendor-tables.do.manual-powershell"
- ],
+ "removed": [],
  "gate": [],
- "bytes": 1026292
+ "bytes": 769504
 }
