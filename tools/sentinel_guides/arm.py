@@ -539,6 +539,7 @@ LAB_SWAP = [
     (re.compile(r"/subscriptions/[0-9a-f-]{36}", re.I), "/subscriptions/<subscription-id>"),
     (re.compile(r"/resourceGroups/[^/]+", re.I), "/resourceGroups/<resource-group>"),
     (re.compile(r"abstract-sentinel-[a-z0-9]{13}\b"), WS),
+    (re.compile(r"\bsentinel-ws-example\b"), WS),   # the scratch workspace of the 2026-12-03 record
 ]
 
 

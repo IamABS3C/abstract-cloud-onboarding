@@ -1423,18 +1423,19 @@ def template_does() -> dict:
             "what": ("The deployment creates one Azure Sentinel Destination in Abstract for the main Data Collection Rule and one for each family rule, "
                      "each with the tenant ID, the app's client ID and secret, the endpoint, the rule ID and the stream. It uses the Abstract API key "
                      "the deployment stores in Key Vault. It creates no routes."),
-            "you_do": ["Have your Abstract API key and vendor account ID ready: the form asks for them on the Playbooks tab; from a shell, pass the key at deploy time as the secure parameter abstractApiKey.",
-                       "When you registered the app yourself, also give its Application (client) ID (abstractClientId), and its client secret (abstractClientSecret) or the Key Vault secret that holds it (abstractClientSecretUri).",
+            "you_do": ["Have your Abstract API key and vendor account ID ready: the form asks for them on the Abstract app tab, under Also create the Abstract destinations, with the Azure resources (no playbooks needed); from a shell, pass the key at deploy time as the secure parameter abstractApiKey.",
+                       "When you registered the app yourself, also give its client secret (abstractClientSecret) or the Key Vault secret that holds it (abstractClientSecretUri, a vault in this resource group with Azure RBAC). The form takes the Application (client) ID from the app you pick; with an Object ID it asks for it (abstractClientId).",
                        "Route your sources to each destination in Abstract afterwards."],
-            "set": [setp("deployPlaybooks", True, "On the form only: the destination fields appear once the playbooks are installed and a key is stored. From a shell the parameter is not needed."),
-                    setp("keyVaultMode", "Create", "Or Existing with keyVaultName. The key is stored once and serves the destinations and the playbooks."),
+            "set": [setp("keyVaultMode", "Create", "Or Existing with keyVaultName, a vault with Azure RBAC (the form refuses an access-policy vault). The key is stored once and serves the destinations and, if installed, the playbooks."),
                     setp("abstractVendorAccountId", VENDOR_ACCOUNT),
                     setp("createAbstractDestination", True),
                     setp("abstractClientId", APP_CLIENT, "Only when you registered the app yourself: Microsoft Entra ID, App registrations, the app, Overview, Application (client) ID."),
                     setp("abstractDestinationName", "", "Empty gives sentinel-<workspace name>. Keep the name: a redeploy finds the destination by it.")],
             "outputs": ["abstractDestinations", "abstractApiKeySecretUri"],
             "done_when": "the output abstractDestinations lists one destination per rule, and Abstract shows each under Pipelines, Integrations, Configured.",
-            "needs": ["The data plane in the same deployment, and the app: the template registering it, or its Object ID with its client secret."],
+            "needs": ["The data plane in the same deployment, and the app: the template registering it (with its client secret in Key Vault), the app picked in the form, or its Object ID with its client ID and secret.",
+                      "The form keeps Create disabled until all of that is given: with Skip, no app picked, no vendor account ID, no client ID or secret, a client secret vault not in this resource group or not on Azure RBAC, or an access-policy vault for the key.",
+                      "A rerun with the same destination name updates that destination in place: its fields are written again and a new family rule gets its own destination."],
         },
     }
 

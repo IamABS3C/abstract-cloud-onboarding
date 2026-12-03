@@ -1,0 +1,139 @@
+{
+ "what": "Update of an existing Abstract destination on a rerun, live in the ACME demo Abstract tenant (owner-approved). Run 1 created the main rule's destination. Run 2 (the released template, changed client ID and a new csl family) did NOT update Abstract: the deployment script did not run again. Run 3 (the same template with forceUpdateTag added to the destination deployment script, a scratch copy) updated the same configuration in place and added the family destination.",
+ "run_by": "worker session, 2026-12-03 19:50-20:05Z",
+ "azure": {
+  "resource_group": "abs-dest-rerun-1203 (scratch, eastus, deleted)",
+  "template": "azure-destination-sentinel-solution/azuredeploy.json as on origin/main ce8fc60 (runs 1 and 2); run 3: the same file with one change to the abstract-sentinel-destination nested template: parameter forceUpdateTag (default utcNow()) set as properties.forceUpdateTag of the deploymentScripts resource",
+  "common_parameters": "createWorkspace true, appMode Existing (principalId + abstractClientId of a test app), deployContent false, deployPlaybooks false, deployDiscovery false, keyVaultMode Create with abstractApiKey (secure), abstractVendorAccountId, createAbstractDestination true, abstractDestinationName abstract-arm-proof3-20261203, abstractDestinationActive false, abstractClientSecret (secure)"
+ },
+ "run1": {
+  "window": [
+   "2026-12-03T19:50:42Z",
+   "2026-12-03T19:53:19Z"
+  ],
+  "state": "Succeeded",
+  "app": "test app 1 (client ID ccdf\u2026)",
+  "families": [],
+  "output_abstractDestinations": [
+   {
+    "name": "abstract-arm-proof3-20261203",
+    "action": "created",
+    "configurationId": "Mk5f\u2026",
+    "active": false,
+    "verified": true
+   }
+  ]
+ },
+ "abstract_read_back_run1": {
+  "abstract-arm-proof3-20261203": {
+   "name_matches": 1,
+   "id": "Mk5f\u2026",
+   "active": false,
+   "client_id": "ccdf\u2026",
+   "data_collection_rule_id": "dcr-9601\u2026",
+   "data_collection_endpoint": "abstract-dce-5evj\u2026",
+   "log_stream_name": "Custom-AbstractEventLogs_CL",
+   "created_at": "2026-12-03T19:52:48Z",
+   "updated_at": null
+  },
+  "abstract-arm-proof3-20261203-csl": {
+   "name_matches": 0
+  }
+ },
+ "run2": {
+  "window": [
+   "2026-12-03T19:53:37Z",
+   "2026-12-03T19:54:45Z"
+  ],
+  "state": "Succeeded",
+  "change": "test app 2 (client ID 3d2a\u2026, new principalId and client secret), nativeVendors [csl-cef], laneFamilies [csl]",
+  "azure_result": "family rule abstract-dcr-csl created (dcr-a7a4\u2026), laneDataCollectionRules output carries client ID 3d2a\u2026",
+  "output_abstractDestinations": [
+   {
+    "name": "abstract-arm-proof3-20261203",
+    "action": "created",
+    "configurationId": "Mk5f\u2026",
+    "note": "identical to run 1: the stored output of the earlier script run"
+   }
+  ],
+  "finding": "DEFECT: the destination deployment script did not run again. Its resource (abstract-destination-<seed>) still held run 1's environment (DESTINATIONS = 1 entry, client ID ccdf\u2026) and run 1's start/end times (19:51:38Z-19:53:03Z) although run 2's nested deployment reported the deploymentScripts operation Succeeded at 19:54:26Z. Abstract kept the old client ID and got no csl destination, while the deployment Succeeded and reported abstractDestinations as before. Root cause: the deploymentScripts resource has a fixed name and no forceUpdateTag, so Azure treated the redeploy as a no-op. Fix: give abstract-destination.bicep a forceUpdateTag (for example a param defaulting to utcNow(), or a guid of the destinations and settings) on the deploymentScripts resource."
+ },
+ "abstract_read_back_run2": {
+  "abstract-arm-proof3-20261203": {
+   "name_matches": 1,
+   "id": "Mk5f\u2026",
+   "client_id": "ccdf\u2026 (unchanged: NOT updated)",
+   "updated_at": null
+  },
+  "abstract-arm-proof3-20261203-csl": {
+   "name_matches": 0
+  }
+ },
+ "run3": {
+  "window": [
+   "2026-12-03T19:55:36Z",
+   "2026-12-03T19:58:42Z"
+  ],
+  "state": "Succeeded",
+  "template": "scratch copy with forceUpdateTag (see azure.template)",
+  "parameters": "as run 2 (app 2, csl-cef, family csl)",
+  "output_abstractDestinations": [
+   {
+    "name": "abstract-arm-proof3-20261203",
+    "action": "updated",
+    "configurationId": "Mk5f\u2026",
+    "active": false,
+    "verified": true
+   },
+   {
+    "name": "abstract-arm-proof3-20261203-csl",
+    "action": "created",
+    "configurationId": "TtoT\u2026",
+    "active": false,
+    "verified": true
+   }
+  ]
+ },
+ "abstract_read_back_run3": {
+  "abstract-arm-proof3-20261203": {
+   "name_matches": 1,
+   "id": "Mk5f\u2026",
+   "active": false,
+   "client_id": "3d2a\u2026",
+   "data_collection_rule_id": "dcr-9601\u2026",
+   "created_at": "2026-12-03T19:52:48Z",
+   "updated_at": "2026-12-03T19:57:49Z"
+  },
+  "abstract-arm-proof3-20261203-csl": {
+   "name_matches": 1,
+   "id": "TtoT\u2026",
+   "active": false,
+   "client_id": "3d2a\u2026",
+   "data_collection_rule_id": "dcr-a7a4\u2026 (the csl family rule)",
+   "data_collection_endpoint": "abstract-dce-5evj\u2026 (same endpoint)",
+   "log_stream_name": "Custom-AbstractEventLogs_CL"
+  },
+  "prefix_search_abstract-arm-proof3": [
+   "abstract-arm-proof3-20261203",
+   "abstract-arm-proof3-20261203-csl"
+  ]
+ },
+ "same_id_proof": "main configuration id Mk5f\u2026 after run 1, run 2 and run 3; created_at 19:52:48Z unchanged; run 3 set updated_at 19:57:49Z and the script reported action updated",
+ "no_duplicate_proof": "exact-name search returns 1 configuration for the main name after every run; a prefix search returns exactly the main and the csl destination",
+ "changed_value_proof": "client_id on the main configuration changed from ccdf\u2026 (app 1) to 3d2a\u2026 (app 2) in run 3; the family destination -csl was added with the family rule's own rule ID. active stayed false (the script sends the current state back). client_secret is present but masked, so its rotation is not readable.",
+ "cleanup": {
+  "abstract": "DELETE /v1/configurations/{id}?vendor_account_id=\u2026 for Mk5f\u2026 and TtoT\u2026 returned 200; GET by id then 404; exact-name search 0 for both",
+  "azure": "both test apps deleted (az ad app delete); scratch resource group deleted (az group exists: false); Key Vault absrerun1203kv is soft-deleted and cannot be purged (purge protection on, DeletedVaultPurge not allowed); the name stays reserved for 7 days"
+ },
+ "not_proven": [
+  "the fix in the repository's own bicep (run 3 used a hand-patched scratch copy of the compiled template)",
+  "rerun update through the portal form",
+  "a rerun with appMode CreateWithScript",
+  "abstractDestinationActive changing on an existing destination (by design the script keeps the current state)"
+ ],
+ "fix_in_repo": {
+  "commit": "4e10e66",
+  "change": "templates/azure/azure-destination-sentinel-solution/abstract-destination.bicep: param forceUpdateTag string = utcNow(), set on the connect deploymentScripts resource; identical to the change run 3 tested on a scratch copy of the compiled template",
+  "control": "tools/sentinel-solution/test_destination_rerun.py fails if forceUpdateTag leaves the compiled template"
+ }
+}

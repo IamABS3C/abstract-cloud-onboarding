@@ -32,7 +32,8 @@ def test_connector_tile_and_form_carry_the_mark():
     # 2026-11-08); the white-background logo, larger, since 2026-11-12.
     cui = json.loads((SOL / "createUiDefinition.json").read_text())
     hosted = BRAND["hosting"]["rawBase"] + SOL.name + "/" + BRAND["hosting"]["formLogoFile"]
-    assert cui["parameters"]["config"]["basics"]["description"].startswith(f'<img src="{hosted}"')
+    # Written as a markdown image since 2026-12-03: Microsoft Learn documents markdown in the Basics description, not HTML.
+    assert cui["parameters"]["config"]["basics"]["description"].startswith(f'![Abstract Security]({hosted})')
 
 
 def _workbook_json(doc, resource):

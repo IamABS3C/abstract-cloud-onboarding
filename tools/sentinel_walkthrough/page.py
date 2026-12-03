@@ -864,6 +864,7 @@ def form_tabs(ui: dict) -> list[dict]:
     out = []
     for tab, els in tabs:
         fields = []
+        stops = []   # the form's blocking boxes: shown only on a dead end, they keep Create disabled
 
         def walk(items):
             for e in items:
@@ -871,7 +872,11 @@ def form_tabs(ui: dict) -> list[dict]:
                 if t == "Section":
                     walk(e.get("elements", []))
                     continue
-                if t not in _FIELD_TYPES or e["name"].endswith("Block"):   # a ...Block box only carries a validation message
+                if e["name"].endswith("Block"):   # a ...Block box only carries a validation message: listed as a stop
+                    if isinstance(e.get("toolTip"), str) and (lab(e), e["toolTip"]) not in stops:
+                        stops.append((lab(e), e["toolTip"]))
+                    continue
+                if t not in _FIELD_TYPES:
                     continue
                 tt = e.get("toolTip")
                 if isinstance(tt, dict):
@@ -921,19 +926,30 @@ def form_tabs(ui: dict) -> list[dict]:
                                "shown": "Shown when " + " and ".join(shown) + "." if shown else "",
                                "options": list(opts.values())})
         walk(els)
-        out.append({"tab": tab, "fields": fields})
+        out.append({"tab": tab, "fields": fields, "stops": stops})
     return out
 
 
-# The Abstract app, Vendor tables and Playbooks tabs gained fields; their pictures are shown once captured into shots/.
-FORM_SHOTS = {"Basics": ["sentinel-arm/shots/form-basics.webp"], "Abstract app": ["sentinel-walkthrough-src/form-app-script.webp"],
-              "Data collection": ["sentinel-arm/shots/form-collection.webp"], "Vendor tables": ["sentinel-walkthrough-src/form-vendors-hub.webp"],
-              "Playbooks": ["sentinel-walkthrough-src/form-playbooks-destination.webp"]}
+# The form's tabs, captured from the portal (Template Spec form view) on 2026-12-03 with the fixed form, and one picture per
+# blocking box: the red box shown, Create kept disabled. Sources in shots/ beside this file; the build copies them.
+W = "sentinel-walkthrough-src/"
+FORM_SHOTS = {"Basics": [W + "form-basics.webp"],
+              "Abstract app": [W + "form-app-destination.webp", W + "block-dest-noapp.webp", W + "block-dest-policy-vault.webp"],
+              "Data collection": [W + "form-collection.webp", W + "block-dce-region.webp"],
+              "Data lake": [W + "block-lake-category.webp"],
+              "Vendor tables": [W + "form-vendors-cef.webp", W + "block-family-only.webp"],
+              "Playbooks": [W + "form-playbooks.webp", W + "block-automation-role.webp"]}
 FORM_CAPTIONS = {"form-basics.webp": "The form's Basics tab: what to set up, how much to show, and the workspace.",
-                 "form-collection.webp": "The Data collection tab with Store each event once ticked.",
-                 "form-app-script.webp": "The Abstract app tab with Create it with a deployment script chosen.",
-                 "form-vendors-hub.webp": "The Vendor tables tab with a vendor selected and its Content hub solution ticked for install.",
-                 "form-playbooks-destination.webp": "The Playbooks tab with the API key stored and the Abstract destinations ticked."}
+                 "form-app-destination.webp": "The Abstract app tab with Also create the Abstract destinations ticked: vendor account ID, API key storage and the app's client secret.",
+                 "block-dest-noapp.webp": "The destinations with Skip chosen for the app: the red box and a field that cannot be filled keep Create disabled.",
+                 "block-dest-policy-vault.webp": "The destinations' API key in a vault that uses access policies: the red box keeps Create disabled.",
+                 "form-collection.webp": "The Data collection tab: endpoint, rule, table plan and Store each event once.",
+                 "block-dce-region.webp": "An existing endpoint in another region: Create stays disabled until another endpoint or Create new is chosen.",
+                 "block-lake-category.webp": "The lake with every category cleared: Create stays disabled until a category is chosen.",
+                 "form-vendors-cef.webp": "The Vendor tables tab with CEF sources selected, its Content hub solution and the family rules.",
+                 "block-family-only.webp": "A vendor that runs only on its family rule, without the family: Create stays disabled.",
+                 "form-playbooks.webp": "The Playbooks tab with the destinations on: the playbooks use the destinations' API key, vendor account ID and environment.",
+                 "block-automation-role.webp": "Playbook automation rules without the Microsoft Sentinel Automation Contributor role: Create stays disabled."}
 SHOT_SRC = HERE / "shots"   # captured for this guide
 
 
@@ -1065,7 +1081,10 @@ def arm_parts(ctx: Ctx) -> dict[str, Part]:
                          et(f["what"]) + opts + (f'<br><b>When to change it</b> {et(when)}' if when else "")
                          + (f'<br><span class="muted small">Where to look: {et(f["find"])}</span>' if f["find"] else ""),
                          f"<code>{et(f['default'])}</code>", et(f["consequence"])])
-        fh.append(expander(f"<span>{E(t['tab'])}</span>", form_shot(ctx, t["tab"]) + table(["Field", "What it does", "Default", "Consequence"], rows, cls="stack fields"),
+        stops = ("" if not t["stops"] else "<p><b>What keeps Create disabled on this tab.</b> Each of these choices would make Azure "
+                 "refuse the deployment, or fail it part way, so the form shows a red box and a required field you cannot fill "
+                 "until you change the choice:</p><ul>" + "".join(f"<li><b>{et(a)}</b>: {et(b)}</li>" for a, b in t["stops"]) + "</ul>")
+        fh.append(expander(f"<span>{E(t['tab'])}</span>", form_shot(ctx, t["tab"]) + table(["Field", "What it does", "Default", "Consequence"], rows, cls="stack fields") + stops,
                            meta=f"{len(t['fields'])} fields", eid=f"form-{re.sub(r'[^a-z]+', '-', t['tab'].lower())}"))
     fh.append(expander("<span>Review + create</span>", '<ol class="qacts"><li>Wait for validation to pass and read the summary.</li><li>Select <b>Create</b>.</li>'
                        "<li>Keep the deployment name shown at the top: the outputs are read from it.</li></ol>"

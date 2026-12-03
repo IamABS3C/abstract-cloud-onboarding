@@ -14,7 +14,8 @@
   "abstract-sentinel-data-plane": {
    "type": "Microsoft.Resources/deployments",
    "condition": "[parameters('deployDataPlane')]",
-   "sha256": "add0e452c4796a00a0e3b38665964e55d05e7d9a28213bfdc157f9bd7a572731"
+   "sha256": "3f67a59ab42bf5d7f8e9dd16b6e9fc9e9cb8a9683f69c4f98cecc446e79f2196",
+   "changed": "2026-12-03 ARM form audit: only the nested template's enableAsim description (store once) and so its templateHash changed; diffed against origin/main ce8fc60"
   },
   "[format('abstract-sentinel-dcr-{0}', variables('familyPlan')[copyIndex()].family)]": {
    "type": "Microsoft.Resources/deployments",

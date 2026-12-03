@@ -30,7 +30,7 @@ def test_form_location_for_the_solution():
     rows = {s.name: s for s in settings("azure-destination-sentinel-solution")}
     assert rows["location"].form == ["Basics › Region"]
     assert rows["customTablePlan"].form == ["Data collection › Plan of AbstractEventLogs_CL"] and rows["customTablePlan"].advanced
-    assert rows["abstractApiKey"].secure and rows["abstractApiKey"].form == ["Playbooks › Abstract API key"]
+    assert rows["abstractApiKey"].secure and rows["abstractApiKey"].form == ["Abstract app › Abstract API key", "Playbooks › Abstract API key"]
 
 
 def test_manual_steps_link_to_real_settings():

@@ -44,7 +44,10 @@ def test_form_carries_logo_title_paragraph_and_support(form):
     assert h["formLogoFile"] == "abstract-logo-black.svg" and h["formPlateStyle"].startswith("background:#FFFFFF"), \
         "forms: the lockup for light backgrounds on a white plate (Matt, 2026-11-12)"
     assert h["formLogoHeight"] > 36, "larger than the 36 px workbook wordmark"
-    assert desc.startswith(f'<img src="{logo}" height="{h["formLogoHeight"]}" alt="Abstract Security" style="{h["formPlateStyle"]}">'), "full logo"
+    if entry.get("logoMarkdown"):   # the solution's form: a markdown image, the format Microsoft Learn documents there
+        assert desc.startswith(f"![Abstract Security]({logo})"), "full logo"
+    else:
+        assert desc.startswith(f'<img src="{logo}" height="{h["formLogoHeight"]}" alt="Abstract Security" style="{h["formPlateStyle"]}">'), "full logo"
     assert "abstract-mark" not in desc, "a wordmark surface must not carry the mark alone"
     assert (AZURE / folder / h["formLogoFile"]).read_bytes() == (BRAND_DIR / h["formLogoAsset"]).read_bytes(), \
         "the logo file the form loads, byte for byte the official lockup"

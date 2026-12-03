@@ -394,7 +394,7 @@ def test_recorded_proofs_point_at_their_evidence():
     dest = feats["createAbstractDestination"]
     assert dest["status"] == "passed" and (REPO / dest["evidence"]).is_file()
     assert (REPO / dest["evidence_family_and_script"]).is_file()
-    assert dest["not_proven"] == ["update of an existing destination on a rerun"]
+    assert dest["not_proven"] == [] and (REPO / dest["evidence_rerun"]).is_file()   # the rerun update, lab evidence 210
     steps = {s["id"]: s for s in WT["steps"]}
     assert "one for each family rule" in steps["abstract-destination"]["template_does"]["what"] and "designed to" not in TEXT
 
@@ -613,8 +613,12 @@ def test_everything_the_chapters_and_quick_start_said_is_still_on_the_page():
     ps_blocks = {re.sub(r"\s+", " ", b["code"]).strip() for b in blocks.code_blocks(WT) if b["kind"] == "powershell"}
     hidden_steps = " ".join(re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", json.dumps(s)))) for s in WT["steps"] if s["id"] in page.PAGE_HIDDEN_STEPS)
     lost = []
+    # The 2026-12-03 ARM form audit shortened the form's tooltips and the template's parameter descriptions to about 450
+    # characters; the page quotes both, so their old long sentences are gone and their facts are in the shorter text,
+    # an option's description or a line beside the control. Listed, not waived: a new loss still fails.
+    audit = set(json.loads((REPO / "tools/templates/tests/fixtures/sentinel_playbook_text_audit_2026_12_03.json").read_text())["fragments"])
     for f in old:
-        if f in REMOVED or f in PS_REMOVED or f.startswith(REMOVED_PREFIX):
+        if f in REMOVED or f in PS_REMOVED or f.startswith(REMOVED_PREFIX) or f in audit:
             continue
         if re.search("discover", f, re.I) or f in DISCOVERY_REMOVED:   # Discovery left the solution and the guides
             continue

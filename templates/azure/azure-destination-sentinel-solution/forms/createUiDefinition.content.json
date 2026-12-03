@@ -6,7 +6,7 @@
     "config": {
       "isWizard": false,
       "basics": {
-        "description": "<img src=\"https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/abstract-logo-black.svg\" height=\"64\" alt=\"Abstract Security\" style=\"background:#FFFFFF;padding:10px 16px;border-radius:6px\">\n\n**Abstract Security for Microsoft Sentinel: one-deploy solution**\n\nAbstract Security: a security data pipeline and agentic SIEM in one platform. One Azure deployment that creates the Data Collection Endpoint, Data Collection Rule and tables that Abstract Security sends events to through the Logs Ingestion API, and installs Microsoft Sentinel content for that data.\n\n**Abstract Security for Microsoft Sentinel** sets up, in one deployment, everything Abstract needs to deliver data into Microsoft Sentinel. Choose the resource group that holds your Sentinel workspace, or a new one. Every field below explains what it sets, when to change it and what follows.",
+        "description": "![Abstract Security](https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/abstract-logo-black.svg)\n\n**Abstract Security for Microsoft Sentinel: one-deploy solution**\n\nAbstract Security: a security data pipeline and agentic SIEM in one platform. One Azure deployment that creates the Data Collection Endpoint, Data Collection Rule and tables that Abstract Security sends events to through the Logs Ingestion API, and installs Microsoft Sentinel content for that data.\n\n**Abstract Security for Microsoft Sentinel** sets up, in one deployment, everything Abstract needs to deliver data into Microsoft Sentinel. Choose the resource group that holds your Sentinel workspace, or a new one. Every field below explains what it sets, when to change it and what follows.",
         "subscription": {
           "resourceProviders": [
             "Microsoft.OperationalInsights",
@@ -15,7 +15,10 @@
             "Microsoft.OperationsManagement",
             "Microsoft.Logic",
             "Microsoft.Web",
-            "Microsoft.KeyVault"
+            "Microsoft.KeyVault",
+            "Microsoft.ContainerInstance",
+            "Microsoft.Storage",
+            "Microsoft.ManagedIdentity"
           ]
         },
         "resourceGroup": {
@@ -53,7 +56,7 @@
         "type": "Microsoft.Common.OptionsGroup",
         "label": "How much to show",
         "defaultValue": "Recommended settings",
-        "toolTip": "What: 'Recommended settings' shows only what a first install needs and uses Abstract's defaults for the rest; 'Show every setting' shows every option (retention, table plans, individual content switches). When: keep the recommended view unless you have a reason to tune. Consequence: a hidden setting always sends its default, so switching back never deploys a value you set by mistake. Portal: every setting is also described in the template's README.",
+        "toolTip": "What: 'Recommended settings' shows what a first install needs and uses Abstract's defaults; 'Show every setting' adds retention, table plans, and the individual content switches. When: keep recommended unless you need to tune. Consequence: a hidden setting always sends its default, so switching back never deploys a value set by mistake. Portal: the template's README describes every setting.",
         "constraints": {
           "allowedValues": [
             {
@@ -91,7 +94,7 @@
         "type": "Microsoft.Common.OptionsGroup",
         "label": "Log Analytics workspace",
         "defaultValue": "Create new",
-        "toolTip": "What: the Microsoft Sentinel workspace Abstract writes to. When: choose 'Create new' for a fresh workspace with Microsoft Sentinel switched on; choose 'Use existing' to add Abstract to a workspace that already runs Microsoft Sentinel. Consequence: with Use existing, Abstract's tables and content are added to the workspace, and the vendor tables you select (OktaV2_CL, CrowdStrikeHostsV2_CL, the Cisco Umbrella tables) get the template's columns even if they already exist. Its retention, pricing tier and other tables are left alone. It must be in the resource group chosen above. Find yours: Azure portal > Microsoft Sentinel > the workspace > Overview > Resource group.",
+        "toolTip": "What: the Microsoft Sentinel workspace Abstract writes to. When: 'Create new' for a fresh workspace with Sentinel on; 'Use existing' for one in this resource group that runs Sentinel. Consequence: Abstract's tables and content are added, selected vendor tables (OktaV2_CL, CrowdStrikeHostsV2_CL, Cisco Umbrella) get the template's columns even if present; retention, tier and other tables stay. Portal: Microsoft Sentinel > the workspace > Overview > Resource group.",
         "constraints": {
           "allowedValues": [
             {
@@ -135,6 +138,7 @@
         "subLabel": "days",
         "min": 7,
         "max": 730,
+        "step": 1,
         "defaultValue": 90,
         "showStepMarkers": false,
         "toolTip": "What: how long the new workspace keeps data in its interactive (Analytics) tier. When: 90 days is included in the Microsoft Sentinel price; longer costs per GB per month. Consequence: applies to the new workspace only. Portal: change it later in Log Analytics workspace > Usage and estimated costs > Data retention.",
@@ -144,7 +148,7 @@
         "name": "workspaceExisting",
         "type": "Microsoft.Common.DropDown",
         "label": "Existing Microsoft Sentinel workspace",
-        "toolTip": "What: the workspaces in this resource group that run Microsoft Sentinel, read live from Azure Resource Graph (a workspace counts when its SecurityInsights solution exists). When: pick the workspace your SOC uses. Consequence: the Data Collection Endpoint and Rule are created in this workspace's region, and Abstract's tables and content are added to it. The vendor tables you select (OktaV2_CL, CrowdStrikeHostsV2_CL, the Cisco Umbrella tables) get the template's columns even if they already exist. Nothing else in it changes. Portal: Microsoft Sentinel lists every workspace that runs it. Not listed here? It is in another resource group (start again and choose that group) or Microsoft Sentinel is not on (Microsoft Sentinel > Create > the workspace > Add).",
+        "toolTip": "What: workspaces in this resource group that run Microsoft Sentinel, read live. When: pick the one your SOC uses. Consequence: the endpoint and rule are made in its region; Abstract's tables and content are added; selected vendor tables get the template's columns; nothing else changes. Not listed? It is in another resource group, or Sentinel is off (Microsoft Sentinel > Create > the workspace > Add). Portal: Microsoft Sentinel lists them.",
         "multiLine": true,
         "constraints": {
           "allowedValues": "[if(empty(filter(coalesce(basics('wsApi').data, parse('[]')), (w) => equals(w.sentinel, 'yes'))), parse('[{\"label\":\"No workspace in this resource group runs Microsoft Sentinel\",\"value\":\"\"}]'), map(filter(coalesce(basics('wsApi').data, parse('[]')), (w) => equals(w.sentinel, 'yes')), (w) => parse(concat('{\"label\":\"', w.name, '\",\"description\":\"', w.location, ', retention ', string(w.retention), ' days, ', w.sku, ' pricing, Microsoft Sentinel on\",\"value\":\"', w.name, '\"}'))))]",
@@ -190,12 +194,20 @@
         }
       },
       {
+        "name": "tagsInfo",
+        "type": "Microsoft.Common.TextBlock",
+        "visible": "[equals(basics('depth'), 'all')]",
+        "options": {
+          "text": "Tags: enter them under Data collection rules, the one type the tag picker lists. The deployment puts the same tags on every resource it creates that supports tags, not only the rules."
+        }
+      },
+      {
         "name": "tags",
         "type": "Microsoft.Common.TagsByResource",
         "resources": [
           "Microsoft.Insights/dataCollectionRules"
         ],
-        "toolTip": "What: tags (name and value) put on every resource this deployment creates that supports tags: the new workspace, the Data Collection Endpoint and Rule, the tables' parent resources, the playbooks and their API connections. When: add the tags your cost or ownership policy requires. Consequence: an existing workspace keeps its own tags. Portal: each created resource > Tags.",
+        "toolTip": "What: tags (name and value) for the resources this deployment creates. The picker lists one type, Data collection rules: tags entered there go on every resource it creates that supports tags (workspace, endpoint, rules, playbooks, connections and the rest). When: your cost or ownership policy needs tags. Consequence: an existing workspace keeps its own tags. Portal: each created resource > Tags.",
         "visible": "[equals(basics('depth'), 'all')]"
       },
       {
@@ -378,7 +390,7 @@
                 "name": "dpRule",
                 "type": "Microsoft.Common.DropDown",
                 "label": "Data Collection Rule of the earlier deployment",
-                "toolTip": "What: the Abstract Data Collection Rules in this resource group (rules that declare Custom-AbstractEventLogs_CL), read live from Azure Resource Graph. When: pick the rule the earlier deployment created (abstract-dcr unless it was renamed). Consequence: the form reads the rule's dataflows and sends the ASIM, Store each event once and vendor table settings they show, so the parser reads the same tables; pick the last entry to answer the questions yourself. Portal: Monitor > Settings > Data Collection Rules.",
+                "toolTip": "What: the Abstract Data Collection Rules in this resource group (they declare Custom-AbstractEventLogs_CL), read live. When: pick the one the earlier deployment made (abstract-dcr unless renamed), or the last entry to answer the questions yourself. Consequence: the form reads its dataflows and sends the matching ASIM, store-once and vendor settings, so the parser reads the same tables. Portal: Monitor > Settings > Data Collection Rules.",
                 "multiLine": true,
                 "constraints": {
                   "allowedValues": "[parse(if(empty(coalesce(steps('content').on_existingDataPlane.dpListApi.data, parse('[]'))), '[{\"label\":\"None of these, or not readable: answer the questions below\",\"value\":\"manual\"}]', replace(concat(string(map(coalesce(steps('content').on_existingDataPlane.dpListApi.data, parse('[]')), (r) => parse(concat('{\"label\":\"', r.name, '\",\"description\":\"', r.location, ', an Abstract rule in this resource group\",\"value\":\"', r.name, '\"}')))), '[{\"label\":\"None of these, or not readable: answer the questions below\",\"value\":\"manual\"}]'), '][', ',')))]",
@@ -535,7 +547,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "It stores each event once (keeps events a vendor table or ASim table stores out of AbstractEventLogs_CL)",
                 "defaultValue": false,
-                "toolTip": "What: whether that deployment kept the events its vendor tables or ASim tables store out of AbstractEventLogs_CL (Store each event once, Data collection tab). It must describe what that deployment set: the parser reads the ASim tables, and the vendor tables of the main rule, only with it on. When: answer it when the form could not read the rule. Consequence: a wrong answer makes the parser miss those events or count them twice. Portal: Log Analytics workspace > Logs, query AbstractEventLogs_CL.",
+                "toolTip": "What: whether that deployment had Store each event once on (Data collection tab). It must describe what that deployment set: the parser reads the ASim tables and the main rule's vendor tables only with it on. When: the form could not read the rule. Consequence: a wrong answer makes the parser miss those events or count them twice. Portal: Log Analytics workspace > Logs, query AbstractEventLogs_CL.",
                 "visible": "[and(not(and(and(not(empty(coalesce(steps('content').on_existingDataPlane.dpRule, ''))), not(equals(coalesce(steps('content').on_existingDataPlane.dpRule, ''), 'manual'))), not(empty(if(and(not(empty(coalesce(steps('content').on_existingDataPlane.dpRule, ''))), not(equals(coalesce(steps('content').on_existingDataPlane.dpRule, ''), 'manual'))), coalesce(coalesce(steps('content').on_existingDataPlane.dpRuleApi.properties, parse('{\"dataFlows\":[]}')).dataFlows, parse('[]')), parse('[]')))))), or(steps('content').on_existingDataPlane.ctEnableAsim, not(empty(coalesce(steps('content').on_existingDataPlane.ctNativeVendors, parse('[]'))))))]"
               },
               {
@@ -550,7 +562,7 @@
                 "name": "ctLaneFamilies",
                 "type": "Microsoft.Common.DropDown",
                 "label": "Family rules it created",
-                "toolTip": "What: the families that deployment gave a family rule (Family rules, Vendor tables tab). A family rule is a Data Collection Rule of its own for a group of vendor tables, used past 20 dataflows on the main rule and always for the vendors that run only on their family rule. It must describe what that deployment set: a family rule keeps its vendor tables' events only in those tables, so the parser reads them whatever the Store each event once settings. When: answer it when the form could not read the rule; every vendor above that runs only on its family rule must have its family here. Consequence: a family left out makes the parser miss that family's vendor tables. Portal: Monitor > Data Collection Rules, rules named <main rule>-<family>.",
+                "toolTip": "What: the families that deployment gave a family rule (Vendor tables tab). A family rule keeps its vendors' events only in their tables, so the parser reads them whatever the store-once settings. When: the form could not read the rule; each family-only vendor above needs its family here. Consequence: a family left out makes the parser miss its tables. Portal: Monitor > Data Collection Rules, rules named <main rule>-<family>.",
                 "multiLine": true,
                 "constraints": {
                   "allowedValues": [
@@ -585,6 +597,23 @@
                 "defaultValue": [],
                 "multiselect": true,
                 "selectAll": true
+              },
+              {
+                "name": "ctFamilyOnlyBlock",
+                "type": "Microsoft.Common.TextBox",
+                "label": "Family rule needed",
+                "toolTip": "A vendor table above runs only on its family rule, so the earlier deployment must have created that family: tick it under Family rules it created, or clear the vendor (the template refuses the deployment otherwise).",
+                "placeholder": "Tick the family of each vendor that runs only on its family rule.",
+                "constraints": {
+                  "required": true,
+                  "validations": [
+                    {
+                      "isValid": "[equals(1, 2)]",
+                      "message": "A vendor table above runs only on its family rule, so the earlier deployment must have created that family: tick it under Family rules it created, or clear the vendor (the template refuses the deployment otherwise)."
+                    }
+                  ]
+                },
+                "visible": "[and(not(and(and(not(empty(coalesce(steps('content').on_existingDataPlane.dpRule, ''))), not(equals(coalesce(steps('content').on_existingDataPlane.dpRule, ''), 'manual'))), not(empty(if(and(not(empty(coalesce(steps('content').on_existingDataPlane.dpRule, ''))), not(equals(coalesce(steps('content').on_existingDataPlane.dpRule, ''), 'manual'))), coalesce(coalesce(steps('content').on_existingDataPlane.dpRuleApi.properties, parse('{\"dataFlows\":[]}')).dataFlows, parse('[]')), parse('[]')))))), or(and(contains(coalesce(steps('content').on_existingDataPlane.ctNativeVendors, parse('[]')), 'windows-securityevent'), not(contains(coalesce(steps('content').on_existingDataPlane.ctLaneFamilies, parse('[]')), 'windows'))), and(contains(coalesce(steps('content').on_existingDataPlane.ctNativeVendors, parse('[]')), 'crowdstrike-fdr'), not(contains(coalesce(steps('content').on_existingDataPlane.ctLaneFamilies, parse('[]')), 'endpoint'))), and(contains(coalesce(steps('content').on_existingDataPlane.ctNativeVendors, parse('[]')), 'aws-vpcflow'), not(contains(coalesce(steps('content').on_existingDataPlane.ctLaneFamilies, parse('[]')), 'cloud'))), and(contains(coalesce(steps('content').on_existingDataPlane.ctNativeVendors, parse('[]')), 'zscaler-nss-web'), not(contains(coalesce(steps('content').on_existingDataPlane.ctLaneFamilies, parse('[]')), 'csl'))), and(contains(coalesce(steps('content').on_existingDataPlane.ctNativeVendors, parse('[]')), 'syslog-appliances'), not(contains(coalesce(steps('content').on_existingDataPlane.ctLaneFamilies, parse('[]')), 'syslog'))), and(contains(coalesce(steps('content').on_existingDataPlane.ctNativeVendors, parse('[]')), 'cisco-umbrella'), not(contains(coalesce(steps('content').on_existingDataPlane.ctLaneFamilies, parse('[]')), 'saas')))))]"
               }
             ],
             "visible": "[and(or(or(equals('content', 'content'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), not(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false')))))]"
@@ -635,7 +664,7 @@
                   ],
                   "required": true
                 },
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(basics('depth'), 'all'))]",
+                "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))), equals(basics('depth'), 'all'))]",
                 "defaultValue": "Abstract production (api.abstractsecurity.app)"
               },
               {
@@ -652,7 +681,7 @@
                     }
                   ]
                 },
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.baseUrlChoice, 'other'))]",
+                "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))), equals(steps('playbooks').on_playbooks.baseUrlChoice, 'other'))]",
                 "placeholder": "https://api.example.abstractsecurity.app"
               },
               {
@@ -664,15 +693,24 @@
                   "required": false,
                   "validations": []
                 },
-                "visible": "[steps('playbooks').on_playbooks.deployPlaybooks]",
+                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false'))))]",
                 "placeholder": "Leave empty to set it later"
+              },
+              {
+                "name": "pbUseDest",
+                "type": "Microsoft.Common.InfoBox",
+                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))]",
+                "options": {
+                  "icon": "Info",
+                  "text": "The playbooks use the vendor account ID, the Abstract API key and the Abstract environment you gave for the Abstract destinations on the Abstract app tab, so this tab does not ask for them."
+                }
               },
               {
                 "name": "apiKeyMode",
                 "type": "Microsoft.Common.OptionsGroup",
                 "label": "Store my Abstract API key now",
                 "defaultValue": "Later",
-                "toolTip": "What: where the playbooks read the Abstract API key at run time. 'In a new Key Vault' creates a vault in this resource group and writes the key you enter below into it; 'In an existing Key Vault' writes it into a vault in this resource group; 'I already have a secret' points the playbooks at a secret you made yourself; 'Later' leaves it empty and asks for nothing, so the deployment never waits on a key. When: choose one of the first two when you have the key to hand, the third if it already sits in a vault. Consequence: with the first two the deployment also grants each playbook Key Vault Secrets User on the key (switch below); it grants Microsoft Sentinel Responder whichever you choose, and the key travels only as a secure parameter, never in the outputs or the deployment history; until a secret is set, the playbooks run without the Abstract API and only add an incident comment saying the key is not configured. On a rerun, Later keeps the secret the installed playbooks read now (the form reads it from Abstract-Enrich-Incident). Portal: Key vaults > the vault > Objects > Secrets.",
+                "toolTip": "What: where the playbooks read the Abstract API key: stored now in a new or existing vault here, a secret you made, or 'Later'. When: the first two if you have the key. Consequence: a stored key is a secure parameter only, and each playbook gets Key Vault Secrets User on it; Responder is granted in every mode; with no key the playbooks only comment that it is missing; on a rerun Later keeps the current secret. Portal: Key vaults > the vault > Objects > Secrets.",
                 "constraints": {
                   "allowedValues": [
                     {
@@ -694,7 +732,7 @@
                   ],
                   "required": true
                 },
-                "visible": "[steps('playbooks').on_playbooks.deployPlaybooks]"
+                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false'))))]"
               },
               {
                 "name": "apiKey",
@@ -712,13 +750,13 @@
                 "options": {
                   "hideConfirmation": false
                 },
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')))]"
+                "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))), or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')))]"
               },
               {
                 "name": "kvNameNew",
                 "type": "Microsoft.Common.TextBox",
                 "label": "New Key Vault name",
-                "toolTip": "What: the name of the vault this deployment creates, with RBAC authorization, soft delete (7 days) and purge protection on. When: a first install; follow your naming standard. Consequence: the name is unique across Azure and cannot be changed. Purge protection keeps a deleted vault, and its name, for 7 days: after a resource group or vault is deleted, the same name fails until then, so pick another. A vault already in this resource group is refused here: creating it again would reset its network settings, so choose 'In an existing Key Vault'. The form checks the name with Azure and against the deleted vaults of this subscription as you type. Portal: Key vaults, and Key vaults > Manage deleted vaults.",
+                "toolTip": "What: the vault this deployment creates, with Azure RBAC, soft delete and purge protection. When: a first install; follow your naming standard. Consequence: unique across Azure and fixed; a deleted vault keeps its name 7 days; a vault already here is refused (recreating resets its network settings). The form checks the name with Azure and the deleted vaults as you type. Portal: Key vaults, and Key vaults > Manage deleted vaults.",
                 "constraints": {
                   "required": true,
                   "validations": [
@@ -740,13 +778,13 @@
                     }
                   ]
                 },
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'))]",
+                "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))), equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'))]",
                 "placeholder": "abstract-sentinel-kv"
               },
               {
                 "name": "kvExistsHere",
                 "type": "Microsoft.Common.InfoBox",
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), not(empty(filter(coalesce(steps('playbooks').on_playbooks.kvListApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower(coalesce(steps('playbooks').on_playbooks.kvNameNew, '')))))))]",
+                "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))), equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), not(empty(filter(coalesce(steps('playbooks').on_playbooks.kvListApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower(coalesce(steps('playbooks').on_playbooks.kvNameNew, '')))))))]",
                 "options": {
                   "icon": "Warning",
                   "text": "[concat('Key Vault ', coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), ' is already in this resource group. Choose In an existing Key Vault and pick it: Create new would apply the new-vault settings to it again and reopen a vault you locked down.')]"
@@ -790,7 +828,7 @@
                   "allowedValues": "[if(empty(coalesce(steps('playbooks').on_playbooks.kvListApi.value, parse('[]'))), parse('[{\"label\":\"No Key Vault in this resource group\",\"value\":\"\"}]'), map(coalesce(steps('playbooks').on_playbooks.kvListApi.value, parse('[]')), (v) => parse(concat('{\"label\":\"', v.name, '\",\"description\":\"', v.location, ', ', if(coalesce(v.properties.enableRbacAuthorization, bool('false')), 'Azure RBAC permissions', 'access policies: the role grant does not apply'), '\",\"value\":\"', v.name, '\"}'))))]",
                   "required": true
                 },
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))]",
+                "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))]",
                 "filter": true,
                 "filterPlaceholder": "Filter by name"
               },
@@ -799,7 +837,7 @@
                 "type": "Microsoft.Common.TextBox",
                 "label": "Key Vault required",
                 "toolTip": "There is no Key Vault in this resource group. Choose 'In a new Key Vault'.",
-                "placeholder": "Nothing to select in this resource group. Choose Create new, or start again with another resource group.",
+                "placeholder": "There is no Key Vault in this resource group. Choose 'In a new Key Vault'.",
                 "constraints": {
                   "required": true,
                   "validations": [
@@ -809,12 +847,12 @@
                     }
                   ]
                 },
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), empty(coalesce(steps('playbooks').on_playbooks.kvListApi.value, parse('[]'))))]"
+                "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), empty(coalesce(steps('playbooks').on_playbooks.kvListApi.value, parse('[]'))))]"
               },
               {
                 "name": "kvAccessPolicies",
                 "type": "Microsoft.Common.InfoBox",
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), not(empty(coalesce(steps('playbooks').on_playbooks.kvExisting, ''))), not(coalesce(coalesce(first(filter(coalesce(steps('playbooks').on_playbooks.kvListApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower(coalesce(steps('playbooks').on_playbooks.kvExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).properties.enableRbacAuthorization, bool('false'))))]",
+                "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), not(empty(coalesce(steps('playbooks').on_playbooks.kvExisting, ''))), not(coalesce(coalesce(first(filter(coalesce(steps('playbooks').on_playbooks.kvListApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower(coalesce(steps('playbooks').on_playbooks.kvExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).properties.enableRbacAuthorization, bool('false'))))]",
                 "options": {
                   "icon": "Warning",
                   "text": "This vault uses access policies, not Azure RBAC, so the Key Vault Secrets User grant has no effect there. After the deployment, add an access policy with the Get secret permission for each playbook (Key vaults > the vault > Access policies), or pick a vault that uses Azure role-based access control."
@@ -834,99 +872,16 @@
                     }
                   ]
                 },
-                "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))), equals(basics('depth'), 'all'))]",
+                "visible": "[and(and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))), or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))), equals(basics('depth'), 'all'))]",
                 "defaultValue": "abstract-api-key"
-              },
-              {
-                "name": "createAbstractDestination",
-                "type": "Microsoft.Common.CheckBox",
-                "label": "Also create the Abstract destinations with this key",
-                "defaultValue": false,
-                "toolTip": "What: creates, through the Abstract API, the Abstract Azure Sentinel Destination for the main Data Collection Rule and one for each family rule, with every value filled in. It uses the API key above, the same key the playbooks use. When: turn it on when the vendor account ID above is set and the app has a client secret (created by the deployment script on the Abstract app tab, or entered below). Consequence: a destination with the same name is updated in place; a name used twice in Abstract stops the deployment. No routes are created: route your sources to each destination in Abstract. Portal: in Abstract, Pipelines > Integrations > Configured.",
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')))]"
-              },
-              {
-                "name": "abstractDestinationName",
-                "type": "Microsoft.Common.TextBox",
-                "label": "Destination name in Abstract",
-                "toolTip": "What: the name of the main rule's destination; each family rule's is this name plus -<family>. When: leave empty for sentinel-<workspace name>. Consequence: a rerun finds the destination by this name, so keep it. Portal: in Abstract, Pipelines > Integrations > Configured.",
-                "constraints": {
-                  "required": false,
-                  "validations": [
-                    {
-                      "regex": "^$|^[A-Za-z0-9][A-Za-z0-9 ._-]{0,100}$",
-                      "message": "Letters, digits, spaces, dots, underscores and hyphens."
-                    }
-                  ]
-                },
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')), steps('playbooks').on_playbooks.createAbstractDestination)]",
-                "placeholder": "Leave empty for sentinel-<workspace name>"
-              },
-              {
-                "name": "abstractDestinationActive",
-                "type": "Microsoft.Common.CheckBox",
-                "label": "Create the destinations switched on",
-                "defaultValue": true,
-                "toolTip": "What: whether a new destination starts active. When: clear it for a staged roll-out, or when the Abstract instance is near its cap on active configurations. Consequence: an existing destination keeps its state. Portal: in Abstract, the destination's Active switch.",
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')), steps('playbooks').on_playbooks.createAbstractDestination)]"
-              },
-              {
-                "name": "abstractIntegrationId",
-                "type": "Microsoft.Common.TextBox",
-                "label": "Abstract integration version",
-                "toolTip": "What: the Azure Sentinel Destination version the destinations use. When: keep the pinned default so a rerun is repeatable; enter latest for the newest version. Consequence: an update never changes an existing destination's version. Portal: in Abstract, Pipelines > Integrations > Available.",
-                "constraints": {
-                  "required": true,
-                  "validations": [
-                    {
-                      "regex": "^(latest|default\\.azure_sentinel_destination\\.[0-9_]+)$",
-                      "message": "latest, or default.azure_sentinel_destination.<version>."
-                    }
-                  ]
-                },
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')), steps('playbooks').on_playbooks.createAbstractDestination)]",
-                "defaultValue": "default.azure_sentinel_destination.0_1_1"
-              },
-              {
-                "name": "abstractClientId",
-                "type": "Microsoft.Common.TextBox",
-                "label": "Application (client) ID of the Abstract app",
-                "toolTip": "What: the client ID Abstract signs in with, for the destinations. When: only for an app you registered yourself; leave empty when the Abstract app tab creates the app with a deployment script. Consequence: without it the deployment refuses to create the destinations, before it changes anything. Not the Object ID. Portal: Microsoft Entra ID > App registrations > the app > Overview > Application (client) ID.",
-                "constraints": {
-                  "required": false,
-                  "validations": [
-                    {
-                      "regex": "^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-                      "message": "A GUID such as 00000000-0000-0000-0000-000000000000."
-                    }
-                  ]
-                },
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')), steps('playbooks').on_playbooks.createAbstractDestination)]",
-                "placeholder": "00000000-0000-0000-0000-000000000000"
-              },
-              {
-                "name": "abstractClientSecret",
-                "type": "Microsoft.Common.PasswordBox",
-                "label": {
-                  "password": "Client secret of the Abstract app",
-                  "confirmPassword": "Confirm the client secret"
-                },
-                "toolTip": "What: the client secret Abstract signs in with, for the destinations. When: only for an app you registered yourself; leave empty when the Abstract app tab creates the app with a deployment script, which reads its own secret from Key Vault. Consequence: sent to the template as a secure parameter only, never in the outputs or the deployment history. Portal: Microsoft Entra ID > App registrations > the app > Certificates & secrets.",
-                "constraints": {
-                  "required": false
-                },
-                "options": {
-                  "hideConfirmation": false
-                },
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')), steps('playbooks').on_playbooks.createAbstractDestination)]"
               },
               {
                 "name": "grantPlaybookRoles",
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Grant the playbooks their roles",
                 "defaultValue": true,
-                "toolTip": "What: gives each playbook's managed identity Key Vault Secrets User on this secret only (not the vault) and Microsoft Sentinel Responder on the workspace. When: keep on; clear it only if your team grants roles through another process. Consequence: needs Owner or User Access Administrator on this resource group, or the deployment fails; cleared, the playbooks fail until someone grants both roles. A role a playbook already holds from an assignment made outside this deployment is skipped (the form checks below), because a second assignment fails with RoleAssignmentExists. The skip covers all three playbooks: if only some hold the role, grant it to the others yourself. Portal: the secret > Access control (IAM), and the workspace > Access control (IAM).",
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')))]"
+                "toolTip": "What: gives each playbook Key Vault Secrets User on this secret only and Microsoft Sentinel Responder on the workspace. When: keep on unless another process grants roles. Consequence: needs Owner or User Access Administrator here; cleared, the playbooks fail until both are granted. A role already held from an outside assignment is skipped for all three (RoleAssignmentExists). Portal: the secret, and the workspace > Access control (IAM).",
+                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, or(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))))]"
               },
               {
                 "name": "pb_enrich",
@@ -965,13 +920,13 @@
                 "type": "Microsoft.Solutions.ArmApiControl",
                 "request": {
                   "method": "GET",
-                  "path": "[if(or(not(or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))), empty(if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), coalesce(steps('playbooks').on_playbooks.kvExisting, ''), '')))), '/providers/Microsoft.OperationalInsights/operations?api-version=2022-10-01', concat(concat(concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name), '/providers/Microsoft.KeyVault/vaults/', if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), coalesce(steps('playbooks').on_playbooks.kvExisting, ''), '')), '/secrets/', coalesce(steps('playbooks').on_playbooks.apiKeySecretName, 'abstract-api-key')), '/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&$filter=atScope()'))]"
+                  "path": "[if(or(not(or(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')))), empty(if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), '', if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), coalesce(steps('playbooks').on_playbooks.kvExisting, ''), ''))))), '/providers/Microsoft.OperationalInsights/operations?api-version=2022-10-01', concat(concat(concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name), '/providers/Microsoft.KeyVault/vaults/', if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), '', if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), coalesce(steps('playbooks').on_playbooks.kvExisting, ''), ''))), '/secrets/', if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), 'abstract-api-key', coalesce(steps('playbooks').on_playbooks.apiKeySecretName, 'abstract-api-key'))), '/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&$filter=atScope()'))]"
                 }
               },
               {
                 "name": "skipResponder",
                 "type": "Microsoft.Common.InfoBox",
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')), steps('playbooks').on_playbooks.grantPlaybookRoles, not(empty(filter(if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), equals(basics('workspaceMode'), 'new')), parse('[]'), coalesce(steps('playbooks').on_playbooks.raWsApi.value, parse('[]'))), (a) => and(contains(toLower(coalesce(a.properties.roleDefinitionId, '')), '3e150937-b8fe-4cfb-8069-0eaf05ecd056'), equals(toLower(coalesce(a.properties.scope, '')), toLower(concat(concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name), '/providers/Microsoft.OperationalInsights/workspaces/', coalesce(basics('workspaceExisting'), 'none')))), not(startsWith(coalesce(a.properties.description, ''), 'Abstract playbook ')), or(equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_verdict.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_tune.identity, parse('{\"principalId\":\"\"}')).principalId, ''))))))))]",
+                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, if(and(steps('playbooks').on_playbooks.deployPlaybooks, or(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')))), steps('playbooks').on_playbooks.grantPlaybookRoles, bool('true')), not(empty(filter(if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), equals(basics('workspaceMode'), 'new')), parse('[]'), coalesce(steps('playbooks').on_playbooks.raWsApi.value, parse('[]'))), (a) => and(contains(toLower(coalesce(a.properties.roleDefinitionId, '')), '3e150937-b8fe-4cfb-8069-0eaf05ecd056'), equals(toLower(coalesce(a.properties.scope, '')), toLower(concat(concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name), '/providers/Microsoft.OperationalInsights/workspaces/', coalesce(basics('workspaceExisting'), 'none')))), not(startsWith(coalesce(a.properties.description, ''), 'Abstract playbook ')), or(equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_verdict.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_tune.identity, parse('{\"principalId\":\"\"}')).principalId, ''))))))))]",
                 "options": {
                   "icon": "Info",
                   "text": "[concat('Microsoft Sentinel Responder on this workspace is already assigned to ', string(length(filter(if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), equals(basics('workspaceMode'), 'new')), parse('[]'), coalesce(steps('playbooks').on_playbooks.raWsApi.value, parse('[]'))), (a) => and(contains(toLower(coalesce(a.properties.roleDefinitionId, '')), '3e150937-b8fe-4cfb-8069-0eaf05ecd056'), equals(toLower(coalesce(a.properties.scope, '')), toLower(concat(concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name), '/providers/Microsoft.OperationalInsights/workspaces/', coalesce(basics('workspaceExisting'), 'none')))), not(startsWith(coalesce(a.properties.description, ''), 'Abstract playbook ')), or(equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_verdict.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_tune.identity, parse('{\"principalId\":\"\"}')).principalId, ''))))))), ' of the three Abstract playbooks by an assignment made outside this deployment, so the deployment does not grant it: a second assignment fails with RoleAssignmentExists. Grant it yourself to any playbook that lacks it: the workspace > Access control (IAM).')]"
@@ -980,16 +935,16 @@
               {
                 "name": "skipSecretsUser",
                 "type": "Microsoft.Common.InfoBox",
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')), steps('playbooks').on_playbooks.grantPlaybookRoles, not(empty(filter(if(or(not(or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))), empty(if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), coalesce(steps('playbooks').on_playbooks.kvExisting, ''), '')))), parse('[]'), coalesce(steps('playbooks').on_playbooks.raSecretApi.value, parse('[]'))), (a) => and(contains(toLower(coalesce(a.properties.roleDefinitionId, '')), '4633458b-17de-408a-b874-0445c86b69e6'), equals(toLower(coalesce(a.properties.scope, '')), toLower(concat(concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name), '/providers/Microsoft.KeyVault/vaults/', if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), coalesce(steps('playbooks').on_playbooks.kvExisting, ''), '')), '/secrets/', coalesce(steps('playbooks').on_playbooks.apiKeySecretName, 'abstract-api-key')))), not(startsWith(coalesce(a.properties.description, ''), 'Abstract playbook ')), or(equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_verdict.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_tune.identity, parse('{\"principalId\":\"\"}')).principalId, ''))))))))]",
+                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, or(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))), if(and(steps('playbooks').on_playbooks.deployPlaybooks, or(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')))), steps('playbooks').on_playbooks.grantPlaybookRoles, bool('true')), not(empty(filter(if(or(not(or(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')))), empty(if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), '', if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), coalesce(steps('playbooks').on_playbooks.kvExisting, ''), ''))))), parse('[]'), coalesce(steps('playbooks').on_playbooks.raSecretApi.value, parse('[]'))), (a) => and(contains(toLower(coalesce(a.properties.roleDefinitionId, '')), '4633458b-17de-408a-b874-0445c86b69e6'), equals(toLower(coalesce(a.properties.scope, '')), toLower(concat(concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name), '/providers/Microsoft.KeyVault/vaults/', if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), '', if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), coalesce(steps('playbooks').on_playbooks.kvExisting, ''), ''))), '/secrets/', if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), 'abstract-api-key', coalesce(steps('playbooks').on_playbooks.apiKeySecretName, 'abstract-api-key'))))), not(startsWith(coalesce(a.properties.description, ''), 'Abstract playbook ')), or(equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_verdict.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_tune.identity, parse('{\"principalId\":\"\"}')).principalId, ''))))))))]",
                 "options": {
                   "icon": "Info",
-                  "text": "[concat('Key Vault Secrets User on the secret is already assigned to ', string(length(filter(if(or(not(or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))), empty(if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), coalesce(steps('playbooks').on_playbooks.kvExisting, ''), '')))), parse('[]'), coalesce(steps('playbooks').on_playbooks.raSecretApi.value, parse('[]'))), (a) => and(contains(toLower(coalesce(a.properties.roleDefinitionId, '')), '4633458b-17de-408a-b874-0445c86b69e6'), equals(toLower(coalesce(a.properties.scope, '')), toLower(concat(concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name), '/providers/Microsoft.KeyVault/vaults/', if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), coalesce(steps('playbooks').on_playbooks.kvExisting, ''), '')), '/secrets/', coalesce(steps('playbooks').on_playbooks.apiKeySecretName, 'abstract-api-key')))), not(startsWith(coalesce(a.properties.description, ''), 'Abstract playbook ')), or(equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_verdict.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_tune.identity, parse('{\"principalId\":\"\"}')).principalId, ''))))))), ' of the three Abstract playbooks by an assignment made outside this deployment, so the deployment does not grant it: a second assignment fails with RoleAssignmentExists. Grant it yourself to any playbook that lacks it: the secret > Access control (IAM).')]"
+                  "text": "[concat('Key Vault Secrets User on the secret is already assigned to ', string(length(filter(if(or(not(or(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')))), empty(if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), '', if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), coalesce(steps('playbooks').on_playbooks.kvExisting, ''), ''))))), parse('[]'), coalesce(steps('playbooks').on_playbooks.raSecretApi.value, parse('[]'))), (a) => and(contains(toLower(coalesce(a.properties.roleDefinitionId, '')), '4633458b-17de-408a-b874-0445c86b69e6'), equals(toLower(coalesce(a.properties.scope, '')), toLower(concat(concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name), '/providers/Microsoft.KeyVault/vaults/', if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), '', if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), coalesce(steps('playbooks').on_playbooks.kvExisting, ''), ''))), '/secrets/', if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), 'abstract-api-key', coalesce(steps('playbooks').on_playbooks.apiKeySecretName, 'abstract-api-key'))))), not(startsWith(coalesce(a.properties.description, ''), 'Abstract playbook ')), or(equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_verdict.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_tune.identity, parse('{\"principalId\":\"\"}')).principalId, ''))))))), ' of the three Abstract playbooks by an assignment made outside this deployment, so the deployment does not grant it: a second assignment fails with RoleAssignmentExists. Grant it yourself to any playbook that lacks it: the secret > Access control (IAM).')]"
                 }
               },
               {
                 "name": "keepSecret",
                 "type": "Microsoft.Common.InfoBox",
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'later'), not(empty(coalesce(coalesce(coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.properties, parse('{\"parameters\":{\"keyVaultSecretUri\":{\"value\":\"\"}}}')).parameters, parse('{\"keyVaultSecretUri\":{\"value\":\"\"}}')).keyVaultSecretUri, parse('{\"value\":\"\"}')).value, ''))))]",
+                "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))), equals(steps('playbooks').on_playbooks.apiKeyMode, 'later'), not(empty(coalesce(coalesce(coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.properties, parse('{\"parameters\":{\"keyVaultSecretUri\":{\"value\":\"\"}}}')).parameters, parse('{\"keyVaultSecretUri\":{\"value\":\"\"}}')).keyVaultSecretUri, parse('{\"value\":\"\"}')).value, ''))))]",
                 "options": {
                   "icon": "Info",
                   "text": "[concat('The installed playbooks read the Abstract API key from ', coalesce(coalesce(coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.properties, parse('{\"parameters\":{\"keyVaultSecretUri\":{\"value\":\"\"}}}')).parameters, parse('{\"keyVaultSecretUri\":{\"value\":\"\"}}')).keyVaultSecretUri, parse('{\"value\":\"\"}')).value, ''), '. Later keeps that secret: this deployment gives the same URI to the playbooks it installs again.')]"
@@ -1014,7 +969,7 @@
                   ],
                   "required": true
                 },
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'secret'))]"
+                "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))), equals(steps('playbooks').on_playbooks.apiKeyMode, 'secret'))]"
               },
               {
                 "name": "kvSelector",
@@ -1027,7 +982,7 @@
                     "subscription": "onBasics"
                   }
                 },
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'secret'), equals(steps('playbooks').on_playbooks.kvMode, 'pick'))]"
+                "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))), equals(steps('playbooks').on_playbooks.apiKeyMode, 'secret'), equals(steps('playbooks').on_playbooks.kvMode, 'pick'))]"
               },
               {
                 "name": "secretsApi",
@@ -1047,7 +1002,7 @@
                   "allowedValues": "[if(empty(coalesce(steps('playbooks').on_playbooks.secretsApi.value, parse('[]'))), parse('[{\"label\":\"No secrets in this vault (or no permission to list them)\",\"value\":\"\"}]'), map(coalesce(steps('playbooks').on_playbooks.secretsApi.value, parse('[]')), (s) => parse(concat('{\"label\":\"', s.name, '\",\"description\":\"', s.properties.secretUri, '\",\"value\":\"', s.properties.secretUri, '\"}'))))]",
                   "required": true
                 },
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'secret'), equals(steps('playbooks').on_playbooks.kvMode, 'pick'), not(empty(coalesce(steps('playbooks').on_playbooks.kvSelector.id, ''))))]"
+                "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))), equals(steps('playbooks').on_playbooks.apiKeyMode, 'secret'), equals(steps('playbooks').on_playbooks.kvMode, 'pick'), not(empty(coalesce(steps('playbooks').on_playbooks.kvSelector.id, ''))))]"
               },
               {
                 "name": "kvUriManual",
@@ -1063,16 +1018,25 @@
                     }
                   ]
                 },
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'secret'), equals(steps('playbooks').on_playbooks.kvMode, 'manual'))]",
+                "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))), equals(steps('playbooks').on_playbooks.apiKeyMode, 'secret'), equals(steps('playbooks').on_playbooks.kvMode, 'manual'))]",
                 "placeholder": "https://<vault>.vault.azure.net/secrets/abstract-api-key?api-version=7.4"
               },
               {
                 "name": "kvRbac",
                 "type": "Microsoft.Common.InfoBox",
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'secret'), and(or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')), not(steps('playbooks').on_playbooks.grantPlaybookRoles))))]",
+                "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))), equals(steps('playbooks').on_playbooks.apiKeyMode, 'secret'))]",
                 "options": {
                   "icon": "Info",
-                  "text": "After the deployment, give each playbook's managed identity 'Key Vault Secrets User' on the secret (Key vault > Objects > Secrets > the secret > Access control (IAM)) and 'Microsoft Sentinel Responder' on the workspace. The deployment grants them only when it stores the key."
+                  "text": "After the deployment, give each playbook's managed identity 'Key Vault Secrets User' on your secret (Key vault > Objects > Secrets > the secret > Access control (IAM)). The deployment grants that role only on a key it stores; it grants 'Microsoft Sentinel Responder' on the workspace itself."
+                }
+              },
+              {
+                "name": "kvRbacOff",
+                "type": "Microsoft.Common.InfoBox",
+                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, or(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))), not(steps('playbooks').on_playbooks.grantPlaybookRoles))]",
+                "options": {
+                  "icon": "Info",
+                  "text": "Grant the playbooks their roles is cleared: after the deployment, give each playbook's managed identity 'Key Vault Secrets User' on the secret and 'Microsoft Sentinel Responder' on the workspace yourself."
                 }
               },
               {
@@ -1084,7 +1048,7 @@
                 "constraints": {
                   "allowedValues": [
                     {
-                      "label": "1 hours",
+                      "label": "1 hour",
                       "value": 1
                     },
                     {
@@ -1150,6 +1114,23 @@
                   "icon": "Error",
                   "text": "No 'Microsoft Sentinel Automation Contributor' assignment was found on this resource group, so this deployment would fail. Clear the box, or first run in Cloud Shell: az role assignment create --assignee 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --role \"Microsoft Sentinel Automation Contributor\" --scope <this resource group's ID>, then wait about 10 minutes."
                 }
+              },
+              {
+                "name": "autoRoleBlock",
+                "type": "Microsoft.Common.TextBox",
+                "label": "Automation role missing",
+                "toolTip": "Clear the box above, or grant the role first and start again.",
+                "placeholder": "Clear the box above, or grant the role first and start again.",
+                "constraints": {
+                  "required": true,
+                  "validations": [
+                    {
+                      "isValid": "[equals(1, 2)]",
+                      "message": "Clear the box above, or grant the role first and start again."
+                    }
+                  ]
+                },
+                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, steps('playbooks').on_playbooks.deployPlaybookAutomationRules, not(not(empty(filter(coalesce(steps('playbooks').on_playbooks.raApi.value, parse('[]')), (a) => contains(toLower(a.properties.roleDefinitionId), 'f4c81013-99ee-4d62-a7ee-b3f1f648599a'))))))]"
               }
             ],
             "visible": "[or(or(equals('content', 'content'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false')))]"
@@ -1195,18 +1176,12 @@
       "abstractApiKey": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))), steps('playbooks').on_playbooks.apiKey, '')]",
       "keyVaultName": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'create')), coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), if(and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')), coalesce(steps('playbooks').on_playbooks.kvExisting, ''), ''))]",
       "keyVaultSecretName": "[if(equals(basics('depth'), 'all'), if(and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))), coalesce(steps('playbooks').on_playbooks.apiKeySecretName, 'abstract-api-key'), 'abstract-api-key'), 'abstract-api-key')]",
-      "grantPlaybookRoles": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))), steps('playbooks').on_playbooks.grantPlaybookRoles, bool('true'))]",
-      "grantPlaybookResponder": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))), empty(filter(if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), equals(basics('workspaceMode'), 'new')), parse('[]'), coalesce(steps('playbooks').on_playbooks.raWsApi.value, parse('[]'))), (a) => and(contains(toLower(coalesce(a.properties.roleDefinitionId, '')), '3e150937-b8fe-4cfb-8069-0eaf05ecd056'), equals(toLower(coalesce(a.properties.scope, '')), toLower(concat(concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name), '/providers/Microsoft.OperationalInsights/workspaces/', coalesce(basics('workspaceExisting'), 'none')))), not(startsWith(coalesce(a.properties.description, ''), 'Abstract playbook ')), or(equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_verdict.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_tune.identity, parse('{\"principalId\":\"\"}')).principalId, '')))))), bool('true'))]",
-      "grantPlaybookSecretsUser": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))), empty(filter(if(or(not(or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))), empty(if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), coalesce(steps('playbooks').on_playbooks.kvExisting, ''), '')))), parse('[]'), coalesce(steps('playbooks').on_playbooks.raSecretApi.value, parse('[]'))), (a) => and(contains(toLower(coalesce(a.properties.roleDefinitionId, '')), '4633458b-17de-408a-b874-0445c86b69e6'), equals(toLower(coalesce(a.properties.scope, '')), toLower(concat(concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name), '/providers/Microsoft.KeyVault/vaults/', if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), coalesce(steps('playbooks').on_playbooks.kvExisting, ''), '')), '/secrets/', coalesce(steps('playbooks').on_playbooks.apiKeySecretName, 'abstract-api-key')))), not(startsWith(coalesce(a.properties.description, ''), 'Abstract playbook ')), or(equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_verdict.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_tune.identity, parse('{\"principalId\":\"\"}')).principalId, '')))))), bool('true'))]",
+      "grantPlaybookRoles": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, or(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')))), steps('playbooks').on_playbooks.grantPlaybookRoles, bool('true'))]",
+      "grantPlaybookResponder": "[if(steps('playbooks').on_playbooks.deployPlaybooks, empty(filter(if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), equals(basics('workspaceMode'), 'new')), parse('[]'), coalesce(steps('playbooks').on_playbooks.raWsApi.value, parse('[]'))), (a) => and(contains(toLower(coalesce(a.properties.roleDefinitionId, '')), '3e150937-b8fe-4cfb-8069-0eaf05ecd056'), equals(toLower(coalesce(a.properties.scope, '')), toLower(concat(concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name), '/providers/Microsoft.OperationalInsights/workspaces/', coalesce(basics('workspaceExisting'), 'none')))), not(startsWith(coalesce(a.properties.description, ''), 'Abstract playbook ')), or(equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_verdict.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_tune.identity, parse('{\"principalId\":\"\"}')).principalId, '')))))), bool('true'))]",
+      "grantPlaybookSecretsUser": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, or(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')))), empty(filter(if(or(not(or(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')))), empty(if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), '', if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), coalesce(steps('playbooks').on_playbooks.kvExisting, ''), ''))))), parse('[]'), coalesce(steps('playbooks').on_playbooks.raSecretApi.value, parse('[]'))), (a) => and(contains(toLower(coalesce(a.properties.roleDefinitionId, '')), '4633458b-17de-408a-b874-0445c86b69e6'), equals(toLower(coalesce(a.properties.scope, '')), toLower(concat(concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name), '/providers/Microsoft.KeyVault/vaults/', if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), '', if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), coalesce(steps('playbooks').on_playbooks.kvExisting, ''), ''))), '/secrets/', if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), 'abstract-api-key', coalesce(steps('playbooks').on_playbooks.apiKeySecretName, 'abstract-api-key'))))), not(startsWith(coalesce(a.properties.description, ''), 'Abstract playbook ')), or(equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_verdict.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_tune.identity, parse('{\"principalId\":\"\"}')).principalId, '')))))), bool('true'))]",
       "keyVaultNameSuffix": "",
-      "createAbstractDestination": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))), steps('playbooks').on_playbooks.createAbstractDestination, bool('false'))]",
-      "abstractDestinationName": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')), steps('playbooks').on_playbooks.createAbstractDestination), coalesce(steps('playbooks').on_playbooks.abstractDestinationName, ''), '')]",
-      "abstractDestinationActive": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')), steps('playbooks').on_playbooks.createAbstractDestination), steps('playbooks').on_playbooks.abstractDestinationActive, bool('true'))]",
-      "abstractIntegrationId": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')), steps('playbooks').on_playbooks.createAbstractDestination), steps('playbooks').on_playbooks.abstractIntegrationId, 'default.azure_sentinel_destination.0_1_1')]",
-      "abstractClientSecretUri": "",
+      "createAbstractDestination": "[and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false'))]",
       "appSecretName": "abstract-sentinel-client-secret",
-      "abstractClientId": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')), steps('playbooks').on_playbooks.createAbstractDestination), coalesce(steps('playbooks').on_playbooks.abstractClientId, ''), '')]",
-      "abstractClientSecret": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')), steps('playbooks').on_playbooks.createAbstractDestination), coalesce(steps('playbooks').on_playbooks.abstractClientSecret, ''), '')]",
       "deployDataPlane": "[or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false')))]",
       "deployContent": "[or(or(equals('content', 'content'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false')))]"
     }

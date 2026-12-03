@@ -1,8 +1,8 @@
 {
   "template": {
     "path": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
-    "bytes": 986861,
-    "sha256": "0bb664e7fdd52cbbacda6edc572b5597466a674129ba9d890c4e5d2dc1e812d0",
+    "bytes": 976163,
+    "sha256": "9346921b9ef7354bf8b0df7b20479cd263503439db84a55f049e441f98e0e025",
     "templateLink": 0,
     "relativePath": 0,
     "primaryScriptUri": 0,
@@ -60,10 +60,10 @@
     "parameters": "files/checkpoint.parameters.json with its two placeholders replaced by the lab workspace and the lab Abstract app's Object ID",
     "baseline": "A new scratch resource group holding only a Log Analytics workspace with Microsoft Sentinel on, created for this run and deleted after it. So the template's resources show as Create; the Ignore lines are resources already in the group that the template does not manage.",
     "counts": {
-      "Create": 53,
+      "Create": 50,
       "Ignore": 2
     },
-    "in_template": 53,
+    "in_template": 50,
     "changes": [
       {
         "changeType": "Create",
@@ -78,7 +78,7 @@
       {
         "changeType": "Create",
         "type": "Microsoft.Authorization/roleAssignments",
-        "name": "d57fc814-386b-57e9-b09f-e06be89acb5a"
+        "name": "d355c57b-008e-57e6-8ed1-7324b08c294d"
       },
       {
         "changeType": "Create",
@@ -88,12 +88,7 @@
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "2dc1fa27-f788-556c-8ced-c196937fb1de"
-      },
-      {
-        "changeType": "Create",
-        "type": "Microsoft.Insights/workbooks",
-        "name": "8a80c695-f042-5039-8bc5-b40d315cd0c6"
+        "name": "e26b4070-bfbf-5885-a520-3d1d63cad6fc"
       },
       {
         "changeType": "Ignore",
@@ -222,11 +217,6 @@
       },
       {
         "changeType": "Create",
-        "type": "Microsoft.SecurityInsights/contentTemplates",
-        "name": "wb-d07cfab9-8d01-51ae-854f-d42da10b792f"
-      },
-      {
-        "changeType": "Create",
         "type": "Microsoft.SecurityInsights/dataConnectorDefinitions",
         "name": "AbstractSecurityConnector"
       },
@@ -302,11 +292,6 @@
       },
       {
         "changeType": "Create",
-        "type": "Microsoft.SecurityInsights/metadata",
-        "name": "Workbook-d07cfab9-8d01-51ae-854f-d42da10b792f"
-      },
-      {
-        "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
         "name": "<your-sentinel-workspace>/Abstract_DailyValueSummary"
       },
@@ -340,13 +325,7 @@
         "type": "Microsoft.OperationsManagement/solutions",
         "name": "SecurityInsights(<your-sentinel-workspace>)"
       }
-    ],
-    "later_removed": {
-      "Microsoft.Insights/workbooks": 1,
-      "Microsoft.SecurityInsights/metadata": 1,
-      "Microsoft.SecurityInsights/contentTemplates": 1
-    },
-    "later_note": "Recorded before the solution stopped installing its second workbook (2026-12-03); not re-run since. That workbook, its content template and its metadata are in this what-if and no longer in the file."
+    ]
   },
   "learn": {
     "New-AzResourceGroupDeployment parameters (TemplateFile, TemplateUri, TemplateParameterFile, Name, Mode, WhatIf)": "https://learn.microsoft.com/en-us/powershell/module/az.resources/new-azresourcegroupdeployment",
