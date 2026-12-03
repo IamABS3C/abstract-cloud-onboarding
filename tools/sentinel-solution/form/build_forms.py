@@ -1160,7 +1160,7 @@ def build() -> tuple[list, list, dict, str]:
     fam_only_tests = {o: (f"and(contains(coalesce(steps('vendors').nativeVendors, parse('[]')), '{o}'), "
                           f"not(contains(coalesce(steps('vendors').laneFamilies, parse('[]')), '{f}')))") for o, f in fam_only_pairs}
     fam_only_bad = fam_only_missing("steps('vendors').nativeVendors", "steps('vendors').laneFamilies")
-    fam_only_names = ("concat(" + ", ".join(f"if({t}, '{label_of({'name': o})} (family {f}) ', '')"
+    fam_only_names = ("concat(" + ", ".join(f"if({t}, ' {label_of({'name': o})} needs family {f}.', '')"
                                             for (o, f), t in zip(fam_only_pairs, fam_only_tests.values())) + ")")
     vendors_step = [
         info("vendorInfo",
@@ -1194,7 +1194,7 @@ def build() -> tuple[list, list, dict, str]:
                   "the main rule's transformations, which Azure caps at 15,360 characters each."),
         # A vendor that runs only on its family rule needs that family ticked, or the template refuses the deployment
         # (checkedNativeFlows). One test per option, no nested lambda.
-        info("familyOnlyMissing", f"[concat('These vendor tables run only on their family rule, so tick the family under Family rules: ', {fam_only_names}, '.')]",
+        info("familyOnlyMissing", f"[concat('These vendor tables run only on their family rule: tick the family under Family rules, or clear the vendor.', {fam_only_names})]",
              icon="Error", visible=f"[{fam_only_bad}]"),
         blocker("familyOnlyBlock", "Family rule needed", "Tick the family of each vendor that runs only on its family rule, or clear that vendor.",
                 f"[{fam_only_bad}]"),
