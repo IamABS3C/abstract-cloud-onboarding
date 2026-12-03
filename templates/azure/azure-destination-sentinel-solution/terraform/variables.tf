@@ -185,19 +185,7 @@ variable "deployHuntingQueries" {
 variable "deployWorkbooks" {
   type        = bool
   default     = true
-  description = "Install the workbook Abstract Security for Microsoft Sentinel (one workbook with tabs for overview, sources and coverage, data health, security activity, detections and response, and cost and volume) (the Sentinel Discovery workbook has its own switch). Find them: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true. They query only when opened."
-}
-
-variable "deployDiscovery" {
-  type        = bool
-  default     = false
-  description = "Also run the Sentinel discovery inventory against this workspace (template azure-destination-sentinel-discovery as a module): a managed identity with read-only roles, a storage account for the report, and two short deployment scripts. Off by default because it adds roles and runs for 5 to 15 minutes. Find the output: the storage account in this resource group, container sentinel-discovery. Default: false. Example: false."
-}
-
-variable "deployDiscoveryWorkbook" {
-  type        = bool
-  default     = true
-  description = "Install the Sentinel Discovery workbook, which inventories the workspace (tables, connectors, rules, cost). Find it: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true."
+  description = "Install the workbook Abstract Security for Microsoft Sentinel (one workbook with tabs for overview, sources and coverage, data health, security activity, detections and response, and cost and volume). Find them: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true. They query only when opened."
 }
 
 variable "deployAutomationRules" {
@@ -310,86 +298,13 @@ variable "grantPlaybookSecretsUser" {
 variable "deployDataPlane" {
   type        = bool
   default     = true
-  description = "Deploy the Azure resources: the workspace (new or existing), Microsoft Sentinel on a new workspace, the Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule and its role for the Abstract app. Turn it off only to install content or run discovery against a workspace that already has it, for example a second run after those resources were deployed once. Off needs createWorkspace false and workspaceName set to that workspace in this resource group, or the deployment fails. Find what exists: Azure portal > Monitor > Data Collection Rules. Default: true. Example: false."
+  description = "Deploy the Azure resources: the workspace (new or existing), Microsoft Sentinel on a new workspace, the Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule and its role for the Abstract app. Turn it off only to install content against a workspace that already has it, for example a second run after those resources were deployed once. Off needs createWorkspace false and workspaceName set to that workspace in this resource group, or the deployment fails. Find what exists: Azure portal > Monitor > Data Collection Rules. Default: true. Example: false."
 }
 
 variable "deployContent" {
   type        = bool
   default     = true
-  description = "Install the Microsoft Sentinel content: the data connector page, the ASim_AbstractEvent parser, analytics rules, hunting queries, workbooks, automation rules and playbooks, each behind its own switch. Turn it off for a deployment of the Azure resources only, or of discovery only. The analytics rules query AbstractEventLogs_CL, so content needs the Azure resources (endpoint, rule, tables) in the same workspace, from this deployment or an earlier one. Find it after deployment: Microsoft Sentinel > Content hub > Installed. Default: true. Example: false."
-}
-
-variable "discoveryDays" {
-  type        = number
-  default     = 30
-  description = "Discovery: look-back window in days for table volume, ingestion health, agents and rule activity, 1 to 90. A longer window evens out weekly patterns and makes the run slower. Used only when deployDiscovery is true. Default: 30. Example: 14."
-}
-
-variable "discoveryDeviceDays" {
-  type        = number
-  default     = 1
-  description = "Discovery: window in days for the CEF and Syslog sender breakdowns, 1 to 7. These scan the raw tables, so each extra day adds query time and cost on a busy workspace; leave it at 1 unless the senders vary by day. Used only when deployDiscovery is true. Default: 1. Example: 1."
-}
-
-variable "discoveryProfileTopTables" {
-  type        = number
-  default     = 15
-  description = "Discovery: how many of the largest Analytics-plan tables to break down by two columns, 0 to 50. 0 turns the breakdown off. Used only when deployDiscovery is true. Default: 15. Example: 25."
-}
-
-variable "discoverySkipRuleQueryText" {
-  type        = bool
-  default     = false
-  description = "Discovery: leave the KQL text of analytics rules out of the output; the rule-to-table mapping is still produced. Turn it on when rule logic must not leave the workspace, even into your own storage account. Used only when deployDiscovery is true. Default: false. Example: true."
-}
-
-variable "discoverySkipContentQueryText" {
-  type        = bool
-  default     = false
-  description = "Discovery: leave the KQL text of functions, hunting queries and saved searches out of the output; the content-to-table mapping is still produced. Used only when deployDiscovery is true. Default: false. Example: true."
-}
-
-variable "discoveryDeployWorkbook" {
-  type        = bool
-  default     = true
-  description = "Discovery: also install the discovery template's own inventory workbook, Sentinel inventory (<workspace>). On by default, so this deployment and the standalone discovery template install the same resources. The content installs its own Sentinel Discovery workbook (deployDiscoveryWorkbook) as well, so both are installed by default; turn this off to keep only the content's workbook. Used only when deployDiscovery is true. Find it: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: false."
-}
-
-variable "discoverySendToAbstract" {
-  type        = bool
-  default     = false
-  description = "Discovery: send a copy of the output to Abstract. When on, exactly two files leave your tenant over HTTPS to discoveryAbstractSasUrl: inventory.zip and report.html. Off keeps everything in your storage account. Used only when deployDiscovery is true. Default: false. Example: false."
-}
-
-variable "discoveryAbstractSasUrl" {
-  type        = string
-  default     = ""
-  sensitive   = true
-  description = "Discovery: the HTTPS SAS URL of the container Abstract gave you, with write permission on that container only. Used only when deployDiscovery and discoverySendToAbstract are true. Find it: from Abstract, with the request to send a copy. Default: empty."
-}
-
-variable "discoveryStorageAccountName" {
-  type        = string
-  default     = ""
-  description = "Discovery: name of the storage account the report is written to, 3 to 24 lowercase letters and digits, unique in Azure. Empty generates one. Created with public blob access and shared-key access off. Used only when deployDiscovery is true. Find it after the run: Storage accounts > the account > Containers > sentinel-discovery. Default: empty. Example: abstractdiscovery01."
-}
-
-variable "discoveryAssignSubscriptionReader" {
-  type        = bool
-  default     = true
-  description = "Discovery: grant the discovery identity Reader on the workspace subscription, so it can list data collection rules, endpoints, Sentinel workbooks and playbooks. Off: those areas are recorded as not read. Used only when deployDiscovery is true. Default: true. Example: true."
-}
-
-variable "discoveryGrantDeployerBlobRead" {
-  type        = bool
-  default     = true
-  description = "Discovery: give the person deploying Storage Blob Data Reader on the report container. Shared keys are off, so without it even an Owner cannot open the report. Used only when deployDiscovery is true. Default: true. Example: true."
-}
-
-variable "discoveryRbacWaitMinutes" {
-  type        = number
-  default     = 20
-  description = "Discovery: minutes to wait for the new role assignments to take effect before failing, 1 to 45. Raise it when a run fails with an authorization error right after the roles were granted. Used only when deployDiscovery is true. Default: 20. Example: 30."
+  description = "Install the Microsoft Sentinel content: the data connector page, the ASim_AbstractEvent parser, analytics rules, hunting queries, workbooks, automation rules and playbooks, each behind its own switch. Turn it off for a deployment of the Azure resources only. The analytics rules query AbstractEventLogs_CL, so content needs the Azure resources (endpoint, rule, tables) in the same workspace, from this deployment or an earlier one. Find it after deployment: Microsoft Sentinel > Content hub > Installed. Default: true. Example: false."
 }
 
 variable "appMode" {

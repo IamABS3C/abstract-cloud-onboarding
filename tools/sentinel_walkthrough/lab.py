@@ -28,7 +28,7 @@ SUB = os.environ.get("ABSTRACT_LAB_SUBSCRIPTION") or subprocess.run(["az", "acco
 LOCATION = "eastus"
 
 MANUAL_ORDER = ["before", "workspace", "dce", "table", "vendor-tables", "lake-table", "rule-main", "rule-family", "rule-errors",
-                "content-hunting", "content-discovery-workbook", "content-connector", "keyvault", "discovery"]
+                "content-hunting", "content-connector", "keyvault"]
 
 
 def _model() -> dict:

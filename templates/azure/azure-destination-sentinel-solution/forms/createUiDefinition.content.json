@@ -36,7 +36,7 @@
         "type": "Microsoft.Common.TextBlock",
         "visible": true,
         "options": {
-          "text": "Pick what to set up below, and the form shows only the tabs and fields that choice needs. The full set is the Log Analytics workspace (new or yours), the Data Collection Endpoint and Rule Abstract sends to, the AbstractEventLogs_CL table, optional routes into the Microsoft ASIM tables, a data-lake table and vendor tables, the Abstract content (data connector page, parser, analytics rules, hunting queries, workbooks, playbooks and automation rules) and the read-only discovery inventory. Have ready: Contributor and User Access Administrator (or Owner) on the resource group, and the Abstract app registration if Abstract has already given you one."
+          "text": "Pick what to set up below, and the form shows only the tabs and fields that choice needs. The full set is the Log Analytics workspace (new or yours), the Data Collection Endpoint and Rule Abstract sends to, the AbstractEventLogs_CL table, optional routes into the Microsoft ASIM tables, a data-lake table and vendor tables, the Abstract content (data connector page, parser, analytics rules, hunting queries, workbooks, playbooks and automation rules). Have ready: Contributor and User Access Administrator (or Owner) on the resource group, and the Abstract app registration if Abstract has already given you one."
         }
       },
       {
@@ -53,7 +53,7 @@
         "type": "Microsoft.Common.OptionsGroup",
         "label": "How much to show",
         "defaultValue": "Recommended settings",
-        "toolTip": "What: 'Recommended settings' shows only what a first install needs and uses Abstract's defaults for the rest; 'Show every setting' shows every option (retention, table plans, individual content switches, discovery tuning). When: keep the recommended view unless you have a reason to tune. Consequence: a hidden setting always sends its default, so switching back never deploys a value you set by mistake. Portal: every setting is also described in the template's README.",
+        "toolTip": "What: 'Recommended settings' shows only what a first install needs and uses Abstract's defaults for the rest; 'Show every setting' shows every option (retention, table plans, individual content switches). When: keep the recommended view unless you have a reason to tune. Consequence: a hidden setting always sends its default, so switching back never deploys a value you set by mistake. Portal: every setting is also described in the template's README.",
         "constraints": {
           "allowedValues": [
             {
@@ -322,14 +322,6 @@
                 "label": "Workbook: Abstract Security for Microsoft Sentinel",
                 "defaultValue": true,
                 "toolTip": "What: one workbook with tabs for overview, sources and coverage, data health, security activity, detections and response, and cost and volume. Portal: Microsoft Sentinel > Workbooks > My workbooks. When: keep on. Consequence: none on data; opened on demand.",
-                "visible": "[equals(basics('depth'), 'all')]"
-              },
-              {
-                "name": "deployDiscoveryWorkbook",
-                "type": "Microsoft.Common.CheckBox",
-                "label": "Workbook: Sentinel Discovery",
-                "defaultValue": true,
-                "toolTip": "What: a workbook that inventories the workspace's tables, connectors and ingestion so you can see what Abstract could take over. Portal: Microsoft Sentinel > Workbooks > My workbooks. When: keep on. Consequence: none on data; opened on demand.",
                 "visible": "[equals(basics('depth'), 'all')]"
               },
               {
@@ -1190,7 +1182,6 @@
       "deployAnalyticsRules": "[steps('content').on_content.deployAnalyticsRules]",
       "deployHuntingQueries": "[if(equals(basics('depth'), 'all'), steps('content').on_content.deployHuntingQueries, bool('true'))]",
       "deployWorkbooks": "[if(equals(basics('depth'), 'all'), steps('content').on_content.deployWorkbooks, bool('true'))]",
-      "deployDiscoveryWorkbook": "[if(equals(basics('depth'), 'all'), steps('content').on_content.deployDiscoveryWorkbook, bool('true'))]",
       "deployAutomationRules": "[if(equals(basics('depth'), 'all'), steps('content').on_content.deployAutomationRules, bool('true'))]",
       "enabledAnalyticsRules": "[if(steps('content').on_content.deployAnalyticsRules, coalesce(steps('content').on_content.enabledAnalyticsRules, parse('[]')), parse('[]'))]",
       "enableAutomationRules": "[steps('content').on_content.enableAutomationRules]",
@@ -1217,8 +1208,7 @@
       "abstractClientId": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')), steps('playbooks').on_playbooks.createAbstractDestination), coalesce(steps('playbooks').on_playbooks.abstractClientId, ''), '')]",
       "abstractClientSecret": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')), steps('playbooks').on_playbooks.createAbstractDestination), coalesce(steps('playbooks').on_playbooks.abstractClientSecret, ''), '')]",
       "deployDataPlane": "[or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false')))]",
-      "deployContent": "[or(or(equals('content', 'content'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false')))]",
-      "deployDiscovery": "[or(or(equals('content', 'discovery-only'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false')))]"
+      "deployContent": "[or(or(equals('content', 'content'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false')))]"
     }
   }
 }

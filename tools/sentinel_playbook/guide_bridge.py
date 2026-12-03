@@ -20,12 +20,12 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 DEFAULT_GUIDE_DIR = Path.home() / "Documents/GitHub/abstract-customer-os/report-output/sentinel-destination-2026-11-07/guide"
 SNAPSHOT = "guide_parts.json"
-PARTS = ["foundation", "okta", "firewalls", "syslog", "cloudtrail", "crowdstrike", "asim", "findings", "lake", "discovery", "content"]
+PARTS = ["foundation", "okta", "firewalls", "syslog", "cloudtrail", "crowdstrike", "asim", "findings", "lake", "content"]
 
 # The guide's tab ids -> the playbook's ids. Section ids inside the Sources view keep the guide's names (okta, findings...).
-HREF_MAP = {"foundation": "build", "discovery": "discover-steps", "verify": "prove", "fix": "prove", "start": "start"}
+HREF_MAP = {"foundation": "build", "verify": "prove", "fix": "prove", "start": "start"}
 # Link text naming a guide tab -> the playbook tab it now points at.
-LINK_TEXT = {"Foundation": "Build", "Abstract solution": "Content", "Discovery report": "Discover", "Verify": "Prove"}
+LINK_TEXT = {"Foundation": "Build", "Abstract solution": "Content", "Verify": "Prove"}
 
 
 def _load_guide(guide_dir: Path):
@@ -60,6 +60,24 @@ def _copy_set(names: set[str], src_dirs: list[Path], dest: Path, keep: frozenset
         shutil.copyfile(src, dest / n)
 
 
+# The solution no longer deploys Discovery: the guide's sentences about it are cut from the snapshot (exact text, so a
+# changed guide fails the cut instead of carrying Discovery back in).
+DISCOVERY_CUTS = {
+    "foundation": [('<tr><th scope=row>Sentinel Discovery run (optional)</th><td>See the <a href="#discovery">Discovery report</a> tab</td></tr>', "")],
+    "content": [(" Cost &amp; volume), Sentinel Discovery</td>", " Cost &amp; volume)</td>"),
+                (", the workbook's Overview counts your events, and the Sentinel Discovery workbook lists your tables.</p>",
+                 ", and the workbook's Overview counts your events.</p>")],
+}
+
+
+def _cut_discovery(name: str, body: str) -> str:
+    for old, new in DISCOVERY_CUTS.get(name, []):
+        if old not in body:
+            raise SystemExit(f"guide part {name}: the Discovery text to cut has changed: {old[:60]}")
+        body = body.replace(old, new)
+    return body
+
+
 def refresh(guide_dir: Path | str = DEFAULT_GUIDE_DIR, dest: Path | str = HERE) -> dict:
     guide_dir, dest = Path(guide_dir), Path(dest)
     g = _load_guide(guide_dir)
@@ -68,6 +86,7 @@ def refresh(guide_dir: Path | str = DEFAULT_GUIDE_DIR, dest: Path | str = HERE) 
         p = getattr(g, name)()
         parts[name] = {k: p[k] for k in ("id", "tab", "title", "lede", "body", "toc")}
         parts[name]["toc"] = [list(t) for t in parts[name]["toc"]]
+        parts[name]["body"] = _cut_discovery(name, parts[name]["body"])
     if g.MISSING:
         raise SystemExit(f"the guide is missing screenshots: {sorted(set(g.MISSING))}")
     blob = "".join(p["body"] for p in parts.values())
@@ -119,9 +138,3 @@ def guide_parts() -> dict[str, dict]:
     raw = json.loads((HERE / SNAPSHOT).read_text(encoding="utf-8"))
     return {k: {**p, "lede": _rename_foundation(p["lede"]), "body": _public_names(_relink(p["body"])), "toc": [tuple(t) for t in p["toc"]]} for k, p in raw.items()}
 
-
-def discovery_steps() -> str:
-    """Just the numbered discovery steps, for the Discover view's hook."""
-    body = guide_parts()["discovery"]["body"]
-    m = re.search(r'<ol class="steps">.*?</ol>', body, re.S)
-    return m.group(0) if m else ""

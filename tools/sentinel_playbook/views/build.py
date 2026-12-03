@@ -71,7 +71,7 @@ def connect_step() -> str:
 AZURE = REPO / "templates/azure"
 # Every Sentinel template folder, the solution first.
 TEMPLATE_ORDER = ["azure-destination-sentinel-solution", "azure-destination-sentinel", "azure-destination-sentinel-app-by-graph",
-                  "azure-destination-sentinel-app-by-script", "azure-destination-sentinel-discovery",
+                  "azure-destination-sentinel-app-by-script",
                   "azure-destination-sentinel-content-pack"]
 
 # The snapshot's four parts, re-labelled as routes. (part id, kicker, title)
@@ -278,7 +278,7 @@ def created_part() -> str:
         "<p>Seen after a deployment with the content on and five lane families. Each family rule sits on the same endpoint and carries "
         "the tags <code>abstract-lane-family</code> and <code>abstract-main-rule</code>.</p>"
         + figs(fig("ms-rg-resources", "The resource group: the endpoint abstract-dce, the main rule abstract-dcr and one rule per lane "
-                                      "family (cloud, csl, endpoint, saas shown), the discovery storage account and the two workbooks"),
+                                      "family (cloud, csl, endpoint, saas shown)"),
                fig("ms-rg-deployments", "The resource group's Deployments: the solution's deployment and one nested deployment per part "
                                         "(data plane, each family rule, content and the three playbooks), all Succeeded"),
                fig("ms-dce-overview", "The Data Collection Endpoint's Overview: Provisioning Status Succeeded, and the Logs Ingestion URL "

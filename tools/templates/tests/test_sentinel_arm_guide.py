@@ -47,7 +47,8 @@ def test_walk_matches_recorded_whatif():
         if r["deployed"] and r["type"] != "Microsoft.Resources/deployments":
             walk[short(r["type"])] += r["copies"]
     whatif = Counter(c["type"] for c in PROOF["whatif"]["changes"] if c["changeType"] != "Ignore")
-    assert walk == whatif
+    # The recorded run predates the removal of the solution's second workbook; later_removed names exactly what left since.
+    assert walk + Counter(PROOF["whatif"].get("later_removed", {})) == whatif
     assert PROOF["whatif"]["status"] == "Succeeded" and "Delete" not in PROOF["whatif"]["counts"]
     # Check Point is stored once with no ASIM route: the csl-cef lane writes CommonSecurityLog, and the catch-all drops what that
     # lane takes (measured on the what-if's computed rule, not read from the Bicep).

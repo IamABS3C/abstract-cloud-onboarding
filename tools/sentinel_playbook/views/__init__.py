@@ -1,8 +1,8 @@
 """The playbook's views. Each module exposes view(edition, ctx) -> View.
 
 Ctx carries what the views read: proof.json, the solution's lane -> output stream map, the screenshots as data URIs,
-the evidence paths behind each fact, the comparison rows, and `slots`, the HTML later tasks fill in (discover-steps,
-automate-terraform, automate-connect, content-workbooks). discover-steps is filled from the guide snapshot."""
+the evidence paths behind each fact, the comparison rows, and `slots`, the HTML later tasks fill in (automate-terraform,
+automate-connect, content-workbooks)."""
 from __future__ import annotations
 
 import base64
@@ -16,11 +16,11 @@ HERE = Path(__file__).resolve().parent.parent
 REPO = HERE.parents[1]
 CONTENT = REPO / "templates/azure/azure-destination-sentinel-solution/content"
 SHOTS = HERE / "shots"  # the playbook source; docs/public/sentinel-guide is the build output
-SHOT_NAMES = ("ms-logs-abstract", "ms-logs-errors", "ms-dcr-json", "ms-deploy-outputs", "wb-overview", "wb-sources", "discover-report",
+SHOT_NAMES = ("ms-logs-abstract", "ms-logs-errors", "ms-dcr-json", "ms-deploy-outputs", "wb-overview", "wb-sources",
               "ccf-gallery", "ccf-connector", "ccf-confirm", "ccf-values")
 # Lab screenshots (2026-12-01, redacted, OCR leak-checked) the views reference relatively as shots/<name>.webp, not as data URIs.
 PAGE_SHOTS = ("ms-rg-resources", "ms-rg-deployments", "ms-dce-overview", "ms-dcr-main", "ms-dcr-family", "ms-hub-abstract",
-              "ms-connector-abstract", "ms-analytics-active", "ms-hunting", "ms-workbooks", "ms-tables")
+              "ms-connector-abstract", "ms-analytics-active", "ms-hunting", "ms-tables")
 
 
 @dataclass
@@ -55,15 +55,14 @@ def load_ctx(slots: dict[str, str] | None = None) -> Ctx:
     evidence = {k: f["evidence"] for k, f in proof["facts"].items()}
     shots = {n: data_uri(SHOTS / f"{n}.webp", "image/webp") for n in SHOT_NAMES if (SHOTS / f"{n}.webp").is_file()}
     compare = json.loads((HERE / "compare.json").read_text(encoding="utf-8"))
-    from ..guide_bridge import discovery_steps
     from ..wizard_data import load as load_wizard
 
-    return Ctx(proof, load_lanes(), shots, evidence, compare, {"discover-steps": discovery_steps(), **(slots or {})}, load_wizard())
+    return Ctx(proof, load_lanes(), shots, evidence, compare, {**(slots or {})}, load_wizard())
 
 
 def all_views(edition: Edition, ctx: Ctx) -> list[View]:
-    from . import automate, build, compare, content, discover, plan, prove, resources, setup, sources, start, wizard
+    from . import automate, build, compare, content, plan, prove, resources, setup, sources, start, wizard
 
-    real = {m.__name__.rsplit(".", 1)[1]: m for m in (start, discover, plan, build, setup, sources, content, prove, compare, automate, resources)}
+    real = {m.__name__.rsplit(".", 1)[1]: m for m in (start, plan, build, setup, sources, content, prove, compare, automate, resources)}
     real["builder"] = wizard  # the Builder tab; the module keeps the name tools/sentinel_wizards/CONTRACT.md gives it
     return [real[tab_id].view(edition, ctx) for tab_id, _, _ in TABS]

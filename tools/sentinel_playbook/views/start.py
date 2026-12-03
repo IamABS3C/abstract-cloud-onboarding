@@ -36,10 +36,9 @@ ABSTRACT = [
 ]
 
 JOURNEY = [
-    ("discover", "read-only", "01", "Discover", "Run the discovery in your own subscription: tables, volumes, connectors, rules, cost, and the tables each rule reads."),
-    ("plan", "your choices", "02", "Plan", "Pick where each source lands, with what it gives and costs, and the monthly estimate."),
-    ("build", "one deploy", "03", "Build", "One deployment, one route per source, a real screen for every click."),
-    ("prove", "evidence", "04", "Prove", "Rows per table, nothing refused, and a drift check against your plan."),
+    ("plan", "your choices", "01", "Plan", "Pick where each source lands, with what it gives and costs, and the monthly estimate."),
+    ("build", "one deploy", "02", "Build", "One deployment, one route per source, a real screen for every click."),
+    ("prove", "evidence", "03", "Prove", "Rows per table, nothing refused, and a drift check against your plan."),
 ]
 
 
@@ -86,7 +85,7 @@ def view(edition: Edition, ctx: Ctx) -> View:
         '<span class="eyebrow">Abstract × Microsoft Sentinel</span>'
         f'<h1 class="disp">{STORY_HTML}</h1>'
         f'<p class="lede">{e(LEDE)}</p>'
-        '<div class="acts"><a class="cta" href="#discover">Start with discovery <i>→</i></a>'
+        '<div class="acts"><a class="cta" href="#plan">Start with the plan <i>→</i></a>'
         '<a class="cta ghost" href="#compare">How others do it <i>→</i></a></div></div>'
         '<div class="isowrap"><span class="script">your SOC deserves native tables</span>'
         f'{iso_svg(facts["asim_tables"]["value"])}</div></div></div>'
@@ -114,7 +113,7 @@ def view(edition: Edition, ctx: Ctx) -> View:
         for tab, tag, num, title, text in JOURNEY
     )
     path = ('<section class="blk" id="start-path"><div class="wrap"><p class="kick" style="--c:var(--pink)">The path</p>'
-            f'<h2 class="disp">Four moves. <span class="bar">No guesswork.</span></h2><div class="journey">{cards}</div></div></section>')
+            f'<h2 class="disp">Three moves. <span class="bar">No guesswork.</span></h2><div class="journey">{cards}</div></div></section>')
     scope = ('<section class="blk" id="start-scope"><div class="wrap"><p class="kick" style="--c:var(--amber)">Your scope</p>'
              '<h2 class="disp">Switch off what <span class="bar">you don\'t run.</span></h2>'
              '<p class="lead">Every family starts in scope. Switch one off and the plan, the estimate, the parameters file and the printed '

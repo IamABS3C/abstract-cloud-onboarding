@@ -93,7 +93,7 @@ def main() -> int:
     bad = refs_ok(cuid)
     check("every steps()/basics() reference names a real control", not bad, f"bad={bad[:8]}")
     presets = sorted((CUID.parent / "forms").glob("createUiDefinition.*.json"))
-    check("five preset forms, one per fixed menu choice", len(presets) == 5, f"{[p.name for p in presets]}")
+    check("four preset forms, one per fixed menu choice", len(presets) == 4, f"{[p.name for p in presets]}")
     for pf in presets:
         doc = json.loads(pf.read_text())
         outs = set(doc["parameters"]["outputs"])
@@ -101,7 +101,7 @@ def main() -> int:
         text = pf.read_text()
         check(f"{pf.name}: outputs are template parameters, references resolve, the menu is fixed",
               outs <= template and not bad and "basics('choice')" not in text
-              and {"deployDataPlane", "deployContent", "deployDiscovery"} <= outs,
+              and {"deployDataPlane", "deployContent"} <= outs,
               f"unknown={sorted(outs - template)} bad={bad[:5]}")
         called_p = {m for c in (strip_strings(e) for e in expressions(doc)) for m in re.findall(r"([A-Za-z_][A-Za-z0-9_]*)\s*\(", c)}
         check(f"{pf.name}: only documented form functions", called_p <= KNOWN, f"unknown={sorted(called_p - KNOWN)}")

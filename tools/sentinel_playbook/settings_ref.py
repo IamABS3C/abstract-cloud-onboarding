@@ -15,13 +15,13 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 AZURE = REPO / "templates/azure"
 SENTINEL_TEMPLATES = ["azure-destination-sentinel-solution", "azure-destination-sentinel", "azure-destination-sentinel-app-by-script",
-                      "azure-destination-sentinel-discovery", "azure-destination-sentinel-content-pack"]
+                      "azure-destination-sentinel-content-pack"]
 
 _STEP_REF = re.compile(r"steps\('([^']+)'\)\.([A-Za-z0-9_]+)\.([A-Za-z0-9_\-]+)|steps\('([^']+)'\)\.([A-Za-z0-9_\-]+)")
 _BASIC_REF = re.compile(r"basics\('([A-Za-z0-9_\-]+)'\)")
 # Form fields that steer the form but are not themselves a setting's value.
 _NOT_INPUT = {"ArmApiControl", "InfoBox", "TextBlock", "Section"}
-_STEERING = {"choice", "depth", "partDataPlane", "partContent", "partDiscovery", "workspaceMode"}
+_STEERING = {"choice", "depth", "partDataPlane", "partContent", "workspaceMode"}
 
 
 @dataclass
@@ -149,7 +149,6 @@ TITLES = {
     "azure-destination-sentinel-solution": "Abstract Security for Microsoft Sentinel (the solution)",
     "azure-destination-sentinel": "Sentinel data plane only",
     "azure-destination-sentinel-app-by-script": "Data plane and the Abstract app, created by a script",
-    "azure-destination-sentinel-discovery": "Discovery report",
     "azure-destination-sentinel-content-pack": "Content pack (older; use the solution's Content part instead)",
 }
 NO_FORM = "Template file or command line only"

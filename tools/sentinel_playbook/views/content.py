@@ -21,9 +21,7 @@ PORTAL = (
     'panel names Abstract Security as the provider and the support contact, and version 4.1.0 as installed.</p>'
     + figs(fig("ms-hub-abstract", "Content hub: Abstract Security for Microsoft Sentinel 4.1.0, Installed, with the DEPRECATED badge, "
                                   "and its contents: 6 analytics rules, 1 data connector, 4 hunting queries, 1 parser, 3 playbooks, 2 workbooks"),
-           fig("ms-hunting", "Hunting filtered to Abstract: the four Abstract hunting queries, each listed twice"),
-           fig("ms-workbooks", "Workbooks, My workbooks, cropped to the two the solution installs: Abstract Security - Sentinel "
-                               "Discovery and Abstract Security for Microsoft Sentinel, with Content hub as their source"))
+           fig("ms-hunting", "Hunting filtered to Abstract: the four Abstract hunting queries, each listed twice"))
     + '<p class="fine">Hunting lists each Abstract query twice while the workspace holds four saved searches. It appears to list both '
       'the installed query and its content template.</p></section>'
 )

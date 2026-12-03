@@ -225,7 +225,7 @@ if a[:3] in (["deployment", "group", "what-if"], ["deployment", "group", "create
         if x == "--parameters":
             doc = json.loads(Path(a[i + 1][1:]).read_text())["parameters"]
             for k, v in doc.items():
-                seen[k] = "(secure, present)" if k in ("abstractApiKey", "discoveryAbstractSasUrl") else v["value"]
+                seen[k] = "(secure, present)" if k in ("abstractApiKey",) else v["value"]
     with open(state / (a[2] + ".json"), "a") as f: f.write(json.dumps(seen) + "\n")
     if a[2] == "what-if": out({"status": "Succeeded", "changes": [{"changeType": "Modify", "resourceId": "/x"}, {"changeType": "NoChange", "resourceId": "/y"}]})
     n = len((state / "create.json").read_text().splitlines())
@@ -282,7 +282,7 @@ def test_parameters_are_read_from_the_template(fake):
                         "ForEach-Object { @{ n = $_.Name; t = $_.Type; g = $_.Group; s = $_.Secure; e = $_.DefaultIsExpression; d = $_.Description.Length } })"))
     assert [p["n"] for p in got] == list(ARM["parameters"])
     assert all(p["g"] != "Other" and p["d"] > 0 for p in got)
-    assert {p["n"] for p in got if p["s"]} == {"abstractApiKey", "abstractClientSecret", "discoveryAbstractSasUrl"}
+    assert {p["n"] for p in got if p["s"]} == {"abstractApiKey", "abstractClientSecret"}
     assert {p["n"] for p in got if p["e"]} == {"location"}
 
 

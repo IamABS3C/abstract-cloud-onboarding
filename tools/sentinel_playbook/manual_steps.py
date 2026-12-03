@@ -24,7 +24,6 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 SOLUTION = REPO / "templates/azure/azure-destination-sentinel-solution"
 MODULES = REPO / "templates/azure/_modules/sentinel"
-DISCOVERY = REPO / "templates/azure/azure-destination-sentinel-discovery"
 
 TABLE = "AbstractEventLogs_CL"
 STREAM = "Custom-AbstractEventLogs_CL"
@@ -127,7 +126,7 @@ _AUTOMATION_FILES = {   # automationRules id -> download stem (named by what eac
     "e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80": "automation-run-verdict",
     "f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091": "automation-tune-at-source",
 }
-_WORKBOOKS = {"8035733e-31c0-5561-b0b0-121fafff0c54": "workbook-abstract", "d07cfab9-8d01-51ae-854f-d42da10b792f": "workbook-discovery"}
+_WORKBOOKS = {"8035733e-31c0-5561-b0b0-121fafff0c54": "workbook-abstract"}
 PLAYBOOKS = ["Abstract-Enrich-Incident", "Abstract-Verdict", "Abstract-Tune-At-Source"]
 HUNTING = ["Abstract_RareProduct", "Abstract_HighRiskIdentities", "Abstract_DailyValueSummary", "Abstract_SourcesOnlyInAbstractTable"]
 
@@ -260,7 +259,6 @@ def build_downloads(outdir: Path, vendors: list[str] | None = None, read_asim: b
             files[f"playbook-{book}.workflow.json"] = json.dumps({"location": "__LOCATION__", "identity": {"type": "SystemAssigned"},
                                                                   "properties": {"state": wf["state"], "definition": definition,
                                                                                  "parameters": params}}, indent=2)
-    files["workbook-discovery-inventory.json"] = (DISCOVERY / "payload/workbook.json").read_text()
     for n, text in files.items():
         assert "[parameters(" not in text and "[variables(" not in text and "[concat(" not in text, n
         (out / n).write_text(text)
@@ -696,8 +694,7 @@ $KvSecretUri = "https://$Kv.vault.azure.net/secrets/abstract-api-key?api-version
             "(6126efee-…), Abstract Security - Ingestion errors (8c0dfe7d-…). api-version 2023-02-01-preview.",
             "Four hunting queries (savedSearches, category Hunting Queries): Abstract_RareProduct, Abstract_HighRiskIdentities, "
             "Abstract_DailyValueSummary, Abstract_SourcesOnlyInAbstractTable.",
-            "Workbooks (kind shared, category sentinel, sourceId the workspace): Abstract Security for Microsoft Sentinel and Abstract Security - "
-            "Sentinel Discovery.",
+            "Workbook (kind shared, category sentinel, sourceId the workspace): Abstract Security for Microsoft Sentinel.",
             "Data connector page AbstractSecurityConnector (dataConnectorDefinitions, kind Customizable, api-version 2022-09-01-preview), title "
             "Abstract Security (Security Data Pipeline).",
             "Automation rule Abstract - Tag & prioritize Abstract-originated incidents (d3e4f5a6-…, order 1): on incident created by the Finding, "
@@ -706,7 +703,7 @@ $KvSecretUri = "https://$Kv.vault.azure.net/secrets/abstract-api-key?api-version
             "'Abstract Security for Microsoft Sentinel'. The manual route does not: the items work, but show as custom content, not under the package.",
         ],
         "settings": ["deployContent", "deployParsers", "deployAnalyticsRules", "enabledAnalyticsRules", "deployHuntingQueries", "deployWorkbooks",
-                     "deployDiscoveryWorkbook", "deployDataConnectors", "deployAutomationRules", "enableAutomationRules"],
+                     "deployDataConnectors", "deployAutomationRules", "enableAutomationRules"],
         "portal": [
             "Parser: Logs › paste ASim_AbstractEvent.kql › Save › Save as function: Function name ASim_AbstractEvent, Legacy category ASIM › Save.",
             "Hunting queries: Microsoft Sentinel › Threat management › Hunting › Queries › New query: name and query from each "
@@ -715,7 +712,7 @@ $KvSecretUri = "https://$Kv.vault.azure.net/secrets/abstract-api-key?api-version
             "with an ARM template file holding the rule-*.json bodies (up to 50 rules per file). Imported rules get the template's IDs only if "
             "the file sets them.",
             "Workbooks: Microsoft Sentinel › Threat management › Workbooks › Add workbook › Edit › Advanced Editor (</>) › Gallery Template: "
-            "paste workbook-abstract.json (filled) › Apply › Save as Abstract Security for Microsoft Sentinel. Repeat with workbook-discovery.json. "
+            "paste workbook-abstract.json (filled) › Apply › Save as Abstract Security for Microsoft Sentinel. "
             "(Pasting JSON into the Advanced Editor is not described on Learn; it describes copying out.)",
             "Data connector page: no portal form. Use the Azure CLI or PowerShell step.",
             "Automation rule: Microsoft Sentinel › Configuration › Automation › Create › Automation rule: When incident is created, condition "
@@ -733,7 +730,7 @@ for r in high-or-critical:c0543ccb-b53d-5e56-917f-9210def2c413 repeated-auth-fai
          new-source:6126efee-c110-5e32-9653-e66192fc6c77 ingestion-errors:8c0dfe7d-54e5-5356-8616-1709a3724040; do
   az rest --method put --url "$SI/alertRules/${r#*:}?api-version=2023-02-01-preview" --body @"$DL/rule-${r%%:*}.json" -o none
 done
-for w in workbook-abstract workbook-discovery; do
+for w in workbook-abstract; do
   az monitor app-insights workbook create -g "$RG" -n "$(uuidgen | tr A-Z a-z)" -l "$LOCATION" --kind shared --category sentinel \
     --display-name "$(jq -r .displayName "$DL/$w.meta.json")" --version 1.0 --source-id "$WS_ID" \
     --serialized-data @"$(fill $w.json)" -o none
@@ -759,7 +756,7 @@ foreach ($k in $rules.Keys) {
   Invoke-AzRestMethod -Method PUT -Path "$Si/alertRules/$($rules[$k])?api-version=2023-02-01-preview" -Payload (Get-Content -Raw "$Dl/rule-$k.json")
 }
 # New-AzApplicationInsightsWorkbook has no -Kind; Sentinel lists kind shared workbooks, so PUT the workbook.
-foreach ($w in 'workbook-abstract','workbook-discovery') {
+foreach ($w in 'workbook-abstract') {
   $m = Get-Content -Raw "$Dl/$w.meta.json" | ConvertFrom-Json
   $body = @{ location = $Location; kind = 'shared'; properties = @{ displayName = $m.displayName; category = 'sentinel'; version = '1.0'
              sourceId = $WsId; serializedData = (Get-Content -Raw (Fill "$w.json")) } } | ConvertTo-Json -Depth 5
@@ -770,7 +767,7 @@ Invoke-AzRestMethod -Method PUT -Path "$Si/dataConnectorDefinitions/AbstractSecu
 Invoke-AzRestMethod -Method PUT -Path "$Si/automationRules/d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f?api-version=2023-02-01-preview" -Payload (Get-Content -Raw (Fill 'automation-tag.json'))''',
         "done_when": {
             "portal": {"check": "Logs › Functions › ASim_AbstractEvent; Sentinel › Analytics lists six Abstract rules (Disabled); Hunting lists four "
-                                "Abstract queries; Workbooks › My workbooks lists two; Data connectors lists Abstract Security (Security Data Pipeline); "
+                                "Abstract queries; Workbooks › My workbooks lists one; Data connectors lists Abstract Security (Security Data Pipeline); "
                                 "Automation lists the tag rule.", "proves": "Every item is installed."},
             "az": {"check": 'az monitor log-analytics workspace saved-search show -g "$RG" --workspace-name "$WS" -n ASim_AbstractEvent --query functionAlias -o tsv; '
                             'az rest --method get --url "$SI/alertRules?api-version=2023-02-01-preview" --query "length(value[?starts_with(properties.displayName, \'Abstract\')])"; '
@@ -778,7 +775,7 @@ Invoke-AzRestMethod -Method PUT -Path "$Si/automationRules/d3e4f5a6-7182-5c9d-0e
                             'az resource list -g "$RG" --resource-type Microsoft.Insights/workbooks --query "[?kind==\'shared\'] | length(@)"; '
                             'az rest --method get --url "$SI/automationRules/d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f?api-version=2023-02-01-preview" --query properties.order; '
                             'az rest --method get --url "$SI/dataConnectorDefinitions/AbstractSecurityConnector?api-version=2022-09-01-preview" --query kind -o tsv',
-                   "proves": "ASim_AbstractEvent; 6 rules; 4 hunting queries; 2 workbooks (more if the resource group holds others); order 1; Customizable."},
+                   "proves": "ASim_AbstractEvent; 6 rules; 4 hunting queries; 1 workbook (more if the resource group holds others); order 1; Customizable."},
             "powershell": {"check": "Get-AzSentinelAlertRule -ResourceGroupName $Rg -WorkspaceName $Ws | Where-Object DisplayName -like 'Abstract*' | Measure-Object",
                            "proves": "Count 6."},
         },
@@ -790,8 +787,6 @@ Invoke-AzRestMethod -Method PUT -Path "$Si/automationRules/d3e4f5a6-7182-5c9d-0e
             "rather than updating these.",
             "The parser, rule and hunting texts in the downloads are for store-once off and no vendor lanes. With other choices, take them from "
             "the what-if (the template substitutes the lane list and the store-once flag into them).",
-            "The discovery template's own workbook, Sentinel inventory (<workspace>), is a third workbook (workbook-discovery-inventory.json; "
-            "discoveryDeployWorkbook), covered by component 12.",
         ],
     },
     # 11 ---------------------------------------------------------------------------------------------------------------
@@ -882,77 +877,6 @@ New-AzSentinelAutomationRule -ResourceGroupName $Rg -WorkspaceName $Ws -Id f5a6b
             "Azure refuses a second assignment of a role an identity already holds on a scope (RoleAssignmentExists): skip a grant that exists.",
             "The connection body uses the public-cloud Key Vault audience https://vault.azure.net (the template derives it from environment()).",
             "Learn still marks managed-identity authentication for the Microsoft Sentinel connector as preview.",
-        ],
-    },
-    # 12 ---------------------------------------------------------------------------------------------------------------
-    {
-        "id": "discovery",
-        "title": "Discovery (Sentinel inventory)",
-        "creates": [
-            "A user-assigned identity abstract-sentinel-discovery-<id>; a storage account (StorageV2, Standard_LRS, Hot, public blob access off, "
-            "shared-key access off, OAuth by default, TLS 1.2, HTTPS only) with container sentinel-discovery; Storage Blob Data Contributor on "
-            "that container for the identity; Storage Blob Data Reader on it for the deployer (discoveryGrantDeployerBlobRead).",
-            "Reader, Microsoft Sentinel Reader and Log Analytics Reader for the identity on the workspace's resource group; Reader on the "
-            "subscription (discoveryAssignSubscriptionReader).",
-            "Two deployment scripts: an Azure PowerShell script (Az 14.0, timeout 2 h) that runs Get-SentinelInventory.ps1 read-only with "
-            "-SkipEntra and uploads inventory.zip, the CSVs and summary.json; an Azure CLI script (2.75.0) that builds report.html with "
-            "build_html_report.py and, with discoverySendToAbstract, PUTs inventory.zip and report.html to the SAS URL.",
-            "The workbook Sentinel inventory (<workspace>) (discoveryDeployWorkbook).",
-        ],
-        "settings": ["deployDiscovery", "discoveryDays", "discoveryDeviceDays", "discoveryProfileTopTables", "discoverySkipRuleQueryText",
-                     "discoverySkipContentQueryText", "discoveryDeployWorkbook", "discoverySendToAbstract", "discoveryAbstractSasUrl",
-                     "discoveryStorageAccountName", "discoveryAssignSubscriptionReader", "discoveryGrantDeployerBlobRead", "discoveryRbacWaitMinutes"],
-        "portal": [
-            "By hand there is no need for the identity, storage or deployment scripts: run the inventory as yourself.",
-            "Azure portal › Cloud Shell (PowerShell): upload Get-SentinelInventory.ps1 › run it as in the PowerShell form. It reads only (GET, "
-            "Resource Graph and Log Analytics queries) and writes a zip to the current folder.",
-            "To keep the in-Azure layout instead, create the identity, storage account, container and roles as in the Azure CLI form; deployment "
-            "scripts have no portal form outside a template.",
-        ],
-        "az": PREAMBLE_AZ + "\n" + _AZ_WS + r'''
-# The run itself needs PowerShell 7 and the Azure CLI (the kit reads through `az rest`), signed in as you:
-#   pwsh ./Get-SentinelInventory.ps1 -SubscriptionId "$SUB" -ResourceGroup "$RG" -WorkspaceName "$WS" \
-#        -Days 30 -DeviceDays 1 -ProfileTopTables 15 [-SkipRuleQueryText] [-SkipContentQueryText] [-SkipEntra]
-#   python3 build_html_report.py sentinel-inventory-*.zip --out report.html   (the report builder from the discovery kit)
-# The in-Azure layout the template builds, if you want the output in a storage account:
-SA=<storage-account-name>      # 3 to 24 lowercase letters and digits
-az identity create -g "$RG" -n abstract-sentinel-discovery -l "$LOCATION" -o none
-MI_OID=$(az identity show -g "$RG" -n abstract-sentinel-discovery --query principalId -o tsv)
-az storage account create -g "$RG" -n "$SA" -l "$LOCATION" --kind StorageV2 --sku Standard_LRS --access-tier Hot \
-  --allow-blob-public-access false --allow-shared-key-access false --min-tls-version TLS1_2 --https-only true -o none
-az storage container-rm create -g "$RG" --storage-account "$SA" -n sentinel-discovery --public-access off -o none
-C_ID=$(az storage container-rm show -g "$RG" --storage-account "$SA" -n sentinel-discovery --query id -o tsv)
-az role assignment create --assignee-object-id "$MI_OID" --assignee-principal-type ServicePrincipal --role ba92f5b4-2d11-453d-a403-e96b0029c9fe --scope "$C_ID" -o none
-for role in acdd72a7-3385-48ef-bd42-f606fba81ae7 8d289c81-5878-46d4-8554-54e1e3d8b5cb 73c42c96-874c-492b-b04d-ab87d138a893; do
-  az role assignment create --assignee-object-id "$MI_OID" --assignee-principal-type ServicePrincipal --role "$role" \
-    --scope "/subscriptions/$SUB/resourceGroups/$RG" -o none
-done
-# Subscription Reader (discoveryAssignSubscriptionReader): --role acdd72a7-3385-48ef-bd42-f606fba81ae7 --scope "/subscriptions/$SUB"
-az monitor app-insights workbook create -g "$RG" -n "$(uuidgen | tr A-Z a-z)" -l "$LOCATION" --kind shared --category sentinel \
-  --display-name "Sentinel inventory ($WS)" --version Notebook/1.0 --source-id "$WS_ID" --serialized-data @"$DL/workbook-discovery-inventory.json" -o none''',
-        "powershell": PREAMBLE_PS + r'''
-# PowerShell 7 and the Azure CLI, signed in as you (the kit calls `az rest`; it uses no Az module):
-./Get-SentinelInventory.ps1 -SubscriptionId $Sub -ResourceGroup $Rg -WorkspaceName $Ws -Days 30 -DeviceDays 1 -ProfileTopTables 15
-# In-Azure layout:
-New-AzUserAssignedIdentity -ResourceGroupName $Rg -Name abstract-sentinel-discovery -Location $Location
-New-AzStorageAccount -ResourceGroupName $Rg -Name '<storage-account-name>' -Location $Location -SkuName Standard_LRS -Kind StorageV2 `
-  -AllowBlobPublicAccess $false -AllowSharedKeyAccess $false -MinimumTlsVersion TLS1_2 -EnableHttpsTrafficOnly $true
-$ctx = New-AzStorageContext -StorageAccountName '<storage-account-name>' -UseConnectedAccount
-New-AzStorageContainer -Name sentinel-discovery -Context $ctx -Permission Off''',
-        "done_when": {
-            "portal": {"check": "The run ends with a zip and summary.json; summary.json lists areas read and read errors.",
-                       "proves": "The inventory finished; read_errors.csv names any area that was not read."},
-            "az": {"check": 'az role assignment list --assignee "$MI_OID" --all --query "[].roleDefinitionName" -o tsv; '
-                            'az storage account show -g "$RG" -n "$SA" --query "{pub:allowBlobPublicAccess,key:allowSharedKeyAccess}"',
-                   "proves": "Storage Blob Data Contributor, Reader, Microsoft Sentinel Reader, Log Analytics Reader; pub false, key false."},
-            "powershell": {"check": "Get-ChildItem ./sentinel-inventory-*/summary.json", "proves": "The file exists."},
-        },
-        "notes": [
-            "The template's deployment scripts cannot be run by hand outside a template; running the kit as yourself gives the same output with "
-            "your own rights (Reader, Microsoft Sentinel Reader and Log Analytics Reader are enough).",
-            "-SkipEntra skips the two Entra reads (licence counts, app-registration setting) that need Global Reader.",
-            "With shared keys off, even an Owner needs Storage Blob Data Reader on the container to open the report.",
-            "A workspace created the same day has nothing to inventory until its first complete day.",
         ],
     },
 ]

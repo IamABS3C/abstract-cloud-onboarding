@@ -8,7 +8,6 @@
     "excludeAsimFromAbstractTable": { "value": true },
     "deployContent": { "value": false },
     "deployPlaybooks": { "value": false },
-    "deployDiscovery": { "value": false },
     "keyVaultMode": { "value": "None" },
     "principalId": { "value": "05594182-4a53-4da9-841d-5706d8d9f77a" },
     "tags": { "value": { "purpose": "abstract-storeonce-proof" } }

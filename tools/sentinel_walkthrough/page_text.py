@@ -15,7 +15,7 @@ FLOW = [("Your sources", ""), ("Abstract pipelines", "qa"), ("Logs Ingestion API
 
 # party, what it needs, who provides it
 NEED = [
-    ("Azure", "A subscription and one resource group. Owner on the resource group, or Contributor with User Access Administrator, so the deployment can grant the Abstract app its one role. With Discovery on, it also grants Reader on the subscription, so you need Owner or User Access Administrator there, or clear that setting.",
+    ("Azure", "A subscription and one resource group. Owner on the resource group, or Contributor with User Access Administrator, so the deployment can grant the Abstract app its one role.",
      "Your Azure administrator"),
     ("Microsoft Sentinel", "A Log Analytics workspace with Microsoft Sentinel in that resource group. The template creates one, or uses the one you name.",
      "The template, or your Sentinel administrator"),
@@ -30,7 +30,7 @@ NEED = [
 ]
 
 ROLES = [
-    ("Owner, or Contributor with User Access Administrator", "The resource group", "You, to deploy: create the resources and grant the Abstract app its role on the Data Collection Rule. With Discovery on, the deployment also grants Reader on the subscription: you need Owner or User Access Administrator there, or clear that setting."),
+    ("Owner, or Contributor with User Access Administrator", "The resource group", "You, to deploy: create the resources and grant the Abstract app its role on the Data Collection Rule."),
     ("Monitoring Metrics Publisher", "The Data Collection Rule only", "The Abstract app. Monitoring Metrics Publisher on this rule is the only role this deployment gives the app. Its only data actions are Metrics/Write and Telemetry/Write; it has no action to read log data or change the rule. The deployment grants it."),
     ("Rights to register an app", "The Entra tenant", "You, when you register the Abstract app yourself."),
     ("Microsoft Graph Application.ReadWrite.All, granted once", "The Entra tenant", "Only when the template registers the app: the managed identity its script runs as. Remove the permission after onboarding."),
@@ -50,7 +50,7 @@ ADDED = [
     "A diagnostic setting that sends the rule's ingestion errors to DCRLogErrors.",
     "The content package Abstract Security for Microsoft Sentinel: a data connector tile, the ASim_AbstractEvent parser, six analytics rules (off), four hunting queries and two workbooks.",
     "Installed by default unless you clear it: the three playbooks (Logic Apps with a Sentinel connection) and the tag-and-prioritise automation rule (off).",
-    "Only if you choose them: a Key Vault for the Abstract API key, the app registration, the Content hub solutions, the Abstract destinations and the discovery inventory.",
+    "Only if you choose them: a Key Vault for the Abstract API key, the app registration, the Content hub solutions, and the Abstract destinations.",
 ]
 KEPT = [
     "Your analytics rules, automation rules, hunting queries, workbooks, playbooks and parsers. With Install the Content hub solutions on, a selected vendor's solution installed at an older version is reinstalled at Content hub's current version.",
@@ -187,7 +187,7 @@ SCENARIOS = [
      ["Its own content: the package Abstract Security for Microsoft Sentinel, the six Abstract analytics rules, the four Abstract hunting queries, the two workbooks, the three Abstract playbooks and the Abstract automation rules.",
       "Every deployment sets each of the six Abstract analytics rules on or off from enabledAnalyticsRules, and the Abstract automation rules from enableAutomationRules. An Abstract rule you switched on in Microsoft Sentinel and left out of the parameter is switched off again by the next deployment.",
       "To keep your choice, put it in the parameters file: list the rule in enabledAnalyticsRules, and set enableAutomationRules. On the form, tick the same rules on the Content tab each time.",
-      "With Discovery on, it reads your rules, functions and hunting queries, with their KQL unless you leave it out, into the report. With Install the Content hub solutions on, a selected vendor's solution installed at an older version is reinstalled."]),
+      "With Install the Content hub solutions on, a selected vendor's solution installed at an older version is reinstalled."]),
     ("edited", "You edited one of the template's own rules or workbooks",
      "A redeploy writes the template's definition of that item again, so the edit is replaced.",
      ["The template deploys each of its rules and workbooks under a fixed name, so the next deployment sets the item back to the template's definition.",

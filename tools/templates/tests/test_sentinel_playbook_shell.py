@@ -8,7 +8,7 @@ from tools.sentinel_playbook.shell import TABS, Edition, View, render
 REPO = Path(__file__).resolve().parents[3]
 LOGO = (REPO / "docs/public/brand/abstract-logo-white.svg").read_text()
 
-EXPECTED = ["start", "discover", "plan", "builder", "build", "setup", "sources", "content", "prove", "compare", "automate", "resources"]
+EXPECTED = ["start", "plan", "builder", "build", "setup", "sources", "content", "prove", "compare", "automate", "resources"]
 
 
 def _views():
@@ -33,7 +33,6 @@ def test_tabs_in_order():
 
 def test_stage_colours():
     colours = {t[0]: t[2] for t in TABS}
-    assert colours["discover"] == "var(--teal)"
     assert colours["plan"] == "var(--amber)"
     assert colours["build"] == "var(--pink)"
     assert colours["prove"] == "var(--blue)"
@@ -78,7 +77,7 @@ def test_router_section_hash():
 
     assert "closest(\".view\")" in ROUTER_JS and "scrollIntoView" in ROUTER_JS
     views = _views()
-    views[2] = View("plan", "Plan", "var(--amber)", "k", "Plan", "l", [("plan-x", "X")], "<p>b</p>")
+    views[1] = View("plan", "Plan", "var(--amber)", "k", "Plan", "l", [("plan-x", "X")], "<p>b</p>")
     html = render(views, Edition("Test", None, None, True))
     plan = re.search(r'<section class="view" data-view="plan"[^>]*>(.*?)</section>\s*<section class="view"', html, re.S).group(1)
     assert 'href="#plan-x"' in plan and plan.count('id="plan-x"') == 1

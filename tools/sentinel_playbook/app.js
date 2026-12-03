@@ -44,8 +44,8 @@
     return known;
   }
 
-  /* A discovery report's table volumes. Accepts summary.tables (rows with TableName and BillableGBPerDay,
-     as the inventory kit's tables.csv names them, or table / gbPerDay) or summary.volumes ({table: GB/day}).
+  /* A report's table volumes. Accepts summary.tables (rows with TableName and BillableGBPerDay,
+     as a tables.csv names them, or table / gbPerDay) or summary.volumes ({table: GB/day}).
      Never throws: anything unreadable is skipped, and a table the catalog does not know, or with no usable
      volume, is listed in `unknown`. `withData` lists every table with billable volume above zero, known or not. */
   function loadReport(summary) {
@@ -255,7 +255,7 @@
     return out;
   }
 
-  /* The discovery kit's tables.csv (Write-InventoryCsv: every field quoted, "" escapes a quote, CRLF line ends, a null is an
+  /* A tables.csv (every field quoted, "" escapes a quote, CRLF line ends, a null is an
      empty string), read as RFC 4180. Returns {tables:[{TableName, BillableGBPerDay}]} for loadReport, or {tables:[], error}. */
   function parseCsv(text) {
     var rows = [], row = [], field = "", i = 0, q = false, n = text.length;
@@ -283,7 +283,7 @@
     var ti = head.indexOf("TableName");
     var gi = head.indexOf("BillableGBPerDay");
     if (gi < 0) head.forEach(function (h, k) { if (gi < 0 && /gb.*per.*day/i.test(h)) gi = k; });
-    if (ti < 0 || gi < 0) return { tables: [], error: "This is not the discovery kit's tables.csv: it needs the columns TableName and BillableGBPerDay." };
+    if (ti < 0 || gi < 0) return { tables: [], error: "This is not a tables.csv with the columns TableName and BillableGBPerDay." };
     var tables = [];
     rows.forEach(function (r) {
       if (r[ti]) tables.push({ TableName: r[ti], BillableGBPerDay: r[gi] === undefined ? "" : r[gi] });
