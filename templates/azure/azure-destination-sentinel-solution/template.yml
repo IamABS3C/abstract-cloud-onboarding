@@ -111,11 +111,10 @@ prerequisites:
   (azure-destination-sentinel-app-by-graph) is not nested: it compiles to languageVersion 2.0 with a Graph extension,
   which would change the whole file''s language version, and Microsoft documents it for the Azure CLI and PowerShell
   only, not for a portal deployment or this form.'
-- 'installContentHubSolutions installs only solutions whose Content hub id is recorded
+- 'installContentHubSolutions installs only solutions whose Content hub id is recorded (cisco-umbrella installs
+  azuresentinel.azure-sentinel-solution-ciscoumbrella, read from the lab catalog; that install is not lab-proven yet)
   (content/content-hub-solutions.json, generated from the form''s VENDOR_SOLUTIONS). Skipped, never guessed, and
-  listed in contentHubSkippedLanes: aws-vpcflow (AWS VPC Flow Logs, no id recorded), cisco-umbrella (no id recorded;
-  the lab catalog shows azuresentinel.azure-sentinel-solution-ciscoumbrella, awaiting the owner''s decision),
-  syslog-appliances (ISC Bind installed; Sophos XG Firewall and Veeam App have no id recorded), and the ASIM lanes
+  listed in contentHubSkippedLanes: aws-vpcflow (AWS VPC Flow Logs, no id recorded), syslog-appliances (ISC Bind installed; Sophos XG Firewall and Veeam App have no id recorded), and the ASIM lanes
   asim-alert, asim-dhcp and asim-user-management, which have no vendor solution. A pure ARM resource cannot do the
   install: the catalog names a package by its contentId plus a hash of its version, so a template would have to pin a
   version (lab evidence 204).'
@@ -928,6 +927,17 @@ parameters:
     Example: latest.'
   default: default.azure_sentinel_destination.0_1_1
   example: latest
+- name: abstractClientId
+  type: string
+  required: false
+  description: 'Application (client) ID of the Abstract app, when appMode is Existing: the client_id of every Abstract destination
+    createAbstractDestination makes, and of the abstractDestination and laneDataCollectionRules outputs and abstractCommands.
+    Not the service principal''s Object ID (that is principalId). Required with createAbstractDestination and appMode Existing;
+    ignored with CreateWithScript, which uses the app it creates. Find it: Microsoft Entra ID > App registrations > the
+    app > Overview > Application (client) ID. Default: empty. Example: 00000000-0000-0000-0000-000000000000.'
+  default: ''
+  example: 00000000-0000-0000-0000-000000000000
+  find_it: az ad app list --display-name <app-name> --query "[0].appId" -o tsv
 - name: abstractClientSecret
   type: securestring
   required: false
