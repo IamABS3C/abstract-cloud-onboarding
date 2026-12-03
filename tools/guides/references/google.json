@@ -322,9 +322,9 @@
   {
     "topic_id": "cloud-shell-ephemeral",
     "title": "Use Cloud Shell",
-    "url": "https://docs.cloud.google.com/shell/docs/using-cloud-shell#choose_ephemeral_mode",
+    "url": "https://docs.cloud.google.com/shell/docs/using-cloud-shell#ephemeral-mode",
     "covers": "Ephemeral mode (ephemeral=true): files created in the session are deleted when it ends, versus the default 5 GB persistent home directory.",
-    "retrieved": "2026-10-11",
+    "retrieved": "2026-12-03",
     "status": 200
   },
   {

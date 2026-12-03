@@ -65,7 +65,7 @@ With one project ticked, script step 1 makes a sink in that project and does not
 
    **Check:** gcloud prints "You are now logged in as" and your account. If it shows another account, run the sign-in line again and choose the right one in the browser.
 
-   Google documentation: [Open in Cloud Shell](https://docs.cloud.google.com/shell/docs/open-in-cloud-shell#required_url_parameter) · [Use Cloud Shell](https://docs.cloud.google.com/shell/docs/using-cloud-shell#choose_ephemeral_mode) · [gcloud auth login](https://docs.cloud.google.com/sdk/gcloud/reference/auth/login)
+   Google documentation: [Open in Cloud Shell](https://docs.cloud.google.com/shell/docs/open-in-cloud-shell#required_url_parameter) · [Use Cloud Shell](https://docs.cloud.google.com/shell/docs/using-cloud-shell#ephemeral-mode) · [gcloud auth login](https://docs.cloud.google.com/sdk/gcloud/reference/auth/login)
 
 2. **Check first.** Cloud admin, in Cloud Shell.
 
@@ -449,7 +449,7 @@ With one project ticked, script step 1 makes a sink in that project and does not
 
    **Check:** gcloud prints "You are now logged in as" and your account. If it shows another account, run the sign-in line again and choose the right one in the browser.
 
-   Google documentation: [Open in Cloud Shell](https://docs.cloud.google.com/shell/docs/open-in-cloud-shell#required_url_parameter) · [Use Cloud Shell](https://docs.cloud.google.com/shell/docs/using-cloud-shell#choose_ephemeral_mode) · [gcloud auth login](https://docs.cloud.google.com/sdk/gcloud/reference/auth/login)
+   Google documentation: [Open in Cloud Shell](https://docs.cloud.google.com/shell/docs/open-in-cloud-shell#required_url_parameter) · [Use Cloud Shell](https://docs.cloud.google.com/shell/docs/using-cloud-shell#ephemeral-mode) · [gcloud auth login](https://docs.cloud.google.com/sdk/gcloud/reference/auth/login)
 
 2. **Check first.** Cloud admin, in Cloud Shell.
 
@@ -761,7 +761,7 @@ With one project ticked, script step 1 makes a sink in that project and does not
 
    **Check:** gcloud prints "You are now logged in as" and your account. If it shows another account, run the sign-in line again and choose the right one in the browser.
 
-   Google documentation: [Open in Cloud Shell](https://docs.cloud.google.com/shell/docs/open-in-cloud-shell#required_url_parameter) · [Use Cloud Shell](https://docs.cloud.google.com/shell/docs/using-cloud-shell#choose_ephemeral_mode) · [gcloud auth login](https://docs.cloud.google.com/sdk/gcloud/reference/auth/login)
+   Google documentation: [Open in Cloud Shell](https://docs.cloud.google.com/shell/docs/open-in-cloud-shell#required_url_parameter) · [Use Cloud Shell](https://docs.cloud.google.com/shell/docs/using-cloud-shell#ephemeral-mode) · [gcloud auth login](https://docs.cloud.google.com/sdk/gcloud/reference/auth/login)
 
 2. **Check first.** Cloud admin, in Cloud Shell.
 
@@ -1071,7 +1071,7 @@ With one project ticked, script step 1 makes a sink in that project and does not
 
    **Check:** gcloud prints "You are now logged in as" and your account. If it shows another account, run the sign-in line again and choose the right one in the browser.
 
-   Google documentation: [Open in Cloud Shell](https://docs.cloud.google.com/shell/docs/open-in-cloud-shell#required_url_parameter) · [Use Cloud Shell](https://docs.cloud.google.com/shell/docs/using-cloud-shell#choose_ephemeral_mode) · [gcloud auth login](https://docs.cloud.google.com/sdk/gcloud/reference/auth/login)
+   Google documentation: [Open in Cloud Shell](https://docs.cloud.google.com/shell/docs/open-in-cloud-shell#required_url_parameter) · [Use Cloud Shell](https://docs.cloud.google.com/shell/docs/using-cloud-shell#ephemeral-mode) · [gcloud auth login](https://docs.cloud.google.com/sdk/gcloud/reference/auth/login)
 
 2. **Check first.** Cloud admin, in Cloud Shell.
 
@@ -1381,7 +1381,7 @@ With one project ticked, script step 1 makes a sink in that project and does not
 
    **Check:** gcloud prints "You are now logged in as" and your account. If it shows another account, run the sign-in line again and choose the right one in the browser.
 
-   Google documentation: [Open in Cloud Shell](https://docs.cloud.google.com/shell/docs/open-in-cloud-shell#required_url_parameter) · [Use Cloud Shell](https://docs.cloud.google.com/shell/docs/using-cloud-shell#choose_ephemeral_mode) · [gcloud auth login](https://docs.cloud.google.com/sdk/gcloud/reference/auth/login)
+   Google documentation: [Open in Cloud Shell](https://docs.cloud.google.com/shell/docs/open-in-cloud-shell#required_url_parameter) · [Use Cloud Shell](https://docs.cloud.google.com/shell/docs/using-cloud-shell#ephemeral-mode) · [gcloud auth login](https://docs.cloud.google.com/sdk/gcloud/reference/auth/login)
 
 2. **Check first.** Cloud admin, in Cloud Shell.
 
@@ -1729,7 +1729,7 @@ With one project ticked, script step 1 makes a sink in that project and does not
 
    **Check:** gcloud prints "You are now logged in as" and your account. If it shows another account, run the sign-in line again and choose the right one in the browser.
 
-   Google documentation: [Open in Cloud Shell](https://docs.cloud.google.com/shell/docs/open-in-cloud-shell#required_url_parameter) · [Use Cloud Shell](https://docs.cloud.google.com/shell/docs/using-cloud-shell#choose_ephemeral_mode) · [gcloud auth login](https://docs.cloud.google.com/sdk/gcloud/reference/auth/login)
+   Google documentation: [Open in Cloud Shell](https://docs.cloud.google.com/shell/docs/open-in-cloud-shell#required_url_parameter) · [Use Cloud Shell](https://docs.cloud.google.com/shell/docs/using-cloud-shell#ephemeral-mode) · [gcloud auth login](https://docs.cloud.google.com/sdk/gcloud/reference/auth/login)
 
 2. **Check first.** Cloud admin, in Cloud Shell.
 
@@ -1828,7 +1828,7 @@ With one project ticked, script step 1 makes a sink in that project and does not
 
    **Check:** abstract.tfvars names your organization, folder or project ID and your logging project, and no placeholder in capitals is left in it.
 
-   Google documentation: [Deploy infrastructure using Infrastructure Manager](https://docs.cloud.google.com/infrastructure-manager/docs/deploy-resources) · [Use Cloud Shell](https://docs.cloud.google.com/shell/docs/using-cloud-shell#choose_ephemeral_mode)
+   Google documentation: [Deploy infrastructure using Infrastructure Manager](https://docs.cloud.google.com/infrastructure-manager/docs/deploy-resources) · [Use Cloud Shell](https://docs.cloud.google.com/shell/docs/using-cloud-shell#ephemeral-mode)
 
 9. **Set up.** Cloud admin, in Cloud Shell.
 
