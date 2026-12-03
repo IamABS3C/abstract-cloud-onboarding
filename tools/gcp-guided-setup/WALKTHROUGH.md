@@ -32,7 +32,7 @@ chmod +x tools/gcp-guided-setup/*.sh
 
 The script's first screen also offers to sign you in, switch account, start over or update the scripts. Run with no options, it then shows a menu: the guided setup (every step in order), any one step, an organization policy review, what is supported at the organization, folder and project, and one screen with every name, ID and account the setup uses. Each page below runs one step directly with `--step`.
 
-Google documentation: [Open in Cloud Shell](https://docs.cloud.google.com/shell/docs/open-in-cloud-shell#required_url_parameter) · [Use Cloud Shell](https://docs.cloud.google.com/shell/docs/using-cloud-shell#choose_ephemeral_mode) · [gcloud auth login](https://docs.cloud.google.com/sdk/gcloud/reference/auth/login) · [Manage files with Cloud Shell](https://docs.cloud.google.com/shell/docs/uploading-and-downloading-files)
+Google documentation: [Open in Cloud Shell](https://docs.cloud.google.com/shell/docs/open-in-cloud-shell#required_url_parameter) · [Use Cloud Shell](https://docs.cloud.google.com/shell/docs/using-cloud-shell#ephemeral-mode) · [gcloud auth login](https://docs.cloud.google.com/sdk/gcloud/reference/auth/login) · [Manage files with Cloud Shell](https://docs.cloud.google.com/shell/docs/uploading-and-downloading-files)
 
 Click **Start** to begin.
 
