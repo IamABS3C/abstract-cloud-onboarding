@@ -18,11 +18,6 @@ LINKS: dict[str, list[tuple[str, str]]] = {
         ("Microsoft Sentinel data lake overview", "azure/sentinel/datalake/sentinel-lake-overview"),
         ("What's new in Microsoft Sentinel", "azure/sentinel/whats-new"),
     ],
-    "discover": [
-        ("Manage data and connectors", "azure/sentinel/manage-data-overview"),
-        ("Plan costs and understand billing", "azure/sentinel/billing"),
-        ("Reduce costs", "azure/sentinel/billing-reduce-costs"),
-    ],
     "builder": [
         ("Deploy with Azure CLI and ARM templates", "azure/azure-resource-manager/templates/deploy-cli"),
         ("Deploy with Azure PowerShell and ARM templates", "azure/azure-resource-manager/templates/deploy-powershell"),

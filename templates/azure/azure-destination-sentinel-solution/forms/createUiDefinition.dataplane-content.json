@@ -39,7 +39,7 @@
         "type": "Microsoft.Common.TextBlock",
         "visible": true,
         "options": {
-          "text": "Pick what to set up below, and the form shows only the tabs and fields that choice needs. The full set is the Log Analytics workspace (new or yours), the Data Collection Endpoint and Rule Abstract sends to, the AbstractEventLogs_CL table, optional routes into the Microsoft ASIM tables, a data-lake table and vendor tables, the Abstract content (data connector page, parser, analytics rules, hunting queries, workbooks, playbooks and automation rules) and the read-only discovery inventory. Have ready: Contributor and User Access Administrator (or Owner) on the resource group, and the Abstract app registration if Abstract has already given you one."
+          "text": "Pick what to set up below, and the form shows only the tabs and fields that choice needs. The full set is the Log Analytics workspace (new or yours), the Data Collection Endpoint and Rule Abstract sends to, the AbstractEventLogs_CL table, optional routes into the Microsoft ASIM tables, a data-lake table and vendor tables, the Abstract content (data connector page, parser, analytics rules, hunting queries, workbooks, playbooks and automation rules). Have ready: Contributor and User Access Administrator (or Owner) on the resource group, and the Abstract app registration if Abstract has already given you one."
         }
       },
       {
@@ -56,7 +56,7 @@
         "type": "Microsoft.Common.OptionsGroup",
         "label": "How much to show",
         "defaultValue": "Recommended settings",
-        "toolTip": "What: 'Recommended settings' shows what a first install needs and uses Abstract's defaults; 'Show every setting' adds retention, table plans, content switches and discovery tuning. When: keep recommended unless you need to tune. Consequence: a hidden setting always sends its default, so switching back never deploys a value set by mistake. Portal: the template's README describes every setting.",
+        "toolTip": "What: 'Recommended settings' shows what a first install needs and uses Abstract's defaults; 'Show every setting' adds retention, table plans, and the individual content switches. When: keep recommended unless you need to tune. Consequence: a hidden setting always sends its default, so switching back never deploys a value set by mistake. Portal: the template's README describes every setting.",
         "constraints": {
           "allowedValues": [
             {
@@ -2258,14 +2258,6 @@
                 "visible": "[equals(basics('depth'), 'all')]"
               },
               {
-                "name": "deployDiscoveryWorkbook",
-                "type": "Microsoft.Common.CheckBox",
-                "label": "Workbook: Sentinel Discovery",
-                "defaultValue": true,
-                "toolTip": "What: a workbook that inventories the workspace's tables, connectors and ingestion so you can see what Abstract could take over. Portal: Microsoft Sentinel > Workbooks > My workbooks. When: keep on. Consequence: none on data; opened on demand.",
-                "visible": "[equals(basics('depth'), 'all')]"
-              },
-              {
                 "name": "deployAutomationRules",
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Automation rule: tag and prioritise Abstract incidents",
@@ -3110,7 +3102,6 @@
       "deployAnalyticsRules": "[steps('content').on_content.deployAnalyticsRules]",
       "deployHuntingQueries": "[if(equals(basics('depth'), 'all'), steps('content').on_content.deployHuntingQueries, bool('true'))]",
       "deployWorkbooks": "[if(equals(basics('depth'), 'all'), steps('content').on_content.deployWorkbooks, bool('true'))]",
-      "deployDiscoveryWorkbook": "[if(equals(basics('depth'), 'all'), steps('content').on_content.deployDiscoveryWorkbook, bool('true'))]",
       "deployAutomationRules": "[if(equals(basics('depth'), 'all'), steps('content').on_content.deployAutomationRules, bool('true'))]",
       "enabledAnalyticsRules": "[if(steps('content').on_content.deployAnalyticsRules, coalesce(steps('content').on_content.enabledAnalyticsRules, parse('[]')), parse('[]'))]",
       "enableAutomationRules": "[steps('content').on_content.enableAutomationRules]",
@@ -3137,8 +3128,7 @@
       "abstractClientId": "[if(and(and(or(or(equals('dataplane-content', 'dataplane'), equals('dataplane-content', 'dataplane-content'), equals('dataplane-content', 'everything')), and(equals('dataplane-content', 'custom'), bool('false'))), steps('app').on_app.createAbstractDestination), not(equals(steps('app').on_app.appMode, 'script'))), if(and(equals(steps('app').on_app.appMode, 'picker'), not(empty(coalesce(first(coalesce(steps('app').on_app.sp.objectId, parse('[]'))), ''))), not(equals(coalesce(first(coalesce(steps('app').on_app.sp.objectId, parse('[]'))), ''), '<default guid>'))), coalesce(steps('app').on_app.sp.appId, ''), coalesce(steps('app').on_app.abstractClientId, '')), '')]",
       "abstractClientSecret": "[if(and(and(or(or(equals('dataplane-content', 'dataplane'), equals('dataplane-content', 'dataplane-content'), equals('dataplane-content', 'everything')), and(equals('dataplane-content', 'custom'), bool('false'))), steps('app').on_app.createAbstractDestination), not(equals(steps('app').on_app.appMode, 'script')), equals(steps('app').on_app.clientSecretMode, 'typed')), coalesce(steps('app').on_app.abstractClientSecret, ''), '')]",
       "deployDataPlane": "[or(or(equals('dataplane-content', 'dataplane'), equals('dataplane-content', 'dataplane-content'), equals('dataplane-content', 'everything')), and(equals('dataplane-content', 'custom'), bool('false')))]",
-      "deployContent": "[or(or(equals('dataplane-content', 'content'), equals('dataplane-content', 'dataplane-content'), equals('dataplane-content', 'everything')), and(equals('dataplane-content', 'custom'), bool('false')))]",
-      "deployDiscovery": "[or(or(equals('dataplane-content', 'discovery-only'), equals('dataplane-content', 'everything')), and(equals('dataplane-content', 'custom'), bool('false')))]"
+      "deployContent": "[or(or(equals('dataplane-content', 'content'), equals('dataplane-content', 'dataplane-content'), equals('dataplane-content', 'everything')), and(equals('dataplane-content', 'custom'), bool('false')))]"
     }
   }
 }

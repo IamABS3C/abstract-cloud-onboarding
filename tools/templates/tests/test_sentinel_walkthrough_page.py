@@ -163,7 +163,7 @@ def test_form_fields_and_settings_are_all_documented():
             assert f["label"] and f["default"], (t["tab"], f["name"])
             assert html.escape(page.clean(f["label"])) in PAGE, f["label"]
     stats = json.loads((REPO / "tools/sentinel_walkthrough/page_stats.json").read_text())
-    assert n == stats["fields"] and n > 80
+    assert n == stats["fields"] and n > 70
     for name in json.loads((OUT / "files/azuredeploy.json").read_text())["parameters"]:
         assert f"<code>{name}</code>" in PAGE, name
     for o in json.loads((OUT / "files/azuredeploy.json").read_text())["outputs"]:
@@ -600,6 +600,10 @@ def _fragments(doc: str) -> set[str]:
     return {re.sub(r"\s+", " ", html.unescape(x)).strip() for x in re.split(r"<[^>]+>", t)} - {""}
 
 
+DISCOVERY_REMOVED = set(json.loads((REPO / "tools/templates/tests/fixtures/sentinel_walkthrough_discovery_removed.json")
+                                   .read_text(encoding="utf-8"))["fragments"])
+
+
 def test_everything_the_chapters_and_quick_start_said_is_still_on_the_page():
     """Compares text, fragment by fragment, with the page as it was before the one flow. The quick start reworded a few
     terms (lane, catch-all, data plane) that the chapters kept, so both sides are compared through quick_terms."""
@@ -615,6 +619,8 @@ def test_everything_the_chapters_and_quick_start_said_is_still_on_the_page():
     audit = set(json.loads((REPO / "tools/templates/tests/fixtures/sentinel_playbook_text_audit_2026_12_03.json").read_text())["fragments"])
     for f in old:
         if f in REMOVED or f in PS_REMOVED or f.startswith(REMOVED_PREFIX) or f in audit:
+            continue
+        if re.search("discover", f, re.I) or f in DISCOVERY_REMOVED:   # Discovery left the solution and the guides
             continue
         if page.NO_PS.search(f) or f in ps_blocks or f in hidden_steps or page.clean(f) != f:   # PowerShell is off the page until proven
             continue

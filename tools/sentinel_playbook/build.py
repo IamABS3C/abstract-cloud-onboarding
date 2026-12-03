@@ -1,6 +1,6 @@
 """Build the Sentinel playbook page: one self-contained index.html.
 
-Every tab is a real view (tools/sentinel_playbook/views). Build, Sources, Content and Discover's steps come from the committed
+Every tab is a real view (tools/sentinel_playbook/views). Build, Sources and Content steps come from the committed
 guide snapshot (guide_parts.json); `--refresh-guide` re-reads the guide folder (GUIDE_DIR) and rewrites it. The page is index.html plus
 shots/ and files/ (and diagrams/, when the guide snapshot has any) copied next to it.
 

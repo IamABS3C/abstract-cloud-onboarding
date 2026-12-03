@@ -9,12 +9,6 @@ DEPLOY_SOLUTION = ("https://portal.azure.com/#create/Microsoft.Template/uri/http
                    "createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2F"
                    "templates%2Fazure%2Fazure-destination-sentinel-solution%2FcreateUiDefinition.json")
 
-# The Deploy to Azure link exactly as the discovery template's README generates it.
-DEPLOY_DISCOVERY = ("https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2F"
-                    "abstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2Fazure-destination-sentinel-discovery%2Fazuredeploy.json/"
-                    "createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2F"
-                    "templates%2Fazure%2Fazure-destination-sentinel-discovery%2FcreateUiDefinition.json")
-
 VERIFY_KQL = ("// Abstract rows that arrived in the last hour, in every table the routes write\n"
               "let since = ago(1h);\nunion isfuzzy=true\n"
               " (AbstractEventLogs_CL | where ingestion_time() > since and isnotempty(acs_type) | summarize Rows = count() by Table = \"AbstractEventLogs_CL\"),\n"
@@ -28,30 +22,6 @@ VERIFY_KQL = ("// Abstract rows that arrived in the last hour, in every table th
               "// Anything Azure refused or dropped, last 4 hours (must be empty)\nDCRLogErrors\n| where TimeGenerated > ago(4h)\n| summarize Rows = count() by OperationName, Message")
 
 PARSER_KQL = "ASim_AbstractEvent\n| where TimeGenerated > ago(1h)\n| summarize Rows = count() by AbstractSourceTable, EventVendor, EventProduct"
-
-# The discovery report's files, as the guide's discovery() step "Open the report" lists them.
-REPORT_FILES = [
-    ("report.html", "The report"),
-    ("inventory.zip", "Everything below in one file"),
-    ("csv/*.csv", "One file per area"),
-    ("summary.json", "Totals and the status of each area"),
-    ("read_errors.csv", "Anything that could not be read, why, and the role that would grant it"),
-]
-
-# The guide's "What the report holds" table.
-REPORT_SHEETS = [
-    ("Overview", "Billable volume per day, tables with data, analytics rules enabled and the areas read"),
-    ("Tables", "Each table's volume and plan, and what reads it"),
-    ("Tier and benefits", "The workspace's tier and the benefits Microsoft applied"),
-    ("Connectors", "Data connectors and data collection rules"),
-    ("Content", "Analytics rules, hunting queries, workbooks and playbooks, and the tables each reaches"),
-    ("UEBA and SOC optimization", "UEBA settings and Microsoft's SOC optimization recommendations"),
-    ("CEF and Syslog", "Senders and their device vendors and products"),
-    ("Data lake", "Tables on the lake tier"),
-    ("Readiness", "What the Abstract routes would need in this workspace"),
-    ("TCO", "Measured volume at list price, with each price's source and date"),
-    ("Not read", "Anything the identity could not read"),
-]
 
 # ---------------------------------------------------------------------------------------------------------------------
 # The guided installer (templates/azure/azure-destination-sentinel-solution/scripts/Install-AbstractSentinel.ps1).
@@ -117,7 +87,7 @@ def analytics_rules() -> list[tuple[str, str]]:
 # "Recommended labels") gives each other folder a "use this only when" line. A test keeps one label per folder.
 # ---------------------------------------------------------------------------------------------------------------------
 TEMPLATE_LABELS = {
-    "azure-destination-sentinel-solution": "Start here. The data plane, vendor lanes, content and discovery in one deployment, each "
+    "azure-destination-sentinel-solution": "Start here. The data plane, vendor lanes and content in one deployment, each "
                                            "with its own switch.",
     "azure-destination-sentinel": "Use this only when you need a workspace tier other than the default, a workspace without Microsoft "
                                   "Sentinel, a table with another name or shape, or the role granted to a user or group. Otherwise it is "
@@ -128,8 +98,6 @@ TEMPLATE_LABELS = {
     "azure-destination-sentinel-app-by-script": "Use this only when a team that works in the portal must have the app created for it "
                                                 "and accepts a privileged identity made beforehand. Then deploy the solution with the "
                                                 "same rule names and principalId empty.",
-    "azure-destination-sentinel-discovery": "Use this only to inventory a workspace in another resource group or subscription, with "
-                                            "nothing else deployed. The solution runs the same inventory in its own resource group.",
     "azure-destination-sentinel-content-pack": "Not for customers. It is the input the solution's content is built from, and deployed "
                                                "beside the solution it would install an older version of the same content.",
 }

@@ -607,7 +607,7 @@ plans:
           Microsoft Sentinel, with its data plane off: in its form choose Content only, and give the workspace
           name. No analytics rule is turned on unless you list it in enabledAnalyticsRules.
         template: azure-destination-sentinel-solution
-        set: {deployDataPlane: false, deployDiscovery: false, createWorkspace: false}
+        set: {deployDataPlane: false, createWorkspace: false}
         needs: [SentinelStack]
         verify: >-
           In Microsoft Sentinel, Content hub > Installed lists Abstract Security for Microsoft Sentinel, and
@@ -1034,7 +1034,7 @@ advanced:
   - template: azure-destination-sentinel-solution
     why: One deployment that builds the Sentinel destination's ingestion stack and installs the Abstract content for Sentinel together, with optional ASIM, lake and vendor-native routes. Use it to install the Abstract content in Sentinel.
   - template: azure-destination-sentinel-discovery
-    why: A read-only inventory of an existing Sentinel workspace, run from your own subscription, with a self-contained HTML report in a storage account you own. Deploy it alone, or as part of the solution with deployDiscovery.
+    why: A read-only inventory of an existing Sentinel workspace, run from your own subscription, with a self-contained HTML report in a storage account you own. Deploy it on its own.
   - template: azure-access-key-vault-secrets-reader
     why: A building block the Sentinel templates call for you. Deploy it alone only to grant one identity read access to an existing Key Vault.
 

@@ -35,9 +35,6 @@
     "deployPlaybooks": {
       "value": false
     },
-    "deployDiscovery": {
-      "value": false
-    },
     "installContentHubSolutions": {
       "value": true
     },

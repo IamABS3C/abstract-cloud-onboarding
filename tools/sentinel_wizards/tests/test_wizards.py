@@ -40,8 +40,8 @@ VALUE_LESS = {"Microsoft.Common.InfoBox", "Microsoft.Common.TextBlock", "Microso
 
 # ------------------------------------------------------------------------------------------------ routes and help
 def test_route_ids_and_menu_order():
-    assert [r.id for r in ROUTES[:6]] == [m["id"] for m in R.MENU]
-    assert [r.id for r in ROUTES[6:]] == ["discovery", "dataplane-own-app", "app-by-script", "content-pack",
+    assert [r.id for r in ROUTES[:5]] == [m["id"] for m in R.MENU]
+    assert [r.id for r in ROUTES[5:]] == ["discovery", "dataplane-own-app", "app-by-script", "content-pack",
                                           "push-connector", "app-by-graph", "ingestion-api"]
     assert [r.id for r in ROUTES if r.recommended] == ["dataplane-content"]
 
@@ -68,15 +68,15 @@ def test_every_route_field_and_switch_is_a_template_parameter(route):
 
 def test_menu_switches_match_the_spec():
     fixed = {m["id"]: m["fixed"] for m in R.MENU}
-    assert fixed["discovery-only"] == {"deployDataPlane": False, "deployContent": False, "deployDiscovery": True,
-                                       "createWorkspace": False}
-    assert fixed["dataplane"] == {"deployContent": False, "deployDiscovery": False}
-    assert fixed["content"] == {"deployDataPlane": False, "deployDiscovery": False, "createWorkspace": False}
-    assert fixed["dataplane-content"] == {"deployDiscovery": False}
-    assert fixed["everything"] == {"deployDiscovery": True}
+    assert "discovery-only" not in fixed
+    assert fixed["dataplane"] == {"deployContent": False}
+    assert fixed["content"] == {"deployDataPlane": False, "createWorkspace": False}
+    assert fixed["dataplane-content"] == {}
+    assert fixed["everything"] == {}
     assert fixed["custom"] == {}
     custom = model.route("custom")
-    assert {"deployDataPlane", "deployContent", "deployDiscovery"} <= set(custom.fields)
+    assert {"deployDataPlane", "deployContent"} <= set(custom.fields)
+    assert not [n for n in custom.fields if "iscovery" in n]
 
 
 def test_a_route_naming_a_missing_parameter_raises(monkeypatch):
@@ -147,16 +147,6 @@ def test_tooltip_format():
     assert tip.index("Find it:") < tip.index("Example:") < tip.index("Default: abstract-dcr.")
     loc = model.route("discovery").fields["location"]
     assert loc.default == "the resource group's region" and loc.expression_default
-
-
-def test_discovery_pass_through_help_matches_the_discovery_template():
-    for name, src in F.DISCOVERY_PASS_THROUGH.items():
-        sol, disc = F.help_for(F.SOLUTION, name), F.help_for(F.DISCOVERY, src)
-        assert sol["label"] == disc["label"], name
-        assert sol["help"].startswith(disc["help"]) or name in F.DISCOVERY_PASS_THROUGH_OVERRIDES, name
-        sp, dp = model.arm(F.SOLUTION)["parameters"][name], model.arm(F.DISCOVERY)["parameters"][src]
-        assert sp["type"] == dp["type"], name
-        assert sp.get("defaultValue") == dp.get("defaultValue"), name
 
 
 # ------------------------------------------------------------------------------------------------ generated forms
@@ -400,10 +390,10 @@ def test_dashboard_portal_links():
     assert d["custom"]["portalUrl"].endswith("azure-destination-sentinel-solution%2FcreateUiDefinition.json")
     assert d["push-connector"]["templateUri"].endswith("docs/sentinel-guide/files/abstract-sentinel-push-connector.json")
     assert d["push-connector"]["portalUrl"].endswith("abstract-sentinel-push-connector.form.json")
-    assert d["discovery"]["portalUrl"].endswith("azure-destination-sentinel-discovery%2FcreateUiDefinition.json")
+    assert "discovery" not in d
     assert d["ingestion-api"]["next"] == [{"label": "The steps", "href": "#automate-api"},
                                           {"label": "Send a test event", "href": "#automate-api-test"}]
-    assert d["dataplane-content"]["terraform"] is True and d["discovery"]["terraform"] is False
+    assert d["dataplane-content"]["terraform"] is True and d["app-by-script"]["terraform"] is False
 
 
 def _repo_file(url: str):
@@ -700,7 +690,7 @@ def test_key_fields_show_only_when_the_deployment_stores_the_key():
         assert step.label == "Playbooks" and set(KEY_FIELDS) <= set(step.fields), rid
         if r.template == F.SOLUTION:
             assert r.fields["keyVaultMode"].show_if["deployPlaybooks"] is True, rid
-    for rid in ("discovery-only", "dataplane"):
+    for rid in ("dataplane",):
         assert "keyVaultMode" not in model.route(rid).fields, rid
     # the app-by-script vault keeps its own meaning and labels
     assert model.route("app-by-script").fields["keyVaultMode"].label == "Where the client secret is kept"

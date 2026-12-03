@@ -3,13 +3,13 @@
   "template-portal": 9,
   "template-cli": 12,
   "bicep": 12,
-  "manual-portal": 23,
-  "manual-cli": 23
+  "manual-portal": 22,
+  "manual-cli": 22
  },
- "steps": 31,
- "files": 94,
- "fields": 99,
- "settings": 75,
+ "steps": 29,
+ "files": 90,
+ "fields": 85,
+ "settings": 61,
  "shots": [
   "app-overview.webp",
   "app-register.webp",
@@ -61,5 +61,5 @@
  ],
  "removed": [],
  "gate": [],
- "bytes": 762064
+ "bytes": 728126
 }

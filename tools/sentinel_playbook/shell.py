@@ -15,10 +15,9 @@ UI_JS = HERE / "ui.js"
 GUIDE_UI_JS = HERE / "guide_ui.js"
 WIZARD_JS = HERE / "wizard.js"
 
-# (id, label, colour var). Stage colours: Discover teal, Plan amber, Build pink, Prove blue.
+# (id, label, colour var). Stage colours: Plan amber, Build pink, Prove blue.
 TABS: list[tuple[str, str, str]] = [
     ("start", "Start", "var(--pink)"),
-    ("discover", "Discover", "var(--teal)"),
     ("plan", "Plan", "var(--amber)"),
     ("builder", "Builder", "var(--pink)"),
     ("build", "Build", "var(--pink)"),
@@ -46,9 +45,6 @@ WALKTHROUGH_TEXT = "Setting it up? Open the setup playbook."
 # lake) are still element ids on Sources, and content is still a view, so they need no alias. The guide's Troubleshoot tab
 # (fix) has no counterpart; its nearest is Prove.
 ROUTE_ALIASES: dict[str, str] = {
-    "discovery": "discover",
-    "d-steps": "discover-steps",
-    "d-reads": "discover-report",
     "foundation": "build",
     "verify": "prove",
     "v-check": "prove-check",

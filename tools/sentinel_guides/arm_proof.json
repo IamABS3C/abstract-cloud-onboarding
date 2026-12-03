@@ -1,43 +1,40 @@
 {
   "template": {
     "path": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
-    "bytes": 1225223,
-    "sha256": "bbfc42fa254f4d74addd53078ed6450d0ecce75cde12ef911d37743f79cadb50",
+    "bytes": 976225,
+    "sha256": "df1048c8712caccd4bd4817b9450288927a9a1afd68018bd0a33e8c11ea5d23b",
     "templateLink": 0,
     "relativePath": 0,
     "primaryScriptUri": 0,
-    "parameters": 75,
-    "outputs": 20,
-    "top_level_resources": 10,
-    "resources_total": 114,
-    "nested_deployments": 14,
-    "top_nested": 8,
-    "inner_nested": 6,
+    "parameters": 61,
+    "outputs": 19,
+    "top_level_resources": 9,
+    "resources_total": 97,
+    "nested_deployments": 11,
+    "top_nested": 7,
+    "inner_nested": 4,
     "types": {
-      "Microsoft.Authorization/roleAssignments": 13,
+      "Microsoft.Authorization/roleAssignments": 9,
       "Microsoft.Insights/dataCollectionEndpoints": 1,
       "Microsoft.Insights/dataCollectionRules": 2,
       "Microsoft.Insights/diagnosticSettings": 2,
-      "Microsoft.Insights/workbooks": 3,
+      "Microsoft.Insights/workbooks": 1,
       "Microsoft.KeyVault/vaults": 2,
       "Microsoft.KeyVault/vaults/secrets": 1,
       "Microsoft.Logic/workflows": 3,
-      "Microsoft.ManagedIdentity/userAssignedIdentities": 3,
+      "Microsoft.ManagedIdentity/userAssignedIdentities": 2,
       "Microsoft.OperationalInsights/workspaces": 1,
       "Microsoft.OperationalInsights/workspaces/providers/alertRules": 6,
       "Microsoft.OperationalInsights/workspaces/providers/automationRules": 3,
       "Microsoft.OperationalInsights/workspaces/providers/contentPackages": 1,
-      "Microsoft.OperationalInsights/workspaces/providers/contentTemplates": 17,
+      "Microsoft.OperationalInsights/workspaces/providers/contentTemplates": 16,
       "Microsoft.OperationalInsights/workspaces/providers/dataConnectorDefinitions": 1,
-      "Microsoft.OperationalInsights/workspaces/providers/metadata": 20,
+      "Microsoft.OperationalInsights/workspaces/providers/metadata": 19,
       "Microsoft.OperationalInsights/workspaces/savedSearches": 5,
       "Microsoft.OperationalInsights/workspaces/tables": 4,
-      "Microsoft.Resources/deploymentScripts": 5,
-      "Microsoft.Resources/deployments": 14,
+      "Microsoft.Resources/deploymentScripts": 3,
+      "Microsoft.Resources/deployments": 11,
       "Microsoft.SecurityInsights/onboardingStates": 1,
-      "Microsoft.Storage/storageAccounts": 1,
-      "Microsoft.Storage/storageAccounts/blobServices": 1,
-      "Microsoft.Storage/storageAccounts/blobServices/containers": 1,
       "Microsoft.Web/connections": 3
     }
   },
@@ -63,10 +60,10 @@
     "parameters": "files/checkpoint.parameters.json with its two placeholders replaced by the lab workspace and the lab Abstract app's Object ID",
     "baseline": "A new scratch resource group holding only a Log Analytics workspace with Microsoft Sentinel on, created for this run and deleted after it. So the template's resources show as Create; the Ignore lines are resources already in the group that the template does not manage.",
     "counts": {
-      "Create": 53,
+      "Create": 50,
       "Ignore": 2
     },
-    "in_template": 53,
+    "in_template": 50,
     "changes": [
       {
         "changeType": "Create",
@@ -87,11 +84,6 @@
         "changeType": "Create",
         "type": "Microsoft.Insights/diagnosticSettings",
         "name": "abstract-dcr-errors"
-      },
-      {
-        "changeType": "Create",
-        "type": "Microsoft.Insights/workbooks",
-        "name": "0eed6619-5ebf-5ba9-bc53-4ac6f065d8cc"
       },
       {
         "changeType": "Create",
@@ -225,11 +217,6 @@
       },
       {
         "changeType": "Create",
-        "type": "Microsoft.SecurityInsights/contentTemplates",
-        "name": "wb-d07cfab9-8d01-51ae-854f-d42da10b792f"
-      },
-      {
-        "changeType": "Create",
         "type": "Microsoft.SecurityInsights/dataConnectorDefinitions",
         "name": "AbstractSecurityConnector"
       },
@@ -302,11 +289,6 @@
         "changeType": "Create",
         "type": "Microsoft.SecurityInsights/metadata",
         "name": "Workbook-8035733e-31c0-5561-b0b0-121fafff0c54"
-      },
-      {
-        "changeType": "Create",
-        "type": "Microsoft.SecurityInsights/metadata",
-        "name": "Workbook-d07cfab9-8d01-51ae-854f-d42da10b792f"
       },
       {
         "changeType": "Create",

@@ -17,7 +17,6 @@ ABSTRACT = {
     "Roles named": ("Every step names who does it: your Azure administrator, your Entra ID administrator or your Sentinel administrator.", "build"),
     "Tables written": ("A recommendation per source, into the table Microsoft's content reads, with what each option gives and costs.", "plan"),
     "Azure automation": ("Bicep or ARM, with a parameters file exported from your plan.", "automate"),
-    "Discovery": ("A read-only report from inside your subscription, loaded straight into the plan.", "discover"),
     "Sentinel content": ("Microsoft's content reads the native tables unchanged, and Abstract's own content installs with the deployment: in Abstract's lab, "
                          "{solution_content_installed}.", "content"),
 }

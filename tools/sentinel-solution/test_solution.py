@@ -178,12 +178,12 @@ def main():
     must = {"createWorkspace", "workspaceName", "principalId", "enableAsim", "asimSchemas",
             "excludeAsimFromAbstractTable", "lakeTableName", "lakeCategories", "nativeVendors", "deployPlaybooks",
             "deployDataConnectors", "deployParsers", "deployAnalyticsRules", "deployHuntingQueries", "deployWorkbooks",
-            "deployDiscoveryWorkbook", "deployAutomationRules", "deployPlaybookAutomationRules",
+            "deployAutomationRules", "deployPlaybookAutomationRules",
             "enabledAnalyticsRules", "enableAutomationRules"}
     check("createUiDefinition outputs are all template parameters", outputs <= params, f"unknown={sorted(outputs - params)}")
     check("createUiDefinition covers routing, vendor and content switches", must <= outputs, f"missing={sorted(must - outputs)}")
     steps = [s["label"] for s in ui["parameters"]["steps"]]
-    check("createUiDefinition step order", steps == ["Abstract app", "Data collection", "ASIM", "Data lake", "Vendor tables", "Content", "Playbooks", "Discovery"],
+    check("createUiDefinition step order", steps == ["Abstract app", "Data collection", "ASIM", "Data lake", "Vendor tables", "Content", "Playbooks"],
           f"steps={steps}")
 
     # 6. TCO excluded

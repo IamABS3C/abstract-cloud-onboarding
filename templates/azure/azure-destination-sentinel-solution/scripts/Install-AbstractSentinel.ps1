@@ -25,7 +25,7 @@
       abstract-sentinel-summary.md        the same in plain words, to hand to Abstract
       abstract-sentinel-answers.json      every choice made, to replay with -AnswersFile
       abstract-sentinel-parameters.json   the parameters passed to the deployment, without secure values
-    A secure parameter (abstractApiKey, discoveryAbstractSasUrl) is passed to the Azure CLI through a private file in
+    A secure parameter (abstractApiKey) is passed to the Azure CLI through a private file in
     the output folder that is removed as soon as the CLI call returns. Nothing prints a secret.
 
     Exit codes: 0 done, 1 a step failed, 2 bad arguments or answers file, 3 a lane family rule name is taken by a rule
@@ -99,12 +99,8 @@ $script:ParameterGroups = @'
     "lakeTableName", "lakeCategories", "lakeRetentionDays", "nativeVendors", "laneFamilies", "matchLaneKey", "oktaDomain",
     "excludeNativeVendorsFromAsim", "installContentHubSolutions"]},
   {"group": "Content", "parameters": ["deployContent", "deployDataConnectors", "deployParsers", "deployAnalyticsRules",
-    "enabledAnalyticsRules", "deployHuntingQueries", "deployWorkbooks", "deployDiscoveryWorkbook", "deployAutomationRules",
+    "enabledAnalyticsRules", "deployHuntingQueries", "deployWorkbooks", "deployAutomationRules",
     "enableAutomationRules"]},
-  {"group": "Discovery", "parameters": ["deployDiscovery", "discoveryDays", "discoveryDeviceDays", "discoveryProfileTopTables",
-    "discoverySkipRuleQueryText", "discoverySkipContentQueryText", "discoveryDeployWorkbook", "discoverySendToAbstract",
-    "discoveryAbstractSasUrl", "discoveryStorageAccountName", "discoveryAssignSubscriptionReader",
-    "discoveryGrantDeployerBlobRead", "discoveryRbacWaitMinutes"]},
   {"group": "Playbooks, Key Vault and playbook grants", "parameters": ["deployPlaybooks", "deployPlaybookAutomationRules",
     "abstractBaseUrl", "abstractVendorAccountId", "keyVaultSecretUri", "lookbackHours", "keyVaultMode", "abstractApiKey",
     "keyVaultName", "keyVaultNameSuffix", "keyVaultSecretName", "grantPlaybookRoles", "grantPlaybookResponder",
@@ -1415,11 +1411,6 @@ function Get-SecureValues {
     $mode = [string](Get-EffectiveValue -Parameters $State.Parameters -Values $State.Values -Name 'keyVaultMode')
     if ($mode -eq 'Create' -or $mode -eq 'Existing') {
         $secure['abstractApiKey'] = Get-SecretInput -EnvName 'ABSTRACT_API_KEY' -Prompt 'Abstract API key (keyVaultMode stores it in Key Vault)'
-    }
-    $send = Get-EffectiveValue -Parameters $State.Parameters -Values $State.Values -Name 'discoverySendToAbstract'
-    $discovery = Get-EffectiveValue -Parameters $State.Parameters -Values $State.Values -Name 'deployDiscovery'
-    if ($send -eq $true -and $discovery -eq $true) {
-        $secure['discoveryAbstractSasUrl'] = Get-SecretInput -EnvName 'ABSTRACT_DISCOVERY_SAS_URL' -Prompt 'SAS URL Abstract gave you for the discovery report'
     }
     return $secure
 }

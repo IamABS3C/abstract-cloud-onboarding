@@ -23,7 +23,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[3]
 SOL = "templates/azure/azure-destination-sentinel-solution"
 FORMS = [f"{SOL}/createUiDefinition.json", *(f"{SOL}/forms/createUiDefinition.{p}.json" for p in
-         ("content", "dataplane", "dataplane-content", "discovery-only", "everything")),
+         ("content", "dataplane", "dataplane-content", "everything")),
          f"{SOL}/content/template-spec/uiFormDefinition.json"]
 INSTALLER = f"{SOL}/content/template-spec/templateSpec.installer.json"
 TEMPLATE = f"{SOL}/azuredeploy.json"

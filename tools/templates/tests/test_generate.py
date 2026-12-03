@@ -383,6 +383,9 @@ def test_site_guide_anchor_must_exist_on_the_page(tmp_path):
     src = real / "templates" / "azure" / "azure-destination-sentinel-discovery"
     folder = tmp_path / "templates" / "azure" / src.name
     shutil.copytree(src, folder)
+    # No committed template links a guide #part since the guide dropped its Discover tab: give the copy one.
+    with open(folder / "template.yml", "a", encoding="utf-8") as fh:
+        fh.write("site_guide: sentinel-guide#discover\n")
     page = tmp_path / "docs" / "public" / "sentinel-guide" / "index.html"
     page.parent.mkdir(parents=True)
     t = load_template(folder)
@@ -404,9 +407,9 @@ def test_every_site_guide_link_resolves_on_the_committed_page():
     seen = 0
     for t in load_all(real / "templates"):
         sg = t.raw.get("site_guide")
-        if sg and "#" in sg:
+        if sg:
             folder, _, anchor = sg.partition("#")
             page = (real / "docs" / "public" / folder / "index.html").read_text(encoding="utf-8")
-            assert generate._page_has_anchor(page, anchor), f"{t.id}: {sg}"
+            assert not anchor or generate._page_has_anchor(page, anchor), f"{t.id}: {sg}"
             seen += 1
     assert seen

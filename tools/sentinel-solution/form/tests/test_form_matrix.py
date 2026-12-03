@@ -36,7 +36,12 @@ def run(form: dict, name: str):
     _, over = M.C[name]
     vals = M.defaults()
     vals.update(json.loads(json.dumps(over)))
-    outs = {k: evaluate(v, vals, M.ENV) for k, v in form["parameters"]["outputs"].items()}
+    outs = {}
+    for k, v in form["parameters"]["outputs"].items():
+        try:
+            outs[k] = evaluate(v, vals, M.ENV)
+        except NullRef:   # the old form's discovery outputs read a tab the values no longer carry
+            outs[k] = None
     return outs, blocks(form, vals, M.ENV)
 
 
@@ -56,6 +61,13 @@ def by_name(form: dict) -> dict:
 
 # ------------------------------------------------------------------------------------------------ unchanged behaviour
 VALID = sorted(n for n, g in GOLDEN.items() if n[0] in "cv" and not g["blocked"])
+# Discovery left the solution on 2026-12-03 (owner decision, PR #96): its parameters and the discovery-only choice are gone.
+GONE = {"c02-discovery-only"}
+STILL_VALID = [n for n in VALID if n not in GONE]
+
+
+def without_discovery(outs: dict) -> dict:
+    return {k: v for k, v in outs.items() if "iscovery" not in k}
 
 
 def test_the_old_form_reproduces_the_audit():
@@ -66,13 +78,17 @@ def test_the_old_form_reproduces_the_audit():
     assert len(VALID) == 41, VALID   # the audit's 44 validate passes = these 26 c and 15 v, plus d11, d12 and d13
 
 
-@pytest.mark.parametrize("name", VALID)
+@pytest.mark.parametrize("name", STILL_VALID)
 def test_valid_combination_sends_the_same(name):
+    """Everything but discovery is sent exactly as before; no discovery parameter is sent any more."""
     outs, why = run(NEW, name)
     assert not why, why
-    old = GOLDEN[name]["outputs"]
-    assert {k: outs[k] for k in old} == old
-    assert set(outs) == set(old)
+    assert outs == without_discovery(GOLDEN[name]["outputs"])
+
+
+def test_everything_equals_azure_resources_and_content():
+    """With discovery gone, Everything sends what Azure resources + content sends."""
+    assert run(NEW, "c05-everything")[0] == run(NEW, "c01-default-dataplane-content")[0]
 
 
 # ------------------------------------------------------------------------------------------------ the 11 findings
@@ -233,7 +249,7 @@ def test_every_dead_end_probe_is_blocked_or_gone():
             assert why, name
 
 
-@pytest.mark.parametrize("preset", ["dataplane", "content", "dataplane-content", "everything", "discovery-only"])
+@pytest.mark.parametrize("preset", ["dataplane", "content", "dataplane-content", "everything"])
 def test_presets_keep_the_destination_working(preset):
     """The dataplane preset has no Playbooks tab: the destinations' API key must still be sent."""
     form = json.loads((SOLUTION / "forms" / f"createUiDefinition.{preset}.json").read_text())

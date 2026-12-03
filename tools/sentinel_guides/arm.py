@@ -326,13 +326,6 @@ PURPOSE = {
     ("family", "Microsoft.Authorization/roleAssignments"): "Monitoring Metrics Publisher on the family rule for the Abstract app.",
     ("grants", "Microsoft.Authorization/roleAssignments", "0"): "Key Vault Secrets User on the API-key secret, for each playbook.",
     ("grants", "Microsoft.Authorization/roleAssignments", "1"): "Microsoft Sentinel Responder on the workspace, for each playbook.",
-    ("discovery", "Microsoft.ManagedIdentity/userAssignedIdentities"): "The identity the discovery scripts run as.",
-    ("discovery", "Microsoft.Storage/storageAccounts"): "Where the discovery report is written.",
-    ("discovery", "Microsoft.Storage/storageAccounts/blobServices"): "Blob service for the report.",
-    ("discovery", "Microsoft.Storage/storageAccounts/blobServices/containers"): "The report container.",
-    ("discovery", "Microsoft.Authorization/roleAssignments"): "A role the discovery identity or the deployer needs to write or read the report.",
-    ("discovery", "Microsoft.Resources/deploymentScripts"): "Reads the workspace inventory and writes the report.",
-    ("discovery", "Microsoft.Insights/workbooks"): "The discovery template's own inventory workbook.",
     ("content", "Microsoft.OperationalInsights/workspaces/providers/contentPackages"): "Registers the package Abstract Security for Microsoft Sentinel in the workspace.",
     ("content", "Microsoft.OperationalInsights/workspaces/providers/contentTemplates"): "One installable item of the package, as Content hub shows it.",
     ("content", "Microsoft.OperationalInsights/workspaces/providers/dataConnectorDefinitions"): "The data connector tile Abstract Security (Security Data Pipeline).",
@@ -350,12 +343,9 @@ GROUPS = {
     "abstract-sentinel-dcr-": ("family", "Lane-family rules", "One Data Collection Rule per family in laneFamilies. The Check Point file lists none, so this loop runs zero times."),
     "abstract-sentinel-content": ("content", "Content", "The Sentinel content package and every item in it, each behind its own switch."),
     "abstract-sentinel-playbook-grants": ("grants", "Playbook grants", "The playbooks' roles on the API-key secret and the workspace."),
-    "abstract-sentinel-discovery": ("discovery", "Discovery", "A read-only inventory of the workspace, written to a storage account."),
     "abstract-playbook-": ("playbook", "Playbook", "One playbook and its Sentinel connection."),
-    "sentinel-discovery-roles-": ("discovery", "Discovery", "Grants the discovery identity its roles on this resource group."),
-    "sentinel-discovery-reader-": ("discovery", "Discovery", "Grants the discovery identity Reader on the subscription."),
 }
-GROUP_INTRO = {g[0]: g for k, g in GROUPS.items() if not k.startswith("sentinel-discovery-")}
+GROUP_INTRO = {g[0]: g for k, g in GROUPS.items()}
 
 
 def _group_of(name) -> tuple[str, str, str]:
@@ -548,8 +538,6 @@ def all_types(template: dict) -> list[str]:
 LAB_SWAP = [
     (re.compile(r"/subscriptions/[0-9a-f-]{36}", re.I), "/subscriptions/<subscription-id>"),
     (re.compile(r"/resourceGroups/[^/]+", re.I), "/resourceGroups/<resource-group>"),
-    (re.compile(r"abstract-sentinel-discovery-[a-z0-9]{8,}"), "<discovery-identity>"),
-    (re.compile(r"absdisc[a-z0-9]+"), "<discovery-storage-account>"),
     (re.compile(r"abstract-sentinel-[a-z0-9]{13}\b"), WS),
     (re.compile(r"\bsentinel-ws-example\b"), WS),   # the scratch workspace of the 2026-12-03 record
 ]
@@ -784,7 +772,7 @@ def s2_get(facts: dict, proof: dict) -> str:
         ("<p>Checked on " + e(m.get("checked", "")) + ": the published file has the same SHA-256 as the download above.</p>" if m.get("equal_to_repo") else "") +
         "<p><b>What fully nested means here.</b> Everything the deployment needs is inside this one file. At the top level it has "
         f"{facts['top_level_resources']} resources, {facts['top_nested']} of them nested deployments; those hold {facts['inner_nested']} more nested "
-        f"deployments (the three playbooks inside the content deployment and two role deployments inside discovery), {nest} in all, and "
+        f"deployments (the three playbooks inside the content deployment), {nest} in all, and "
         f"{facts['resources_total']} resources counting everything inside them. Every nested deployment carries its template inline. The file has "
         f"<b>{facts['templateLink']}</b> <code>templateLink</code> entries, so Azure never downloads a second template, and its deployment scripts carry "
         "their code inline (no <code>primaryScriptUri</code> or <code>supportingScriptUris</code>). All Sentinel content (rules, hunting queries, "
@@ -794,7 +782,7 @@ def s2_get(facts: dict, proof: dict) -> str:
         + kit.code("jq '[.. | objects | select(has(\"templateLink\"))] | length' azuredeploy.json                            # " + str(facts["templateLink"]) + "\n"
                    "jq '[.. | objects | select(.type? == \"Microsoft.Resources/deployments\")] | length' azuredeploy.json   # " + str(nest)) +
         "<p><b>From the Bicep source instead.</b> The file is built from <code>main.bicep</code>, <code>family-dcr.bicep</code> and "
-        "<code>playbook-grants.bicep</code>, which read <code>../azure-destination-sentinel</code>, <code>../azure-destination-sentinel-discovery</code>, "
+        "<code>playbook-grants.bicep</code>, which read <code>../azure-destination-sentinel</code>, "
         "<code>../_modules</code> and <code>content/</code>. Clone the whole repository, not only this folder:</p>"
         + kit.code(f"git clone {CLONE}\ncd abstract-cloud-templates/templates/azure/azure-destination-sentinel-solution") +
         "<p>Building the Bicep gives the same template as the file above. The bytes differ only in how a few non-ASCII characters are written "
@@ -866,6 +854,10 @@ def s4_preview(proof: dict) -> str:
                f"{w.get('in_template', 0)} of those are resources this file deploys, all Create. Ignore lines are resources already in the group "
                "that the template does not manage. On a group with an earlier deployment of this solution, its resources show as Modify or "
                "NoChange instead, and anything the new values no longer deploy shows as Ignore: an incremental deployment leaves it in place.</p>")
+        gone = sum(w.get("later_removed", {}).values())
+        if gone:
+            res += (f"<p>That run was recorded before one workbook, with its content template and metadata, left the solution, so this file "
+                    f"now deploys {w.get('in_template', 0) - gone} of them.</p>")
     body = (
         "<p>What-if reads the template and your resource group and lists what would be created, changed or left alone. It changes nothing. "
         "Use the same deployment name here and in step 5.</p>" +
@@ -1113,7 +1105,6 @@ OUTPUT_USE = {
     "dataFlowCount": "Dataflows on the main rule. With the Check Point file: 2 (the catch-all and the csl-cef lane). Azure allows 20.",
     "nativeVendorTables": "Vendor tables the template created. Empty for Check Point: CommonSecurityLog already exists.",
     "laneDataCollectionRules": "One entry per lane-family rule. Empty for Check Point.",
-    "discoveryReportBlobUrl": "The discovery report's address. Empty unless deployDiscovery is true.",
     "contentTemplateCount": "How many content items the package registered.",
     "abstractDestination": "The four values Abstract needs, in one object: tenant_id, data_collection_endpoint, data_collection_rule_id, log_stream_name.",
     "abstractApiKeySecretUri": "The Key Vault secret the playbooks read the Abstract API key from. Empty for Check Point.",

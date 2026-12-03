@@ -5,8 +5,6 @@ Inputs (read, never edited):
   ../azure-destination-sentinel-content-pack/mainTemplate.json  the content pack's live resources
   content/rules/*.kql (in the template folder)                    the analytic rule queries, rewritten to read
                                                                  tables directly (no workspace functions)
-  git HEAD:tools/sentinel-discovery/Sentinel-Inventory-Workbook.json   the discovery workbook (committed copy,
-                                                                 never the working copy)
 
 Output: content.json, an ARM template that main.bicep deploys as a module after the data plane. For every item it
 deploys a contentTemplate (so Content hub lists it under the solution) and, behind a deploy* switch, the live
@@ -29,7 +27,6 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 HERE = REPO / "templates" / "azure" / "azure-destination-sentinel-solution"     # the template folder
 PACK = HERE.parent / "azure-destination-sentinel-content-pack" / "mainTemplate.json"
-DISCOVERY = "tools/sentinel-discovery/Sentinel-Inventory-Workbook.json"
 OUT = HERE / "content" / "content.json"
 WORKBOOK_DIR = Path(__file__).resolve().parent / "content" / "workbooks"
 PRICES = REPO / "tools" / "sentinel_playbook" / "prices.json"
@@ -39,7 +36,6 @@ SOLUTION_ID = "abstractsecurity.abstract-security-sentinel"
 VERSION = "4.1.2"
 NAME = "Abstract Security for Microsoft Sentinel"
 NS = uuid.UUID("6f0b6b8e-5d2a-4c1e-9a55-2f0c5e1b7a10")      # namespace for the new content ids
-DISCOVERY_WB_ID = str(uuid.uuid5(NS, "workbook/sentinel-discovery"))
 # One tabbed workbook (content/workbooks/hub.py) replaces Pipeline Overview, Value & ROI, Data Health and Cost by Table.
 HUB_WB_ID = str(uuid.uuid5(NS, "workbook/abstract-sentinel"))
 HUB_TITLE = "Abstract Security for Microsoft Sentinel"
@@ -338,14 +334,6 @@ def content_template(kind, content_id, display, inner_resources, inner_params=No
                            "id": product_id(kind, content_id), "version": VERSION}}
 
 
-def discovery_workbook():
-    raw = subprocess.run(["git", "-C", str(REPO), "show", f"HEAD:{DISCOVERY}"], check=True,
-                         capture_output=True, text=True).stdout
-    wb = json.loads(raw)
-    wb.pop("$schema", None)       # a schema URL pointing at a public repository; the portal does not need it
-    return wb
-
-
 def own_workbook(filename):
     """A workbook written in this repo (content/workbooks), with the price datatable filled from prices.json."""
     prices = json.loads(PRICES.read_text())
@@ -604,19 +592,6 @@ def build():
     add_item("HuntingQuery", hq_id, hq["properties"]["displayName"], [copy.deepcopy(hq)], f"HuntingQuery-{hq_id}", hq_pid,
              "[parameters('deployHuntingQueries')]", [copy.deepcopy(hq), metadata("HuntingQuery", hq_id, hq_pid, f"HuntingQuery-{hq_id}")])
 
-    # The discovery workbook (new content).
-    wb = discovery_workbook()
-    wb_res = {"type": "Microsoft.Insights/workbooks", "apiVersion": "2022-04-01",
-              "name": f"[guid(parameters('workspace'),'{DISCOVERY_WB_ID}')]",
-              "location": "[parameters('workspaceLocation')]", "kind": "shared",
-              "properties": {"displayName": "Abstract Security - Sentinel Discovery",
-                             "serializedData": json.dumps(wb), "version": "1.0", "category": "sentinel",
-                             "sourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace'))]"}}
-    pid = f"[resourceId('Microsoft.Insights/workbooks', guid(parameters('workspace'),'{DISCOVERY_WB_ID}'))]"
-    add_item("Workbook", DISCOVERY_WB_ID, "Abstract Security - Sentinel Discovery", [copy.deepcopy(wb_res)],
-             f"Workbook-{DISCOVERY_WB_ID}", pid, "[parameters('deployDiscoveryWorkbook')]",
-             [wb_res, metadata("Workbook", DISCOVERY_WB_ID, pid, f"Workbook-{DISCOVERY_WB_ID}")])
-
     # The tabbed workbook (new content, behind deployWorkbooks).
     w_res = {"type": "Microsoft.Insights/workbooks", "apiVersion": "2022-04-01",
              "name": f"[guid(parameters('workspace'),'{HUB_WB_ID}')]",
@@ -644,9 +619,9 @@ def build():
                    "tables, the ASim_AbstractEvent parser, six analytics rules that read the tables directly and call no "
                    "workspace function (Defender custom detections cannot call one): high or critical events, repeated sign-in failures followed by a success, "
                    "Abstract findings, and three health rules (data stopped arriving, new source seen, ingestion errors); "
-                   "four hunting queries, two workbooks (Abstract "
+                   "four hunting queries, one workbook (Abstract "
                    "Security for Microsoft Sentinel, with tabs for overview, sources and coverage, data health, security activity, detections "
-                   "and response, and cost and volume; and Sentinel Discovery), three playbooks and three automation rules.</p>"),
+                   "and response, and cost and volume), three playbooks and three automation rules.</p>"),
                "dependencies": {"operator": "AND", "criteria": criteria}})
     pkg["properties"] = pp
 
@@ -664,7 +639,7 @@ def build():
             "lookbackHours": copy.deepcopy(pack["parameters"]["lookbackHours"]),
             **{s: {"type": "bool", "defaultValue": True} for s in
                ["deployDataConnectors", "deployParsers", "deployAnalyticsRules", "deployHuntingQueries",
-                "deployWorkbooks", "deployDiscoveryWorkbook", "deployPlaybooks", "deployAutomationRules"]},
+                "deployWorkbooks", "deployPlaybooks", "deployAutomationRules"]},
             "deployPlaybookAutomationRules": {"type": "bool", "defaultValue": False},
             "enabledAnalyticsRules": {"type": "array", "defaultValue": []},
             "enableAutomationRules": {"type": "bool", "defaultValue": False},

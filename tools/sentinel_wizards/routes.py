@@ -15,7 +15,7 @@ APP_BY_GRAPH = "azure-destination-sentinel-app-by-graph"
 GROUPS = [
     {"id": "solution", "label": "One-deploy solution",
      "intro": "One template, azure-destination-sentinel-solution, that builds the data plane, installs the Abstract content "
-              "and can run the discovery scan. Pick what you want from the menu; each choice shows only the fields it "
+              "and installs the Abstract content. Pick what you want from the menu; each choice shows only the fields it "
               "needs and deploys only those parts."},
     {"id": "standalone", "label": "Standalone templates",
      "intro": "Each part on its own, for a customer who needs one piece, a different way to create the Abstract app, or "
@@ -24,25 +24,22 @@ GROUPS = [
 
 # The solution's menu: the switches each choice sets. Custom sets none and shows the three switches.
 MENU = [
-    {"id": "discovery-only", "label": "Discovery only",
-     "pitch": "A read-only scan of a workspace that already runs Microsoft Sentinel. Nothing in the workspace changes.",
-     "fixed": {"deployDataPlane": False, "deployContent": False, "deployDiscovery": True, "createWorkspace": False}},
     {"id": "dataplane", "label": "Data plane only",
      "pitch": "The workspace (new or yours), the Data Collection Endpoint and Rule, the Abstract table and the role for "
               "the Abstract app: everything Abstract needs to send.",
-     "fixed": {"deployContent": False, "deployDiscovery": False}},
+     "fixed": {"deployContent": False}},
     {"id": "content", "label": "Content only",
      "pitch": "The Abstract rules, workbooks, parser and playbooks, installed into a workspace that already receives "
               "Abstract data.",
-     "fixed": {"deployDataPlane": False, "deployDiscovery": False, "createWorkspace": False}},
+     "fixed": {"deployDataPlane": False, "createWorkspace": False}},
     {"id": "dataplane-content", "label": "Data plane + content", "recommended": True,
      "pitch": "Everything Abstract needs to send, and the Abstract content that reads it, in one deployment.",
-     "fixed": {"deployDiscovery": False}},
+     "fixed": {}},
     {"id": "everything", "label": "Everything",
-     "pitch": "The data plane, the Abstract content and the read-only discovery scan of the workspace.",
-     "fixed": {"deployDiscovery": True}},
+     "pitch": "The data plane and the Abstract content, in one deployment.",
+     "fixed": {}},
     {"id": "custom", "label": "Custom",
-     "pitch": "Tick the parts you want: data plane, content and discovery.",
+     "pitch": "Tick the parts you want: data plane and content.",
      "fixed": {}},
 ]
 
@@ -69,7 +66,7 @@ OLD_WS = {"createWorkspace": False}
 
 # ---------------------------------------------------------------------------------------------------- solution steps
 S_SWITCHES = {"id": "parts", "label": "Parts", "intro": "Choose which parts this deployment builds.",
-              "fields": ["deployDataPlane", "deployContent", "deployDiscovery"]}
+              "fields": ["deployDataPlane", "deployContent"]}
 S_WORKSPACE = {"id": "workspace", "label": "Workspace",
                "intro": "The Microsoft Sentinel workspace Abstract writes to: a new one, or one you already run.",
                "fields": ["createWorkspace", "workspaceName", *_when(NEW_WS, "workspaceRetentionDays"),
@@ -106,7 +103,7 @@ S_CONTENT = {"id": "content", "label": "Content",
              "intro": "The Abstract content package: which items to install and which rules to turn on.",
              "fields": ["deployDataConnectors", "deployParsers", "deployAnalyticsRules",
                         *_when({"deployAnalyticsRules": True}, "enabledAnalyticsRules"),
-                        "deployHuntingQueries", "deployWorkbooks", "deployDiscoveryWorkbook", "deployAutomationRules",
+                        "deployHuntingQueries", "deployWorkbooks", "deployAutomationRules",
                         "enableAutomationRules"]}
 S_PLAYBOOKS = {"id": "playbooks", "label": "Playbooks",
                "intro": "Three Logic Apps that call the Abstract API from an incident, and where the Abstract API key they "
@@ -118,15 +115,6 @@ S_PLAYBOOKS = {"id": "playbooks", "label": "Playbooks",
                                         *_when({"createAbstractDestination": True}, "abstractDestinationName",
                                                "abstractDestinationActive", "abstractIntegrationId",
                                                "abstractClientId", "abstractClientSecret", "abstractClientSecretUri")))]}
-S_DISCOVERY = {"id": "discovery", "label": "Discovery",
-               "intro": "The read-only inventory of the workspace, written to a storage account in this resource group.",
-               "fields": ["discoveryDays", "discoveryDeviceDays", "discoveryProfileTopTables",
-                          "discoverySkipRuleQueryText", "discoverySkipContentQueryText", "discoveryDeployWorkbook",
-                          "discoveryAssignSubscriptionReader", "discoveryGrantDeployerBlobRead",
-                          "discoveryStorageAccountName", "discoverySendToAbstract",
-                          *_when({"discoverySendToAbstract": True}, "discoveryAbstractSasUrl"),
-                          "discoveryRbacWaitMinutes"]}
-
 # Content without the data plane: the ASim_AbstractEvent parser and the content that reads vendor tables are built from
 # these four settings (main.bicep parserReadsAsim, parserNativeVendors), so a content-only run must repeat what the
 # deployment that built the data plane set, or the parser stops reading the ASim and vendor tables those events are in.
@@ -171,22 +159,21 @@ def _gate(step: dict, cond: dict, keep: tuple = ()) -> dict:
 
 
 SOLUTION_STEPS = {
-    "discovery-only": [S_WORKSPACE_EXISTING, S_DISCOVERY],
     "dataplane": [S_WORKSPACE, *DATAPLANE_STEPS],
     "content": [S_WORKSPACE_EXISTING, S_EXISTING_DP, *CONTENT_STEPS],
     "dataplane-content": [S_WORKSPACE, *DATAPLANE_STEPS, *CONTENT_STEPS],
-    "everything": [S_WORKSPACE, *DATAPLANE_STEPS, *CONTENT_STEPS, S_DISCOVERY],
+    "everything": [S_WORKSPACE, *DATAPLANE_STEPS, *CONTENT_STEPS],
     "custom": [S_SWITCHES, S_WORKSPACE_CUSTOM,
                *[_gate(s, {"deployDataPlane": True}, keep=tuple(EXISTING_DP_FIELDS)) for s in DATAPLANE_STEPS],
-               *[_gate(s, {"deployContent": True}) for s in CONTENT_STEPS], _gate(S_DISCOVERY, {"deployDiscovery": True})],
+               *[_gate(s, {"deployContent": True}) for s in CONTENT_STEPS]],
 }
 # Where each route's creates / never touches / permissions lists come from (template.yml of these templates, in order).
-SOLUTION_META = {"discovery-only": [DISCOVERY], "everything": [SOLUTION, DISCOVERY]}
+SOLUTION_META = {}
 
 NEXT_CONNECT = [{"label": "Connect Abstract", "href": "#automate-connect-section"},
                 {"label": "Send a test event", "href": "#automate-api-test"}]
 
-NEXT_BY_MENU = {"discovery-only": [{"label": "Read the report", "href": "#discover-report"}], "content": []}
+NEXT_BY_MENU = {"content": []}
 
 # ---------------------------------------------------------------------------------------------------- standalone steps
 DP_WORKSPACE = {"id": "workspace", "label": "Workspace",
@@ -260,10 +247,11 @@ PUSH_META = {
 }
 
 STANDALONE = [
-    {"id": "discovery", "label": "Discovery scan",
+    # The standalone discovery template keeps its own form, but the guide no longer offers it ("public": False).
+    {"id": "discovery", "label": "Discovery scan", "public": False,
      "pitch": "A read-only inventory of any workspace in the subscription, written to a storage account you own.",
      "kind": "arm", "template": DISCOVERY, "steps": [DISC_WORKSPACE, DISC_SCAN, DISC_OUTPUT, DISC_RUN],
-     "next": [{"label": "Read the report", "href": "#discover-report"}]},
+     "next": []},
     {"id": "dataplane-own-app", "label": "Data plane, your app",
      "pitch": "The workspace, endpoint, rule and table, with the role for an app registration you already created.",
      "kind": "arm", "template": DATAPLANE, "steps": [DP_WORKSPACE, DP_INGESTION, DP_ASIM, DP_LAKE, DP_ACCESS],

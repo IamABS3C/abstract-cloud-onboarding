@@ -42,7 +42,6 @@ TEMPLATE = SOLUTION / "azuredeploy.json"
 UI = SOLUTION / "createUiDefinition.json"
 MANIFEST_SNAPSHOT = HERE / "destination_manifest.json"
 MANIFEST_LIVE = Path.home() / "Documents/GitHub/abstract-integrations/microsoft/azure_sentinel_destination/manifest.json"
-DISCOVERY_SCRIPT = REPO / "tools/sentinel-discovery/Get-SentinelInventory.ps1"
 
 sys.path.insert(0, str(REPO / "tools/sentinel-solution/lanes/scripts"))
 import dcr_model  # noqa: E402
@@ -333,7 +332,7 @@ def build_files(out: Path) -> None:
             f = n + ext
             (out / f).write_text(_tokenize((tmp / "ms" / f).read_text(), f.endswith(".json")))
     for f in ["data-connector.json", "automation-run-verdict.json", "automation-tune-at-source.json", "workbook-abstract.meta.json",
-              "workbook-discovery.json", "workbook-discovery.meta.json", "workbook-discovery-inventory.json", "abstract-lake-table.json",
+              "abstract-lake-table.json",
 ] + [f"rule-{s}.json" for s, _, _ in manual.RULES] + manual.PLAYBOOK_FILES:
         (out / f).write_text(_tokenize((tmp / "ms" / f).read_text(), f.endswith(".json")))
     # The parser with both tokens, as content/content.json carries it before the deployment fills it in.
@@ -342,7 +341,7 @@ def build_files(out: Path) -> None:
     shutil.rmtree(tmp)
 
     # --- template, form, scripts: copied byte for byte -----------------------------------------------------------------
-    for src in [TEMPLATE, UI, SOLUTION / "scripts/connect-abstract.sh", SOLUTION / "scripts/Install-AbstractSentinel.ps1", DISCOVERY_SCRIPT]:
+    for src in [TEMPLATE, UI, SOLUTION / "scripts/connect-abstract.sh", SOLUTION / "scripts/Install-AbstractSentinel.ps1"]:
         shutil.copyfile(src, out / src.name)
     (out / "parameters").mkdir()
     shutil.copyfile(SOLUTION / "parameters.example.json", out / "parameters/parameters.example.json")
@@ -412,9 +411,6 @@ def _register_files(out: Path) -> None:
          "The solution's guided installer (PowerShell 7.2 with the Azure CLI signed in): it deploys azuredeploy.json, asking Quick, Standard or Advanced questions, previews with what-if, and writes the settings Abstract needs. Upload azuredeploy.json beside it in a folder named for the script's ../azuredeploy.json path.",
          "Azure Cloud Shell (PowerShell) › Manage files › Upload",
          "./Install-AbstractSentinel.ps1  |  ./Install-AbstractSentinel.ps1 -Level Advanced", "templates/azure/azure-destination-sentinel-solution/scripts/Install-AbstractSentinel.ps1, byte for byte")
-    _reg("Get-SentinelInventory.ps1", "discovery", "The read-only Sentinel inventory kit's script, which the by-hand discovery step runs as you.",
-         "Azure Cloud Shell (PowerShell) › Manage files › Upload", "pwsh ./Get-SentinelInventory.ps1 -SubscriptionId ... -ResourceGroup ... -WorkspaceName ...",
-         "tools/sentinel-discovery/Get-SentinelInventory.ps1, byte for byte")
     _reg("azuredeploy.json", "template", "The solution template, fully nested: every module and all Sentinel content inline.",
          "Deploy a custom template › Build your own template in the editor › Load file", "az deployment group create --template-file azuredeploy.json",
          "templates/azure/azure-destination-sentinel-solution/azuredeploy.json, byte for byte (built from main.bicep)")
@@ -456,14 +452,6 @@ def _register_files(out: Path) -> None:
          'az monitor app-insights workbook create ... --serialized-data @"$(fill workbook-abstract.json)"', "manual_files.build() (build_downloads)")
     _reg("workbook-abstract.meta.json", "workbook", "Display name, category and version of the Abstract workbook.", "The display name to save the workbook as.",
          "jq -r .displayName workbook-abstract.meta.json", "build_downloads()")
-    _reg("workbook-discovery.json", "workbook", "The Sentinel Discovery workbook (serialized data), which inventories the workspace.",
-         "Workbooks › Add workbook › Edit › Advanced Editor › Gallery Template: paste the filled file › Apply › Save",
-         'az monitor app-insights workbook create ... --serialized-data @"$(fill workbook-discovery.json)"', "build_downloads()")
-    _reg("workbook-discovery.meta.json", "workbook", "Display name, category and version of the Sentinel Discovery workbook.", "The display name to save the workbook as.",
-         "jq -r .displayName workbook-discovery.meta.json", "build_downloads()")
-    _reg("workbook-discovery-inventory.json", "discovery", "The discovery template's own inventory workbook.",
-         "Workbooks › Add workbook › Edit › Advanced Editor › Gallery Template: paste", "Read by the by-hand discovery block.",
-         "templates/azure/azure-destination-sentinel-discovery/payload/workbook.json via build_downloads()")
     _reg("data-connector.json", "data-connector",
          "The data connector tile Abstract Security (Security Data Pipeline), as a dataConnectorDefinitions body. Its status queries carry the lane-list token the page fills.",
          "No portal form: use the Azure CLI or PowerShell step. Microsoft Sentinel › Data connectors then lists it.",
@@ -596,7 +584,6 @@ def questions() -> list[dict]:
         ("connector", "deployDataConnectors", "Data connector tile"), ("parsers", "deployParsers", "ASim_AbstractEvent parser"),
         ("analytics-rules", "deployAnalyticsRules", "Analytics rules (6)"), ("hunting", "deployHuntingQueries", "Hunting queries (4)"),
         ("workbook", "deployWorkbooks", "Workbook: Abstract Security for Microsoft Sentinel"),
-        ("discovery-workbook", "deployDiscoveryWorkbook", "Workbook: Sentinel Discovery"),
         ("automation-rule", "deployAutomationRules", "Automation rule: tag and prioritise Abstract incidents")]
     families_ = [f for f in families.ORDER if f != "main"]
     fam_text = lanes.family_text()
@@ -653,8 +640,6 @@ def questions() -> list[dict]:
                                                           if v == "Create" else {}))
                     for v in t["keyVaultMode"]["allowedValues"]],
            shown_when={"options.playbooks": [True]}),
-        _q("discovery", "Run the Sentinel discovery inventory", "bool", t["deployDiscovery"]["defaultValue"], _first_sentence(_desc("deployDiscovery")),
-           _desc("deployDiscovery"), ["deployDiscovery"]),
         # The three template opt-ins: with one on, the template does a step the reader would otherwise do.
         _q("appMode", "Who registers the Abstract app", "single", t["appMode"]["defaultValue"], _first_sentence(_desc("appMode")), _desc("appMode"),
            ["appMode", "appManagedIdentityResourceId", "appDisplayName", "appKeyVaultMode", "appKeyVaultName", "appSecretName"],
@@ -689,7 +674,7 @@ def default_answers() -> dict:
 # Answers -> template parameters (declared in walkthrough.json param_map; params_for executes the declaration)
 # =====================================================================================================================
 CONTENT_PARAMS = {"connector": "deployDataConnectors", "parsers": "deployParsers", "analytics-rules": "deployAnalyticsRules",
-                  "hunting": "deployHuntingQueries", "workbook": "deployWorkbooks", "discovery-workbook": "deployDiscoveryWorkbook",
+                  "hunting": "deployHuntingQueries", "workbook": "deployWorkbooks",
                   "automation-rule": "deployAutomationRules"}
 
 
@@ -717,7 +702,6 @@ def param_map() -> list[dict]:
         {"parameter": "enableAutomationRules", "op": "copy", "from": "options.enableAutomationRules"},
         {"parameter": "deployPlaybooks", "op": "copy", "from": "options.playbooks"},
         {"parameter": "keyVaultMode", "op": "copy", "from": "options.keyVaultMode"},
-        {"parameter": "deployDiscovery", "op": "copy", "from": "options.discovery"},
         {"parameter": "appMode", "op": "copy", "from": "options.appMode"},
         {"parameter": "installContentHubSolutions", "op": "copy", "from": "options.installContentHub"},
         {"parameter": "createAbstractDestination", "op": "copy", "from": "options.createDestination"},
@@ -1250,23 +1234,6 @@ def steps() -> list[dict]:
         downloads=[_dl(f"{n}{ext}") for n in ["Abstract_RareProduct", "Abstract_HighRiskIdentities", "Abstract_DailyValueSummary", "Abstract_SourcesOnlyInAbstractTable"]
                    for ext in (".kql", ".savedsearch.json")], sets=["deployHuntingQueries"])
     manual_content("content-workbook", "workbook", ["workbook-abstract.json", "workbook-abstract.meta.json"], ["deployWorkbooks"])
-    wb_az = _manual_body_lines("content", "az", "for w in workbook-abstract workbook-discovery", 5)
-    add(id="content-discovery-workbook", title="Workbook: Sentinel Discovery", phase="Content",
-        applies_when={"all": [IS_MANUAL, has_content("discovery-workbook")]}, needs=["rule-main"],
-        why=_first_sentence(_desc("deployDiscoveryWorkbook")),
-        do={"manual-portal": new_variant("portal", clicks=[c for c in _components()["content"]["portal"] if c.startswith("Workbooks")],
-                                         source="tools/sentinel_playbook/manual_steps.py component content, portal (Learn-sourced)",
-                                         done="Workbooks › My workbooks lists Sentinel Discovery.", why_new="The per-component portal line, not run in the lab."),
-            "manual-cli": new_variant("cli", code=_AZ_WS() + "\n" + wb_az.replace("workbook-abstract workbook-discovery", "workbook-discovery"),
-                                      source="tools/sentinel_playbook/manual_steps.py component content (Azure CLI), workbook loop with the discovery workbook only",
-                                      done='<code>az resource list -g "$RG" --resource-type Microsoft.Insights/workbooks --query "[?kind==\'shared\'] | length(@)"</code> prints 1 or more.',
-                                      why_new="Loop from the content block, limited to the discovery workbook; not run on its own."),
-            "manual-powershell": new_variant("powershell", code=_PS_WS() + "\n" + _manual_body_lines("content", "powershell", "foreach ($w in 'workbook-abstract','workbook-discovery')", 5)
-                                             .replace("'workbook-abstract','workbook-discovery'", "'workbook-discovery'"),
-                                             source="tools/sentinel_playbook/manual_steps.py component content (PowerShell), workbook loop",
-                                             done="Workbooks › My workbooks lists Sentinel Discovery.",
-                                             why_new="Loop from the content block, limited to the discovery workbook; not run on its own.")},
-        downloads=[_dl("workbook-discovery.json"), _dl("workbook-discovery.meta.json")], sets=["deployDiscoveryWorkbook"])
     conn_az = _manual_body_lines("content", "az", "az rest --method put --url \"$SI/dataConnectorDefinitions", 2)
     conn_ps = _manual_body_lines("content", "powershell", "Invoke-AzRestMethod -Method PUT -Path \"$Si/dataConnectorDefinitions", 1)
     add(id="content-connector", title="Data connector tile Abstract Security (Security Data Pipeline)", phase="Content",
@@ -1296,12 +1263,6 @@ def steps() -> list[dict]:
         sets=["deployPlaybooks", "keyVaultSecretUri", "abstractVendorAccountId", "abstractBaseUrl", "grantPlaybookRoles"],
         advanced="".join(f"<p>{n}</p>" for n in m["content-playbooks"].get("notes", [])) + m["content-playbooks"].get("intro", "")
                  + "".join(f"<p>{html.escape(n)}</p>" for n in _components()["playbooks"]["notes"]))
-    add(id="discovery", title="Discovery inventory, by hand", phase="Content", applies_when={"all": [IS_MANUAL, {"options.discovery": [True]}]},
-        needs=["before"], why=_first_sentence(_desc("deployDiscovery")),
-        do={"manual-portal": component_variant("discovery", "portal"), "manual-cli": component_variant("discovery", "az"),
-            "manual-powershell": component_variant("discovery", "ps")},
-        downloads=[_dl("Get-SentinelInventory.ps1"), _dl("workbook-discovery-inventory.json")], sets=["deployDiscovery"],
-        advanced="".join(f"<p>{html.escape(n)}</p>" for n in _components()["discovery"]["notes"]))
 
     # -------------------------------------------------------------------------------------- Connect Abstract
     dest = m["destination"]
@@ -1644,7 +1605,7 @@ def refresh_manifest() -> Path:
 # =====================================================================================================================
 # Build
 # =====================================================================================================================
-COPIED = {"template", "script", "discovery"}   # copied byte for byte: their markers are their own
+COPIED = {"template", "script"}   # copied byte for byte: their markers are their own
 
 
 def _sha(p: Path) -> str:
@@ -1712,8 +1673,6 @@ def build(out: Path = OUT) -> Path:
         entry["used_by"] = [s["id"] for s in S if any(d["file"] == fid for d in s["downloads"])]
         files[fid] = entry
     hub, gaps = content_hub()
-    if not DISCOVERY_SCRIPT.is_file():
-        gaps.append({"where": "files.Get-SentinelInventory.ps1", "what": "Not found in the repo."})
     model = {
         "schema_version": 1,
         "title": "Set up Abstract in Microsoft Sentinel",

@@ -115,12 +115,11 @@ def add(name, note, *dicts, **kw):
 
 # 1-5 set-up choices, defaults
 add('c01-default-dataplane-content', 'Default choice, new workspace, all defaults', {'basics.choice': 'dataplane-content'})
-add('c02-discovery-only', 'Discovery only on an existing Sentinel workspace', EXISTING_WS, {'basics.choice': 'discovery-only'})
 add('c03-dataplane-only', 'Azure resources only, new workspace', {'basics.choice': 'dataplane'})
 add('c04-content-only-manual', 'Content only, existing workspace, earlier rule not readable (manual answers)', EXISTING_WS,
     {'basics.choice': 'content', 'content.on_existingDataPlane.dpRule': 'manual'})
 add('c05-everything', 'Everything, new workspace', {'basics.choice': 'everything'})
-add('c06-custom-dp-discovery', 'Custom: data plane + discovery, no content', {'basics.choice': 'custom', 'basics.partContent': False, 'basics.partDiscovery': True})
+add('c06-custom-dp-discovery', 'Custom: data plane, no content (discovery left the solution 2026-12-03)', {'basics.choice': 'custom', 'basics.partContent': False})
 # workspace
 add('c07-existing-ws', 'dataplane-content on existing Sentinel workspace', EXISTING_WS, {'basics.choice': 'dataplane-content'})
 # vendors alone
@@ -144,7 +143,7 @@ add('c12-store-once-no-asim', 'Store-once on, ASIM off, vendors okta + csl-cef',
 # lake
 add('c13-lake', 'Lake on, network + other categories, show every setting', {'basics.choice': 'dataplane', 'basics.depth': 'all',
     'lake.on_lake.enableLake': True, 'lake.on_lake.lakeCategoriesOther': 'dns, endpoint', 'lake.on_lake.lakeRetentionDays': 730})
-# content/playbooks/discovery switches
+# content and playbooks switches
 add('c14-content-off-items', 'Show every setting, all content switches off, playbooks off', {'basics.choice': 'dataplane-content', 'basics.depth': 'all',
     'content.on_content.deployDataConnectors': False, 'content.on_content.deployParsers': False, 'content.on_content.deployAnalyticsRules': False,
     'content.on_content.deployHuntingQueries': False, 'content.on_content.deployWorkbooks': False, 'content.on_content.deployDiscoveryWorkbook': False,
@@ -152,9 +151,7 @@ add('c14-content-off-items', 'Show every setting, all content switches off, play
 add('c15-rules-on', 'All six analytics rules on + automation rules on', {'basics.choice': 'dataplane-content',
     'content.on_content.enabledAnalyticsRules': ['finding', 'high-or-critical', 'repeated-auth-failures', 'data-stopped', 'new-source', 'ingestion-errors'],
     'content.on_content.enableAutomationRules': True})
-add('c16-discovery-tuned', 'Everything, show every setting, discovery tuned, send to Abstract', {'basics.choice': 'everything', 'basics.depth': 'all',
-    'discovery.on_discovery.discoveryDays': 7, 'discovery.on_discovery.discoveryStorageAccountName': 'auditdiscfake01',
-    'discovery.on_discovery.discoverySendToAbstract': True, 'discovery.on_discovery.discoveryAbstractSasUrl': 'https://fake.blob.core.windows.net/c?sv=FAKE'})
+add('c16-discovery-tuned', 'Everything, show every setting (its discovery settings left with discovery)', {'basics.choice': 'everything', 'basics.depth': 'all'})
 # key vault modes
 add('c17-kv-create', 'API key in a new Key Vault', {'basics.choice': 'dataplane-content', 'playbooks.on_playbooks.apiKeyMode': 'create',
     'playbooks.on_playbooks.apiKey': FAKE, 'playbooks.on_playbooks.kvNameNew': 'auditkvfake01'})
