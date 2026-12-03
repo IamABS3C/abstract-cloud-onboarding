@@ -1,4 +1,4 @@
-"""Authored text of the Sentinel setup playbook: the quick start's facts and each chapter's framing.
+"""Authored text of the Sentinel setup playbook: the method cards, the upfront facts the Reference holds, and the framing of each block.
 
 Every fact here restates the template's README, its parameter descriptions or the content model; nothing is new.
 Provenance stays in the model and in proof.json, never on the page.
@@ -98,7 +98,7 @@ KEEP_CURRENT = [
     "The health analytics rules Data stopped arriving, New source seen and Ingestion errors watch the feed once you turn them on.",
     "The data connector tile Abstract Security (Security Data Pipeline) shows whether Abstract rows are arriving.",
     "To change a choice, deploy again with the same deployment name and the new values. Keep the rule's name, so it keeps its ID and Abstract keeps sending.",
-    "A redeploy deletes no Azure resource. Remove a family rule or a playbook you no longer want by hand. What a rerun writes again is listed under Scenarios, in chapter 01.",
+    "A redeploy deletes no Azure resource. Remove a family rule or a playbook you no longer want by hand. What a rerun writes again is listed under Scenarios, in the Reference.",
 ]
 
 DONE_WHEN = [
@@ -107,34 +107,27 @@ DONE_WHEN = [
     "Each table you chose returns Abstract rows, and DCRLogErrors returns none.",
 ]
 
-# id, number, stage (plan|build|route|prove), tab label, title words [(text, highlighted)], lede
-CHAPTERS = [
-    ("arm", "01", "build", "Deploy with ARM", [("Deploy with the", False), ("ARM template", True)],
-     "The Deploy to Azure form tab by tab with every field, the same deployment from the Azure CLI, PowerShell and Bicep, the three things the template can do for you, and everything it creates."),
-    ("sources", "02", "plan", "Sources and tables", [("Sources and", False), ("tables", True)],
-     "Every vendor option, the Microsoft table it fills, its lane family and the Content hub solution that reads it."),
-    ("ingestion", "03", "plan", "Ingestion and storage", [("Ingestion and", False), ("storage", True)],
-     "Storing each event once, Microsoft's ASIM tables, the data lake and table plans, lane families and the limit of 20 dataflows a rule."),
-    ("content", "04", "build", "Content", [("The Abstract", False), ("content", True)],
-     "The parser, analytics rules, workbooks, hunting queries, the data connector tile, the playbooks and the one API key they share."),
-    ("connect", "05", "route", "Connect Abstract", [("Connect", False), ("Abstract", True)],
-     "The settings file with where each value is in the portal, the destination three ways, and the routes."),
-    ("verify", "06", "prove", "Verify", [("Check it", False), ("worked", True)],
-     "One query for each table you chose, and the error table that shows rows Azure refused."),
-    ("byhand", "07", "build", "By hand", [("Build it", False), ("by hand", True)],
-     "Every component created one at a time, in the Azure portal, with the Azure CLI or with Azure PowerShell."),
-    ("reference", "08", "prove", "Reference", [("Files and", False), ("settings", True)],
-     "Every file in this guide with what it is and where it goes, and every setting of the template."),
+# The method cards at the top of the page: method id, the #hash that opens it, the card title, its one line.
+# Each card leads to its own step list. Azure PowerShell is not a card of its own: its deployment, preview and outputs
+# commands have no proof, so the Azure CLI card carries every PowerShell block that has one, beside the Azure CLI block.
+_BEST = {w[0]: w[2] for w in WAYS}   # each card's line is what that way is best for, as the methods table says it
+CARDS = [
+    ("template-portal", "form", "Deploy to Azure form", _BEST["template-portal"]),
+    ("template-cli", "azure-cli", "Azure CLI", _BEST["template-cli"]),
+    ("bicep", "bicep", "Bicep", _BEST["bicep"]),
+    ("manual-portal", "by-hand-portal", "By hand in the portal", _BEST["manual-portal"]),
+    ("manual-cli", "by-hand-cli", "By hand with the Azure CLI", _BEST["manual-cli"]),
 ]
-STAGE_COLOR = {"plan": "var(--amber)", "build": "var(--pink)", "route": "var(--teal)", "prove": "var(--blue)"}
-STAGE_NAME = {"plan": "Plan", "build": "Build", "route": "Route", "prove": "Prove"}
+# The three template switches under Options: answer key, its On value, the words on the page.
+EXTRAS = [("appMode", "CreateWithScript", "Register the Abstract app"), ("installContentHub", True, "Install the Content hub solutions"),
+          ("createDestination", True, "Create the Abstract destinations")]
 
 FIRST_DEPLOY = ("A route into one of Microsoft Sentinel's own tables (CommonSecurityLog, the ASIM tables) needs that table to exist, and Microsoft Sentinel creates "
                 "them shortly after it is switched on. On a new workspace, deploy, then deploy again with the same inputs once the tables exist: in the portal, open the "
                 "deployment and select Redeploy. A rerun with the same inputs succeeds: the rule keeps its ID and the app script reuses its own app. "
                 "With keyVaultMode Create or Existing it writes a new version of the key. If the first run reports InvalidOutputTable, that is this case.")
 
-OPTINS_NOTE = ("With all three on, a deployment (run twice on a new workspace, as the last part of this chapter describes) registers the app, installs the solutions "
+OPTINS_NOTE = ("With all three on, a deployment (run twice on a new workspace, as the deploy step's More detail describes) registers the app, installs the solutions "
                "and creates the destinations, one for each rule. The identity that registers the app must exist first.")
 
 PARSER = ("A workspace function that reads Abstract's events in the ASIM shape. Three of the four hunting queries and the Abstract workbook use it; the analytics rules "

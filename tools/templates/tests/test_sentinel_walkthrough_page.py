@@ -2,8 +2,9 @@
 
 The page is a fresh build of the model; every step and file of the model appears on it; no command block or query is
 printed without proof (a lab record in the source guide, or a passing run in proof.json keyed by the printed text);
-wording the house rules ban is absent; the quick start reads correctly with no choice made; page.js and model.py agree
-on the parameters file and the form fields; the three older guides link to it."""
+wording the house rules ban is absent; the one flow reads correctly with no choice made; each method card shows its own
+continuous list of steps; everything the former chapters and quick start said is still on the page; page.js and
+model.py agree on the parameters file, the form fields and the step list; the three older guides link to it."""
 import copy
 import html
 import json
@@ -56,8 +57,9 @@ def test_the_model_has_the_three_template_opt_ins():
 
 def test_every_step_and_every_file_of_the_model_is_on_the_page():
     for s in WT["steps"]:
-        assert f'id="q-{s["id"]}"' in PAGE, s["id"]                       # in the quick start
-        assert f'href="#s-{s["id"]}"' in PAGE and f'id="s-{s["id"]}"' in PAGE, s["id"]   # and in a chapter, linked from it
+        assert f'id="s-{s["id"]}"' in PAGE, s["id"]
+        if s["id"] != "verify":   # each numbered step is in the rail, linked
+            assert f'href="#s-{s["id"]}"' in PAGE and f'data-step="{s["id"]}"' in PAGE, s["id"]
     for fid, meta in WT["files"].items():
         if meta.get("assembled"):
             assert html.escape(fid) in PAGE, fid
@@ -69,16 +71,25 @@ def test_every_step_and_every_file_of_the_model_is_on_the_page():
     assert {f"{page.FOLDER}/{f}" for f, meta in WT["files"].items() if not meta.get("assembled")} <= names
 
 
-def test_every_chapter_and_quick_start_part_is_present_in_order():
-    ids = re.findall(r'<section class="view" data-view="([a-z]+)"', PAGE)
-    assert ids == ["quick"] + [c[0] for c in T.CHAPTERS]
-    assert len(T.CHAPTERS) == 8 and T.CHAPTERS[0][0] == "arm"
-    quick = re.findall(r'<section class="part" id="(q-[a-z]+)"', PAGE)
-    assert quick == ["q-what", "q-need", "q-changes", "q-deploy", "q-steps", "q-routes", "q-docs", "q-check", "q-done"]
-    for c in T.CHAPTERS:   # previous, quick start, next at the foot of every chapter; a chapters menu in the header
-        view = PAGE.split(f'data-view="{c[0]}"', 1)[1].split('<section class="view"', 1)[0]
-        assert 'class="pnav"' in view and 'class="pq" href="#quick"' in view, c[0]
-    assert 'class="jumpnav"' in PAGE and 'id="backpill"' in PAGE
+def test_one_flow_choose_then_steps_then_check_then_reference():
+    """The order of the page: a short title and one sentence, the method cards, the steps, Check it worked, the Reference."""
+    order = [PAGE.index(x) for x in ('class="hero onehero"', 'id="chooser"', 'id="steps"', 'class="flow"', 'id="check"', 'id="reference"', "</main>")]
+    assert order == sorted(order)
+    cards = re.findall(r'<label class="card"><input type="radio" name="method" value="([a-z-]+)" data-hash="([a-z-]+)"( checked)?>', PAGE)
+    assert [(c, h) for c, h, _ in cards] == [(x[0], x[1]) for x in T.CARDS] and 4 <= len(cards) <= 6
+    assert [c for c, _, chk in cards if chk] == ["template-portal"] and PAGE.count('class="rec"') == 1
+    assert PAGE.index('class="rec"') < PAGE.index('value="template-cli"')                 # Recommended sits on the form's card
+    best = {w[0]: w[2] for w in T.WAYS}
+    for meth, _h, title, line in T.CARDS:                                                  # each card says what its way is best for
+        assert line == best[meth] and html.escape(title) in PAGE and f'<span class="cl">{html.escape(line)}</span>' in PAGE, title
+    opts = PAGE.split('id="options"', 1)[1].split("</details>", 1)[0]                     # the second row: one closed Options line
+    for name in ('name="source"', 'name="workspace"', 'name="opt"'):
+        assert name in opts, name
+    assert re.search(r'<details class="opts" id="options"><summary><b>Options</b><span id="optsum">Vendors: CEF sources · Workspace: create a new one · The template also: nothing extra</span>', PAGE)
+    assert '<details class="refall">' in PAGE and "<details open" not in PAGE             # the Reference is closed by default
+    groups = re.findall(r'<details class="qgroup" id="(r-[a-z]+)">', PAGE)
+    assert groups == [g[0] for g in page.REF_GROUPS]
+    assert 'class="rail"' in PAGE and PAGE.count('class="nextlink"') == len(WT["steps"]) - 1 and PAGE.count('href="#top"') >= len(WT["steps"]) - 1
 
 
 def test_no_block_or_query_is_printed_without_proof():
@@ -121,16 +132,16 @@ def test_house_wording():
         assert (OUT / name).is_file(), name
 
 
-def test_the_quick_start_reads_correctly_with_no_choice_made():
-    """Before any script runs, the page hides exactly what the default choices (the form, Check Point) exclude."""
+def test_the_page_reads_correctly_with_no_choice_made():
+    """Before any script runs, the page hides exactly what the default choices (the form, CEF sources) exclude."""
     default = page.page_default(WT)
     assert default["method"] == "template-portal" and default["sources"] == ["csl-cef", m.CATCH_ALL]
     for mt in re.finditer(r"<([a-z]+)\b[^>]*?\sdata-when='([^']*)'( hidden)?", PAGE):
         cond = json.loads(html.unescape(mt.group(2)))
         assert m.applies(cond, default) == (mt.group(3) is None), cond
-    shown = [s["id"] for s in WT["steps"] if not re.search(rf'id="q-{s["id"]}"[^>]* hidden', PAGE)]
-    assert shown == ["before", "app", "template-deploy", "template-outputs", "content-hub", "abstract-settings", "abstract-destination",
-                     "abstract-route", "verify"]
+    shown = [s["id"] for s in WT["steps"] if re.search(rf'<li class="fstep" id="s-{s["id"]}"(?![^>]* hidden)', PAGE)]
+    assert shown == page.flow_ids(WT, default) == ["before", "app", "keyvault", "template-deploy", "template-outputs", "content-hub", "abstract-settings",
+                                                   "abstract-destination", "abstract-route"]
     assert PAGE.count("<details open") == 0, "every expander starts closed"
     assert "localStorage" in PAGE and re.search(r"try \{ return JSON\.parse\(localStorage", PAGE)
 
@@ -181,17 +192,24 @@ def test_page_js_builds_the_same_parameters_file_and_form_rows_as_the_model(tmp_
         a.update(method=method, sources=sources + [m.CATCH_ALL])
         a["options"].update(opts)
         a["options"]["workspace"] = "existing" if method == "template-cli" else "new"
-        cases.append({"answers": a, "file": m.params_file(a), "rows": [list(r) for r in page.form_rows(WT, a)], "base": page.base_rows(a)})
+        cases.append({"answers": a, "file": m.params_file(a), "rows": [list(r) for r in page.form_rows(WT, a)], "base": page.base_rows(a),
+                      "flow": page.flow_ids(WT, a), "summary": page.options_summary(WT, a)})
+    for meth in page.CARD_METHODS:   # and the step list of every card, at the defaults and with every vendor
+        for srcs in (["csl-cef"], [c["value"] for c in WT["questions"][1]["choices"] if c["value"] != m.CATCH_ALL]):
+            a = copy.deepcopy(page.page_default(WT))
+            a.update(method=meth, sources=srcs + [m.CATCH_ALL])
+            cases.append({"answers": a, "file": m.params_file(a), "rows": [list(r) for r in page.form_rows(WT, a)], "base": page.base_rows(a),
+                          "flow": page.flow_ids(WT, a), "summary": page.options_summary(WT, a)})
     data = json.loads(re.search(r'<script type="application/json" id="wt-data">(.*?)</script>', PAGE, re.S).group(1))
     js = (REPO / "tools/sentinel_walkthrough/applies.js").read_text() + (REPO / "tools/sentinel_walkthrough/page.js").read_text()
     harness = """
 const data = %s, cases = %s;
 const el = () => ({ textContent: "", hidden: false, addEventListener() {}, querySelector: () => el(), querySelectorAll: () => [], classList: { toggle() {} }, setAttribute() {}, getAttribute: () => null, close() {} });
-globalThis.window = globalThis; globalThis.location = { hash: "" }; globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
-globalThis.document = { getElementById: (id) => id === "wt-data" ? { textContent: JSON.stringify(data) } : id === "formset" || id === "chooser" ? null : el(), querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, body: { classList: { toggle() {} } } };
+globalThis.window = globalThis; globalThis.location = { hash: "" }; globalThis.history = { replaceState() {} }; globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+globalThis.document = { getElementById: (id) => id === "wt-data" ? { textContent: JSON.stringify(data) } : null, querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, body: { classList: { toggle() {} } } };
 globalThis.addEventListener = () => {}; globalThis.scrollTo = () => {};
 %s
-const out = cases.map((c) => { window.SentinelPlaybook.set(c.answers); return { file: window.SentinelPlaybook.paramsFile(), rows: window.SentinelPlaybook.formRows(), base: window.SentinelPlaybook.baseRows() }; });
+const out = cases.map((c) => { window.SentinelPlaybook.set(c.answers); return { file: window.SentinelPlaybook.paramsFile(), rows: window.SentinelPlaybook.formRows(), base: window.SentinelPlaybook.baseRows(), flow: window.SentinelPlaybook.flow(c.answers), summary: window.SentinelPlaybook.summary(c.answers) }; });
 console.log(JSON.stringify(out));
 """ % (json.dumps(data), json.dumps(cases), js)
     f = tmp_path / "h.js"
@@ -201,6 +219,8 @@ console.log(JSON.stringify(out));
         assert g["file"] == c["file"], c["answers"]["method"]
         assert g["rows"] == c["rows"], c["answers"]["method"]
         assert g["base"] == c["base"], c["answers"]["method"]
+        assert g["flow"] == c["flow"], c["answers"]["method"]
+        assert g["summary"] == c["summary"], c["answers"]["method"]
     existing = next(c for c in cases if c["answers"]["options"]["workspace"] == "existing")["file"]["parameters"]
     assert existing["createWorkspace"] == {"value": False} and existing["workspaceName"]["value"].startswith("<")
 
@@ -216,8 +236,10 @@ def test_the_older_guides_link_to_the_playbook():
 # ---------------------------------------------------------------------------------------------------------------------
 # The brand review's classes (2026-12-03): each one a check, so it cannot come back
 # ---------------------------------------------------------------------------------------------------------------------
-QUICK = PAGE.split('data-view="arm"', 1)[0]
-QUICK_TEXT = page.visible_text(QUICK.split('id="view-quick"', 1)[1])
+FLOW_HTML = PAGE.split('id="reference"', 1)[0]
+# what the reader reads before opening anything: the chooser and each step without its More detail
+STEP_HEADS = "".join(re.findall(r'<li class="fstep".*?(?=<details class="more">|<p class="fnav">)', PAGE, re.S))
+QUICK_TEXT = page.visible_text(PAGE.split('id="chooser"', 1)[1].split('id="steps"', 1)[0] + STEP_HEADS)
 
 
 def test_no_reference_to_a_step_or_component_by_number():
@@ -225,30 +247,29 @@ def test_no_reference_to_a_step_or_component_by_number():
     assert not re.search(r"\b5[ab]\b|command routes", TEXT)
 
 
-def test_the_rail_the_badge_and_the_step_list_number_the_same_stages():
-    rail = re.findall(r'class="hstep"[^>]*?( hidden)?><b>(\d)</b><span>([^<]+)</span>', QUICK)
-    stages = re.findall(r'<li class="qs"[^>]*?( hidden)?><details><summary><span class="qn">(\d)</span><span class="qb"><span class="qt">([^<]+)</span>', QUICK)
-    assert [(h, n, t) for h, n, t in rail] == [(h, n, t) for h, n, t in stages] and len(rail) == len(page.STAGES)
-    visible = [n for h, n, _ in rail if not h]
+def test_the_steps_the_rail_and_the_card_count_number_the_same_list():
+    nums = re.findall(r'<li class="fstep" id="s-([a-z-]+)"[^>]*?( hidden)?><div class="fhead"><span class="fnum" aria-hidden="true">(\d*)</span>', PAGE)
+    rail = re.findall(r'<li data-step="([a-z-]+)"[^>]*?( hidden)?><input[^>]*><a href="#s-[a-z-]+"><b>(\d*)</b>', PAGE)
+    assert [(i, h, n) for i, h, n in nums] == [(i, h, n) for i, h, n in rail]
+    visible = [n for _, h, n in nums if not h]
     assert visible == [str(i) for i in range(1, len(visible) + 1)]
-    assert re.search(r'id="stagecount">(\d)<', QUICK).group(1) == str(len(visible))
+    count = re.search(r'data-count-for="template-portal">(\d+)<', PAGE).group(1)
+    assert count == str(len(visible))
 
 
 def test_headlines_name_their_section():
-    heads = [re.sub(r"<[^>]+>", "", h) for h in re.findall(r'<section class="part" id="q-[a-z]+"><p class="kicker">[^<]*</p><h3>(.*?)</h3>', QUICK)]
-    assert heads == ["What this does", "What you need", "What changes", "How to deploy", "The steps", "Routes",
-                     "Microsoft&#x27;s documentation, and how this differs", "Check and keep current", "Done when"] or \
-        [html.unescape(h) for h in heads] == ["What this does", "What you need", "What changes", "How to deploy", "The steps", "Routes",
-                                              "Microsoft's documentation, and how this differs", "Check and keep current", "Done when"]
-    kickers = re.findall(r'<section class="part" id="q-[a-z]+"><p class="kicker">([^<]*)</p>', QUICK)
-    assert kickers == [f"Quick start · {i} of 9" for i in range(1, 10)]
-    assert QUICK.count(html.escape(T.WHAT)) == 1                       # the hero lede is not repeated
-    assert "<pre>" not in QUICK.split('id="q-check"', 1)[1].split('id="q-done"', 1)[0]   # Verify's queries are linked, not reprinted
+    assert re.search(r'<h2>Abstract Security for <span class="bar">Microsoft Sentinel</span></h2>', PAGE)
+    assert 'Choose how you <span class="bar">set it up</span>' in PAGE
+    assert 'Check it <span class="bar">worked</span>' in PAGE and '<span class="sh">Reference</span>' in PAGE
+    assert PAGE.count(html.escape(T.WHAT)) == 1                        # the one sentence under the title is not repeated
+    assert PAGE.count("<h2") == 2                                       # the title, then Check it worked
+    n = len(page.flow_ids(WT, page.page_default(WT)))                   # Check it worked is the last numbered step
+    assert f'<span class="fnum" id="checknum" aria-hidden="true">{n + 1}</span>' in PAGE and f'<b id="railcheck">{n + 1}</b>' in PAGE
 
 
-def test_the_quick_start_uses_the_readers_words():
+def test_the_flow_uses_the_readers_words():
     assert not re.search(r"\blanes?\b|catch-all|data plane", QUICK_TEXT, re.I)
-    assert "A family rule is a second Data Collection Rule" in QUICK_TEXT
+    assert "A family rule is a second Data Collection Rule" in TEXT
     assert "CEF sources selected (for example Check Point" in QUICK_TEXT
     assert "Check Point beside it" not in TEXT
 
@@ -275,24 +296,25 @@ def test_done_when_keeps_source_capitals():
 def test_the_files_have_one_home():
     with zipfile.ZipFile(OUT / "files/abstract-sentinel-files.zip") as z:
         assert {n.split("/", 1)[0] for n in z.namelist()} == {page.FOLDER}
-    before = QUICK.split('id="q-before"', 1)[1].split("</li><li class=\"qstep\"", 1)[0]
+    before = PAGE.split('id="s-before"', 1)[1].split('<li class="fstep"', 1)[0]
     assert 'href="files/abstract-sentinel-files.zip"' in before and f"./{page.FOLDER}" in before
     assert f"DL=./{page.FOLDER} " in html.unescape(PAGE)                  # the commands read the same folder
-    assert 'href="files/createUiDefinition.json"' not in QUICK              # a form user needs no form file
-    settings = QUICK.split('id="q-abstract-settings"', 1)[1].split('id="q-abstract-destination"', 1)[0]
+    assert 'href="files/createUiDefinition.json"' not in FLOW_HTML.split('id="check"', 1)[0]   # the steps never send a form user to the form file
+    settings = PAGE.split('id="s-abstract-settings"', 1)[1].split('<details class="more">', 1)[0]
     assert "Collect the six destination values" in settings and settings.count("<b>") >= 8 and "You have all six values." in settings
     for label in ("Client ID", "Client Secret Value", "Application Tenant ID", "Data Collection Rule ID", "Data Collection Endpoint", "Log Stream Name"):
         assert f"<b>{label}</b>" in settings, label
-    app = QUICK.split('id="q-app"', 1)[1].split('id="q-keyvault"', 1)[0]
+    app = PAGE.split('id="s-app"', 1)[1].split('id="s-keyvault"', 1)[0]
     assert "Enterprise applications" in app and "Object ID" in app
 
 
 def test_css_rules_of_the_look():
     css = (REPO / "tools/sentinel_walkthrough/page.css").read_text()
-    assert ".view>.hero h2,.view>.hero.start h2,.part>h3,.view>.hero h2 .bar{line-height:1.06}" in css
+    assert ".onehero h2,.onehero h2 .bar,.chead h2,.chh,.refall>summary .sh{line-height:1.06}" in css
     assert ".facts.big6 .big,.facts .big{color:var(--ink)}" in css
     assert all(float(x) >= 11 for x in re.findall(r"(?:font(?:-size)?:[^;}]*?)(\d+(?:\.\d+)?)px", css)), "nothing under 11px"
-    for rule in (".tabs-main a b{font-size:11px;color:var(--nmute)}", ".pick em,.st .tag{font-size:11px}", 'font-feature-settings:"calt" 0'):
+    for rule in (".fnum{display:grid;place-items:center;width:72px;height:72px;background:var(--ink);color:#fff;font:800 44px/1 var(--display)}",
+                 ".cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))", ".pick em,.st .tag{font-size:11px}", 'font-feature-settings:"calt" 0'):
         assert rule in css, rule
 
 
@@ -332,7 +354,7 @@ def test_opt_in_parts_name_their_own_parameter():
         assert steps[sid]["template_does"]["main"] == param and param in TEMPLATE["parameters"]
         head = PAGE.split(f'id="optin-{sid}"', 1)[1].split("</summary>", 1)[0]
         assert f'<span class="qcount">{param}</span>' in head, sid
-    arm_part = PAGE.split('id="arm-optins"', 1)[1].split('id="arm-creates"', 1)[0]
+    arm_part = PAGE.split('id="arm-optins"', 1)[1].split('id="r-vendors"', 1)[0]
     assert "takes you from an empty resource group" not in PAGE and "run twice on a new workspace" in arm_part
 
 
@@ -402,12 +424,12 @@ def test_every_link_is_relative_or_on_an_allowed_public_host():
 
 
 def test_scenarios_and_destination_count_are_on_the_page():
-    arm_view = PAGE.split('data-view="arm"', 1)[1].split('data-view="sources"', 1)[0]
+    arm_view = PAGE.split('id="arm-scenarios"', 1)[1].split('id="r-microsoft"', 1)[0]
     for sid, title, short, points in T.SCENARIOS:
         assert f'id="sc-{sid}"' in arm_view and html.escape(title) in arm_view, sid
         assert len(points) >= 2
-    assert len(T.SCENARIOS) == 8 and 'href="#arm-scenarios"' in QUICK and 'href="#connect-count"' in QUICK
-    connect = PAGE.split('id="connect-count"', 1)[1].split('id="connect-settings"', 1)[0]
+    assert len(T.SCENARIOS) == 8 and 'href="#arm-scenarios"' in FLOW_HTML and 'href="#connect-count"' in FLOW_HTML
+    connect = PAGE.split('id="connect-count"', 1)[1].split('id="r-scenarios"', 1)[0]
     order = [e for e in WT["param_map"] if e["parameter"] == "laneFamilies"][0]["family_order"]
     rules = re.findall(r'<td data-l="Its rule"><code>([^<]+)</code>', connect)
     assert rules == ["abstract-dcr"] + [f"abstract-dcr-{f}" for f in order]
@@ -427,7 +449,7 @@ def test_each_form_field_reads_what_change_when_default_consequence():
             assert f["what"] and f["when"] and f["consequence"] and f["default"], (t["tab"], f["name"])
             assert not f["name"].endswith("Block")
             assert not re.search(r"\blanes?\b|catch-all|\bdata plane\b", f["what"] + f["when"] + f["consequence"]), f["name"]
-    form = PAGE.split('id="arm-form"', 1)[1].split('id="arm-commands"', 1)[0]
+    form = PAGE.split('id="arm-form"', 1)[1].split('id="arm-first"', 1)[0]
     assert form.count("<b>When to change it</b>") == json.loads((REPO / "tools/sentinel_walkthrough/page_stats.json").read_text())["fields"]
 
 
@@ -440,8 +462,184 @@ def test_the_reasons_for_a_family_rule_match_the_code():
     assert "15360" not in bicep and "15,360" not in re.sub(r"@description\('.*?'\)", "", bicep, flags=re.S) and "LIMIT = 15360" in gen
     line = next(ln for ln in bicep.splitlines() if ln.startswith("var checkedNativeFlows"))
     assert "familyOnlyOff" in line and "fail(" in line                                      # the deployment stops
-    connect = page.visible_text(PAGE.split('id="connect-count"', 1)[1].split('id="connect-settings"', 1)[0])
+    connect = page.visible_text(PAGE.split('id="connect-count"', 1)[1].split('id="r-scenarios"', 1)[0])
     assert "checked when the template is built" in connect and "not counted at deployment" in connect
     only = [c["label"] for c in WT["questions"][1]["choices"] if c.get("family_only")]
     assert len(only) == 6 and all(x in connect for x in only) and "or the deployment stops" in connect
     assert T.RAW_NOT_NEEDED["asim-user-management"] != T.RAW_NOT_NEEDED["asim-dhcp"] and "Oracle" in T.RAW_NOT_NEEDED["asim-user-management"]
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# One guided flow (owner, 2026-12-03): pick a method at the top, then the steps for that method only
+# ---------------------------------------------------------------------------------------------------------------------
+EVERY_SOURCE = [c["value"] for c in WT["questions"][1]["choices"]]
+
+
+def _answers(meth, sources=None, **opts):
+    a = copy.deepcopy(page.page_default(WT))
+    a["method"] = meth
+    if sources is not None:
+        a["sources"] = sources
+    a["options"].update(opts)
+    return a
+
+
+def test_no_quick_start_or_full_playbook_toggles():
+    text = TEXT.lower()
+    for word in ("quick start", "full playbook", "chapter 0"):
+        assert word not in text, word
+    markup = PAGE.split("</head>", 1)[1]
+    for cls in ('class="view"', "data-view=", 'class="wrap tabs-main"', "modebtn", 'class="jumpnav"', 'id="backpill"', 'id="view-quick"', 'class="stagenum"'):
+        assert cls not in markup, cls
+
+
+@pytest.mark.parametrize("meth", page.CARD_METHODS)
+def test_each_method_shows_a_continuous_numbered_list(meth):
+    """Rendered for a reader who picked this card: the shown steps are numbered 1 to N with no gap, and are exactly flow_ids."""
+    a = _answers(meth)
+    out = page.render(page.Ctx(WT, answers=a))
+    shown = re.findall(r'<li class="fstep" id="s-([a-z-]+)"(?![^>]* hidden)[^>]*><div class="fhead"><span class="fnum" aria-hidden="true">(\d+)</span>', out)
+    assert [i for i, _ in shown] == page.flow_ids(WT, a) and len(shown) >= 5
+    assert [n for _, n in shown] == [str(i) for i in range(1, len(shown) + 1)]
+    for sid, _ in shown:   # each shown step has a way through it for this method, not only a title
+        li = out.split(f'id="s-{sid}"', 1)[1].split('<details class="more">', 1)[0].split('<p class="fnav">', 1)[0]
+        body = li.split('<div class="fbody">', 1)[1]
+        visible = re.sub(r"<(\w+)\b[^>]*\shidden[^>]*>.*?</\1>", "", body, flags=re.S)
+        assert re.search(r"<li>|<pre>|<table|qdone", visible), (meth, sid)
+
+
+def test_every_step_appears_under_at_least_one_method():
+    variants = [dict(), dict(appMode="CreateWithScript", installContentHub=True, createDestination=True), dict(workspace="existing")]
+    seen = set()
+    for meth in page.CARD_METHODS:
+        for srcs in (None, EVERY_SOURCE):
+            for o in variants:
+                seen |= set(page.flow_ids(WT, _answers(meth, srcs, **o)))
+    assert seen | {"verify"} == {s["id"] for s in WT["steps"]}
+    assert 'id="check"' in PAGE and 'id="s-verify"' in PAGE.split('id="check"', 1)[1]   # verify is Check it worked, after the last step
+
+
+def test_each_step_comes_after_what_it_needs():
+    for meth in page.CARD_METHODS:
+        ids = page.flow_ids(WT, _answers(meth, EVERY_SOURCE))
+        for s in WT["steps"]:
+            if s["id"] not in ids:
+                continue
+            needs = (s.get("needs_by_method") or {}).get(meth, s.get("needs") or [])
+            for n in needs:
+                if n in ids:
+                    assert ids.index(n) < ids.index(s["id"]), (meth, s["id"], n)
+
+
+def test_a_link_can_open_a_method_and_old_anchors_still_land():
+    js = (REPO / "tools/sentinel_walkthrough/page.js").read_text()
+    assert "replaceState" in js and "byHash[h]" in js
+    data = json.loads(re.search(r'<script type="application/json" id="wt-data">(.*?)</script>', PAGE, re.S).group(1))
+    assert data["cards"] == {x[0]: x[1] for x in T.CARDS} and data["old"] == {"template-powershell": "template-cli", "manual-powershell": "manual-cli"}
+    for old, new in data["moved"].items():
+        assert f'id="{new}"' in PAGE, (old, new)
+        assert f'id="{old}"' not in PAGE, old
+
+
+# Text the old page held that the one flow drops on purpose: navigation, chapter and stage framing, and four sentences
+# whose only change is where they point. Every other fragment of the old page must still be on the page.
+REMOVED = {
+    # navigation and labels of the views, tabs and stages that no longer exist
+    "Back to the quick start", "Quick start · Microsoft Sentinel", "If the template does this step", "If you do it yourself", "Sign in and settings",
+    "Azure CLI and PowerShell", "Azure CLI · PowerShell · Bicep", "Form · Azure CLI · PowerShell · Bicep", "Form · Azure CLI · PowerShell · Bicep · Portal",
+    "Portal · Azure CLI · PowerShell", "2 Write the parameters file", "3 Preview the changes", "4 Deploy the template", "Build the Azure side",
+    "Data collection rules", "Each content item by hand is in", "After the Deploy to Azure form: collect the six values", "This step uses the Azure CLI.",
+    "chapter 01, Deploy with ARM", "chapter 02, Sources and tables", "chapter 05, Connect Abstract", "Scenarios, in chapter 01",
+    "How many destinations, in chapter 05", "Microsoft's documentation, and", "In Microsoft Sentinel, Logs.",
+    # chapter and part ledes that framed the chapters
+    "Every component created one at a time, in the Azure portal, with the Azure CLI or with Azure PowerShell.",
+    "Every file in this guide with what it is and where it goes, and every setting of the template.",
+    "Every vendor option, the Microsoft table it fills, its lane family and the Content hub solution that reads it.",
+    "Get the template, write the parameters file, preview, deploy.", "One query for each table you chose, and the error table that shows rows Azure refused.",
+    "Roles, the resource group and the Abstract app.", "The same content, created one item at a time.", "The same deployment by Azure CLI, PowerShell and Bicep",
+    "The parser, analytics rules, workbooks, hunting queries, the data connector tile, the playbooks and the one API key they share.",
+    "The settings file with where each value is in the portal, the destination three ways, and the routes.",
+    # each quick start stage's Done when: the steps inside it carry their own
+    "You are signed in with the rights the setup needs, and the Abstract app exists or the template is set to register it.",
+    "The rule abstract-dcr exists with its tables, and you have the endpoint, the rule ID and the stream name.",
+    "Microsoft Sentinel shows the Abstract parser, rules, hunting queries and workbooks you chose.",
+    "Abstract shows the destination after Validate passes, and each source is routed to it.",
+}
+REMOVED_PREFIX = (   # long ledes, matched by their start
+    "Storing each event once, Microsoft's ASIM tables, the data lake and table plans", "The Deploy to Azure form tab by tab with every field, the same deployment",
+    "Quick start · ",
+    # the one sentence about tabs that no longer exist; the sentence after it moved whole to Before you start, More detail
+    "Each step opens to three tabs: the Azure portal, the Azure CLI and Azure PowerShell.",
+    # the old chooser lead; its second and third sentences are kept whole under Options
+    "Pick how you deploy and which vendors you send.",
+)
+REWORDED = {   # old fragment -> the new one: only the pointer changed
+    "With all three on, a deployment (run twice on a new workspace, as the last part of this chapter describes) registers the app, installs the solutions and creates the destinations, one for each rule. The identity that registers the app must exist first.":
+        "With all three on, a deployment (run twice on a new workspace, as the deploy step's More detail describes) registers the app, installs the solutions and creates the destinations, one for each rule. The identity that registers the app must exist first.",
+    "Built from the choices at the top of the quick start. Replace each value in angle brackets.":
+        "Built from your choices at the top of this page. Replace each value in angle brackets.",
+    "A redeploy deletes no Azure resource. Remove a family rule or a playbook you no longer want by hand. What a rerun writes again is listed under Scenarios, in chapter 01.":
+        "A redeploy deletes no Azure resource. Remove a family rule or a playbook you no longer want by hand. What a rerun writes again is listed under Scenarios, in the Reference.",
+}
+
+
+def _fragments(doc: str) -> set[str]:
+    t = re.sub(r"<(script|style)\b.*?</\1>", " ", doc, flags=re.S)
+    return {re.sub(r"\s+", " ", html.unescape(x)).strip() for x in re.split(r"<[^>]+>", t)} - {""}
+
+
+def test_everything_the_chapters_and_quick_start_said_is_still_on_the_page():
+    """Compares text, fragment by fragment, with the page as it was before the one flow. The quick start reworded a few
+    terms (lane, catch-all, data plane) that the chapters kept, so both sides are compared through quick_terms."""
+    old = json.loads((REPO / "tools/templates/tests/fixtures/sentinel_playbook_text_before_one_flow.json").read_text())["fragments"]
+    norm = lambda x: page.quick_terms(html.escape(x, quote=False))  # noqa: E731
+    new = {norm(x) for x in _fragments(PAGE)}
+    lost = []
+    for f in old:
+        if f in REMOVED or f.startswith(REMOVED_PREFIX):
+            continue
+        if f in REWORDED:
+            assert norm(REWORDED[f]) in new, f
+            continue
+        if norm(f) not in new:
+            lost.append(f)
+    assert lost == [], f"{len(lost)} fragments of the old page are gone: {lost[:5]}"
+    assert len(old) > 2000
+    with_chapter = [x for x in REWORDED.values() if "chapter" in x]
+    assert with_chapter == []
+
+
+def test_the_quick_start_is_merged_into_the_flow():
+    """No Quick start anywhere, and each part of it is at its new home in the one flow."""
+    assert "quick start" not in PAGE.split("<style>", 1)[0].lower() + PAGE.split("</style>", 1)[1].split('<script type="application/json"', 1)[0].lower()
+    assert "quick start" not in (REPO / "tools/sentinel_walkthrough/page.js").read_text().lower()
+
+    def step(sid):
+        return PAGE.split(f'<li class="fstep" id="s-{sid}"', 1)[1].split('<p class="fnav">', 1)[0]
+    hero = PAGE.split('class="hero onehero"', 1)[1].split("</section>", 1)[0]
+    assert html.escape(T.WHAT) in hero                                                     # What this does: the sentence under the title
+    assert html.escape(T.WHAT_SHORT) in step("before")                                     # and its flow and diagram, in Before you start
+    before = step("before").split('<details class="more">', 1)[0]
+    for party, needs, who in T.NEED:                                                       # What you need: the first numbered step
+        assert html.escape(needs) in before, party
+    assert re.search(r'<li class="fstep" id="s-before"[^>]*><div class="fhead"><span class="fnum" aria-hidden="true">1<', PAGE)
+    deploy_more = step("template-deploy").split('<details class="more">', 1)[1]           # What changes: the deploy step, and the Reference
+    ref = PAGE.split('id="reference"', 1)[1]
+    for x in T.ADDED + T.KEPT:
+        assert html.escape(x) in deploy_more and html.escape(x) in ref, x
+    for meth, _h, title, line in T.CARDS:                                                  # How to deploy: the cards, each with its best for
+        assert f'<span class="cl">{html.escape(line)}</span>' in PAGE.split('id="chooser"', 1)[1].split('id="options"', 1)[0], meth
+    route_more = step("abstract-route").split('<details class="more">', 1)[1]              # Routes and Microsoft's way: the Connect Abstract step
+    assert ctx_phase("abstract-route") == "Connect Abstract"
+    assert html.escape(T.ONE_PATH) in route_more and "Microsoft's key pages" in route_more
+    for _t, u in T.MS_PAGES:
+        assert html.escape(u) in route_more, u
+    for c in WT["questions"][1]["choices"]:
+        assert f"<span>{html.escape(c['label'])}</span>" in route_more, c["value"]
+    check = PAGE.split('id="check"', 1)[1].split('id="reference"', 1)[0]                  # Check and keep current, Done when: the last step
+    for x in T.KEEP_CURRENT + T.DONE_WHEN:
+        assert html.escape(x) in check, x
+
+
+def ctx_phase(sid):
+    return next(s["phase"] for s in WT["steps"] if s["id"] == sid)

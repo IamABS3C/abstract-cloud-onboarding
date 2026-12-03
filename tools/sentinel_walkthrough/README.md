@@ -112,8 +112,15 @@ Example: `{"all": [{"method": ["manual-portal", "manual-cli", "manual-powershell
 ## The setup playbook (the page)
 
 `python -m tools.sentinel_walkthrough.page` renders `docs/public/sentinel-walkthrough/index.html` from walkthrough.json
-in the house playbook look: a quick start (what it does, what you need, what changes, how to deploy, the steps, routes,
-Microsoft's documentation, check, done when) and eight chapters, ARM template first. It also writes `shots/`,
+as one guided flow: a short title and one sentence, five method cards (`page_text.CARDS`: the form, Azure CLI, Bicep,
+by hand in the portal, by hand with the Azure CLI; each card's line is what that way is best for) with one closed
+Options line (vendors, workspace, the three template switches), then one numbered list of that method's steps. Each
+step carries its reason, its actions or command, its files and its Done when, and a closed More detail with the detail
+the chapters used to hold (`STEP_PARTS`). Check it worked is the last numbered step; a closed Reference (`REF_GROUPS`)
+follows. A `#form`, `#azure-cli`, `#bicep`, `#by-hand-portal` or `#by-hand-cli` link opens that method. The Azure
+PowerShell methods have no card: their deployment commands have no proof, so the Azure CLI cards show each proven
+PowerShell block beside the Azure CLI one. The PDF edition follows the same order: the methods as a table, one chapter
+per method, Check it worked, the Reference. It also writes `shots/`,
 `files/assembled/<vendor>/` (the rule files and the content files that name the vendor lanes, built for one vendor at a
 time) and `files/abstract-sentinel-files.zip`. Authored text is in `page_text.py`; `page.css` and `page.js` sit on the CS
 kit's `guide.css` and `theme.css`, copied into `kit/` with its link check, print and gate scripts.

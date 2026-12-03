@@ -1,5 +1,11 @@
 {
- "chapters": 8,
+ "methods": {
+  "template-portal": 9,
+  "template-cli": 12,
+  "bicep": 12,
+  "manual-portal": 24,
+  "manual-cli": 24
+ },
  "steps": 31,
  "files": 94,
  "fields": 89,
@@ -61,5 +67,5 @@
   "steps.vendor-tables.do.manual-powershell"
  ],
  "gate": [],
- "bytes": 1026292
+ "bytes": 814819
 }

@@ -3,9 +3,9 @@
     DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib ~/.claude/.venvs/abstract-doc/bin/python -m tools.sentinel_walkthrough.pdf_edition \
         [--template <cs-tech-guide/template>] [--out docs/public/sentinel-walkthrough/abstract-sentinel-playbook.pdf]
 
-It renders the page's quick start and chapters (page.quick, page.chapters), then rewrites that HTML for print: every
-expander opened, every method shown one after another, what the default choices hide left out of the quick start,
-links inside the guide turned into plain text. The template (abstract_doc.py, frame.py, fonts, logos) is the CS kit's;
+It follows the page's order: the method chooser as a table, one chapter per method card with its numbered steps (each
+with its More detail, what that method's default choices hide left out), Check it worked, then the Reference. Every
+expander is opened and links inside the guide are turned into plain text. The template (abstract_doc.py, frame.py, fonts, logos) is the CS kit's;
 it is read from --template and never copied here.
 """
 from __future__ import annotations
@@ -89,7 +89,7 @@ class Conv:
 
     def _open(self, n: Node) -> str:
         c, a, t = n.cls(), n.attrs, n.tag
-        if t in ("script", "style") or c & {"copy", "qtools", "chooser", "qx", "tabs", "close", "qcnt"} or a.get("id") in ("optins",):
+        if t in ("script", "style") or c & {"copy", "qtools", "chooser", "qx", "tabs", "close", "qcnt", "fdone", "fnav"} or a.get("id") in ("optins",):
             return ""
         if "mtabs" in c:
             labels = [b.text() for b in next(n.find(lambda x: "tabs" in x.cls())).kids if isinstance(b, Node)]
@@ -176,15 +176,14 @@ def build(template: Path, out: Path) -> bool:
     import abstract_doc as ad   # noqa: E402  (the kit's template, read in place)
 
     mod = page.model()
-    ctx = page.Ctx(mod)
-    quick_html = page.quick(ctx)
-    chs = page.chapters(ctx)
+    base = page.Ctx(mod)
     shots = page.OUT / "shots"
     d = ad.Doc(short=T.SHORT, date="December 2026")
-    d.head_links = [("QUICK START", "q-what"), ("CONTENTS", "contents")]
+    d.head_links = [("METHODS", "methods"), ("CONTENTS", "contents")]
     d.cover(eyebrow="Abstract Security guide", title=[("Abstract Security for", False), ("Microsoft Sentinel", True)], lede=E(T.WHAT),
             hero=f'<img src="{(shots / "architecture.png").as_uri()}" style="width:100%;max-height:92mm;object-fit:contain;background:#fff;padding:3mm">',
-            meta=[("Applies to", "Microsoft Sentinel and Azure Monitor"), ("Inside", f"Quick start and {len(chs)} chapters"), ("Prepared by", "Abstract Security")])
+            meta=[("Applies to", "Microsoft Sentinel and Azure Monitor"), ("Inside", f"{len(T.CARDS)} setup methods, each with its numbered steps, and the Reference"),
+                  ("Prepared by", "Abstract Security")])
     ids: set[str] = set()
 
     def uid(x):
@@ -194,52 +193,49 @@ def build(template: Path, out: Path) -> bool:
         ids.add(k)
         return k
 
-    # quick start: the default choices (the Deploy to Azure form, Check Point), every step opened
-    ch0 = d.chapter("QUICK START", [("Quick", False), ("start", True)], eyebrow="Start here",
-                    lede="Every upfront fact, then the steps. This edition shows the Deploy to Azure form with Check Point as the worked example; the page follows your own choices.")
-    cq = Conv(shots, quick=True)
-    for sec in (k for k in parse(quick_html).kids if isinstance(k, Node)):
-        title = next(sec.find(lambda x: x.tag == "h3")).text()
-        kicker = next(sec.find(lambda x: "kicker" in x.cls())).text()
-        body = [k for k in sec.kids if not (isinstance(k, Node) and (k.tag == "h3" or "kicker" in k.cls()))]
-        pid = uid(sec.attrs["id"])
-        if pid == "q-steps":
-            p = d.part(ch0, pid, title, "<p>Each stage lists its steps in order, with a Done when for each. The chapter named under a step holds its full detail.</p>", eyebrow=kicker)
-            stages = [x for x in sec.find(lambda x: "qs" in x.cls() and x.tag == "li") if "hidden" not in x.attrs]
-            for i, st in enumerate(stages, 1):
-                name = next(st.find(lambda x: "qt" in x.cls())).text()
-                inner = next(st.find(lambda x: "qbody" in x.cls()))
-                d.step(pid, uid(f"q-stage-{i}"), E(name), cq.kids(inner), crumb=name, label=str(i))
-            del p
-        else:
-            d.part(ch0, pid, title, "".join(cq.one(k) for k in body), eyebrow=kicker)
-    # chapters
-    cc = Conv(shots, quick=False)
-    for c in chs:
-        ch = d.chapter(c["tab"].upper(), [(t, hi) for t, hi in c["words"]], eyebrow=f"{T.STAGE_NAME[c['stage']]} · chapter {c['num']}", lede=E(c["lede"]), id=uid(f"ch-{c['id']}"))
-        for pid, title, lede, body in c["parts"]:
-            root = parse(body)
-            pre, steps = [], []
-            for k in root.kids:
-                if isinstance(k, Node) and k.tag == "details" and "qgroup" in k.cls():
-                    steps.append(k)
-                elif steps and not (isinstance(k, str) and not k.strip()):
-                    steps.append(k)
-                else:
-                    pre.append(k)
-            pid = uid(pid)
-            d.part(ch, pid, title, "".join(cc.one(k) for k in pre), eyebrow=c["tab"], lede=lede)
-            n = 0
-            for k in steps:
-                if isinstance(k, Node) and k.tag == "details":
-                    n += 1
-                    s = next(x for x in k.kids if isinstance(x, Node) and x.tag == "summary")
-                    name = re.sub(r"\s+", " ", "".join(x if isinstance(x, str) else ("" if x.cls() & {"qcount", "opt"} else x.text()) for x in s.kids)).strip()
-                    inner = "".join(cc.one(x) for x in k.kids if not (isinstance(x, Node) and x.tag == "summary"))
-                    opts = "".join(f' <span class="st warn">{E(o.text())}</span>' for o in s.find(lambda x: "opt" in x.cls()))
-                    d.step(pid, uid(k.attrs.get("id") or f"{pid}-{n}"), E(name) + opts, inner, crumb=name, label=str(n))
-                else:   # loose content after the expanders belongs to the last step
-                    d.steps[-1][1]["html"] += cc.one(k)
+    # the method chooser, as a table
+    ways = {w[0]: w for w in T.WAYS}
+    rows = "".join(f"<tr><td><b>{E(title)}</b>" + (' <span class="rectag">Recommended</span>' if meth == "template-portal" else "") + f"</td><td>{E(line)}</td>"
+                   f"<td>{E(ways[meth][3])}</td><td>{len(page.flow_ids(mod, dict(base.default, method=meth))) + 1}</td></tr>" for meth, _h, title, line in T.CARDS)
+    ch0 = d.chapter("METHODS", [("Choose your", False), ("method", True)], eyebrow="Start here", id=uid("ch-methods"),
+                    lede="Pick one way to set it up, then follow that chapter's numbered steps from 1 to the end.")
+    d.part(ch0, uid("methods"), "The setup methods", f'<aside class="callout docs"><b>Recommended.</b> {E(T.RECOMMEND)}</aside>'
+           '<div class="tbl dense"><table><thead><tr><th>Method</th><th>Best for</th><th>What you need</th><th>Steps</th></tr></thead>'
+           f"<tbody>{rows}</tbody></table></div>"
+           "<p>Azure PowerShell: where a step has a PowerShell command, the Azure CLI chapters print it beside the Azure CLI command. "
+           "The steps count Check it worked, the last step of every method. This edition shows CEF sources; the page follows your own vendors and options.</p>",
+           eyebrow="Choose your method")
+    # one chapter per method: its numbered steps, each with its More detail
+    for meth, _h, title, line in T.CARDS:
+        ctx = page.Ctx(mod, answers=dict(base.default, method=meth))
+        parts = page.all_parts_cache(ctx)
+        cq = Conv(shots, quick=True)
+        ch = d.chapter(title.upper(), [(title, True)], eyebrow="Setup method", lede=E(line), id=uid(f"ch-{meth}"))
+        pid = uid(f"{meth}-steps")
+        flow = page.flow_ids(mod, ctx.default)
+        d.part(ch, pid, f"{title}: the steps", f"<p>{len(flow) + 1} steps, in order. Each ends with its Done when.</p>", eyebrow=title)
+        for n, sid in enumerate(flow, 1):
+            s = ctx.steps[sid]
+            name = "Collect the six destination values" if sid == "abstract-settings" and meth == "template-portal" else page.plain(page._title(s))
+            why = (page.sentences(page.why_text(s)) or [""])[0]
+            body = cq.kids(parse(page.quick_terms(f"<p>{page.ch(why)}</p>" + page.step_body(ctx, s))))
+            more = page.step_more(ctx, s, parts)
+            if more:
+                body += '<p class="mlab">More detail</p>' + cq.kids(parse(more))
+            d.step(pid, uid(f"{meth}-{sid}"), E(name), body, crumb=name, label=str(n))
+        d.step(pid, uid(f"{meth}-check"), "Check it worked", '<p>Run the checks in the chapter Check it worked.</p>', crumb="Check it worked", label=str(len(flow) + 1))
+    # check it worked, once for every method
+    chk = d.chapter("CHECK", [("Check it", False), ("worked", True)], eyebrow="The last step", id=uid("ch-check"),
+                    lede="One query for each table you chose, the error table, and what keeps watching afterwards.")
+    d.part(chk, uid("check"), "Check it worked", Conv(shots, quick=False).kids(parse(page.check_section(base).split("</h2></div>", 1)[1].rsplit("</section>", 1)[0])), eyebrow="Check it worked")
+    # the Reference
+    ref = d.chapter("REFERENCE", [("Reference", True)], eyebrow="When you need it", id=uid("ch-reference"),
+                    lede="Every file, every setting, every vendor and table, scenarios, how many Abstract destinations, and the limits.")
+    parts = page.all_parts_cache(base)
+    cr = Conv(shots, quick=False)
+    for gid, title, line, pids in page.REF_GROUPS:
+        html_ = "".join(page.rpart(p.replace("@", "-"), *parts[p.split("@")[0]]) for p in pids)
+        d.part(ref, uid(gid), title, cr.kids(parse(html_)), eyebrow="Reference", lede=E(line))
     css = template / "abstract_doc.css"
     orig = ad.Doc.html
 
