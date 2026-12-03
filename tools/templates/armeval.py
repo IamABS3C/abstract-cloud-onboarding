@@ -479,6 +479,15 @@ def _module_params(scope, res):
         v = scope.value(v) if isinstance(v, str) else v
         if isinstance(v, dict) and "value" in v:
             out[k] = scope.value(v["value"])
+        elif isinstance(v, dict) and isinstance(v.get("copy"), list):
+            # A property loop (a Bicep for-expression as a module parameter): {"copy": [{"name": "value", "count", "input"}]}
+            loop = next(c for c in v["copy"] if c["name"] == "value")
+            items = []
+            for i in range(scope.value(loop["count"])):
+                scope.copy_index["value"] = i
+                items.append(scope.value(loop["input"]))
+            scope.copy_index.pop("value", None)
+            out[k] = items
     return out
 
 
@@ -499,6 +508,17 @@ class _Outputs(dict):
         return {"value": self._scope.value(self._defs[key]["value"])}
 
 
+def _looped_outputs(scope, res, name, i, loop, ctx):
+    saved = dict(scope.copy_index)
+    scope.copy_index["__resource__"] = scope.copy_index[loop] = i
+    try:
+        params = _module_params(scope, res)
+    finally:
+        scope.copy_index.clear()
+        scope.copy_index.update(saved)
+    return _Outputs(res["properties"]["template"], params, ctx, name)
+
+
 def deploy(template, params, ctx=None, path="main", want=lambda r: True):
     """Every resource the deployment would create (conditions and copy loops applied), with properties evaluated for the
     resources `want` selects; nested deployments are followed."""
@@ -509,6 +529,15 @@ def deploy(template, params, ctx=None, path="main", want=lambda r: True):
         if res.get("type") == "Microsoft.Resources/deployments" and "template" in res.get("properties", {}) and "copy" not in res:
             name = scope.value(res["name"])
             scope.modules[name] = (lambda r=res, n=name: _Outputs(r["properties"]["template"], _module_params(scope, r), ctx, n))
+        elif res.get("type") == "Microsoft.Resources/deployments" and "template" in res.get("properties", {}):
+            # a module in a copy loop: one entry per iteration, its parameters evaluated at that iteration when read
+            loop = res["copy"]["name"]
+            for i in range(scope.value(res["copy"]["count"])):
+                scope.copy_index["__resource__"] = scope.copy_index[loop] = i
+                name = scope.value(res["name"])
+                scope.modules[name] = (lambda r=res, n=name, i=i, loop=loop: _looped_outputs(scope, r, n, i, loop, ctx))
+            scope.copy_index.pop("__resource__", None)
+            scope.copy_index.pop(loop, None)
     out = []
     for res in _resources(template):
         copy = res.get("copy")

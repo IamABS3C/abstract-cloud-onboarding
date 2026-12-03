@@ -82,6 +82,19 @@ locals {
     discoveryAssignSubscriptionReader = var.discoveryAssignSubscriptionReader
     discoveryGrantDeployerBlobRead    = var.discoveryGrantDeployerBlobRead
     discoveryRbacWaitMinutes          = var.discoveryRbacWaitMinutes
+    appMode                           = var.appMode
+    appManagedIdentityResourceId      = var.appManagedIdentityResourceId
+    appDisplayName                    = var.appDisplayName
+    appKeyVaultMode                   = var.appKeyVaultMode
+    appKeyVaultName                   = var.appKeyVaultName
+    appSecretName                     = var.appSecretName
+    installContentHubSolutions        = var.installContentHubSolutions
+    createAbstractDestination         = var.createAbstractDestination
+    abstractDestinationName           = var.abstractDestinationName
+    abstractDestinationActive         = var.abstractDestinationActive
+    abstractIntegrationId             = var.abstractIntegrationId
+    abstractClientSecret              = var.abstractClientSecret
+    abstractClientSecretUri           = var.abstractClientSecretUri
   }
   parameters = merge(
     { for k, v in local.from_variables : k => v if v != "" },

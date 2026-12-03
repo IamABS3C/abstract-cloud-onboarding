@@ -84,7 +84,10 @@ S_WORKSPACE_CUSTOM = {**S_WORKSPACE, "fields": [("workspaceName", {"required": {
                                                if f == "workspaceName" else f for f in S_WORKSPACE["fields"]]}
 S_APP = {"id": "app", "label": "Abstract app",
          "intro": "The Entra app Abstract signs in as. It gets one role, on the Data Collection Rule only.",
-         "fields": ["principalId"]}
+         "fields": ["appMode", *_when({"appMode": "Existing"}, "principalId"),
+                    *_when({"appMode": "CreateWithScript"}, ("appManagedIdentityResourceId", {"required": True}),
+                           "appDisplayName", "appKeyVaultMode",
+                           *_when({"appKeyVaultMode": ["Create", "Existing"]}, "appKeyVaultName", "appSecretName"))]}
 S_COLLECTION = {"id": "collection", "label": "Data collection",
                 "intro": "The endpoint and rule Abstract sends every event to, and the Abstract table.",
                 "fields": ["dataCollectionEndpointName", "dataCollectionRuleName", "excludeAsimFromAbstractTable",
@@ -97,7 +100,8 @@ S_LAKE = {"id": "lake", "label": "Data lake",
           "fields": ["lakeTableName", "lakeCategories", "lakeRetentionDays"]}
 S_VENDORS = {"id": "vendors", "label": "Vendor tables",
              "intro": "Optional routes into the tables Microsoft's own vendor solutions read.",
-             "fields": ["nativeVendors", "laneFamilies", "matchLaneKey", "oktaDomain", "excludeNativeVendorsFromAsim"]}
+             "fields": ["nativeVendors", "laneFamilies", "matchLaneKey", "oktaDomain", "excludeNativeVendorsFromAsim",
+                        "installContentHubSolutions"]}
 S_CONTENT = {"id": "content", "label": "Content",
              "intro": "The Abstract content package: which items to install and which rules to turn on.",
              "fields": ["deployDataConnectors", "deployParsers", "deployAnalyticsRules",
@@ -109,7 +113,11 @@ S_PLAYBOOKS = {"id": "playbooks", "label": "Playbooks",
                         "read is kept.",
                "fields": ["deployPlaybooks",
                           *_when({"deployPlaybooks": True}, "abstractBaseUrl", "abstractVendorAccountId",
-                                 *API_KEY_FIELDS, "lookbackHours", "deployPlaybookAutomationRules")]}
+                                 *API_KEY_FIELDS, "lookbackHours", "deployPlaybookAutomationRules",
+                                 *_when(KEY_STORED, "createAbstractDestination",
+                                        *_when({"createAbstractDestination": True}, "abstractDestinationName",
+                                               "abstractDestinationActive", "abstractIntegrationId",
+                                               "abstractClientSecret", "abstractClientSecretUri")))]}
 S_DISCOVERY = {"id": "discovery", "label": "Discovery",
                "intro": "The read-only inventory of the workspace, written to a storage account in this resource group.",
                "fields": ["discoveryDays", "discoveryDeviceDays", "discoveryProfileTopTables",
