@@ -57,18 +57,19 @@ CHOICES = [  # (value, label, what it deploys)
      "Runs the read-only Sentinel discovery inventory against a workspace in this resource group and writes the report to a "
      "storage account you own. It creates a managed identity with read-only roles, a storage account and two short "
      "deployment scripts, and changes nothing in the workspace. It takes 5 to 15 minutes."),
-    ("dataplane", "Data plane only",
-     "Creates the ingestion path Abstract sends to: the workspace (new or yours), the Data Collection Endpoint, the "
+    ("dataplane", "Azure resources only",
+     "Creates the Azure resources Abstract sends to: the workspace (new or yours), the Data Collection Endpoint, the "
      "AbstractEventLogs_CL table, the Data Collection Rule, and Monitoring Metrics Publisher for the Abstract app on that "
      "rule only. Optional routes into the Microsoft ASIM tables, a data-lake table and vendor tables."),
     ("content", "Content only",
-     "Installs the Abstract content into a workspace that already has the data plane from an earlier deployment: the data "
-     "connector page, the ASim_AbstractEvent parser, analytics rules (installed disabled), hunting queries, workbooks, "
-     "playbooks and automation rules."),
-    ("dataplane-content", "Data plane + content (recommended)",
-     "The data plane and the content in one deployment. The usual first install."),
+     "Installs the Abstract content into a workspace whose Azure resources (endpoint, rule, tables) an earlier deployment "
+     "created: the data connector page, the ASim_AbstractEvent parser, analytics rules (installed disabled), hunting "
+     "queries, workbooks, playbooks and automation rules."),
+    ("dataplane-content", "Azure resources + content (recommended)",
+     "The Azure resources (endpoint, rule, tables) and the content in one deployment. The usual first install."),
     ("everything", "Everything",
-     "The data plane, the content, and the read-only discovery inventory of the workspace, in one deployment."),
+     "The Azure resources (endpoint, rule, tables), the content, and the read-only discovery inventory of the workspace, "
+     "in one deployment."),
     ("custom", "Custom",
      "Tick the parts to deploy below."),
 ]
@@ -345,7 +346,7 @@ TOOLTIP_SUFFIX = {
     "deployAutomationRules": "When: keep on. Portal: Microsoft Sentinel > Automation.",
     "deployPlaybooks": "When: keep on if you plan to use them; clear to install only the package and content.",
     "baseUrlChoice": "Consequence: a wrong URL makes every playbook call fail. Portal: the URL you sign in to Abstract with.",
-    "baseUrlOther": "What: the Abstract API base URL for the playbooks. When: only if Abstract gave you another environment. Consequence: every playbook call goes to this URL. Portal: Logic app > Parameters.",
+    "baseUrlOther": "When: only if Abstract gave you another environment. Consequence: every playbook call goes to this URL. Portal: Logic app > Parameters.",
     "abstractVendorAccountId": "Consequence: the Abstract API refuses calls without it, so the playbooks fail until it is set.",
     "kvMode": "When: you chose 'I already have a secret' above. Portal: Key vaults > the vault > Objects > Secrets.",
     "kvSelector": "When: keep the API key in one vault you control. Portal: Key vaults.",
@@ -397,14 +398,17 @@ def build() -> tuple[list, list, dict, str]:
         options("workspaceMode", "Log Analytics workspace",
                 "What: the Microsoft Sentinel workspace Abstract writes to. When: choose 'Create new' for a fresh "
                 "workspace with Microsoft Sentinel switched on; choose 'Use existing' to add Abstract to a workspace "
-                "that already runs Microsoft Sentinel. Consequence: an existing workspace is never modified (its "
-                "retention, pricing tier and other tables are left alone). It must be in the resource group chosen "
-                "above. Find yours: Azure portal > Microsoft Sentinel > the workspace > Overview > Resource group.",
+                "that already runs Microsoft Sentinel. Consequence: with Use existing, Abstract's tables and content are "
+                "added to the workspace, and the vendor tables you select (OktaV2_CL, CrowdStrikeHostsV2_CL, the Cisco "
+                "Umbrella tables) get the template's columns even if they already exist. Its retention, pricing tier and "
+                "other tables are left alone. It must be in the resource group chosen above. Find yours: Azure portal > "
+                "Microsoft Sentinel > the workspace > Overview > Resource group.",
                 [("Create new", "new"), ("Use existing", "existing")], "Create new", visible=f"[{DP_ON}]"),
         textbox("workspaceNameNew", "New workspace name",
                 "What: the name of the new Log Analytics workspace. When: leave empty and the deployment names it "
                 "abstract-sentinel-<unique suffix>. Consequence: the name cannot be changed later. 4 to 63 letters, "
-                "digits and hyphens. The form checks it against the workspaces already in this resource group.",
+                "digits and hyphens. The form checks it against the workspaces already in this resource group. Portal: "
+                "Log Analytics workspaces lists the names in use.",
                 placeholder="Leave empty to generate abstract-sentinel-<suffix>",
                 visible=f"[{IS_NEW_WS}]",
                 validations=[
@@ -419,16 +423,18 @@ def build() -> tuple[list, list, dict, str]:
          "subLabel": "days", "min": 7, "max": 730, "defaultValue": 90, "showStepMarkers": False,
          "toolTip": "What: how long the new workspace keeps data in its interactive (Analytics) tier. When: 90 days "
                     "is included in the Microsoft Sentinel price; longer costs per GB per month. Consequence: applies to "
-                    "the new workspace only; change it later in Log Analytics workspace > Usage and estimated costs > "
+                    "the new workspace only. Portal: change it later in Log Analytics workspace > Usage and estimated costs > "
                     "Data retention.",
          "visible": f"[{IS_NEW_WS}]"},
         dropdown("workspaceExisting", "Existing Microsoft Sentinel workspace",
                  "What: the workspaces in this resource group that run Microsoft Sentinel, read live from Azure "
                  "Resource Graph (a workspace counts when its SecurityInsights solution exists). When: pick the "
                  "workspace your SOC uses. Consequence: the Data Collection Endpoint and Rule are created in this "
-                 "workspace's region, and Abstract's tables and content are added to it. Nothing else in it changes. "
-                 "Not listed? It is in another resource group (start again and choose that group) or Microsoft Sentinel "
-                 "is not on (Microsoft Sentinel > Create > the workspace > Add).",
+                 "workspace's region, and Abstract's tables and content are added to it. The vendor tables you select "
+                 "(OktaV2_CL, CrowdStrikeHostsV2_CL, the Cisco Umbrella tables) get the template's columns even if they "
+                 "already exist. Nothing else in it changes. Portal: Microsoft Sentinel lists every workspace that runs it. "
+                 "Not listed here? It is in another resource group (start again and choose that group) or Microsoft "
+                 "Sentinel is not on (Microsoft Sentinel > Create > the workspace > Add).",
                  ws_items, visible=f"[not({IS_NEW_WS})]", filter_=True),
         info("noSentinel",
              f"[concat('No workspace in resource group ', @RGNAME@, ' runs Microsoft Sentinel. Choose Create new, or start "
@@ -471,9 +477,13 @@ def build() -> tuple[list, list, dict, str]:
         {"name": "sp", "type": "Microsoft.Common.ServicePrincipalSelector",
          "label": {"password": "Client secret (not used by this deployment)", "certificateThumbprint": "Certificate thumbprint (not used)",
                    "authenticationType": "Authentication type", "sectionHeader": "Abstract app registration"},
-         "toolTip": {"password": "The selector always asks for a credential. This template does not read it and does not "
-                                 "store it. Create the app's client secret in Microsoft Entra ID > App registrations > the "
-                                 "app > Certificates & secrets, and enter it in Abstract, not here.",
+         "toolTip": {"password": "What: the selector picks the app registration Abstract signs in as, or registers a new one, "
+                                 "and passes its service principal Object ID to the deployment. It always asks for this "
+                                 "credential too; the deployment does not read or store it. When: you registered the app "
+                                 "yourself: select Change selection and pick it by its name. Consequence: with no app picked, "
+                                 "Monitoring Metrics Publisher is not granted and Abstract cannot send until someone grants it. Create the app's client "
+                                 "secret in Microsoft Entra ID > App registrations > the app > Certificates & secrets, and "
+                                 "enter it in Abstract, not here. Portal: Microsoft Entra ID > App registrations.",
                      "certificateThumbprint": "Not used by this template.",
                      "authenticationType": "Not used by this template; leave Password."},
          "defaultValue": {"principalId": "<default guid>", "name": "(no app selected)"},
@@ -772,7 +782,8 @@ def build() -> tuple[list, list, dict, str]:
         table = meta.get("tables") or (v["table"]["name"] if "table" in v else v["outputStream"].split("-", 1)[1])
         note = ""
         if v.get("family", "main") != "main":
-            note += f" Lane family {v['family']}" + (": needs that family in Lane families." if v.get("familyOnly") else ".")
+            note += (f" Runs only on the {v['family']} family rule: tick {v['family']} under Family rules too." if v.get("familyOnly")
+                     else f" Family {v['family']}: moves to that family rule when {v['family']} is ticked under Family rules.")
         if v.get("optIn"):
             note += f" Opt-in: {v['optIn']}"
         if v.get("default") is False:
@@ -794,6 +805,13 @@ def build() -> tuple[list, list, dict, str]:
                  f"concat('installed, version ', {pkg}.properties.version, '.')))]",
                  visible=f"[not({IS_NEW_WS})]"),
         ]
+    # Plain text for the family rules: each family's vendor tables and the vendors that run only on a family rule, by the
+    # labels the Vendor tables list shows (the generated family descriptions name internals).
+    label_of = lambda v: VENDOR_SOLUTIONS[v.get("option", v["name"])]["label"]  # noqa: E731
+    family_text = {f: "; ".join(dict.fromkeys(label_of(v) for v in vendors if v.get("family", "main") == f))
+                   for f in families if f != "main"}
+    assert all(family_text.values()), family_text
+    family_only = list(dict.fromkeys(label_of(v) for v in vendors if v.get("familyOnly")))
     collision = {}
     for fam in [f for f in families if f != "main"]:
         opts = sorted({v.get("option", v["name"]) for v in vendors if v.get("family") == fam})
@@ -818,14 +836,16 @@ def build() -> tuple[list, list, dict, str]:
         info("vendorsNewWs", "A new workspace has no vendor tables or solutions yet. The deployment creates each selected "
              "vendor's table; install the vendor's solution from Content hub afterwards.", visible=f"[{IS_NEW_WS}]"),
         dropdown("nativeVendors", "Vendor tables",
-                 "What: the vendors whose own Sentinel table this rule also fills. When: pick a vendor whose Microsoft "
-                 "solution you use, or plan to. Consequence: one dataflow per lane (CrowdStrike FDR has nine), and each event "
-                 "lands in exactly one table of the rule it is sent to: when several selected vendors on one rule match it, the "
-                 "first in this order takes it: "
-                 f"{', '.join(dict.fromkeys(next((v.get('option', v['name']) for v in vendors if v['name'] == n), n) for n in json.loads((SOLUTION / 'content' / 'lane-precedence.json').read_text())['order']))}. "
-                 "With Store each event once (Data collection tab) and Store each vendor event once both on, "
-                 "AbstractEventLogs_CL keeps only the events no vendor table, ASIM route or lake table takes, with or without "
-                 "ASIM; with either off, it also keeps every vendor event.",
+                 "What: the vendors whose own Microsoft Sentinel table Abstract also fills: the rule routes each matching "
+                 "event to that vendor table, so the vendor's Microsoft solution reads Abstract data unchanged. When: pick a "
+                 "vendor whose Microsoft solution you use, or plan to, and that no Microsoft connector already collects, or "
+                 "every event arrives twice. Consequence: one dataflow per vendor table (CrowdStrike FDR has nine), and each "
+                 "event lands in one vendor table only: when several selected vendors on one rule match it, the first in this "
+                 "order takes it: "
+                 f"{'; '.join(dict.fromkeys(VENDOR_SOLUTIONS[next((v.get('option', v['name']) for v in vendors if v['name'] == n), n)]['label'] for n in json.loads((SOLUTION / 'content' / 'lane-precedence.json').read_text())['order']))}. "
+                 "With Store each event once (Data collection tab) and Store each vendor event once both on, the Abstract "
+                 "table (AbstractEventLogs_CL) keeps only the events no vendor table, ASIM table or lake table takes, with or "
+                 "without ASIM; with either off, it also keeps every vendor event.",
                  vendor_values, default=[], multiselect=True, required=False),
         checkbox("installContentHubSolutions", "Also install each selected vendor's Microsoft solution from Content hub",
                  "What: installs, for every vendor selected above, the Microsoft solution Content hub lists for it (for "
@@ -835,32 +855,35 @@ def build() -> tuple[list, list, dict, str]:
                  "creates no Data Collection Rule, table or polling connector, so Microsoft's own collection for the vendor "
                  "stays off and Abstract stays the one path for that data. A solution already at the latest version is left "
                  "alone. Vendors with no recorded Content hub solution (AWS VPC Flow Logs; Sophos XG and Veeam of the Syslog "
-                 "appliances; the three ASIM lanes) are skipped and listed in the deployment output contentHubSkippedLanes. It runs "
+                 "appliances; the three ASIM entries) are skipped and listed in the deployment output contentHubSkippedLanes. It runs "
                  "a deployment script as an identity the deployment creates with Microsoft Sentinel Contributor on this "
                  "resource group; Azure Policy can block deployment scripts. Portal: Microsoft Sentinel > Content hub > "
                  "Installed.",
                  default=False),
-        dropdown("laneFamilies", "Lane families with their own rule",
-                 "What: the lane families that get a Data Collection Rule of their own, on the same endpoint: "
-                 + "; ".join(f"{f} ({d.split('(')[1].rstrip(').') if '(' in d else d.rstrip('.')})" for f, d in families.items() if f != "main")
-                 + ". When: list a family to free the main rule's 20 dataflows and 15,360-character transformations, and for "
-                 "every lane marked as needing its family. Consequence: each family rule is a separate Abstract Sentinel "
-                 "destination (deployment output laneDataCollectionRules), and Abstract must send that family's sources to it: a "
-                 "family rule keeps only what its lanes select. Empty keeps every lane on the main rule, as before. Portal: "
-                 "Monitor > Data Collection Rules.",
-                 [{"label": f, "value": f, "description": d} for f, d in families.items() if f != "main"],
+        dropdown("laneFamilies", "Family rules",
+                 "What: the families of vendor tables that get a family rule: a Data Collection Rule of their own for a group "
+                 "of vendor tables, on the same endpoint. It is needed past 20 dataflows on the main rule, and always for the "
+                 f"vendors that run only on their family rule ({'; '.join(family_only)}). The families: "
+                 + "; ".join(f"{f} ({d})" for f, d in family_text.items())
+                 + ". When: tick a family when the main rule nears 20 dataflows (the count at the end of this tab shows it), and "
+                 "for every vendor you selected that runs only on its family rule. A family rule also frees room in the main "
+                 "rule's transformations, which Azure caps at 15,360 characters each. Consequence: each family rule needs an "
+                 "Abstract Azure Sentinel Destination of its own (deployment output laneDataCollectionRules), and Abstract must "
+                 "send that family's sources to it: a family rule keeps only what its vendor tables select. Empty keeps every "
+                 "vendor table on the main rule. Portal: Monitor > Data Collection Rules, rules named <main rule>-<family>.",
+                 [{"label": f, "value": f, "description": f"Vendor tables: {d}."} for f, d in family_text.items()],
                  default=[], multiselect=True, required=False),
         # A family rule is named <main rule>-<family>, and Azure replaces a rule that already has that name. Each family the
         # choices would create a rule for is checked against the rules in this resource group: a rule of that name is
         # accepted only when it carries this deployment's tags (made by an earlier run). Unrolled per family, so no lambda
         # sits inside another (nested lambdas are not measured in the portal).
         info("familyRuleCollision",
-             f"[concat('A Data Collection Rule named like a lane family rule this deployment would create is already in this "
+             f"[concat('A Data Collection Rule named like a family rule this deployment would create is already in this "
              f"resource group and was not made by this deployment: ', {collision_names}, '. Deploying would replace its streams, "
              f"destinations and dataflows. Rename or remove that rule, choose another rule name on the Data collection tab, or "
              f"leave the family out.')]", icon="Error", visible=f"[{collision_any}]"),
         blocker("familyRuleCollisionBlock", "Family rule name in use",
-                "What: a lane family rule this deployment would create has the name of a Data Collection Rule it did not make. "
+                "What: a family rule this deployment would create has the name of a Data Collection Rule it did not make. "
                 "When: shown only then. Consequence: deploying would replace that rule's streams, destinations and dataflows, "
                 "so the form stops here. Portal: Monitor > Settings > Data Collection Rules.",
                 f"[{collision_any}]"),
@@ -877,12 +900,13 @@ def build() -> tuple[list, list, dict, str]:
                  "the same event is stored and billed in both tables and every search that unions them counts it twice. "
                  "Portal: Log Analytics workspace > Tables.",
                  default=True),
-        checkbox("matchLaneKey", "Match the lane key Abstract stamps",
-                 "What: each vendor lane also takes a record whose ext.abstract_lane (set by a SET_FIELD function on the Abstract "
-                 "route) is that lane's name, such as okta or crowdstrike-fdr-auth; a record with no key, or any other value, is "
-                 "selected by the lanes' own conditions as before. A stamped record the lane's own later checks refuse (asim-alert "
-                 "keeps only findings; most lanes keep only the last 2 days) is stored nowhere, so stamp only records the "
-                 "lane's conditions also take. When: turn on once your Abstract routes stamp the key. "
+        checkbox("matchLaneKey", "Route by the name Abstract stamps (ext.abstract_lane)",
+                 "What: a record whose ext.abstract_lane field names a route to a vendor table on this rule, such as okta or "
+                 "crowdstrike-fdr-auth, goes to that vendor table whatever its conditions say. A SET_FIELD function on the "
+                 "Abstract route sets the field. A record with no value there, or any other value, is routed by the vendor "
+                 "tables' own conditions as before. The vendor table still applies its own later checks (ASIM Alert keeps only "
+                 "findings; most keep only the last 2 days) and a stamped record it refuses is stored nowhere, so stamp only "
+                 "records its conditions also take. When: turn on once your Abstract routes stamp the field. "
                  "Consequence: each transformation carries the key test as well as the conditions, so it is longer; unstamped "
                  "records land exactly as with it off. Portal: Logs, AbstractEventLogs_CL | where isnotempty(ext.abstract_lane).",
                  default=False),
@@ -906,19 +930,19 @@ def build() -> tuple[list, list, dict, str]:
         checkbox("deployDataConnectors", "Data connector tile",
                  "What: the 'Abstract Security (Security Data Pipeline)' tile in Microsoft Sentinel > Data connectors. "
                  "Its status reads AbstractEventLogs_CL and Abstract rows in the ASim tables. Consequence: none on data; "
-                 "it only shows whether data is arriving."),
+                 "it only shows whether data is arriving. Portal: Microsoft Sentinel > Data connectors."),
         checkbox("deployParsers", "ASim_AbstractEvent parser",
                  "What: a workspace function that presents AbstractEventLogs_CL in ASIM shape. The hunting queries use "
                  "it. Consequence: without it three of the four hunting queries and the Abstract workbook fail. Portal: Log Analytics workspace > Logs > "
                  "Functions."),
         checkbox("deployAnalyticsRules", "Analytics rules (6)",
                  "What: 'Abstract Security - High or Critical event', 'Abstract - Repeated auth failures followed by "
-                 "success' and 'Abstract Security - Finding' (findings from the asim-alert lane), and three health rules: "
+                 "success' and 'Abstract Security - Finding' (Abstract findings in ASimAlertEventLogs), and three health rules: "
                  "'Data stopped arriving', 'New source seen' and 'Ingestion errors'. They read AbstractEventLogs_CL and the "
                  "ASim tables directly. Consequence: none until you turn one on below."),
         dropdown("enabledAnalyticsRules", "Turn these rules on",
                  "What: the analytics rules that run. Each runs every hour and can create incidents. When: choose Abstract finding if "
-                 "Abstract findings reach Sentinel (the asim-alert vendor table), and the High or critical rule only if findings do not, or "
+                 "Abstract findings reach Sentinel (ASIM Alert on the Vendor tables tab), and the High or critical rule only if findings do not, or "
                  "the same event raises two incidents. Consequence: a rule left out is installed but off.",
                  [{"label": "Abstract finding: one incident per Abstract finding", "value": "finding"},
                   {"label": "High or critical Abstract event", "value": "high-or-critical"},
@@ -1032,39 +1056,41 @@ def build() -> tuple[list, list, dict, str]:
     ct_once_asked = f"or({X}.ctEnableAsim, not(empty(coalesce({X}.ctNativeVendors, parse('[]')))))"
     existing_dp = [
         info("dpInfo",
-             "This deployment installs the content without the data plane. The ASim_AbstractEvent parser it installs reads "
-             "exactly the tables the existing data plane stores events in, so it needs four settings of the deployment that "
-             "built that data plane: ASIM tables, store-once, vendor tables and vendor events kept out of ASIM. Pick that "
-             "deployment's Data Collection Rule and the form reads them from it. Nothing in the data plane changes."),
+             "This deployment installs the content without the Azure resources (endpoint, rule, tables). The "
+             "ASim_AbstractEvent parser it installs reads exactly the tables an earlier deployment stores events in, so it "
+             "needs four settings of that deployment: Write mapped events into Microsoft's ASIM tables, Store each event "
+             "once, Vendor tables and Store each vendor event once. Pick that deployment's Data Collection Rule and the "
+             "form reads them from it. Nothing in those resources changes."),
         api("dpListApi", arg_post(dp_query)),
-        dropdown("dpRule", "Data Collection Rule of the existing data plane",
+        dropdown("dpRule", "Data Collection Rule of the earlier deployment",
                  "What: the Abstract Data Collection Rules in this resource group (rules that declare "
                  "Custom-AbstractEventLogs_CL), read live from Azure Resource Graph. When: pick the rule the earlier "
                  "deployment created (abstract-dcr unless it was renamed). Consequence: the form reads the rule's dataflows "
-                 "and sends the ASIM, store-once and vendor settings they show, so the parser reads the same tables; pick "
+                 "and sends the ASIM, Store each event once and vendor table settings they show, so the parser reads the same tables; pick "
                  "the last entry to answer the questions yourself. Portal: Monitor > Settings > Data Collection Rules.",
                  dp_items, filter_=True),
         api("dpRuleApi", {"method": "GET", "path": f"[if({picked}, concat({RGID}, '/providers/Microsoft.Insights/dataCollectionRules/', "
                                                    f"{X}.dpRule, '?api-version=2023-03-11'), {NOOP_GET})]"}),
         api("dpFamilyApi", arg_post(fam_query)),
         info("dpDerived",
-             f"[concat('Read from ', coalesce({X}.dpRule, ''), ': ASIM tables ', {yes_no(d_asim)}, ', store-once ', "
+             f"[concat('Read from ', coalesce({X}.dpRule, ''), ': ASIM tables ', {yes_no(d_asim)}, ', Store each event once ', "
              f"{yes_no(d_once)}, ', vendor tables ', if(empty({d_vendors}), 'none', replace(replace(replace(string({d_vendors}), "
-             f"'[', ''), ']', ''), '\"', '')), ', lane families with their own rule ', if(empty({d_families}), 'none', "
-             f"replace(replace(replace(string({d_families}), '[', ''), ']', ''), '\"', '')), ', vendor events kept out of ASIM ', "
+             f"'[', ''), ']', ''), '\"', '')), ', family rules ', if(empty({d_families}), 'none', "
+             f"replace(replace(replace(string({d_families}), '[', ''), ']', ''), '\"', '')), ', Store each vendor event once ', "
              f"{yes_no(d_excl)}, '. The parser this deployment installs reads exactly these tables.')]",
              visible=f"[{derived}]"),
         info("dpUnreadable",
              "The rule's dataflows could not be read (no permission, or it has none). Answer the questions below with what "
              "the earlier deployment set.", icon="Warning", visible=f"[and({picked}, not({derived}))]"),
-        checkbox("ctEnableAsim", "The existing data plane writes Microsoft's ASIM tables",
-                 "What: whether the deployment that built the data plane turned on ASIM (enableAsim). It must describe what "
+        checkbox("ctEnableAsim", "The earlier deployment writes Microsoft's ASIM tables",
+                 "What: whether the deployment that created the Azure resources turned on Write mapped events into "
+                 "Microsoft's ASIM tables (ASIM tab). It must describe what "
                  "that deployment set: the parser reads exactly the tables these answers name. When: answer it when the form "
                  "could not read the rule. Consequence: a wrong answer makes the parser miss, or count twice, the events in "
                  "the ASim tables. Portal: Log Analytics workspace > Tables, the ASim tables.",
                  default=False, visible=f"[not({derived})]"),
         dropdown("ctNativeVendors", "Vendor tables it writes",
-                 "What: the vendor tables that deployment fills (nativeVendors). It must describe what that deployment set: "
+                 "What: the vendor tables that deployment fills (Vendor tables tab). It must describe what that deployment set: "
                  "the parser reads exactly these tables. When: answer it when the form could not read the rule. Consequence: "
                  "a vendor left out makes the parser miss its events; one that is not there changes nothing. Portal: Log "
                  "Analytics workspace > Tables, the vendor tables.",
@@ -1072,27 +1098,29 @@ def build() -> tuple[list, list, dict, str]:
         checkbox("ctExcludeAsim", "It stores each event once (keeps events a vendor table or ASim table stores out of "
                  "AbstractEventLogs_CL)",
                  "What: whether that deployment kept the events its vendor tables or ASim tables store out of "
-                 "AbstractEventLogs_CL (excludeAsimFromAbstractTable). It must describe what that deployment set: the parser "
+                 "AbstractEventLogs_CL (Store each event once, Data collection tab). It must describe what that deployment set: the parser "
                  "reads the ASim tables, and the vendor tables of the main rule, only with it on. When: answer it when the form "
                  "could not read the rule. Consequence: a wrong answer makes the parser miss those events or count them twice. "
                  "Portal: Log Analytics workspace > Logs, query AbstractEventLogs_CL.",
                  default=False, visible=f"[and(not({derived}), {ct_once_asked})]"),
         checkbox("ctExcludeNative", "It keeps vendor events out of the ASIM tables",
-                 "What: whether that deployment stored each vendor event once (excludeNativeVendorsFromAsim). It must "
+                 "What: whether that deployment had Store each vendor event once on (Vendor tables tab). It must "
                  "describe what that deployment set: the parser reads the vendor tables only when it is on. When: answer it "
                  "when the form could not read the rule; keep on unless that deployment turned it off. Consequence: a wrong "
                  "answer makes the parser miss vendor events or count them twice. Portal: Log Analytics workspace > Tables.",
                  default=True, visible=f"[not({derived})]"),
-        dropdown("ctLaneFamilies", "Lane families it gave a rule of their own",
-                 "What: the lane families that deployment gave a Data Collection Rule of their own (laneFamilies). It must "
-                 "describe what that deployment set: a family rule keeps its lanes' events only in their tables, so the parser "
-                 "reads those tables whatever the store-once settings. When: answer it when the form could not read the rule; "
-                 "every vendor above that needs its family must have it here. Consequence: a family left out makes the parser "
-                 "miss that family's lane tables. Portal: Monitor > Data Collection Rules, rules named <main rule>-<family>.",
+        dropdown("ctLaneFamilies", "Family rules it created",
+                 "What: the families that deployment gave a family rule (Family rules, Vendor tables tab). A family rule is a "
+                 "Data Collection Rule of its own for a group of vendor tables, used past 20 dataflows on the main rule and "
+                 "always for the vendors that run only on their family rule. It must describe what that deployment set: a "
+                 "family rule keeps its vendor tables' events only in those tables, so the parser reads them whatever the "
+                 "Store each event once settings. When: answer it when the form could not read the rule; every vendor above "
+                 "that runs only on its family rule must have its family here. Consequence: a family left out makes the parser "
+                 "miss that family's vendor tables. Portal: Monitor > Data Collection Rules, rules named <main rule>-<family>.",
                  [{"label": f, "value": f} for f in families if f != "main"], default=[], multiselect=True, required=False,
                  visible=f"[not({derived})]"),
     ]
-    existing_dp_section = {"name": "on_existingDataPlane", "type": "Microsoft.Common.Section", "label": "Your existing data plane",
+    existing_dp_section = {"name": "on_existingDataPlane", "type": "Microsoft.Common.Section", "label": "Your existing Azure resources",
                            "elements": existing_dp, "visible": f"[and({CT_ON}, not({DP_ON}))]"}
     # The four outputs: the data plane's tabs when this run deploys it, else the existing data plane's (derived, or the
     # answers). The preset forms keep the branch their tabs have (DUAL, see preset()).
@@ -1168,13 +1196,15 @@ def build() -> tuple[list, list, dict, str]:
                  [{"label": "Abstract production (api.abstractsecurity.app)", "value": "https://api.abstractsecurity.app"},
                   {"label": "Another Abstract environment", "value": "other"}],
                  default="Abstract production (api.abstractsecurity.app)", visible=f"[{pb_on}]"),
-        textbox("baseUrlOther", "Abstract API base URL", "The HTTPS base URL Abstract gave you, without a trailing slash.",
+        textbox("baseUrlOther", "Abstract API base URL",
+                "What: the HTTPS base URL of the Abstract API the playbooks call, as Abstract gave it to you, without a "
+                "trailing slash.",
                 placeholder="https://api.example.abstractsecurity.app", required=True,
                 visible=f"[and({pb_on}, equals(steps('playbooks').baseUrlChoice, 'other'))]",
                 validations=[{"regex": "^https://[A-Za-z0-9.-]+(:[0-9]+)?$", "message": "An https:// URL with no path or trailing slash."}]),
         textbox("abstractVendorAccountId", "Abstract vendor account ID",
                 "What: your Abstract tenant's vendor account ID, sent as x-as-vendor-account-id. When: leave empty to "
-                "set it later on each playbook (Logic app > Parameters). Find it in Abstract under your account settings.",
+                "set it later on each playbook (Logic app > Parameters). Portal: in Abstract, your account settings.",
                 placeholder="Leave empty to set it later", visible=f"[{pb_on}]"),
         options("apiKeyMode", "Store my Abstract API key now",
                 "What: where the playbooks read the Abstract API key at run time. 'In a new Key Vault' creates a vault in this "
@@ -1254,7 +1284,7 @@ def build() -> tuple[list, list, dict, str]:
                 validations=[{"regex": "^[0-9A-Za-z-]{1,127}$", "message": "1 to 127 letters, digits and hyphens."}]),
         checkbox("createAbstractDestination", "Also create the Abstract destinations with this key",
                  "What: creates, through the Abstract API, the Abstract Azure Sentinel Destination for the main Data "
-                 "Collection Rule and one for each lane family rule, with every value filled in. It uses the API key above, "
+                 "Collection Rule and one for each family rule, with every value filled in. It uses the API key above, "
                  "the same key the playbooks use. When: turn it on when the vendor account ID above is set and the app "
                  "has a client secret (created by the deployment script on the Abstract app tab, or entered below). "
                  "Consequence: a destination with the same name is updated in place; a name used twice in Abstract stops the "
@@ -1262,7 +1292,7 @@ def build() -> tuple[list, list, dict, str]:
                  "Pipelines > Integrations > Configured.",
                  default=False, visible=f"[and({pb_on}, {key_stored})]"),
         textbox("abstractDestinationName", "Destination name in Abstract",
-                "What: the name of the main rule's destination; each lane family rule's is this name plus -<family>. When: "
+                "What: the name of the main rule's destination; each family rule's is this name plus -<family>. When: "
                 "leave empty for sentinel-<workspace name>. Consequence: a rerun finds the destination by this name, so keep "
                 "it. Portal: in Abstract, Pipelines > Integrations > Configured.",
                 placeholder="Leave empty for sentinel-<workspace name>",
@@ -1402,9 +1432,9 @@ def build() -> tuple[list, list, dict, str]:
     flows = (f"add(add(add(1, if(steps('asim').enableAsim, length(coalesce(steps('asim').asimSchemas, parse('[]'))), 0)), "
              f"if(and({lake_on}, not(empty({lake_cats}))), 1, 0)), {on_main})")
     vendors_step.append(info("budget", f"[concat('This configuration gives the main Data Collection Rule ', string({flows}), "
-                                       f"' of the 20 dataflows Azure allows: 1 for AbstractEventLogs_CL, one per ASIM schema, one "
-                                       f"for the lake and one per vendor lane that stays on the main rule. A lane whose family is in "
-                                       f"Lane families runs on the rule of that family instead.')]"))
+                                       f"' of the 20 dataflows Azure allows: 1 for the Abstract table (AbstractEventLogs_CL), one per ASIM "
+                                       f"schema, one for the lake and one per vendor table that stays on the main rule. A vendor "
+                                       f"table whose family is ticked under Family rules runs on that family rule instead.')]"))
 
     steps = [
         {"name": "app", "label": "Abstract app", "elements": app},
@@ -1650,20 +1680,21 @@ def apply_menu(basics: list, steps: list, outputs: dict) -> tuple[list, list, di
     menu = [
         options("choice", "What do you want to set up?",
                 "What: picks the parts of Abstract Security for Microsoft Sentinel this deployment sets up. Every tab and field "
-                "the choice does not use is hidden, and its part is not deployed. When: 'Data plane + content' is the usual "
-                "first install; 'Discovery only' inventories an existing workspace without changing it; 'Content only' adds "
-                "the content to a workspace whose data plane an earlier deployment created; 'Custom' lets you tick the parts. "
+                "the choice does not use is hidden, and its part is not deployed. When: 'Azure resources + content' is the "
+                "usual first install; 'Discovery only' inventories an existing workspace without changing it; 'Content only' "
+                "adds the content to a workspace whose Azure resources (endpoint, rule, tables) an earlier deployment created; 'Custom' lets you tick the parts. "
                 "Consequence: you can run the deployment again later with another choice; parts already deployed are kept. "
                 "Portal: Resource groups > this group > Deployments lists each run.",
                 [(l, v) for v, l, _ in CHOICES], CHOICE_LABEL[DEFAULT_CHOICE]),
         info("choiceInfo", menu_text),
-        checkbox("partDataPlane", "Data plane (workspace, endpoint, rule, tables, role for the Abstract app)",
-                 "What: the ingestion path Abstract sends to. When: on for a first install. Consequence: off, the workspace "
+        checkbox("partDataPlane", "Azure resources (workspace, endpoint, rule, tables, role for the Abstract app)",
+                 "What: the Azure resources Abstract sends to. When: on for a first install. Consequence: off, the workspace "
                  "must already exist in this resource group. Portal: Monitor > Data Collection Rules.",
                  default=True, visible=f"[{_is('custom')}]"),
         checkbox("partContent", "Content (connector page, parser, rules, hunting queries, workbooks, playbooks)",
-                 "What: the Microsoft Sentinel content for Abstract data. When: on unless you only want the data plane. "
-                 "Consequence: its analytics rules read AbstractEventLogs_CL, so the data plane must exist in the workspace. "
+                 "What: the Microsoft Sentinel content for Abstract data. When: on unless you only want the Azure resources. "
+                 "Consequence: its analytics rules read AbstractEventLogs_CL, so the Azure resources (endpoint, rule, tables) "
+                 "must exist in the workspace, from this deployment or an earlier one. "
                  "Portal: Microsoft Sentinel > Content hub.", default=True, visible=f"[{_is('custom')}]"),
         checkbox("partDiscovery", "Discovery inventory (read-only, 5 to 15 minutes)",
                  "What: the read-only inventory of the workspace, written to a storage account you own. When: on to get the "
