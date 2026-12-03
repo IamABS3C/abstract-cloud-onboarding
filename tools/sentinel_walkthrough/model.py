@@ -67,6 +67,8 @@ ASIM_TOKEN = "__ABSTRACT_READ_ASIM__"
 _SENTINEL = "@@NV@@"
 LAB = manual.LAB
 LEARN = manual.LEARN
+APP_IDENTITY = "<app-creation-identity-resource-id>"
+VENDOR_ACCOUNT = "<abstract-vendor-account-id>"
 NOT_RUN = "Not run"
 NO_LABEL = "Not labelled in the source guide"
 
@@ -647,6 +649,20 @@ def questions() -> list[dict]:
            shown_when={"options.playbooks": [True]}),
         _q("discovery", "Run the Sentinel discovery inventory", "bool", t["deployDiscovery"]["defaultValue"], _first_sentence(_desc("deployDiscovery")),
            _desc("deployDiscovery"), ["deployDiscovery"]),
+        # The three template opt-ins: with one on, the template does a step the reader would otherwise do.
+        _q("appMode", "Who registers the Abstract app", "single", t["appMode"]["defaultValue"], _first_sentence(_desc("appMode")), _desc("appMode"),
+           ["appMode", "appManagedIdentityResourceId", "appDisplayName", "appKeyVaultMode", "appKeyVaultName", "appSecretName"],
+           choices=[_choice("Existing", "I register it (or Abstract gave me one)", "You pass the app's service principal Object ID."),
+                    _choice("CreateWithScript", "The template registers it", "A deployment script registers the app and stores its secret in Key Vault.")],
+           shown_when=IS_TEMPLATE),
+        _q("installContentHub", "Let the template install the Content hub solutions", "bool", t["installContentHubSolutions"]["defaultValue"],
+           _first_sentence(_desc("installContentHubSolutions")), _desc("installContentHubSolutions"), ["installContentHubSolutions"],
+           shown_when=IS_TEMPLATE),
+        _q("createDestination", "Let the template create the Abstract destinations", "bool", t["createAbstractDestination"]["defaultValue"],
+           _first_sentence(_desc("createAbstractDestination")), _desc("createAbstractDestination"),
+           ["createAbstractDestination", "abstractDestinationName", "abstractDestinationActive", "abstractIntegrationId",
+            "abstractClientSecret", "abstractClientSecretUri", "abstractVendorAccountId"],
+           shown_when=IS_TEMPLATE),
     ]
     for q in qs:
         q["form"] = sorted({f for p in q["parameters"] if p in form for f in form[p].form})
@@ -696,6 +712,9 @@ def param_map() -> list[dict]:
         {"parameter": "deployPlaybooks", "op": "copy", "from": "options.playbooks"},
         {"parameter": "keyVaultMode", "op": "copy", "from": "options.keyVaultMode"},
         {"parameter": "deployDiscovery", "op": "copy", "from": "options.discovery"},
+        {"parameter": "appMode", "op": "copy", "from": "options.appMode"},
+        {"parameter": "installContentHubSolutions", "op": "copy", "from": "options.installContentHub"},
+        {"parameter": "createAbstractDestination", "op": "copy", "from": "options.createDestination"},
     ]
     form = _form()
     for e in m:
@@ -749,6 +768,11 @@ def params_file(answers: dict) -> dict:
     p["principalId"] = arm.APP
     if not p["workspaceName"]:
         del p["workspaceName"]
+    if answers["options"].get("appMode") == "CreateWithScript":   # the script's app gets the role; principalId is ignored
+        del p["principalId"]
+        p["appManagedIdentityResourceId"] = APP_IDENTITY
+    if answers["options"].get("createDestination"):               # the key itself is typed at deploy time, never in the file
+        p["abstractVendorAccountId"] = VENDOR_ACCOUNT
     return {"$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
             "contentVersion": "1.0.0.0", "parameters": {k: {"value": v} for k, v in p.items()}}
 
@@ -1320,9 +1344,11 @@ def steps() -> list[dict]:
                   "verified": True, "done_when": "Each table query returns Abstract rows; <code>DCRLogErrors</code> returns no rows."}},
         queries=verify_queries(), screenshots=_shots(chk["portal"], "sentinel-manual"),
         advanced="".join(f"<p>{n}</p>" for n in chk.get("notes", [])))
+    does = template_does()
     for s in S:
         assert s["phase"] in PHASES, s["id"]
         s.setdefault("needs_by_method", {})
+        s["template_does"] = does.get(s["id"])
         for meth, v in s["do"].items():
             if v.get("clicks") and any(DEFERS.search(c) for c in v["clicks"]):
                 also = {"manual-portal": "manual-cli", "template-portal": "template-cli"}.get(meth)
@@ -1356,6 +1382,84 @@ def _manual_body_lines(cid: str, kind: str, start: str, count: int) -> str:
 
 def _readme_line(n: int) -> str:
     return (SOLUTION / "README.md").read_text().splitlines()[n - 1].lstrip("- ").strip()
+
+
+IDENTITY_PREPARE = """MI=abstract-app-creator
+az identity create -g "$RG" -n "$MI" -l "$LOCATION" -o none
+MI_OID=$(az identity show -g "$RG" -n "$MI" --query principalId -o tsv)
+GRAPH_OID=$(az ad sp show --id 00000003-0000-0000-c000-000000000000 --query id -o tsv)
+# Application.ReadWrite.All is the Microsoft Graph app role 1bfefb4e-e0b5-418b-a88f-73c46d2cc8e9. Granting it needs a
+# Global Administrator or Privileged Role Administrator. Allow a minute after the identity is created.
+az rest --method post --url "https://graph.microsoft.com/v1.0/servicePrincipals/$MI_OID/appRoleAssignments" \\
+  --headers Content-Type=application/json \\
+  --body "{\\"principalId\\":\\"$MI_OID\\",\\"resourceId\\":\\"$GRAPH_OID\\",\\"appRoleId\\":\\"1bfefb4e-e0b5-418b-a88f-73c46d2cc8e9\\"}" -o none
+az identity show -g "$RG" -n "$MI" --query id -o tsv      # the Resource ID the template asks for"""
+
+
+def template_does() -> dict:
+    """The three template opt-ins (appMode CreateWithScript, installContentHubSolutions, createAbstractDestination):
+    for a template method with the option on, the step is done by the deployment. Each entry: applies_when, what (the
+    template's part), you_do (what is left to the reader), set (parameter -> value, with the form field), outputs,
+    done_when, optional prepare (a command block the reader runs first)."""
+    form = _form()
+
+    def setp(param, value, note=""):
+        f = form[param]
+        return {"parameter": param, "value": value, "form": f.form, "form_shown_when": f.shown_when, **({"note": note} if note else {})}
+
+    hub_lanes = [r["option"] for r in lane_rows() if families.DISPLAY_NAMES.get(r["option"]) or r["solution"]]
+    return {
+        "app": {
+            "applies_when": {"all": [IS_TEMPLATE, {"options.appMode": ["CreateWithScript"]}]},
+            "title": "The template registers the Abstract app",
+            "what": ("The deployment registers the app and its service principal, stores a client secret in a Key Vault in the resource group, "
+                     "and grants the app Monitoring Metrics Publisher on every Data Collection Rule it creates. You do not register an app or copy an Object ID."),
+            "you_do": ["Create a user-assigned managed identity and grant it the Microsoft Graph application permission Application.ReadWrite.All. "
+                       "A Global Administrator or Privileged Role Administrator grants it once. The identity can add a credential to any app, so remove the permission after onboarding.",
+                       "Give the deployment the identity's Resource ID: Managed Identities, the identity, Properties, Resource ID."],
+            "prepare": {"kind": "cli", "shell": "bash", "code": IDENTITY_PREPARE, "provenance": NOT_RUN, "verified": False,
+                        "source": "written for this walkthrough from the appManagedIdentityResourceId description and lab evidence 205",
+                        "why_unverified": "New block.", "done_when": "the last command prints the identity's Resource ID."},
+            "set": [setp("appMode", "CreateWithScript", "On the form: Create it with a deployment script."),
+                    setp("appManagedIdentityResourceId", APP_IDENTITY),
+                    setp("appDisplayName", _template()["parameters"]["appDisplayName"]["defaultValue"], "Keep the name: a redeploy finds the app by it."),
+                    setp("appKeyVaultMode", "Create", "Keeps the client secret in a new Key Vault; the deployment outputs only its address.")],
+            "outputs": ["abstractAppClientId", "abstractAppPrincipalId", "abstractClientSecretUri"],
+            "done_when": "the deployment's outputs list abstractAppClientId and abstractClientSecretUri, and Microsoft Entra ID, App registrations shows the app.",
+            "needs": ["Microsoft.ContainerInstance and Microsoft.Storage registered on the subscription: deployment scripts run in a container with a storage account Azure creates in the resource group."],
+        },
+        "content-hub": {
+            "applies_when": {"all": [IS_TEMPLATE, {"options.installContentHub": [True]}, {"sources": hub_lanes}]},
+            "title": "The template installs the Content hub solutions",
+            "what": ("The deployment installs, from Content hub, the Microsoft solution of every vendor you selected, after the tables exist: "
+                     "its connector page, analytics rule templates, hunting queries, workbooks and parsers. It creates no Data Collection Rule, "
+                     "table or polling connector, so Abstract stays the one path for that data."),
+            "you_do": ["Do not connect the solution's own data connector for a vendor Abstract sends."],
+            "set": [setp("installContentHubSolutions", True)],
+            "outputs": ["contentHubSolutions", "contentHubSkippedLanes"],
+            "done_when": "Microsoft Sentinel, Content hub shows each solution as Installed, and the output contentHubSolutions lists each one with status installed.",
+            "needs": ["Owner, or User Access Administrator with Contributor, on the resource group: the deployment grants its install identity Microsoft Sentinel Contributor there.",
+                      "A vendor listed in the output contentHubSkippedLanes has no recorded solution: install it from Content hub by hand if Microsoft publishes one."],
+        },
+        "abstract-destination": {
+            "applies_when": {"all": [IS_TEMPLATE, {"options.createDestination": [True]}]},
+            "title": "The template creates the Abstract destinations",
+            "what": ("The deployment creates one Azure Sentinel Destination in Abstract for the main Data Collection Rule and one for each lane family rule, "
+                     "each with the tenant ID, the app's client ID and secret, the endpoint, the rule ID and the stream. It uses the Abstract API key "
+                     "the deployment stores in Key Vault for the playbooks. It creates no routes."),
+            "you_do": ["Have your Abstract API key and vendor account ID ready: the form asks for them on the Playbooks tab; from a shell, pass the key at deploy time as the secure parameter abstractApiKey.",
+                       "When you registered the app yourself, also give its client secret (abstractClientSecret) or the Key Vault secret that holds it (abstractClientSecretUri).",
+                       "Route your sources to each destination in Abstract afterwards."],
+            "set": [setp("deployPlaybooks", True, "The API key fields are on the Playbooks tab."),
+                    setp("keyVaultMode", "Create", "Or Existing with keyVaultName. The key is stored once and serves the destinations and the playbooks."),
+                    setp("abstractVendorAccountId", VENDOR_ACCOUNT),
+                    setp("createAbstractDestination", True),
+                    setp("abstractDestinationName", "", "Empty gives sentinel-<workspace name>. Keep the name: a redeploy finds the destination by it.")],
+            "outputs": ["abstractDestinations", "abstractApiKeySecretUri"],
+            "done_when": "the output abstractDestinations lists one destination per rule, and Abstract shows each under Pipelines, Integrations, Configured.",
+            "needs": ["The data plane in the same deployment, and the app: the template registering it, or its Object ID with its client secret."],
+        },
+    }
 
 
 def verify_queries() -> list[dict]:
@@ -1536,6 +1640,9 @@ def unverified(model: dict) -> list[str]:
         for meth, v in s["do"].items():
             if not v.get("verified", True):
                 out.append(f"steps.{s['id']}.do.{meth}")
+        prep = (s.get("template_does") or {}).get("prepare")
+        if prep and not prep.get("verified", True):
+            out.append(f"steps.{s['id']}.template_does.prepare")
         for q in s.get("queries", []):
             if q.get("verified") is False:
                 out.append(f"steps.{s['id']}.queries.{'+'.join(q['tables'])}")

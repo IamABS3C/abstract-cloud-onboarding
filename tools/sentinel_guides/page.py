@@ -108,7 +108,8 @@ def page(title: str, kicker: str, lede: str, toc: list[tuple[str, str]], body_ht
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<title>{e(title)}</title><link rel="stylesheet" href="{FONTS}"><style>{CSS}</style></head><body>'
             f'<header class="band"><div class="wrap"><p class="kick">{e(kicker)}</p><h1>{e(title)}</h1><p>{e(lede)}</p></div></header>'
-            f'<main class="wrap"><nav class="toc" aria-label="Steps"><b>On this page</b><ol>{items}</ol></nav>{body_html}'
+            f'<main class="wrap"><p class="note" style="margin-top:22px"><b>Setup playbook</b> The full setup, ARM template first, with every vendor and every file: '
+            f'<a href="../sentinel-walkthrough/">Abstract Security for Microsoft Sentinel</a>.</p><nav class="toc" aria-label="Steps"><b>On this page</b><ol>{items}</ol></nav>{body_html}'
             f'<footer>{footer_html}</footer></main><script>{JS}</script></body></html>')
 
 

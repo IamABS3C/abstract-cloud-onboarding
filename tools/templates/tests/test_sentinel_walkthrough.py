@@ -65,7 +65,9 @@ def _variant(step, method):
 # Files
 # ---------------------------------------------------------------------------------------------------------------------
 def test_every_file_exists_and_its_sha_matches():
+    # assembled/ and the zip are the playbook page's own outputs (tools/sentinel_walkthrough/page.py), checked in its test
     on_disk = {p.relative_to(FILES).as_posix() for p in FILES.rglob("*") if p.is_file()}
+    on_disk = {f for f in on_disk if not f.startswith("assembled/") and f != "abstract-sentinel-files.zip"}
     listed = {k for k, f in WT["files"].items() if not f.get("assembled")}
     assert on_disk == listed, (on_disk - listed, listed - on_disk)
     for fid in listed:
@@ -375,9 +377,9 @@ def test_filled_content_equals_the_bicep_build(bicep_template, i):
     assert conn["properties"]["connectorUiConfig"]["connectivityCriteria"] == live["connectivityCriteria"]
 
 
-def test_filling_with_no_lanes_gives_the_step_by_step_guides_files():
-    """With no lanes the filled content equals what manual_steps.build_downloads writes (the step-by-step guide's files)."""
-    vals = m.content_values(m.params_for(answers(), WT["param_map"]))
+def test_filling_for_check_point_gives_the_step_by_step_guides_files():
+    """Filled for Check Point (the step-by-step guide's vendor), the content equals the files that guide publishes."""
+    vals = m.content_values(m.params_for(answers(["csl-cef"]), WT["param_map"]))
     manual_dir = REPO / "docs/public/sentinel-manual/files"
     for fid in ["ASim_AbstractEvent.kql"] + [f"rule-{s}.json" for s, _, _ in m.manual.RULES]:
         assert m.fill_text(fid, (FILES / fid).read_text(), vals) == (manual_dir / fid).read_text().rstrip("\n") or \

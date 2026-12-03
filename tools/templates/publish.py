@@ -100,7 +100,12 @@ DOCS_SITE_GLOBS = {"sentinel-guide": ["index.html", "shots/*.webp",
                    "sentinel-walkthrough": ["walkthrough.json", "files/*.json", "files/*.kql", "files/*.sh", "files/*.ps1",
                                             "files/abstract-table.columns.txt", "files/lanes/*.dataflow.json", "files/asim/*.transform.kql",
                                             "files/tables/*.json", "files/tables/*.columns.txt", "files/rules/*.template.json",
-                                            "files/parameters/*.json"]}
+                                            "files/parameters/*.json",
+                                            # the setup playbook rendered from that model (tools/sentinel_walkthrough/page.py),
+                                            # its PDF edition, its pictures, the per-vendor files and the zip of every file
+                                            "index.html", "abstract-sentinel-playbook.pdf", "shots/*.webp", "shots/*.png",
+                                            "files/abstract-sentinel-files.zip", "files/assembled/*/*.json", "files/assembled/*/*.kql",
+                                            "files/assembled/*/rules/family/*.json"]}
 # The one dotfile a template may publish: a Terraform root's committed provider lockfile, at the
 # template's top level only (part 1D Ruling 2: reproducible provider selection for the customer).
 TEMPLATE_DOTFILES = {"gcp": {".terraform.lock.hcl"}}
@@ -333,7 +338,7 @@ def leak_name_patterns(repo_root: Path) -> str | None:
     return None
 
 
-_URL = re.compile(r"https://[^\s)\"'<>]+")
+_URL = re.compile(r"https://[^\s)\"'<>\\]+")   # a backslash ends a URL: in JSON text a line break after one reads \n
 _PRIVATE_KEY = re.compile(r"BEGIN [A-Z ]*PRIVATE KEY")
 _SERVICE_ACCOUNT = re.compile(r'"type"\s*:\s*"service_account"')
 # From the upstream ci/secrets-scan.sh: a real-shaped Event Hubs / Service Bus key or storage key.

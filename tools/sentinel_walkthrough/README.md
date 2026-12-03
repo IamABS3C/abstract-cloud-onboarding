@@ -108,3 +108,28 @@ JSON, evaluated by `applies()` in `model.py` and `applies.js` (same results; a t
   values; when the answer is a list, at least one of its items is.
 
 Example: `{"all": [{"method": ["manual-portal", "manual-cli", "manual-powershell"]}, {"options.lake": [true]}]}`.
+
+## The setup playbook (the page)
+
+`python -m tools.sentinel_walkthrough.page` renders `docs/public/sentinel-walkthrough/index.html` from walkthrough.json
+in the house playbook look: a quick start (what it does, what you need, what changes, how to deploy, the steps, routes,
+Microsoft's documentation, check, done when) and eight chapters, ARM template first. It also writes `shots/`,
+`files/assembled/<vendor>/` (the rule files and the content files that name the vendor lanes, built for one vendor at a
+time) and `files/abstract-sentinel-files.zip`. Authored text is in `page_text.py`; `page.css` and `page.js` sit on the CS
+kit's `guide.css` and `theme.css`, copied into `kit/` with its link check, print and gate scripts.
+
+| File | What it does |
+| --- | --- |
+| `blocks.py` | Every command block and query as printed, and whether it has proof. |
+| `lab.py` | Runs the Azure CLI blocks in scratch resource groups and the queries read-only; writes `proof.json`. |
+| `proof.json` | One entry per printed text (SHA-256): passed, where it ran, what was replaced. |
+| `page.py` | The page, the wording gate (`BANNED`), the per-vendor files and the zip. |
+| `pdf_edition.py` | The PDF edition in the CS kit's document template (run in its venv; see the docstring). |
+| `checks/shoot.mjs` | Headless screenshots, sideways-scroll and print-overflow measurements. |
+
+Rules the build enforces: a command block or query is printed only with proof (a lab record in the guide it was copied
+from, or a passing entry in proof.json); a PowerShell block without one is left off and its step points to the Azure
+CLI tab; the build stops on wording the house rules ban. The template's three opt-ins (`appMode` CreateWithScript,
+`installContentHubSolutions`, `createAbstractDestination`) are questions `appMode`, `installContentHub` and
+`createDestination`; steps `app`, `content-hub` and `abstract-destination` carry `template_does`, shown in place of
+the step for a template method with the option on.

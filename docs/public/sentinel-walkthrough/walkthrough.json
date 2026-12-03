@@ -1057,6 +1057,107 @@
       "form": [
         "Basics › Discovery inventory (read-only, 5 to 15 minutes)"
       ]
+    },
+    {
+      "id": "appMode",
+      "label": "Who registers the Abstract app",
+      "type": "single",
+      "default": "Existing",
+      "default_source": "template default",
+      "what": "Where the Abstract app comes from.",
+      "detail": "Where the Abstract app comes from. Existing (the default) uses principalId: an app you registered, or one Abstract gave you; nothing is created in Microsoft Entra ID. CreateWithScript registers the app, its service principal and, with appKeyVaultMode Create or Existing, a client secret stored in Key Vault, by a deployment script that runs as the user-assigned identity appManagedIdentityResourceId (the script of the azure-destination-sentinel-app-by-script template, nested here); the new service principal then gets every Monitoring Metrics Publisher grant principalId would, and principalId is ignored. CreateWithScript needs that identity to hold the Microsoft Graph application permission Application.ReadWrite.All with admin consent, which a Global Administrator grants once and which lets it add credentials to any app (treat it as tier-0 and remove the permission after onboarding), and deployment scripts need Microsoft.ContainerInstance and a storage account in this resource group, which Azure Policy can block. Find the result: outputs abstractAppClientId and abstractClientSecretUri; Microsoft Entra ID > App registrations > appDisplayName. Default: Existing. Example: CreateWithScript.",
+      "parameters": [
+        "appMode",
+        "appManagedIdentityResourceId",
+        "appDisplayName",
+        "appKeyVaultMode",
+        "appKeyVaultName",
+        "appSecretName"
+      ],
+      "choices": [
+        {
+          "value": "Existing",
+          "label": "I register it (or Abstract gave me one)",
+          "what": "You pass the app's service principal Object ID."
+        },
+        {
+          "value": "CreateWithScript",
+          "label": "The template registers it",
+          "what": "A deployment script registers the app and stores its secret in Key Vault."
+        }
+      ],
+      "shown_when": {
+        "method": [
+          "template-portal",
+          "template-cli",
+          "template-powershell",
+          "bicep"
+        ]
+      },
+      "form": [
+        "Abstract app › How to identify the Abstract app",
+        "Abstract app › Key Vault name for the client secret",
+        "Abstract app › Name of the new app registration",
+        "Abstract app › Resource ID of the app-creation identity",
+        "Abstract app › Where to keep the app's client secret"
+      ]
+    },
+    {
+      "id": "installContentHub",
+      "label": "Let the template install the Content hub solutions",
+      "type": "bool",
+      "default": false,
+      "default_source": "template default",
+      "what": "Also install, from Microsoft Sentinel Content hub, the Microsoft solution of every vendor in nativeVendors (for example Okta Single Sign-On for okta, Common Event Format for csl-cef), so its parsers, analytics rule templates, hunting queries and workbooks read the vendor tables Abstract fills.",
+      "detail": "Also install, from Microsoft Sentinel Content hub, the Microsoft solution of every vendor in nativeVendors (for example Okta Single Sign-On for okta, Common Event Format for csl-cef), so its parsers, analytics rule templates, hunting queries and workbooks read the vendor tables Abstract fills. The install is the portal's own: a deployment script reads the solution from the workspace's Content hub catalog and deploys its package as hub-<package id>, as Content hub > Install does, after the tables exist. It installs connector pages, templates and parsers only: no Data Collection Rule, no table and no polling connector, so Microsoft's own collection for the vendor stays off and Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone. Lanes with no recorded Content hub solution are skipped and listed in the output contentHubSkippedLanes. The script runs as a user-assigned identity this deployment creates with Microsoft Sentinel Contributor on this resource group; deployment scripts need Microsoft.ContainerInstance and a storage account in this resource group, which Azure Policy can block. Find the result: Microsoft Sentinel > Content hub > Installed; output contentHubSolutions. Default: false. Example: true.",
+      "parameters": [
+        "installContentHubSolutions"
+      ],
+      "shown_when": {
+        "method": [
+          "template-portal",
+          "template-cli",
+          "template-powershell",
+          "bicep"
+        ]
+      },
+      "form": [
+        "Vendor tables › Also install each selected vendor's Microsoft solution from Content hub"
+      ]
+    },
+    {
+      "id": "createDestination",
+      "label": "Let the template create the Abstract destinations",
+      "type": "bool",
+      "default": false,
+      "default_source": "template default",
+      "what": "Also create the Abstract Azure Sentinel Destination configurations through the Abstract API: one for the main Data Collection Rule and one for each lane family rule (laneDataCollectionRules), each with the tenant ID, the app's client ID and secret, the endpoint, the rule ID and the stream.",
+      "detail": "Also create the Abstract Azure Sentinel Destination configurations through the Abstract API: one for the main Data Collection Rule and one for each lane family rule (laneDataCollectionRules), each with the tenant ID, the app's client ID and secret, the endpoint, the rule ID and the stream. No routes are created: route sources to each destination in Abstract. An existing configuration with the exact name is updated in place and keeps its active state; a name that matches more than one configuration, or one that is not an Azure Sentinel Destination, stops the deployment. It uses the Abstract API key this deployment stores for the playbooks, so it needs keyVaultMode Create or Existing and abstractApiKey: one key serves the destinations, the playbooks and later automation. It also needs abstractVendorAccountId, the app (appMode CreateWithScript with an app Key Vault, or principalId with abstractClientSecret or abstractClientSecretUri) and the data plane. A deployment script does the calls as a user-assigned identity this deployment creates, with Key Vault Secrets User on those two secrets only; deployment scripts need Microsoft.ContainerInstance and a storage account in this resource group, which Azure Policy can block. Find the result: in Abstract, Pipelines > Integrations > Configured, and the output abstractDestinations. Default: false. Example: true.",
+      "parameters": [
+        "createAbstractDestination",
+        "abstractDestinationName",
+        "abstractDestinationActive",
+        "abstractIntegrationId",
+        "abstractClientSecret",
+        "abstractClientSecretUri",
+        "abstractVendorAccountId"
+      ],
+      "shown_when": {
+        "method": [
+          "template-portal",
+          "template-cli",
+          "template-powershell",
+          "bicep"
+        ]
+      },
+      "form": [
+        "Playbooks › Abstract integration version",
+        "Playbooks › Abstract vendor account ID",
+        "Playbooks › Also create the Abstract destinations with this key",
+        "Playbooks › Client secret of the Abstract app",
+        "Playbooks › Create the destinations switched on",
+        "Playbooks › Destination name in Abstract"
+      ]
     }
   ],
   "default_answers": {
@@ -1093,7 +1194,10 @@
       "enableAutomationRules": false,
       "playbooks": false,
       "keyVaultMode": "None",
-      "discovery": false
+      "discovery": false,
+      "appMode": "Existing",
+      "installContentHub": false,
+      "createDestination": false
     }
   },
   "param_map": [
@@ -1415,6 +1519,42 @@
       ],
       "form_advanced_only": false,
       "default": false
+    },
+    {
+      "parameter": "appMode",
+      "op": "copy",
+      "from": "options.appMode",
+      "form": [
+        "Abstract app › How to identify the Abstract app"
+      ],
+      "form_shown_when": [],
+      "form_advanced_only": false,
+      "default": "Existing"
+    },
+    {
+      "parameter": "installContentHubSolutions",
+      "op": "copy",
+      "from": "options.installContentHub",
+      "form": [
+        "Vendor tables › Also install each selected vendor's Microsoft solution from Content hub"
+      ],
+      "form_shown_when": [],
+      "form_advanced_only": false,
+      "default": false
+    },
+    {
+      "parameter": "createAbstractDestination",
+      "op": "copy",
+      "from": "options.createDestination",
+      "form": [
+        "Playbooks › Also create the Abstract destinations with this key"
+      ],
+      "form_shown_when": [
+        "Playbooks › Install the playbooks (Enrich incident, Verdict, Tune at source)",
+        "Playbooks › Store my Abstract API key now"
+      ],
+      "form_advanced_only": false,
+      "default": false
     }
   ],
   "steps": [
@@ -1512,6 +1652,7 @@
       "screenshots": [],
       "screenshot": null,
       "needs_by_method": {},
+      "template_does": null,
       "done_when": {
         "manual-portal": "The portal shows your directory at the top right, and your subscription is listed under Subscriptions.",
         "manual-cli": "<code>az account show --query name -o tsv</code> prints your subscription's name.",
@@ -1584,6 +1725,7 @@
       "screenshots": [],
       "screenshot": null,
       "needs_by_method": {},
+      "template_does": null,
       "done_when": {
         "template-cli": "azuredeploy.json is on disk.",
         "template-powershell": "azuredeploy.json is on disk.",
@@ -1720,6 +1862,93 @@
         "caption": "Register an application: the name and Single tenant only."
       },
       "needs_by_method": {},
+      "template_does": {
+        "applies_when": {
+          "all": [
+            {
+              "method": [
+                "template-portal",
+                "template-cli",
+                "template-powershell",
+                "bicep"
+              ]
+            },
+            {
+              "options.appMode": [
+                "CreateWithScript"
+              ]
+            }
+          ]
+        },
+        "title": "The template registers the Abstract app",
+        "what": "The deployment registers the app and its service principal, stores a client secret in a Key Vault in the resource group, and grants the app Monitoring Metrics Publisher on every Data Collection Rule it creates. You do not register an app or copy an Object ID.",
+        "you_do": [
+          "Create a user-assigned managed identity and grant it the Microsoft Graph application permission Application.ReadWrite.All. A Global Administrator or Privileged Role Administrator grants it once. The identity can add a credential to any app, so remove the permission after onboarding.",
+          "Give the deployment the identity's Resource ID: Managed Identities, the identity, Properties, Resource ID."
+        ],
+        "prepare": {
+          "kind": "cli",
+          "shell": "bash",
+          "code": "MI=abstract-app-creator\naz identity create -g \"$RG\" -n \"$MI\" -l \"$LOCATION\" -o none\nMI_OID=$(az identity show -g \"$RG\" -n \"$MI\" --query principalId -o tsv)\nGRAPH_OID=$(az ad sp show --id 00000003-0000-0000-c000-000000000000 --query id -o tsv)\n# Application.ReadWrite.All is the Microsoft Graph app role 1bfefb4e-e0b5-418b-a88f-73c46d2cc8e9. Granting it needs a\n# Global Administrator or Privileged Role Administrator. Allow a minute after the identity is created.\naz rest --method post --url \"https://graph.microsoft.com/v1.0/servicePrincipals/$MI_OID/appRoleAssignments\" \\\n  --headers Content-Type=application/json \\\n  --body \"{\\\"principalId\\\":\\\"$MI_OID\\\",\\\"resourceId\\\":\\\"$GRAPH_OID\\\",\\\"appRoleId\\\":\\\"1bfefb4e-e0b5-418b-a88f-73c46d2cc8e9\\\"}\" -o none\naz identity show -g \"$RG\" -n \"$MI\" --query id -o tsv      # the Resource ID the template asks for",
+          "provenance": "Not run",
+          "verified": false,
+          "source": "written for this walkthrough from the appManagedIdentityResourceId description and lab evidence 205",
+          "why_unverified": "New block.",
+          "done_when": "the last command prints the identity's Resource ID."
+        },
+        "set": [
+          {
+            "parameter": "appMode",
+            "value": "CreateWithScript",
+            "form": [
+              "Abstract app › How to identify the Abstract app"
+            ],
+            "form_shown_when": [],
+            "note": "On the form: Create it with a deployment script."
+          },
+          {
+            "parameter": "appManagedIdentityResourceId",
+            "value": "<app-creation-identity-resource-id>",
+            "form": [
+              "Abstract app › Resource ID of the app-creation identity"
+            ],
+            "form_shown_when": [
+              "Abstract app › How to identify the Abstract app"
+            ]
+          },
+          {
+            "parameter": "appDisplayName",
+            "value": "Abstract-Sentinel-App",
+            "form": [
+              "Abstract app › Name of the new app registration"
+            ],
+            "form_shown_when": [
+              "Abstract app › How to identify the Abstract app"
+            ],
+            "note": "Keep the name: a redeploy finds the app by it."
+          },
+          {
+            "parameter": "appKeyVaultMode",
+            "value": "Create",
+            "form": [
+              "Abstract app › Where to keep the app's client secret"
+            ],
+            "form_shown_when": [
+              "Abstract app › How to identify the Abstract app"
+            ],
+            "note": "Keeps the client secret in a new Key Vault; the deployment outputs only its address."
+          }
+        ],
+        "outputs": [
+          "abstractAppClientId",
+          "abstractAppPrincipalId",
+          "abstractClientSecretUri"
+        ],
+        "done_when": "the deployment's outputs list abstractAppClientId and abstractClientSecretUri, and Microsoft Entra ID, App registrations shows the app.",
+        "needs": [
+          "Microsoft.ContainerInstance and Microsoft.Storage registered on the subscription: deployment scripts run in a container with a storage account Azure creates in the resource group."
+        ]
+      },
       "done_when": {
         "manual-portal": "Certificates &amp; secrets lists <code>abstract-sentinel-secret</code>, and its value is stored in Key Vault or your password manager.",
         "manual-cli": "<code>az ad app credential list --id \"$APP_ID\" --query \"[].displayName\" -o tsv</code> prints <code>abstract-sentinel-secret</code>, and\n<code>az keyvault secret show --vault-name \"$KV\" -n abstract-sentinel-client-secret --query attributes.enabled</code> prints <code>true</code>.",
@@ -1940,6 +2169,7 @@
       "screenshots": [],
       "screenshot": null,
       "needs_by_method": {},
+      "template_does": null,
       "done_when": {
         "manual-portal": "The vault › Objects › Secrets lists abstract-api-key, Enabled. The key is stored.",
         "template-portal": "The vault › Objects › Secrets lists abstract-api-key, Enabled. The key is stored.",
@@ -2045,6 +2275,7 @@
         "caption": "Create Log Analytics workspace: resource group, name and region."
       },
       "needs_by_method": {},
+      "template_does": null,
       "done_when": {
         "manual-portal": "Microsoft Sentinel opens with your workspace named under its title.",
         "manual-cli": "<code>az rest --method get --url \"$ARM$WS_ID/providers/Microsoft.SecurityInsights/onboardingStates/default?api-version=2024-03-01\" --query name -o tsv</code>\nprints <code>default</code>. Right after the first command it can answer NotFound for a minute; run it again.",
@@ -2126,6 +2357,7 @@
         "caption": "Create data collection endpoint: name, resource group and region."
       },
       "needs_by_method": {},
+      "template_does": null,
       "done_when": {
         "manual-portal": "<code>abstract-dce</code> › Overview shows Provisioning Status <b>Succeeded</b> and a Logs Ingestion address ending in <code>.ingest.monitor.azure.com</code>.",
         "manual-cli": "<code>az monitor data-collection endpoint show -g \"$RG\" -n \"$DCE\" --query logsIngestion.endpoint -o tsv</code> prints an address ending in <code>.ingest.monitor.azure.com</code>.",
@@ -2222,12 +2454,16 @@
         "enableAutomationRules",
         "deployPlaybooks",
         "keyVaultMode",
-        "deployDiscovery"
+        "deployDiscovery",
+        "appMode",
+        "installContentHubSolutions",
+        "createAbstractDestination"
       ],
       "advanced": "<p>Every other parameter keeps its default. Three you may need: existingWorkspaceLocation when the workspace is in another region, dataCollectionEndpointName and dataCollectionRuleName when abstract-dce or abstract-dcr already exist for something else, and tags.</p>",
       "screenshots": [],
       "screenshot": null,
       "needs_by_method": {},
+      "template_does": null,
       "done_when": {
         "template-cli": "abstract.parameters.json has your workspace name and the app's Object ID in place of the placeholders.",
         "template-powershell": "abstract.parameters.json has your workspace name and the app's Object ID in place of the placeholders.",
@@ -2288,6 +2524,7 @@
       "screenshots": [],
       "screenshot": null,
       "needs_by_method": {},
+      "template_does": null,
       "done_when": {
         "template-cli": "the list shows Create or Modify for abstract-dce, abstract-dcr and AbstractEventLogs_CL, and no Delete.",
         "template-powershell": "the list shows Create or Modify for abstract-dce, abstract-dcr and AbstractEventLogs_CL, and no Delete.",
@@ -2425,7 +2662,10 @@
         "enableAutomationRules",
         "deployPlaybooks",
         "keyVaultMode",
-        "deployDiscovery"
+        "deployDiscovery",
+        "appMode",
+        "installContentHubSolutions",
+        "createAbstractDestination"
       ],
       "deploy_button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2Fazure-destination-sentinel-solution%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2Fazure-destination-sentinel-solution%2FcreateUiDefinition.json",
       "advanced": "<p>The template guide's worked example, Check Point, on the form:</p><ol><li><b>Basics</b>: choose the <b>Subscription</b> and the <b>Resource group</b> that holds your Sentinel workspace. <b>What do you want to set up?</b>: Data plane + content (recommended). <b>How much to show</b>: Recommended settings. <b>Log Analytics workspace</b>: Use existing, then pick it in <b>Existing Microsoft Sentinel workspace</b>.</li><li><b>Abstract app</b>: <b>How to identify the Abstract app</b>: Enter the Object ID, then paste it in <b>Service principal Object ID</b>. (Pick or register lets you choose the app from a list instead.)</li><li><b>Data collection</b>: on a first deployment leave <b>Create new</b> with <code>abstract-dce</code> and <code>abstract-dcr</code>. <b>Record ingestion errors in DCRLogErrors</b> appears only under Show every setting and is ticked by default; leave it so. Tick <b>Store each event once (keep events a vendor table or ASim table stores out of AbstractEventLogs_CL)</b>: it starts unticked, and it is what keeps Check Point out of AbstractEventLogs_CL (step 3).</li><li><b>ASIM</b>: leave <b>Write mapped events into Microsoft's ASIM tables</b> unticked.</li><li><b>Data lake</b>: leave <b>Send chosen categories to a data-lake table</b> unticked.</li><li><b>Vendor tables</b>: in <b>Vendor tables</b>, select <b>CEF sources: CommonSecurityLog</b>. Leave <b>Lane families with their own rule</b> empty. Leave <b>Match the lane key Abstract stamps</b> unticked. (<b>Store each vendor event once</b> appears only under Show every setting; it is ticked by default, which is what Check Point needs.)</li><li><b>Content</b>: leave the items ticked. In <b>Turn these rules on</b>, select <b>Health: a source stopped sending for 3 hours</b> and <b>Health: Azure refused Abstract events</b>. Leave <b>Turn the automation rules on</b> unticked.</li><li><b>Playbooks</b>: untick <b>Install the playbooks (Enrich incident, Verdict, Tune at source)</b>.</li><li><b>Review + create</b>: wait for validation to pass, read the summary, then select <b>Create</b>.</li></ol><p>The published mirror (abstract-cloud-templates main) still holds the template from before PR #87, so the Deploy to Azure button and --template-uri routes deploy the older rule until the mirror is published again; the guide&#x27;s file download is the current template.</p><p>Deploy in the portal from the file instead (5b): In the Azure portal search box, type <b>Deploy a custom template</b> and open it. Select <b>Build your own template in the editor</b>. Select <b>Load file</b> and choose <code>azuredeploy.json</code>. Wait until the editor shows the file and its parameter list on the left. Select <b>Save</b>. The page shows one box per parameter. Select <b>Edit parameters</b>, then <b>Load file</b>, choose <code>checkpoint.parameters.json</code>, and select <b>Save</b>. The boxes now hold the Check Point values. Under <b>Project details</b>, choose the <b>Subscription</b> and the <b>Resource group</b> that holds your workspace. Leave <b>Region</b> and <b>Location</b> as they are unless step 3 told you otherwise. Check that <b>Principal Id</b> holds the Object ID and <b>Native Vendors</b> holds <code>[\"csl-cef\"]</code>. Select <b>Review + create</b>, wait for validation to pass, then select <b>Create</b>.</p><p>Bicep with Azure PowerShell:</p><pre><code>cd abstract-cloud-templates/templates/azure/azure-destination-sentinel-solution\n\nNew-AzResourceGroupDeployment `\n  -ResourceGroupName &quot;&lt;resource-group&gt;&quot; `\n  -Name &quot;azure-destination-sentinel-solution&quot; `\n  -Mode Incremental `\n  -TemplateFile ./main.bicep `\n  -TemplateParameterFile ./checkpoint.parameters.json</code></pre><p>Without downloading the template:</p><pre><code>  --template-uri https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/azuredeploy.json</code></pre><p>The Abstract API key, written as a Key Vault secret when keyVaultMode is Create or Existing, and required then. A secure parameter: it never appears in the deployment&#x27;s inputs, outputs or history. A rerun with Create or Existing needs the key again and writes it as a new version of the secret. Find it: the API key Abstract issued for your tenant, or ask Abstract. Default: empty.</p>",
@@ -2447,6 +2687,7 @@
           "template-preview"
         ]
       },
+      "template_does": null,
       "done_when": {
         "template-portal": "the deployment page says Your deployment is complete, and you have noted the deployment name.",
         "template-cli": "the command prints \"provisioningState\": \"Succeeded\".",
@@ -2521,7 +2762,7 @@
           "caption": "Monitor › Data Collection Rules › abstract-dcr › Overview: the Immutable ID (painted over here) matches the output dataCollectionRuleImmutableId."
         }
       ],
-      "advanced": "<p><code>workspaceName</code>: The workspace the content went into.</p><p><code>workspaceResourceId</code>: The workspace&#x27;s full Azure ID.</p><p><code>dataCollectionRuleImmutableId</code>: Data collection rule ID in the Abstract destination (starts with dcr-).</p><p><code>dataCollectionEndpointUrl</code>: Data collection endpoint in the Abstract destination (https://…ingest.monitor.azure.com).</p><p><code>logStreamName</code>: Log stream name in the Abstract destination: Custom-AbstractEventLogs_CL.</p><p><code>rbacAssigned</code>: true means the Abstract app got Monitoring Metrics Publisher on the rule. false means principalId was empty: grant the role yourself.</p><p><code>dataFlowCount</code>: Dataflows on the main rule. With the Check Point file: 2 (the catch-all and the csl-cef lane). Azure allows 20.</p><p><code>nativeVendorTables</code>: Vendor tables the template created. Empty for Check Point: CommonSecurityLog already exists.</p><p><code>laneDataCollectionRules</code>: One entry per lane-family rule. Empty for Check Point.</p><p><code>discoveryReportBlobUrl</code>: The discovery report&#x27;s address. Empty unless deployDiscovery is true.</p><p><code>contentTemplateCount</code>: How many content items the package registered.</p><p><code>abstractDestination</code>: The four values Abstract needs, in one object: tenant_id, data_collection_endpoint, data_collection_rule_id, log_stream_name.</p><p><code>abstractApiKeySecretUri</code>: The Key Vault secret the playbooks read the Abstract API key from. Empty for Check Point.</p>",
+      "advanced": "<p><code>workspaceName</code>: The workspace the content went into.</p><p><code>workspaceResourceId</code>: The workspace&#x27;s full Azure ID.</p><p><code>dataCollectionRuleImmutableId</code>: Data collection rule ID in the Abstract destination (starts with dcr-).</p><p><code>dataCollectionEndpointUrl</code>: Data collection endpoint in the Abstract destination (https://…ingest.monitor.azure.com).</p><p><code>logStreamName</code>: Log stream name in the Abstract destination: Custom-AbstractEventLogs_CL.</p><p><code>rbacAssigned</code>: true means the Abstract app got Monitoring Metrics Publisher on the rule. false means principalId was empty: grant the role yourself.</p><p><code>dataFlowCount</code>: Dataflows on the main rule. With the Check Point file: 2 (the catch-all and the csl-cef lane). Azure allows 20.</p><p><code>nativeVendorTables</code>: Vendor tables the template created. Empty for Check Point: CommonSecurityLog already exists.</p><p><code>laneDataCollectionRules</code>: One entry per lane-family rule. Empty for Check Point.</p><p><code>discoveryReportBlobUrl</code>: The discovery report&#x27;s address. Empty unless deployDiscovery is true.</p><p><code>contentTemplateCount</code>: How many content items the package registered.</p><p><code>abstractDestination</code>: The four values Abstract needs, in one object: tenant_id, data_collection_endpoint, data_collection_rule_id, log_stream_name.</p><p><code>abstractApiKeySecretUri</code>: The Key Vault secret the playbooks read the Abstract API key from. Empty for Check Point.</p><p><code>abstractAppClientId</code>: With appMode CreateWithScript, the client ID of the app the script registered. Empty for Check Point.</p><p><code>abstractAppPrincipalId</code>: The service principal every Monitoring Metrics Publisher grant went to: principalId, or the created app&#x27;s.</p><p><code>abstractClientSecretUri</code>: With appMode CreateWithScript, the Key Vault secret holding the app&#x27;s client secret (the URI, never the value). Empty for Check Point.</p><p><code>contentHubSolutions</code>: With installContentHubSolutions, each Content hub solution installed or left alone. Empty for Check Point.</p><p><code>contentHubSkippedLanes</code>: With installContentHubSolutions, the selected vendor lanes that have no recorded Content hub solution. Empty for Check Point.</p><p><code>abstractDestinations</code>: With createAbstractDestination, each Abstract destination created or updated, with its configuration ID. Empty for Check Point.</p><p><code>abstractCommands</code>: The get-abstract-settings.sh and connect-abstract.sh commands for this deployment, ready to run in Cloud Shell.</p>",
       "downloads": [],
       "sets": [],
       "screenshot": {
@@ -2529,6 +2770,7 @@
         "caption": "The deployment's Outputs page after the Check Point deployment in a test subscription (names and IDs blurred): rbacAssigned true and dataFlowCount 2."
       },
       "needs_by_method": {},
+      "template_does": null,
       "done_when": {
         "template-portal": "the Outputs page lists abstractDestination and dataCollectionRuleImmutableId.",
         "template-cli": "the command prints tenant_id, data_collection_endpoint, data_collection_rule_id and log_stream_name.",
@@ -2651,6 +2893,7 @@
         "caption": "Create a custom log › Basics: table name, Analytics plan, the new rule abstract-dcr and the endpoint."
       },
       "needs_by_method": {},
+      "template_does": null,
       "done_when": {
         "manual-portal": "Tables lists <code>AbstractEventLogs_CL</code> with type Custom table and plan Analytics. The wizard also created <code>abstract-dcr</code> with one dataflow; step 6 replaces it with the Check Point rule under the same name.",
         "manual-cli": "<code>az monitor log-analytics workspace table show -g \"$RG\" --workspace-name \"$WS\" -n AbstractEventLogs_CL --query \"length(schema.columns)\"</code> prints <code>75</code>.",
@@ -2980,6 +3223,7 @@
       "screenshots": [],
       "screenshot": null,
       "needs_by_method": {},
+      "template_does": null,
       "done_when": {
         "manual-portal": "Log Analytics workspace › Tables lists each table with plan Analytics.",
         "manual-cli": "<code>az monitor log-analytics workspace table show -g \"$RG\" --workspace-name \"$WS\" -n &lt;table&gt; --query plan -o tsv</code> prints <code>Analytics</code>.",
@@ -3088,6 +3332,7 @@
       "screenshots": [],
       "screenshot": null,
       "needs_by_method": {},
+      "template_does": null,
       "done_when": {
         "manual-portal": "Tables lists the table with plan Auxiliary. The lake table exists.",
         "manual-cli": "<code>az monitor log-analytics workspace table show -g &quot;$RG&quot; --workspace-name &quot;$WS&quot; -n &quot;$LAKE_TABLE&quot; --query &quot;{plan:plan,total:totalRetentionInDays}&quot;</code>: plan Auxiliary, total 365.",
@@ -3138,6 +3383,65 @@
       "screenshots": [],
       "screenshot": null,
       "needs_by_method": {},
+      "template_does": {
+        "applies_when": {
+          "all": [
+            {
+              "method": [
+                "template-portal",
+                "template-cli",
+                "template-powershell",
+                "bicep"
+              ]
+            },
+            {
+              "options.installContentHub": [
+                true
+              ]
+            },
+            {
+              "sources": [
+                "okta",
+                "crowdstrike-hosts",
+                "crowdstrike-fdr",
+                "aws-cloudtrail",
+                "aws-vpcflow",
+                "windows-securityevent",
+                "csl-cef",
+                "csl-acs",
+                "zscaler-nss-web",
+                "syslog",
+                "syslog-appliances",
+                "cisco-umbrella"
+              ]
+            }
+          ]
+        },
+        "title": "The template installs the Content hub solutions",
+        "what": "The deployment installs, from Content hub, the Microsoft solution of every vendor you selected, after the tables exist: its connector page, analytics rule templates, hunting queries, workbooks and parsers. It creates no Data Collection Rule, table or polling connector, so Abstract stays the one path for that data.",
+        "you_do": [
+          "Do not connect the solution's own data connector for a vendor Abstract sends."
+        ],
+        "set": [
+          {
+            "parameter": "installContentHubSolutions",
+            "value": true,
+            "form": [
+              "Vendor tables › Also install each selected vendor's Microsoft solution from Content hub"
+            ],
+            "form_shown_when": []
+          }
+        ],
+        "outputs": [
+          "contentHubSolutions",
+          "contentHubSkippedLanes"
+        ],
+        "done_when": "Microsoft Sentinel, Content hub shows each solution as Installed, and the output contentHubSolutions lists each one with status installed.",
+        "needs": [
+          "Owner, or User Access Administrator with Contributor, on the resource group: the deployment grants its install identity Microsoft Sentinel Contributor there.",
+          "A vendor listed in the output contentHubSkippedLanes has no recorded solution: install it from Content hub by hand if Microsoft publishes one."
+        ]
+      },
       "done_when": {
         "*": "Content hub shows each solution as Installed."
       }
@@ -3568,6 +3872,7 @@
         "caption": "Edit template with abstract-dcr-checkpoint.template.json loaded."
       },
       "needs_by_method": {},
+      "template_does": null,
       "done_when": {
         "manual-portal": "The JSON View lists one dataflow per output stream the page shows for abstract-dcr.",
         "manual-cli": "<code>az monitor data-collection rule show -g \"$RG\" -n \"$DCR\" --query \"dataFlows[].outputStream\" -o tsv</code> lists the output streams the page shows for abstract-dcr.",
@@ -3767,6 +4072,7 @@
       "screenshots": [],
       "screenshot": null,
       "needs_by_method": {},
+      "template_does": null,
       "done_when": {
         "manual-portal": "Monitor › Data Collection Rules lists each abstract-dcr-&lt;family&gt;.",
         "manual-cli": "<code>az monitor data-collection rule list -g \"$RG\" --query \"[?starts_with(name, 'abstract-dcr-')].name\" -o tsv</code> lists each family rule.",
@@ -3843,6 +4149,7 @@
         "caption": "Diagnostic setting: Log Errors sent to the workspace."
       },
       "needs_by_method": {},
+      "template_does": null,
       "done_when": {
         "manual-portal": "Diagnostic settings lists <code>abstract-dcr-errors</code> with your workspace.",
         "manual-cli": "<code>az monitor diagnostic-settings show --name abstract-dcr-errors --resource \"$DCR_ID\" --query \"logs[0].enabled\"</code> prints <code>true</code>.",
@@ -3929,6 +4236,7 @@
         "caption": "Add role assignment: Monitoring Metrics Publisher."
       },
       "needs_by_method": {},
+      "template_does": null,
       "done_when": {
         "manual-portal": "Role assignments, searched for the app's name, shows it under Monitoring Metrics Publisher with scope <b>This resource</b>.",
         "manual-cli": "<code>az role assignment list --assignee \"$SP_OID\" --scope \"$DCR_ID\" --query \"[].roleDefinitionName\" -o tsv</code> prints <code>Monitoring Metrics Publisher</code>.",
@@ -4005,6 +4313,7 @@
       "advanced": "",
       "screenshot": null,
       "needs_by_method": {},
+      "template_does": null,
       "done_when": {
         "manual-portal": "Logs › Functions lists <code>ASim_AbstractEvent</code>.",
         "manual-cli": "<code>az monitor log-analytics workspace saved-search show -g \"$RG\" --workspace-name \"$WS\" -n ASim_AbstractEvent --query functionAlias -o tsv</code> prints <code>ASim_AbstractEvent</code>.",
@@ -4107,6 +4416,7 @@
         "caption": "Analytics: the six Abstract rules, installed and Disabled."
       },
       "needs_by_method": {},
+      "template_does": null,
       "done_when": {
         "manual-portal": "Analytics lists the six Abstract rules, and the ones you chose show Enabled.",
         "manual-cli": "<code>az rest --method get --url \"$ARM$WS_ID/providers/Microsoft.SecurityInsights/alertRules?api-version=2023-02-01-preview\" --query \"length(value[?starts_with(properties.displayName, 'Abstract')])\"</code> prints <code>6</code>.",
@@ -4203,6 +4513,7 @@
       "screenshots": [],
       "screenshot": null,
       "needs_by_method": {},
+      "template_does": null,
       "done_when": {
         "manual-portal": "Microsoft Sentinel › Hunting › Queries lists the four Abstract queries.",
         "manual-cli": "<code>az monitor log-analytics workspace saved-search list -g \"$RG\" --workspace-name \"$WS\" --query \"length([?category=='Hunting Queries'])\"</code> prints 4.",
@@ -4291,6 +4602,7 @@
         "caption": "The workbook's Sources & coverage tab filtered to Vendor Check Point and Table CommonSecurityLog, on a test workspace with seeded data."
       },
       "needs_by_method": {},
+      "template_does": null,
       "done_when": {
         "manual-portal": "My workbooks lists the workbook and it opens on your workspace.",
         "manual-cli": "<code>az resource list -g \"$RG\" --resource-type Microsoft.Insights/workbooks --query \"[?kind=='shared'] | length(@)\"</code> prints <code>1</code> or more.",
@@ -4369,6 +4681,7 @@
       "screenshots": [],
       "screenshot": null,
       "needs_by_method": {},
+      "template_does": null,
       "done_when": {
         "manual-portal": "Workbooks › My workbooks lists Sentinel Discovery.",
         "manual-cli": "<code>az resource list -g \"$RG\" --resource-type Microsoft.Insights/workbooks --query \"[?kind=='shared'] | length(@)\"</code> prints 1 or more.",
@@ -4445,6 +4758,7 @@
       "screenshots": [],
       "screenshot": null,
       "needs_by_method": {},
+      "template_does": null,
       "done_when": {
         "manual-portal": "Run the Azure CLI or PowerShell form; Data connectors then lists Abstract Security (Security Data Pipeline).",
         "manual-cli": "<code>az rest --method get --url \"$SI/dataConnectorDefinitions/AbstractSecurityConnector?api-version=2022-09-01-preview\" --query kind -o tsv</code> prints <code>Customizable</code>.",
@@ -4538,6 +4852,7 @@
         "caption": "Automation: the tag rule at order 1, from the Azure CLI or PowerShell tab."
       },
       "needs_by_method": {},
+      "template_does": null,
       "done_when": {
         "manual-portal": "Automation lists the rule with order 1.",
         "manual-cli": "<code>az rest --method get --url \"$ARM$WS_ID/providers/Microsoft.SecurityInsights/automationRules/d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f?api-version=2023-02-01-preview\" --query properties.order</code> prints <code>1</code>.",
@@ -4644,6 +4959,7 @@
       "screenshots": [],
       "screenshot": null,
       "needs_by_method": {},
+      "template_does": null,
       "done_when": {
         "manual-portal": "Microsoft Sentinel › Automation › Active playbooks lists the three playbooks.",
         "manual-cli": "<code>az logic workflow list -g \"$RG\" --query \"[?starts_with(name,'Abstract-')].name\" -o tsv</code> prints the three names.",
@@ -4757,6 +5073,7 @@
       "screenshots": [],
       "screenshot": null,
       "needs_by_method": {},
+      "template_does": null,
       "done_when": {
         "manual-portal": "The run ends with a zip and summary.json; summary.json lists areas read and read errors. The inventory finished; read_errors.csv names any area that was not read.",
         "manual-cli": "<code>az role assignment list --assignee &quot;$MI_OID&quot; --all --query &quot;[].roleDefinitionName&quot; -o tsv; az storage account show -g &quot;$RG&quot; -n &quot;$SA&quot; --query &quot;{pub:allowBlobPublicAccess,key:allowSharedKeyAccess}&quot;</code>: Storage Blob Data Contributor, Reader, Microsoft Sentinel Reader, Log Analytics Reader; pub false, key false.",
@@ -4892,6 +5209,7 @@
           "template-outputs"
         ]
       },
+      "template_does": null,
       "done_when": {
         "manual-portal": "You have the six values and the secret, and Abstract shows the destination under Pipelines › Integrations › Enabled after <b>Validate</b> passes.",
         "manual-cli": "The script prints one row per Abstract field for <b>Destination 1: Rule abstract-dcr</b> and ends with <code>Wrote ./abstract-sentinel-settings.csv and ./abstract-sentinel-settings.json (1 destination(s), 6 rows).</code> Take the secret value from Key Vault, as in the Portal tab; the files never hold it.",
@@ -4945,6 +5263,93 @@
       "screenshots": [],
       "screenshot": null,
       "needs_by_method": {},
+      "template_does": {
+        "applies_when": {
+          "all": [
+            {
+              "method": [
+                "template-portal",
+                "template-cli",
+                "template-powershell",
+                "bicep"
+              ]
+            },
+            {
+              "options.createDestination": [
+                true
+              ]
+            }
+          ]
+        },
+        "title": "The template creates the Abstract destinations",
+        "what": "The deployment creates one Azure Sentinel Destination in Abstract for the main Data Collection Rule and one for each lane family rule, each with the tenant ID, the app's client ID and secret, the endpoint, the rule ID and the stream. It uses the Abstract API key the deployment stores in Key Vault for the playbooks. It creates no routes.",
+        "you_do": [
+          "Have your Abstract API key and vendor account ID ready: the form asks for them on the Playbooks tab; from a shell, pass the key at deploy time as the secure parameter abstractApiKey.",
+          "When you registered the app yourself, also give its client secret (abstractClientSecret) or the Key Vault secret that holds it (abstractClientSecretUri).",
+          "Route your sources to each destination in Abstract afterwards."
+        ],
+        "set": [
+          {
+            "parameter": "deployPlaybooks",
+            "value": true,
+            "form": [
+              "Playbooks › Install the playbooks (Enrich incident, Verdict, Tune at source)"
+            ],
+            "form_shown_when": [],
+            "note": "The API key fields are on the Playbooks tab."
+          },
+          {
+            "parameter": "keyVaultMode",
+            "value": "Create",
+            "form": [
+              "Playbooks › Install the playbooks (Enrich incident, Verdict, Tune at source)",
+              "Playbooks › Store my Abstract API key now"
+            ],
+            "form_shown_when": [],
+            "note": "Or Existing with keyVaultName. The key is stored once and serves the destinations and the playbooks."
+          },
+          {
+            "parameter": "abstractVendorAccountId",
+            "value": "<abstract-vendor-account-id>",
+            "form": [
+              "Playbooks › Abstract vendor account ID"
+            ],
+            "form_shown_when": []
+          },
+          {
+            "parameter": "createAbstractDestination",
+            "value": true,
+            "form": [
+              "Playbooks › Also create the Abstract destinations with this key"
+            ],
+            "form_shown_when": [
+              "Playbooks › Install the playbooks (Enrich incident, Verdict, Tune at source)",
+              "Playbooks › Store my Abstract API key now"
+            ]
+          },
+          {
+            "parameter": "abstractDestinationName",
+            "value": "",
+            "form": [
+              "Playbooks › Destination name in Abstract"
+            ],
+            "form_shown_when": [
+              "Playbooks › Install the playbooks (Enrich incident, Verdict, Tune at source)",
+              "Playbooks › Store my Abstract API key now",
+              "Playbooks › Also create the Abstract destinations with this key"
+            ],
+            "note": "Empty gives sentinel-<workspace name>. Keep the name: a redeploy finds the destination by it."
+          }
+        ],
+        "outputs": [
+          "abstractDestinations",
+          "abstractApiKeySecretUri"
+        ],
+        "done_when": "the output abstractDestinations lists one destination per rule, and Abstract shows each under Pipelines, Integrations, Configured.",
+        "needs": [
+          "The data plane in the same deployment, and the app: the template registering it, or its Object ID with its client secret."
+        ]
+      },
       "done_when": {
         "*": "Abstract shows the destination under Pipelines › Integrations › Enabled after <b>Validate</b> passes."
       }
@@ -4987,12 +5392,13 @@
         "asim-dhcp",
         "asim-user-management"
       ],
-      "advanced": "<p>Send each source to one rule only. A lane family rule keeps only what its lanes select: Abstract needs one Sentinel destination per rule, sending that family&#x27;s sources to it (the values are in laneDataCollectionRules). Events Abstract sends to a family rule that no lane selects are dropped there, and the main rule does not exclude a family&#x27;s vendors, so a source sent to both rules is stored twice.</p><p>Let each vendor lane also select an event by a lane key that Abstract stamps upstream: ext.abstract_lane, set by a SET_FIELD function on the Abstract route to this rule. A record whose key is the name of a lane enabled on the rule it reaches (for example okta, csl-acs, windows-securityevent or crowdstrike-fdr-auth: one name per dataflow, as in content/lane-precedence.json) goes to that lane only, whatever the selectors say. A record with no key, or with any other value (main, or a lane that runs on another rule), is selected by the lanes&#x27; own conditions exactly as with this off. The lane still applies its own later checks (asim-alert keeps only findings; most lanes keep only the last 2 days), and a stamped record it refuses is stored nowhere (measured in the lab, evidence 199), so stamp a record only with a lane whose conditions also take it. Each transformation then carries the key test as well as the conditions, so it grows; the stored tables do not change for unstamped records. Off keeps every rule byte for byte as before. Find the key: Logs, AbstractEventLogs_CL | where isnotempty(ext.abstract_lane). Default: false. Example: true.</p>",
+      "advanced": "<p>Send each source to one rule only. Deploy in Incremental mode only. Complete mode would delete everything else in the resource group.</p><p>Let each vendor lane also select an event by a lane key that Abstract stamps upstream: ext.abstract_lane, set by a SET_FIELD function on the Abstract route to this rule. A record whose key is the name of a lane enabled on the rule it reaches (for example okta, csl-acs, windows-securityevent or crowdstrike-fdr-auth: one name per dataflow, as in content/lane-precedence.json) goes to that lane only, whatever the selectors say. A record with no key, or with any other value (main, or a lane that runs on another rule), is selected by the lanes&#x27; own conditions exactly as with this off. The lane still applies its own later checks (asim-alert keeps only findings; most lanes keep only the last 2 days), and a stamped record it refuses is stored nowhere (measured in the lab, evidence 199), so stamp a record only with a lane whose conditions also take it. Each transformation then carries the key test as well as the conditions, so it grows; the stored tables do not change for unstamped records. Off keeps every rule byte for byte as before. Find the key: Logs, AbstractEventLogs_CL | where isnotempty(ext.abstract_lane). Default: false. Example: true.</p>",
       "downloads": [],
       "sets": [],
       "screenshots": [],
       "screenshot": null,
       "needs_by_method": {},
+      "template_does": null,
       "done_when": {
         "*": "Each route appears between a source and its destination."
       }
@@ -5231,6 +5637,7 @@
         "caption": "Logs: Check Point rows in CommonSecurityLog with CollectorHostName Abstract."
       },
       "needs_by_method": {},
+      "template_does": null,
       "done_when": {
         "*": "Each table query returns Abstract rows; <code>DCRLogErrors</code> returns no rows."
       }
@@ -5405,8 +5812,8 @@
         "cli": "./Install-AbstractSentinel.ps1  |  ./Install-AbstractSentinel.ps1 -Level Advanced"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/scripts/Install-AbstractSentinel.ps1, byte for byte",
-      "sha256": "3a9a285a55871be5cd76046e47bed05c29b75a4c646c51a09268b37968a934f7",
-      "bytes": 98571,
+      "sha256": "454dc24cc5da6ad6981f3a773eea6ce7439be48ed21526857d45d9d087a4e42c",
+      "bytes": 98886,
       "shell_placeholders": [],
       "used_by": [
         "template-deploy"
@@ -5855,8 +6262,8 @@
         "cli": "az deployment group create --template-file azuredeploy.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json, byte for byte (built from main.bicep)",
-      "sha256": "b560f9124013311e08e51441916facbf5a599073ac6b6587f02556c831e8f1d2",
-      "bytes": 1141249,
+      "sha256": "93d312e7440eddfe34b976d7aca557942f38c41f6df1b0cfa97705f48ccfe5a5",
+      "bytes": 1234217,
       "shell_placeholders": [],
       "used_by": [
         "get-template"
@@ -5885,8 +6292,8 @@
         "cli": "Not used by the command line."
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/createUiDefinition.json, byte for byte",
-      "sha256": "bca0ecff5c73404fb87ef04acb3614c76534d55189b0e43cbccd7d742029deed",
-      "bytes": 290368,
+      "sha256": "fc05f350370ba7953641e2d024a5bde8e2bd16a723b0a5db84c2dfd993667f14",
+      "bytes": 306577,
       "shell_placeholders": [],
       "used_by": [
         "template-deploy"
@@ -6248,8 +6655,8 @@
         "cli": "az deployment group create ... --parameters @parameters.example.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/parameters.example.json, byte for byte",
-      "sha256": "54e26c5f583ac2295ee6bf4d877a28d6f70ea71752c6232ef94e46ea5acc9d3b",
-      "bytes": 3775,
+      "sha256": "11bb3ffdb62750eb615e4c7e8e7721521f4f8e3e8eaae28f619053212d428738",
+      "bytes": 4751,
       "shell_placeholders": [],
       "used_by": [
         "template-parameters"
@@ -8099,7 +8506,7 @@
       }
     ],
     "destinations": "One destination per Data Collection Rule: abstract-dcr, and abstract-dcr-<family> for each lane family rule. Each gets the same client ID, secret, tenant ID, endpoint and stream name, and its own rule ID.",
-    "routing": "Route each source to the destination of the rule its lane runs on; a source with no lane goes to abstract-dcr. A lane family rule keeps only what its lanes select: Abstract needs one Sentinel destination per rule, sending that family's sources to it (the values are in laneDataCollectionRules). Events Abstract sends to a family rule that no lane selects are dropped there, and the main rule does not exclude a family's vendors, so a source sent to both rules is stored twice.",
+    "routing": "Route each source to the destination of the rule its lane runs on; a source with no lane goes to abstract-dcr. Deploy in Incremental mode only. Complete mode would delete everything else in the resource group.",
     "store_raw_events": [
       "okta",
       "crowdstrike-hosts",
@@ -8176,6 +8583,7 @@
   "unverified": [
     "steps.get-template.do.template-cli",
     "steps.get-template.do.template-powershell",
+    "steps.app.template_does.prepare",
     "steps.keyvault.do.manual-cli",
     "steps.keyvault.do.template-cli",
     "steps.keyvault.do.bicep",
