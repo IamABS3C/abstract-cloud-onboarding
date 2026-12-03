@@ -193,3 +193,13 @@ def test_every_cli_and_powershell_block_ran():
 
 def test_page_is_current(html):
     assert (OUT / "index.html").read_text() == html, "rebuild: python -m tools.sentinel_guides.manual --out docs/public/sentinel-manual"
+
+
+def test_content_files_carry_the_check_point_vendor_list():
+    """The parser and rules read the lane tables named in their vendor list; an empty list reads none of them."""
+    files = REPO / "docs/public/sentinel-manual/files"
+    for name in ["ASim_AbstractEvent.kql", "rule-high-or-critical.json", "rule-finding.json", "rule-data-stopped.json",
+                 "rule-new-source.json", "rule-repeated-auth-failures.json"]:
+        text = (files / name).read_text()
+        assert "dynamic([])" not in text, name
+        assert 'csl-cef' in text, name
