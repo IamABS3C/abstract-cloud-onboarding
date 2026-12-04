@@ -185,13 +185,24 @@ def apply_workbook_text(ctx, serialized, file, name):
     return json.dumps(wb, **style) + tail
 
 
-def playbook_metadata(ctx, key, existing):
-    p = ctx.b["playbooks"].get(key)
+# The solution's one version number (build_content.py VERSION): playbook release notes carry it on every surface.
+_VERSION_SRC = HERE.parent / "build_content.py"
+SOLUTION_VERSION = (re.search(r'^VERSION = "([^"]+)"', _VERSION_SRC.read_text(), re.M).group(1)
+                    if _VERSION_SRC.is_file() else None)
+
+
+def playbook_metadata(ctx, key, existing, version=None):
+    """The playbook's metadata from brand.json, found by its Logic App name or by its title (the content template's
+    display name). Release notes carry the content template's version, so every surface shows one number."""
+    p = ctx.b["playbooks"].get(key) or next((v for v in ctx.b["playbooks"].values() if v.get("title") == key), None)
     if p is None:
         return None
     m = dict(existing or {})
     m.update(p)
-    m.update(ctx.b["playbookDefaults"])
+    m.update({k: v for k, v in ctx.b["playbookDefaults"].items() if not k.startswith("_")})
+    version = version or SOLUTION_VERSION
+    if version:
+        m["releaseNotes"] = json.loads(json.dumps(m.get("releaseNotes", [])).replace("@version", str(version)))
     return m
 
 
@@ -235,12 +246,12 @@ def apply_arm(ctx, doc, file, root=False):
         elif t.endswith("/contentTemplates"):
             kind = p.get("contentKind")
             if kind in b["byAsset"]:
-                p["description"] = f'{p.get("displayName")}. {b["byAsset"][kind]}'
+                p["description"] = b["byAsset"][kind]     # the item's name is shown beside it; never repeat it
                 ctx.hit("content.description", file)
             mt = p.get("mainTemplate")
             if isinstance(mt, dict):
                 if kind == "Playbook":
-                    m = playbook_metadata(ctx, p.get("displayName"), mt.get("metadata"))
+                    m = playbook_metadata(ctx, p.get("displayName"), mt.get("metadata"), p.get("version"))
                     if m is None:
                         ctx.skip("playbook.metadata", file, f"no copy for {p.get('displayName')}")
                     else:
@@ -333,14 +344,24 @@ def form_logo(ctx):
     return light_logo_img(ctx.b, ctx.form_logo_url)
 
 
-def _form_details(text, entry):
+def _form_variant(doc, variants):
+    """A preset form's variant: its choiceInfo line reads 'This wizard sets up: <label>.' and the label names a variant."""
+    if not variants or not is_cui(doc):
+        return None
+    info = next((e for e in doc.get("parameters", {}).get("basics", []) if e.get("name") == "choiceInfo"), None)
+    text = str(((info or {}).get("options") or {}).get("text", ""))
+    return next((v for label, v in variants.items() if text.startswith(f"This wizard sets up: {label}.")), None)
+
+
+def _form_details(text, entry, descriptions=None):
     """The form's own guidance with every brand header (current or legacy) taken off, so rebranding is idempotent."""
     text = text or ""
+    descriptions = descriptions or [entry["description"]]
     for _ in range(3):
         text = IMG_RE.sub("", text, count=1) if IMG_RE.match(text) else MD_IMG_RE.sub("", text, count=1)
         text = text.lstrip()
         # the header under ANY title, so a renamed form keeps one header instead of gaining a second one
-        head = re.match(r"\*\*[^*\n]+\*\*\n\n" + re.escape(entry["description"]), text)
+        head = re.match(r"\*\*[^*\n]+\*\*\n\n(?:" + "|".join(re.escape(d) for d in descriptions) + ")", text)
         if head:
             text = text[head.end():].lstrip()
         text = LEGACY_FORM_HEADER.sub("", text).lstrip()
@@ -355,6 +376,11 @@ def brand_form(ctx, doc, file):
     if not entry or not ctx.hosted_logo:
         ctx.skip("form.description", file, f"no forms entry for template {ctx.template!r}")
         return False
+    variants = {k: v for k, v in (entry.get("variants") or {}).items() if not k.startswith("_")}
+    every_description = [entry["description"]] + [v["description"] for v in variants.values()]
+    variant = _form_variant(doc, variants)
+    if variant:
+        entry = {**entry, **variant}
     if is_cui(doc):
         params = doc.setdefault("parameters", {})
         target = params.setdefault("config", {}).setdefault("basics", {})
@@ -364,7 +390,7 @@ def brand_form(ctx, doc, file):
         props["title"] = entry["title"]
         target = props["steps"][0]
         elements = target.setdefault("elements", [])
-    details = _form_details(target.get("description", ""), entry)
+    details = _form_details(target.get("description", ""), entry, every_description)
     logo = (f'![{ctx.b["product"]["shortName"]}]({ctx.form_logo_url})' if entry.get("logoMarkdown") else form_logo(ctx))
     target["description"] = f'{logo}\n\n**{entry["title"]}**\n\n{entry["description"]}' + (f"\n\n{details}" if details else "")
     sup = ctx.b["forms"]["support"]

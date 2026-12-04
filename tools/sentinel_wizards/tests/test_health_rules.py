@@ -82,7 +82,7 @@ def test_health_rules_create_incidents_without_entity_grouping():
 
 def test_mapping_hunting_query_ships():
     names = [r["properties"]["displayName"] for r in CONTENT["resources"] if r["type"].endswith("savedSearches")]
-    assert "Abstract - Sources stored only in the Abstract table" in names
+    assert "Abstract Security - Sources stored only in the Abstract table" in names
 
 
 def test_alert_formats_stay_within_sentinels_three_field_limit():
@@ -106,7 +106,7 @@ def test_review_fixes_hold():
     assert "FirstArrived = min(Ingested)" in v["ruleNewSource"] and "LastSeen = max(Ingested)" in v["ruleDataStopped"]
     # 3. the mapping query reads the tables directly, so a source also copied to an ASIM or vendor table is never listed
     hunt = next(r for r in CONTENT["resources"] if r["type"].endswith("savedSearches")
-                and r["properties"]["displayName"] == "Abstract - Sources stored only in the Abstract table")
+                and r["properties"]["displayName"] == "Abstract Security - Sources stored only in the Abstract table")
     assert "enabledNativeVendors" in hunt["properties"]["query"] and "AbstractRows(" in v["huntTableOnly"]
     code = "\n".join(l for l in v["huntTableOnly"].splitlines() if not l.strip().startswith("//"))
     assert "ASim_AbstractEvent" not in code

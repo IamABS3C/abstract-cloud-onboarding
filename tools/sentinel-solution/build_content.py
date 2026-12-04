@@ -66,9 +66,9 @@ HEALTH_RULES = [
     {"id": str(uuid.uuid5(NS, "rule/abstract-data-stopped")), "key": "data-stopped", "var": "ruleDataStopped",
      "file": "data-stopped-arriving.kql", "prefix": True,
      "props": {"displayName": "Abstract Security - Data stopped arriving", "severity": "Medium", "queryPeriod": "P2D",
-               "description": "One alert per source (vendor and product) and table that sent at least 20 events in the last two days "
-                              "and has been quiet for 3 to 4 hours, so each silence alerts once. Microsoft's SentinelHealth table "
-                              "covers connectors that poll, not data that Abstract sends.",
+               "description": "Identifies sources (vendor and product) that sent at least 20 events to a table in the last two days and "
+                              "have been quiet there for 3 to 4 hours. One alert per source and table, so each silence alerts once. "
+                              "Microsoft's SentinelHealth table covers connectors that poll, not data that Abstract sends.",
                "alertDetailsOverride": {"alertDisplayNameFormat": "Abstract data stopped arriving: {{Source}} in {{SourceTable}}",
                                         "alertDescriptionFormat": "No events from {{Source}} in {{SourceTable}} for {{QuietHours}} "
                                                                   "hours. Events in the two days before: see the Events detail."},
@@ -76,9 +76,9 @@ HEALTH_RULES = [
     {"id": str(uuid.uuid5(NS, "rule/abstract-new-source")), "key": "new-source", "var": "ruleNewSource",
      "file": "new-source-seen.kql", "prefix": True,
      "props": {"displayName": "Abstract Security - New source seen", "severity": "Informational", "queryPeriod": "P14D",
-               "description": "One alert per source (vendor and product) whose first Abstract event in 14 days arrived in the last "
-                              "hour: a new integration, a changed route or a newly enabled product. On a new workspace every source "
-                              "is new once.",
+               "description": "Identifies sources (vendor and product) whose first Abstract event in 14 days arrived in the last "
+                              "hour: a new integration, a changed route or a newly enabled product. One alert per source; on a new "
+                              "workspace every source is new once.",
                "alertDetailsOverride": {"alertDisplayNameFormat": "New Abstract source: {{Source}}",
                                         "alertDescriptionFormat": "First events from {{Source}} in 14 days ({{Events}} in the last "
                                                                   "hour), stored in {{Tables}}."},
@@ -86,8 +86,8 @@ HEALTH_RULES = [
     {"id": str(uuid.uuid5(NS, "rule/abstract-ingestion-errors")), "key": "ingestion-errors", "var": "ruleIngestionErrors",
      "file": "ingestion-errors.kql", "prefix": False,
      "props": {"displayName": "Abstract Security - Ingestion errors", "severity": "Medium", "queryPeriod": "PT1H",
-               "description": "One alert per data collection rule, stream and operation that logged errors on the Abstract stream in "
-                              "the last hour (DCRLogErrors): events Azure refused because of their schema, size or transformation.",
+               "description": "Identifies events Azure refused on the Abstract stream in the last hour because of their schema, size or "
+                              "transformation (DCRLogErrors). One alert per data collection rule, stream and operation.",
                "alertDetailsOverride": {"alertDisplayNameFormat": "Azure refused Abstract events: {{OperationName}} on {{DcrName}}",
                                         "alertDescriptionFormat": "{{Errors}} errors on {{InputStreamId}}. Example: {{SampleMessage}}"},
                "customDetails": {"DcrName": "DcrName", "InputStreamId": "InputStreamId", "Errors": "Errors"},
@@ -220,6 +220,10 @@ def alert_custom_details(obj):
 # every run failed at Get_Abstract_key ("Required property 'uri' expects a value but got null", lab 2026-12-01). Each
 # playbook now reads the key and calls Abstract only inside an If on that URI; without it the run adds one incident comment
 # that says the key is not configured and how to set it, and succeeds. With a URI the gated actions are the pack's own.
+# Each playbook's display title (brand.json playbooks.*.title): the Content hub item and the incident comments use it;
+# the Logic App keeps its resource name (Abstract-Enrich-Incident, ...).
+PLAYBOOK_TITLES = {k: v["title"] for k, v in json.loads((REPO / "tools/sentinel-solution/brand/brand.json").read_text())["playbooks"].items()}
+PLAYBOOK_SHORT = {k: v.removeprefix("Abstract Security - ") for k, v in PLAYBOOK_TITLES.items()}
 KEY_GATE = {"not": {"equals": ["@coalesce(parameters('keyVaultSecretUri'), '')", ""]}}
 KEY_HOWTO = ("To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key, or set "
              "keyVaultSecretUri to the Key Vault secret that holds the key (with keyVaultMode None, or in this playbook: Logic "
@@ -258,7 +262,7 @@ def gate_on_key(template):
                "inputs": {"host": {"connection": {"name": "@parameters('$connections')['azuresentinel']['connectionId']"}},
                           "method": "post", "path": "/Incidents/Comment",
                           "body": {"incidentArmId": "@triggerBody()?['object']?['id']",
-                                   "message": (f"<p><b>Abstract Security</b>: {name} ran, but the Abstract API key is not "
+                                   "message": (f"<p><b>Abstract Security</b>: {PLAYBOOK_SHORT[name]} ran, but the Abstract API key is not "
                                                f"configured (the playbook's keyVaultSecretUri is empty), {KEY_SKIPPED[name]}</p>"
                                                f"<p>{KEY_HOWTO}</p>")}}}
     gate = {"Abstract_key_configured": {"type": "If", "expression": copy.deepcopy(KEY_GATE), "actions": gated,
@@ -347,14 +351,14 @@ def rewrite_connector(res):
     res = copy.deepcopy(res)
     ui = res["properties"]["connectorUiConfig"]
     ui["logo"] = "[variables('logo')]"
-    ui["title"] = "Abstract Security (Security Data Pipeline)"
+    ui["title"] = "Abstract Security"
     ui["descriptionMarkdown"] = (
-        "**Abstract Security** delivers normalized, enriched, reduced security telemetry into Microsoft Sentinel "
+        "**Abstract Security** delivers normalized security events into Microsoft Sentinel "
         "through the Azure Monitor Logs Ingestion API. This solution deployed the Data Collection Endpoint, the Data "
         "Collection Rule and the tables. Events land in AbstractEventLogs_CL and, when the routes are on, in "
-        "Microsoft's ASim tables and the lane tables you chose (nativeVendors). The status below counts Abstract rows in all of them.")
+        "Microsoft's ASIM tables and the vendor tables you chose. The status below counts Abstract rows in all of them.")
     ui["graphQueriesTableName"] = "AbstractEventLogs_CL"
-    ui["graphQueries"] = [{"metricName": "Abstract events received", "legend": "Abstract (Abstract, ASim and lane tables)",
+    ui["graphQueries"] = [{"metricName": "Abstract events received", "legend": "Abstract events (Abstract, ASIM and vendor tables)",
                            "baseQuery": native_expr("connectorBase")}]
     ui["dataTypes"] = [{"name": "AbstractEventLogs_CL", "lastDataReceivedQuery": native_expr("connectorLast")}]
     ui["connectivityCriteria"] = [{"type": "IsConnectedQuery", "value": [native_expr("connectorConnected")]}]
@@ -441,8 +445,9 @@ def build():
                 # The pack counted insights from AbstractInsights_CL, a table only the separate Insights API poller
                 # (tools/sentinel-ccf pull) creates; this solution counts the findings its asim-alert lane writes instead.
                 r["properties"]["query"] = (HERE / "content" / "hunting" / "daily-value-summary.kql").read_text()
-                r["properties"]["tags"] = [{"name": "description", "value": "Per-day rollup: raw represented vs ingested, aggregation "
-                                            "ratio, GB, Abstract findings from the asim-alert lane (all and High), and incidents."}]
+                r["properties"]["tags"] = [{"name": "description", "value": "Identifies, per day, the events represented and ingested, "
+                                            "the aggregation ratio, the GB ingested, Abstract findings in ASimAlertEventLogs "
+                                            "(all and High) and incidents."}]
             live = copy.deepcopy(r)
             add_item(kind, cid, p["displayName"], [live], f"{kind}-{cid}", pid,
                      f"[parameters('{SWITCH[kind]}')]", [copy.deepcopy(r), metadata(kind, cid, pid, f"{kind}-{cid}")])
@@ -491,7 +496,7 @@ def build():
                                    f"Playbook-{cid}"))
             pb_meta["location"] = "[[parameters('location')]"
             playbook_names.append(pb_name)
-            add_item("Playbook", cid, pb_name, [live], f"Playbook-{cid}", pid,
+            add_item("Playbook", cid, PLAYBOOK_TITLES[pb_name], [live], f"Playbook-{cid}", pid,
                      "[parameters('deployPlaybooks')]", esc(inner["resources"]) + [pb_meta], ct_params,
                      esc(inner.get("variables", {})))
             # the live metadata must wait for the nested deployment, not just the workflow id
@@ -530,8 +535,8 @@ def build():
     fr["name"] = base["name"].replace("c0543ccb-b53d-5e56-917f-9210def2c413", FINDING_RULE_ID)
     fp = fr["properties"]
     fp.update({"displayName": "Abstract Security - Finding", "severity": "Medium", "enabled": False,
-               "description": "Identifies Abstract Security findings delivered to ASimAlertEventLogs by the asim-alert lane, one alert "
-                              "per finding, with the finding's own name and severity. Surfaces AbstractInsightId for the Verdict playbook.",
+               "description": "Identifies Abstract Security findings delivered to ASimAlertEventLogs. One alert per finding, with the "
+                              "finding's own name and severity and AbstractInsightId as a custom detail for the Verdict playbook.",
                "query": native_expr("ruleFinding"), "tactics": [],
                "alertDetailsOverride": {"alertDisplayNameFormat": "Abstract finding: {{AlertName}}",
                                         "alertDescriptionFormat": "{{AlertDescription}}", "alertSeverityColumnName": "EventSeverity"},
@@ -581,11 +586,11 @@ def build():
     hq = {"type": "Microsoft.OperationalInsights/workspaces/savedSearches", "apiVersion": "2022-10-01",
           "name": f"[concat(parameters('workspace'),'/{hq_name}')]",
           "dependsOn": ["[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'),'ASim_AbstractEvent')]"],
-          "properties": {"etag": "*", "displayName": "Abstract - Sources stored only in the Abstract table",
+          "properties": {"etag": "*", "displayName": "Abstract Security - Sources stored only in the Abstract table",
                          "category": "Hunting Queries", "version": 2,
                          "query": health_expr("huntTableOnly"),
                          "tags": [{"name": "description",
-                                   "value": "Sources whose Abstract events in the last day were stored only in AbstractEventLogs_CL, "
+                                   "value": "Identifies sources whose Abstract events in the last day were stored only in AbstractEventLogs_CL, "
                                             "with the ASIM table their event category points to: no route is enabled for that "
                                             "schema, or the route's selection does not match these events."}]}}
     hq_pid = f"[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), '{hq_name}')]"
@@ -613,15 +618,15 @@ def build():
                "id": f"[concat(take(variables('solutionId'),50),'-','sl','-', uniqueString(concat(variables('solutionId'),'-','Solution','-','{PACKAGE_ID}','-','{VERSION}')))]",
                "descriptionHtml": (
                    f"<p><strong>{NAME}</strong>: the Azure ingestion stack and the Sentinel content for Abstract "
-                   "data, deployed together. The data plane (Data Collection Endpoint, Data Collection Rule, "
-                   "AbstractEventLogs_CL, optional ASIM routes, lake table and vendor-native tables) is created by the "
+                   "data, deployed together. The Azure resources (Data Collection Endpoint, Data Collection Rule, "
+                   "AbstractEventLogs_CL, optional ASIM routes, lake table and vendor tables) are created by the "
                    "same deployment. Content: a data connector tile whose status reads the Abstract table and the ASim "
                    "tables, the ASim_AbstractEvent parser, six analytics rules that read the tables directly and call no "
                    "workspace function (Defender custom detections cannot call one): high or critical events, repeated sign-in failures followed by a success, "
                    "Abstract findings, and three health rules (data stopped arriving, new source seen, ingestion errors); "
                    "four hunting queries, one workbook (Abstract "
-                   "Security for Microsoft Sentinel, with tabs for overview, sources and coverage, data health, security activity, detections "
-                   "and response, and cost and volume), three playbooks and three automation rules.</p>"),
+                   "Security for Microsoft Sentinel, with eight tabs: overview, sources and coverage, data health, security activity, detections "
+                   "and response, cost and volume, compare workspaces, and how to use), three playbooks and three automation rules.</p>"),
                "dependencies": {"operator": "AND", "criteria": criteria}})
     pkg["properties"] = pp
 

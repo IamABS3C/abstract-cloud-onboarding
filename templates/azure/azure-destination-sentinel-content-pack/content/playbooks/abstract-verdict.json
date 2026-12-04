@@ -2,7 +2,7 @@
   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
   "contentVersion": "1.0.0.0",
   "metadata": {
-    "title": "Abstract Security - Verdict",
+    "title": "Abstract Security - ASTRO Verdict",
     "description": "When an incident is created, asks the Abstract API for a verdict on the linked Abstract insight, adds the verdict, confidence and recommended actions to the incident as a comment, and raises the incident severity to High when the verdict is malicious.",
     "prerequisites": [
       "An Abstract API key stored as a secret in Azure Key Vault.",
@@ -23,13 +23,13 @@
     "support": {
       "tier": "partner"
     },
-    "lastUpdateTime": "2026-11-08T00:00:00Z",
+    "lastUpdateTime": "2026-12-03T00:00:00Z",
     "releaseNotes": [
       {
-        "version": "1.0",
-        "title": "Initial version",
+        "version": "4.1.2",
+        "title": "Current version",
         "notes": [
-          "Initial version"
+          "Released with the solution package of the same version."
         ]
       }
     ]

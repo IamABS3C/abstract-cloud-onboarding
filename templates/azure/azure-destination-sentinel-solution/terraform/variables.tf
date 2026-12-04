@@ -155,7 +155,7 @@ variable "excludeNativeVendorsFromAsim" {
 variable "deployDataConnectors" {
   type        = bool
   default     = true
-  description = "Install the data connector tile Abstract Security (Security Data Pipeline). Its status counts Abstract rows in AbstractEventLogs_CL and the ASim tables. Turn it off only if you do not want the tile. Find it after deployment: Microsoft Sentinel > Data connectors. Default: true. Example: true. No ingestion cost."
+  description = "Install the data connector tile Abstract Security. Its status counts Abstract rows in AbstractEventLogs_CL and the ASim tables. Turn it off only if you do not want the tile. Find it after deployment: Microsoft Sentinel > Data connectors. Default: true. Example: true. No ingestion cost."
 }
 
 variable "deployParsers" {
@@ -167,7 +167,7 @@ variable "deployParsers" {
 variable "deployAnalyticsRules" {
   type        = bool
   default     = true
-  description = "Install the analytics rules Abstract Security - Finding, Abstract Security - High or Critical event and Abstract - Repeated auth failures followed by success, and the health rules Abstract Security - Data stopped arriving, Abstract Security - New source seen and Abstract Security - Ingestion errors. Each is on or off as enabledAnalyticsRules says. They read the tables directly and call no workspace function. Find them: Microsoft Sentinel > Analytics. Default: true. Example: true."
+  description = "Install the analytics rules Abstract Security - Finding, Abstract Security - High or Critical event and Abstract Security - Repeated auth failures followed by success, and the health rules Abstract Security - Data stopped arriving, Abstract Security - New source seen and Abstract Security - Ingestion errors. Each is on or off as enabledAnalyticsRules says. They read the tables directly and call no workspace function. Find them: Microsoft Sentinel > Analytics. Default: true. Example: true."
 }
 
 variable "enabledAnalyticsRules" {
@@ -179,7 +179,7 @@ variable "enabledAnalyticsRules" {
 variable "deployHuntingQueries" {
   type        = bool
   default     = true
-  description = "Install the hunting queries Rare or newly-seen product activity, High cumulative-risk identities, Daily value & reduction summary and Sources stored only in the Abstract table. Find them: Microsoft Sentinel > Hunting > Queries. Default: true. Example: true. They run only when someone runs them."
+  description = "Install the hunting queries Rare or newly-seen product activity, High cumulative-risk identities, Daily volume and aggregation summary and Sources stored only in the Abstract table. Find them: Microsoft Sentinel > Hunting > Queries. Default: true. Example: true. They run only when someone runs them."
 }
 
 variable "deployWorkbooks" {
@@ -191,13 +191,13 @@ variable "deployWorkbooks" {
 variable "deployAutomationRules" {
   type        = bool
   default     = true
-  description = "Install the automation rule Tag & prioritize Abstract-originated incidents, which labels incidents from this solution's rules. It is on or off as enableAutomationRules says. Find it: Microsoft Sentinel > Automation. Default: true. Example: true."
+  description = "Install the automation rule Abstract Security - Label Abstract incidents, which labels incidents from this solution's rules. It is on or off as enableAutomationRules says. Find it: Microsoft Sentinel > Automation. Default: true. Example: true."
 }
 
 variable "enableAutomationRules" {
   type        = bool
   default     = false
-  description = "Turn on the automation rules this deployment installs: Tag & prioritize Abstract-originated incidents and, with deployPlaybookAutomationRules, Run ASTRO Verdict and Tune at source. Every deployment sets them on or off from this value, so set it here rather than in Microsoft Sentinel > Automation, or the next deployment turns them off. Default: false. Example: true."
+  description = "Turn on the automation rules this deployment installs: Abstract Security - Label Abstract incidents and, with deployPlaybookAutomationRules, Run ASTRO Verdict and Tune at source. Every deployment sets them on or off from this value, so set it here rather than in Microsoft Sentinel > Automation, or the next deployment turns them off. Default: false. Example: true."
 }
 
 variable "deployPlaybooks" {

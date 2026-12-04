@@ -22,13 +22,13 @@
     "support": {
       "tier": "partner"
     },
-    "lastUpdateTime": "2026-11-08T00:00:00Z",
+    "lastUpdateTime": "2026-12-03T00:00:00Z",
     "releaseNotes": [
       {
-        "version": "1.0",
-        "title": "Initial version",
+        "version": "4.1.2",
+        "title": "Current version",
         "notes": [
-          "Initial version"
+          "Released with the solution package of the same version."
         ]
       }
     ]

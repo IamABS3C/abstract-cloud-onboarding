@@ -34,18 +34,18 @@ One Azure Resource Manager deployment sets up everything needed to receive Abstr
 
 | Item | Installed as |
 |---|---|
-| Data connector tile *Abstract Security (Security Data Pipeline)* | Status is a query on `AbstractEventLogs_CL` plus Abstract rows in the ASim tables |
+| Data connector tile *Abstract Security* | Status is a query on `AbstractEventLogs_CL` plus Abstract rows in the ASim tables |
 | Parser `ASim_AbstractEvent` | Workspace function, used by the hunting queries and workbooks |
 | Analytics rule *Abstract Security - High or Critical event* | Disabled. Reads `AbstractEventLogs_CL` and the ASim tables directly |
-| Analytics rule *Abstract - Repeated auth failures followed by success* | Disabled. Reads `AbstractEventLogs_CL` and `ASimAuthenticationEventLogs` directly |
+| Analytics rule *Abstract Security - Repeated auth failures followed by success* | Disabled. Reads `AbstractEventLogs_CL` and `ASimAuthenticationEventLogs` directly |
 | Analytics rule *Abstract Security - Finding* | Disabled. Reads Abstract findings in `ASimAlertEventLogs` (asim-alert lane), one alert per finding |
 | Health rule *Abstract Security - Data stopped arriving* | Disabled. One alert per source and table that sent at least 20 events in two days and has been quiet 3 to 4 hours, so each silence alerts once. Proven on the lab's real silences: `lab/evidence/75-health-rules.json` |
 | Health rule *Abstract Security - New source seen* | Disabled, Informational. One alert per source whose first event in 14 days arrived in the last hour |
 | Health rule *Abstract Security - Ingestion errors* | Disabled. Reads `DCRLogErrors` for the Abstract stream; one alert per rule, stream and operation with errors in the last hour |
-| Hunting queries *Rare or newly-seen product*, *High cumulative-risk identities*, *Daily value & reduction summary*, *Sources stored only in the Abstract table* | Saved searches |
+| Hunting queries *Rare or newly-seen product*, *High cumulative-risk identities*, *Daily volume and aggregation summary*, *Sources stored only in the Abstract table* | Saved searches |
 | Workbook *Abstract Security for Microsoft Sentinel* (tabbed) | Shared workbook |
 | Playbooks *Abstract-Enrich-Incident*, *Abstract-Verdict*, *Abstract-Tune-At-Source* | Logic Apps with a Sentinel API connection |
-| Automation rule *Tag & prioritize Abstract-originated incidents* | Disabled |
+| Automation rule *Abstract Security - Label Abstract incidents* | Disabled |
 | Automation rules *Run ASTRO Verdict* and *Tune at source* | Disabled, and off unless `deployPlaybookAutomationRules` is true |
 
 The analytics rules call no workspace function: not `ASim_AbstractEvent`, `_Im_*` or the `im*` parsers. Defender custom detections cannot call workspace functions, so this removes that blocker; running them as Defender custom detections has not been tested. Each rule reads both the Abstract table and the ASim tables, because with one copy on, ASIM-mapped events are only in the ASim tables. Abstract rows in the ASim tables carry `AdditionalFields.AbstractEventId`.

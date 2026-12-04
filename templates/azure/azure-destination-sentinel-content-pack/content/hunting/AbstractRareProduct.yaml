@@ -1,9 +1,9 @@
 id: b0622120-583b-52dd-ad91-584ac3d09df4
-name: Abstract - Rare or newly-seen product activity
+name: Abstract Security - Rare or newly-seen product activity
 description: |
-  Surfaces products/sources in the Abstract pipeline that are rare or first seen
-  in the last few days. Newly-appearing telemetry sources can indicate shadow IT,
-  a misconfigured route, or an attacker enabling a new logging surface.
+  Identifies products and sources in Abstract events that are rare (fewer than 50 events in
+  14 days) and first seen in the last 3 days: a new integration, a changed route or a newly
+  enabled logging source.
 severity: Medium
 requiredDataConnectors:
   - connectorId: AbstractSecurityConnector

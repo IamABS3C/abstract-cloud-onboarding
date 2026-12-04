@@ -1,10 +1,9 @@
 id: c0543ccb-b53d-5e56-917f-9210def2c413
-name: Abstract - High or Critical event
+name: Abstract Security - High or Critical event
 description: |
-  An Abstract-delivered event with high or critical severity was observed.
-  Enriched/normalized upstream by the Abstract pipeline; surfaces the Abstract
-  insight id as the AbstractInsightId custom detail so the agentic Verdict
-  playbook can run, and maps IP + Account entities.
+  Identifies Abstract Security events of High or Critical severity. One alert per event,
+  with AbstractInsightId as a custom detail for the Verdict playbook, and IP and Account
+  entities mapped.
 severity: High
 status: Available
 requiredDataConnectors:
@@ -15,9 +14,7 @@ queryFrequency: 1h
 queryPeriod: 1h
 triggerOperator: gt
 triggerThreshold: 0
-tactics:
-  - InitialAccess
-  - Execution
+tactics: []
 query: |
   AbstractEventLogs_CL
   | extend AbstractEvent = iff(isnotnull(column_ifexists('AbstractEvent', dynamic(null))), column_ifexists('AbstractEvent', dynamic(null)), pack_all()), Message = tostring(column_ifexists('Message', ''))
