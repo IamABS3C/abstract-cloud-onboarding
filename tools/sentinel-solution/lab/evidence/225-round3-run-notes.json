@@ -1,0 +1,12 @@
+{
+ "what": "How the round 3 lab runs relate to the final commit, and what they did not exercise.",
+ "templates": "213 ran at commit d68846c. 214, 214b, 217, 218, 219 and 220 ran from the working tree during the round (template_commit is the HEAD at the time; deploy.py records the template's sha256 only from this commit on). After 220 the template changed only in text: parameter descriptions (keyVaultSecretUri, grantPlaybookSecretsUser), the Tune at Source comment wording, and the workbook (rule picker scoped to the chosen workspace, The case guidance). The ARM guide's what-if (tools/sentinel_guides/arm_proof.json, 51 Create, 2 Ignore) was re-recorded against the final azuredeploy.json.",
+ "not_exercised_live": [
+  "ASTRO Verdict's act branch (severity raise, close with ClassificationAndReason): ASTRO answered 0% for the lab insight, so only the guard branch and its label ran (215).",
+  "The table wait's retry loop: every run's probe was accepted on attempt 1 (213: 4 s, 218: 3 s after the script started); the first-run successes are proven, the retries are not.",
+  "appMode CreateWithScript: not re-run this round (granting a new identity Graph Application.ReadWrite.All is a tier-0 change); evidence 207 covers it.",
+  "The PowerShell form of the by-hand playbook step: parse-checked (0 errors), not run."
+ ],
+ "store_once_figures": "The workbook's stored-once join (ASim AdditionalFields.AbstractEventId to AbstractEventLogs_CL acs_id) uses one id space: 854 sender ids of the form seed-... appear in acs_id in the lab. No event was found in both tables in 30 days because store-once was on throughout, so there is no positive duplicate control; the bytes and dollars are estimates and labelled so.",
+ "evidence_numbers": "221 is unused."
+}

@@ -200,7 +200,7 @@ param abstractBaseUrl string = 'https://api.abstractsecurity.app'
 @description('Abstract vendor account ID the playbooks send as x-as-vendor-account-id, which selects your tenant in Abstract. Find it: in Abstract, your account settings, or ask Abstract. Default: empty, to set later in each playbook\'s parameters; until then the playbooks\' Abstract calls fail. Example: AbCdEf1234.')
 param abstractVendorAccountId string = ''
 
-@description('Key Vault secret URI of the Abstract API key, with ?api-version, as the playbooks GET it. Used only with keyVaultMode None; Create or Existing use the stored secret. Empty: the playbooks only add a comment that no key is set. Find: Key vaults > the vault > Secrets > the secret > Secret Identifier, plus ?api-version=7.4. Default: empty. Example: https://myvault.vault.azure.net/secrets/abstract-api-key?api-version=7.4.')
+@description('Key Vault secret URI of the Abstract API key, with ?api-version. Used only with keyVaultMode None; Create or Existing use the stored secret. With a URI here the deployment cannot read the key, so set it on each playbook connection abstractsecurity-<playbook> (Bearer <key>), or runs fail with 401. Empty: the playbooks only add a comment that no key is set. Find: Key vaults > the vault > Secrets > the secret > Secret Identifier, plus ?api-version=7.4. Default: empty. Example: https://myvault.vault.azure.net/secrets/abstract-api-key?api-version=7.4.')
 param keyVaultSecretUri string = ''
 
 @description('Least ASTRO confidence, 1 to 100, at which the Abstract-Verdict playbook records the verdict on the incident and acts on it (raises severity on malicious, and with verdictCloseBenign closes benign or false positive). Below it the playbook only comments that no verdict was recorded; a confidence of 0 is never acted on. Find it later: Logic app Abstract-Verdict > Parameters. Default: 80. Example: 90.')
@@ -246,7 +246,7 @@ param grantPlaybookRoles bool = true
 @description('With grantPlaybookRoles, grant Microsoft Sentinel Responder on the workspace to each playbook. Turn it off when the playbooks already hold it from another assignment: a second one fails with RoleAssignmentExists. It covers all three playbooks, so grant any that lack it yourself. Find: the workspace > Access control (IAM). Default: true. Example: false.')
 param grantPlaybookResponder bool = true
 
-@description('With grantPlaybookRoles, grant Key Vault Secrets User on the stored secret to each playbook. Turn it off when the playbooks already hold it there from another assignment: a second one fails with RoleAssignmentExists. It covers all three playbooks, so grant any that lack it yourself. Find: the secret > Access control (IAM). Default: true. Example: false.')
+@description('With grantPlaybookRoles, grant Key Vault Secrets User on the stored secret to each playbook. The Abstract playbooks take the key through their connections and do not need it; it is kept for playbooks of your own that read the secret. Turn it off when the playbooks already hold it there from another assignment: a second one fails with RoleAssignmentExists. It covers all three playbooks, so grant any that lack it yourself. Find: the secret > Access control (IAM). Default: true. Example: false.')
 param grantPlaybookSecretsUser bool = true
 
 // ---------------------------------------------------------------------------

@@ -26,7 +26,9 @@ FIXTURE = HERE / "fixtures" / "universal-arm-baseline.json"
 HUB = json.loads((SOLUTION / "content" / "content-hub-solutions.json").read_text())["lanes"]
 LAB = HERE / "lab"
 NEW_MODULES = {"abstract-sentinel-app": "appMode", "abstract-sentinel-content-hub": "installContentHubSolutions",
-               "abstract-sentinel-destination": "createAbstractDestination"}
+               "abstract-sentinel-destination": "createAbstractDestination",
+               # round 3: the playbooks' Abstract connections take the stored key by a Key Vault reference
+               "abstract-sentinel-playbook-connections": "keyVaultMode"}
 # Parameter sets the baseline records, each with the content module off (armeval cannot evaluate the playbooks'
 # reference() to their own Logic Apps): the defaults, and every committed lab parameters file.
 CASES = {"defaults": {}, **{p.stem: {k: v["value"] for k, v in json.loads(p.read_text())["parameters"].items()}
@@ -97,6 +99,9 @@ def _normal(res):
     inner = (r.get("properties") or {}).get("template")
     if isinstance(inner, dict):
         _strip_table_wait(inner)
+    # Round 3: a vault this template creates allows template deployment, for the playbooks' Key Vault reference.
+    if r.get("type") == "Microsoft.KeyVault/vaults" and isinstance(r.get("properties"), dict):
+        r["properties"].pop("enabledForTemplateDeployment", None)
     return hashlib.sha256(json.dumps(r, sort_keys=True).encode()).hexdigest()
 
 
@@ -123,11 +128,19 @@ BASE = json.loads(FIXTURE.read_text()) if FIXTURE.is_file() else None
 
 
 # --------------------------------------------------------------------------------------------- off: exactly as before
+# Round 3 rebuilt the content module on purpose (the playbooks on the Abstract connector, the workbook's The case tab).
+# Its type and condition are still checked here; what it deploys is checked by test_content_contracts.py and proven live
+# in lab evidence 214-215 and 218-220.
+REBUILT = {"abstract-sentinel-content"}
+
+
 def test_every_earlier_resource_is_unchanged():
     now = {r["name"]: r for r in _resources(TEMPLATE)}
     for name, was in BASE["resources"].items():
         assert name in now, name
         assert now[name]["type"] == was["type"] and now[name].get("condition") == was["condition"], name
+        if name in REBUILT:
+            continue
         assert _normal(now[name]) == was["sha256"], f"{name} changed beyond its principalId and dependsOn"
 
 

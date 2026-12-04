@@ -309,6 +309,7 @@ ANALYTICS_PRICE = _PRICES_JSON["tiers"]["analytics"]["ingest_per_gb"]
 STORED_ROWS = """ASim_AbstractEvent
 | extend Table = tostring(column_ifexists('AbstractSourceTable', 'AbstractEventLogs_CL')), Vendor = iff(isempty(EventVendor), 'Unknown', EventVendor)
 | where ("*" in ({Vendor}) or Vendor in ({Vendor})) and ("*" in ({Table}) or Table in ({Table}))
+    and ("*" in ({Dataset}) or tostring(column_ifexists('AbstractDataset', '')) in ({Dataset}))
 | extend Source = strcat(Vendor, ' / ', EventProduct), Bytes = _BilledSize, Id = AbstractEventId, Ingested = ingestion_time()
 | extend LagMin = (Ingested - TimeGenerated) / 1m"""
 FAMILY = """| extend Family = case(Table == 'AbstractEventLogs_CL', 'Abstract table', Table == 'AbstractLake_CL', 'Lake', Table == 'CommonSecurityLog', 'csl',
@@ -376,8 +377,8 @@ union (rows | summarize Value = todouble(count()) | extend Order = 1, Metric = '
       (rows | summarize Value = round(percentile(LagMin, 50), 1) | extend Order = 7, Metric = 'Median delivery lag', Detail = 'minutes, event to stored'),
       (errors | summarize Value = todouble(count()) | extend Order = 8, Metric = 'DCR error records', Detail = 'on the Abstract stream'),
       (inc | summarize Value = todouble(count()) | extend Order = 9, Metric = 'Abstract incidents', Detail = 'in this range'),
-      (inc | mv-expand L = Labels | where tostring(L.labelName) startswith 'ASTRO verdict: ' and tostring(L.labelName) != 'ASTRO verdict: below threshold'
-           | summarize Value = todouble(dcount(IncidentNumber)) | extend Order = 10, Metric = 'ASTRO verdicts', Detail = 'recorded on incidents')
+      (inc | mv-expand L = Labels | where tostring(L.labelName) startswith 'Abstract verdict: ' and tostring(L.labelName) != 'Abstract verdict: below threshold'
+           | summarize Value = todouble(dcount(IncidentNumber)) | extend Order = 10, Metric = 'Verdicts', Detail = 'recorded on incidents')
 | order by Order asc
 | project Metric, Value, Detail""", "tiles",
         "No Abstract rows in this time range for these filters. Widen the time range or set the filters to All.", size=3,
@@ -403,17 +404,15 @@ elsewhere
             ['GB not stored twice'] = round(sum(SavedBytes) / 1073741824.0, 4) by Table
 | extend ['USD not spent'] = round(['GB not stored twice'] * todouble('{{PricePerGB}}'), 2)
 | order by ['Stored once'] desc""", "table",
-        "No Abstract rows in an ASim table in this time range: store-once has nothing to keep out (it needs ASIM routes or "
-        "asim-* lanes, with excludeAsimFromAbstractTable on).", width=60,
+        "No Abstract rows in an ASim table in this time range: nothing for store-once to keep out.", width=60,
         extra=grid([text_col("Table", "28%"), bar("Stored once", TEAL), bar("Also in the Abstract table", RED), bar("GB not stored twice", AMBER),
                     bar("USD not spent", AMBER)])),
     kql("v-store-once-time", "GB not stored twice, per day (estimate)", f"""{STORE_ONCE}
 elsewhere
 | summarize GB = round(sum(SavedBytes) / 1073741824.0, 4) by bin(TimeGenerated, 1d)""", "barchart",
         "No store-once rows in this time range.", width=40, extra=series(("GB", TEAL))),
-    text("*Method.* A row in an ASim table counts as stored once when its Abstract event id is not also in AbstractEventLogs_CL. "
-         "Its second copy is sized as the average AbstractEventLogs_CL row in the range (or as its own row when that table is "
-         "empty) and priced at the price above. Vendor tables carry no Abstract event id, so their rows are not counted here.", "v-method"),
+    text("*Method.* Stored once: an ASim row whose Abstract event id is not in AbstractEventLogs_CL. Its second copy is sized "
+         "as the average AbstractEventLogs_CL row and priced above. Vendor tables have no event id and are not counted.", "v-method"),
     text("#### Coverage", "v-h-coverage"),
     kql("v-coverage", "Sources by table (rows)", f"""{STORED_ROWS}
 | summarize Rows = count() by Source, Table
@@ -434,9 +433,6 @@ elsewhere
             ['Last stored'] = max(Ingested) by Table
 | order by P95 desc""", "table", "No Abstract rows in this time range.", width=50,
         extra=grid([text_col("Table", "32%"), bar("P50", TEAL), bar("P95", AMBER), bar("P99", RED)])),
-    kql("v-lag-time", "Delivery lag over time (P50 and P95, minutes)",
-        f"{STORED_ROWS}\n| summarize P50 = percentile(LagMin, 50), P95 = percentile(LagMin, 95) by bin(Ingested, {{TimeRange:grain}})",
-        "timechart", "No Abstract rows in this time range.", width=50, extra=series(("P50", TEAL), ("P95", AMBER))),
     kql("v-gaps", "Longest silence per source (hours with no rows, inside its active span)", f"""{STORED_ROWS}
 | summarize by Source, Hour = bin(Ingested, 1h)
 | order by Source asc, Hour asc
@@ -464,17 +460,17 @@ SecurityAlert
 | order by Alerts desc
 | take 20""", "table", "No analytics rule raised an alert on Abstract data in this time range.", width=50,
         extra=grid([text_col("Rule", "48%"), bar("Alerts")])),
-    kql("v-verdicts", "Incidents and ASTRO verdicts", f"""{ABSTRACT_INCIDENTS}
+    kql("v-verdicts", "Incidents and verdicts", f"""{ABSTRACT_INCIDENTS}
 | extend Verdict = tostring(Labels)
 | mv-expand L = Labels
-| extend Verdict = iff(tostring(L.labelName) startswith 'ASTRO verdict: ', substring(tostring(L.labelName), 15), '')
+| extend Verdict = iff(tostring(L.labelName) startswith 'Abstract verdict: ', substring(tostring(L.labelName), 18), '')
 | summarize Verdict = max(Verdict), Status = any(Status), Classification = any(Classification), Severity = any(Severity) by IncidentNumber
-| extend Verdict = iff(isempty(Verdict), 'No ASTRO verdict', Verdict)
+| extend Verdict = iff(isempty(Verdict), 'No verdict', Verdict)
 | summarize Incidents = count(), Open = countif(Status != 'Closed'), Closed = countif(Status == 'Closed'),
             ['Closed as false or benign'] = countif(Classification in ('FalsePositive', 'BenignPositive')) by Verdict
 | order by Incidents desc""", "table",
-        "No incident from Abstract data in this time range. The ASTRO Verdict playbook labels each incident it records a "
-        "verdict on (ASTRO verdict: <verdict>).", width=50,
+        "No incident from Abstract data in this time range. The Verdict playbook labels each incident it records a "
+        "verdict on (Abstract verdict: <verdict>).", width=50,
         extra=grid([text_col("Verdict", "34%"), bar("Incidents"), bar("Open", AMBER), bar("Closed", TEAL)])),
     text("#### Trends", "v-h-trends"),
     kql("v-trend-family", "Rows per day, by family", f"{STORED_ROWS}\n{FAMILY}\n| summarize Rows = count() by bin(TimeGenerated, 1d), Family",

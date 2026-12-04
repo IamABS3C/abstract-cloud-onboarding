@@ -314,7 +314,7 @@
                                   "tagsToAdd": {
                                     "TagsToAdd": [
                                       {
-                                        "Tag": "@{concat('ASTRO verdict: ', coalesce(body('Get_verdict')?['verdict'], ''))}"
+                                        "Tag": "@{concat('Abstract verdict: ', coalesce(body('Get_verdict')?['verdict'], ''))}"
                                       }
                                     ]
                                   }
@@ -492,7 +492,7 @@
                                     "tagsToAdd": {
                                       "TagsToAdd": [
                                         {
-                                          "Tag": "ASTRO verdict: below threshold"
+                                          "Tag": "Abstract verdict: below threshold"
                                         }
                                       ]
                                     }

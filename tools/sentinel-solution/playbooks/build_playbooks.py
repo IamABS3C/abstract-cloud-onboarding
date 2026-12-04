@@ -27,7 +27,7 @@ How the playbooks are built:
     three retries), which covers 408, 429 and 5xx.
   * The calls run inside a Try scope. A Catch scope runs when Try fails or times out: it comments the incident with each
     failed step and its HTTP status, then ends the run as Failed, so a failure is never silent.
-  * ASTRO Verdict and Tune at Source label the incident (ASTRO verdict: <verdict>, ASTRO verdict: below threshold,
+  * ASTRO Verdict and Tune at Source label the incident (Abstract verdict: <verdict>, Abstract verdict: below threshold,
     Abstract tuning filter created), which the workbook counts from SecurityIncident.
   * ASTRO Verdict acts only when the confidence is at least verdictConfidenceThreshold (default 80), above 0, and the
     verdict is one the API documents. Below that it comments that no verdict was recorded and changes nothing.
@@ -281,7 +281,7 @@ def verdict_actions():
                        "@{coalesce(body('Get_verdict')?['iocs_enriched'], 0)} · Abstract insight @{outputs('Get_Abstract_insight_id')}</i></p>")
     act = {
         "Comment_verdict": sentinel_comment(verdict_comment),
-        "Label_verdict": sentinel_label(f"@{{concat('ASTRO verdict: ', {v})}}", {"Comment_verdict": ["Succeeded"]}),
+        "Label_verdict": sentinel_label(f"@{{concat('Abstract verdict: ', {v})}}", {"Comment_verdict": ["Succeeded"]}),
         "Malicious_raise_severity": {
             "type": "If", "runAfter": {"Label_verdict": ["Succeeded"]},
             "expression": {"or": [{"equals": [f"@{v}", x]} for x in MALICIOUS]},
@@ -310,7 +310,7 @@ def verdict_actions():
                     {"greaterOrEquals": [f"@{c}", "@parameters('verdictConfidenceThreshold')"]},
                     {"or": [{"equals": [f"@{v}", x]} for x in KNOWN_VERDICTS]}]},
                 "actions": act,
-                "else": {"actions": {"Label_below_threshold": sentinel_label("ASTRO verdict: below threshold",
+                "else": {"actions": {"Label_below_threshold": sentinel_label("Abstract verdict: below threshold",
                                                                               {"Comment_below_threshold": ["Succeeded"]}),
                                      "Comment_below_threshold": sentinel_comment(
                     "<p><b>Abstract Security - ASTRO Verdict</b>: ASTRO answered <b>@{coalesce(body('Get_verdict')?['verdict'], 'no verdict')}</b> "
@@ -362,7 +362,8 @@ def tune_actions():
         "Comment_result": sentinel_comment(
             "<h3>Abstract Security - Tune at Source</h3><p>Incident classified <b>@{outputs('Read_classification')}</b>. "
             "Created Abstract tuning filter <b>@{body('Create_tuning_filter')?['nanoid']}</b> for source IP "
-            "@{outputs('Get_source_ip')}. It suppresses matching findings once it is attached to the rule in Abstract.</p>",
+            "@{outputs('Get_source_ip')}. It changes nothing until it is attached to a rule in Abstract; review its condition there "
+            "before you attach it.</p>",
             {"Create_tuning_filter": ["Succeeded"]}),
         "Label_tuned": sentinel_label("Abstract tuning filter created", {"Comment_result": ["Succeeded"]}),
     }

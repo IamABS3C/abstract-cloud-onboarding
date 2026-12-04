@@ -169,6 +169,7 @@ def main():
     doc = {"what": a.what, "run_by": "round 3 lab session (tools/sentinel-solution/lab/r3/deploy.py)",
            "resource_group": a.rg, "brand_new_resource_group": a.new_rg, "earlier_deployments_in_group": prior,
            "deployment": a.name, "template": str(Path(a.template).relative_to(REPO)),
+           "template_sha256": __import__("hashlib").sha256(Path(a.template).read_bytes()).hexdigest(),
            "template_commit": subprocess.run(["git", "-C", str(REPO), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip(),
            "parameters": params, "secure_parameters_sent_not_recorded": secret_names,
            "window": [start.isoformat(timespec="seconds"), end.isoformat(timespec="seconds")],

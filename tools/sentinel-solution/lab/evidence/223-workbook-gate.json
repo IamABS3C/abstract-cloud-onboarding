@@ -17,19 +17,19 @@
    "name": "param:Vendor",
    "rows": 25,
    "error": null,
-   "ms": 19896
+   "ms": 3959
   },
   {
    "name": "param:Table",
    "rows": 22,
    "error": null,
-   "ms": 2226
+   "ms": 2420
   },
   {
    "name": "param:Dataset",
-   "rows": 32,
+   "rows": 28,
    "error": null,
-   "ms": 1508
+   "ms": 2404
   },
   {
    "name": "v-kpi",
@@ -37,13 +37,13 @@
    "viz": "tiles",
    "rows": 10,
    "error": null,
-   "ms": 3971,
+   "ms": 4621,
    "sample": [
     {
      "Detail": "Abstract rows, all tables",
      "Metric": "Events stored",
      "TableName": "PrimaryResult",
-     "Value": "279174"
+     "Value": "261702"
     },
     {
      "Detail": "Abstract wrote to",
@@ -59,49 +59,49 @@
    "viz": "metrics",
    "rows": 7,
    "error": null,
-   "ms": 28099,
+   "ms": 12569,
    "sample": [
     {
      "rule": "abstract-dcr",
-     "RowsReceived_Count": 365804.0,
+     "RowsReceived_Count": 300806.0,
      "RowsDropped_Count": 2.0,
-     "UncompressedBytesIn": 878406812.0
+     "UncompressedBytesIn": 846298895.0
     },
     {
      "rule": "abstract-dcr-cloud",
-     "RowsReceived_Count": 277.0,
-     "RowsDropped_Count": 8.0,
-     "UncompressedBytesIn": 694533.0
+     "RowsReceived_Count": 292.0,
+     "RowsDropped_Count": 6.0,
+     "UncompressedBytesIn": 724260.0
     },
     {
      "rule": "abstract-dcr-csl",
-     "RowsReceived_Count": 366.0,
-     "RowsDropped_Count": 5.0,
-     "UncompressedBytesIn": 730391.0
+     "RowsReceived_Count": 459.0,
+     "RowsDropped_Count": 6.0,
+     "UncompressedBytesIn": 907074.0
     },
     {
      "rule": "abstract-dcr-endpoint",
-     "RowsReceived_Count": 545.0,
-     "RowsDropped_Count": 8.0,
-     "UncompressedBytesIn": 1517272.0
+     "RowsReceived_Count": 556.0,
+     "RowsDropped_Count": 9.0,
+     "UncompressedBytesIn": 1476882.0
     },
     {
      "rule": "abstract-dcr-saas",
-     "RowsReceived_Count": 145.0,
-     "RowsDropped_Count": 5.0,
-     "UncompressedBytesIn": 319298.0
+     "RowsReceived_Count": 164.0,
+     "RowsDropped_Count": 6.0,
+     "UncompressedBytesIn": 355078.0
     },
     {
      "rule": "abstract-dcr-syslog",
-     "RowsReceived_Count": 954.0,
-     "RowsDropped_Count": 9.0,
-     "UncompressedBytesIn": 1927291.0
+     "RowsReceived_Count": 1010.0,
+     "RowsDropped_Count": 11.0,
+     "UncompressedBytesIn": 1997183.0
     },
     {
      "rule": "abstract-dcr-windows",
-     "RowsReceived_Count": 456.0,
-     "RowsDropped_Count": 40.0,
-     "UncompressedBytesIn": 1511022.0
+     "RowsReceived_Count": 475.0,
+     "RowsDropped_Count": 43.0,
+     "UncompressedBytesIn": 1520529.0
     }
    ]
   },
@@ -111,20 +111,20 @@
    "viz": "table",
    "rows": 22,
    "error": null,
-   "ms": 1754,
+   "ms": 2216,
    "sample": [
     {
-     "GB": "0.032",
-     "Rows": "85597",
-     "Share %": "30.7",
+     "GB": "0.033",
+     "Rows": "88153",
+     "Share %": "33.7",
      "Sources": "14",
      "Table": "ASimNetworkSessionLogs",
      "TableName": "PrimaryResult"
     },
     {
-     "GB": "0.146",
-     "Rows": "52077",
-     "Share %": "18.7",
+     "GB": "0.15",
+     "Rows": "54150",
+     "Share %": "20.7",
      "Sources": "29",
      "Table": "AbstractEventLogs_CL",
      "TableName": "PrimaryResult"
@@ -137,42 +137,42 @@
    "viz": "metrics",
    "rows": 7,
    "error": null,
-   "ms": 26032,
+   "ms": 11195,
    "sample": [
     {
      "rule": "abstract-dcr",
-     "RowsReceived_Count": 365804.0,
+     "RowsReceived_Count": 300806.0,
      "RowsDropped_Count": 2.0
     },
     {
      "rule": "abstract-dcr-cloud",
-     "RowsReceived_Count": 277.0,
-     "RowsDropped_Count": 8.0
+     "RowsReceived_Count": 292.0,
+     "RowsDropped_Count": 6.0
     },
     {
      "rule": "abstract-dcr-csl",
-     "RowsReceived_Count": 366.0,
-     "RowsDropped_Count": 5.0
+     "RowsReceived_Count": 459.0,
+     "RowsDropped_Count": 6.0
     },
     {
      "rule": "abstract-dcr-endpoint",
-     "RowsReceived_Count": 545.0,
-     "RowsDropped_Count": 8.0
-    },
-    {
-     "rule": "abstract-dcr-saas",
-     "RowsReceived_Count": 145.0,
-     "RowsDropped_Count": 5.0
-    },
-    {
-     "rule": "abstract-dcr-syslog",
-     "RowsReceived_Count": 954.0,
+     "RowsReceived_Count": 556.0,
      "RowsDropped_Count": 9.0
     },
     {
+     "rule": "abstract-dcr-saas",
+     "RowsReceived_Count": 164.0,
+     "RowsDropped_Count": 6.0
+    },
+    {
+     "rule": "abstract-dcr-syslog",
+     "RowsReceived_Count": 1010.0,
+     "RowsDropped_Count": 11.0
+    },
+    {
      "rule": "abstract-dcr-windows",
-     "RowsReceived_Count": 456.0,
-     "RowsDropped_Count": 40.0
+     "RowsReceived_Count": 475.0,
+     "RowsDropped_Count": 43.0
     }
    ]
   },
@@ -182,25 +182,25 @@
    "viz": "table",
    "rows": 11,
    "error": null,
-   "ms": 2612,
+   "ms": 3155,
    "sample": [
     {
      "Also in the Abstract table": "0",
-     "GB not stored twice": "0.2402",
-     "Rows in table": "85597",
-     "Stored once": "85597",
+     "GB not stored twice": "0.2446",
+     "Rows in table": "88148",
+     "Stored once": "88148",
      "Table": "ASimNetworkSessionLogs",
      "TableName": "PrimaryResult",
-     "USD not spent": "1.03"
+     "USD not spent": "1.05"
     },
     {
      "Also in the Abstract table": "0",
-     "GB not stored twice": "0.0872",
-     "Rows in table": "31095",
-     "Stored once": "31095",
+     "GB not stored twice": "0.0758",
+     "Rows in table": "27298",
+     "Stored once": "27298",
      "Table": "ASimAuditEventLogs",
      "TableName": "PrimaryResult",
-     "USD not spent": "0.37"
+     "USD not spent": "0.33"
     }
    ]
   },
@@ -208,19 +208,19 @@
    "name": "v-store-once-time",
    "title": "GB not stored twice, per day (estimate)",
    "viz": "barchart",
-   "rows": 7,
+   "rows": 8,
    "error": null,
-   "ms": 12722,
+   "ms": 5082,
    "sample": [
     {
-     "GB": "0.0946",
+     "GB": "0.0897",
      "TableName": "PrimaryResult",
-     "TimeGenerated": "2026-11-27T00:00:00Z"
+     "TimeGenerated": "2026-12-03T00:00:00Z"
     },
     {
-     "GB": "0.1027",
+     "GB": "0.0009",
      "TableName": "PrimaryResult",
-     "TimeGenerated": "2026-12-01T00:00:00Z"
+     "TimeGenerated": "2026-12-04T00:00:00Z"
     }
    ]
   },
@@ -230,7 +230,7 @@
    "viz": "table",
    "rows": 74,
    "error": null,
-   "ms": 3618,
+   "ms": 2491,
    "sample": [
     {
      "ASimAlertEventLogs": "0",
@@ -252,7 +252,7 @@
      "CiscoUmbrellaWebTraffic_CL": "0",
      "CommonSecurityLog": "0",
      "CrowdStrikeHostsV2_CL": "0",
-     "OktaV2_CL": "3788",
+     "OktaV2_CL": "2235",
      "SecurityEvent": "0",
      "Source": "Okta / Okta",
      "Syslog": "0",
@@ -276,12 +276,12 @@
      "CiscoUmbrellaCloudFirewall_CL": "0",
      "CiscoUmbrellaDNS_CL": "0",
      "CiscoUmbrellaWebTraffic_CL": "0",
-     "CommonSecurityLog": "0",
+     "CommonSecurityLog": "8",
      "CrowdStrikeHostsV2_CL": "0",
      "OktaV2_CL": "0",
      "SecurityEvent": "0",
-     "Source": "Unknown / named",
-     "Syslog": "1446",
+     "Source": "Zscaler / NSSWeblog",
+     "Syslog": "0",
      "TableName": "PrimaryResult"
     }
    ]
@@ -292,16 +292,16 @@
    "viz": "piechart",
    "rows": 8,
    "error": null,
-   "ms": 2286,
+   "ms": 19481,
    "sample": [
     {
      "Family": "ASIM",
-     "Rows": "175040",
+     "Rows": "171745",
      "TableName": "PrimaryResult"
     },
     {
      "Family": "Abstract table",
-     "Rows": "52074",
+     "Rows": "54150",
      "TableName": "PrimaryResult"
     }
    ]
@@ -312,24 +312,24 @@
    "viz": "table",
    "rows": 74,
    "error": null,
-   "ms": 2326,
+   "ms": 2573,
    "sample": [
     {
-     "First": "2026-11-27T08:15:18.719Z",
-     "Last": "2026-12-03T13:33:40.538139Z",
+     "First": "2026-11-27T17:42:57.099Z",
+     "Last": "2026-12-04T17:30:21.975311Z",
      "Product": "Windows",
-     "Rows": "31632",
+     "Rows": "29926",
      "TableName": "PrimaryResult",
-     "Tables": "SecurityEvent, ASimAuthenticationEventLogs, ASimProcessEventLogs, AbstractEventLogs_CL",
+     "Tables": "ASimAuthenticationEventLogs, ASimProcessEventLogs, SecurityEvent, AbstractEventLogs_CL",
      "Vendor": "Microsoft"
     },
     {
-     "First": "2026-11-27T04:19:06.891Z",
-     "Last": "2026-12-03T07:04:38.898Z",
-     "Product": "Cloudtrail",
-     "Rows": "25514",
+     "First": "2026-11-27T17:42:49.875Z",
+     "Last": "2026-12-04T17:29:56Z",
+     "Product": "VPC Flow Logs",
+     "Rows": "23957",
      "TableName": "PrimaryResult",
-     "Tables": "ASimAuthenticationEventLogs, ASimAuditEventLogs, ASimUserManagementActivityLogs, AbstractEventLogs_CL",
+     "Tables": "ASimNetworkSessionLogs, AWSVPCFlow",
      "Vendor": "AWS"
     }
    ]
@@ -340,24 +340,24 @@
    "viz": "table",
    "rows": 22,
    "error": null,
-   "ms": 2103,
+   "ms": 3271,
    "sample": [
     {
-     "Last stored": "2026-12-03T13:34:26.051736Z",
-     "P50": "650.9",
-     "P95": "1371.1",
-     "P99": "1438.4",
-     "Rows": "78",
-     "Table": "ASimFileEventLogs",
+     "Last stored": "2026-12-04T17:31:00.4679786Z",
+     "P50": "19.9",
+     "P95": "1830.7",
+     "P99": "1951.3",
+     "Rows": "3479",
+     "Table": "ASimDhcpEventLogs",
      "TableName": "PrimaryResult"
     },
     {
-     "Last stored": "2026-12-03T13:34:28.5622808Z",
-     "P50": "1.3",
-     "P95": "1257.4",
-     "P99": "1306.2",
-     "Rows": "31",
-     "Table": "CiscoUmbrellaDNS_CL",
+     "Last stored": "2026-12-04T17:31:41.6190509Z",
+     "P50": "21.8",
+     "P95": "1803.2",
+     "P99": "1947.7",
+     "Rows": "54149",
+     "Table": "AbstractEventLogs_CL",
      "TableName": "PrimaryResult"
     }
    ]
@@ -366,20 +366,20 @@
    "name": "v-lag-time",
    "title": "Delivery lag over time (P50 and P95, minutes)",
    "viz": "timechart",
-   "rows": 57,
+   "rows": 56,
    "error": null,
-   "ms": 1580,
+   "ms": 4243,
    "sample": [
     {
-     "Ingested": "2026-12-03T13:00:00Z",
-     "P50": "102.94560448337754",
-     "P95": "1388.490748765",
+     "Ingested": "2026-12-04T17:00:00Z",
+     "P50": "93.80791110680556",
+     "P95": "1388.210424525",
      "TableName": "PrimaryResult"
     },
     {
-     "Ingested": "2026-12-01T19:00:00Z",
-     "P50": "6.196383815",
-     "P95": "26.147849683333334",
+     "Ingested": "2026-11-27T21:00:00Z",
+     "P50": "0.10353037333333333",
+     "P95": "0.10353037333333333",
      "TableName": "PrimaryResult"
     }
    ]
@@ -390,22 +390,22 @@
    "viz": "table",
    "rows": 15,
    "error": null,
-   "ms": 1698,
+   "ms": 18642,
    "sample": [
     {
-     "Active hours": "6",
-     "Last row": "2026-12-03T13:00:00Z",
-     "Longest silence (h)": "86",
-     "Silent hours": "136",
-     "Source": "Abstract Security / Abstract Security Analytics",
+     "Active hours": "5",
+     "Last row": "2026-12-04T17:00:00Z",
+     "Longest silence (h)": "37",
+     "Silent hours": "116",
+     "Source": "AWS / lambda.amazonaws.com",
      "TableName": "PrimaryResult"
     },
     {
-     "Active hours": "6",
-     "Last row": "2026-12-03T13:00:00Z",
-     "Longest silence (h)": "47",
-     "Silent hours": "136",
-     "Source": "AWS / lambda.amazonaws.com",
+     "Active hours": "5",
+     "Last row": "2026-12-04T17:00:00Z",
+     "Longest silence (h)": "37",
+     "Silent hours": "116",
+     "Source": "AWS / guardduty.amazonaws.com",
      "TableName": "PrimaryResult"
     }
    ]
@@ -414,21 +414,21 @@
    "name": "v-rules",
    "title": "Alerts on Abstract data: Abstract rules and Microsoft rules",
    "viz": "barchart",
-   "rows": 66,
+   "rows": 64,
    "error": null,
-   "ms": 1374,
+   "ms": 3469,
    "sample": [
+    {
+     "Alerts": "14",
+     "Origin": "Abstract rules",
+     "TableName": "PrimaryResult",
+     "TimeGenerated": "2026-12-04T17:00:00Z"
+    },
     {
      "Alerts": "4",
      "Origin": "Abstract rules",
      "TableName": "PrimaryResult",
      "TimeGenerated": "2026-12-02T00:00:00Z"
-    },
-    {
-     "Alerts": "45",
-     "Origin": "Abstract rules",
-     "TableName": "PrimaryResult",
-     "TimeGenerated": "2026-12-02T08:00:00Z"
     }
    ]
   },
@@ -438,18 +438,18 @@
    "viz": "table",
    "rows": 20,
    "error": null,
-   "ms": 1312,
+   "ms": 1496,
    "sample": [
     {
-     "Alerts": "2057",
-     "Last": "2026-12-03T13:41:03.2716847Z",
+     "Alerts": "2045",
+     "Last": "2026-12-04T17:40:54.0313302Z",
      "Origin": "Abstract",
      "Rule": "Abstract Security - High or Critical event",
      "TableName": "PrimaryResult"
     },
     {
-     "Alerts": "405",
-     "Last": "2026-12-03T13:41:11.4714417Z",
+     "Alerts": "404",
+     "Last": "2026-12-04T17:41:00.8397857Z",
      "Origin": "Abstract",
      "Rule": "Abstract - Repeated auth failures followed by success",
      "TableName": "PrimaryResult"
@@ -462,13 +462,13 @@
    "viz": "table",
    "rows": 1,
    "error": null,
-   "ms": 1137,
+   "ms": 3073,
    "sample": [
     {
      "Closed": "1",
      "Closed as false or benign": "0",
-     "Incidents": "1459",
-     "Open": "1458",
+     "Incidents": "1440",
+     "Open": "1439",
      "TableName": "PrimaryResult",
      "Verdict": "No ASTRO verdict"
     }
@@ -478,21 +478,21 @@
    "name": "v-trend-family",
    "title": "Rows per day, by family",
    "viz": "barchart",
-   "rows": 54,
+   "rows": 61,
    "error": null,
-   "ms": 5640,
+   "ms": 2561,
    "sample": [
     {
-     "Family": "Abstract table",
-     "Rows": "13469",
+     "Family": "saas",
+     "Rows": "29",
      "TableName": "PrimaryResult",
-     "TimeGenerated": "2026-11-29T00:00:00Z"
+     "TimeGenerated": "2026-12-04T00:00:00Z"
     },
     {
-     "Family": "Abstract table",
-     "Rows": "8509",
+     "Family": "saas",
+     "Rows": "50",
      "TableName": "PrimaryResult",
-     "TimeGenerated": "2026-11-30T00:00:00Z"
+     "TimeGenerated": "2026-12-01T00:00:00Z"
     }
    ]
   },
@@ -502,35 +502,35 @@
    "viz": "table",
    "rows": 74,
    "error": null,
-   "ms": 2504,
+   "ms": 3232,
    "sample": [
     {
      "% with result": "72",
-     "% with severity": "48",
+     "% with severity": "47",
      "% with source IP": "36",
      "% with user": "99",
      "Abstract source": "kit-e2e-acs-20261102, aliensfault-lane-windows-src",
-     "Events": "31632",
-     "Minutes since last event": "886",
+     "Events": "29918",
+     "Minutes since last event": "13",
      "Source": "Microsoft / Windows",
      "TableName": "PrimaryResult",
      "Tables": "ASimAuthenticationEventLogs, ASimProcessEventLogs, SecurityEvent, AbstractEventLogs_CL",
-     "Trend": "[0,0,0,22,418,423,453,432,414,430,432,442,694,548,442,539,496,432,438,300,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,110,279,446,436,427,452,436,431,423,495,443,430,439,440,425,426,440,430,447,436,132,0,110,0,0,110,0,0,74,36,0,58,52,0,78,32,0,174,436,447,435,431,437,438,436,437,434,436,435,437,444,431,420,502,438,427,437,436,37,0,0,0,2,1,1,11,11,0,0,100,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,462,437,435,439,430,449,436,447,437,433,433,429,85,42,428,300,0,1,0,0,0,0,68,0,0,0,0,0,0,0,0,0,0,0,0,0,0]",
+     "Trend": "[558,465,515,484,448,428,140,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,154,426,436,421,450,441,442,408,439,485,447,428,440,438,431,435,438,434,447,383,0,0,110,0,32,78,0,0,110,0,0,110,0,0,110,0,0,356,433,428,441,445,425,442,424,426,443,440,436,434,434,442,486,444,451,444,430,281,0,0,0,0,3,1,11,11,0,0,81,19,0,0,0,0,0,1,0,0,0,0,0,0,1,0,144,487,444,441,442,422,450,431,440,438,436,443,333,1,204,437,438,432,435,449,433,33,275,233,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,68]",
      "_key": "TWljcm9zb2Z0IC8gV2luZG93cw=="
     },
     {
      "% with result": "100",
      "% with severity": "100",
-     "% with source IP": "87",
-     "% with user": "90",
-     "Abstract source": "kit-e2e-acs-20261102, j0b271604, j0a271630",
-     "Events": "25498",
-     "Minutes since last event": "1275",
-     "Source": "AWS / Cloudtrail",
+     "% with source IP": "100",
+     "% with user": "0",
+     "Abstract source": "kit-e2e-acs-20261102",
+     "Events": "23951",
+     "Minutes since last event": "14",
+     "Source": "AWS / VPC Flow Logs",
      "TableName": "PrimaryResult",
-     "Tables": "ASimAuthenticationEventLogs, ASimAuditEventLogs, ASimUserManagementActivityLogs, AbstractEventLogs_CL",
-     "Trend": "[2738,0,0,17,293,329,304,328,299,314,309,354,495,396,314,409,316,304,314,231,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,80,205,330,303,320,324,319,312,312,306,328,320,309,322,310,313,318,312,321,313,103,0,80,0,0,80,0,0,47,33,0,44,36,0,55,25,0,121,319,323,309,323,316,316,327,306,330,309,319,319,313,317,308,319,313,329,305,323,22,0,0,0,0,0,0,0,0,0,0,68,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,279,318,315,328,321,316,313,324,308,330,321,315,52,25,323,212,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]",
-     "_key": "QVdTIC8gQ2xvdWR0cmFpbA=="
+     "Tables": "ASimNetworkSessionLogs, AWSVPCFlow",
+     "Trend": "[418,367,441,358,351,359,103,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,104,363,351,349,367,351,373,357,341,352,355,358,351,356,368,336,373,343,381,315,0,0,99,0,28,62,0,0,90,0,1,87,0,0,91,0,1,290,355,358,346,352,344,353,373,336,358,346,360,359,350,350,368,354,361,345,355,235,0,0,0,1,0,0,0,0,1,0,64,10,2,0,0,0,0,0,0,1,0,1,0,1,0,3,113,355,365,337,353,339,342,363,348,334,353,336,273,2,171,351,342,351,357,363,345,38,172,191,0,0,0,0,1,1,1,0,0,1,0,0,0,0,1,1,1,0,1,0,0,1,0,0,0,0,16]",
+     "_key": "QVdTIC8gVlBDIEZsb3cgTG9ncw=="
     }
    ]
   },
@@ -540,10 +540,10 @@
    "viz": "table",
    "rows": 200,
    "error": null,
-   "ms": 2623,
+   "ms": 3613,
    "sample": [
     {
-     "AbstractEventId": "seed-20261203T133400Z-69c8-lanes-369",
+     "AbstractEventId": "seed-20261204T173041Z-d371-lanes-369",
      "ActorUsername": "",
      "DstIp": "",
      "DstPortNumber": "None",
@@ -554,10 +554,10 @@
      "SrcIp": "10.0.1.15",
      "Table": "SecurityEvent",
      "TableName": "PrimaryResult",
-     "TimeGenerated": "2026-12-03T13:33:40.538139Z"
+     "TimeGenerated": "2026-12-04T17:30:21.975311Z"
     },
     {
-     "AbstractEventId": "seed-20261203T133400Z-69c8-lanes-370",
+     "AbstractEventId": "seed-20261204T173041Z-d371-lanes-370",
      "ActorUsername": "AR-WIN-2$",
      "DstIp": "",
      "DstPortNumber": "None",
@@ -568,7 +568,7 @@
      "SrcIp": "10.0.1.15",
      "Table": "SecurityEvent",
      "TableName": "PrimaryResult",
-     "TimeGenerated": "2026-12-03T13:33:39.538139Z"
+     "TimeGenerated": "2026-12-04T17:30:20.975311Z"
     }
    ]
   },
@@ -578,25 +578,25 @@
    "viz": "table",
    "rows": 11,
    "error": null,
-   "ms": 4887,
+   "ms": 1977,
    "sample": [
     {
-     "Events": "85597",
-     "LastSeen": "2026-12-03T13:32:00.538Z",
+     "Events": "88131",
+     "LastSeen": "2026-12-04T17:30:06.975Z",
      "Schema": "ASimNetworkSessionLogs",
      "Status": "Receiving Abstract events",
      "TableName": "PrimaryResult",
      "Vendors": "9",
-     "Vendors seen": "PaloAltoNetworks, Cisco, Fortinet, AWS, ISC, Check Point, F5 Networks, Crowdstrike"
+     "Vendors seen": "Cisco, PaloAltoNetworks, AWS, ISC, Fortinet, Check Point, F5 Networks, Crowdstrike"
     },
     {
-     "Events": "31056",
-     "LastSeen": "2026-12-03T13:33:54.538Z",
+     "Events": "27288",
+     "LastSeen": "2026-12-04T17:28:41.975Z",
      "Schema": "ASimAuditEventLogs",
      "Status": "Receiving Abstract events",
      "TableName": "PrimaryResult",
-     "Vendors": "5",
-     "Vendors seen": "Microsoft, AWS, Okta, Crowdstrike, Fortinet"
+     "Vendors": "4",
+     "Vendors seen": "Microsoft, Fortinet, AWS, Crowdstrike"
     }
    ]
   },
@@ -604,21 +604,21 @@
    "name": "src-datasets",
    "title": "Abstract sources (configurations) sending to this workspace",
    "viz": "table",
-   "rows": 31,
+   "rows": 27,
    "error": null,
-   "ms": 3203,
+   "ms": 3138,
    "sample": [
     {
      "Abstract source": "kit-e2e-acs-20261102",
-     "Events": "233856",
-     "LastSeen": "2026-12-03T07:05:37.898Z",
+     "Events": "234267",
+     "LastSeen": "2026-12-03T14:20:50.079Z",
      "Sources": "26",
      "TableName": "PrimaryResult"
     },
     {
-     "Abstract source": "[Caesars design] S4 expected-idle feed",
-     "Events": "2728",
-     "LastSeen": "2026-11-27T05:05:21.76Z",
+     "Abstract source": "entra-signin-prod",
+     "Events": "676",
+     "LastSeen": "2026-12-04T17:28:41.975Z",
      "Sources": "1",
      "TableName": "PrimaryResult"
     }
@@ -630,13 +630,13 @@
    "viz": "table",
    "rows": 22,
    "error": null,
-   "ms": 1598,
+   "ms": 3466,
    "sample": [
     {
      "Address with a port": "0",
-     "Events": "5200",
-     "Result outside ASIM": "5200",
-     "Severity outside ASIM": "5200",
+     "Events": "3049",
+     "Result outside ASIM": "3049",
+     "Severity outside ASIM": "3049",
      "Severity values": "2, 3, 9",
      "Source": "Palo Alto Networks / PAN-OS",
      "TableName": "PrimaryResult",
@@ -644,9 +644,9 @@
     },
     {
      "Address with a port": "0",
-     "Events": "14758",
-     "Result outside ASIM": "7479",
-     "Severity outside ASIM": "2544",
+     "Events": "12533",
+     "Result outside ASIM": "4387",
+     "Severity outside ASIM": "1488",
      "Severity values": "high, info, critical, medium",
      "Source": "Fortinet / Fortigate",
      "TableName": "PrimaryResult",
@@ -658,20 +658,20 @@
    "name": "src-vendor-time",
    "title": "Events over time, by vendor",
    "viz": "timechart",
-   "rows": 1599,
+   "rows": 1655,
    "error": null,
-   "ms": 1677,
+   "ms": 3079,
    "sample": [
     {
-     "Events": "12",
+     "Events": "151",
      "TableName": "PrimaryResult",
-     "TimeGenerated": "2026-12-03T13:00:00Z",
+     "TimeGenerated": "2026-11-27T21:00:00Z",
      "Vendor": "Okta"
     },
     {
-     "Events": "1",
+     "Events": "180",
      "TableName": "PrimaryResult",
-     "TimeGenerated": "2026-12-03T02:00:00Z",
+     "TimeGenerated": "2026-11-27T20:00:00Z",
      "Vendor": "Okta"
     }
    ]
@@ -682,19 +682,19 @@
    "viz": "tiles",
    "rows": 4,
    "error": null,
-   "ms": 3198,
+   "ms": 3867,
    "sample": [
     {
      "Detail": "on the Abstract stream",
      "Metric": "DCR error records",
      "TableName": "PrimaryResult",
-     "Value": "28"
+     "Value": "35"
     },
     {
      "Detail": "nothing in the last hour",
      "Metric": "Silent sources",
      "TableName": "PrimaryResult",
-     "Value": "74"
+     "Value": "25"
     }
    ]
   },
@@ -704,29 +704,29 @@
    "viz": "table",
    "rows": 74,
    "error": null,
-   "ms": 1637,
+   "ms": 7040,
    "sample": [
     {
-     "Change %": "-8",
-     "Events": "31632",
-     "First half": "16502",
-     "LastSeen": "2026-12-03T13:33:40.538139Z",
-     "Second half": "15130",
-     "Source": "Microsoft / Windows",
-     "Status": "Silent",
-     "TableName": "PrimaryResult",
-     "_key": "TWljcm9zb2Z0IC8gV2luZG93cw=="
-    },
-    {
-     "Change %": "-26",
-     "Events": "25478",
-     "First half": "14646",
-     "LastSeen": "2026-12-03T07:04:38.898Z",
-     "Second half": "10832",
+     "Change %": "-35",
+     "Events": "21432",
+     "First half": "13010",
+     "LastSeen": "2026-12-03T14:20:26.079Z",
+     "Second half": "8422",
      "Source": "AWS / Cloudtrail",
      "Status": "Silent",
      "TableName": "PrimaryResult",
      "_key": "QVdTIC8gQ2xvdWR0cmFpbA=="
+    },
+    {
+     "Change %": "-3",
+     "Events": "17111",
+     "First half": "8686",
+     "LastSeen": "2026-12-03T14:20:49.079Z",
+     "Second half": "8425",
+     "Source": "PaloAltoNetworks / Firewall",
+     "Status": "Silent",
+     "TableName": "PrimaryResult",
+     "_key": "UGFsb0FsdG9OZXR3b3JrcyAvIEZpcmV3YWxs"
     }
    ]
   },
@@ -734,21 +734,21 @@
    "name": "h-rows",
    "title": "Rows stored per table, over time",
    "viz": "timechart",
-   "rows": 1234,
+   "rows": 1390,
    "error": null,
-   "ms": 14309,
+   "ms": 4574,
    "sample": [
     {
-     "Rows": "340",
+     "Rows": "364",
      "Table": "AbstractEventLogs_CL",
      "TableName": "PrimaryResult",
-     "TimeGenerated": "2026-11-27T09:00:00Z"
+     "TimeGenerated": "2026-11-27T20:00:00Z"
     },
     {
-     "Rows": "215",
+     "Rows": "341",
      "Table": "AbstractEventLogs_CL",
      "TableName": "PrimaryResult",
-     "TimeGenerated": "2026-11-27T08:00:00Z"
+     "TimeGenerated": "2026-11-27T21:00:00Z"
     }
    ]
   },
@@ -758,14 +758,14 @@
    "viz": "table",
    "rows": 1,
    "error": null,
-   "ms": 1563,
+   "ms": 3018,
    "sample": [
     {
      "InputStreamId": "Custom-AbstractEventLogs_CL",
-     "Latest": "2026-12-03T13:34:46.8810394Z",
+     "Latest": "2026-12-04T17:32:14.450163Z",
      "Message": "Unexpected end of an object or an array. The input may have been truncated.",
      "OperationName": "Transformation",
-     "Rows": "28",
+     "Rows": "35",
      "TableName": "PrimaryResult"
     }
    ]
@@ -776,18 +776,18 @@
    "viz": "table",
    "rows": 7,
    "error": null,
-   "ms": 1916,
+   "ms": 9399,
    "sample": [
     {
-     "Events stored twice or more": "90",
-     "Extra rows": "90",
-     "Table": "ASimDnsActivityLogs",
+     "Events stored twice or more": "181",
+     "Extra rows": "181",
+     "Table": "ASimAuthenticationEventLogs",
      "TableName": "PrimaryResult"
     },
     {
-     "Events stored twice or more": "139",
-     "Extra rows": "139",
-     "Table": "ASimWebSessionLogs",
+     "Events stored twice or more": "82",
+     "Extra rows": "82",
+     "Table": "ASimProcessEventLogs",
      "TableName": "PrimaryResult"
     }
    ]
@@ -798,7 +798,7 @@
    "viz": "table",
    "rows": 23,
    "error": null,
-   "ms": 1082,
+   "ms": 2683,
    "sample": [
     {
      "Check": "One deployment",
@@ -824,28 +824,28 @@
    "viz": "table",
    "rows": 0,
    "error": null,
-   "ms": 4342,
+   "ms": 3565,
    "sample": []
   },
   {
    "name": "a-auth-time",
    "title": "Sign-ins over time",
    "viz": "timechart",
-   "rows": 230,
+   "rows": 258,
    "error": null,
-   "ms": 8259,
+   "ms": 14532,
    "sample": [
     {
-     "Events": "113",
+     "Events": "114",
      "Result": "Failed",
      "TableName": "PrimaryResult",
-     "TimeGenerated": "2026-12-03T13:00:00Z"
+     "TimeGenerated": "2026-12-04T17:00:00Z"
     },
     {
      "Events": "40",
      "Result": "Succeeded",
      "TableName": "PrimaryResult",
-     "TimeGenerated": "2026-12-03T13:00:00Z"
+     "TimeGenerated": "2026-12-04T17:00:00Z"
     }
    ]
   },
@@ -855,27 +855,27 @@
    "viz": "table",
    "rows": 50,
    "error": null,
-   "ms": 3199,
+   "ms": 3928,
    "sample": [
     {
-     "Failed": "79",
-     "Last failure": "2026-12-03T07:00:40.898Z",
+     "Failed": "73",
+     "Last failure": "2026-12-03T14:13:03.079Z",
      "Source IPs": "8",
-     "Sources": "AWS / Cloudtrail, Crowdstrike / Falcon Data Replicator, Microsoft / Windows, Microsoft / Office 365",
-     "Succeeded": "39",
+     "Sources": "Crowdstrike / Falcon Data Replicator, AWS / Cloudtrail, Microsoft / Office 365, Microsoft / Windows",
+     "Succeeded": "40",
      "TableName": "PrimaryResult",
      "User": "sim.user085",
      "_key": "c2ltLnVzZXIwODU="
     },
     {
-     "Failed": "73",
-     "Last failure": "2026-12-03T06:45:12.898Z",
-     "Source IPs": "6",
-     "Sources": "Crowdstrike / Falcon Data Replicator, Microsoft / Windows, Microsoft / Office 365, AWS / Cloudtrail",
-     "Succeeded": "39",
+     "Failed": "72",
+     "Last failure": "2026-12-04T17:21:12Z",
+     "Source IPs": "60",
+     "Sources": "Microsoft / Entra ID",
+     "Succeeded": "59",
      "TableName": "PrimaryResult",
-     "User": "sim.user104",
-     "_key": "c2ltLnVzZXIxMDQ="
+     "User": "bob@lab.example",
+     "_key": "Ym9iQGxhYi5leGFtcGxl"
     }
    ]
   },
@@ -885,17 +885,17 @@
    "viz": "map",
    "rows": 4,
    "error": null,
-   "ms": 7839,
+   "ms": 8285,
    "sample": [
     {
      "Country": "Sweden",
-     "Failed": "55",
+     "Failed": "65",
      "Source IPs": "1",
      "TableName": "PrimaryResult"
     },
     {
      "Country": "United States",
-     "Failed": "52",
+     "Failed": "64",
      "Source IPs": "1",
      "TableName": "PrimaryResult"
     }
@@ -907,12 +907,12 @@
    "viz": "table",
    "rows": 50,
    "error": null,
-   "ms": 7858,
+   "ms": 8305,
    "sample": [
     {
      "Country": "",
-     "Failed": "296",
-     "Last": "2026-12-03T06:22:33.334Z",
+     "Failed": "272",
+     "Last": "2026-12-03T13:52:19.608Z",
      "Source IP": "203.0.113.17",
      "TableName": "PrimaryResult",
      "Users": "2",
@@ -921,8 +921,8 @@
     },
     {
      "Country": "",
-     "Failed": "89",
-     "Last": "2026-12-03T05:56:31.612Z",
+     "Failed": "82",
+     "Last": "2026-12-03T14:02:33.079Z",
      "Source IP": "203.0.113.22",
      "TableName": "PrimaryResult",
      "Users": "2",
@@ -937,31 +937,31 @@
    "viz": "table",
    "rows": 200,
    "error": null,
-   "ms": 2043,
+   "ms": 2427,
    "sample": [
     {
-     "AbstractEventId": "01m8xbgcptjhwyqh3tze5qyjvf",
+     "AbstractEventId": "01m8y4dkm7bw9597g21ys0x0yw",
      "DstIp": "",
      "EventMessage": "An account failed to log on.",
      "EventResult": "0",
      "EventType": "event",
      "Source": "Microsoft / Windows",
-     "SrcIp": "203.0.113.19",
+     "SrcIp": "203.0.113.17",
      "Table": "AbstractEventLogs_CL",
      "TableName": "PrimaryResult",
-     "TimeGenerated": "2026-12-03T07:04:39.898Z"
+     "TimeGenerated": "2026-12-03T14:20:03.079Z"
     },
     {
-     "AbstractEventId": "01m8xbeq026awsxv64rewmaxah",
+     "AbstractEventId": "01m8y4chef7zctsqdbb0a8znhn",
      "DstIp": "",
-     "EventMessage": "An account was successfully logged on.",
+     "EventMessage": "An account failed to log on.",
      "EventResult": "0",
      "EventType": "event",
      "Source": "Microsoft / Windows",
-     "SrcIp": "10.20.1.11",
+     "SrcIp": "203.0.113.17",
      "Table": "AbstractEventLogs_CL",
      "TableName": "PrimaryResult",
-     "TimeGenerated": "2026-12-03T07:03:44.898Z"
+     "TimeGenerated": "2026-12-03T14:19:28.079Z"
     }
    ]
   },
@@ -971,7 +971,7 @@
    "viz": "table",
    "rows": 200,
    "error": null,
-   "ms": 2094,
+   "ms": 3565,
    "sample": [
     {
      "ActorUsername": "",
@@ -984,20 +984,20 @@
      "SrcIp": "10.20.1.11",
      "Table": "CrowdStrikeHostsV2_CL",
      "TableName": "PrimaryResult",
-     "TimeGenerated": "2026-12-03T13:34:22.4763255Z"
+     "TimeGenerated": "2026-12-04T17:31:27.4171293Z"
     },
     {
      "ActorUsername": "",
      "DstIp": "10.20.1.11",
-     "DstPortNumber": "1740",
-     "EventMessage": "",
-     "EventResult": "NA",
+     "DstPortNumber": "5803",
+     "EventMessage": "VPC Flow REJECT",
+     "EventResult": "Failure",
      "EventType": "NetworkSession",
-     "Source": "Cisco / ASA",
-     "SrcIp": "10.20.2.16",
+     "Source": "AWS / VPC Flow Logs",
+     "SrcIp": "203.0.113.17",
      "Table": "ASimNetworkSessionLogs",
      "TableName": "PrimaryResult",
-     "TimeGenerated": "2026-12-03T07:05:36.898Z"
+     "TimeGenerated": "2026-12-03T14:20:43.079Z"
     }
    ]
   },
@@ -1007,16 +1007,16 @@
    "viz": "categoricalbar",
    "rows": 20,
    "error": null,
-   "ms": 7747,
+   "ms": 11583,
    "sample": [
     {
-     "Events": "8989",
+     "Events": "6923",
      "Operation": "Read",
      "Source": "AWS / Cloudtrail",
      "TableName": "PrimaryResult"
     },
     {
-     "Events": "5063",
+     "Events": "4614",
      "Operation": "Delete",
      "Source": "AWS / Cloudtrail",
      "TableName": "PrimaryResult"
@@ -1029,27 +1029,27 @@
    "viz": "table",
    "rows": 50,
    "error": null,
-   "ms": 3034,
+   "ms": 7569,
    "sample": [
     {
      "Actor": "arn:aws:iam::111111111111:root",
-     "Events": "2494",
+     "Events": "2336",
      "Failed": "0",
-     "Last": "2026-12-03T07:04:38.898Z",
+     "Last": "2026-12-03T14:20:26.079Z",
      "Operations": "2",
      "Sources": "AWS / Cloudtrail",
      "TableName": "PrimaryResult",
      "_key": "YXJuOmF3czppYW06OjExMTExMTExMTExMTpyb290"
     },
     {
-     "Actor": "AWSServiceRoleForSSO",
-     "Events": "697",
-     "Failed": "0",
-     "Last": "2026-11-27T05:05:12.757Z",
-     "Operations": "1",
-     "Sources": "AWS / Cloudtrail",
+     "Actor": "sim.user042",
+     "Events": "176",
+     "Failed": "31",
+     "Last": "2026-12-03T13:56:44.079Z",
+     "Operations": "6",
+     "Sources": "AWS / Cloudtrail, Crowdstrike / Falcon, Fortinet / Fortigate",
      "TableName": "PrimaryResult",
-     "_key": "QVdTU2VydmljZVJvbGVGb3JTU08="
+     "_key": "c2ltLnVzZXIwNDI="
     }
    ]
   },
@@ -1059,18 +1059,18 @@
    "viz": "table",
    "rows": 15,
    "error": null,
-   "ms": 7087,
+   "ms": 9225,
    "sample": [
     {
-     "Denied": "2540",
+     "Denied": "2790",
      "Port": "443",
-     "Sessions": "31498",
+     "Sessions": "29844",
      "TableName": "PrimaryResult"
     },
     {
-     "Denied": "421",
+     "Denied": "396",
      "Port": "80",
-     "Sessions": "21078",
+     "Sessions": "19800",
      "TableName": "PrimaryResult"
     }
    ]
@@ -1081,13 +1081,13 @@
    "viz": "table",
    "rows": 50,
    "error": null,
-   "ms": 8263,
+   "ms": 8780,
    "sample": [
     {
-     "Denied": "167",
+     "Denied": "169",
      "Destination IP": "203.0.113.17",
-     "Ports": "12",
-     "Sessions": "3716",
+     "Ports": "11",
+     "Sessions": "3553",
      "Source IP": "10.20.1.11",
      "Sources": "Fortinet / Fortigate, PaloAltoNetworks / Firewall, Palo Alto Networks / PAN-OS",
      "TableName": "PrimaryResult",
@@ -1096,10 +1096,10 @@
     {
      "Denied": "0",
      "Destination IP": "10.20.1.11",
-     "Ports": "65",
-     "Sessions": "3049",
+     "Ports": "64",
+     "Sessions": "2892",
      "Source IP": "10.20.1.11",
-     "Sources": "Cisco / ASA, Fortinet / Fortigate, Check Point / URL Filtering",
+     "Sources": "Check Point / URL Filtering, Fortinet / Fortigate, Cisco / ASA",
      "TableName": "PrimaryResult",
      "_key": "MTAuMjAuMS4xMQ=="
     }
@@ -1111,19 +1111,19 @@
    "viz": "table",
    "rows": 25,
    "error": null,
-   "ms": 8402,
+   "ms": 12108,
    "sample": [
     {
      "Domain": "example.com",
-     "Failed": "812",
-     "Queries": "4179",
+     "Failed": "783",
+     "Queries": "3961",
      "Sources": "ISC / BIND DNS",
      "TableName": "PrimaryResult"
     },
     {
      "Domain": "ssl.gstatic.com",
      "Failed": "0",
-     "Queries": "1059",
+     "Queries": "991",
      "Sources": "ISC / BIND DNS",
      "TableName": "PrimaryResult"
     }
@@ -1135,18 +1135,18 @@
    "viz": "table",
    "rows": 25,
    "error": null,
-   "ms": 11643,
+   "ms": 11787,
    "sample": [
     {
      "Blocked": "0",
-     "Requests": "5676",
+     "Requests": "5357",
      "Site": "aws.amazon.com",
      "Sources": "Squid / Squid Proxy",
      "TableName": "PrimaryResult"
     },
     {
      "Blocked": "0",
-     "Requests": "2420",
+     "Requests": "2711",
      "Site": "sample-host.cloud.sample.abc",
      "Sources": "Fortinet / Fortigate",
      "TableName": "PrimaryResult"
@@ -1159,19 +1159,19 @@
    "viz": "tiles",
    "rows": 5,
    "error": null,
-   "ms": 1329,
+   "ms": 2907,
    "sample": [
     {
      "Detail": "raised in Sentinel",
      "Metric": "Abstract alerts",
      "TableName": "PrimaryResult",
-     "Value": "3153"
+     "Value": "3009"
     },
     {
      "Detail": "from Abstract data",
      "Metric": "Open incidents",
      "TableName": "PrimaryResult",
-     "Value": "2425"
+     "Value": "2365"
     }
    ]
   },
@@ -1179,21 +1179,21 @@
    "name": "d-upstream",
    "title": "Abstract findings delivered (ASimAlertEventLogs)",
    "viz": "table",
-   "rows": 25,
+   "rows": 2,
    "error": null,
-   "ms": 2140,
+   "ms": 1774,
    "sample": [
     {
-     "Finding": "AWS Impair Security Defenses Failure",
-     "Findings": "10",
-     "Last": "2026-11-27T16:30:47.942Z",
-     "Severity": "Medium",
+     "Finding": "Suspicious console login",
+     "Findings": "6",
+     "Last": "2026-12-04T17:30:41.975Z",
+     "Severity": "High",
      "TableName": "PrimaryResult"
     },
     {
-     "Finding": "AWS Impair WAF Security Defenses Failure",
+     "Finding": "Impossible travel sign-in",
      "Findings": "6",
-     "Last": "2026-11-27T16:30:47.942Z",
+     "Last": "2026-12-04T17:30:31.975Z",
      "Severity": "Medium",
      "TableName": "PrimaryResult"
     }
@@ -1203,33 +1203,33 @@
    "name": "d-incidents",
    "title": "Incidents from Abstract data",
    "viz": "table",
-   "rows": 2426,
+   "rows": 2366,
    "error": null,
-   "ms": 1395,
+   "ms": 2737,
    "sample": [
     {
-     "Age (hours)": "11.7",
+     "Age (hours)": "0.1",
      "Classification": "",
-     "Created": "2026-12-03T16:41:23.39Z",
-     "Incident": "#2830",
-     "Link": "https://portal.azure.com/#asset/Microsoft_Azure_Security_Insights/Incident/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/Incidents/a179d3fa-d187-4eb7-add7-c941fe021429",
+     "Created": "2026-12-04T17:41:18.0533333Z",
+     "Incident": "#2852",
+     "Link": "https://portal.azure.com/#asset/Microsoft_Azure_Security_Insights/Incident/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/Incidents/658a1c84-98e9-467e-92cc-8b4bdb63255d",
      "Owner": "",
      "Severity": "Medium",
      "Status": "New",
      "TableName": "PrimaryResult",
-     "Title": "Abstract data stopped arriving: AWS / VPC Flow Logs in AWSVPCFlow"
+     "Title": "Azure refused Abstract events: Transformation on abstract-dcr-csl"
     },
     {
-     "Age (hours)": "11.7",
+     "Age (hours)": "0.1",
      "Classification": "",
-     "Created": "2026-12-03T16:41:21.8133333Z",
-     "Incident": "#2826",
-     "Link": "https://portal.azure.com/#asset/Microsoft_Azure_Security_Insights/Incident/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/Incidents/723367b6-7bf2-46ad-bde8-b5303d9ef3dd",
+     "Created": "2026-12-04T17:41:17.1833333Z",
+     "Incident": "#2853",
+     "Link": "https://portal.azure.com/#asset/Microsoft_Azure_Security_Insights/Incident/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/Incidents/9f2b0577-b7f5-49b0-82de-6b53a037e1de",
      "Owner": "",
      "Severity": "Medium",
      "Status": "New",
      "TableName": "PrimaryResult",
-     "Title": "Abstract data stopped arriving: Microsoft / Entra ID in ASimAuthenticationEventLogs"
+     "Title": "Azure refused Abstract events: Transformation on abstract-dcr-endpoint"
     }
    ]
   },
@@ -1239,7 +1239,7 @@
    "viz": "table",
    "rows": 0,
    "error": null,
-   "ms": 1233,
+   "ms": 1825,
    "sample": []
   },
   {
@@ -1248,19 +1248,19 @@
    "viz": "tiles",
    "rows": 4,
    "error": null,
-   "ms": 1149,
+   "ms": 4435,
    "sample": [
     {
      "Detail": "all tables",
      "Metric": "Billable GB",
      "TableName": "PrimaryResult",
-     "Value": "0.31"
+     "Value": "0.29"
     },
     {
      "Detail": "all tables, list price",
      "Metric": "Estimated USD",
      "TableName": "PrimaryResult",
-     "Value": "1.29"
+     "Value": "1.2"
     }
    ]
   },
@@ -1268,20 +1268,20 @@
    "name": "c-per-day",
    "title": "Billable GB per day, by table",
    "viz": "barchart",
-   "rows": 134,
+   "rows": 135,
    "error": null,
-   "ms": 1886,
+   "ms": 1944,
    "sample": [
     {
-     "DataType": "ASimAuditEventLogs",
-     "Day": "2026-11-29T00:00:00Z",
-     "GB": "0.003",
+     "DataType": "AWSCloudTrail",
+     "Day": "2026-11-27T00:00:00Z",
+     "GB": "0",
      "TableName": "PrimaryResult"
     },
     {
-     "DataType": "ASimDnsActivityLogs",
-     "Day": "2026-11-29T00:00:00Z",
-     "GB": "0.001",
+     "DataType": "OktaV2_CL",
+     "Day": "2026-11-27T00:00:00Z",
+     "GB": "0",
      "TableName": "PrimaryResult"
     }
    ]
@@ -1292,10 +1292,10 @@
    "viz": "piechart",
    "rows": 2,
    "error": null,
-   "ms": 1579,
+   "ms": 1991,
    "sample": [
     {
-     "GB": "0.306",
+     "GB": "0.285",
      "Kind": "Abstract tables",
      "TableName": "PrimaryResult"
     },
@@ -1312,25 +1312,25 @@
    "viz": "table",
    "rows": 26,
    "error": null,
-   "ms": 2188,
+   "ms": 3000,
    "sample": [
     {
-     "Abstract events": "52068",
-     "Estimated USD": "0.67",
-     "Events per MB": "326",
-     "GB": "0.156",
+     "Abstract events": "54124",
+     "Estimated USD": "0.72",
+     "Events per MB": "315",
+     "GB": "0.168",
      "Plan": "Analytics",
      "Table": "AbstractEventLogs_CL",
      "TableName": "PrimaryResult",
      "USD per GB": "4.3"
     },
     {
-     "Abstract events": "30950",
-     "Estimated USD": "0.21",
-     "Events per MB": "617",
-     "GB": "0.049",
+     "Abstract events": "88092",
+     "Estimated USD": "0.16",
+     "Events per MB": "2325",
+     "GB": "0.037",
      "Plan": "Analytics",
-     "Table": "ASimAuditEventLogs",
+     "Table": "ASimNetworkSessionLogs",
      "TableName": "PrimaryResult",
      "USD per GB": "4.3"
     }
@@ -1342,13 +1342,13 @@
    "viz": "table",
    "rows": 1,
    "error": null,
-   "ms": 3778,
+   "ms": 5720,
    "sample": [
     {
-     "Measured": "2269.0 source events arrived folded into fewer rows",
+     "Measured": "3108.0 source events arrived folded into fewer rows",
      "Source events per stored row": "1.01",
-     "Source events they represent": "281209",
-     "Stored rows": "278940",
+     "Source events they represent": "264431",
+     "Stored rows": "261323",
      "TableName": "PrimaryResult"
     }
    ]
@@ -1359,7 +1359,7 @@
    "viz": "table",
    "rows": 1,
    "error": null,
-   "ms": 912,
+   "ms": 1765,
    "sample": [
     {
      "Dedicated cluster": "None",
@@ -1381,12 +1381,12 @@
    "viz": "table",
    "rows": 1,
    "error": null,
-   "ms": 1498,
+   "ms": 2496,
    "sample": [
     {
-     "Events": "274269",
-     "LastEvent": "2026-12-03T13:34:28.3197605Z",
-     "Minutes since last event": "887",
+     "Events": "258238",
+     "LastEvent": "2026-12-04T17:31:36.650306Z",
+     "Minutes since last event": "15",
      "Sources": "60",
      "TableName": "PrimaryResult",
      "Tables": "15",
@@ -1403,18 +1403,18 @@
    "viz": "table",
    "rows": 15,
    "error": null,
-   "ms": 1191,
+   "ms": 1886,
    "sample": [
     {
-     "Events": "85597",
-     "LastEvent": "2026-12-03T13:32:00.538Z",
+     "Events": "88092",
+     "LastEvent": "2026-12-04T17:30:06.975Z",
      "Table": "ASimNetworkSessionLogs",
      "TableName": "PrimaryResult",
      "Workspace ID": "568ef2d8-31d8-40b8-b671-be68e48d5369"
     },
     {
-     "Events": "52067",
-     "LastEvent": "2026-12-03T13:34:28.3197605Z",
+     "Events": "54124",
+     "LastEvent": "2026-12-04T17:31:36.650306Z",
      "Table": "AbstractEventLogs_CL",
      "TableName": "PrimaryResult",
      "Workspace ID": "568ef2d8-31d8-40b8-b671-be68e48d5369"
@@ -1430,17 +1430,17 @@
    "viz": "table",
    "rows": 23,
    "error": null,
-   "ms": 1136,
+   "ms": 2450,
    "sample": [
     {
-     "GB": "0.156",
+     "GB": "0.168",
      "Table": "AbstractEventLogs_CL",
      "TableName": "PrimaryResult",
      "Workspace ID": "568ef2d8-31d8-40b8-b671-be68e48d5369"
     },
     {
-     "GB": "0.049",
-     "Table": "ASimAuditEventLogs",
+     "GB": "0.037",
+     "Table": "ASimNetworkSessionLogs",
      "TableName": "PrimaryResult",
      "Workspace ID": "568ef2d8-31d8-40b8-b671-be68e48d5369"
     }
@@ -1455,12 +1455,12 @@
    "viz": "table",
    "rows": 1,
    "error": null,
-   "ms": 1981,
+   "ms": 1428,
    "sample": [
     {
-     "Latest": "2026-12-03T13:34:46.8810394Z",
+     "Latest": "2026-12-04T17:32:14.450163Z",
      "OperationName": "Transformation",
-     "Rows": "28",
+     "Rows": "35",
      "TableName": "PrimaryResult",
      "Workspace ID": "568ef2d8-31d8-40b8-b671-be68e48d5369"
     }

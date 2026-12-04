@@ -11,4 +11,6 @@
 | 2026-12-04 04:40 | Entra (lab tenant) | app registration abs-r3-manual-app and its service principal (by-hand guide lab run) | created |
 | 2026-12-04 ~05:10 | ACME k5ZkaL1zrx | the 7 destinations of evidence 218 | deleted (DELETE /v1/configurations/{id} 200, GET /v2/configurations/{id} 404 each) |
 | 2026-12-04 ~17:40 | Entra (lab tenant) | apps abs-r3-218-test-app and abs-r3-manual-app | deleted (az ad app show fails after) |
-| 2026-12-04 ~17:40 | Azure lab subscription | scratch groups abs-r3-213-1204, abs-r3-214-1204, abs-r3-218-1204, abs-r3-manual-1204 (abs-r3-tblprobe-a/b and abs-r3-whatif deleted earlier) | delete requested |
+| 2026-12-04 ~17:40 | Azure lab subscription | scratch groups abs-r3-213-1204, abs-r3-214-1204, abs-r3-218-1204, abs-r3-manual-1204 (abs-r3-tblprobe-a/b and abs-r3-whatif deleted earlier) | deleted (az group list shows none, 2026-12-04) |
+| 2026-12-04 ~18:00 | Azure lab subscription | abs-r3-whatif2-1204 (ARM guide what-if baseline) | delete requested |
+| 2026-12-04 ~19:00 | Azure lab subscription | abs-r3-whatif3-1204 (final what-if baseline) | delete requested |

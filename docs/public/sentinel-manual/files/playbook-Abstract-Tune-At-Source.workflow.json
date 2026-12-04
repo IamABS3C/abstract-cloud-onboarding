@@ -159,7 +159,7 @@
                             "path": "/Incidents/Comment",
                             "body": {
                               "incidentArmId": "@triggerBody()?['object']?['id']",
-                              "message": "<h3>Abstract Security - Tune at Source</h3><p>Incident classified <b>@{outputs('Read_classification')}</b>. Created Abstract tuning filter <b>@{body('Create_tuning_filter')?['nanoid']}</b> for source IP @{outputs('Get_source_ip')}. It suppresses matching findings once it is attached to the rule in Abstract.</p>"
+                              "message": "<h3>Abstract Security - Tune at Source</h3><p>Incident classified <b>@{outputs('Read_classification')}</b>. Created Abstract tuning filter <b>@{body('Create_tuning_filter')?['nanoid']}</b> for source IP @{outputs('Get_source_ip')}. It changes nothing until it is attached to a rule in Abstract; review its condition there before you attach it.</p>"
                             },
                             "retryPolicy": {
                               "type": "exponential",

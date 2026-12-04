@@ -6540,8 +6540,8 @@
         "cli": "./Install-AbstractSentinel.ps1  |  ./Install-AbstractSentinel.ps1 -Level Advanced"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/scripts/Install-AbstractSentinel.ps1, byte for byte",
-      "sha256": "85cc1d49b5568990f1a1767479ac0d859b43751ffa28bc0d0c8f4e0e6010f125",
-      "bytes": 98001,
+      "sha256": "d446c230f98082ddda43fb8d8a92fc509896c89227eff3300335e2f2426068ce",
+      "bytes": 98057,
       "shell_placeholders": [],
       "used_by": [
         "template-deploy"
@@ -6990,8 +6990,8 @@
         "cli": "az deployment group create --template-file azuredeploy.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json, byte for byte (built from main.bicep)",
-      "sha256": "4a4a77fd701778c8fc9cfe4db4e513f8c6971fc2dd76f205afc2b7960314fc8c",
-      "bytes": 1188288,
+      "sha256": "98e621e6ad4b6db4622e341404687149baffa2fceecca4ea61e9ff0fca0d72e5",
+      "bytes": 1188287,
       "shell_placeholders": [],
       "used_by": [
         "get-template"
@@ -7020,8 +7020,8 @@
         "cli": "Not used by the command line."
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/createUiDefinition.json, byte for byte",
-      "sha256": "4f28e9c3db9f19a874fca7f8eb47fef84725d906e578422215fd149bb53eeb89",
-      "bytes": 365969,
+      "sha256": "a3ddfd879bf081db873febeb855656ce7f1d30981e98ade5cd1694650fd46754",
+      "bytes": 366814,
       "shell_placeholders": [],
       "used_by": [
         "template-deploy"
@@ -7455,8 +7455,8 @@
         "cli": "az rest --method put --url \"$RGP/Microsoft.Logic/workflows/Abstract-Tune-At-Source?api-version=2017-07-01\" --body @\"$(fill playbook-Abstract-Tune-At-Source.workflow.json)\""
       },
       "generated_from": "build_downloads()",
-      "sha256": "91397749cf89021e6c35c9654df7dd13b715a671703985b7c5fc8e6cc9d178f1",
-      "bytes": 17717,
+      "sha256": "13b60679e448a7eabec1bb66ad35979c386721038b9d4075d902e1e9de2f05b3",
+      "bytes": 17752,
       "shell_placeholders": [
         "__ABSTRACT_VENDOR_ACCOUNT_ID__",
         "__KEY_VAULT_SECRET_URI__",
@@ -7494,8 +7494,8 @@
         "cli": "az rest --method put --url \"$RGP/Microsoft.Logic/workflows/Abstract-Verdict?api-version=2017-07-01\" --body @\"$(fill playbook-Abstract-Verdict.workflow.json)\""
       },
       "generated_from": "build_downloads()",
-      "sha256": "b63872867639baeddfa9080175ea2b74a22c3d2035f54075a6b1194595a3451f",
-      "bytes": 35910,
+      "sha256": "4b261284c9ee82146a023acca4bf8a6b8d11e85cbbeb2940eda71e7d5a161cfc",
+      "bytes": 35916,
       "shell_placeholders": [
         "__ABSTRACT_VENDOR_ACCOUNT_ID__",
         "__KEY_VAULT_SECRET_URI__",
@@ -8092,8 +8092,8 @@
         "cli": "az monitor app-insights workbook create ... --serialized-data @\"$(fill workbook-abstract.json)\""
       },
       "generated_from": "manual_files.build() (build_downloads)",
-      "sha256": "064c34796463f7e61f9a1d3184f0a3a98abc788e50454aa781e1641c042b8e61",
-      "bytes": 128057,
+      "sha256": "6839a5642536678fe201ec13806d27d8d819021e4f1fdf685903ac6881254f5d",
+      "bytes": 127734,
       "shell_placeholders": [
         "__SUBSCRIPTION_ID__",
         "__WORKSPACE_RESOURCE_ID__"

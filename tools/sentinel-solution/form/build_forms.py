@@ -1722,6 +1722,13 @@ def build() -> tuple[list, list, dict, str]:
                  "What: lets the Verdict playbook close an incident whose verdict is benign or a false positive at or above "
                  "the confidence above, with the matching classification. Consequence: off, it only comments.",
                  default=False, visible=f"[{pb_on}]"),
+        info("kvSecretConnectionKey",
+             "With a secret you already have, the deployment cannot read the key: after it, set the key on each of the "
+             "three API connections abstractsecurity-Abstract-Enrich-Incident, -Abstract-Verdict and -Abstract-Tune-At-Source "
+             "(API connection > Edit API connection > API key: Bearer and the key), or each playbook run fails with HTTP 401 "
+             "and comments that on the incident. Choose 'In a new Key Vault' or 'In an existing Key Vault' to have the "
+             "deployment set it.",
+             icon="Warning", visible=f"[and({pb_on}, equals(steps('playbooks').apiKeyMode, 'secret'))]"),
         blocker("kvTemplateDeploymentBlock", "Key Vault: template deployment is off",
                 "The playbooks' Abstract connections read the key from this vault through a Key Vault reference, which Azure "
                 "refuses while the vault's 'Azure Resource Manager for template deployment' is off. Turn it on (Key vault > "

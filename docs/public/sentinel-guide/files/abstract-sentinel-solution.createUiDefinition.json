@@ -3128,6 +3128,15 @@
                 "visible": "[steps('playbooks').on_playbooks.deployPlaybooks]"
               },
               {
+                "name": "kvSecretConnectionKey",
+                "type": "Microsoft.Common.InfoBox",
+                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'secret'))]",
+                "options": {
+                  "icon": "Warning",
+                  "text": "With a secret you already have, the deployment cannot read the key: after it, set the key on each of the three API connections abstractsecurity-Abstract-Enrich-Incident, -Abstract-Verdict and -Abstract-Tune-At-Source (API connection > Edit API connection > API key: Bearer and the key), or each playbook run fails with HTTP 401 and comments that on the incident. Choose 'In a new Key Vault' or 'In an existing Key Vault' to have the deployment set it."
+                }
+              },
+              {
                 "name": "kvTemplateDeploymentBlock",
                 "type": "Microsoft.Common.TextBox",
                 "label": "Key Vault: template deployment is off",

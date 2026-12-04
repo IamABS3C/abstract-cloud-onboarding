@@ -278,7 +278,7 @@
         "sha256": "9a8aeeae2c001ab7780d9ab9fe2cb81bd329f0ef214d7e3abbee69bac764a4f7",
         "ran_on": "2026-12-04",
         "where": "Azure Cloud Shell, scratch resource group abs-ps-proof-1203 (capture-1203 ps-proof.json, fixed block with -ObjectType ServicePrincipal)",
-        "note": "Round 3 (2026-12-04) rebuilt this block on the Abstract Security API connector; the earlier pass was for the old text and the new text was not run in PowerShell (it needs an interactive Connect-AzAccount). The CLI form re-ran in the lab."
+        "note": "Round 3 (2026-12-04) rebuilt this block on the Abstract Security API connector; the earlier pass was for the old text. The new text was parse-checked with PowerShell's parser (0 errors) but not run: the round 3 session had no Az.KeyVault module. The CLI form re-ran in the lab."
       },
       "before": {
         "sha256": "704c3f4d5265491c16e8fc0cbc0ee0ae0507a42b3d6da2bfe36de6a29e9cb76a",
