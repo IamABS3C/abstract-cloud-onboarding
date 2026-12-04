@@ -1,0 +1,42 @@
+{
+ "lab_rule_7UC6Ef8Pc9": {
+  "at": "2026-12-04T23:22:22+00:00",
+  "status": 201,
+  "rule_id": "270694b1-a24b-5f35-9d0a-d775f8ffc141",
+  "query": "print AbstractInsightId = '7UC6Ef8Pc9', SrcIpAddr = '203.0.113.77', EventProduct = 'Round 4 playbook lab', Title = 'Round 4 playbook lab incident 7UC6Ef8Pc9'",
+  "frequency": "PT5M",
+  "custom_details": [
+   "AbstractInsightId",
+   "SrcIpAddr",
+   "EventProduct"
+  ]
+ },
+ "lab_rule_xbeBOuj6S5": {
+  "at": "2026-12-04T23:22:24+00:00",
+  "status": 201,
+  "rule_id": "c7454d00-91ca-59a5-b695-390fc4fd7114",
+  "query": "print AbstractInsightId = 'xbeBOuj6S5', SrcIpAddr = '203.0.113.77', EventProduct = 'Round 4 playbook lab', Title = 'Round 4 playbook lab incident xbeBOuj6S5'",
+  "frequency": "PT5M",
+  "custom_details": [
+   "AbstractInsightId",
+   "SrcIpAddr",
+   "EventProduct"
+  ]
+ },
+ "incident_7UC6Ef8Pc9": {
+  "at": "2026-12-04T23:24:11+00:00",
+  "insight": "7UC6Ef8Pc9",
+  "id": "782fd9f4-fdd0-4d9d-85eb-3eb61bd7fa98",
+  "number": 2,
+  "title": "Round 4 playbook lab 7UC6Ef8Pc9 (scratch, deleted with its resource group)",
+  "created": "2026-12-04T23:23:32.4366667Z"
+ },
+ "incident_xbeBOuj6S5": {
+  "at": "2026-12-04T23:24:13+00:00",
+  "insight": "xbeBOuj6S5",
+  "id": "9db3817e-d33e-4295-87cb-435e51163f4d",
+  "number": 1,
+  "title": "Round 4 playbook lab xbeBOuj6S5 (scratch, deleted with its resource group)",
+  "created": "2026-12-04T23:23:32.3167962Z"
+ }
+}
