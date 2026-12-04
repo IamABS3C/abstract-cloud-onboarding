@@ -71,7 +71,10 @@ SUBDIR_GLOBS = {"examples": ["*.parameters.json"], "content": ["*.yaml", "*.yml"
                 # The Sentinel solution's preset forms, one per menu choice (the Builder's Deploy to Azure links open them).
                 "forms": ["createUiDefinition.*.json"],
                 # The discovery template's embedded kit: compiled into azuredeploy.json from these files.
-                "payload": ["*.b64", "*.ps1", "manifest.json", "workbook.json"]}
+                "payload": ["*.b64", "*.ps1", "manifest.json", "workbook.json"],
+                # One Deploy to Azure template per piece of the Sentinel solution and of Discovery (tools/sentinel-solution/pieces):
+                # pieces/<id>/azuredeploy.json and createUiDefinition.json, and pieces/catalog.json.
+                "pieces": ["azuredeploy.json", "createUiDefinition.json", "catalog.json"]}
 # sentinel-app-logo.png: the Abstract logo the Sentinel solution's app script sets on the Entra app (loadFileAsBase64).
 SHARED_GLOBS = {"_modules": ["*.bicep", "*.tf", "*.md", "*.sh", "*.kql", "*.json", "sentinel-app-logo.png"],  # azure snippets, gcp modules
                 "_snippets": ["*.yaml", "*.md"]}               # aws CloudFormation fragments
