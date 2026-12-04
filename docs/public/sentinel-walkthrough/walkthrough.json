@@ -6990,8 +6990,8 @@
         "cli": "az deployment group create --template-file azuredeploy.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json, byte for byte (built from main.bicep)",
-      "sha256": "148af146e2943d0654d9c3b319a9725ea378cbd9f00c788e82eb0e7115eefc88",
-      "bytes": 1221241,
+      "sha256": "ff9dc9d821d7656dbfa1adbfdb08b7eb51d98ec42040f4a2b3692a53460da3be",
+      "bytes": 1221456,
       "shell_placeholders": [],
       "used_by": [
         "get-template"
@@ -8092,8 +8092,8 @@
         "cli": "az monitor app-insights workbook create ... --serialized-data @\"$(fill workbook-abstract.json)\""
       },
       "generated_from": "manual_files.build() (build_downloads)",
-      "sha256": "6839a5642536678fe201ec13806d27d8d819021e4f1fdf685903ac6881254f5d",
-      "bytes": 127734,
+      "sha256": "0d7fe0671cef028a4f5a079fb1687ceb99e4ddd788a6a3f0f808f3d5c6c59c89",
+      "bytes": 127782,
       "shell_placeholders": [
         "__SUBSCRIPTION_ID__",
         "__WORKSPACE_RESOURCE_ID__"

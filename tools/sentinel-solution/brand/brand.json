@@ -102,7 +102,7 @@
     },
     "Abstract-Tune-At-Source": {
       "title": "Abstract Security - Tune at Source",
-      "description": "When an incident is closed as a false positive or benign positive, creates a rule tuning filter in Abstract through the Abstract API and adds the result to the incident as a comment.",
+      "description": "When an incident is closed as a false positive or benign positive, creates a rule tuning filter in Abstract through the Abstract API, or reuses the one made for that source address before, and adds the result to the incident as a comment. Attached to a rule in Abstract, the filter stops that rule alerting on the address and keeps every other alert.",
       "prerequisites": [
         "An Abstract API key stored as a secret in Azure Key Vault.",
         "The analytics rule should surface SrcIpAddr and AbstractInsightId as incident custom details."

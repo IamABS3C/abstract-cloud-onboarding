@@ -709,7 +709,7 @@ ACTIVITY = group("tab-activity", "activity", [
 DETECTIONS = group("tab-detections", "detections", [
     guide("**Detections & response.** Alerts and incidents raised in Microsoft Sentinel from Abstract data, and the findings Abstract's own "
           "detections delivered (when a route from Abstract Findings sends them here). Incidents marked false or benign positive are candidates for the Tune at source "
-          "playbook, which creates an Abstract tuning filter for the incident's source IP. It suppresses matching findings once it is applied to the rule in Abstract.", "g-detections", "detections"),
+          "playbook, which creates an Abstract tuning filter for the incident's source IP. Once it is attached to the rule in Abstract, the rule stops alerting on that address and keeps alerting on every other one.", "g-detections", "detections"),
     kql("d-kpi", "", f"""let inc = {ABSTRACT_INCIDENTS};
 let alerts = SecurityAlert | where AlertName has 'Abstract' or ProviderName has 'Abstract' or tostring(ExtendedProperties) has 'Abstract';
 union (alerts | summarize Value = todouble(count()) | extend Order = 1, Metric = 'Abstract alerts', Detail = 'raised in Sentinel'),
