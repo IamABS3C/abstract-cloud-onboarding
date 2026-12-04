@@ -1,0 +1,217 @@
+{
+ "blocks": {
+  "00fdc9a9924bd09aff3920b4e8a9daffcdfbfa6ab2a960e2229337b4d5b82717": {
+   "exit": 0,
+   "id": "outputs",
+   "log": ".manual-lab/discovery-lab/logs/outputs-001847.log",
+   "recorded": "2026-12-04T00:18Z",
+   "replaced": [
+    [
+     "<discovery-resource-group>",
+     "abs-disc-cli-1203"
+    ]
+   ],
+   "seconds": 1,
+   "status": "passed",
+   "where": "scratch resource group abs-disc-cli-1203, reading scratch workspace sentinel-example-ws in scratch resource group abs-disc-ws-1203; both deleted after the run"
+  },
+  "32ff9c3aac25c8ced52d850dfaf1df54931a4d70b756f759bb3a571de65e2be9": {
+   "exit": 0,
+   "id": "cleanup-preview",
+   "log": ".manual-lab/discovery-lab/logs/cleanup-preview-005754.log",
+   "recorded": "2026-12-04T00:58Z",
+   "replaced": [
+    [
+     "<discovery-resource-group>",
+     "abs-disc-cli-1203"
+    ]
+   ],
+   "seconds": 9,
+   "status": "passed",
+   "where": "scratch resource group abs-disc-cli-1203"
+  },
+  "9a1830b37a84374a27bad98c74f2c14f797b49a2e7924e12714cdfd0aa4ad9bd": {
+   "exit": 0,
+   "id": "ps-run",
+   "log": ".manual-lab/discovery-lab/logs/ps-run-001042.log",
+   "note": "Run with pwsh -NoProfile -File, the same script and arguments; Cloud Shell runs the line as printed.",
+   "recorded": "2026-12-04T00:13Z",
+   "replaced": [
+    [
+     "./Get-SentinelInventory.ps1",
+     "/usr/local/microsoft/powershell/7/pwsh -NoProfile -File ./Get-SentinelInventory.ps1"
+    ],
+    [
+     "<subscription-id>",
+     "\"$LAB_SUB\""
+    ],
+    [
+     "<workspace-resource-group>",
+     "abs-disc-ws-1203"
+    ],
+    [
+     "<workspace-name>",
+     "sentinel-example-ws"
+    ]
+   ],
+   "seconds": 148,
+   "status": "passed",
+   "where": "local PowerShell 7.6.2 on macOS with the Azure CLI signed in, reading scratch workspace sentinel-example-ws in scratch resource group abs-disc-ws-1203; deleted after the run"
+  },
+  "afc87be4bc0fa097276103c316f611bb83d607b188218078c182016fd7d903c5": {
+   "exit": 0,
+   "id": "cli-deploy",
+   "log": ".manual-lab/discovery-lab/logs/cli-deploy-001036.log",
+   "note": "assignSubscriptionReader=false added: Reader on the subscription is a write outside the scratch groups. With it off the kit records the subscription-wide areas as not read.",
+   "recorded": "2026-12-04T00:18Z",
+   "replaced": [
+    [
+     "<discovery-resource-group>",
+     "abs-disc-cli-1203"
+    ],
+    [
+     "<region>",
+     "eastus"
+    ],
+    [
+     "<workspace-name>",
+     "sentinel-example-ws"
+    ],
+    [
+     "workspaceResourceGroup=<workspace-resource-group>",
+     "workspaceResourceGroup=abs-disc-ws-1203 assignSubscriptionReader=false"
+    ]
+   ],
+   "seconds": 490,
+   "status": "passed",
+   "where": "scratch resource group abs-disc-cli-1203, reading scratch workspace sentinel-example-ws in scratch resource group abs-disc-ws-1203; both deleted after the run"
+  },
+  "c13f05b2a9844cd88049386fe62778eba5c0fa5afffeb8576f7a6f10c750c51a": {
+   "exit": 0,
+   "id": "cleanup",
+   "log": ".manual-lab/discovery-lab/logs/cleanup-005803.log",
+   "recorded": "2026-12-04T00:58Z",
+   "replaced": [
+    [
+     "<discovery-resource-group>",
+     "abs-disc-cli-1203"
+    ]
+   ],
+   "seconds": 21,
+   "status": "passed",
+   "where": "scratch resource group abs-disc-cli-1203"
+  },
+  "d9519ff234614fb61a847f56de68ce308333d8e830def6f2daf09f8158d514c9": {
+   "exit": 0,
+   "id": "download",
+   "log": ".manual-lab/discovery-lab/logs/download-001848.log",
+   "recorded": "2026-12-04T00:18Z",
+   "replaced": [
+    [
+     "<discovery-resource-group>",
+     "abs-disc-cli-1203"
+    ]
+   ],
+   "seconds": 4,
+   "status": "passed",
+   "where": "scratch resource group abs-disc-cli-1203, reading scratch workspace sentinel-example-ws in scratch resource group abs-disc-ws-1203; both deleted after the run"
+  },
+  "da0c589339ef4b1a6219ec80772c6792eb189880105c175ed11950a44a7a3a2d": {
+   "exit": 0,
+   "id": "cli-signin",
+   "log": ".manual-lab/discovery-lab/logs/cli-signin-001035.log",
+   "recorded": "2026-12-04T00:10Z",
+   "replaced": [
+    [
+     "az login\n",
+     "# az login (already signed in)\n"
+    ],
+    [
+     "<subscription-id>",
+     "\"$LAB_SUB\""
+    ]
+   ],
+   "seconds": 0,
+   "status": "passed",
+   "where": "scratch resource group abs-disc-cli-1203, reading scratch workspace sentinel-example-ws in scratch resource group abs-disc-ws-1203; both deleted after the run"
+  }
+ },
+ "runs": {
+  "azure-cli": {
+   "downloaded": {
+    "inventory.zip": 30117,
+    "report.html": 51237
+   },
+   "outputs": {
+    "areasRead": "52 of 54",
+    "containerName": "sentinel-discovery",
+    "identityPrincipalId": "present",
+    "listCostPerMonthNow": "0.0",
+    "pricesLive": false,
+    "readErrors": 0,
+    "readsRefused": 0,
+    "reportBlobUrl": "present",
+    "runPrefix": "runs/sentinel-example-ws/20261204T001307Z",
+    "sentToAbstract": false,
+    "storageAccountName": "absdiscom2zvlqvw443g",
+    "workbookId": "present"
+   },
+   "recorded": "2026-12-04T00:18Z",
+   "where": "scratch resource group abs-disc-cli-1203, reading scratch workspace sentinel-example-ws in scratch resource group abs-disc-ws-1203; both deleted after the run"
+  },
+  "deploy-to-azure": {
+   "duration": "PT12M10S",
+   "form": "Basics, Workspace (picked from the list), What to read and Run at their defaults; on Output, Reader on the workspace subscription turned off to stay inside the scratch groups",
+   "outputs": {
+    "areasRead": "51 of 54",
+    "readErrors": 1,
+    "readsRefused": 0,
+    "sentToAbstract": false
+   },
+   "read_errors": "sentinel_settings: SSL connection could not be established (transient network error inside the container), listed in read_errors.csv",
+   "recorded": "2026-12-04T00:57Z",
+   "screenshots": [
+    "form-basics.webp",
+    "form-workspace.webp",
+    "form-output.webp"
+   ],
+   "state": "Succeeded",
+   "template_sha256_matches_branch": true,
+   "where": "Deploy to Azure button (public template repository) in the portal, into scratch resource group sentinel-discovery, reading scratch workspace sentinel-example-ws in scratch resource group abs-disc-ws-1203; both deleted after the run"
+  },
+  "powershell": {
+   "console_tail": [
+    "  sentinel_scope_tables        ok            rows=0      sentinel_scope_tables.csv",
+    "  lighthouse                   ok            rows=0      lighthouse.csv",
+    "  workspace_manager            ok            rows=0      workspace_manager.csv",
+    "  logic_apps_standard          ok            rows=0      logic_apps_standard.csv",
+    "  table_profile                ok            rows=0      table_profile.csv",
+    "  workspace                    ok            rows=1      workspace.csv",
+    "",
+    "Send this file to Abstract: <folder>/sentinel-inventory-sentinel-example-ws-20261204-001047.zip"
+   ],
+   "exit": 0,
+   "recorded": "2026-12-04T00:13Z",
+   "where": "local PowerShell 7.6.2 on macOS with the Azure CLI signed in, reading scratch workspace sentinel-example-ws in scratch resource group abs-disc-ws-1203; deleted after the run",
+   "zip": {
+    "areasOk": 54,
+    "areasTotal": 54,
+    "azureCalls": 80,
+    "files": 53,
+    "kitVersion": "1.3.1 (2026-11-27)",
+    "readErrors": 0
+   }
+  },
+  "teardown": {
+   "az_group_exists": "false for all three",
+   "groups_deleted": [
+    "abs-disc-cli-1203",
+    "sentinel-discovery",
+    "abs-disc-ws-1203"
+   ],
+   "recorded": "2026-12-04T01:10Z",
+   "role_assignments_left_for_the_two_identities": 0,
+   "subscription_scope_writes": "none: assignSubscriptionReader was off in both runs, and no sentinel-discovery-reader-ukz753cq5atn4 (this workspace suffix) exists at subscription scope; five older sentinel-discovery-reader-* records from earlier sessions were left untouched"
+  }
+ }
+}

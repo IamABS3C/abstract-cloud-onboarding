@@ -5,8 +5,8 @@ role: destination
 scope: resource-group
 summary: 'One Azure deployment that runs the read-only Sentinel inventory kit against one workspace from
   inside your subscription and writes the output to a storage account you own: a zip, one CSV per area,
-  a self-contained HTML report and, optionally, the inventory workbook. Standalone, or as a module of
-  the Sentinel solution (deployDiscovery).'
+  a self-contained HTML report and, optionally, the inventory workbook. A package of its own, separate
+  from the Sentinel solution.'
 formats:
 - bicep
 - arm

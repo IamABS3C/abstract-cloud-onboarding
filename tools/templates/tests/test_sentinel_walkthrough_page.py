@@ -412,6 +412,9 @@ def test_every_link_is_relative_or_on_an_allowed_public_host():
         if r.startswith("#"):
             continue
         u = urlparse(r)
+        if not u.scheme and r == "../sentinel-discovery/":   # the one sibling package the Reference links
+            assert (OUT.parent / "sentinel-discovery/index.html").is_file(), r
+            continue
         if not u.scheme:
             assert not r.startswith(("/", "..", "~")) and "Users/" not in r, r
             target = OUT / unquote(r.split("#")[0])
@@ -425,7 +428,7 @@ def test_every_link_is_relative_or_on_an_allowed_public_host():
         assert bad not in PAGE, bad
     allowed = publish.DOCS_SITE_GLOBS["sentinel-walkthrough"]
     import fnmatch
-    for r in {html.unescape(x).split("#")[0] for x in refs if not urlparse(html.unescape(x)).scheme and not x.startswith("#")}:
+    for r in {html.unescape(x).split("#")[0] for x in refs if not urlparse(html.unescape(x)).scheme and not x.startswith("#")} - {"../sentinel-discovery/"}:
         assert any(fnmatch.fnmatch(unquote(r), g) for g in allowed), f"{r} would not be published"
 
 

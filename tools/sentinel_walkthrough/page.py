@@ -675,7 +675,8 @@ def reference(ctx: Ctx, parts: dict) -> str:
         groups.append(expander(f"<span>{E(title)}</span>", f'<p class="muted">{E(line)}</p>' + body, eid=gid))
     return ('<section class="refsec" id="reference"><details class="refall"><summary><span class="sh">Reference</span>'
             '<span class="refline">Every file, every setting, every vendor and table, scenarios, how many Abstract destinations, Microsoft\'s own way and the limits. Closed until you need it.</span></summary>'
-            f'<div class="refbody">{"".join(groups)}</div></details></section>')
+            '<div class="refbody"><p class="muted">Inventory an existing workspace: see the <a href="../sentinel-discovery/">Sentinel Discovery package</a>.</p>'
+            f'{"".join(groups)}</div></details></section>')
 
 
 def render_flow(ctx: Ctx) -> tuple[str, list[str]]:

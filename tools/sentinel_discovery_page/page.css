@@ -1,0 +1,9 @@
+/* ==== Sentinel Discovery: only what the playbook's sheets do not carry ==== */
+.cards.dcards{grid-template-columns:repeat(3,minmax(0,1fr))}
+[data-m][hidden]{display:none!important}
+.qcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:10px 0}
+.qcol{border:1px solid var(--line);padding:14px 16px;background:#fff}
+.qcol .vh{font:800 18px/1.1 var(--display);text-transform:uppercase;margin:0 0 8px}
+.qcol.add{border-top:4px solid var(--teal)} .qcol.keep{border-top:4px solid var(--blue)}
+.qcol ul{margin:0;padding-left:18px} .qcol li{margin:0 0 6px}
+.check .muted{margin:14px 0 0}
