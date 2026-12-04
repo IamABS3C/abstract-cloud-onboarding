@@ -1020,7 +1020,7 @@ def steps() -> list[dict]:
     mi_form = " › ".join(_form()["appManagedIdentityResourceId"].form[:1]) if _form()["appManagedIdentityResourceId"].form else "appManagedIdentityResourceId"
     mi_portal = new_variant("portal", clicks=[
         "Create a resource › search <b>User Assigned Managed Identity</b> › <b>Create</b>. Basics: your subscription, the resource group you deploy to, Name <code>abstract-app-creator</code>, your region › <b>Review + create</b> › <b>Create</b>.",
-        "The portal cannot give a managed identity a Microsoft Graph application permission: a Global Administrator or Privileged Role Administrator runs the grant from Azure Cloud Shell, with the Azure CLI block below.",
+        "The portal cannot give a managed identity a Microsoft Graph application permission: a Global Administrator or Privileged Role Administrator opens Azure Cloud Shell (Bash), sets <code>RG=&lt;resource-group&gt;</code> and <code>LOCATION=&lt;region&gt;</code> to the identity's resource group and region, and runs the Azure CLI block below, which also creates the identity when you skipped the portal Create.",
         "Managed Identities › <code>abstract-app-creator</code> › <b>Settings</b> › <b>Properties</b> › copy <b>Resource ID</b>: the deployment asks for it (" + html.escape(mi_form) + ").",
         "To check the grant: Microsoft Entra ID › <b>Enterprise applications</b> › <b>All applications</b>, Application type <b>Managed Identities</b> › <code>abstract-app-creator</code> › <b>Security</b> › <b>Permissions</b> lists Microsoft Graph, Application.ReadWrite.All, with admin consent."],
         source="capture-1203 shots.json managed_identity.portal (lab portal, 2026-12-03)",
@@ -1129,7 +1129,7 @@ def steps() -> list[dict]:
         why=("Once the deployment has registered the app, the identity no longer needs Application.ReadWrite.All. Remove it, so no "
              "identity holds a permission that can add a credential to any app."),
         do={"template-portal": dict(new_variant("portal", clicks=[
-                "The portal cannot remove an app role assignment from a managed identity: run the Azure CLI block below in Azure Cloud Shell as a Global Administrator or Privileged Role Administrator.",
+                "The portal cannot remove an app role assignment from a managed identity: in Azure Cloud Shell (Bash), as a Global Administrator or Privileged Role Administrator, set <code>RG=&lt;resource-group&gt;</code> to the identity's resource group and run the Azure CLI block below.",
                 "To check: Microsoft Entra ID › <b>Enterprise applications</b>, Application type <b>Managed Identities</b> › <code>abstract-app-creator</code> › <b>Security</b> › <b>Permissions</b> lists no Microsoft Graph permission."],
                 source="capture-1203 shots.json managed_identity.portal", done="the identity's Permissions page lists no Microsoft Graph permission.",
                 why_new="The portal shows the permission but has no remove action for a managed identity."), also="template-cli"),
