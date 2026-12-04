@@ -2,7 +2,10 @@
 discovery inventory or the Sentinel Discovery workbook, and the guides no longer offer them. The standalone discovery
 template (templates/azure/azure-destination-sentinel-discovery) stays in the repository as its own template.
 
-The one allowed hit is the MITRE ATT&CK tactic Discovery (T1518) that tags the hunting query Rare or newly-seen product:
+The playbook's Reference carries one link to the separate Sentinel Discovery package (DISCOVERY_LINK), taken out by its
+exact text before the search, and it must appear exactly once.
+
+The one other allowed hit is the MITRE ATT&CK tactic Discovery (T1518) that tags the hunting query Rare or newly-seen product:
 it is an ATT&CK tactic name, not this feature, and is taken out by its exact JSON shape before the search."""
 import re
 from pathlib import Path
@@ -17,6 +20,9 @@ FORMS = [SOLUTION / "createUiDefinition.json", SOLUTION / "content" / "template-
 WORD = re.compile(r"discover", re.I)
 # The ATT&CK tactic tag, as azuredeploy.json carries it (plain, and escaped inside a nested template string).
 TACTIC = re.compile(r'\{\s*"name":\s*"tactics",\s*"value":\s*"Discovery"\s*\}|\{\\"name\\":\\"tactics\\",\\"value\\":\\"Discovery\\"\}')
+
+
+DISCOVERY_LINK = ('<p class="muted">Inventory an existing workspace: see the <a href="../sentinel-discovery/">Sentinel Discovery package</a>.</p>')
 
 
 def _hits(text: str) -> list[str]:
@@ -39,7 +45,10 @@ def test_no_discovery_preset_form():
 
 
 def test_walkthrough_page_has_no_discovery():
-    assert _hits((WALKTHROUGH / "index.html").read_text(encoding="utf-8")) == []
+    text = (WALKTHROUGH / "index.html").read_text(encoding="utf-8")
+    assert text.count(DISCOVERY_LINK) == 1, "the Reference links the Sentinel Discovery package exactly once"
+    assert text.index(DISCOVERY_LINK) > text.index('id="reference"')
+    assert _hits(text.replace(DISCOVERY_LINK, "")) == []
 
 
 def test_walkthrough_pdf_has_no_discovery():
