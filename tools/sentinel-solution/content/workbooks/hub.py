@@ -335,7 +335,9 @@ PRICE_PARAM = {"type": 9, "name": "case-params", "content": {"version": "KqlPara
     {"version": "KqlParameterItem/1.0", "name": "Rules", "label": "Data Collection Rules", "type": 5, "isRequired": True,
      "multiSelect": True, "quote": "'", "delimiter": ",",
      "description": "The Abstract Data Collection Rules whose received and dropped rows the 'Received by the rules' tiles chart.",
-     "query": "where type =~ 'microsoft.insights/datacollectionrules'\n| where name startswith 'abstract-dcr' or isnotempty(tostring(tags['abstract-lane-family']))\n| project id",
+     # Only the Abstract rules that write to the workspace picked above, so another workspace's rules never count here.
+     "query": "where type =~ 'microsoft.insights/datacollectionrules'\n| where name startswith 'abstract-dcr' or isnotempty(tostring(tags['abstract-lane-family']))\n"
+              "| mv-expand d = properties.destinations.logAnalytics\n| where tolower(tostring(d.workspaceResourceId)) == tolower('{Workspace}')\n| distinct id",
      "crossComponentResources": ["{Subscription}"], "value": ["value::all"],
      "typeSettings": {"resourceTypeFilter": {"microsoft.insights/datacollectionrules": True}, "additionalResourceOptions": ["value::all"],
                       "showDefault": False},
@@ -358,10 +360,9 @@ def dcr_metrics(name, title, metrics, chart, width=None):
 
 
 CASE = group("tab-case", "case", [
-    text("### What Abstract delivers to this workspace\n"
-         "Measured from this workspace: where each Abstract event was stored, what store-once kept out of the Abstract table, "
-         "coverage, delivery lag, which rules fire on the data, and what the playbooks decided. Dollar figures are estimates at "
-         "the price set below.", "v-intro"),
+    guide("**The case.** What Abstract delivers to this workspace, read from its own data: where each Abstract event was stored, what "
+          "store-once kept out of the Abstract table, coverage, delivery lag, which rules fire on the data, and what the "
+          "playbooks decided. Dollar figures are estimates at the price set below.", "g-case", "case"),
     PRICE_PARAM,
     kql("v-kpi", "", f"""{STORE_ONCE}
 let inc = {ABSTRACT_INCIDENTS};

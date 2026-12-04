@@ -1282,7 +1282,8 @@ def overview_parts(ctx: Ctx) -> dict[str, Part]:
     dia = ('<figure class="diagram"><button class="zoom" type="button" data-src="shots/architecture.png" aria-label="How the deployment fits together">'
            '<img src="shots/architecture.png" alt="How the deployment fits together" loading="lazy"></button></figure>')
     need = table(["Party", "What it needs", "Who provides it"], [[f"<b>{E(a)}</b>", E(b), E(c)] for a, b, c in T.NEED])
-    roles = "<p><b>Every role and permission</b></p>" + table(["Role", "On", "Who holds it, and why"], [[f"<b>{E(a)}</b>", E(b), E(c)] for a, b, c in T.ROLES])
+    roles = ("<p><b>Every role and permission</b></p>" + table(["Role", "On", "Who holds it, and why"], [[f"<b>{E(a)}</b>", E(b), et(c)] for a, b, c in T.ROLES])
+             + "<p><b>When something stops</b></p>" + table(["What you see", "Why, and what to do"], [[f"<b>{E(a)}</b>", et(b)] for a, b in T.TROUBLESHOOT]))
     tiles = "".join(f'<div><span class="big">{E(n)}</span><span>{E(t)}</span></div>' for n, t in T.COUNTS)
     cols = ('<div class="qcols"><div class="qcol add"><p class="vh">Added</p><ul>' + "".join(f"<li>{E(x)}</li>" for x in T.ADDED) + "</ul></div>"
             '<div class="qcol keep"><p class="vh">Stays exactly as it is</p><ul>' + "".join(f"<li>{E(x)}</li>" for x in T.KEPT) + "</ul></div></div>")
@@ -1346,8 +1347,8 @@ def workbook_tabs() -> list[dict]:
     return out
 
 
-WB_SHOT = {"overview": "overview", "sources": "sources-coverage", "health": "data-health", "activity": "security-activity",
-           "detections": "detections-response", "cost": "cost-volume"}
+WB_SHOT = {"case": "the-case", "sources": "sources-coverage", "health": "data-health", "activity": "security-activity",
+           "detections": "detections-response", "cost": "cost-volume", "workspaces": "compare-workspaces", "help": "how-to-use"}
 
 
 def _shot_fig(ctx: Ctx, name: str, cap: str) -> str:

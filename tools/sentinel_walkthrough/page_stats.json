@@ -78,12 +78,14 @@
   "table-sample.webp",
   "table-transform.webp",
   "template-editor.webp",
+  "workbook-abstract-compare-workspaces.webp",
   "workbook-abstract-cost-volume.webp",
   "workbook-abstract-data-health.webp",
   "workbook-abstract-detections-response.webp",
-  "workbook-abstract-overview.webp",
+  "workbook-abstract-how-to-use.webp",
   "workbook-abstract-security-activity.webp",
   "workbook-abstract-sources-coverage.webp",
+  "workbook-abstract-the-case.webp",
   "workbook-checkpoint.webp",
   "workbooks-azure-list.webp",
   "ws-create.webp",
@@ -91,15 +93,8 @@
   "ws-review.webp"
  ],
  "removed": [
-  "steps.before.do.bicep",
-  "steps.before.do.manual-cli",
-  "steps.before.do.manual-powershell",
-  "steps.before.do.template-cli",
-  "steps.before.do.template-powershell",
-  "steps.content-playbooks.do.manual-cli",
-  "steps.content-playbooks.do.manual-powershell",
-  "steps.rule-role.do.manual-cli"
+  "steps.content-playbooks.do.manual-powershell"
  ],
  "gate": [],
- "bytes": 914408
+ "bytes": 948142
 }

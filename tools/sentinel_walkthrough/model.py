@@ -1472,8 +1472,9 @@ $Url = "https://graph.microsoft.com/v1.0/servicePrincipals/$MiOid/appRoleAssignm
 @(((Invoke-AzRestMethod -Uri $Url).Content | ConvertFrom-Json).value).Count      # 0: the identity holds no Microsoft Graph permission"""
 
 # The Abstract workbook's tabs that have a picture (the other two, Compare workspaces and How to use, have none).
-WORKBOOK_SHOTS = [("overview", "Overview"), ("sources-coverage", "Sources & coverage"), ("data-health", "Data health"),
-                  ("security-activity", "Security activity"), ("detections-response", "Detections & response"), ("cost-volume", "Cost & volume")]
+WORKBOOK_SHOTS = [("the-case", "The case"), ("sources-coverage", "Sources & coverage"), ("data-health", "Data health"),
+                  ("security-activity", "Security activity"), ("detections-response", "Detections & response"), ("cost-volume", "Cost & volume"),
+                  ("compare-workspaces", "Compare workspaces"), ("how-to-use", "How to use")]
 # Pictures captured for this guide in the lab portal on 2026-12-03 (capture-1203 shots.json, OCR-checked), by step. The
 # captions describe what each shows without quoting the content names, which this release renamed.
 EXTRA_SHOTS = {

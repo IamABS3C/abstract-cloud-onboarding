@@ -748,15 +748,10 @@ az account set --subscription &quot;$SUB&quot;
 TENANT=$(az account show --query tenantId -o tsv)
 az extension add --name monitor-control-service --upgrade --only-show-errors   # az monitor data-collection
 mkdir -p &quot;$OUT&quot;
-grant() {  # grant &lt;az role assignment create args...&gt;: retried, a just-created identity is not visible to Azure RBAC at once
-  for i in 1 2 3 4 5 6; do az role assignment create &quot;$@&quot; -o none 2&gt;/tmp/grant.err &amp;&amp; return 0
-    grep -qiE &#x27;PrincipalNotFound|does not exist in the directory|NotFound|404&#x27; /tmp/grant.err || { cat /tmp/grant.err &gt;&amp;2; return 1; }
-    echo &quot;identity not visible yet, retrying in $((i * 15))s&quot; &gt;&amp;2; sleep $((i * 15)); done; cat /tmp/grant.err &gt;&amp;2; return 1; }
 fill() {  # fill &lt;download&gt; : copy with placeholders replaced; prints the filled path
   sed -e &quot;s|__SUBSCRIPTION_ID__|$SUB|g&quot; -e &quot;s|__RESOURCE_GROUP__|$RG|g&quot; -e &quot;s|__LOCATION__|$LOCATION|g&quot; \
       -e &quot;s|__TENANT_ID__|$TENANT|g&quot; -e &quot;s|__WORKSPACE_RESOURCE_ID__|${WS_ID:-}|g&quot; -e &quot;s|__DCE_RESOURCE_ID__|${DCE_ID:-}|g&quot; \
       -e &quot;s|__LAKE_TABLE__|${LAKE_TABLE:-}|g&quot; -e &quot;s|__ABSTRACT_BASE_URL__|${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}|g&quot; \
-      -e &quot;s|__ABSTRACT_HOST__|$(printf &#x27;%s&#x27; &quot;${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}&quot; | sed -e &#x27;s|^https://||&#x27; -e &#x27;s|/.*||&#x27;)|g&quot; \
       -e &quot;s|__ABSTRACT_VENDOR_ACCOUNT_ID__|${ABSTRACT_VENDOR_ACCOUNT_ID:-}|g&quot; -e &quot;s|__KEY_VAULT_SECRET_URI__|${KV_SECRET_URI:-}|g&quot; \
       &quot;$DL/$1&quot; &gt; &quot;$OUT/$1&quot; &amp;&amp; echo &quot;$OUT/$1&quot;
 }
@@ -778,7 +773,6 @@ function Fill([string]$Name) {   # copy of a download with its placeholders repl
   $map = @{ &#x27;__SUBSCRIPTION_ID__&#x27; = $Sub; &#x27;__RESOURCE_GROUP__&#x27; = $Rg; &#x27;__LOCATION__&#x27; = $Location; &#x27;__TENANT_ID__&#x27; = $Tenant
             &#x27;__WORKSPACE_RESOURCE_ID__&#x27; = $WsId; &#x27;__DCE_RESOURCE_ID__&#x27; = $DceId; &#x27;__LAKE_TABLE__&#x27; = $LakeTable
             &#x27;__ABSTRACT_BASE_URL__&#x27; = ($AbstractBaseUrl ?? &#x27;https://api.abstractsecurity.app&#x27;)
-            &#x27;__ABSTRACT_HOST__&#x27; = ([uri]($AbstractBaseUrl ?? &#x27;https://api.abstractsecurity.app&#x27;)).Host
             &#x27;__ABSTRACT_VENDOR_ACCOUNT_ID__&#x27; = $AbstractVendorAccountId; &#x27;__KEY_VAULT_SECRET_URI__&#x27; = $KvSecretUri }
   foreach ($k in $map.Keys) { $t = $t.Replace($k, [string]$map[$k]) }
   Set-Content -Path &quot;$Out/$Name&quot; -Value $t -NoNewline; return &quot;$Out/$Name&quot;
@@ -794,15 +788,10 @@ az account set --subscription &quot;$SUB&quot;
 TENANT=$(az account show --query tenantId -o tsv)
 az extension add --name monitor-control-service --upgrade --only-show-errors   # az monitor data-collection
 mkdir -p &quot;$OUT&quot;
-grant() {  # grant &lt;az role assignment create args...&gt;: retried, a just-created identity is not visible to Azure RBAC at once
-  for i in 1 2 3 4 5 6; do az role assignment create &quot;$@&quot; -o none 2&gt;/tmp/grant.err &amp;&amp; return 0
-    grep -qiE &#x27;PrincipalNotFound|does not exist in the directory|NotFound|404&#x27; /tmp/grant.err || { cat /tmp/grant.err &gt;&amp;2; return 1; }
-    echo &quot;identity not visible yet, retrying in $((i * 15))s&quot; &gt;&amp;2; sleep $((i * 15)); done; cat /tmp/grant.err &gt;&amp;2; return 1; }
 fill() {  # fill &lt;download&gt; : copy with placeholders replaced; prints the filled path
   sed -e &quot;s|__SUBSCRIPTION_ID__|$SUB|g&quot; -e &quot;s|__RESOURCE_GROUP__|$RG|g&quot; -e &quot;s|__LOCATION__|$LOCATION|g&quot; \
       -e &quot;s|__TENANT_ID__|$TENANT|g&quot; -e &quot;s|__WORKSPACE_RESOURCE_ID__|${WS_ID:-}|g&quot; -e &quot;s|__DCE_RESOURCE_ID__|${DCE_ID:-}|g&quot; \
       -e &quot;s|__LAKE_TABLE__|${LAKE_TABLE:-}|g&quot; -e &quot;s|__ABSTRACT_BASE_URL__|${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}|g&quot; \
-      -e &quot;s|__ABSTRACT_HOST__|$(printf &#x27;%s&#x27; &quot;${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}&quot; | sed -e &#x27;s|^https://||&#x27; -e &#x27;s|/.*||&#x27;)|g&quot; \
       -e &quot;s|__ABSTRACT_VENDOR_ACCOUNT_ID__|${ABSTRACT_VENDOR_ACCOUNT_ID:-}|g&quot; -e &quot;s|__KEY_VAULT_SECRET_URI__|${KV_SECRET_URI:-}|g&quot; \
       &quot;$DL/$1&quot; &gt; &quot;$OUT/$1&quot; &amp;&amp; echo &quot;$OUT/$1&quot;
 }
@@ -820,7 +809,6 @@ function Fill([string]$Name) {   # copy of a download with its placeholders repl
   $map = @{ &#x27;__SUBSCRIPTION_ID__&#x27; = $Sub; &#x27;__RESOURCE_GROUP__&#x27; = $Rg; &#x27;__LOCATION__&#x27; = $Location; &#x27;__TENANT_ID__&#x27; = $Tenant
             &#x27;__WORKSPACE_RESOURCE_ID__&#x27; = $WsId; &#x27;__DCE_RESOURCE_ID__&#x27; = $DceId; &#x27;__LAKE_TABLE__&#x27; = $LakeTable
             &#x27;__ABSTRACT_BASE_URL__&#x27; = ($AbstractBaseUrl ?? &#x27;https://api.abstractsecurity.app&#x27;)
-            &#x27;__ABSTRACT_HOST__&#x27; = ([uri]($AbstractBaseUrl ?? &#x27;https://api.abstractsecurity.app&#x27;)).Host
             &#x27;__ABSTRACT_VENDOR_ACCOUNT_ID__&#x27; = $AbstractVendorAccountId; &#x27;__KEY_VAULT_SECRET_URI__&#x27; = $KvSecretUri }
   foreach ($k in $map.Keys) { $t = $t.Replace($k, [string]$map[$k]) }
   Set-Content -Path &quot;$Out/$Name&quot; -Value $t -NoNewline; return &quot;$Out/$Name&quot;
@@ -834,15 +822,10 @@ az account set --subscription &quot;$SUB&quot;
 TENANT=$(az account show --query tenantId -o tsv)
 az extension add --name monitor-control-service --upgrade --only-show-errors   # az monitor data-collection
 mkdir -p &quot;$OUT&quot;
-grant() {  # grant &lt;az role assignment create args...&gt;: retried, a just-created identity is not visible to Azure RBAC at once
-  for i in 1 2 3 4 5 6; do az role assignment create &quot;$@&quot; -o none 2&gt;/tmp/grant.err &amp;&amp; return 0
-    grep -qiE &#x27;PrincipalNotFound|does not exist in the directory|NotFound|404&#x27; /tmp/grant.err || { cat /tmp/grant.err &gt;&amp;2; return 1; }
-    echo &quot;identity not visible yet, retrying in $((i * 15))s&quot; &gt;&amp;2; sleep $((i * 15)); done; cat /tmp/grant.err &gt;&amp;2; return 1; }
 fill() {  # fill &lt;download&gt; : copy with placeholders replaced; prints the filled path
   sed -e &quot;s|__SUBSCRIPTION_ID__|$SUB|g&quot; -e &quot;s|__RESOURCE_GROUP__|$RG|g&quot; -e &quot;s|__LOCATION__|$LOCATION|g&quot; \
       -e &quot;s|__TENANT_ID__|$TENANT|g&quot; -e &quot;s|__WORKSPACE_RESOURCE_ID__|${WS_ID:-}|g&quot; -e &quot;s|__DCE_RESOURCE_ID__|${DCE_ID:-}|g&quot; \
       -e &quot;s|__LAKE_TABLE__|${LAKE_TABLE:-}|g&quot; -e &quot;s|__ABSTRACT_BASE_URL__|${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}|g&quot; \
-      -e &quot;s|__ABSTRACT_HOST__|$(printf &#x27;%s&#x27; &quot;${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}&quot; | sed -e &#x27;s|^https://||&#x27; -e &#x27;s|/.*||&#x27;)|g&quot; \
       -e &quot;s|__ABSTRACT_VENDOR_ACCOUNT_ID__|${ABSTRACT_VENDOR_ACCOUNT_ID:-}|g&quot; -e &quot;s|__KEY_VAULT_SECRET_URI__|${KV_SECRET_URI:-}|g&quot; \
       &quot;$DL/$1&quot; &gt; &quot;$OUT/$1&quot; &amp;&amp; echo &quot;$OUT/$1&quot;
 }
@@ -865,7 +848,6 @@ function Fill([string]$Name) {   # copy of a download with its placeholders repl
   $map = @{ &#x27;__SUBSCRIPTION_ID__&#x27; = $Sub; &#x27;__RESOURCE_GROUP__&#x27; = $Rg; &#x27;__LOCATION__&#x27; = $Location; &#x27;__TENANT_ID__&#x27; = $Tenant
             &#x27;__WORKSPACE_RESOURCE_ID__&#x27; = $WsId; &#x27;__DCE_RESOURCE_ID__&#x27; = $DceId; &#x27;__LAKE_TABLE__&#x27; = $LakeTable
             &#x27;__ABSTRACT_BASE_URL__&#x27; = ($AbstractBaseUrl ?? &#x27;https://api.abstractsecurity.app&#x27;)
-            &#x27;__ABSTRACT_HOST__&#x27; = ([uri]($AbstractBaseUrl ?? &#x27;https://api.abstractsecurity.app&#x27;)).Host
             &#x27;__ABSTRACT_VENDOR_ACCOUNT_ID__&#x27; = $AbstractVendorAccountId; &#x27;__KEY_VAULT_SECRET_URI__&#x27; = $KvSecretUri }
   foreach ($k in $map.Keys) { $t = $t.Replace($k, [string]$map[$k]) }
   Set-Content -Path &quot;$Out/$Name&quot; -Value $t -NoNewline; return &quot;$Out/$Name&quot;
@@ -883,15 +865,10 @@ az account set --subscription &quot;$SUB&quot;
 TENANT=$(az account show --query tenantId -o tsv)
 az extension add --name monitor-control-service --upgrade --only-show-errors   # az monitor data-collection
 mkdir -p &quot;$OUT&quot;
-grant() {  # grant &lt;az role assignment create args...&gt;: retried, a just-created identity is not visible to Azure RBAC at once
-  for i in 1 2 3 4 5 6; do az role assignment create &quot;$@&quot; -o none 2&gt;/tmp/grant.err &amp;&amp; return 0
-    grep -qiE &#x27;PrincipalNotFound|does not exist in the directory|NotFound|404&#x27; /tmp/grant.err || { cat /tmp/grant.err &gt;&amp;2; return 1; }
-    echo &quot;identity not visible yet, retrying in $((i * 15))s&quot; &gt;&amp;2; sleep $((i * 15)); done; cat /tmp/grant.err &gt;&amp;2; return 1; }
 fill() {  # fill &lt;download&gt; : copy with placeholders replaced; prints the filled path
   sed -e &quot;s|__SUBSCRIPTION_ID__|$SUB|g&quot; -e &quot;s|__RESOURCE_GROUP__|$RG|g&quot; -e &quot;s|__LOCATION__|$LOCATION|g&quot; \
       -e &quot;s|__TENANT_ID__|$TENANT|g&quot; -e &quot;s|__WORKSPACE_RESOURCE_ID__|${WS_ID:-}|g&quot; -e &quot;s|__DCE_RESOURCE_ID__|${DCE_ID:-}|g&quot; \
       -e &quot;s|__LAKE_TABLE__|${LAKE_TABLE:-}|g&quot; -e &quot;s|__ABSTRACT_BASE_URL__|${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}|g&quot; \
-      -e &quot;s|__ABSTRACT_HOST__|$(printf &#x27;%s&#x27; &quot;${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}&quot; | sed -e &#x27;s|^https://||&#x27; -e &#x27;s|/.*||&#x27;)|g&quot; \
       -e &quot;s|__ABSTRACT_VENDOR_ACCOUNT_ID__|${ABSTRACT_VENDOR_ACCOUNT_ID:-}|g&quot; -e &quot;s|__KEY_VAULT_SECRET_URI__|${KV_SECRET_URI:-}|g&quot; \
       &quot;$DL/$1&quot; &gt; &quot;$OUT/$1&quot; &amp;&amp; echo &quot;$OUT/$1&quot;
 }
@@ -933,7 +910,6 @@ function Fill([string]$Name) {   # copy of a download with its placeholders repl
   $map = @{ &#x27;__SUBSCRIPTION_ID__&#x27; = $Sub; &#x27;__RESOURCE_GROUP__&#x27; = $Rg; &#x27;__LOCATION__&#x27; = $Location; &#x27;__TENANT_ID__&#x27; = $Tenant
             &#x27;__WORKSPACE_RESOURCE_ID__&#x27; = $WsId; &#x27;__DCE_RESOURCE_ID__&#x27; = $DceId; &#x27;__LAKE_TABLE__&#x27; = $LakeTable
             &#x27;__ABSTRACT_BASE_URL__&#x27; = ($AbstractBaseUrl ?? &#x27;https://api.abstractsecurity.app&#x27;)
-            &#x27;__ABSTRACT_HOST__&#x27; = ([uri]($AbstractBaseUrl ?? &#x27;https://api.abstractsecurity.app&#x27;)).Host
             &#x27;__ABSTRACT_VENDOR_ACCOUNT_ID__&#x27; = $AbstractVendorAccountId; &#x27;__KEY_VAULT_SECRET_URI__&#x27; = $KvSecretUri }
   foreach ($k in $map.Keys) { $t = $t.Replace($k, [string]$map[$k]) }
   Set-Content -Path &quot;$Out/$Name&quot; -Value $t -NoNewline; return &quot;$Out/$Name&quot;
@@ -967,15 +943,10 @@ az account set --subscription &quot;$SUB&quot;
 TENANT=$(az account show --query tenantId -o tsv)
 az extension add --name monitor-control-service --upgrade --only-show-errors   # az monitor data-collection
 mkdir -p &quot;$OUT&quot;
-grant() {  # grant &lt;az role assignment create args...&gt;: retried, a just-created identity is not visible to Azure RBAC at once
-  for i in 1 2 3 4 5 6; do az role assignment create &quot;$@&quot; -o none 2&gt;/tmp/grant.err &amp;&amp; return 0
-    grep -qiE &#x27;PrincipalNotFound|does not exist in the directory|NotFound|404&#x27; /tmp/grant.err || { cat /tmp/grant.err &gt;&amp;2; return 1; }
-    echo &quot;identity not visible yet, retrying in $((i * 15))s&quot; &gt;&amp;2; sleep $((i * 15)); done; cat /tmp/grant.err &gt;&amp;2; return 1; }
 fill() {  # fill &lt;download&gt; : copy with placeholders replaced; prints the filled path
   sed -e &quot;s|__SUBSCRIPTION_ID__|$SUB|g&quot; -e &quot;s|__RESOURCE_GROUP__|$RG|g&quot; -e &quot;s|__LOCATION__|$LOCATION|g&quot; \
       -e &quot;s|__TENANT_ID__|$TENANT|g&quot; -e &quot;s|__WORKSPACE_RESOURCE_ID__|${WS_ID:-}|g&quot; -e &quot;s|__DCE_RESOURCE_ID__|${DCE_ID:-}|g&quot; \
       -e &quot;s|__LAKE_TABLE__|${LAKE_TABLE:-}|g&quot; -e &quot;s|__ABSTRACT_BASE_URL__|${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}|g&quot; \
-      -e &quot;s|__ABSTRACT_HOST__|$(printf &#x27;%s&#x27; &quot;${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}&quot; | sed -e &#x27;s|^https://||&#x27; -e &#x27;s|/.*||&#x27;)|g&quot; \
       -e &quot;s|__ABSTRACT_VENDOR_ACCOUNT_ID__|${ABSTRACT_VENDOR_ACCOUNT_ID:-}|g&quot; -e &quot;s|__KEY_VAULT_SECRET_URI__|${KV_SECRET_URI:-}|g&quot; \
       &quot;$DL/$1&quot; &gt; &quot;$OUT/$1&quot; &amp;&amp; echo &quot;$OUT/$1&quot;
 }
@@ -996,7 +967,6 @@ function Fill([string]$Name) {   # copy of a download with its placeholders repl
   $map = @{ &#x27;__SUBSCRIPTION_ID__&#x27; = $Sub; &#x27;__RESOURCE_GROUP__&#x27; = $Rg; &#x27;__LOCATION__&#x27; = $Location; &#x27;__TENANT_ID__&#x27; = $Tenant
             &#x27;__WORKSPACE_RESOURCE_ID__&#x27; = $WsId; &#x27;__DCE_RESOURCE_ID__&#x27; = $DceId; &#x27;__LAKE_TABLE__&#x27; = $LakeTable
             &#x27;__ABSTRACT_BASE_URL__&#x27; = ($AbstractBaseUrl ?? &#x27;https://api.abstractsecurity.app&#x27;)
-            &#x27;__ABSTRACT_HOST__&#x27; = ([uri]($AbstractBaseUrl ?? &#x27;https://api.abstractsecurity.app&#x27;)).Host
             &#x27;__ABSTRACT_VENDOR_ACCOUNT_ID__&#x27; = $AbstractVendorAccountId; &#x27;__KEY_VAULT_SECRET_URI__&#x27; = $KvSecretUri }
   foreach ($k in $map.Keys) { $t = $t.Replace($k, [string]$map[$k]) }
   Set-Content -Path &quot;$Out/$Name&quot; -Value $t -NoNewline; return &quot;$Out/$Name&quot;
@@ -1013,15 +983,10 @@ az account set --subscription &quot;$SUB&quot;
 TENANT=$(az account show --query tenantId -o tsv)
 az extension add --name monitor-control-service --upgrade --only-show-errors   # az monitor data-collection
 mkdir -p &quot;$OUT&quot;
-grant() {  # grant &lt;az role assignment create args...&gt;: retried, a just-created identity is not visible to Azure RBAC at once
-  for i in 1 2 3 4 5 6; do az role assignment create &quot;$@&quot; -o none 2&gt;/tmp/grant.err &amp;&amp; return 0
-    grep -qiE &#x27;PrincipalNotFound|does not exist in the directory|NotFound|404&#x27; /tmp/grant.err || { cat /tmp/grant.err &gt;&amp;2; return 1; }
-    echo &quot;identity not visible yet, retrying in $((i * 15))s&quot; &gt;&amp;2; sleep $((i * 15)); done; cat /tmp/grant.err &gt;&amp;2; return 1; }
 fill() {  # fill &lt;download&gt; : copy with placeholders replaced; prints the filled path
   sed -e &quot;s|__SUBSCRIPTION_ID__|$SUB|g&quot; -e &quot;s|__RESOURCE_GROUP__|$RG|g&quot; -e &quot;s|__LOCATION__|$LOCATION|g&quot; \
       -e &quot;s|__TENANT_ID__|$TENANT|g&quot; -e &quot;s|__WORKSPACE_RESOURCE_ID__|${WS_ID:-}|g&quot; -e &quot;s|__DCE_RESOURCE_ID__|${DCE_ID:-}|g&quot; \
       -e &quot;s|__LAKE_TABLE__|${LAKE_TABLE:-}|g&quot; -e &quot;s|__ABSTRACT_BASE_URL__|${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}|g&quot; \
-      -e &quot;s|__ABSTRACT_HOST__|$(printf &#x27;%s&#x27; &quot;${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}&quot; | sed -e &#x27;s|^https://||&#x27; -e &#x27;s|/.*||&#x27;)|g&quot; \
       -e &quot;s|__ABSTRACT_VENDOR_ACCOUNT_ID__|${ABSTRACT_VENDOR_ACCOUNT_ID:-}|g&quot; -e &quot;s|__KEY_VAULT_SECRET_URI__|${KV_SECRET_URI:-}|g&quot; \
       &quot;$DL/$1&quot; &gt; &quot;$OUT/$1&quot; &amp;&amp; echo &quot;$OUT/$1&quot;
 }
@@ -1045,7 +1010,6 @@ function Fill([string]$Name) {   # copy of a download with its placeholders repl
   $map = @{ &#x27;__SUBSCRIPTION_ID__&#x27; = $Sub; &#x27;__RESOURCE_GROUP__&#x27; = $Rg; &#x27;__LOCATION__&#x27; = $Location; &#x27;__TENANT_ID__&#x27; = $Tenant
             &#x27;__WORKSPACE_RESOURCE_ID__&#x27; = $WsId; &#x27;__DCE_RESOURCE_ID__&#x27; = $DceId; &#x27;__LAKE_TABLE__&#x27; = $LakeTable
             &#x27;__ABSTRACT_BASE_URL__&#x27; = ($AbstractBaseUrl ?? &#x27;https://api.abstractsecurity.app&#x27;)
-            &#x27;__ABSTRACT_HOST__&#x27; = ([uri]($AbstractBaseUrl ?? &#x27;https://api.abstractsecurity.app&#x27;)).Host
             &#x27;__ABSTRACT_VENDOR_ACCOUNT_ID__&#x27; = $AbstractVendorAccountId; &#x27;__KEY_VAULT_SECRET_URI__&#x27; = $KvSecretUri }
   foreach ($k in $map.Keys) { $t = $t.Replace($k, [string]$map[$k]) }
   Set-Content -Path &quot;$Out/$Name&quot; -Value $t -NoNewline; return &quot;$Out/$Name&quot;
@@ -1062,21 +1026,20 @@ az account set --subscription &quot;$SUB&quot;
 TENANT=$(az account show --query tenantId -o tsv)
 az extension add --name monitor-control-service --upgrade --only-show-errors   # az monitor data-collection
 mkdir -p &quot;$OUT&quot;
-grant() {  # grant &lt;az role assignment create args...&gt;: retried, a just-created identity is not visible to Azure RBAC at once
-  for i in 1 2 3 4 5 6; do az role assignment create &quot;$@&quot; -o none 2&gt;/tmp/grant.err &amp;&amp; return 0
-    grep -qiE &#x27;PrincipalNotFound|does not exist in the directory|NotFound|404&#x27; /tmp/grant.err || { cat /tmp/grant.err &gt;&amp;2; return 1; }
-    echo &quot;identity not visible yet, retrying in $((i * 15))s&quot; &gt;&amp;2; sleep $((i * 15)); done; cat /tmp/grant.err &gt;&amp;2; return 1; }
 fill() {  # fill &lt;download&gt; : copy with placeholders replaced; prints the filled path
   sed -e &quot;s|__SUBSCRIPTION_ID__|$SUB|g&quot; -e &quot;s|__RESOURCE_GROUP__|$RG|g&quot; -e &quot;s|__LOCATION__|$LOCATION|g&quot; \
       -e &quot;s|__TENANT_ID__|$TENANT|g&quot; -e &quot;s|__WORKSPACE_RESOURCE_ID__|${WS_ID:-}|g&quot; -e &quot;s|__DCE_RESOURCE_ID__|${DCE_ID:-}|g&quot; \
       -e &quot;s|__LAKE_TABLE__|${LAKE_TABLE:-}|g&quot; -e &quot;s|__ABSTRACT_BASE_URL__|${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}|g&quot; \
-      -e &quot;s|__ABSTRACT_HOST__|$(printf &#x27;%s&#x27; &quot;${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}&quot; | sed -e &#x27;s|^https://||&#x27; -e &#x27;s|/.*||&#x27;)|g&quot; \
       -e &quot;s|__ABSTRACT_VENDOR_ACCOUNT_ID__|${ABSTRACT_VENDOR_ACCOUNT_ID:-}|g&quot; -e &quot;s|__KEY_VAULT_SECRET_URI__|${KV_SECRET_URI:-}|g&quot; \
       &quot;$DL/$1&quot; &gt; &quot;$OUT/$1&quot; &amp;&amp; echo &quot;$OUT/$1&quot;
 }
 ARM=https://management.azure.com   # jq is also used (preinstalled in Cloud Shell)
 DCR_ID=$(az monitor data-collection rule show -g &quot;$RG&quot; -n &quot;$DCR&quot; --query id -o tsv)
 SP_OID=$(az ad sp show --id &quot;$APP_ID&quot; --query id -o tsv)     # APP_ID from component 6
+grant() {  # az role assignment create, retried: a newly created identity is not visible to Azure RBAC at once
+  for i in 1 2 3 4 5 6; do az role assignment create &quot;$@&quot; -o none 2&gt;/tmp/grant.err &amp;&amp; return 0
+    grep -qiE &#x27;PrincipalNotFound|does not exist in the directory|NotFound|404&#x27; /tmp/grant.err || { cat /tmp/grant.err &gt;&amp;2; return 1; }
+    echo &quot;identity not visible yet, retrying in $((i * 15))s&quot; &gt;&amp;2; sleep $((i * 15)); done; cat /tmp/grant.err &gt;&amp;2; return 1; }
 grant --assignee-object-id &quot;$SP_OID&quot; --assignee-principal-type ServicePrincipal \
   --role 3913510d-42f4-4e42-8a64-420c390055eb --scope &quot;$DCR_ID&quot;</code></pre></div><div class="donew"><b>Done when</b><div class="code"><div class="code-h"><span>Read it back</span><button type="button" class="copy" data-copy>Copy</button></div><pre><code>az role assignment list --assignee &quot;$SP_OID&quot; --scope &quot;$DCR_ID&quot; --query &quot;[].roleDefinitionName&quot; -o tsv</code></pre></div><p>Monitoring Metrics Publisher.</p></div></details><details><summary>Azure PowerShell <span class="b adv">From Microsoft Learn</span></summary><div class="code"><div class="code-h"><span>PowerShell 7 · Az modules</span><button type="button" class="copy" data-copy>Copy</button></div><pre><code># Run in PowerShell 7 with the Az modules (Az.Accounts, Az.Resources, Az.OperationalInsights, Az.Monitor,
 # Az.SecurityInsights, Az.KeyVault, Az.ApplicationInsights, Az.LogicApp).
@@ -1091,7 +1054,6 @@ function Fill([string]$Name) {   # copy of a download with its placeholders repl
   $map = @{ &#x27;__SUBSCRIPTION_ID__&#x27; = $Sub; &#x27;__RESOURCE_GROUP__&#x27; = $Rg; &#x27;__LOCATION__&#x27; = $Location; &#x27;__TENANT_ID__&#x27; = $Tenant
             &#x27;__WORKSPACE_RESOURCE_ID__&#x27; = $WsId; &#x27;__DCE_RESOURCE_ID__&#x27; = $DceId; &#x27;__LAKE_TABLE__&#x27; = $LakeTable
             &#x27;__ABSTRACT_BASE_URL__&#x27; = ($AbstractBaseUrl ?? &#x27;https://api.abstractsecurity.app&#x27;)
-            &#x27;__ABSTRACT_HOST__&#x27; = ([uri]($AbstractBaseUrl ?? &#x27;https://api.abstractsecurity.app&#x27;)).Host
             &#x27;__ABSTRACT_VENDOR_ACCOUNT_ID__&#x27; = $AbstractVendorAccountId; &#x27;__KEY_VAULT_SECRET_URI__&#x27; = $KvSecretUri }
   foreach ($k in $map.Keys) { $t = $t.Replace($k, [string]$map[$k]) }
   Set-Content -Path &quot;$Out/$Name&quot; -Value $t -NoNewline; return &quot;$Out/$Name&quot;
@@ -1106,15 +1068,10 @@ az account set --subscription &quot;$SUB&quot;
 TENANT=$(az account show --query tenantId -o tsv)
 az extension add --name monitor-control-service --upgrade --only-show-errors   # az monitor data-collection
 mkdir -p &quot;$OUT&quot;
-grant() {  # grant &lt;az role assignment create args...&gt;: retried, a just-created identity is not visible to Azure RBAC at once
-  for i in 1 2 3 4 5 6; do az role assignment create &quot;$@&quot; -o none 2&gt;/tmp/grant.err &amp;&amp; return 0
-    grep -qiE &#x27;PrincipalNotFound|does not exist in the directory|NotFound|404&#x27; /tmp/grant.err || { cat /tmp/grant.err &gt;&amp;2; return 1; }
-    echo &quot;identity not visible yet, retrying in $((i * 15))s&quot; &gt;&amp;2; sleep $((i * 15)); done; cat /tmp/grant.err &gt;&amp;2; return 1; }
 fill() {  # fill &lt;download&gt; : copy with placeholders replaced; prints the filled path
   sed -e &quot;s|__SUBSCRIPTION_ID__|$SUB|g&quot; -e &quot;s|__RESOURCE_GROUP__|$RG|g&quot; -e &quot;s|__LOCATION__|$LOCATION|g&quot; \
       -e &quot;s|__TENANT_ID__|$TENANT|g&quot; -e &quot;s|__WORKSPACE_RESOURCE_ID__|${WS_ID:-}|g&quot; -e &quot;s|__DCE_RESOURCE_ID__|${DCE_ID:-}|g&quot; \
       -e &quot;s|__LAKE_TABLE__|${LAKE_TABLE:-}|g&quot; -e &quot;s|__ABSTRACT_BASE_URL__|${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}|g&quot; \
-      -e &quot;s|__ABSTRACT_HOST__|$(printf &#x27;%s&#x27; &quot;${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}&quot; | sed -e &#x27;s|^https://||&#x27; -e &#x27;s|/.*||&#x27;)|g&quot; \
       -e &quot;s|__ABSTRACT_VENDOR_ACCOUNT_ID__|${ABSTRACT_VENDOR_ACCOUNT_ID:-}|g&quot; -e &quot;s|__KEY_VAULT_SECRET_URI__|${KV_SECRET_URI:-}|g&quot; \
       &quot;$DL/$1&quot; &gt; &quot;$OUT/$1&quot; &amp;&amp; echo &quot;$OUT/$1&quot;
 }
@@ -1134,7 +1091,6 @@ function Fill([string]$Name) {   # copy of a download with its placeholders repl
   $map = @{ &#x27;__SUBSCRIPTION_ID__&#x27; = $Sub; &#x27;__RESOURCE_GROUP__&#x27; = $Rg; &#x27;__LOCATION__&#x27; = $Location; &#x27;__TENANT_ID__&#x27; = $Tenant
             &#x27;__WORKSPACE_RESOURCE_ID__&#x27; = $WsId; &#x27;__DCE_RESOURCE_ID__&#x27; = $DceId; &#x27;__LAKE_TABLE__&#x27; = $LakeTable
             &#x27;__ABSTRACT_BASE_URL__&#x27; = ($AbstractBaseUrl ?? &#x27;https://api.abstractsecurity.app&#x27;)
-            &#x27;__ABSTRACT_HOST__&#x27; = ([uri]($AbstractBaseUrl ?? &#x27;https://api.abstractsecurity.app&#x27;)).Host
             &#x27;__ABSTRACT_VENDOR_ACCOUNT_ID__&#x27; = $AbstractVendorAccountId; &#x27;__KEY_VAULT_SECRET_URI__&#x27; = $KvSecretUri }
   foreach ($k in $map.Keys) { $t = $t.Replace($k, [string]$map[$k]) }
   Set-Content -Path &quot;$Out/$Name&quot; -Value $t -NoNewline; return &quot;$Out/$Name&quot;
@@ -1150,15 +1106,10 @@ az account set --subscription &quot;$SUB&quot;
 TENANT=$(az account show --query tenantId -o tsv)
 az extension add --name monitor-control-service --upgrade --only-show-errors   # az monitor data-collection
 mkdir -p &quot;$OUT&quot;
-grant() {  # grant &lt;az role assignment create args...&gt;: retried, a just-created identity is not visible to Azure RBAC at once
-  for i in 1 2 3 4 5 6; do az role assignment create &quot;$@&quot; -o none 2&gt;/tmp/grant.err &amp;&amp; return 0
-    grep -qiE &#x27;PrincipalNotFound|does not exist in the directory|NotFound|404&#x27; /tmp/grant.err || { cat /tmp/grant.err &gt;&amp;2; return 1; }
-    echo &quot;identity not visible yet, retrying in $((i * 15))s&quot; &gt;&amp;2; sleep $((i * 15)); done; cat /tmp/grant.err &gt;&amp;2; return 1; }
 fill() {  # fill &lt;download&gt; : copy with placeholders replaced; prints the filled path
   sed -e &quot;s|__SUBSCRIPTION_ID__|$SUB|g&quot; -e &quot;s|__RESOURCE_GROUP__|$RG|g&quot; -e &quot;s|__LOCATION__|$LOCATION|g&quot; \
       -e &quot;s|__TENANT_ID__|$TENANT|g&quot; -e &quot;s|__WORKSPACE_RESOURCE_ID__|${WS_ID:-}|g&quot; -e &quot;s|__DCE_RESOURCE_ID__|${DCE_ID:-}|g&quot; \
       -e &quot;s|__LAKE_TABLE__|${LAKE_TABLE:-}|g&quot; -e &quot;s|__ABSTRACT_BASE_URL__|${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}|g&quot; \
-      -e &quot;s|__ABSTRACT_HOST__|$(printf &#x27;%s&#x27; &quot;${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}&quot; | sed -e &#x27;s|^https://||&#x27; -e &#x27;s|/.*||&#x27;)|g&quot; \
       -e &quot;s|__ABSTRACT_VENDOR_ACCOUNT_ID__|${ABSTRACT_VENDOR_ACCOUNT_ID:-}|g&quot; -e &quot;s|__KEY_VAULT_SECRET_URI__|${KV_SECRET_URI:-}|g&quot; \
       &quot;$DL/$1&quot; &gt; &quot;$OUT/$1&quot; &amp;&amp; echo &quot;$OUT/$1&quot;
 }
@@ -1185,7 +1136,6 @@ function Fill([string]$Name) {   # copy of a download with its placeholders repl
   $map = @{ &#x27;__SUBSCRIPTION_ID__&#x27; = $Sub; &#x27;__RESOURCE_GROUP__&#x27; = $Rg; &#x27;__LOCATION__&#x27; = $Location; &#x27;__TENANT_ID__&#x27; = $Tenant
             &#x27;__WORKSPACE_RESOURCE_ID__&#x27; = $WsId; &#x27;__DCE_RESOURCE_ID__&#x27; = $DceId; &#x27;__LAKE_TABLE__&#x27; = $LakeTable
             &#x27;__ABSTRACT_BASE_URL__&#x27; = ($AbstractBaseUrl ?? &#x27;https://api.abstractsecurity.app&#x27;)
-            &#x27;__ABSTRACT_HOST__&#x27; = ([uri]($AbstractBaseUrl ?? &#x27;https://api.abstractsecurity.app&#x27;)).Host
             &#x27;__ABSTRACT_VENDOR_ACCOUNT_ID__&#x27; = $AbstractVendorAccountId; &#x27;__KEY_VAULT_SECRET_URI__&#x27; = $KvSecretUri }
   foreach ($k in $map.Keys) { $t = $t.Replace($k, [string]$map[$k]) }
   Set-Content -Path &quot;$Out/$Name&quot; -Value $t -NoNewline; return &quot;$Out/$Name&quot;
@@ -1206,15 +1156,10 @@ az account set --subscription &quot;$SUB&quot;
 TENANT=$(az account show --query tenantId -o tsv)
 az extension add --name monitor-control-service --upgrade --only-show-errors   # az monitor data-collection
 mkdir -p &quot;$OUT&quot;
-grant() {  # grant &lt;az role assignment create args...&gt;: retried, a just-created identity is not visible to Azure RBAC at once
-  for i in 1 2 3 4 5 6; do az role assignment create &quot;$@&quot; -o none 2&gt;/tmp/grant.err &amp;&amp; return 0
-    grep -qiE &#x27;PrincipalNotFound|does not exist in the directory|NotFound|404&#x27; /tmp/grant.err || { cat /tmp/grant.err &gt;&amp;2; return 1; }
-    echo &quot;identity not visible yet, retrying in $((i * 15))s&quot; &gt;&amp;2; sleep $((i * 15)); done; cat /tmp/grant.err &gt;&amp;2; return 1; }
 fill() {  # fill &lt;download&gt; : copy with placeholders replaced; prints the filled path
   sed -e &quot;s|__SUBSCRIPTION_ID__|$SUB|g&quot; -e &quot;s|__RESOURCE_GROUP__|$RG|g&quot; -e &quot;s|__LOCATION__|$LOCATION|g&quot; \
       -e &quot;s|__TENANT_ID__|$TENANT|g&quot; -e &quot;s|__WORKSPACE_RESOURCE_ID__|${WS_ID:-}|g&quot; -e &quot;s|__DCE_RESOURCE_ID__|${DCE_ID:-}|g&quot; \
       -e &quot;s|__LAKE_TABLE__|${LAKE_TABLE:-}|g&quot; -e &quot;s|__ABSTRACT_BASE_URL__|${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}|g&quot; \
-      -e &quot;s|__ABSTRACT_HOST__|$(printf &#x27;%s&#x27; &quot;${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}&quot; | sed -e &#x27;s|^https://||&#x27; -e &#x27;s|/.*||&#x27;)|g&quot; \
       -e &quot;s|__ABSTRACT_VENDOR_ACCOUNT_ID__|${ABSTRACT_VENDOR_ACCOUNT_ID:-}|g&quot; -e &quot;s|__KEY_VAULT_SECRET_URI__|${KV_SECRET_URI:-}|g&quot; \
       &quot;$DL/$1&quot; &gt; &quot;$OUT/$1&quot; &amp;&amp; echo &quot;$OUT/$1&quot;
 }
@@ -1252,7 +1197,6 @@ function Fill([string]$Name) {   # copy of a download with its placeholders repl
   $map = @{ &#x27;__SUBSCRIPTION_ID__&#x27; = $Sub; &#x27;__RESOURCE_GROUP__&#x27; = $Rg; &#x27;__LOCATION__&#x27; = $Location; &#x27;__TENANT_ID__&#x27; = $Tenant
             &#x27;__WORKSPACE_RESOURCE_ID__&#x27; = $WsId; &#x27;__DCE_RESOURCE_ID__&#x27; = $DceId; &#x27;__LAKE_TABLE__&#x27; = $LakeTable
             &#x27;__ABSTRACT_BASE_URL__&#x27; = ($AbstractBaseUrl ?? &#x27;https://api.abstractsecurity.app&#x27;)
-            &#x27;__ABSTRACT_HOST__&#x27; = ([uri]($AbstractBaseUrl ?? &#x27;https://api.abstractsecurity.app&#x27;)).Host
             &#x27;__ABSTRACT_VENDOR_ACCOUNT_ID__&#x27; = $AbstractVendorAccountId; &#x27;__KEY_VAULT_SECRET_URI__&#x27; = $KvSecretUri }
   foreach ($k in $map.Keys) { $t = $t.Replace($k, [string]$map[$k]) }
   Set-Content -Path &quot;$Out/$Name&quot; -Value $t -NoNewline; return &quot;$Out/$Name&quot;
@@ -1282,7 +1226,7 @@ foreach ($w in &#x27;workbook-abstract&#x27;) {
 }
 # No cmdlet for data connector definitions.
 Invoke-AzRestMethod -Method PUT -Path &quot;$Si/dataConnectorDefinitions/AbstractSecurityConnector?api-version=2022-09-01-preview&quot; -Payload (Get-Content -Raw &quot;$Dl/data-connector.json&quot;)
-Invoke-AzRestMethod -Method PUT -Path &quot;$Si/automationRules/d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f?api-version=2023-02-01-preview&quot; -Payload (Get-Content -Raw (Fill &#x27;automation-tag.json&#x27;))</code></pre></div><div class="donew"><b>Done when</b><div class="code"><div class="code-h"><span>Read it back</span><button type="button" class="copy" data-copy>Copy</button></div><pre><code>Get-AzSentinelAlertRule -ResourceGroupName $Rg -WorkspaceName $Ws | Where-Object DisplayName -like &#x27;Abstract*&#x27; | Measure-Object</code></pre></div><p>Count 6.</p></div></details></div><details><summary>Notes</summary><ul><li>enabledAnalyticsRules and enableAutomationRules: the rule and automation files ship disabled. To turn one on, set .properties.enabled (rules) or .properties.triggeringLogic.isEnabled (automation) to true with jq before the PUT, or turn it on under Analytics / Automation.</li><li>The automation rules match incidents by the analytics rules&#x27; resource IDs. Rules created by hand in the portal get new IDs, so the tag rule&#x27;s condition must name those rules instead.</li><li>Workbook resource names are new GUIDs here; the template derives them with guid(). A later template run therefore adds a second copy rather than updating these.</li><li>The parser, rule and hunting texts in the downloads are for store-once off and no vendor lanes. With other choices, take them from the what-if (the template substitutes the lane list and the store-once flag into them).</li></ul></details></article><article class="comp" id="manual-playbooks"><h3><span class="num">11</span>Playbooks, their API connections and roles, and the automation rules that run them</h3><p class="sets"><b>Template settings</b> <a href="#set-deployPlaybooks"><code>deployPlaybooks</code></a>, <a href="#set-deployPlaybookAutomationRules"><code>deployPlaybookAutomationRules</code></a>, <a href="#set-enableAutomationRules"><code>enableAutomationRules</code></a>, <a href="#set-abstractBaseUrl"><code>abstractBaseUrl</code></a>, <a href="#set-abstractVendorAccountId"><code>abstractVendorAccountId</code></a>, <a href="#set-keyVaultSecretUri"><code>keyVaultSecretUri</code></a>, <a href="#set-lookbackHours"><code>lookbackHours</code></a>, <a href="#set-grantPlaybookRoles"><code>grantPlaybookRoles</code></a>, <a href="#set-grantPlaybookResponder"><code>grantPlaybookResponder</code></a>, <a href="#set-grantPlaybookSecretsUser"><code>grantPlaybookSecretsUser</code></a></p><details><summary>What the template creates</summary><ul><li>Three Logic Apps (Microsoft.Logic/workflows, api-version 2017-07-01, state Enabled, system-assigned identity): Abstract-Enrich-Incident, Abstract-Verdict, Abstract-Tune-At-Source. Trigger: Microsoft Sentinel incident (ApiConnectionWebhook /incident-creation). Parameters abstractVendorAccountId, keyVaultSecretUri, lookbackHours (Enrich, default 24), verdictConfidenceThreshold (Verdict, default 80) and verdictCloseBenign (Verdict, default false).</li><li>The Abstract Security API custom connector (Microsoft.Web/customApis Abstract-Security-API, api-version 2016-06-01): search events, start and read an ASTRO verdict, create a tuning filter; API-key security on the Authorization header.</li><li>A second API connection per playbook: abstractsecurity-&lt;playbook&gt;, to that connector, holding Bearer and the Abstract API key (the template sets it from Key Vault through a Key Vault reference).</li><li>One API connection per playbook: Microsoft.Web/connections azuresentinel-&lt;playbook&gt; (api-version 2016-06-01, kind V1, managed API azuresentinel, parameterValueType Alternative), used with managed-identity authentication.</li><li>Roles for each playbook identity (playbook-grants.bicep): Microsoft Sentinel Responder (3e150937-b8fe-4cfb-8069-0eaf05ecd056) on the workspace; Key Vault Secrets User (4633458b-17de-408a-b874-0445c86b69e6) on the secret only, not the vault.</li><li>Automation rules (deployPlaybookAutomationRules): e4f5a6b7-… order 2, incident created by the three Abstract incident rules, Run playbook Abstract-Verdict; f5a6b7c8-… order 3, incident updated with status changed to Closed, Run playbook Abstract-Tune-At-Source. Disabled unless enableAutomationRules.</li><li>Prerequisite the template does not grant: Microsoft Sentinel Automation Contributor (f4c81013-99ee-4d62-a7ee-b3f1f648599a) on the playbooks&#x27; resource group for the Azure Security Insights app (98785600-1bb7-4fb9-b9fa-19afe2c8a360), about 10 minutes before.</li></ul></details><div class="forms"><details open><summary>Portal</summary><ol class="psteps"><li>Microsoft Sentinel › Settings › Settings › Playbook permissions › Configure permissions: tick the resource group › Apply (grants Microsoft Sentinel Automation Contributor to Azure Security Insights).</li><li>No portal form loads a Logic App&#x27;s full definition with its connection: create each playbook with the Azure CLI or PowerShell step, or Deploy a custom template › Build your own template in the editor with the connection and workflow bodies.</li><li>Each Logic App › Settings › Identity › System assigned › On › Save (the CLI and PowerShell bodies already set it).</li><li>Workspace › Access control (IAM) › Add role assignment: Microsoft Sentinel Responder › Managed identity › Logic App › the three playbooks › Review + assign.</li><li>Key vault › Objects › Secrets › abstract-api-key › Access control (IAM) › Add role assignment: Key Vault Secrets User › Managed identity › Logic App › the three playbooks › Review + assign.</li><li>Microsoft Sentinel › Configuration › Automation › Create › Automation rule: When incident is created, Analytic rule name contains the Finding, High or Critical and Repeated auth failures rules, action Run playbook › Abstract-Verdict, order 2. A second rule: When incident is updated, Status changed to Closed, action Run playbook › Abstract-Tune-At-Source, order 3.</li></ol><div class="donew"><b>Done when</b><p>Microsoft Sentinel › Automation › Active playbooks lists the three; each Logic App › Identity shows System assigned On; the workspace&#x27;s Access control (IAM) shows them as Microsoft Sentinel Responder.</p><p>Playbooks can run and update incidents.</p></div></details><details><summary>Azure CLI <span class="b ok">Run in the lab</span></summary><div class="code"><div class="code-h"><span>Bash · Cloud Shell or Azure CLI</span><button type="button" class="copy" data-copy>Copy</button></div><pre><code># Run in bash (Azure Cloud Shell or a local shell with Azure CLI 2.60 or later).
+Invoke-AzRestMethod -Method PUT -Path &quot;$Si/automationRules/d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f?api-version=2023-02-01-preview&quot; -Payload (Get-Content -Raw (Fill &#x27;automation-tag.json&#x27;))</code></pre></div><div class="donew"><b>Done when</b><div class="code"><div class="code-h"><span>Read it back</span><button type="button" class="copy" data-copy>Copy</button></div><pre><code>Get-AzSentinelAlertRule -ResourceGroupName $Rg -WorkspaceName $Ws | Where-Object DisplayName -like &#x27;Abstract*&#x27; | Measure-Object</code></pre></div><p>Count 6.</p></div></details></div><details><summary>Notes</summary><ul><li>enabledAnalyticsRules and enableAutomationRules: the rule and automation files ship disabled. To turn one on, set .properties.enabled (rules) or .properties.triggeringLogic.isEnabled (automation) to true with jq before the PUT, or turn it on under Analytics / Automation.</li><li>The automation rules match incidents by the analytics rules&#x27; resource IDs. Rules created by hand in the portal get new IDs, so the tag rule&#x27;s condition must name those rules instead.</li><li>Workbook resource names are new GUIDs here; the template derives them with guid(). A later template run therefore adds a second copy rather than updating these.</li><li>The parser, rule and hunting texts in the downloads are for store-once off and no vendor lanes. With other choices, take them from the what-if (the template substitutes the lane list and the store-once flag into them).</li></ul></details></article><article class="comp" id="manual-playbooks"><h3><span class="num">11</span>Playbooks, their API connections and roles, and the automation rules that run them</h3><p class="sets"><b>Template settings</b> <a href="#set-deployPlaybooks"><code>deployPlaybooks</code></a>, <a href="#set-deployPlaybookAutomationRules"><code>deployPlaybookAutomationRules</code></a>, <a href="#set-enableAutomationRules"><code>enableAutomationRules</code></a>, <a href="#set-abstractBaseUrl"><code>abstractBaseUrl</code></a>, <a href="#set-abstractVendorAccountId"><code>abstractVendorAccountId</code></a>, <a href="#set-keyVaultSecretUri"><code>keyVaultSecretUri</code></a>, <a href="#set-lookbackHours"><code>lookbackHours</code></a>, <a href="#set-verdictConfidenceThreshold"><code>verdictConfidenceThreshold</code></a>, <a href="#set-verdictCloseBenign"><code>verdictCloseBenign</code></a>, <a href="#set-grantPlaybookRoles"><code>grantPlaybookRoles</code></a>, <a href="#set-grantPlaybookResponder"><code>grantPlaybookResponder</code></a>, <a href="#set-grantPlaybookSecretsUser"><code>grantPlaybookSecretsUser</code></a></p><details><summary>What the template creates</summary><ul><li>Three Logic Apps (Microsoft.Logic/workflows, api-version 2017-07-01, state Enabled, system-assigned identity): Abstract-Enrich-Incident, Abstract-Verdict, Abstract-Tune-At-Source. Trigger: Microsoft Sentinel incident (ApiConnectionWebhook /incident-creation). Parameters abstractVendorAccountId, keyVaultSecretUri, lookbackHours (Enrich, default 24), verdictConfidenceThreshold (Verdict, default 80) and verdictCloseBenign (Verdict, default false).</li><li>The Abstract Security API custom connector (Microsoft.Web/customApis Abstract-Security-API, api-version 2016-06-01): search events, start and read an ASTRO verdict, create a tuning filter; API-key security on the Authorization header.</li><li>A second API connection per playbook: abstractsecurity-&lt;playbook&gt;, to that connector, holding Bearer and the Abstract API key (the template sets it from Key Vault through a Key Vault reference).</li><li>One API connection per playbook: Microsoft.Web/connections azuresentinel-&lt;playbook&gt; (api-version 2016-06-01, kind V1, managed API azuresentinel, parameterValueType Alternative), used with managed-identity authentication.</li><li>Roles for each playbook identity (playbook-grants.bicep): Microsoft Sentinel Responder (3e150937-b8fe-4cfb-8069-0eaf05ecd056) on the workspace; Key Vault Secrets User (4633458b-17de-408a-b874-0445c86b69e6) on the secret only, not the vault.</li><li>Automation rules (deployPlaybookAutomationRules): e4f5a6b7-… order 2, incident created by the three Abstract incident rules, Run playbook Abstract-Verdict; f5a6b7c8-… order 3, incident updated with status changed to Closed, Run playbook Abstract-Tune-At-Source. Disabled unless enableAutomationRules.</li><li>Prerequisite the template does not grant: Microsoft Sentinel Automation Contributor (f4c81013-99ee-4d62-a7ee-b3f1f648599a) on the playbooks&#x27; resource group for the Azure Security Insights app (98785600-1bb7-4fb9-b9fa-19afe2c8a360), about 10 minutes before.</li></ul></details><div class="forms"><details open><summary>Portal</summary><ol class="psteps"><li>Microsoft Sentinel › Settings › Settings › Playbook permissions › Configure permissions: tick the resource group › Apply (grants Microsoft Sentinel Automation Contributor to Azure Security Insights).</li><li>No portal form loads a Logic App&#x27;s full definition with its connection: create each playbook with the Azure CLI or PowerShell step, or Deploy a custom template › Build your own template in the editor with the connection and workflow bodies.</li><li>Each Logic App › Settings › Identity › System assigned › On › Save (the CLI and PowerShell bodies already set it).</li><li>Workspace › Access control (IAM) › Add role assignment: Microsoft Sentinel Responder › Managed identity › Logic App › the three playbooks › Review + assign.</li><li>Key vault › Objects › Secrets › abstract-api-key › Access control (IAM) › Add role assignment: Key Vault Secrets User › Managed identity › Logic App › the three playbooks › Review + assign.</li><li>Microsoft Sentinel › Configuration › Automation › Create › Automation rule: When incident is created, Analytic rule name contains the Finding, High or Critical and Repeated auth failures rules, action Run playbook › Abstract-Verdict, order 2. A second rule: When incident is updated, Status changed to Closed, action Run playbook › Abstract-Tune-At-Source, order 3.</li></ol><div class="donew"><b>Done when</b><p>Microsoft Sentinel › Automation › Active playbooks lists the three; each Logic App › Identity shows System assigned On; the workspace&#x27;s Access control (IAM) shows them as Microsoft Sentinel Responder.</p><p>Playbooks can run and update incidents.</p></div></details><details><summary>Azure CLI <span class="b ok">Run in the lab</span></summary><div class="code"><div class="code-h"><span>Bash · Cloud Shell or Azure CLI</span><button type="button" class="copy" data-copy>Copy</button></div><pre><code># Run in bash (Azure Cloud Shell or a local shell with Azure CLI 2.60 or later).
 SUB=&lt;subscription-id&gt;; RG=&lt;resource-group&gt;; LOCATION=&lt;region&gt;     # the workspace&#x27;s region
 WS=&lt;workspace-name&gt;; DCE=abstract-dce; DCR=abstract-dcr; TABLE=AbstractEventLogs_CL
 DL=./abstract-manual          # folder holding this guide&#x27;s downloads
@@ -1291,15 +1235,10 @@ az account set --subscription &quot;$SUB&quot;
 TENANT=$(az account show --query tenantId -o tsv)
 az extension add --name monitor-control-service --upgrade --only-show-errors   # az monitor data-collection
 mkdir -p &quot;$OUT&quot;
-grant() {  # grant &lt;az role assignment create args...&gt;: retried, a just-created identity is not visible to Azure RBAC at once
-  for i in 1 2 3 4 5 6; do az role assignment create &quot;$@&quot; -o none 2&gt;/tmp/grant.err &amp;&amp; return 0
-    grep -qiE &#x27;PrincipalNotFound|does not exist in the directory|NotFound|404&#x27; /tmp/grant.err || { cat /tmp/grant.err &gt;&amp;2; return 1; }
-    echo &quot;identity not visible yet, retrying in $((i * 15))s&quot; &gt;&amp;2; sleep $((i * 15)); done; cat /tmp/grant.err &gt;&amp;2; return 1; }
 fill() {  # fill &lt;download&gt; : copy with placeholders replaced; prints the filled path
   sed -e &quot;s|__SUBSCRIPTION_ID__|$SUB|g&quot; -e &quot;s|__RESOURCE_GROUP__|$RG|g&quot; -e &quot;s|__LOCATION__|$LOCATION|g&quot; \
       -e &quot;s|__TENANT_ID__|$TENANT|g&quot; -e &quot;s|__WORKSPACE_RESOURCE_ID__|${WS_ID:-}|g&quot; -e &quot;s|__DCE_RESOURCE_ID__|${DCE_ID:-}|g&quot; \
       -e &quot;s|__LAKE_TABLE__|${LAKE_TABLE:-}|g&quot; -e &quot;s|__ABSTRACT_BASE_URL__|${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}|g&quot; \
-      -e &quot;s|__ABSTRACT_HOST__|$(printf &#x27;%s&#x27; &quot;${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}&quot; | sed -e &#x27;s|^https://||&#x27; -e &#x27;s|/.*||&#x27;)|g&quot; \
       -e &quot;s|__ABSTRACT_VENDOR_ACCOUNT_ID__|${ABSTRACT_VENDOR_ACCOUNT_ID:-}|g&quot; -e &quot;s|__KEY_VAULT_SECRET_URI__|${KV_SECRET_URI:-}|g&quot; \
       &quot;$DL/$1&quot; &gt; &quot;$OUT/$1&quot; &amp;&amp; echo &quot;$OUT/$1&quot;
 }
@@ -1307,17 +1246,27 @@ ARM=https://management.azure.com   # jq is also used (preinstalled in Cloud Shel
 WS_ID=$(az monitor log-analytics workspace show -g &quot;$RG&quot; -n &quot;$WS&quot; --query id -o tsv)
 # Once, about 10 minutes before the automation rules:
 ASI_OID=$(az ad sp show --id 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --query id -o tsv)
+grant() {  # az role assignment create, retried: a newly created identity is not visible to Azure RBAC at once
+  for i in 1 2 3 4 5 6; do az role assignment create &quot;$@&quot; -o none 2&gt;/tmp/grant.err &amp;&amp; return 0
+    grep -qiE &#x27;PrincipalNotFound|does not exist in the directory|NotFound|404&#x27; /tmp/grant.err || { cat /tmp/grant.err &gt;&amp;2; return 1; }
+    echo &quot;identity not visible yet, retrying in $((i * 15))s&quot; &gt;&amp;2; sleep $((i * 15)); done; cat /tmp/grant.err &gt;&amp;2; return 1; }
 grant --assignee-object-id &quot;$ASI_OID&quot; --assignee-principal-type ServicePrincipal \
   --role f4c81013-99ee-4d62-a7ee-b3f1f648599a --scope &quot;/subscriptions/$SUB/resourceGroups/$RG&quot;
-ABSTRACT_VENDOR_ACCOUNT_ID=&lt;vendor-account-id&gt;; KV_SECRET_URI=&lt;secret-uri-with-api-version&gt;   # from component 9; may be empty
+ABSTRACT_VENDOR_ACCOUNT_ID=&lt;vendor-account-id&gt;
+KV_SECRET_URI=&lt;secret-uri-with-api-version&gt;   # from component 9; may be empty
 RGP=&quot;$ARM/subscriptions/$SUB/resourceGroups/$RG/providers&quot;
-az rest --method put --url &quot;$RGP/Microsoft.Web/customApis/Abstract-Security-API?api-version=2016-06-01&quot; --body @&quot;$(fill playbook-connector.json)&quot; -o none
+CONNECTOR=$(fill playbook-connector.json)
+API_HOST=$(sed -n &#x27;s|.*&quot;serviceUrl&quot;: &quot;https://\([^/&quot;]*\).*|\1|p&#x27; &quot;$CONNECTOR&quot;)   # the Abstract API address without https://
+sed -i.orig &quot;s|__ABSTRACT_HOST__|$API_HOST|&quot; &quot;$CONNECTOR&quot;
+az rest --method put --url &quot;$RGP/Microsoft.Web/customApis/Abstract-Security-API?api-version=2016-06-01&quot; --body @&quot;$CONNECTOR&quot; -o none
 # Each playbook&#x27;s Abstract connection holds the key (&quot;Bearer &lt;key&gt;&quot;), read from Key Vault into a private file that is deleted.
-umask 077; CONN_BODY=$(mktemp)
+umask 077
+CONN_BODY=$(mktemp)
 for p in Abstract-Enrich-Incident Abstract-Verdict Abstract-Tune-At-Source; do
   az rest --method put --url &quot;$RGP/Microsoft.Web/connections/azuresentinel-$p?api-version=2016-06-01&quot; --body @&quot;$(fill playbook-$p.connection.json)&quot; -o none
-  if [ -n &quot;${KV_SECRET_URI:-}&quot; ]; then
-    az keyvault secret show --id &quot;${KV_SECRET_URI%%\?*}&quot; --query value -o tsv | python3 -c &#x27;import json,sys
+  if [ -n &quot;$KV_SECRET_URI&quot; ]; then
+    KV_SECRET_ID=$(printf &#x27;%s&#x27; &quot;$KV_SECRET_URI&quot; | sed &#x27;s/[?].*//&#x27;)
+    az keyvault secret show --id &quot;$KV_SECRET_ID&quot; --query value -o tsv | python3 -c &#x27;import json,sys
 print(json.dumps({&quot;location&quot;: sys.argv[1], &quot;properties&quot;: {&quot;displayName&quot;: sys.argv[2], &quot;api&quot;: {&quot;id&quot;: sys.argv[3]},
                   &quot;parameterValues&quot;: {&quot;api_key&quot;: &quot;Bearer &quot; + sys.stdin.read().strip()}}}))&#x27; &quot;$LOCATION&quot; &quot;abstractsecurity-$p&quot; \
       &quot;/subscriptions/$SUB/resourceGroups/$RG/providers/Microsoft.Web/customApis/Abstract-Security-API&quot; &gt; &quot;$CONN_BODY&quot;
@@ -1346,7 +1295,6 @@ function Fill([string]$Name) {   # copy of a download with its placeholders repl
   $map = @{ &#x27;__SUBSCRIPTION_ID__&#x27; = $Sub; &#x27;__RESOURCE_GROUP__&#x27; = $Rg; &#x27;__LOCATION__&#x27; = $Location; &#x27;__TENANT_ID__&#x27; = $Tenant
             &#x27;__WORKSPACE_RESOURCE_ID__&#x27; = $WsId; &#x27;__DCE_RESOURCE_ID__&#x27; = $DceId; &#x27;__LAKE_TABLE__&#x27; = $LakeTable
             &#x27;__ABSTRACT_BASE_URL__&#x27; = ($AbstractBaseUrl ?? &#x27;https://api.abstractsecurity.app&#x27;)
-            &#x27;__ABSTRACT_HOST__&#x27; = ([uri]($AbstractBaseUrl ?? &#x27;https://api.abstractsecurity.app&#x27;)).Host
             &#x27;__ABSTRACT_VENDOR_ACCOUNT_ID__&#x27; = $AbstractVendorAccountId; &#x27;__KEY_VAULT_SECRET_URI__&#x27; = $KvSecretUri }
   foreach ($k in $map.Keys) { $t = $t.Replace($k, [string]$map[$k]) }
   Set-Content -Path &quot;$Out/$Name&quot; -Value $t -NoNewline; return &quot;$Out/$Name&quot;
@@ -1356,7 +1304,9 @@ $Asi = Get-AzADServicePrincipal -ApplicationId 98785600-1bb7-4fb9-b9fa-19afe2c8a
 New-AzRoleAssignment -ObjectId $Asi.Id -ObjectType ServicePrincipal -RoleDefinitionName &#x27;Microsoft Sentinel Automation Contributor&#x27; -Scope &quot;/subscriptions/$Sub/resourceGroups/$Rg&quot;
 $AbstractVendorAccountId = &#x27;&lt;vendor-account-id&gt;&#x27;; $KvSecretUri = &#x27;&lt;secret-uri-with-api-version&gt;&#x27;
 $Rgp = &quot;/subscriptions/$Sub/resourceGroups/$Rg/providers&quot;
-Invoke-AzRestMethod -Method PUT -Path &quot;$Rgp/Microsoft.Web/customApis/Abstract-Security-API`?api-version=2016-06-01&quot; -Payload (Get-Content -Raw (Fill &#x27;playbook-connector.json&#x27;))
+$Connector = Get-Content -Raw (Fill &#x27;playbook-connector.json&#x27;)
+$ApiHost = ([uri](($Connector | ConvertFrom-Json).properties.backendService.serviceUrl)).Host   # the Abstract API address
+Invoke-AzRestMethod -Method PUT -Path &quot;$Rgp/Microsoft.Web/customApis/Abstract-Security-API`?api-version=2016-06-01&quot; -Payload $Connector.Replace(&#x27;__ABSTRACT_HOST__&#x27;, $ApiHost)
 foreach ($p in &#x27;Abstract-Enrich-Incident&#x27;,&#x27;Abstract-Verdict&#x27;,&#x27;Abstract-Tune-At-Source&#x27;) {
   # No cmdlet creates the API connection; New-AzLogicApp has no managed-identity parameter. PUT both.
   Invoke-AzRestMethod -Method PUT -Path &quot;$Rgp/Microsoft.Web/connections/azuresentinel-$p`?api-version=2016-06-01&quot; -Payload (Get-Content -Raw (Fill &quot;playbook-$p.connection.json&quot;))

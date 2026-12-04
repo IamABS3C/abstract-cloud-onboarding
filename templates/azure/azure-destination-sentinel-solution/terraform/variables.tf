@@ -236,6 +236,22 @@ variable "lookbackHours" {
   description = "How many hours of Abstract data the Abstract-Enrich-Incident playbook reads around an incident. Raise it for slow-moving investigations; a longer window makes each run slower. Default: 24. Example: 72."
 }
 
+variable "verdictConfidenceThreshold" {
+  type        = number
+  default     = 80
+  description = "Least ASTRO confidence, 1 to 100, at which the Abstract-Verdict playbook records the verdict on the incident and acts on it. Below it the playbook only comments; a confidence of 0 is never acted on. Default: 80. Example: 90."
+  validation {
+    condition     = var.verdictConfidenceThreshold >= 1 && var.verdictConfidenceThreshold <= 100
+    error_message = "verdictConfidenceThreshold must be 1 to 100."
+  }
+}
+
+variable "verdictCloseBenign" {
+  type        = bool
+  default     = false
+  description = "Let the Abstract-Verdict playbook close an incident whose ASTRO verdict is benign or a false positive at or above verdictConfidenceThreshold. Off: it only comments. Default: false. Example: true."
+}
+
 variable "keyVaultMode" {
   type        = string
   default     = "None"

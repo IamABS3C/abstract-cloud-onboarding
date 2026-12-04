@@ -295,9 +295,22 @@
           {
             "type": 1,
             "content": {
-              "json": "### What Abstract delivers to this workspace\nMeasured from this workspace: where each Abstract event was stored, what store-once kept out of the Abstract table, coverage, delivery lag, which rules fire on the data, and what the playbooks decided. Dollar figures are estimates at the price set below."
+              "json": "**The case.** What Abstract delivers to this workspace, read from its own data: where each Abstract event was stored, what store-once kept out of the Abstract table, coverage, delivery lag, which rules fire on the data, and what the playbooks decided. Dollar figures are estimates at the price set below.",
+              "style": "info"
             },
-            "name": "v-intro"
+            "name": "g-case",
+            "conditionalVisibilities": [
+              {
+                "parameterName": "Tab",
+                "comparison": "isEqualTo",
+                "value": "case"
+              },
+              {
+                "parameterName": "Guidance",
+                "comparison": "isEqualTo",
+                "value": "Yes"
+              }
+            ]
           },
           {
             "type": 9,
@@ -327,7 +340,7 @@
                   "quote": "'",
                   "delimiter": ",",
                   "description": "The Abstract Data Collection Rules whose received and dropped rows the 'Received by the rules' tiles chart.",
-                  "query": "where type =~ 'microsoft.insights/datacollectionrules'\n| where name startswith 'abstract-dcr' or isnotempty(tostring(tags['abstract-lane-family']))\n| project id",
+                  "query": "where type =~ 'microsoft.insights/datacollectionrules'\n| where name startswith 'abstract-dcr' or isnotempty(tostring(tags['abstract-lane-family']))\n| mv-expand d = properties.destinations.logAnalytics\n| where tolower(tostring(d.workspaceResourceId)) == tolower('{Workspace}')\n| distinct id",
                   "crossComponentResources": [
                     "{Subscription}"
                   ],

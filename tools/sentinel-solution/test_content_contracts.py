@@ -47,6 +47,8 @@ def playbooks(c):
     for r in c["resources"]:
         if r["type"] == "Microsoft.Resources/deployments":
             t = r["properties"]["template"]
+            if "PlaybookName" not in t["parameters"]:
+                continue          # the Abstract Security API connector the playbooks call
             name = t["parameters"]["PlaybookName"]["defaultValue"]
             wf = next(x for x in t["resources"] if x["type"] == "Microsoft.Logic/workflows")
             out[name] = json.dumps(wf["properties"]["definition"])

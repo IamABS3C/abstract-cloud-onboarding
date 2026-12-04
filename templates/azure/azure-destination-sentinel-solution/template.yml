@@ -579,6 +579,23 @@ parameters:
   default: 24
   example: 72
   find_it: 'Your choice: how far back an investigation should read'
+- name: verdictConfidenceThreshold
+  type: int
+  required: false
+  description: 'Least ASTRO confidence, 1 to 100, at which the Abstract-Verdict playbook records the verdict on the
+    incident and acts on it. Below it the playbook only comments; a confidence of 0 is never acted on. Default: 80.
+    Example: 90.'
+  default: 80
+  example: 90
+  find_it: 'Logic app Abstract-Verdict > Parameters'
+- name: verdictCloseBenign
+  type: bool
+  required: false
+  description: 'Let the Abstract-Verdict playbook close an incident whose ASTRO verdict is benign or a false positive
+    at or above verdictConfidenceThreshold. Off: it only comments. Default: false. Example: true.'
+  default: false
+  example: true
+  find_it: 'Logic app Abstract-Verdict > Parameters'
 - name: keyVaultMode
   type: string
   required: false

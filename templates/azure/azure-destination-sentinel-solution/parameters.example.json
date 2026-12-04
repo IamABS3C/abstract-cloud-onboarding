@@ -126,6 +126,12 @@
     "lookbackHours": {
       "value": 72
     },
+    "verdictConfidenceThreshold": {
+      "value": 90
+    },
+    "verdictCloseBenign": {
+      "value": true
+    },
     "keyVaultNameSuffix": {
       "value": "2"
     },

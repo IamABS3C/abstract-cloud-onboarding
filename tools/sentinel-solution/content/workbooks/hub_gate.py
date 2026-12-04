@@ -65,11 +65,11 @@ def arg_query(subscription, q):
     return json.loads(r.stdout).get("data", []), None, ms
 
 
-def metrics_query(item, subscription, rules_query, days):
+def metrics_query(item, subscription, rules_query, days, workspace_resource=""):
     """A metrics tile (type 10): the picked Data Collection Rules (the Rules parameter's Resource Graph query), each metric
     summed over the window. Rows = rules with at least one value; the totals go in the sample."""
     t = time.time()
-    rules, err, _ = arg_query(subscription, rules_query)
+    rules, err, _ = arg_query(subscription, rules_query.replace("{Workspace}", workspace_resource))
     if err:
         return None, err, int((time.time() - t) * 1000)
     names = [m["metric"].split("--", 1)[1] for m in item["content"]["metrics"]]
@@ -162,7 +162,7 @@ def main():
         if it.get("type") == 10:
             rules_q = next(p["query"] for x in walk(wb["items"]) if x.get("type") == 9
                            for p in x["content"]["parameters"] if p["name"] == "Rules")
-            rows, err, ms = metrics_query(it, subscription, rules_q, a.days)
+            rows, err, ms = metrics_query(it, subscription, rules_q, a.days, a.workspace_resource)
             results.append({"name": it["name"], "title": c.get("title", ""), "viz": "metrics",
                             "rows": None if rows is None else len(rows), "error": err, "ms": ms, "sample": (rows or [])[:8]})
             continue

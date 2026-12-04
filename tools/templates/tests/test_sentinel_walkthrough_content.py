@@ -63,7 +63,7 @@ def test_what_lights_up_is_on_the_page_for_every_vendor_with_a_solution():
 
 def test_the_workbook_has_eight_tabs_and_each_is_described():
     tabs = page.workbook_tabs()
-    assert [t["label"] for t in tabs] == ["Overview", "Sources & coverage", "Data health", "Security activity", "Detections & response",
+    assert [t["label"] for t in tabs] == ["The case", "Sources & coverage", "Data health", "Security activity", "Detections & response",
                                           "Cost & volume", "Compare workspaces", "How to use"]
     assert "with 8 tabs" in PAGE
     for t in tabs:

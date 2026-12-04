@@ -175,7 +175,9 @@ def test_label_falls_back_when_a_block_changes(monkeypatch):
 
 # PowerShell blocks whose text is unchanged but whose proof no longer holds, so the guide labels them "From Microsoft Learn":
 # the rule block ran in Cloud Shell against the earlier three-dataflow rule file, and local pwsh cannot run it again.
-PS_NOT_REPROVEN: set[str] = set()   # 2026-12-04: the rule block re-ran on the two-dataflow file (capture-1203 ps-proof.json)
+# 2026-12-04: the rule block re-ran on the two-dataflow file (capture-1203 ps-proof.json). Round 3 rebuilt the playbook block on
+# the Abstract connector; its CLI form re-ran in the lab, the PowerShell form did not (it needs an interactive Connect-AzAccount).
+PS_NOT_REPROVEN: set[str] = {"content-playbooks"}
 
 
 def test_every_cli_and_powershell_block_ran():

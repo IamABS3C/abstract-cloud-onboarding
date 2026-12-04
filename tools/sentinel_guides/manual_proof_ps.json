@@ -104,8 +104,10 @@
         "status": "pass",
         "exit": 0,
         "seconds": 6,
-        "read_back": "Monitoring Metrics Publisher",
-        "sha256": "ed618d8940295ad3e8f4f20b0ad8b98deb94edd4f019dde32c8e284e2f916fb5"
+        "read_back": "Monitoring Metrics Publisher granted to the scratch app's service principal on abstract-dcr through the retrying grant helper",
+        "sha256": "86e8361843e56d38ff74bb8dedb8994008cf8d702dde6daa915e3983a87203aa",
+        "ran_on": "2026-12-04",
+        "run": "round 3 lab run, scratch group abs-r3-manual-1204 (deleted); blocks exported with --export-az and each sourced after the settings block with lab values"
       },
       "destination": {
         "status": "pass",
@@ -152,9 +154,11 @@
       "content-playbooks": {
         "status": "pass",
         "exit": 0,
-        "seconds": 34,
-        "read_back": "Abstract-Enrich-Incident Abstract-Tune-At-Source Abstract-Verdict",
-        "sha256": "bfaa9979f817a6dc82555ed6d98aef53be3358d125d78204f86b332a14c710f6"
+        "seconds": 73,
+        "read_back": "Abstract-Security-API custom connector, the six API connections (abstractsecurity-* Connected) and the three Logic Apps created; Responder granted through the retrying grant helper; the connection key was a random dummy written to Key Vault through a 0600 file; rerun after the API address moved into the step: the connector's swagger host read back as api.abstractsecurity.app",
+        "sha256": "1c507bfa23af21a4eb88b1ebe217268b13a0a5644f825b32553c5b5c63c2f956",
+        "ran_on": "2026-12-04",
+        "run": "round 3 lab run, scratch group abs-r3-manual-1204 (deleted); blocks exported with --export-az and each sourced after the settings block with lab values"
       }
     }
   },
@@ -268,12 +272,13 @@
         "where": "Azure Cloud Shell, scratch resource group abs-ps-proof-1203 (capture-1203 ps-proof.json)"
       },
       "content-playbooks": {
-        "status": "pass",
+        "status": "not-rerun",
         "seconds": 10,
         "read_back": "playbooks 3",
         "sha256": "9a8aeeae2c001ab7780d9ab9fe2cb81bd329f0ef214d7e3abbee69bac764a4f7",
         "ran_on": "2026-12-04",
-        "where": "Azure Cloud Shell, scratch resource group abs-ps-proof-1203 (capture-1203 ps-proof.json, fixed block with -ObjectType ServicePrincipal)"
+        "where": "Azure Cloud Shell, scratch resource group abs-ps-proof-1203 (capture-1203 ps-proof.json, fixed block with -ObjectType ServicePrincipal)",
+        "note": "Round 3 (2026-12-04) rebuilt this block on the Abstract Security API connector; the earlier pass was for the old text and the new text was not run in PowerShell (it needs an interactive Connect-AzAccount). The CLI form re-ran in the lab."
       },
       "before": {
         "sha256": "704c3f4d5265491c16e8fc0cbc0ee0ae0507a42b3d6da2bfe36de6a29e9cb76a",
@@ -306,7 +311,9 @@
       }
     ],
     "note_on_settings": "Blocks 2 to 12.1 ran after an earlier settings block that lacked the Put helper; none of them calls Put. Blocks 12.2 to 12.5 and 11 ran with the current settings.",
-    "not_reproven": []
+    "not_reproven": [
+      "content-playbooks"
+    ]
   },
   "wizard": {
     "question": "Does the portal's New custom log (DCR-based) wizard accept a sample with id and type and the template's full transformation?",
