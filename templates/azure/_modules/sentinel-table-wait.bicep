@@ -76,6 +76,7 @@ resource wait 'Microsoft.Resources/deploymentScripts@2023-08-01' = {
       { name: 'STREAMS', value: join(streams, ' ') }
       { name: 'PROBE_NAME', value: 'abstract-tablecheck-${seed}' }
       { name: 'MAX_MINUTES', value: string(maxMinutes) }
+      { name: 'ARM_ENDPOINT', value: environment().resourceManager }
     ]
     scriptContent: loadTextContent('sentinel-table-wait.sh')
   }

@@ -82,8 +82,9 @@ module officer '../azure-access-key-vault-secrets-reader/main.bicep' = if (useVa
 }
 
 resource appScript 'Microsoft.Resources/deploymentScripts@2023-08-01' = {
-  // Unique per resource group and app name: two app names never share a script, and an unchanged rerun reuses it.
-  name: 'abstract-create-app-${uniqueString(resourceGroup().id, appDisplayName)}'
+  // A fixed name: the module's outputs read the script by it, and an interpolated name puts format() into the URI outputs
+  // (arm-ttk: URIs Should Be Properly Constructed). One app script per resource group, as before round 3.
+  name: 'abstract-create-app'
   location: location
   tags: tags
   kind: 'AzureCLI'

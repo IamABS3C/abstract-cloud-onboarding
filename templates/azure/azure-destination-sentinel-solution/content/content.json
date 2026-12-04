@@ -919,10 +919,6 @@
               "type": "string",
               "defaultValue": "Abstract-Enrich-Incident"
             },
-            "abstractBaseUrl": {
-              "type": "string",
-              "defaultValue": "https://api.abstractsecurity.app"
-            },
             "abstractVendorAccountId": {
               "type": "string",
               "defaultValue": "[parameters('abstractVendorAccountId')]"
@@ -1374,10 +1370,6 @@
             "PlaybookName": {
               "type": "string",
               "defaultValue": "Abstract-Verdict"
-            },
-            "abstractBaseUrl": {
-              "type": "string",
-              "defaultValue": "https://api.abstractsecurity.app"
             },
             "abstractVendorAccountId": {
               "type": "string",
@@ -2293,10 +2285,6 @@
             "PlaybookName": {
               "type": "string",
               "defaultValue": "Abstract-Tune-At-Source"
-            },
-            "abstractBaseUrl": {
-              "type": "string",
-              "defaultValue": "https://api.abstractsecurity.app"
             },
             "abstractVendorAccountId": {
               "type": "string",
@@ -4549,10 +4537,6 @@
               "type": "string",
               "defaultValue": "Abstract-Enrich-Incident"
             },
-            "abstractBaseUrl": {
-              "type": "string",
-              "defaultValue": "https://api.abstractsecurity.app"
-            },
             "abstractVendorAccountId": {
               "type": "string"
             },
@@ -4984,10 +4968,6 @@
             "PlaybookName": {
               "type": "string",
               "defaultValue": "Abstract-Verdict"
-            },
-            "abstractBaseUrl": {
-              "type": "string",
-              "defaultValue": "https://api.abstractsecurity.app"
             },
             "abstractVendorAccountId": {
               "type": "string"
@@ -5885,10 +5865,6 @@
             "PlaybookName": {
               "type": "string",
               "defaultValue": "Abstract-Tune-At-Source"
-            },
-            "abstractBaseUrl": {
-              "type": "string",
-              "defaultValue": "https://api.abstractsecurity.app"
             },
             "abstractVendorAccountId": {
               "type": "string"

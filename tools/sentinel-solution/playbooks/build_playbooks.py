@@ -406,7 +406,6 @@ def playbook_template(name):
     extra = copy.deepcopy(pb["extra"])
     params = {
         "PlaybookName": {"type": "string", "defaultValue": name},
-        "abstractBaseUrl": {"type": "string", "defaultValue": "https://api.abstractsecurity.app"},
         "abstractVendorAccountId": {"type": "string"},
         "keyVaultSecretUri": {"type": "string", "metadata": {"description": "Key Vault secret URI of the Abstract API key (with ?api-version). Read at run time with the playbook's managed identity."}},
         **extra,

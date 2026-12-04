@@ -22,6 +22,7 @@
 #    STREAMS                          space-separated Microsoft-* output streams the real rules write to
 #    PROBE_NAME                       name of the throwaway rule (unique per deployment)
 #    MAX_MINUTES                      give up after this long (default 20)
+#    ARM_ENDPOINT                     the cloud's Resource Manager endpoint (environment().resourceManager)
 # =============================================================================
 set -euo pipefail
 
@@ -36,8 +37,9 @@ die()  { printf '    X %s\n' "$*" >&2; exit 1; }
 : "${STREAMS:?STREAMS not set}"
 : "${PROBE_NAME:?PROBE_NAME not set}"
 : "${MAX_MINUTES:=20}"
+: "${ARM_ENDPOINT:?ARM_ENDPOINT not set}"
 
-URL="https://management.azure.com/subscriptions/${SUBSCRIPTION_ID}/resourceGroups/${RESOURCE_GROUP}/providers/Microsoft.Insights/dataCollectionRules/${PROBE_NAME}?api-version=2023-03-11"
+URL="${ARM_ENDPOINT%/}/subscriptions/${SUBSCRIPTION_ID}/resourceGroups/${RESOURCE_GROUP}/providers/Microsoft.Insights/dataCollectionRules/${PROBE_NAME}?api-version=2023-03-11"
 WORK="$(mktemp -d)"
 START=$(date +%s)
 DEADLINE=$(( START + MAX_MINUTES * 60 ))

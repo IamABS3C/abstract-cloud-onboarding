@@ -195,8 +195,6 @@ def stubbed(monkeypatch):
         for tail, value in STUBS.items():
             if tail.endswith("-") and "/" + tail in rid:
                 return value
-            if "/deploymentScripts/abstract-create-app-" in rid and tail == "deploymentScripts/abstract-create-app":
-                return value
             if rid.endswith(tail) or ("/" + tail.split("/")[0] + "/" in rid and rid.endswith("/" + tail.split("/")[1])):
                 return value
         if "/Microsoft.ManagedIdentity/userAssignedIdentities/" in rid:
@@ -217,7 +215,7 @@ def test_app_opt_in_creates_the_app_and_grants_its_principal(stubbed):
     params = dict(NO_CONTENT, **APP, nativeVendors=["csl-cef"], laneFamilies=["csl"])
     rs = armeval.deploy(TEMPLATE, params, want=All())
     scripts = [r for r in rs if r.type == "Microsoft.Resources/deploymentScripts" and "abstract-table-wait" not in r.name]
-    assert [s.name[:len("abstract-create-app-")] for s in scripts] == ["abstract-create-app-"]
+    assert [s.name for s in scripts] == ["abstract-create-app"]
     env = {e["name"]: e.get("value") for e in scripts[0].properties["environmentVariables"]}
     assert env["KEY_VAULT_MODE"] == "Create" and env["KV_NAME"].startswith("abskv-")
     assert any(r.type == "Microsoft.KeyVault/vaults" and r.name.startswith("abskv-") for r in rs)
