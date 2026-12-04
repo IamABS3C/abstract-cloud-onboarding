@@ -536,8 +536,8 @@ def build() -> tuple[dict[Path, str], dict, dict]:
         tables = ", ".join(sorted({s.split("-", 1)[1] for s in got["outputStreams"]}))
         extra_note = next((l.get("optIn") for l in lanes_of(opt) if l.get("optIn")), "")
         add(f"vendor-{opt}", "vendor", label_of(opt),
-            f"A Data Collection Rule, {name}, that writes {label_of(opt)} events from Abstract into {tables} with Microsoft's own "
-            "transformation for that table." + (f" {extra_note}" if extra_note else ""),
+            f"A Data Collection Rule, {name}, for {label_of(opt)}. It writes the matching Abstract events into {tables}."
+            + (f" {extra_note}" if extra_note else ""),
             got["template"], rule_form(title, name), dcr_needs, ["workspaceName", "dataCollectionEndpointName", "name", "principalId"],
             option=opt, family=fam, rule=name, tables=sorted({s.split("-", 1)[1] for s in got["outputStreams"]}),
             createsTables=got["tables"], flows=got["flows"])

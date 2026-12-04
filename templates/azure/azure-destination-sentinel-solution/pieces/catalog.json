@@ -44,7 +44,7 @@
    "id": "vendor-okta",
    "group": "vendor",
    "label": "Okta",
-   "what": "A Data Collection Rule, abstract-dcr-okta, that writes Okta events from Abstract into OktaV2_CL with Microsoft's own transformation for that table.",
+   "what": "A Data Collection Rule, abstract-dcr-okta, for Okta. It writes the matching Abstract events into OktaV2_CL.",
    "needs": "The Abstract Azure resources in this resource group first: the workspace with Microsoft Sentinel, the endpoint abstract-dce and the table AbstractEventLogs_CL (deploy the Azure resources, or everything, once).",
    "inputs": [
     "workspaceName",
@@ -76,7 +76,7 @@
    "id": "vendor-csl-cef",
    "group": "vendor",
    "label": "CEF sources",
-   "what": "A Data Collection Rule, abstract-dcr-csl-cef, that writes CEF sources events from Abstract into CommonSecurityLog with Microsoft's own transformation for that table.",
+   "what": "A Data Collection Rule, abstract-dcr-csl-cef, for CEF sources. It writes the matching Abstract events into CommonSecurityLog.",
    "needs": "The Abstract Azure resources in this resource group first: the workspace with Microsoft Sentinel, the endpoint abstract-dce and the table AbstractEventLogs_CL (deploy the Azure resources, or everything, once).",
    "inputs": [
     "workspaceName",
@@ -106,7 +106,7 @@
    "id": "vendor-csl-acs",
    "group": "vendor",
    "label": "Cisco ASA, FortiGate and F5 ASM",
-   "what": "A Data Collection Rule, abstract-dcr-csl-acs, that writes Cisco ASA, FortiGate and F5 ASM events from Abstract into CommonSecurityLog with Microsoft's own transformation for that table.",
+   "what": "A Data Collection Rule, abstract-dcr-csl-acs, for Cisco ASA, FortiGate and F5 ASM. It writes the matching Abstract events into CommonSecurityLog.",
    "needs": "The Abstract Azure resources in this resource group first: the workspace with Microsoft Sentinel, the endpoint abstract-dce and the table AbstractEventLogs_CL (deploy the Azure resources, or everything, once).",
    "inputs": [
     "workspaceName",
@@ -136,7 +136,7 @@
    "id": "vendor-syslog",
    "group": "vendor",
    "label": "Syslog (Linux, Nutanix, Infoblox)",
-   "what": "A Data Collection Rule, abstract-dcr-syslog, that writes Syslog (Linux, Nutanix, Infoblox) events from Abstract into Syslog with Microsoft's own transformation for that table.",
+   "what": "A Data Collection Rule, abstract-dcr-syslog, for Syslog (Linux, Nutanix, Infoblox). It writes the matching Abstract events into Syslog.",
    "needs": "The Abstract Azure resources in this resource group first: the workspace with Microsoft Sentinel, the endpoint abstract-dce and the table AbstractEventLogs_CL (deploy the Azure resources, or everything, once).",
    "inputs": [
     "workspaceName",
@@ -166,7 +166,7 @@
    "id": "vendor-aws-cloudtrail",
    "group": "vendor",
    "label": "AWS CloudTrail",
-   "what": "A Data Collection Rule, abstract-dcr-aws-cloudtrail, that writes AWS CloudTrail events from Abstract into AWSCloudTrail with Microsoft's own transformation for that table.",
+   "what": "A Data Collection Rule, abstract-dcr-aws-cloudtrail, for AWS CloudTrail. It writes the matching Abstract events into AWSCloudTrail.",
    "needs": "The Abstract Azure resources in this resource group first: the workspace with Microsoft Sentinel, the endpoint abstract-dce and the table AbstractEventLogs_CL (deploy the Azure resources, or everything, once).",
    "inputs": [
     "workspaceName",
@@ -196,7 +196,7 @@
    "id": "vendor-crowdstrike-hosts",
    "group": "vendor",
    "label": "CrowdStrike Falcon hosts",
-   "what": "A Data Collection Rule, abstract-dcr-crowdstrike-hosts, that writes CrowdStrike Falcon hosts events from Abstract into CrowdStrikeHostsV2_CL with Microsoft's own transformation for that table.",
+   "what": "A Data Collection Rule, abstract-dcr-crowdstrike-hosts, for CrowdStrike Falcon hosts. It writes the matching Abstract events into CrowdStrikeHostsV2_CL.",
    "needs": "The Abstract Azure resources in this resource group first: the workspace with Microsoft Sentinel, the endpoint abstract-dce and the table AbstractEventLogs_CL (deploy the Azure resources, or everything, once).",
    "inputs": [
     "workspaceName",
@@ -228,7 +228,7 @@
    "id": "vendor-asim-alert",
    "group": "vendor",
    "label": "ASIM Alert (Abstract findings)",
-   "what": "A Data Collection Rule, abstract-dcr-asim-alert, that writes ASIM Alert (Abstract findings) events from Abstract into ASimAlertEventLogs with Microsoft's own transformation for that table.",
+   "what": "A Data Collection Rule, abstract-dcr-asim-alert, for ASIM Alert (Abstract findings). It writes the matching Abstract events into ASimAlertEventLogs.",
    "needs": "The Abstract Azure resources in this resource group first: the workspace with Microsoft Sentinel, the endpoint abstract-dce and the table AbstractEventLogs_CL (deploy the Azure resources, or everything, once).",
    "inputs": [
     "workspaceName",
@@ -258,7 +258,7 @@
    "id": "vendor-asim-dhcp",
    "group": "vendor",
    "label": "ASIM DHCP",
-   "what": "A Data Collection Rule, abstract-dcr-asim-dhcp, that writes ASIM DHCP events from Abstract into ASimDhcpEventLogs with Microsoft's own transformation for that table.",
+   "what": "A Data Collection Rule, abstract-dcr-asim-dhcp, for ASIM DHCP. It writes the matching Abstract events into ASimDhcpEventLogs.",
    "needs": "The Abstract Azure resources in this resource group first: the workspace with Microsoft Sentinel, the endpoint abstract-dce and the table AbstractEventLogs_CL (deploy the Azure resources, or everything, once).",
    "inputs": [
     "workspaceName",
@@ -288,7 +288,7 @@
    "id": "vendor-asim-user-management",
    "group": "vendor",
    "label": "ASIM User Management",
-   "what": "A Data Collection Rule, abstract-dcr-asim-user-management, that writes ASIM User Management events from Abstract into ASimUserManagementActivityLogs with Microsoft's own transformation for that table.",
+   "what": "A Data Collection Rule, abstract-dcr-asim-user-management, for ASIM User Management. It writes the matching Abstract events into ASimUserManagementActivityLogs.",
    "needs": "The Abstract Azure resources in this resource group first: the workspace with Microsoft Sentinel, the endpoint abstract-dce and the table AbstractEventLogs_CL (deploy the Azure resources, or everything, once).",
    "inputs": [
     "workspaceName",
@@ -318,7 +318,7 @@
    "id": "vendor-windows-securityevent",
    "group": "vendor",
    "label": "Windows Security events",
-   "what": "A Data Collection Rule, abstract-dcr-windows-securityevent, that writes Windows Security events events from Abstract into SecurityEvent with Microsoft's own transformation for that table. SecurityEvent rows are billed as Analytics data and feed the Windows Security Events rules, which can raise new incidents; the Defender for Servers Plan 2 allowance of 500 MB a day per server is documented for data the Azure Monitor Agent collects, so Abstract-delivered rows should be assumed to count in full.",
+   "what": "A Data Collection Rule, abstract-dcr-windows-securityevent, for Windows Security events. It writes the matching Abstract events into SecurityEvent. SecurityEvent rows are billed as Analytics data and feed the Windows Security Events rules, which can raise new incidents; the Defender for Servers Plan 2 allowance of 500 MB a day per server is documented for data the Azure Monitor Agent collects, so Abstract-delivered rows should be assumed to count in full.",
    "needs": "The Abstract Azure resources in this resource group first: the workspace with Microsoft Sentinel, the endpoint abstract-dce and the table AbstractEventLogs_CL (deploy the Azure resources, or everything, once).",
    "inputs": [
     "workspaceName",
@@ -348,7 +348,7 @@
    "id": "vendor-crowdstrike-fdr",
    "group": "vendor",
    "label": "CrowdStrike FDR (8 ASim tables)",
-   "what": "A Data Collection Rule, abstract-dcr-crowdstrike-fdr, that writes CrowdStrike FDR (8 ASim tables) events from Abstract into ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs, ASimFileEventLogs, ASimNetworkSessionLogs, ASimProcessEventLogs, ASimRegistryEventLogs, ASimUserManagementActivityLogs, AbstractEventLogs_CL with Microsoft's own transformation for that table.",
+   "what": "A Data Collection Rule, abstract-dcr-crowdstrike-fdr, for CrowdStrike FDR (8 ASim tables). It writes the matching Abstract events into ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs, ASimFileEventLogs, ASimNetworkSessionLogs, ASimProcessEventLogs, ASimRegistryEventLogs, ASimUserManagementActivityLogs, AbstractEventLogs_CL.",
    "needs": "The Abstract Azure resources in this resource group first: the workspace with Microsoft Sentinel, the endpoint abstract-dce and the table AbstractEventLogs_CL (deploy the Azure resources, or everything, once).",
    "inputs": [
     "workspaceName",
@@ -418,7 +418,7 @@
    "id": "vendor-aws-vpcflow",
    "group": "vendor",
    "label": "AWS VPC Flow Logs",
-   "what": "A Data Collection Rule, abstract-dcr-aws-vpcflow, that writes AWS VPC Flow Logs events from Abstract into AWSVPCFlow with Microsoft's own transformation for that table.",
+   "what": "A Data Collection Rule, abstract-dcr-aws-vpcflow, for AWS VPC Flow Logs. It writes the matching Abstract events into AWSVPCFlow.",
    "needs": "The Abstract Azure resources in this resource group first: the workspace with Microsoft Sentinel, the endpoint abstract-dce and the table AbstractEventLogs_CL (deploy the Azure resources, or everything, once).",
    "inputs": [
     "workspaceName",
@@ -448,7 +448,7 @@
    "id": "vendor-zscaler-nss-web",
    "group": "vendor",
    "label": "Zscaler NSS web logs",
-   "what": "A Data Collection Rule, abstract-dcr-zscaler-nss-web, that writes Zscaler NSS web logs events from Abstract into CommonSecurityLog with Microsoft's own transformation for that table.",
+   "what": "A Data Collection Rule, abstract-dcr-zscaler-nss-web, for Zscaler NSS web logs. It writes the matching Abstract events into CommonSecurityLog.",
    "needs": "The Abstract Azure resources in this resource group first: the workspace with Microsoft Sentinel, the endpoint abstract-dce and the table AbstractEventLogs_CL (deploy the Azure resources, or everything, once).",
    "inputs": [
     "workspaceName",
@@ -478,7 +478,7 @@
    "id": "vendor-syslog-appliances",
    "group": "vendor",
    "label": "Syslog (ISC BIND, Sophos XG, Veeam)",
-   "what": "A Data Collection Rule, abstract-dcr-syslog-appliances, that writes Syslog (ISC BIND, Sophos XG, Veeam) events from Abstract into Syslog with Microsoft's own transformation for that table.",
+   "what": "A Data Collection Rule, abstract-dcr-syslog-appliances, for Syslog (ISC BIND, Sophos XG, Veeam). It writes the matching Abstract events into Syslog.",
    "needs": "The Abstract Azure resources in this resource group first: the workspace with Microsoft Sentinel, the endpoint abstract-dce and the table AbstractEventLogs_CL (deploy the Azure resources, or everything, once).",
    "inputs": [
     "workspaceName",
@@ -508,7 +508,7 @@
    "id": "vendor-cisco-umbrella",
    "group": "vendor",
    "label": "Cisco Umbrella (web, DNS, firewall)",
-   "what": "A Data Collection Rule, abstract-dcr-cisco-umbrella, that writes Cisco Umbrella (web, DNS, firewall) events from Abstract into CiscoUmbrellaCloudFirewall_CL, CiscoUmbrellaDNS_CL, CiscoUmbrellaWebTraffic_CL with Microsoft's own transformation for that table.",
+   "what": "A Data Collection Rule, abstract-dcr-cisco-umbrella, for Cisco Umbrella (web, DNS, firewall). It writes the matching Abstract events into CiscoUmbrellaCloudFirewall_CL, CiscoUmbrellaDNS_CL, CiscoUmbrellaWebTraffic_CL.",
    "needs": "The Abstract Azure resources in this resource group first: the workspace with Microsoft Sentinel, the endpoint abstract-dce and the table AbstractEventLogs_CL (deploy the Azure resources, or everything, once).",
    "inputs": [
     "workspaceName",
