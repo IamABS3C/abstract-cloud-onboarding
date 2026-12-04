@@ -74,6 +74,10 @@ az account set --subscription "$SUB"
 TENANT=$(az account show --query tenantId -o tsv)
 az extension add --name monitor-control-service --upgrade --only-show-errors   # az monitor data-collection
 mkdir -p "$OUT"
+grant() {  # grant <az role assignment create args...>: retried, a just-created identity is not visible to Azure RBAC at once
+  for i in 1 2 3 4 5 6; do az role assignment create "$@" -o none 2>/tmp/grant.err && return 0
+    grep -qiE 'PrincipalNotFound|does not exist in the directory|NotFound|404' /tmp/grant.err || { cat /tmp/grant.err >&2; return 1; }
+    echo "identity not visible yet, retrying in $((i * 15))s" >&2; sleep $((i * 15)); done; cat /tmp/grant.err >&2; return 1; }
 fill() {  # fill <download> : copy with placeholders replaced; prints the filled path
   sed -e "s|__SUBSCRIPTION_ID__|$SUB|g" -e "s|__RESOURCE_GROUP__|$RG|g" -e "s|__LOCATION__|$LOCATION|g" \
       -e "s|__TENANT_ID__|$TENANT|g" -e "s|__WORKSPACE_RESOURCE_ID__|${WS_ID:-}|g" -e "s|__DCE_RESOURCE_ID__|${DCE_ID:-}|g" \
@@ -584,8 +588,8 @@ $Cred = New-AzADAppCredential -ApplicationId $App.AppId -EndDate (Get-Date).AddY
                    "abstract-dcr-<family> rule."],
         "az": PREAMBLE_AZ + "\n" + _AZ_DCR + r'''
 SP_OID=$(az ad sp show --id "$APP_ID" --query id -o tsv)     # APP_ID from component 6
-az role assignment create --assignee-object-id "$SP_OID" --assignee-principal-type ServicePrincipal \
-  --role 3913510d-42f4-4e42-8a64-420c390055eb --scope "$DCR_ID" -o none''',
+grant --assignee-object-id "$SP_OID" --assignee-principal-type ServicePrincipal \
+  --role 3913510d-42f4-4e42-8a64-420c390055eb --scope "$DCR_ID"''',
         "powershell": PREAMBLE_PS + "\n" + _PS_DCR + r'''
 New-AzRoleAssignment -ObjectId $Sp.Id -ObjectType ServicePrincipal -RoleDefinitionName 'Monitoring Metrics Publisher' -Scope $DcrId''',
         "done_when": {
@@ -825,18 +829,18 @@ Invoke-AzRestMethod -Method PUT -Path "$Si/automationRules/d3e4f5a6-7182-5c9d-0e
         "az": PREAMBLE_AZ + "\n" + _AZ_WS + r'''
 # Once, about 10 minutes before the automation rules:
 ASI_OID=$(az ad sp show --id 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --query id -o tsv)
-az role assignment create --assignee-object-id "$ASI_OID" --assignee-principal-type ServicePrincipal \
-  --role f4c81013-99ee-4d62-a7ee-b3f1f648599a --scope "/subscriptions/$SUB/resourceGroups/$RG" -o none
+grant --assignee-object-id "$ASI_OID" --assignee-principal-type ServicePrincipal \
+  --role f4c81013-99ee-4d62-a7ee-b3f1f648599a --scope "/subscriptions/$SUB/resourceGroups/$RG"
 ABSTRACT_VENDOR_ACCOUNT_ID=<vendor-account-id>; KV_SECRET_URI=<secret-uri-with-api-version>   # from component 9; may be empty
 RGP="$ARM/subscriptions/$SUB/resourceGroups/$RG/providers"
 for p in Abstract-Enrich-Incident Abstract-Verdict Abstract-Tune-At-Source; do
   az rest --method put --url "$RGP/Microsoft.Web/connections/azuresentinel-$p?api-version=2016-06-01" --body @"$(fill playbook-$p.connection.json)" -o none
   az rest --method put --url "$RGP/Microsoft.Logic/workflows/$p?api-version=2017-07-01" --body @"$(fill playbook-$p.workflow.json)" -o none
   PID_=$(az rest --method get --url "$RGP/Microsoft.Logic/workflows/$p?api-version=2017-07-01" --query identity.principalId -o tsv)
-  az role assignment create --assignee-object-id "$PID_" --assignee-principal-type ServicePrincipal \
-    --role 3e150937-b8fe-4cfb-8069-0eaf05ecd056 --scope "$WS_ID" -o none
-  [ -n "${KV_ID:-}" ] && az role assignment create --assignee-object-id "$PID_" --assignee-principal-type ServicePrincipal \
-    --role 4633458b-17de-408a-b874-0445c86b69e6 --scope "$KV_ID/secrets/abstract-api-key" -o none
+  grant --assignee-object-id "$PID_" --assignee-principal-type ServicePrincipal \
+    --role 3e150937-b8fe-4cfb-8069-0eaf05ecd056 --scope "$WS_ID"
+  [ -n "${KV_ID:-}" ] && grant --assignee-object-id "$PID_" --assignee-principal-type ServicePrincipal \
+    --role 4633458b-17de-408a-b874-0445c86b69e6 --scope "$KV_ID/secrets/abstract-api-key"
 done
 SI="$ARM$WS_ID/providers/Microsoft.SecurityInsights"
 az rest --method put --url "$SI/automationRules/e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80?api-version=2023-02-01-preview" --body @"$(fill automation-run-verdict.json)" -o none

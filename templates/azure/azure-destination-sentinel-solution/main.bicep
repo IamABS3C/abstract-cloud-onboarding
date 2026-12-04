@@ -188,7 +188,7 @@ param deployContent bool = true
 // ---------------------------------------------------------------------------
 // Playbooks
 // ---------------------------------------------------------------------------
-@description('Install the Logic Apps Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source and the Abstract Security API custom connector they call, billed per action. They read the API key from the secret keyVaultMode stores, or keyVaultSecretUri; with neither they only add an incident comment. Each needs Microsoft Sentinel Responder (granted with grantPlaybookRoles) and Key Vault Secrets User (granted only on a key stored here). Find: Automation > Active playbooks. Default: true. Example: true.')
+@description('Install the Logic Apps Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source and the Abstract Security API custom connector they call, billed per action. Their Abstract connections get the API key from the secret keyVaultMode stores (a Key Vault reference; an Existing vault needs template deployment access on); with keyVaultSecretUri only, set the key on each connection abstractsecurity-<playbook>; with neither they only add an incident comment. Each needs Microsoft Sentinel Responder (granted with grantPlaybookRoles) and Key Vault Secrets User (granted only on a key stored here). Find: Automation > Active playbooks. Default: true. Example: true.')
 param deployPlaybooks bool = true
 
 @description('Install the automation rules Run ASTRO Verdict and Tune at source (on or off per enableAutomationRules). Needs deployPlaybooks, and Microsoft Sentinel Automation Contributor on this resource group for Azure Security Insights (app 98785600-1bb7-4fb9-b9fa-19afe2c8a360) about 10 minutes earlier, or it fails with Missing required permissions. Find: this group > Access control (IAM). Default: false. Example: true.')
@@ -541,6 +541,8 @@ resource apiKeyVaultNew 'Microsoft.KeyVault/vaults@2026-02-01' = if (keyVaultMod
     // Learn (key-vault/general/secure-key-vault) recommends it. It cannot be turned off once on.
     enablePurgeProtection: true
     publicNetworkAccess: 'Enabled'
+    // The playbooks' connections take the key through a Key Vault reference (playbook-connections.bicep), which needs it.
+    enabledForTemplateDeployment: true
   }
 }
 
@@ -572,6 +574,25 @@ module playbookGrants 'playbook-grants.bicep' = if (grantPlaybooks) {
     playbooks: deployContent ? content.outputs.playbookPrincipalIds : []
   }
   dependsOn: [
+    apiKeySecret
+  ]
+}
+
+// The playbooks' Abstract connections get the stored key through a Key Vault reference, after the content made them.
+// An Existing vault needs "Azure Resource Manager for template deployment" on (Key vault > Access configuration).
+module playbookConnections 'playbook-connections.bicep' = if (deployContent && deployPlaybooks && storeApiKey) {
+  name: 'abstract-sentinel-playbook-connections'
+  params: {
+    location: location
+    playbooks: [
+      'Abstract-Enrich-Incident'
+      'Abstract-Verdict'
+      'Abstract-Tune-At-Source'
+    ]
+    apiKey: apiKeyVault.getSecret(keyVaultSecretName)
+  }
+  dependsOn: [
+    content
     apiKeySecret
   ]
 }

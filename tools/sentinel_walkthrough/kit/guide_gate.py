@@ -8,7 +8,8 @@ Checks:
             back to a system font (Hiragino, Arial, Andale, Helvetica) and the page looks wrong
   wording   no test narrative ("ran on your tenant", "tested", "measured", "verified"), no difficulty labels
             on examples, no typographic shorthand (section sign, arrows)
-  internal  no internal ticket ids, tracker links, QA environment names or API hostnames
+  internal  no internal ticket ids, tracker links, QA environment names or non-production hosts (the public
+            production API address is allowed: customers type it into the template)
   emails    no email addresses except allowed domains
   deny      any term in --deny (one per line: tenant ids, staff names, other customers' names)
 Needs pdffonts and pdftotext (poppler). Stdlib only.
@@ -23,7 +24,11 @@ FONTS_OK = re.compile(r"^(Barlow|BSC|AbsMono)")
 WORDING = [r"\bran on your tenant\b", r"\btested on\b", r"\bwas tested\b", r"\bhow this guide was tested\b",
            r"\bmeasured\b", r"\bverified on\b", r"\bExample (?:Basic|Advanced|Complex)\b", r"^\s*(?:BASIC|ADVANCED|COMPLEX)\s*$",
            "§", "→", "↑"]
-INTERNAL = [r"\bAE-\d+\b", r"\bINT-\d+\b", r"linear\.app", r"\bqa1\b", r"abstractsecurity\.dev", r"api\.abstractsecurity\.app"]
+# Non-production hosts are internal (abstractsecurity.dev, qa1). The production API address api.abstractsecurity.app is
+# not: it is the default of the template's abstractBaseUrl and a value the customer types in, so the Sentinel guide must
+# print it. Any other subdomain of abstractsecurity.app is still flagged.
+INTERNAL = [r"\bAE-\d+\b", r"\bINT-\d+\b", r"linear\.app", r"\bqa1\b", r"abstractsecurity\.dev",
+            r"\b(?!api\.)[a-z0-9-]+\.abstractsecurity\.app"]
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 
 

@@ -1054,40 +1054,9 @@
                         "Try": {
                           "type": "Scope",
                           "actions": {
-                            "Get_Abstract_key": {
-                              "type": "Http",
-                              "runAfter": {},
-                              "runtimeConfiguration": {
-                                "secureData": {
-                                  "properties": [
-                                    "inputs",
-                                    "outputs"
-                                  ]
-                                }
-                              },
-                              "inputs": {
-                                "method": "GET",
-                                "uri": "@{parameters('keyVaultSecretUri')}",
-                                "authentication": {
-                                  "type": "ManagedServiceIdentity",
-                                  "audience": "[[concat('https://', substring(environment().suffixes.keyvaultDns, 1))]"
-                                },
-                                "retryPolicy": {
-                                  "type": "exponential",
-                                  "count": 3,
-                                  "interval": "PT10S",
-                                  "minimumInterval": "PT5S",
-                                  "maximumInterval": "PT2M"
-                                }
-                              }
-                            },
                             "Compute_window": {
                               "type": "Compose",
-                              "runAfter": {
-                                "Get_Abstract_key": [
-                                  "Succeeded"
-                                ]
-                              },
+                              "runAfter": {},
                               "inputs": {
                                 "start_time": "@{addHours(utcNow(), mul(parameters('lookbackHours'), -1))}",
                                 "end_time": "@{utcNow()}"
@@ -1104,7 +1073,6 @@
                                 "method": "post",
                                 "path": "/v1/streamviewer/search",
                                 "headers": {
-                                  "Authorization": "Bearer @{body('Get_Abstract_key')?['value']}",
                                   "x-as-vendor-account-id": "@parameters('abstractVendorAccountId')"
                                 },
                                 "retryPolicy": {
@@ -1210,7 +1178,7 @@
                                 "path": "/Incidents/Comment",
                                 "body": {
                                   "incidentArmId": "@triggerBody()?['object']?['id']",
-                                  "message": "<p><b>Abstract Security - Enrich Incident</b> failed, so this incident was not updated by it.</p><p>@{join(body('Failure_lines'), '<br>')}</p><p>Every Abstract call was tried four times with exponential backoff. Open the Logic App's run history for the details; the API key is never shown there. Common causes: the managed identity lacks Key Vault Secrets User on the secret (Get_Abstract_key 403), a wrong or expired API key (HTTP 401), a wrong vendor account ID (HTTP 403 or 404), or the Abstract API busy (HTTP 429).</p>"
+                                  "message": "<p><b>Abstract Security - Enrich Incident</b> failed, so this incident was not updated by it.</p><p>@{join(body('Failure_lines'), '<br>')}</p><p>Calls that timed out or got HTTP 408, 429 or a server error were retried with exponential backoff, four tries in all; other errors are not retried. Open the Logic App's run history for the details; the API key is never shown there. Common causes: no key on the playbook's Abstract connection, or a wrong or expired one (HTTP 401: redeploy the solution with the key in Key Vault, or edit the API connection abstractsecurity-&lt;playbook&gt;), a wrong vendor account ID (HTTP 403 or 404), or the Abstract API busy (HTTP 429).</p>"
                                 },
                                 "retryPolicy": {
                                   "type": "exponential",
@@ -1572,33 +1540,6 @@
                             "Try": {
                               "type": "Scope",
                               "actions": {
-                                "Get_Abstract_key": {
-                                  "type": "Http",
-                                  "runAfter": {},
-                                  "runtimeConfiguration": {
-                                    "secureData": {
-                                      "properties": [
-                                        "inputs",
-                                        "outputs"
-                                      ]
-                                    }
-                                  },
-                                  "inputs": {
-                                    "method": "GET",
-                                    "uri": "@{parameters('keyVaultSecretUri')}",
-                                    "authentication": {
-                                      "type": "ManagedServiceIdentity",
-                                      "audience": "[[concat('https://', substring(environment().suffixes.keyvaultDns, 1))]"
-                                    },
-                                    "retryPolicy": {
-                                      "type": "exponential",
-                                      "count": 3,
-                                      "interval": "PT10S",
-                                      "minimumInterval": "PT5S",
-                                      "maximumInterval": "PT2M"
-                                    }
-                                  }
-                                },
                                 "Start_verdict_workflow": {
                                   "type": "ApiConnection",
                                   "inputs": {
@@ -1610,7 +1551,6 @@
                                     "method": "post",
                                     "path": "/v1/ase/workflows/verdict",
                                     "headers": {
-                                      "Authorization": "Bearer @{body('Get_Abstract_key')?['value']}",
                                       "x-as-vendor-account-id": "@parameters('abstractVendorAccountId')"
                                     },
                                     "retryPolicy": {
@@ -1624,11 +1564,7 @@
                                       "insight_id": "@{outputs('Get_Abstract_insight_id')}"
                                     }
                                   },
-                                  "runAfter": {
-                                    "Get_Abstract_key": [
-                                      "Succeeded"
-                                    ]
-                                  },
+                                  "runAfter": {},
                                   "runtimeConfiguration": {
                                     "secureData": {
                                       "properties": [
@@ -1672,7 +1608,6 @@
                                         "method": "get",
                                         "path": "/v1/ase/workflows/verdict/@{encodeURIComponent(body('Start_verdict_workflow')?['task_id'])}",
                                         "headers": {
-                                          "Authorization": "Bearer @{body('Get_Abstract_key')?['value']}",
                                           "x-as-vendor-account-id": "@parameters('abstractVendorAccountId')"
                                         },
                                         "retryPolicy": {
@@ -2128,7 +2063,7 @@
                                     "path": "/Incidents/Comment",
                                     "body": {
                                       "incidentArmId": "@triggerBody()?['object']?['id']",
-                                      "message": "<p><b>Abstract Security - ASTRO Verdict</b> failed, so this incident was not updated by it.</p><p>@{join(body('Failure_lines'), '<br>')}</p><p>Every Abstract call was tried four times with exponential backoff. Open the Logic App's run history for the details; the API key is never shown there. Common causes: the managed identity lacks Key Vault Secrets User on the secret (Get_Abstract_key 403), a wrong or expired API key (HTTP 401), a wrong vendor account ID (HTTP 403 or 404), or the Abstract API busy (HTTP 429).</p>"
+                                      "message": "<p><b>Abstract Security - ASTRO Verdict</b> failed, so this incident was not updated by it.</p><p>@{join(body('Failure_lines'), '<br>')}</p><p>Calls that timed out or got HTTP 408, 429 or a server error were retried with exponential backoff, four tries in all; other errors are not retried. Open the Logic App's run history for the details; the API key is never shown there. Common causes: no key on the playbook's Abstract connection, or a wrong or expired one (HTTP 401: redeploy the solution with the key in Key Vault, or edit the API connection abstractsecurity-&lt;playbook&gt;), a wrong vendor account ID (HTTP 403 or 404), or the Abstract API busy (HTTP 429).</p>"
                                     },
                                     "retryPolicy": {
                                       "type": "exponential",
@@ -2537,33 +2472,6 @@
                                 "Try": {
                                   "type": "Scope",
                                   "actions": {
-                                    "Get_Abstract_key": {
-                                      "type": "Http",
-                                      "runAfter": {},
-                                      "runtimeConfiguration": {
-                                        "secureData": {
-                                          "properties": [
-                                            "inputs",
-                                            "outputs"
-                                          ]
-                                        }
-                                      },
-                                      "inputs": {
-                                        "method": "GET",
-                                        "uri": "@{parameters('keyVaultSecretUri')}",
-                                        "authentication": {
-                                          "type": "ManagedServiceIdentity",
-                                          "audience": "[[concat('https://', substring(environment().suffixes.keyvaultDns, 1))]"
-                                        },
-                                        "retryPolicy": {
-                                          "type": "exponential",
-                                          "count": 3,
-                                          "interval": "PT10S",
-                                          "minimumInterval": "PT5S",
-                                          "maximumInterval": "PT2M"
-                                        }
-                                      }
-                                    },
                                     "Create_tuning_filter": {
                                       "type": "ApiConnection",
                                       "inputs": {
@@ -2575,7 +2483,6 @@
                                         "method": "post",
                                         "path": "/v2/rule-tuning-filters/",
                                         "headers": {
-                                          "Authorization": "Bearer @{body('Get_Abstract_key')?['value']}",
                                           "x-as-vendor-account-id": "@parameters('abstractVendorAccountId')"
                                         },
                                         "retryPolicy": {
@@ -2602,11 +2509,7 @@
                                           }
                                         }
                                       },
-                                      "runAfter": {
-                                        "Get_Abstract_key": [
-                                          "Succeeded"
-                                        ]
-                                      },
+                                      "runAfter": {},
                                       "runtimeConfiguration": {
                                         "secureData": {
                                           "properties": [
@@ -2715,7 +2618,7 @@
                                         "path": "/Incidents/Comment",
                                         "body": {
                                           "incidentArmId": "@triggerBody()?['object']?['id']",
-                                          "message": "<p><b>Abstract Security - Tune at Source</b> failed, so this incident was not updated by it.</p><p>@{join(body('Failure_lines'), '<br>')}</p><p>Every Abstract call was tried four times with exponential backoff. Open the Logic App's run history for the details; the API key is never shown there. Common causes: the managed identity lacks Key Vault Secrets User on the secret (Get_Abstract_key 403), a wrong or expired API key (HTTP 401), a wrong vendor account ID (HTTP 403 or 404), or the Abstract API busy (HTTP 429).</p>"
+                                          "message": "<p><b>Abstract Security - Tune at Source</b> failed, so this incident was not updated by it.</p><p>@{join(body('Failure_lines'), '<br>')}</p><p>Calls that timed out or got HTTP 408, 429 or a server error were retried with exponential backoff, four tries in all; other errors are not retried. Open the Logic App's run history for the details; the API key is never shown there. Common causes: no key on the playbook's Abstract connection, or a wrong or expired one (HTTP 401: redeploy the solution with the key in Key Vault, or edit the API connection abstractsecurity-&lt;playbook&gt;), a wrong vendor account ID (HTTP 403 or 404), or the Abstract API busy (HTTP 429).</p>"
                                         },
                                         "retryPolicy": {
                                           "type": "exponential",
@@ -3082,15 +2985,6 @@
                         ],
                         "parameters": [
                           {
-                            "name": "Authorization",
-                            "in": "header",
-                            "required": true,
-                            "type": "string",
-                            "x-ms-summary": "Authorization",
-                            "description": "Bearer and the Abstract API key, read from Key Vault by the playbook.",
-                            "x-ms-visibility": "important"
-                          },
-                          {
                             "name": "x-as-vendor-account-id",
                             "in": "header",
                             "required": true,
@@ -3187,15 +3081,6 @@
                         ],
                         "parameters": [
                           {
-                            "name": "Authorization",
-                            "in": "header",
-                            "required": true,
-                            "type": "string",
-                            "x-ms-summary": "Authorization",
-                            "description": "Bearer and the Abstract API key, read from Key Vault by the playbook.",
-                            "x-ms-visibility": "important"
-                          },
-                          {
                             "name": "x-as-vendor-account-id",
                             "in": "header",
                             "required": true,
@@ -3269,15 +3154,6 @@
                           "application/json"
                         ],
                         "parameters": [
-                          {
-                            "name": "Authorization",
-                            "in": "header",
-                            "required": true,
-                            "type": "string",
-                            "x-ms-summary": "Authorization",
-                            "description": "Bearer and the Abstract API key, read from Key Vault by the playbook.",
-                            "x-ms-visibility": "important"
-                          },
                           {
                             "name": "x-as-vendor-account-id",
                             "in": "header",
@@ -3426,15 +3302,6 @@
                         ],
                         "parameters": [
                           {
-                            "name": "Authorization",
-                            "in": "header",
-                            "required": true,
-                            "type": "string",
-                            "x-ms-summary": "Authorization",
-                            "description": "Bearer and the Abstract API key, read from Key Vault by the playbook.",
-                            "x-ms-visibility": "important"
-                          },
-                          {
                             "name": "x-as-vendor-account-id",
                             "in": "header",
                             "required": true,
@@ -3493,10 +3360,35 @@
                     }
                   },
                   "definitions": {},
-                  "securityDefinitions": {},
-                  "security": []
+                  "securityDefinitions": {
+                    "api_key": {
+                      "type": "apiKey",
+                      "in": "header",
+                      "name": "Authorization"
+                    }
+                  },
+                  "security": [
+                    {
+                      "api_key": []
+                    }
+                  ]
                 },
-                "capabilities": []
+                "capabilities": [],
+                "connectionParameters": {
+                  "api_key": {
+                    "type": "securestring",
+                    "uiDefinition": {
+                      "displayName": "API key",
+                      "description": "Bearer and the Abstract API key: Bearer <key>.",
+                      "tooltip": "The Abstract API key, prefixed with Bearer and a space.",
+                      "constraints": {
+                        "tabIndex": 2,
+                        "clearText": false,
+                        "required": "true"
+                      }
+                    }
+                  }
+                }
               }
             },
             {
@@ -4785,40 +4677,9 @@
                         "Try": {
                           "type": "Scope",
                           "actions": {
-                            "Get_Abstract_key": {
-                              "type": "Http",
-                              "runAfter": {},
-                              "runtimeConfiguration": {
-                                "secureData": {
-                                  "properties": [
-                                    "inputs",
-                                    "outputs"
-                                  ]
-                                }
-                              },
-                              "inputs": {
-                                "method": "GET",
-                                "uri": "@{parameters('keyVaultSecretUri')}",
-                                "authentication": {
-                                  "type": "ManagedServiceIdentity",
-                                  "audience": "[concat('https://', substring(environment().suffixes.keyvaultDns, 1))]"
-                                },
-                                "retryPolicy": {
-                                  "type": "exponential",
-                                  "count": 3,
-                                  "interval": "PT10S",
-                                  "minimumInterval": "PT5S",
-                                  "maximumInterval": "PT2M"
-                                }
-                              }
-                            },
                             "Compute_window": {
                               "type": "Compose",
-                              "runAfter": {
-                                "Get_Abstract_key": [
-                                  "Succeeded"
-                                ]
-                              },
+                              "runAfter": {},
                               "inputs": {
                                 "start_time": "@{addHours(utcNow(), mul(parameters('lookbackHours'), -1))}",
                                 "end_time": "@{utcNow()}"
@@ -4835,7 +4696,6 @@
                                 "method": "post",
                                 "path": "/v1/streamviewer/search",
                                 "headers": {
-                                  "Authorization": "Bearer @{body('Get_Abstract_key')?['value']}",
                                   "x-as-vendor-account-id": "@parameters('abstractVendorAccountId')"
                                 },
                                 "retryPolicy": {
@@ -4941,7 +4801,7 @@
                                 "path": "/Incidents/Comment",
                                 "body": {
                                   "incidentArmId": "@triggerBody()?['object']?['id']",
-                                  "message": "<p><b>Abstract Security - Enrich Incident</b> failed, so this incident was not updated by it.</p><p>@{join(body('Failure_lines'), '<br>')}</p><p>Every Abstract call was tried four times with exponential backoff. Open the Logic App's run history for the details; the API key is never shown there. Common causes: the managed identity lacks Key Vault Secrets User on the secret (Get_Abstract_key 403), a wrong or expired API key (HTTP 401), a wrong vendor account ID (HTTP 403 or 404), or the Abstract API busy (HTTP 429).</p>"
+                                  "message": "<p><b>Abstract Security - Enrich Incident</b> failed, so this incident was not updated by it.</p><p>@{join(body('Failure_lines'), '<br>')}</p><p>Calls that timed out or got HTTP 408, 429 or a server error were retried with exponential backoff, four tries in all; other errors are not retried. Open the Logic App's run history for the details; the API key is never shown there. Common causes: no key on the playbook's Abstract connection, or a wrong or expired one (HTTP 401: redeploy the solution with the key in Key Vault, or edit the API connection abstractsecurity-&lt;playbook&gt;), a wrong vendor account ID (HTTP 403 or 404), or the Abstract API busy (HTTP 429).</p>"
                                 },
                                 "retryPolicy": {
                                   "type": "exponential",
@@ -5283,33 +5143,6 @@
                             "Try": {
                               "type": "Scope",
                               "actions": {
-                                "Get_Abstract_key": {
-                                  "type": "Http",
-                                  "runAfter": {},
-                                  "runtimeConfiguration": {
-                                    "secureData": {
-                                      "properties": [
-                                        "inputs",
-                                        "outputs"
-                                      ]
-                                    }
-                                  },
-                                  "inputs": {
-                                    "method": "GET",
-                                    "uri": "@{parameters('keyVaultSecretUri')}",
-                                    "authentication": {
-                                      "type": "ManagedServiceIdentity",
-                                      "audience": "[concat('https://', substring(environment().suffixes.keyvaultDns, 1))]"
-                                    },
-                                    "retryPolicy": {
-                                      "type": "exponential",
-                                      "count": 3,
-                                      "interval": "PT10S",
-                                      "minimumInterval": "PT5S",
-                                      "maximumInterval": "PT2M"
-                                    }
-                                  }
-                                },
                                 "Start_verdict_workflow": {
                                   "type": "ApiConnection",
                                   "inputs": {
@@ -5321,7 +5154,6 @@
                                     "method": "post",
                                     "path": "/v1/ase/workflows/verdict",
                                     "headers": {
-                                      "Authorization": "Bearer @{body('Get_Abstract_key')?['value']}",
                                       "x-as-vendor-account-id": "@parameters('abstractVendorAccountId')"
                                     },
                                     "retryPolicy": {
@@ -5335,11 +5167,7 @@
                                       "insight_id": "@{outputs('Get_Abstract_insight_id')}"
                                     }
                                   },
-                                  "runAfter": {
-                                    "Get_Abstract_key": [
-                                      "Succeeded"
-                                    ]
-                                  },
+                                  "runAfter": {},
                                   "runtimeConfiguration": {
                                     "secureData": {
                                       "properties": [
@@ -5383,7 +5211,6 @@
                                         "method": "get",
                                         "path": "/v1/ase/workflows/verdict/@{encodeURIComponent(body('Start_verdict_workflow')?['task_id'])}",
                                         "headers": {
-                                          "Authorization": "Bearer @{body('Get_Abstract_key')?['value']}",
                                           "x-as-vendor-account-id": "@parameters('abstractVendorAccountId')"
                                         },
                                         "retryPolicy": {
@@ -5839,7 +5666,7 @@
                                     "path": "/Incidents/Comment",
                                     "body": {
                                       "incidentArmId": "@triggerBody()?['object']?['id']",
-                                      "message": "<p><b>Abstract Security - ASTRO Verdict</b> failed, so this incident was not updated by it.</p><p>@{join(body('Failure_lines'), '<br>')}</p><p>Every Abstract call was tried four times with exponential backoff. Open the Logic App's run history for the details; the API key is never shown there. Common causes: the managed identity lacks Key Vault Secrets User on the secret (Get_Abstract_key 403), a wrong or expired API key (HTTP 401), a wrong vendor account ID (HTTP 403 or 404), or the Abstract API busy (HTTP 429).</p>"
+                                      "message": "<p><b>Abstract Security - ASTRO Verdict</b> failed, so this incident was not updated by it.</p><p>@{join(body('Failure_lines'), '<br>')}</p><p>Calls that timed out or got HTTP 408, 429 or a server error were retried with exponential backoff, four tries in all; other errors are not retried. Open the Logic App's run history for the details; the API key is never shown there. Common causes: no key on the playbook's Abstract connection, or a wrong or expired one (HTTP 401: redeploy the solution with the key in Key Vault, or edit the API connection abstractsecurity-&lt;playbook&gt;), a wrong vendor account ID (HTTP 403 or 404), or the Abstract API busy (HTTP 429).</p>"
                                     },
                                     "retryPolicy": {
                                       "type": "exponential",
@@ -6230,33 +6057,6 @@
                                 "Try": {
                                   "type": "Scope",
                                   "actions": {
-                                    "Get_Abstract_key": {
-                                      "type": "Http",
-                                      "runAfter": {},
-                                      "runtimeConfiguration": {
-                                        "secureData": {
-                                          "properties": [
-                                            "inputs",
-                                            "outputs"
-                                          ]
-                                        }
-                                      },
-                                      "inputs": {
-                                        "method": "GET",
-                                        "uri": "@{parameters('keyVaultSecretUri')}",
-                                        "authentication": {
-                                          "type": "ManagedServiceIdentity",
-                                          "audience": "[concat('https://', substring(environment().suffixes.keyvaultDns, 1))]"
-                                        },
-                                        "retryPolicy": {
-                                          "type": "exponential",
-                                          "count": 3,
-                                          "interval": "PT10S",
-                                          "minimumInterval": "PT5S",
-                                          "maximumInterval": "PT2M"
-                                        }
-                                      }
-                                    },
                                     "Create_tuning_filter": {
                                       "type": "ApiConnection",
                                       "inputs": {
@@ -6268,7 +6068,6 @@
                                         "method": "post",
                                         "path": "/v2/rule-tuning-filters/",
                                         "headers": {
-                                          "Authorization": "Bearer @{body('Get_Abstract_key')?['value']}",
                                           "x-as-vendor-account-id": "@parameters('abstractVendorAccountId')"
                                         },
                                         "retryPolicy": {
@@ -6295,11 +6094,7 @@
                                           }
                                         }
                                       },
-                                      "runAfter": {
-                                        "Get_Abstract_key": [
-                                          "Succeeded"
-                                        ]
-                                      },
+                                      "runAfter": {},
                                       "runtimeConfiguration": {
                                         "secureData": {
                                           "properties": [
@@ -6408,7 +6203,7 @@
                                         "path": "/Incidents/Comment",
                                         "body": {
                                           "incidentArmId": "@triggerBody()?['object']?['id']",
-                                          "message": "<p><b>Abstract Security - Tune at Source</b> failed, so this incident was not updated by it.</p><p>@{join(body('Failure_lines'), '<br>')}</p><p>Every Abstract call was tried four times with exponential backoff. Open the Logic App's run history for the details; the API key is never shown there. Common causes: the managed identity lacks Key Vault Secrets User on the secret (Get_Abstract_key 403), a wrong or expired API key (HTTP 401), a wrong vendor account ID (HTTP 403 or 404), or the Abstract API busy (HTTP 429).</p>"
+                                          "message": "<p><b>Abstract Security - Tune at Source</b> failed, so this incident was not updated by it.</p><p>@{join(body('Failure_lines'), '<br>')}</p><p>Calls that timed out or got HTTP 408, 429 or a server error were retried with exponential backoff, four tries in all; other errors are not retried. Open the Logic App's run history for the details; the API key is never shown there. Common causes: no key on the playbook's Abstract connection, or a wrong or expired one (HTTP 401: redeploy the solution with the key in Key Vault, or edit the API connection abstractsecurity-&lt;playbook&gt;), a wrong vendor account ID (HTTP 403 or 404), or the Abstract API busy (HTTP 429).</p>"
                                         },
                                         "retryPolicy": {
                                           "type": "exponential",
@@ -6978,15 +6773,6 @@
                         ],
                         "parameters": [
                           {
-                            "name": "Authorization",
-                            "in": "header",
-                            "required": true,
-                            "type": "string",
-                            "x-ms-summary": "Authorization",
-                            "description": "Bearer and the Abstract API key, read from Key Vault by the playbook.",
-                            "x-ms-visibility": "important"
-                          },
-                          {
                             "name": "x-as-vendor-account-id",
                             "in": "header",
                             "required": true,
@@ -7083,15 +6869,6 @@
                         ],
                         "parameters": [
                           {
-                            "name": "Authorization",
-                            "in": "header",
-                            "required": true,
-                            "type": "string",
-                            "x-ms-summary": "Authorization",
-                            "description": "Bearer and the Abstract API key, read from Key Vault by the playbook.",
-                            "x-ms-visibility": "important"
-                          },
-                          {
                             "name": "x-as-vendor-account-id",
                             "in": "header",
                             "required": true,
@@ -7165,15 +6942,6 @@
                           "application/json"
                         ],
                         "parameters": [
-                          {
-                            "name": "Authorization",
-                            "in": "header",
-                            "required": true,
-                            "type": "string",
-                            "x-ms-summary": "Authorization",
-                            "description": "Bearer and the Abstract API key, read from Key Vault by the playbook.",
-                            "x-ms-visibility": "important"
-                          },
                           {
                             "name": "x-as-vendor-account-id",
                             "in": "header",
@@ -7322,15 +7090,6 @@
                         ],
                         "parameters": [
                           {
-                            "name": "Authorization",
-                            "in": "header",
-                            "required": true,
-                            "type": "string",
-                            "x-ms-summary": "Authorization",
-                            "description": "Bearer and the Abstract API key, read from Key Vault by the playbook.",
-                            "x-ms-visibility": "important"
-                          },
-                          {
                             "name": "x-as-vendor-account-id",
                             "in": "header",
                             "required": true,
@@ -7389,10 +7148,35 @@
                     }
                   },
                   "definitions": {},
-                  "securityDefinitions": {},
-                  "security": []
+                  "securityDefinitions": {
+                    "api_key": {
+                      "type": "apiKey",
+                      "in": "header",
+                      "name": "Authorization"
+                    }
+                  },
+                  "security": [
+                    {
+                      "api_key": []
+                    }
+                  ]
                 },
-                "capabilities": []
+                "capabilities": [],
+                "connectionParameters": {
+                  "api_key": {
+                    "type": "securestring",
+                    "uiDefinition": {
+                      "displayName": "API key",
+                      "description": "Bearer and the Abstract API key: Bearer <key>.",
+                      "tooltip": "The Abstract API key, prefixed with Bearer and a space.",
+                      "constraints": {
+                        "tabIndex": 2,
+                        "clearText": false,
+                        "required": "true"
+                      }
+                    }
+                  }
+                }
               }
             }
           ],

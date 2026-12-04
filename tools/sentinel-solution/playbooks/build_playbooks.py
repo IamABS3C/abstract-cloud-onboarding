@@ -17,9 +17,11 @@ Every Abstract path, method, header and body field here is in the merged API spe
 Each takes the tenant in x-as-vendor-account-id and the API key as "Authorization: Bearer <key>".
 
 How the playbooks are built:
-  * The key stays in Key Vault. Each run reads it with the playbook's managed identity (the secret the destination
-    script and the earlier playbooks use) and passes it to the connector as the Authorization header; both actions are
-    secured, so run history shows neither. Rotating the secret needs no redeploy.
+  * The key is the Key Vault secret the destination script uses. main.bicep hands it to each playbook's Abstract
+    connection through a Key Vault reference (playbook-connections.bicep, getSecret), so it never appears in a template,
+    a parameter file or a run. A Logic App cannot send an Authorization header to a custom connector as an operation
+    parameter (401 "Not authenticated", lab evidence 215), so the connector declares API-key security on that header.
+    After rotating the secret, redeploy to refresh the connections.
   * Microsoft Sentinel is reached through the azuresentinel connection with the playbook's managed identity.
   * Every Abstract call and the Key Vault read retry with exponential backoff, four tries in all (the first call and
     three retries), which covers 408, 429 and 5xx.
@@ -35,15 +37,12 @@ import json
 
 # --------------------------------------------------------------------------------------------- constants
 CONNECTOR_NAME = "Abstract-Security-API"
-KEYVAULT_AUDIENCE = "[concat('https://', substring(environment().suffixes.keyvaultDns, 1))]"
 RETRY = {"type": "exponential", "count": 3, "interval": "PT10S", "minimumInterval": "PT5S", "maximumInterval": "PT2M"}
 SECURE_IN = {"secureData": {"properties": ["inputs"]}}
-SECURE_IN_OUT = {"secureData": {"properties": ["inputs", "outputs"]}}
 SENTINEL = "@parameters('$connections')['azuresentinel']['connectionId']"
 ABSTRACT = "@parameters('$connections')['abstractsecurity']['connectionId']"
 INCIDENT = "@triggerBody()?['object']?['id']"
-KEY_HEADER = {"Authorization": "Bearer @{body('Get_Abstract_key')?['value']}",
-              "x-as-vendor-account-id": "@parameters('abstractVendorAccountId')"}
+KEY_HEADER = {"x-as-vendor-account-id": "@parameters('abstractVendorAccountId')"}
 # VerdictType in the spec: the unified taxonomy and the legacy upper-case values.
 MALICIOUS = ["True-Positive Malicious", "MALICIOUS"]
 FALSE_POSITIVE = ["False-Positive", "FALSE_POSITIVE"]
@@ -63,8 +62,6 @@ def _op(op_id, summary, description, params, responses):
     return {"operationId": op_id, "summary": summary, "description": description, "x-ms-visibility": "important",
             "consumes": ["application/json"], "produces": ["application/json"],
             "parameters": [
-                {"name": "Authorization", "in": "header", "required": True, "type": "string", "x-ms-summary": "Authorization",
-                 "description": "Bearer and the Abstract API key, read from Key Vault by the playbook.", "x-ms-visibility": "important"},
                 {"name": "x-as-vendor-account-id", "in": "header", "required": True, "type": "string",
                  "x-ms-summary": "Vendor account ID", "description": "The Abstract tenant (vendor account ID)."},
             ] + params,
@@ -132,7 +129,11 @@ def swagger():
                      "description": "Abstract Security API operations used by the Abstract Security for Microsoft Sentinel playbooks."},
             "host": "[replace(replace(parameters('abstractBaseUrl'), 'https://', ''), '/', '')]",
             "basePath": "/", "schemes": ["https"], "consumes": ["application/json"], "produces": ["application/json"],
-            "paths": copy.deepcopy(SWAGGER_PATHS), "definitions": {}, "securityDefinitions": {}, "security": []}
+            "paths": copy.deepcopy(SWAGGER_PATHS), "definitions": {},
+            # The key is the connection's: a Logic App cannot pass an Authorization header to a custom connector as an
+            # operation parameter (the API answered 401 "Not authenticated", lab evidence 215).
+            "securityDefinitions": {"api_key": {"type": "apiKey", "in": "header", "name": "Authorization"}},
+            "security": [{"api_key": []}]}
 
 
 def connector_template():
@@ -157,6 +158,10 @@ def connector_template():
                 "backendService": {"serviceUrl": "[parameters('abstractBaseUrl')]"},
                 "swagger": swagger(),
                 "capabilities": [],
+                "connectionParameters": {"api_key": {"type": "securestring", "uiDefinition": {
+                    "displayName": "API key", "description": "Bearer and the Abstract API key: Bearer <key>.",
+                    "tooltip": "The Abstract API key, prefixed with Bearer and a space.",
+                    "constraints": {"tabIndex": 2, "clearText": False, "required": "true"}}}},
             },
         }],
         "outputs": {"connectorId": {"type": "string", "value": "[resourceId('Microsoft.Web/customApis', parameters('connectorName'))]"}},
@@ -196,14 +201,6 @@ def abstract_call(method, path, body=None, run_after=None, async_off=False):
     return a
 
 
-def get_key(run_after=None):
-    return {"type": "Http", "runAfter": run_after or {},
-            "runtimeConfiguration": copy.deepcopy(SECURE_IN_OUT),
-            "inputs": {"method": "GET", "uri": "@{parameters('keyVaultSecretUri')}",
-                       "authentication": {"type": "ManagedServiceIdentity", "audience": KEYVAULT_AUDIENCE},
-                       "retryPolicy": copy.deepcopy(RETRY)}}
-
-
 def catch(title):
     """Runs when Try fails or times out: comment each failed step and its HTTP status, then fail the run."""
     return {
@@ -218,10 +215,12 @@ def catch(title):
         "Comment_failure": sentinel_comment(
             f"<p><b>{title}</b> failed, so this incident was not updated by it.</p>"
             "<p>@{join(body('Failure_lines'), '<br>')}</p>"
-            "<p>Every Abstract call was tried four times with exponential backoff. Open the Logic App's run history for "
-            "the details; the API key is never shown there. Common causes: the managed identity lacks Key Vault Secrets "
-            "User on the secret (Get_Abstract_key 403), a wrong or expired API key (HTTP 401), a wrong vendor account ID "
-            "(HTTP 403 or 404), or the Abstract API busy (HTTP 429).</p>",
+            "<p>Calls that timed out or got HTTP 408, 429 or a server error were retried with exponential backoff, four tries "
+            "in all; other errors are not retried. Open the Logic App's run history for "
+            "the details; the API key is never shown there. Common causes: no key on the playbook's Abstract connection, "
+            "or a wrong or expired one (HTTP 401: redeploy the solution with the key in Key Vault, or edit the API "
+            "connection abstractsecurity-&lt;playbook&gt;), a wrong vendor account ID (HTTP 403 or 404), or the Abstract "
+            "API busy (HTTP 429).</p>",
             {"Failure_lines": ["Succeeded"]}),
         "Fail_the_run": {"type": "Terminate", "runAfter": {"Comment_failure": ["Succeeded", "Failed"]},
                          "inputs": {"runStatus": "Failed", "runError": {"code": "AbstractCallFailed",
@@ -255,8 +254,7 @@ def key_gate(title, skipped, actions):
 def enrich_actions():
     events = "coalesce(body('Search_Abstract_events')?['events'], json('[]'))"
     return key_gate("Enrich Incident", "so this incident was not enriched with Abstract events.", try_catch("Abstract Security - Enrich Incident", {
-        "Get_Abstract_key": get_key(),
-        "Compute_window": {"type": "Compose", "runAfter": {"Get_Abstract_key": ["Succeeded"]},
+        "Compute_window": {"type": "Compose", "runAfter": {},
                            "inputs": {"start_time": "@{addHours(utcNow(), mul(parameters('lookbackHours'), -1))}",
                                       "end_time": "@{utcNow()}"}},
         "Search_Abstract_events": abstract_call("post", "/v1/streamviewer/search", {
@@ -324,10 +322,9 @@ def verdict_actions():
                 "was still running after 15 minutes. No verdict was recorded; see the insight in Abstract.</p>")}}},
     }
     try_actions = {
-        "Get_Abstract_key": get_key(),
         "Start_verdict_workflow": abstract_call("post", "/v1/ase/workflows/verdict",
                                                 {"insight_id": "@{outputs('Get_Abstract_insight_id')}"},
-                                                {"Get_Abstract_key": ["Succeeded"]}, async_off=True),
+                                                {}, async_off=True),
         "Poll_until_complete": {
             "type": "Until", "runAfter": {"Start_verdict_workflow": ["Succeeded"]},
             "expression": "@equals(outputs('Get_verdict')?['statusCode'], 200)",
@@ -361,8 +358,7 @@ def tune_actions():
                 "conditions": [{"field": "source_ipv4", "field_type": "Ipv4", "operation": "EQUALS",
                                 "value": "@outputs('Get_source_ip')"}]}}
     try_actions = {
-        "Get_Abstract_key": get_key(),
-        "Create_tuning_filter": abstract_call("post", "/v2/rule-tuning-filters/", filt, {"Get_Abstract_key": ["Succeeded"]}),
+        "Create_tuning_filter": abstract_call("post", "/v2/rule-tuning-filters/", filt, {}),
         "Comment_result": sentinel_comment(
             "<h3>Abstract Security - Tune at Source</h3><p>Incident classified <b>@{outputs('Read_classification')}</b>. "
             "Created Abstract tuning filter <b>@{body('Create_tuning_filter')?['nanoid']}</b> for source IP "

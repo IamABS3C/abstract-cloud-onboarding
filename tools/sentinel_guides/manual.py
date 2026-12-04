@@ -69,6 +69,10 @@ DL=./abstract-manual                         # the folder that holds this guide'
 ARM=https://management.azure.com
 az account set --subscription "$SUB"
 az extension add --name monitor-control-service --upgrade --only-show-errors
+grant() {  # grant <az role assignment create args...>: retried, a just-created identity is not visible to Azure RBAC at once
+  for i in 1 2 3 4 5 6; do az role assignment create "$@" -o none 2>/tmp/grant.err && return 0
+    grep -qiE 'PrincipalNotFound|does not exist in the directory|NotFound|404' /tmp/grant.err || { cat /tmp/grant.err >&2; return 1; }
+    echo "identity not visible yet, retrying in $((i * 15))s" >&2; sleep $((i * 15)); done; cat /tmp/grant.err >&2; return 1; }
 fill() {   # fill <file>: copies a file with your values in place of its __NAME__ markers and prints the copy's path
   mkdir -p ./abstract-manual-filled
   sed -e "s|__SUBSCRIPTION_ID__|$SUB|g" -e "s|__RESOURCE_GROUP__|$RG|g" -e "s|__LOCATION__|$LOCATION|g" \
@@ -372,8 +376,8 @@ New-AzDiagnosticSetting -Name abstract-dcr-errors -ResourceId $DcrId -WorkspaceI
         portal_done="Role assignments, searched for the app's name, shows it under Monitoring Metrics Publisher with scope <b>This resource</b>.",
         az=AZ_DCR + r'''
 SP_OID=$(az ad sp list --display-name "$APP_NAME" --query "[0].id" -o tsv)
-az role assignment create --assignee-object-id "$SP_OID" --assignee-principal-type ServicePrincipal \
-  --role "Monitoring Metrics Publisher" --scope "$DCR_ID" -o none''',
+grant --assignee-object-id "$SP_OID" --assignee-principal-type ServicePrincipal \
+  --role "Monitoring Metrics Publisher" --scope "$DCR_ID"''',
         az_done=r'''<code>az role assignment list --assignee "$SP_OID" --scope "$DCR_ID" --query "[].roleDefinitionName" -o tsv</code> prints <code>Monitoring Metrics Publisher</code>.''',
         ps=PS_DCR + r'''
 $SpId = (Get-AzADServicePrincipal -DisplayName $AppName).Id
@@ -562,16 +566,16 @@ Put "$WsId/providers/Microsoft.SecurityInsights/automationRules/''' + AUTOMATION
         portal_done="Microsoft Sentinel › Automation › Active playbooks lists the three playbooks.",
         az=AZ_WS + r'''
 ASI_OID=$(az ad sp show --id 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --query id -o tsv)      # Azure Security Insights
-az role assignment create --assignee-object-id "$ASI_OID" --assignee-principal-type ServicePrincipal \
-  --role "Microsoft Sentinel Automation Contributor" --scope "/subscriptions/$SUB/resourceGroups/$RG" -o none
+grant --assignee-object-id "$ASI_OID" --assignee-principal-type ServicePrincipal \
+  --role "Microsoft Sentinel Automation Contributor" --scope "/subscriptions/$SUB/resourceGroups/$RG"
 ABSTRACT_VENDOR_ACCOUNT_ID=<abstract-tenant-id>; KV_SECRET_URI=<secret-uri-or-empty>
 RGP="$ARM/subscriptions/$SUB/resourceGroups/$RG/providers"
 for p in Abstract-Enrich-Incident Abstract-Verdict Abstract-Tune-At-Source; do
   az rest --method put --url "$RGP/Microsoft.Web/connections/azuresentinel-$p?api-version=2016-06-01" --body @"$(fill playbook-$p.connection.json)" -o none
   az rest --method put --url "$RGP/Microsoft.Logic/workflows/$p?api-version=2017-07-01" --body @"$(fill playbook-$p.workflow.json)" -o none
   PID_=$(az rest --method get --url "$RGP/Microsoft.Logic/workflows/$p?api-version=2017-07-01" --query identity.principalId -o tsv)
-  az role assignment create --assignee-object-id "$PID_" --assignee-principal-type ServicePrincipal \
-    --role "Microsoft Sentinel Responder" --scope "$WS_ID" -o none
+  grant --assignee-object-id "$PID_" --assignee-principal-type ServicePrincipal \
+    --role "Microsoft Sentinel Responder" --scope "$WS_ID"
 done''',
         az_done=r'''<code>az logic workflow list -g "$RG" --query "[?starts_with(name,'Abstract-')].name" -o tsv</code> prints the three names.''',
         ps=PS_WS + r'''
