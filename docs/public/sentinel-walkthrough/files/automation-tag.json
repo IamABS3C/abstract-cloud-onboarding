@@ -1,6 +1,6 @@
 {
   "properties": {
-    "displayName": "Abstract - Tag & prioritize Abstract-originated incidents",
+    "displayName": "Abstract Security - Label Abstract incidents",
     "order": 1,
     "triggeringLogic": {
       "isEnabled": false,

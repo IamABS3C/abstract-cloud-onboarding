@@ -161,7 +161,7 @@
                     "path": "/Incidents/Comment",
                     "body": {
                       "incidentArmId": "@triggerBody()?['object']?['id']",
-                      "message": "<h3>Abstract ASTRO \u2014 Verdict</h3><p><b>Verdict:</b> @{coalesce(body('Get_verdict_status')?['verdict'], 'UNKNOWN')} &nbsp; <b>Confidence:</b> @{coalesce(body('Get_verdict_status')?['confidence'], 0)}%</p><p>@{coalesce(body('Get_verdict_status')?['summary'], 'No summary returned.')}</p><p><b>Recommended actions:</b></p><pre>@{string(coalesce(body('Get_verdict_status')?['recommended_actions'], json('[]')))}</pre><p><i>Events analyzed: @{coalesce(body('Get_verdict_status')?['total_events_analyzed'], 0)} \u00b7 IOCs enriched: @{coalesce(body('Get_verdict_status')?['iocs_enriched'], 0)}</i></p>"
+                      "message": "<h3>Abstract Security - ASTRO Verdict</h3><p><b>Verdict:</b> @{coalesce(body('Get_verdict_status')?['verdict'], 'UNKNOWN')} &nbsp; <b>Confidence:</b> @{coalesce(body('Get_verdict_status')?['confidence'], 0)}%</p><p>@{coalesce(body('Get_verdict_status')?['summary'], 'No summary returned.')}</p><p><b>Recommended actions:</b></p><pre>@{string(coalesce(body('Get_verdict_status')?['recommended_actions'], json('[]')))}</pre><p><i>Events analyzed: @{coalesce(body('Get_verdict_status')?['total_events_analyzed'], 0)} \u00b7 IOCs enriched: @{coalesce(body('Get_verdict_status')?['iocs_enriched'], 0)}</i></p>"
                     }
                   }
                 },
@@ -212,7 +212,7 @@
                       "path": "/Incidents/Comment",
                       "body": {
                         "incidentArmId": "@triggerBody()?['object']?['id']",
-                        "message": "Abstract Verdict playbook ran, but no <code>AbstractInsightId</code> custom detail was found on this incident. Map it on the originating analytics rule to enable agentic verdicts."
+                        "message": "<b>Abstract Security</b>: ASTRO Verdict ran, but no <code>AbstractInsightId</code> custom detail was found on this incident. Map it on the originating analytics rule to enable agentic verdicts."
                       }
                     }
                   }
@@ -253,7 +253,7 @@
                   "path": "/Incidents/Comment",
                   "body": {
                     "incidentArmId": "@triggerBody()?['object']?['id']",
-                    "message": "<p><b>Abstract Security</b>: Abstract-Verdict ran, but the Abstract API key is not configured (the playbook's keyVaultSecretUri is empty), so no ASTRO verdict was requested for this incident.</p><p>To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key, or set keyVaultSecretUri to the Key Vault secret that holds the key (with keyVaultMode None, or in this playbook: Logic app &gt; Parameters); the playbook's managed identity needs Key Vault Secrets User on that secret.</p>"
+                    "message": "<p><b>Abstract Security</b>: ASTRO Verdict ran, but the Abstract API key is not configured (the playbook's keyVaultSecretUri is empty), so no ASTRO verdict was requested for this incident.</p><p>To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key, or set keyVaultSecretUri to the Key Vault secret that holds the key (with keyVaultMode None, or in this playbook: Logic app &gt; Parameters); the playbook's managed identity needs Key Vault Secrets User on that secret.</p>"
                   }
                 }
               }

@@ -433,7 +433,9 @@ def test_screenshots_exist():
     pub = REPO / "docs/public"
     for s in WT["steps"]:
         for sh in s["screenshots"]:
-            assert (pub / sh["path"]).is_file(), sh
+            rel = sh["path"]
+            src = (REPO / "tools/sentinel_walkthrough/shots" / rel.split("/", 1)[1]) if rel.startswith("sentinel-walkthrough-src/") else pub / rel
+            assert src.is_file(), sh
         assert s["screenshot"] == (s["screenshots"][0] if s["screenshots"] else None)
 
 
@@ -475,7 +477,8 @@ def test_content_hub_names_come_from_the_repo():
     vs = m.families._forms().VENDOR_SOLUTIONS
     for e in WT["content_hub"]:
         for name in e["solutions"]:
-            assert name in (vs[e["option"]]["solution"] or "") or name == m.families.DISPLAY_NAMES.get(e["option"]), name
+            assert (name in (vs[e["option"]]["solution"] or "") or name == m.families.DISPLAY_NAMES.get(e["option"])
+                    or name in [n for n, _ in m.families._forms().hub_solutions(e["option"])]), name
         if not e["solutions"]:
             assert any(g["where"] == f"content_hub.{e['option']}.solutions" for g in WT["gaps"])
         if e["gives"] is None:

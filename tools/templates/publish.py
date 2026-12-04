@@ -105,7 +105,7 @@ DOCS_SITE_GLOBS = {"sentinel-guide": ["index.html", "shots/*.webp",
                                             "index.html", "abstract-sentinel-playbook.pdf", "shots/*.webp", "shots/*.png",
                                             "files/abstract-sentinel-files.zip", "files/assembled/*/*.json", "files/assembled/*/*.kql",
                                             "files/assembled/*/rules/family/*.json",
-                                            "fonts/*.woff2", "fonts/OFL-JetBrainsMono.txt"],
+                                            "fonts/*.woff2", "fonts/OFL-JetBrainsMono.txt", "fonts/OFL-Barlow.txt", "fonts/OFL-BarlowSemiCondensed.txt"],
                    # Sentinel Discovery, a package of its own (tools/sentinel_discovery_page): the page, its pictures and fonts,
                    # and its downloads (byte copies of the template and the script kit, and one zip of them).
                    "sentinel-discovery": ["index.html", "shots/*.webp", "files/*.json", "files/*.ps1", "files/*.kql", "files/*.sh",

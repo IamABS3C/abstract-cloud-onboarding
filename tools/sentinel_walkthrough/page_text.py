@@ -41,15 +41,15 @@ ROLES = [
 ]
 
 COUNTS = [("1", "deployment, run again to change a choice"), ("1", "Data Collection Endpoint"), ("1", "Data Collection Rule, plus one per lane family you split off"),
-          ("1", "custom table, AbstractEventLogs_CL"), ("6", "analytics rules, installed off"), ("2", "workbooks, with 4 hunting queries")]
+          ("1", "custom table, AbstractEventLogs_CL"), ("6", "analytics rules, installed off"), ("1", "workbook with 8 tabs, and 4 hunting queries")]
 
 ADDED = [
     "A Data Collection Endpoint (abstract-dce) and a Data Collection Rule (abstract-dcr) that Abstract sends to.",
     "The custom table AbstractEventLogs_CL, and the vendor tables your choices write (OktaV2_CL, CrowdStrikeHostsV2_CL, the three Cisco Umbrella tables): created if missing. Every run also sets those tables' columns to the template's schema.",
     "Monitoring Metrics Publisher for the Abstract app, on the rule only.",
     "A diagnostic setting that sends the rule's ingestion errors to DCRLogErrors.",
-    "The content package Abstract Security for Microsoft Sentinel: a data connector tile, the ASim_AbstractEvent parser, six analytics rules (off), four hunting queries and two workbooks.",
-    "Installed by default unless you clear it: the three playbooks (Logic Apps with a Sentinel connection) and the tag-and-prioritise automation rule (off).",
+    "The content package Abstract Security for Microsoft Sentinel: a data connector tile, the ASim_AbstractEvent parser, six analytics rules (off), four hunting queries and one workbook, Abstract Security for Microsoft Sentinel, with eight tabs.",
+    "Installed by default unless you clear it: the three playbooks, Abstract Security - Enrich Incident (Logic App Abstract-Enrich-Incident), Abstract Security - ASTRO Verdict (Logic App Abstract-Verdict) and Abstract Security - Tune at Source (Logic App Abstract-Tune-At-Source), each with a Sentinel connection, and the automation rule Abstract Security - Label Abstract incidents (off).",
     "Only if you choose them: a Key Vault for the Abstract API key, the app registration, the Content hub solutions, and the Abstract destinations.",
 ]
 KEPT = [
@@ -96,7 +96,7 @@ MS_PAGES = [
 
 KEEP_CURRENT = [
     "The health analytics rules Data stopped arriving, New source seen and Ingestion errors watch the feed once you turn them on.",
-    "The data connector tile Abstract Security (Security Data Pipeline) shows whether Abstract rows are arriving.",
+    "The data connector tile Abstract Security shows whether Abstract rows are arriving.",
     "To change a choice, deploy again with the same deployment name and the new values. Keep the rule's name, so it keeps its ID and Abstract keeps sending.",
     "A redeploy deletes no Azure resource. Remove a family rule or a playbook you no longer want by hand. What a rerun writes again is listed under Scenarios, in the Reference.",
 ]
@@ -108,7 +108,8 @@ DONE_WHEN = [
 ]
 
 # The method cards at the top of the page: method id, the #hash that opens it, the card title, its one line.
-# Each card leads to its own step list. PowerShell has no card and is off the page until its commands are proven.
+# Each card leads to its own step list. The two PowerShell cards show the proven PowerShell blocks; a step with no proven
+# PowerShell block shows its Azure CLI block, labelled as such.
 _BEST = {w[0]: w[2] for w in WAYS}   # each card's line is what that way is best for, as the methods table says it
 CARDS = [
     ("template-portal", "form", "Deploy to Azure form", _BEST["template-portal"]),
@@ -116,6 +117,8 @@ CARDS = [
     ("bicep", "bicep", "Bicep", _BEST["bicep"]),
     ("manual-portal", "by-hand-portal", "By hand in the portal", _BEST["manual-portal"]),
     ("manual-cli", "by-hand-cli", "By hand with the Azure CLI", _BEST["manual-cli"]),
+    ("template-powershell", "powershell", "Azure PowerShell", _BEST["template-powershell"]),
+    ("manual-powershell", "by-hand-powershell", "By hand with Azure PowerShell", _BEST["manual-powershell"]),
 ]
 # The three template switches under Options: answer key, its On value, the words on the page.
 EXTRAS = [("appMode", "CreateWithScript", "Register the Abstract app"), ("installContentHub", True, "Install the Content hub solutions"),
@@ -184,7 +187,7 @@ SCENARIOS = [
       "On a new workspace, deploy, then redeploy once Microsoft Sentinel has created its own tables."]),
     ("own-content", "You already have your own rules, workbooks, hunting queries or playbooks",
      "The template installs and updates only its own content, under its own fixed names. Yours is not changed.",
-     ["Its own content: the package Abstract Security for Microsoft Sentinel, the six Abstract analytics rules, the four Abstract hunting queries, the two workbooks, the three Abstract playbooks and the Abstract automation rules.",
+     ["Its own content: the package Abstract Security for Microsoft Sentinel, the six Abstract analytics rules, the four Abstract hunting queries, the workbook, the three Abstract playbooks and the Abstract automation rules.",
       "Every deployment sets each of the six Abstract analytics rules on or off from enabledAnalyticsRules, and the Abstract automation rules from enableAutomationRules. An Abstract rule you switched on in Microsoft Sentinel and left out of the parameter is switched off again by the next deployment.",
       "To keep your choice, put it in the parameters file: list the rule in enabledAnalyticsRules, and set enableAutomationRules. On the form, tick the same rules on the Content tab each time.",
       "With Install the Content hub solutions on, a selected vendor's solution installed at an older version is reinstalled."]),
@@ -249,3 +252,42 @@ FIELD_TEXT = {
 }
 
 SCENARIOS = [(a, b, c, ["A rerun writes these again: " + " ".join(RERUN) + " Once a vault exists, rerun with Existing." if x == "@@RERUN@@" else x for x in d]) for a, b, c, d in SCENARIOS]
+
+# Microsoft Learn's best practice for vendor content, one line each, keyed by the point's number in
+# data/best-practice.json (which holds the Learn URL and the quote each line restates). Point 4's ordering is Abstract's
+# recommendation, not Microsoft's: Learn says to turn on the rules for your connected sources and use SOC optimization.
+BEST_PRACTICE = {
+    1: "Install vendor content from Content hub. A solution installs templates; some content types need another step after the install.",
+    2: "Create each active analytics rule from its template: Analytics › Rule templates › Create rule (in the Defender portal, Investigation & response › Detection › Analytics).",
+    3: "Track template versions. A rule made from a template is not updated when the template changes.",
+    4: "Abstract's recommendation: start with the high-fidelity rules, the high-severity rules that read your vendor's table as Abstract fills it, then widen. Microsoft Learn says to turn on the rules for your connected sources and to use SOC optimization and the MITRE page to find gaps.",
+    5: "After the deployment, check your MITRE ATT&CK coverage on the Microsoft Sentinel MITRE page.",
+    6: "Query through the parser, the vendor's function or ASIM, rather than the raw table. The built-in ASIM parsers are in every workspace.",
+    7: "Manage ASIM parsers with the Sources_by_SourceType watchlist, the disabled-parsers list and custom unifying parsers.",
+    8: "Keep allow-lists, VIP users and high-value assets in watchlists, and reference them from rules instead of hard-coding exceptions.",
+    9: "Start from Microsoft's watchlist templates, such as VIP Users and High Value Assets (preview).",
+    10: "Collect each source one way. Do not also run Microsoft's own connector for a source Abstract already sends into the same table, or its rows arrive twice.",
+    11: "Tune with automation rules, for example closing known benign positives, instead of editing the rule.",
+    12: "Use the analytics rule tuning recommendations (preview).",
+    13: "Microsoft lists its built-in content that uses ASIM, the rules and workbooks that read the ASIM tables.",
+}
+
+# Every identity the deployment creates or uses, from the Bicep: content-hub.bicep, abstract-destination.bicep,
+# playbook-grants.bicep, app-script.bicep and main.bicep / family-dcr.bicep. Identity, created when, granted, why.
+IDENTITIES = [
+    ("abstract-content-hub-<hash>, a user-assigned managed identity", "Install the Content hub solutions is on (installContentHubSolutions)",
+     "Microsoft Sentinel Contributor on the resource group only",
+     "The deployment script that installs the Content hub solutions runs as it. Microsoft Sentinel Contributor is the role Microsoft documents for installing Content hub solutions."),
+    ("abstract-destination-<hash>, a user-assigned managed identity", "Create the Abstract destinations is on (createAbstractDestination)",
+     "Key Vault Secrets User on two secrets only: the Abstract API key, and the app's client secret when it is in Key Vault",
+     "The deployment script that creates the destinations through the Abstract API runs as it and reads those two secrets, nothing else in the vault."),
+    ("The system-assigned identity of each playbook: Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source", "The playbooks are installed (deployPlaybooks)",
+     "Microsoft Sentinel Responder on the workspace; Key Vault Secrets User on the Abstract API key secret only, when the deployment stores the key",
+     "The Microsoft Sentinel connection needs Responder to update incidents and add comments, and each playbook reads the Abstract API key at run time."),
+    ("abstract-app-creator, the user-assigned managed identity you create", "Register the Abstract app (appMode CreateWithScript)",
+     "Microsoft Graph Application.ReadWrite.All, which you grant; the deployment adds Key Vault Secrets Officer on the vault that receives the client secret",
+     "The deployment script registers the Abstract app as this identity and writes the client secret into Key Vault. Remove the Graph permission after onboarding."),
+    ("The Abstract app's service principal", "Always: the app you register, or the one the deployment registers",
+     "Monitoring Metrics Publisher on each Data Collection Rule only",
+     "Abstract signs in as it to send events through the Logs Ingestion API; the role has no action that reads log data or changes the rule."),
+]

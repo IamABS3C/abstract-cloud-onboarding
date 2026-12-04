@@ -339,7 +339,7 @@
               {
                 "name": "deployAutomationRules",
                 "type": "Microsoft.Common.CheckBox",
-                "label": "Automation rule: tag and prioritise Abstract incidents",
+                "label": "Automation rule: label Abstract incidents",
                 "defaultValue": true,
                 "toolTip": "What: labels incidents raised by this solution's rules. Consequence: none until it is turned on below. When: keep on. Portal: Microsoft Sentinel > Automation.",
                 "visible": "[equals(basics('depth'), 'all')]"
@@ -349,7 +349,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Turn the automation rules on",
                 "defaultValue": false,
-                "toolTip": "What: turns on the tag-and-prioritise rule and, when the Playbooks tab installs them, the rules that run Verdict and Tune at source. Consequence: they act on new incidents from this solution's rules. When: turn on once you have read what each rule does. Portal: Microsoft Sentinel > Automation.",
+                "toolTip": "What: turns on the labelling rule and, when the Playbooks tab installs them, the rules that run Verdict and Tune at source. Consequence: they act on new incidents from this solution's rules. When: turn on once you have read what each rule does. Portal: Microsoft Sentinel > Automation.",
                 "visible": true
               }
             ],

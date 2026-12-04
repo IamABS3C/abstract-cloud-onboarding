@@ -1331,10 +1331,10 @@ def build() -> tuple[list, list, dict, str]:
         checkbox("deployWorkbooks", "Workbook: Abstract Security for Microsoft Sentinel",
                  "What: one workbook with tabs for overview, sources and coverage, data health, security activity, "
                  "detections and response, and cost and volume. Portal: Microsoft Sentinel > Workbooks > My workbooks."),
-        checkbox("deployAutomationRules", "Automation rule: tag and prioritise Abstract incidents",
+        checkbox("deployAutomationRules", "Automation rule: label Abstract incidents",
                  "What: labels incidents raised by this solution's rules. Consequence: none until it is turned on below."),
         checkbox("enableAutomationRules", "Turn the automation rules on",
-                 "What: turns on the tag-and-prioritise rule and, when the Playbooks tab installs them, the rules that run Verdict "
+                 "What: turns on the labelling rule and, when the Playbooks tab installs them, the rules that run Verdict "
                  "and Tune at source. Consequence: they act on new incidents from this solution's rules.", default=False),
     ]
 

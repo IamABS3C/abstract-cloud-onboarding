@@ -1,0 +1,122 @@
+{
+  "what": "installContentHubSolutions with the per-vendor solution sets (build_forms.py HUB_EXTRAS): the CEF sources (csl-cef), Cisco ASA, FortiGate and F5 ASM (csl-acs) and Syslog appliances (ISC BIND, Sophos XG, Veeam) vendor options, with the corrected Sophos XG and Veeam contentIds.",
+  "measured": "2026-12-04, lab subscription, scratch resource group abs-pb-hub1203a (new workspace), deleted afterwards",
+  "command": "az deployment group create -g <scratch> -n azure-destination-sentinel-solution --template-file azuredeploy.json --parameters nativeVendors=[csl-cef,csl-acs,syslog-appliances] laneFamilies=[syslog] installContentHubSolutions=true appMode=CreateWithScript (plus appManagedIdentityResourceId, appDisplayName, deployPlaybooks=false)",
+  "provisioningState": "Succeeded (first deployment, 15 minutes)",
+  "contentHubSolutions": [
+    {
+      "contentId": "azuresentinel.azure-sentinel-solution-commoneventformat",
+      "version": "3.2.2",
+      "status": "installed"
+    },
+    {
+      "contentId": "azuresentinel.azure-sentinel-solution-paloaltopanos",
+      "version": "3.2.2",
+      "status": "installed"
+    },
+    {
+      "contentId": "azuresentinel.azure-sentinel-solution-ciscoasa",
+      "version": "3.2.1",
+      "status": "installed"
+    },
+    {
+      "contentId": "azuresentinel.azure-sentinel-solution-dns-domain",
+      "version": "3.2.2",
+      "status": "installed"
+    },
+    {
+      "contentId": "azuresentinel.azure-sentinel-solution-networksession",
+      "version": "3.2.4",
+      "status": "installed"
+    },
+    {
+      "contentId": "azuresentinel.azure-sentinel-solution-websession-domain",
+      "version": "3.2.2",
+      "status": "installed"
+    },
+    {
+      "contentId": "azuresentinel.azure-sentinel-solution-threatintelligence-updated",
+      "version": "3.2.3",
+      "status": "installed"
+    },
+    {
+      "contentId": "azuresentinel.azure-sentinel-solution-iscbind",
+      "version": "3.0.2",
+      "status": "installed"
+    },
+    {
+      "contentId": "azuresentinel.azure-sentinel-solution-sophosxgfirewall",
+      "version": "3.2.2",
+      "status": "installed"
+    },
+    {
+      "contentId": "veeamsoftware.azure-sentinel-solution-veeamapp",
+      "version": "3.1.1",
+      "status": "installed"
+    }
+  ],
+  "contentHubSkippedLanes": [],
+  "workspace_contentPackages_read_back": [
+    {
+      "id": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
+      "name": "Abstract Security for Microsoft Sentinel",
+      "v": "4.1.2"
+    },
+    {
+      "id": "azuresentinel.azure-sentinel-solution-commoneventformat",
+      "name": "Common Event Format",
+      "v": "3.2.2"
+    },
+    {
+      "id": "azuresentinel.azure-sentinel-solution-paloaltopanos",
+      "name": "Palo Alto PAN-OS",
+      "v": "3.2.2"
+    },
+    {
+      "id": "azuresentinel.azure-sentinel-solution-ciscoasa",
+      "name": "Cisco ASA",
+      "v": "3.2.1"
+    },
+    {
+      "id": "azuresentinel.azure-sentinel-solution-dns-domain",
+      "name": "DNS Essentials",
+      "v": "3.2.2"
+    },
+    {
+      "id": "azuresentinel.azure-sentinel-solution-networksession",
+      "name": "Network Session Essentials",
+      "v": "3.2.4"
+    },
+    {
+      "id": "azuresentinel.azure-sentinel-solution-websession-domain",
+      "name": "Web Session Essentials",
+      "v": "3.2.2"
+    },
+    {
+      "id": "azuresentinel.azure-sentinel-solution-threatintelligence-updated",
+      "name": "Threat Intelligence (NEW)",
+      "v": "3.2.3"
+    },
+    {
+      "id": "azuresentinel.azure-sentinel-solution-iscbind",
+      "name": "ISC Bind",
+      "v": "3.0.2"
+    },
+    {
+      "id": "azuresentinel.azure-sentinel-solution-sophosxgfirewall",
+      "name": "Sophos XG Firewall",
+      "v": "3.2.2"
+    },
+    {
+      "id": "veeamsoftware.azure-sentinel-solution-veeamapp",
+      "name": "Veeam App",
+      "v": "3.1.1"
+    }
+  ],
+  "workspace_dataConnectors_read_back": [],
+  "resource_group_dataCollectionRules_read_back": [
+    "abstract-dcr",
+    "abstract-dcr-syslog"
+  ],
+  "result": "All 10 solutions report status installed and are listed in the workspace's contentPackages at the catalog version. The workspace has 0 dataConnectors and the resource group only Abstract's two Data Collection Rules (abstract-dcr and the syslog family rule): installing the solutions switched no Microsoft collection on."
+}

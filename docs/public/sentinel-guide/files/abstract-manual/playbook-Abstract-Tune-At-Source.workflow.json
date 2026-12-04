@@ -126,7 +126,7 @@
                     "Compose_tuning_filter": {
                       "type": "Compose",
                       "inputs": {
-                        "title": "@{concat('Sentinel FP \u2014 incident #', string(coalesce(triggerBody()?['object']?['properties']?['incidentNumber'], 0)), ' (', coalesce(first(coalesce(json(string(coalesce(first(coalesce(triggerBody()?['object']?['properties']?['Alerts'], createArray()))?['properties']?['additionalData']?['Custom Details'], '{}')))?['EventProduct'], createArray(''))), 'abstract'), ')')}",
+                        "title": "@{concat('Sentinel FP - incident #', string(coalesce(triggerBody()?['object']?['properties']?['incidentNumber'], 0)), ' (', coalesce(first(coalesce(json(string(coalesce(first(coalesce(triggerBody()?['object']?['properties']?['Alerts'], createArray()))?['properties']?['additionalData']?['Custom Details'], '{}')))?['EventProduct'], createArray(''))), 'abstract'), ')')}",
                         "tuning_filter_combination": {
                           "operator": "and",
                           "source": "sentinel-disposition",
@@ -185,7 +185,7 @@
                         "path": "/Incidents/Comment",
                         "body": {
                           "incidentArmId": "@triggerBody()?['object']?['id']",
-                          "message": "<h3>Abstract \u2014 tuned at source</h3><p>Incident classified <b>@{outputs('Read_classification')}</b>. Created an Abstract rule tuning filter so this pattern is down-sampled upstream (fewer ingested GB + fewer future incidents).</p><p><b>Source IP:</b> @{outputs('Get_source_ip')} &nbsp; <b>Tuning filter:</b> @{coalesce(body('Create_tuning_filter')?['nanoid'], body('Create_tuning_filter')?['title'], 'see Abstract')}</p>"
+                          "message": "<h3>Abstract Security - Tune at Source</h3><p>Incident classified <b>@{outputs('Read_classification')}</b>. Created Abstract tuning filter @{coalesce(body('Create_tuning_filter')?['nanoid'], body('Create_tuning_filter')?['title'], '(see Abstract)')} for source IP @{outputs('Get_source_ip')}. It suppresses matching findings once it is applied to the rule in Abstract.</p>"
                         }
                       }
                     }
@@ -204,7 +204,7 @@
                           "path": "/Incidents/Comment",
                           "body": {
                             "incidentArmId": "@triggerBody()?['object']?['id']",
-                            "message": "Abstract Tune-at-source ran (incident classified <b>@{outputs('Read_classification')}</b>) but found no <code>SrcIpAddr</code> custom detail to build a precise tuning filter. Map SrcIpAddr on the originating analytics rule, or tune manually in Abstract."
+                            "message": "<b>Abstract Security</b>: Tune at Source ran (incident classified <b>@{outputs('Read_classification')}</b>), but found no <code>SrcIpAddr</code> custom detail to build a precise tuning filter. Map SrcIpAddr on the originating analytics rule, or tune manually in Abstract."
                           }
                         }
                       }
@@ -226,7 +226,7 @@
                       "path": "/Incidents/Comment",
                       "body": {
                         "incidentArmId": "@triggerBody()?['object']?['id']",
-                        "message": "<p><b>Abstract Security</b>: Abstract-Tune-At-Source ran, but the Abstract API key is not configured (the playbook's keyVaultSecretUri is empty), so no tuning filter was created in Abstract for this incident (classified <b>@{outputs('Read_classification')}</b>).</p><p>To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key, or set keyVaultSecretUri to the Key Vault secret that holds the key (with keyVaultMode None, or in this playbook: Logic app &gt; Parameters); the playbook's managed identity needs Key Vault Secrets User on that secret.</p>"
+                        "message": "<p><b>Abstract Security</b>: Tune at Source ran, but the Abstract API key is not configured (the playbook's keyVaultSecretUri is empty), so no tuning filter was created in Abstract for this incident (classified <b>@{outputs('Read_classification')}</b>).</p><p>To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key, or set keyVaultSecretUri to the Key Vault secret that holds the key (with keyVaultMode None, or in this playbook: Logic app &gt; Parameters); the playbook's managed identity needs Key Vault Secrets User on that secret.</p>"
                       }
                     }
                   }

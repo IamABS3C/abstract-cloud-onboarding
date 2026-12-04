@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "332766031835767543"
+      "templateHash": "5307829180134820728"
     }
   },
   "parameters": {
@@ -3219,8 +3219,8 @@
         "csl-cef": {
           "solutions": [
             "Common Event Format",
-            "PaloAlto-PAN-OS",
-            "CiscoASA",
+            "Palo Alto PAN-OS",
+            "Cisco ASA",
             "DNS Essentials",
             "Network Session Essentials",
             "Web Session Essentials",
@@ -3240,7 +3240,7 @@
         "csl-acs": {
           "solutions": [
             "Common Event Format",
-            "CiscoASA",
+            "Cisco ASA",
             "DNS Essentials",
             "Network Session Essentials",
             "Web Session Essentials",
@@ -3351,7 +3351,7 @@
           "solutions": [
             "ISC Bind",
             "Sophos XG Firewall",
-            "Veeam"
+            "Veeam App"
           ],
           "contentIds": [
             "azuresentinel.azure-sentinel-solution-iscbind",

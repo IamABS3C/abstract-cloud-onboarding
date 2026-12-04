@@ -328,7 +328,7 @@ PURPOSE = {
     ("grants", "Microsoft.Authorization/roleAssignments", "1"): "Microsoft Sentinel Responder on the workspace, for each playbook.",
     ("content", "Microsoft.OperationalInsights/workspaces/providers/contentPackages"): "Registers the package Abstract Security for Microsoft Sentinel in the workspace.",
     ("content", "Microsoft.OperationalInsights/workspaces/providers/contentTemplates"): "One installable item of the package, as Content hub shows it.",
-    ("content", "Microsoft.OperationalInsights/workspaces/providers/dataConnectorDefinitions"): "The data connector tile Abstract Security (Security Data Pipeline).",
+    ("content", "Microsoft.OperationalInsights/workspaces/providers/dataConnectorDefinitions"): "The data connector tile Abstract Security.",
     ("content", "Microsoft.OperationalInsights/workspaces/providers/metadata"): "Links the installed item to the package.",
     ("content", "Microsoft.OperationalInsights/workspaces/savedSearches"): "Installed as a workspace function or hunting query.",
     ("content", "Microsoft.OperationalInsights/workspaces/providers/alertRules"): "Installed as an analytics rule; on or off from enabledAnalyticsRules.",
@@ -748,7 +748,7 @@ def s1_what(facts: dict) -> str:
         "everything else, which leaves Check Point out.</li>"
         "<li>Monitoring Metrics Publisher on the rule for the Abstract app, and a diagnostic setting that sends the rule's ingestion errors to <code>DCRLogErrors</code>.</li>"
         "<li>The Sentinel content package Abstract Security for Microsoft Sentinel: the data connector tile, the ASim_AbstractEvent parser, six analytics rules "
-        "(two of them on), four hunting queries, two workbooks and one automation rule (off).</li></ul>")
+        "(two of them on), four hunting queries, one workbook (Abstract Security for Microsoft Sentinel, with eight tabs) and one automation rule (off).</li></ul>")
     body = (f"<p>One template file, <code>azuredeploy.json</code>, sets up the Azure side of the Abstract Security destination for Microsoft Sentinel "
             "and installs the Abstract content in your workspace. This guide follows one source from start to finish: Check Point firewalls, "
             "which send CEF. For any other source, <a href='#vendors'>Every vendor</a> lists each lane option and what to change in the "
@@ -1130,7 +1130,7 @@ def s7_outputs(template: dict) -> str:
             ("Azure CLI", kit.code(f"az deployment group show -g <resource-group> -n {DEPLOYMENT} \\\n  --query properties.outputs.abstractDestination.value"
                                    "\n\n# the Abstract app's client ID, from its Object ID\naz ad sp show --id <abstract-app-object-id> --query appId -o tsv")),
             ("Azure PowerShell", "<span class='tag src'>From Microsoft Learn</span>" + kit.code(
-                f"(Get-AzResourceGroupDeployment -ResourceGroupName \"<resource-group>\" -Name \"{DEPLOYMENT}\").Outputs.abstractDestination.Value"
+                f"(Get-AzResourceGroupDeployment -ResourceGroupName \"<resource-group>\" -Name \"{DEPLOYMENT}\").Outputs.abstractDestination.Value.ToString()"
                 "\n\n(Get-AzADServicePrincipal -ObjectId \"<abstract-app-object-id>\").AppId")),
             ("Portal", "<ol class='clicks'><li>Open the resource group › <b>Settings</b> › <b>Deployments</b>.</li>"
                        f"<li>Select the main deployment: <code>{DEPLOYMENT}</code> from the command routes, or the <code>Microsoft.Template-…</code> name from 5a or 5b.</li>"

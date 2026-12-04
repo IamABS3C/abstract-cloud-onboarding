@@ -453,11 +453,11 @@ def _register_files(out: Path) -> None:
     _reg("workbook-abstract.meta.json", "workbook", "Display name, category and version of the Abstract workbook.", "The display name to save the workbook as.",
          "jq -r .displayName workbook-abstract.meta.json", "build_downloads()")
     _reg("data-connector.json", "data-connector",
-         "The data connector tile Abstract Security (Security Data Pipeline), as a dataConnectorDefinitions body. Its status queries carry the lane-list token the page fills.",
+         "The data connector tile Abstract Security, as a dataConnectorDefinitions body. Its status queries carry the lane-list token the page fills.",
          "No portal form: use the Azure CLI or PowerShell step. Microsoft Sentinel › Data connectors then lists it.",
          'az rest --method put --url "$SI/dataConnectorDefinitions/AbstractSecurityConnector?api-version=2022-09-01-preview" --body @"$DL/data-connector.json"',
          "build_downloads() from content/content.json", page_fills=CONTENT_FILLS["data-connector.json"])
-    _reg("automation-tag.json", "automation-rule", "The automation rule Tag & prioritize Abstract-originated incidents (ships switched off).",
+    _reg("automation-tag.json", "automation-rule", "The automation rule Abstract Security - Label Abstract incidents (ships switched off).",
          "Microsoft Sentinel › Configuration › Automation › Create › Automation rule (fields from this file)",
          f'az rest --method put --url "$ARM$WS_ID/providers/Microsoft.SecurityInsights/automationRules/{manual.AUTOMATION_ID}?api-version=2023-02-01-preview" --body @"$(fill automation-tag.json)"',
          "build_downloads()")
@@ -584,7 +584,7 @@ def questions() -> list[dict]:
         ("connector", "deployDataConnectors", "Data connector tile"), ("parsers", "deployParsers", "ASim_AbstractEvent parser"),
         ("analytics-rules", "deployAnalyticsRules", "Analytics rules (6)"), ("hunting", "deployHuntingQueries", "Hunting queries (4)"),
         ("workbook", "deployWorkbooks", "Workbook: Abstract Security for Microsoft Sentinel"),
-        ("automation-rule", "deployAutomationRules", "Automation rule: tag and prioritise Abstract incidents")]
+        ("automation-rule", "deployAutomationRules", "Automation rule: label Abstract incidents")]
     families_ = [f for f in families.ORDER if f != "main"]
     fam_text = lanes.family_text()
     qs = [
@@ -988,17 +988,11 @@ def steps() -> list[dict]:
         advanced=("<p>The published copy the --template-uri commands use:</p><pre><code>" + html.escape(arm_code("s2", 0)) + "</code></pre>"
                   f"<p>{html.escape(mirror)}</p><p>Compare the Bicep build with the file:</p><pre><code>" + html.escape(arm_code("s2", 3)) + "</code></pre>"))
 
-    app = manual_trio("app")
-    obj_id = ("For the template routes you also need the service principal's Object ID (principalId): Entra ID › Enterprise applications › "
-              "the app › Overview › Object ID. It is not the Application (client) ID.")
-    add(id="app", title="Register the Abstract app in Entra and create its secret", phase="Prepare", applies_when=True, needs=["before"],
-        why=m["app"]["why"],
-        do={**app, "template-portal": app["manual-portal"], "template-cli": app["manual-cli"], "bicep": app["manual-cli"],
-            "template-powershell": app["manual-powershell"]},
-        screenshots=_shots(m["app"]["portal"], "sentinel-manual"), sets=["principalId"],
-        advanced="".join(f"<p>{n}</p>" for n in m["app"].get("notes", [])) + f"<p>{obj_id}</p>",
-        done_extra={"methods": TEMPLATED, "text": obj_id})
-
+    # The resource group and workspace, then the Key Vault, then the app that writes its secret into the vault: the order the
+    # PowerShell proof (capture-1203 ps-proof.json) found a new resource group needs.
+    add(id="workspace", title=m["workspace"]["title"], phase="Prepare", applies_when={"all": [IS_MANUAL, {"options.workspace": ["new"]}]},
+        needs=["before"], why=m["workspace"]["why"], do=manual_trio("workspace"), screenshots=_shots(m["workspace"]["portal"], "sentinel-manual"),
+        sets=["createWorkspace", "workspaceName", "workspaceRetentionDays"])
     kv_cond = {"all": [{"options.playbooks": [True]}, {"any": [
         {"all": [IS_MANUAL, {"options.keyVaultMode": ["Create", "Existing"]}]},
         {"all": [IS_TEMPLATE, {"options.keyVaultMode": ["Existing"]}]}]}]}
@@ -1010,10 +1004,59 @@ def steps() -> list[dict]:
         sets=["keyVaultMode", "keyVaultSecretUri", "keyVaultName"],
         advanced="".join(f"<p>{html.escape(n)}</p>" for n in _components()["keyvault"]["notes"]) + f"<p>{html.escape(_desc('keyVaultMode'))}</p>")
 
+    app = manual_trio("app")
+    obj_id = ("For the template routes you also need the service principal's Object ID (principalId): Entra ID › Enterprise applications › "
+              "the app › Overview › Object ID. It is not the Application (client) ID.")
+    add(id="app", title="Register the Abstract app in Entra and create its secret", phase="Prepare", applies_when=True, needs=["before"],
+        why=m["app"]["why"],
+        do={**app, "template-portal": app["manual-portal"], "template-cli": app["manual-cli"], "bicep": app["manual-cli"],
+            "template-powershell": app["manual-powershell"]},
+        screenshots=_shots(m["app"]["portal"], "sentinel-manual"), sets=["principalId"],
+        advanced="".join(f"<p>{n}</p>" for n in m["app"].get("notes", [])) + f"<p>{obj_id}</p>",
+        done_extra={"methods": TEMPLATED, "text": obj_id})
+
+    # appMode CreateWithScript: the identity the deployment script registers the app as. Shown only with that option.
+    is_cws = {"all": [IS_TEMPLATE, {"options.appMode": ["CreateWithScript"]}]}
+    mi_form = " › ".join(_form()["appManagedIdentityResourceId"].form[:1]) if _form()["appManagedIdentityResourceId"].form else "appManagedIdentityResourceId"
+    mi_portal = new_variant("portal", clicks=[
+        "Create a resource › search <b>User Assigned Managed Identity</b> › <b>Create</b>. Basics: your subscription, the resource group you deploy to, Name <code>abstract-app-creator</code>, your region › <b>Review + create</b> › <b>Create</b>.",
+        "The portal cannot give a managed identity a Microsoft Graph application permission: a Global Administrator or Privileged Role Administrator runs the grant from Azure Cloud Shell, with the Azure CLI block below.",
+        "Managed Identities › <code>abstract-app-creator</code> › <b>Settings</b> › <b>Properties</b> › copy <b>Resource ID</b>: the deployment asks for it (" + html.escape(mi_form) + ").",
+        "To check the grant: Microsoft Entra ID › <b>Enterprise applications</b> › <b>All applications</b>, Application type <b>Managed Identities</b> › <code>abstract-app-creator</code> › <b>Security</b> › <b>Permissions</b> lists Microsoft Graph, Application.ReadWrite.All, with admin consent."],
+        source="capture-1203 shots.json managed_identity.portal (lab portal, 2026-12-03)",
+        done="you have the identity's Resource ID, and its Permissions page lists Application.ReadWrite.All.",
+        why_new="Click paths read in the lab portal; the identity in the pictures was created with the Azure CLI block.")
+    mi_portal["also"] = "template-cli"
+    mi_cli = {"kind": "cli", "shell": "bash", "code": IDENTITY_PREPARE, "provenance": NOT_RUN, "verified": False,
+              "source": "the app step's template_does prepare block (capture-1203 ps-proof.json not_guide_blocks)",
+              "why_unverified": "Proven by proof.json.", "done_when": "the last command prints the identity's Resource ID."}
+    mi_ps = {"kind": "powershell", "shell": "pwsh", "code": IDENTITY_PREPARE_PS, "provenance": NOT_RUN, "verified": False,
+             "source": "capture-1203 shots.json managed_identity.powershell_equivalent, as one block",
+             "why_unverified": "Proven by proof.json.", "done_when": "the block prints 201, then the identity's Resource ID."}
+    add(id="app-identity", title="Create the identity that registers the app", phase="Prepare", applies_when=is_cws, needs=["before"],
+        why=("With Register the Abstract app (appMode CreateWithScript), a deployment script registers the app. It runs as a user-assigned "
+             "managed identity you create first, and that identity needs the Microsoft Graph application permission Application.ReadWrite.All "
+             "with admin consent."),
+        do={"template-portal": mi_portal, "template-cli": mi_cli, "bicep": mi_cli, "template-powershell": mi_ps},
+        screenshots=[{"path": W_SHOT + "mi-create.webp", "caption": "Create a user-assigned managed identity: subscription, resource group, name and region."},
+                     {"path": W_SHOT + "mi-overview.webp", "caption": "The identity's Overview: its Object (principal) ID. Properties holds the Resource ID the deployment asks for."},
+                     {"path": W_SHOT + "mi-enterprise-apps-filter.webp", "caption": "Enterprise applications filtered to Managed Identities: the identity is listed there."},
+                     {"path": W_SHOT + "mi-permissions.webp", "caption": "The identity's Permissions: Microsoft Graph Application.ReadWrite.All, Application, admin consent."}],
+        sets=["appManagedIdentityResourceId"],
+        advanced=(f"<p><b>Who grants it.</b> Giving a Microsoft Graph application permission to a service principal is an app role assignment. "
+                  f"A Global Administrator can make it, and Privileged Role Administrator is the least privileged Microsoft Entra role Microsoft lists for "
+                  f"Microsoft Graph app roles (<a href=\"{GRAPH_ROLE_URL}\">Grant an appRoleAssignment to a service principal</a>). The portal has no page "
+                  f"for it, so it is a Graph call (<a href=\"{MI_ROLE_URL}\">Assign a managed identity to an application role</a>).</p>"
+                  f"<p><b>Why it is tier-0.</b> Application.ReadWrite.All lets the identity create and change any application and service principal in the "
+                  f"tenant, including adding a credential to it (<a href=\"{GRAPH_PERMS_URL}\">Microsoft Graph permissions reference</a>). Whoever can run code "
+                  f"as this identity can act as any app, so keep it in a resource group only administrators can change, and remove the permission once "
+                  f"the deployment has registered the app.</p>"
+                  "<p><b>Where the Resource ID comes from.</b> Managed Identities › the identity › Settings › Properties › Resource ID, or the last line of "
+                  "the command block. It has the form /subscriptions/…/resourceGroups/…/providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-app-creator.</p>"
+                  "<p><b>Afterwards.</b> The step Remove the identity's Graph permission, after the deployment, takes the permission away. Keep the identity "
+                  "itself if you may redeploy with Register the Abstract app; grant the permission again before that run.</p>"))
+
     # ------------------------------------------------------------------------------------- Azure resources
-    add(id="workspace", title=m["workspace"]["title"], phase="Azure resources", applies_when={"all": [IS_MANUAL, {"options.workspace": ["new"]}]},
-        needs=["before"], why=m["workspace"]["why"], do=manual_trio("workspace"), screenshots=_shots(m["workspace"]["portal"], "sentinel-manual"),
-        sets=["createWorkspace", "workspaceName", "workspaceRetentionDays"])
     add(id="dce", title=m["dce"]["title"], phase="Azure resources", applies_when=IS_MANUAL, needs=["before"], why=m["dce"]["why"],
         do=manual_trio("dce"), screenshots=_shots(m["dce"]["portal"], "sentinel-manual"), sets=["dataCollectionEndpointName"])
 
@@ -1081,6 +1124,24 @@ def steps() -> list[dict]:
 
     # ------------------------------------------------------------------------------------ Tables and mappings
     tbl = manual_trio("table")
+    add(id="app-identity-remove", title="Remove the identity's Graph permission", phase="Azure resources", applies_when=is_cws,
+        needs=["template-outputs"],
+        why=("Once the deployment has registered the app, the identity no longer needs Application.ReadWrite.All. Remove it, so no "
+             "identity holds a permission that can add a credential to any app."),
+        do={"template-portal": dict(new_variant("portal", clicks=[
+                "The portal cannot remove an app role assignment from a managed identity: run the Azure CLI block below in Azure Cloud Shell as a Global Administrator or Privileged Role Administrator.",
+                "To check: Microsoft Entra ID › <b>Enterprise applications</b>, Application type <b>Managed Identities</b> › <code>abstract-app-creator</code> › <b>Security</b> › <b>Permissions</b> lists no Microsoft Graph permission."],
+                source="capture-1203 shots.json managed_identity.portal", done="the identity's Permissions page lists no Microsoft Graph permission.",
+                why_new="The portal shows the permission but has no remove action for a managed identity."), also="template-cli"),
+            "template-cli": {"kind": "cli", "shell": "bash", "code": IDENTITY_REVOKE, "provenance": NOT_RUN, "verified": False,
+                             "source": "written for this walkthrough; run in the lab (proof.json)", "why_unverified": "Proven by proof.json.",
+                             "done_when": "the last command prints 0."},
+            "template-powershell": {"kind": "powershell", "shell": "pwsh", "code": IDENTITY_REVOKE_PS, "provenance": NOT_RUN, "verified": False,
+                                    "source": "written for this walkthrough; run in the lab (proof.json)", "why_unverified": "Proven by proof.json.",
+                                    "done_when": "the last line prints 0."}},
+        advanced=("<p>To delete the identity too: Managed Identities › <code>abstract-app-creator</code> › <b>Delete</b>. A later deployment with "
+                  "Register the Abstract app needs it again, with the permission.</p>"))
+    S[-1]["do"]["bicep"] = S[-1]["do"]["template-cli"]
     add(id="table", title=m["table"]["title"], phase="Tables and mappings", applies_when=IS_MANUAL, needs=["dce"], why=m["table"]["why"],
         do=tbl, screenshots=_shots(m["table"]["portal"], "sentinel-manual"),
         downloads=[_dl("abstract-table.sample.json", applies_when=M("manual-portal")), _dl("abstract-table.transform.kql", applies_when=M("manual-portal")),
@@ -1137,7 +1198,8 @@ def steps() -> list[dict]:
                              source="tools/sentinel_guides/arm.py s10 (\"Install the vendor's solution from Microsoft Sentinel › Content hub\") and the nativeVendors @description",
                              done="Content hub shows each solution as Installed.",
                              why_new="The guides name the Content hub step in one sentence; these clicks spell it out and were not captured.")},
-        advanced=f"<p>{html.escape(_desc('nativeVendors'))}</p>")
+        advanced=(f"<p>{html.escape(_desc('nativeVendors'))}</p>"
+                  f"<p>{html.escape(HUB_DEPRECATED)}</p>"))
 
     # ------------------------------------------------------------------------------------ Data collection rules
     rule_portal_clicks = ["Search for <b>Deploy a custom template</b> › <b>Build your own template in the editor</b>.",
@@ -1236,11 +1298,11 @@ def steps() -> list[dict]:
     manual_content("content-workbook", "workbook", ["workbook-abstract.json", "workbook-abstract.meta.json"], ["deployWorkbooks"])
     conn_az = _manual_body_lines("content", "az", "az rest --method put --url \"$SI/dataConnectorDefinitions", 2)
     conn_ps = _manual_body_lines("content", "powershell", "Invoke-AzRestMethod -Method PUT -Path \"$Si/dataConnectorDefinitions", 1)
-    add(id="content-connector", title="Data connector tile Abstract Security (Security Data Pipeline)", phase="Content",
+    add(id="content-connector", title="Data connector tile Abstract Security", phase="Content",
         applies_when={"all": [IS_MANUAL, has_content("connector")]}, needs=["rule-main"], why=_first_sentence(_desc("deployDataConnectors")),
         do={"manual-portal": new_variant("portal", clicks=[c for c in _components()["content"]["portal"] if c.startswith("Data connector")],
                                          source="tools/sentinel_playbook/manual_steps.py component content, portal",
-                                         done="Run the Azure CLI or PowerShell form; Data connectors then lists Abstract Security (Security Data Pipeline).",
+                                         done="Run the Azure CLI or PowerShell form; Data connectors then lists Abstract Security.",
                                          why_new="There is no portal form; this line says so."),
             "manual-cli": new_variant("cli", code=_AZ_WS() + '\nSI="$ARM$WS_ID/providers/Microsoft.SecurityInsights"\n' + conn_az,
                                       source="tools/sentinel_playbook/manual_steps.py component content (Azure CLI), connector lines",
@@ -1248,7 +1310,7 @@ def steps() -> list[dict]:
                                       why_new="Lines taken unchanged from the content block, which ran in the lab as a whole; not run on their own."),
             "manual-powershell": new_variant("powershell", code=_PS_WS() + '\n$Si = "$WsId/providers/Microsoft.SecurityInsights"\n' + conn_ps,
                                              source="tools/sentinel_playbook/manual_steps.py component content (PowerShell), connector line",
-                                             done="Microsoft Sentinel › Data connectors lists Abstract Security (Security Data Pipeline).",
+                                             done="Microsoft Sentinel › Data connectors lists Abstract Security.",
                                              why_new="Line taken unchanged from the content block (sourced from Microsoft Learn); not run on its own.")},
         downloads=[_dl("data-connector.json")], sets=["deployDataConnectors"])
     manual_content("content-automation", "automation-rule", ["automation-tag.json"], ["deployAutomationRules", "enableAutomationRules"])
@@ -1313,6 +1375,12 @@ def steps() -> list[dict]:
                   "verified": True, "done_when": "Each table query returns Abstract rows; <code>DCRLogErrors</code> returns no rows."}},
         queries=verify_queries(), screenshots=_shots(chk["portal"], "sentinel-manual"),
         advanced="".join(f"<p>{n}</p>" for n in chk.get("notes", [])))
+    for s in S:   # the pictures captured for this guide (capture-1203), on the step they belong to
+        for name, cap in EXTRA_SHOTS.get(s["id"], []):
+            s["screenshots"].append({"path": W_SHOT + name, "caption": cap})
+        s["screenshot"] = s["screenshots"][0] if s["screenshots"] else None
+        if s["id"] in ("content-rules", "content-workbook"):
+            s["advanced"] = (s.get("advanced") or "") + f"<p>{DEFENDER_NOTE}</p>"
     does = template_does()
     for s in S:
         assert s["phase"] in PHASES, s["id"]
@@ -1368,6 +1436,72 @@ az rest --method post --url "https://graph.microsoft.com/v1.0/servicePrincipals/
 az identity show -g "$RG" -n "$MI" --query id -o tsv      # the Resource ID the template asks for"""
 
 
+# appMode CreateWithScript: the identity the deployment script registers the app as (create and grant, then remove the
+# grant after onboarding). Each block is printed only with a passing run in proof.json.
+IDENTITY_PREPARE_PS = """$Mi = 'abstract-app-creator'
+New-AzUserAssignedIdentity -ResourceGroupName $Rg -Name $Mi -Location $Location | Out-Null
+$MiOid = (Get-AzUserAssignedIdentity -ResourceGroupName $Rg -Name $Mi).PrincipalId
+$GraphOid = (Get-AzADServicePrincipal -ApplicationId 00000003-0000-0000-c000-000000000000).Id
+# Application.ReadWrite.All is the Microsoft Graph app role 1bfefb4e-e0b5-418b-a88f-73c46d2cc8e9. Granting it needs a
+# Global Administrator or Privileged Role Administrator. Allow a minute after the identity is created.
+$Body = @{ principalId = $MiOid; resourceId = $GraphOid; appRoleId = '1bfefb4e-e0b5-418b-a88f-73c46d2cc8e9' } | ConvertTo-Json
+(Invoke-AzRestMethod -Method POST -Uri "https://graph.microsoft.com/v1.0/servicePrincipals/$MiOid/appRoleAssignments" -Payload $Body).StatusCode   # 201
+(Get-AzUserAssignedIdentity -ResourceGroupName $Rg -Name $Mi).Id      # the Resource ID the template asks for"""
+
+IDENTITY_REVOKE = """MI_OID=$(az identity show -g "$RG" -n abstract-app-creator --query principalId -o tsv)
+URL="https://graph.microsoft.com/v1.0/servicePrincipals/$MI_OID/appRoleAssignments"
+for A in $(az rest --method get --url "$URL" --query "value[?appRoleId=='1bfefb4e-e0b5-418b-a88f-73c46d2cc8e9'].id" -o tsv); do
+  az rest --method delete --url "$URL/$A"
+done
+az rest --method get --url "$URL" --query "length(value)"      # 0: the identity holds no Microsoft Graph permission"""
+
+IDENTITY_REVOKE_PS = """$MiOid = (Get-AzUserAssignedIdentity -ResourceGroupName $Rg -Name 'abstract-app-creator').PrincipalId
+$Url = "https://graph.microsoft.com/v1.0/servicePrincipals/$MiOid/appRoleAssignments"
+((Invoke-AzRestMethod -Uri $Url).Content | ConvertFrom-Json).value |
+  Where-Object appRoleId -eq '1bfefb4e-e0b5-418b-a88f-73c46d2cc8e9' |
+  ForEach-Object { Invoke-AzRestMethod -Method DELETE -Uri "$Url/$($_.id)" | Out-Null }
+@(((Invoke-AzRestMethod -Uri $Url).Content | ConvertFrom-Json).value).Count      # 0: the identity holds no Microsoft Graph permission"""
+
+# The Abstract workbook's tabs that have a picture (the other two, Compare workspaces and How to use, have none).
+WORKBOOK_SHOTS = [("overview", "Overview"), ("sources-coverage", "Sources & coverage"), ("data-health", "Data health"),
+                  ("security-activity", "Security activity"), ("detections-response", "Detections & response"), ("cost-volume", "Cost & volume")]
+# Pictures captured for this guide in the lab portal on 2026-12-03 (capture-1203 shots.json, OCR-checked), by step. The
+# captions describe what each shows without quoting the content names, which this release renamed.
+EXTRA_SHOTS = {
+    "app": [("entra-app-overview.webp", "App registrations › the Abstract app › Overview: Application (client) ID and Directory (tenant) ID."),
+            ("entra-app-secrets.webp", "Certificates & secrets › Client secrets: the secret's name and expiry; the value is shown only once."),
+            ("entra-enterprise-app-overview.webp", "Enterprise applications › the same app › Overview: the Object ID the template asks for as principalId.")],
+    "content-hub": [("contenthub-installed.webp", "Content hub filtered to Installed: the Abstract package and the Microsoft solutions installed beside it."),
+                    ("contenthub-cef-details.webp", "A Microsoft solution's detail pane in Content hub: publisher, version and what it holds."),
+                    ("contenthub-cef-manage.webp", "Manage on that solution: the content items it installed, including its data connector pages."),
+                    ("connector-cef-ama.webp", "A Microsoft data connector installed from Content hub stays Disconnected, with no Data Collection Rule: installing a solution does not switch collection on. The rows in its graph are the ones Abstract sent.")],
+    "content-connector": [("connector-list.webp", "Data connectors: the Abstract tile first, connected."),
+                          ("connector-abstract-pane.webp", "The Abstract tile's side pane."),
+                          ("connector-abstract.webp", "The Abstract connector page: Connected, the last log received and the rows received per day.")],
+    "content-workbook": [("workbooks-azure-list.webp", "Azure Workbooks: the Abstract workbook among the Sentinel workbooks of the resource group.")]
+                        + [(f"workbook-abstract-{k}.webp", f"The Abstract workbook, tab {t}, with lab data over the last 7 days.") for k, t in WORKBOOK_SHOTS],
+    "content-rules": [("analytics-active-rules.webp", "Analytics › Active rules in the Defender portal: the six Abstract rules, switched on in the lab."),
+                      ("analytics-rule-detail.webp", "An Abstract rule's detail: severity, source Content hub, description, MITRE tactic and the rule query."),
+                      ("analytics-rule-templates.webp", "Analytics › Rule templates: the templates of the installed Content hub solutions.")],
+    "verify": [("logs-abstracteventlogs.webp", "Logs: AbstractEventLogs_CL rows."),
+               ("logs-commonsecuritylog.webp", "Logs: CommonSecurityLog rows Abstract sent (CollectorHostName Abstract)."),
+               ("logs-syslog.webp", "Logs: Syslog rows Abstract sent (CollectorHostName Abstract)."),
+               ("logs-securityevent.webp", "Logs: SecurityEvent rows Abstract sent (SourceSystem Abstract)."),
+               ("logs-oktav2.webp", "Logs: OktaV2_CL rows.")],
+}
+
+DEFENDER_URL = "https://learn.microsoft.com/en-us/azure/sentinel/microsoft-sentinel-defender-portal"
+DEFENDER_NOTE = ("On a tenant whose Microsoft Sentinel has moved to the Defender portal, Workbooks open there under Dashboards &amp; reports › "
+                 "Workbooks, and Analytics under Investigation &amp; response › Detection › Analytics "
+                 f'(<a href="{DEFENDER_URL}">Microsoft Sentinel in the Microsoft Defender portal</a>).')
+HUB_DEPRECATED = ("Content hub labels a package installed outside its catalog as Deprecated, and the Abstract package shows that label; "
+                  "it is supported.")
+GRAPH_ROLE_URL = "https://learn.microsoft.com/en-us/graph/api/serviceprincipal-post-approleassignments"
+MI_ROLE_URL = "https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/assign-app-role-managed-identity-azure-cli"
+GRAPH_PERMS_URL = "https://learn.microsoft.com/en-us/graph/permissions-reference#applicationreadwriteall"
+W_SHOT = "sentinel-walkthrough-src/"   # pictures captured for this guide, in tools/sentinel_walkthrough/shots
+
+
 def template_does() -> dict:
     """The three template opt-ins (appMode CreateWithScript, installContentHubSolutions, createAbstractDestination):
     for a template method with the option on, the step is done by the deployment. Each entry: applies_when, what (the
@@ -1405,15 +1539,15 @@ def template_does() -> dict:
             "applies_when": {"all": [IS_TEMPLATE, {"options.installContentHub": [True]}, {"sources": hub_lanes}]},
             "title": "The template installs the Content hub solutions",
             "main": "installContentHubSolutions",
-            "what": ("The deployment installs, from Content hub, the Microsoft solution of every vendor you selected, after the tables exist: "
-                     "its connector page, analytics rule templates, hunting queries, workbooks and parsers. It creates no Data Collection Rule, "
-                     "table or polling connector, so Abstract stays the one path for that data."),
+            "what": ("The deployment installs, from Content hub, the Microsoft solution of every vendor you selected and the solutions whose "
+                     "analytics rules read that vendor's table, after the tables exist: their connector pages, analytics rule templates, hunting "
+                     "queries, workbooks and parsers. It creates no Data Collection Rule, table or polling connector, so Abstract stays the one path for that data."),
             "you_do": ["Do not connect the solution's own data connector for a vendor Abstract sends."],
             "set": [setp("installContentHubSolutions", True)],
             "outputs": ["contentHubSolutions", "contentHubSkippedLanes"],
             "done_when": "Microsoft Sentinel, Content hub shows each solution as Installed, and the output contentHubSolutions lists each one with status installed.",
             "needs": ["Owner, or User Access Administrator with Contributor, on the resource group: the deployment grants its install identity Microsoft Sentinel Contributor there.",
-                      "Vendors with no recorded Content hub solution (AWS VPC Flow Logs; Sophos XG and Veeam of the Syslog appliances; the three ASIM routes) are listed in the output contentHubSkippedLanes.",
+                      "Vendors with a solution that is not in the Content hub catalog (AWS VPC Flow Logs) and the three ASIM routes are listed in the output contentHubSkippedLanes; their other solutions still install.",
                       "A selected vendor's solution that is installed at an older version is reinstalled at Content hub's current version."],
         },
         "abstract-destination": {
@@ -1480,7 +1614,8 @@ def verify_queries() -> list[dict]:
 # Content hub, ingestion modes, connectors, Abstract side
 # =====================================================================================================================
 def content_hub() -> tuple[list[dict], list[dict]]:
-    vs = families._forms().VENDOR_SOLUTIONS
+    vs_mod = families._forms()
+    vs = vs_mod.VENDOR_SOLUTIONS
     gives = {}
     for s in pb_catalog.SOURCES:
         for o in s.options:
@@ -1492,8 +1627,10 @@ def content_hub() -> tuple[list[dict], list[dict]]:
         o = r["option"]
         meta = vs[o]
         name = families.DISPLAY_NAMES.get(o) or meta.get("solution") or None
-        e = {"option": o, "label": meta["label"], "tables": r["tables"], "solutions": [name] if name else [],
-             "content_id": meta.get("contentId") or None,
+        hub = vs_mod.hub_solutions(o)
+        sols = ([name] if name and o in families.DISPLAY_NAMES else [n for n, _ in hub])
+        e = {"option": o, "label": meta["label"], "tables": r["tables"], "solutions": sols,
+             "content_id": meta.get("contentId") or None, "content_ids": [i for _, i in hub if i],
              "name_source": "tools/sentinel_playbook/families.py DISPLAY_NAMES" if o in families.DISPLAY_NAMES else "build_forms.py VENDOR_SOLUTIONS",
              "gives": gives.get(o) or None, "gives_source": "tools/sentinel_playbook/catalog.py SOURCES (options with this lane)" if o in gives else None,
              "duplicate_warning": dup if name else None}
@@ -1503,9 +1640,9 @@ def content_hub() -> tuple[list[dict], list[dict]]:
         if name and not e["content_id"]:
             gaps.append({"where": f"content_hub.{o}.content_id", "what": f"No contentId recorded for '{name}'"
                          + (" (build_forms.py: no Content hub package on the lab workspace)" if o in ("aws-vpcflow",) else "") + "."})
-        if o == "syslog-appliances":
-            e["solutions"] = [s.strip() for s in meta["solution"].split(",")]
-            gaps.append({"where": "content_hub.syslog-appliances.content_id", "what": "Three solutions are named (ISC Bind, Sophos XG Firewall, Veeam App) but only one contentId (iscbind) is recorded."})
+        missing = [n for n, i in vs_mod.hub_solutions(o) if not i]
+        if missing and name and e["content_id"]:
+            gaps.append({"where": f"content_hub.{o}.content_ids", "what": f"No contentId recorded for {', '.join(missing)}."})
         if not e["gives"]:
             gaps.append({"where": f"content_hub.{o}.gives", "what": "What installing the solution gives (connector page, analytics rules, workbooks, parsers) is not recorded in the repo for this lane."})
         entries.append(e)
@@ -1544,7 +1681,7 @@ def ingestion_modes() -> list[dict]:
 
 def connectors() -> list[dict]:
     return [
-        {"id": "abstract-tile", "what": "The Abstract data connector tile, Abstract Security (Security Data Pipeline), that this solution installs. "
+        {"id": "abstract-tile", "what": "The Abstract data connector tile, Abstract Security, that this solution installs. "
                                        "It does not collect anything: its status counts Abstract rows in the tables the routes write.",
          "stated": _desc("deployDataConnectors"),
          "install": {"template-portal": "Form: " + " / ".join(_form()["deployDataConnectors"].form), "template-cli": "deployDataConnectors true (default)",
