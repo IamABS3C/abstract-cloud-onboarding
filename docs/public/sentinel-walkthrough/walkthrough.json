@@ -880,8 +880,8 @@
         {
           "value": "workbook",
           "label": "Workbook: Abstract Security for Microsoft Sentinel",
-          "what": "Install the workbook Abstract Security for Microsoft Sentinel (one workbook with eight tabs: overview, sources and coverage, data health, security activity, detections and response, cost and volume, compare workspaces, and how to use).",
-          "detail": "Install the workbook Abstract Security for Microsoft Sentinel (one workbook with eight tabs: overview, sources and coverage, data health, security activity, detections and response, cost and volume, compare workspaces, and how to use). Find them: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true. They query only when opened."
+          "what": "Install the workbook Abstract Security for Microsoft Sentinel (one workbook with eight tabs: the case, sources and coverage, data health, security activity, detections and response, cost and volume, compare workspaces, and how to use).",
+          "detail": "Install the workbook Abstract Security for Microsoft Sentinel (one workbook with eight tabs: the case, sources and coverage, data health, security activity, detections and response, cost and volume, compare workspaces, and how to use). Find them: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true. They query only when opened."
         },
         {
           "value": "automation-rule",
@@ -978,8 +978,8 @@
       "type": "bool",
       "default": false,
       "default_source": "the template guide leaves them out of a first deployment (arm.py CHECKPOINT deployPlaybooks false); the template default is true",
-      "what": "Install the Logic Apps Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source, billed per action.",
-      "detail": "Install the Logic Apps Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source, billed per action. They read the API key from the secret keyVaultMode stores, or keyVaultSecretUri; with neither they only add an incident comment. Each needs Microsoft Sentinel Responder (granted with grantPlaybookRoles) and Key Vault Secrets User (granted only on a key stored here). Find: Automation > Active playbooks. Default: true. Example: true.",
+      "what": "Install the Logic Apps Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source and the Abstract Security API custom connector they call, billed per action.",
+      "detail": "Install the Logic Apps Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source and the Abstract Security API custom connector they call, billed per action. Their Abstract connections get the API key from the secret keyVaultMode stores (a Key Vault reference; an Existing vault needs template deployment access on); with keyVaultSecretUri only, set the key on each connection abstractsecurity-<playbook>; with neither they only add an incident comment. Each needs Microsoft Sentinel Responder (granted with grantPlaybookRoles) and Key Vault Secrets User (granted only on a key stored here). Find: Automation > Active playbooks. Default: true. Example: true.",
       "parameters": [
         "deployPlaybooks"
       ],
@@ -4803,7 +4803,7 @@
         "manual-cli": {
           "kind": "cli",
           "shell": "bash",
-          "code": "DCR_ID=$(az monitor data-collection rule show -g \"$RG\" -n \"$DCR\" --query id -o tsv)\nSP_OID=$(az ad sp list --display-name \"$APP_NAME\" --query \"[0].id\" -o tsv)\naz role assignment create --assignee-object-id \"$SP_OID\" --assignee-principal-type ServicePrincipal \\\n  --role \"Monitoring Metrics Publisher\" --scope \"$DCR_ID\" -o none",
+          "code": "DCR_ID=$(az monitor data-collection rule show -g \"$RG\" -n \"$DCR\" --query id -o tsv)\nSP_OID=$(az ad sp list --display-name \"$APP_NAME\" --query \"[0].id\" -o tsv)\ngrant() {  # az role assignment create, retried: a newly created identity is not visible to Azure RBAC at once\n  for i in 1 2 3 4 5 6; do az role assignment create \"$@\" -o none 2>/tmp/grant.err && return 0\n    grep -qiE 'PrincipalNotFound|does not exist in the directory|NotFound|404' /tmp/grant.err || { cat /tmp/grant.err >&2; return 1; }\n    echo \"identity not visible yet, retrying in $((i * 15))s\" >&2; sleep $((i * 15)); done; cat /tmp/grant.err >&2; return 1; }\ngrant --assignee-object-id \"$SP_OID\" --assignee-principal-type ServicePrincipal \\\n  --role \"Monitoring Metrics Publisher\" --scope \"$DCR_ID\"",
           "provenance": "Run in the lab",
           "proof_status": "pass",
           "source": "tools/sentinel_guides/manual.py step role, Azure CLI tab",
@@ -5285,8 +5285,8 @@
           "caption": "Azure Workbooks: the Abstract workbook among the Sentinel workbooks of the resource group."
         },
         {
-          "path": "sentinel-walkthrough-src/workbook-abstract-overview.webp",
-          "caption": "The Abstract workbook, tab Overview, over the last 7 days."
+          "path": "sentinel-walkthrough-src/workbook-abstract-the-case.webp",
+          "caption": "The Abstract workbook, tab The case, over the last 7 days."
         },
         {
           "path": "sentinel-walkthrough-src/workbook-abstract-sources-coverage.webp",
@@ -5307,6 +5307,14 @@
         {
           "path": "sentinel-walkthrough-src/workbook-abstract-cost-volume.webp",
           "caption": "The Abstract workbook, tab Cost & volume, over the last 7 days."
+        },
+        {
+          "path": "sentinel-walkthrough-src/workbook-abstract-compare-workspaces.webp",
+          "caption": "The Abstract workbook, tab Compare workspaces, over the last 7 days."
+        },
+        {
+          "path": "sentinel-walkthrough-src/workbook-abstract-how-to-use.webp",
+          "caption": "The Abstract workbook, tab How to use, over the last 7 days."
         }
       ],
       "advanced": "<p>On a tenant whose Microsoft Sentinel has moved to the Defender portal, Workbooks open there under Dashboards &amp; reports › Workbooks, and Analytics under Investigation &amp; response › Detection › Analytics (<a href=\"https://learn.microsoft.com/en-us/azure/sentinel/microsoft-sentinel-defender-portal\">Microsoft Sentinel in the Microsoft Defender portal</a>).</p>",
@@ -5606,7 +5614,7 @@
         "manual-cli": {
           "kind": "cli",
           "shell": "bash",
-          "code": "WS_ID=$(az monitor log-analytics workspace show -g \"$RG\" -n \"$WS\" --query id -o tsv)\nASI_OID=$(az ad sp show --id 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --query id -o tsv)      # Azure Security Insights\naz role assignment create --assignee-object-id \"$ASI_OID\" --assignee-principal-type ServicePrincipal \\\n  --role \"Microsoft Sentinel Automation Contributor\" --scope \"/subscriptions/$SUB/resourceGroups/$RG\" -o none\nABSTRACT_VENDOR_ACCOUNT_ID=<abstract-tenant-id>; KV_SECRET_URI=<secret-uri-or-empty>\nRGP=\"$ARM/subscriptions/$SUB/resourceGroups/$RG/providers\"\nfor p in Abstract-Enrich-Incident Abstract-Verdict Abstract-Tune-At-Source; do\n  az rest --method put --url \"$RGP/Microsoft.Web/connections/azuresentinel-$p?api-version=2016-06-01\" --body @\"$(fill playbook-$p.connection.json)\" -o none\n  az rest --method put --url \"$RGP/Microsoft.Logic/workflows/$p?api-version=2017-07-01\" --body @\"$(fill playbook-$p.workflow.json)\" -o none\n  PID_=$(az rest --method get --url \"$RGP/Microsoft.Logic/workflows/$p?api-version=2017-07-01\" --query identity.principalId -o tsv)\n  az role assignment create --assignee-object-id \"$PID_\" --assignee-principal-type ServicePrincipal \\\n    --role \"Microsoft Sentinel Responder\" --scope \"$WS_ID\" -o none\ndone",
+          "code": "WS_ID=$(az monitor log-analytics workspace show -g \"$RG\" -n \"$WS\" --query id -o tsv)\nASI_OID=$(az ad sp show --id 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --query id -o tsv)      # Azure Security Insights\ngrant() {  # az role assignment create, retried: a newly created identity is not visible to Azure RBAC at once\n  for i in 1 2 3 4 5 6; do az role assignment create \"$@\" -o none 2>/tmp/grant.err && return 0\n    grep -qiE 'PrincipalNotFound|does not exist in the directory|NotFound|404' /tmp/grant.err || { cat /tmp/grant.err >&2; return 1; }\n    echo \"identity not visible yet, retrying in $((i * 15))s\" >&2; sleep $((i * 15)); done; cat /tmp/grant.err >&2; return 1; }\ngrant --assignee-object-id \"$ASI_OID\" --assignee-principal-type ServicePrincipal \\\n  --role \"Microsoft Sentinel Automation Contributor\" --scope \"/subscriptions/$SUB/resourceGroups/$RG\"\nABSTRACT_VENDOR_ACCOUNT_ID=<abstract-tenant-id>\nKV_SECRET_URI=<secret-uri-or-empty>\nRGP=\"$ARM/subscriptions/$SUB/resourceGroups/$RG/providers\"\nCONNECTOR=$(fill playbook-connector.json)\nAPI_HOST=$(sed -n 's|.*\"serviceUrl\": \"https://\\([^/\"]*\\).*|\\1|p' \"$CONNECTOR\")   # the Abstract API address without https://\nsed -i.orig \"s|__ABSTRACT_HOST__|$API_HOST|\" \"$CONNECTOR\"\naz rest --method put --url \"$RGP/Microsoft.Web/customApis/Abstract-Security-API?api-version=2016-06-01\" --body @\"$CONNECTOR\" -o none\numask 077\nCONN_BODY=$(mktemp)    # each playbook's Abstract connection holds the key; the file is private and deleted below\nfor p in Abstract-Enrich-Incident Abstract-Verdict Abstract-Tune-At-Source; do\n  az rest --method put --url \"$RGP/Microsoft.Web/connections/azuresentinel-$p?api-version=2016-06-01\" --body @\"$(fill playbook-$p.connection.json)\" -o none\n  if [ -n \"$KV_SECRET_URI\" ]; then\n    KV_SECRET_ID=$(printf '%s' \"$KV_SECRET_URI\" | sed 's/[?].*//')\n    az keyvault secret show --id \"$KV_SECRET_ID\" --query value -o tsv | python3 -c 'import json,sys\nprint(json.dumps({\"location\": sys.argv[1], \"properties\": {\"displayName\": sys.argv[2], \"api\": {\"id\": sys.argv[3]},\n                  \"parameterValues\": {\"api_key\": \"Bearer \" + sys.stdin.read().strip()}}}))' \"$LOCATION\" \"abstractsecurity-$p\" \\\n      \"/subscriptions/$SUB/resourceGroups/$RG/providers/Microsoft.Web/customApis/Abstract-Security-API\" > \"$CONN_BODY\"\n    az rest --method put --url \"$RGP/Microsoft.Web/connections/abstractsecurity-$p?api-version=2016-06-01\" --body @\"$CONN_BODY\" -o none\n  fi\n  az rest --method put --url \"$RGP/Microsoft.Logic/workflows/$p?api-version=2017-07-01\" --body @\"$(fill playbook-$p.workflow.json)\" -o none\n  PID_=$(az rest --method get --url \"$RGP/Microsoft.Logic/workflows/$p?api-version=2017-07-01\" --query identity.principalId -o tsv)\n  grant --assignee-object-id \"$PID_\" --assignee-principal-type ServicePrincipal \\\n    --role \"Microsoft Sentinel Responder\" --scope \"$WS_ID\"\ndone\nrm -f \"$CONN_BODY\"",
           "provenance": "Run in the lab",
           "proof_status": "pass",
           "source": "tools/sentinel_guides/manual.py step content-playbooks, Azure CLI tab",
@@ -5617,9 +5625,9 @@
         "manual-powershell": {
           "kind": "powershell",
           "shell": "pwsh",
-          "code": "$WsId = (Get-AzOperationalInsightsWorkspace -ResourceGroupName $Rg -Name $Ws).ResourceId\n$Asi = Get-AzADServicePrincipal -ApplicationId 98785600-1bb7-4fb9-b9fa-19afe2c8a360        # Azure Security Insights\n$Scope = \"/subscriptions/$Sub/resourceGroups/$Rg\"\nif (-not (Get-AzRoleAssignment -ObjectId $Asi.Id -RoleDefinitionName 'Microsoft Sentinel Automation Contributor' -Scope $Scope)) {\n  New-AzRoleAssignment -ObjectId $Asi.Id -RoleDefinitionName 'Microsoft Sentinel Automation Contributor' -Scope $Scope | Out-Null }\n$AbstractVendorAccountId = '<abstract-tenant-id>'; $KvSecretUri = '<secret-uri-or-empty>'\n$Rgp = \"/subscriptions/$Sub/resourceGroups/$Rg/providers\"\nforeach ($p in 'Abstract-Enrich-Incident','Abstract-Verdict','Abstract-Tune-At-Source') {\n  Put \"$Rgp/Microsoft.Web/connections/azuresentinel-$p`?api-version=2016-06-01\" (Get-Content -Raw (Fill \"playbook-$p.connection.json\"))\n  Put \"$Rgp/Microsoft.Logic/workflows/$p`?api-version=2017-07-01\" (Get-Content -Raw (Fill \"playbook-$p.workflow.json\"))\n  $PrincipalId = ((Invoke-AzRestMethod -Path \"$Rgp/Microsoft.Logic/workflows/$p`?api-version=2017-07-01\").Content | ConvertFrom-Json).identity.principalId\n  if (-not (Get-AzRoleAssignment -ObjectId $PrincipalId -RoleDefinitionName 'Microsoft Sentinel Responder' -Scope $WsId)) {\n    New-AzRoleAssignment -ObjectId $PrincipalId -RoleDefinitionName 'Microsoft Sentinel Responder' -Scope $WsId -ObjectType ServicePrincipal | Out-Null }\n}",
-          "provenance": "Run in the lab",
-          "proof_status": "pass",
+          "code": "$WsId = (Get-AzOperationalInsightsWorkspace -ResourceGroupName $Rg -Name $Ws).ResourceId\n$Asi = Get-AzADServicePrincipal -ApplicationId 98785600-1bb7-4fb9-b9fa-19afe2c8a360        # Azure Security Insights\n$Scope = \"/subscriptions/$Sub/resourceGroups/$Rg\"\nif (-not (Get-AzRoleAssignment -ObjectId $Asi.Id -RoleDefinitionName 'Microsoft Sentinel Automation Contributor' -Scope $Scope)) {\n  New-AzRoleAssignment -ObjectId $Asi.Id -RoleDefinitionName 'Microsoft Sentinel Automation Contributor' -Scope $Scope | Out-Null }\n$AbstractVendorAccountId = '<abstract-tenant-id>'; $KvSecretUri = '<secret-uri-or-empty>'\n$Rgp = \"/subscriptions/$Sub/resourceGroups/$Rg/providers\"\n$Connector = Get-Content -Raw (Fill 'playbook-connector.json')\n$ApiHost = ([uri](($Connector | ConvertFrom-Json).properties.backendService.serviceUrl)).Host   # the Abstract API address\nPut \"$Rgp/Microsoft.Web/customApis/Abstract-Security-API`?api-version=2016-06-01\" $Connector.Replace('__ABSTRACT_HOST__', $ApiHost)\nforeach ($p in 'Abstract-Enrich-Incident','Abstract-Verdict','Abstract-Tune-At-Source') {\n  Put \"$Rgp/Microsoft.Web/connections/azuresentinel-$p`?api-version=2016-06-01\" (Get-Content -Raw (Fill \"playbook-$p.connection.json\"))\n  if ($KvSecretUri) {   # the Abstract connection holds the key; it stays in memory, never in a file\n    $Key = Get-AzKeyVaultSecret -VaultName ([uri]$KvSecretUri).Host.Split('.')[0] -Name ([uri]$KvSecretUri).Segments[2].TrimEnd('/') -AsPlainText\n    Put \"$Rgp/Microsoft.Web/connections/abstractsecurity-$p`?api-version=2016-06-01\" (@{ location = $Location; properties = @{\n      displayName = \"abstractsecurity-$p\"; api = @{ id = \"/subscriptions/$Sub/resourceGroups/$Rg/providers/Microsoft.Web/customApis/Abstract-Security-API\" }\n      parameterValues = @{ api_key = \"Bearer $Key\" } } } | ConvertTo-Json -Depth 5)\n    Remove-Variable Key }\n  Put \"$Rgp/Microsoft.Logic/workflows/$p`?api-version=2017-07-01\" (Get-Content -Raw (Fill \"playbook-$p.workflow.json\"))\n  $PrincipalId = ((Invoke-AzRestMethod -Path \"$Rgp/Microsoft.Logic/workflows/$p`?api-version=2017-07-01\").Content | ConvertFrom-Json).identity.principalId\n  if (-not (Get-AzRoleAssignment -ObjectId $PrincipalId -RoleDefinitionName 'Microsoft Sentinel Responder' -Scope $WsId)) {\n    New-AzRoleAssignment -ObjectId $PrincipalId -RoleDefinitionName 'Microsoft Sentinel Responder' -Scope $WsId -ObjectType ServicePrincipal | Out-Null }\n}",
+          "provenance": "From Microsoft Learn",
+          "proof_status": "not-rerun",
           "source": "tools/sentinel_guides/manual.py step content-playbooks, PowerShell tab",
           "verified": true,
           "done_when": "<code>(Get-AzResource -ResourceGroupName $Rg -ResourceType Microsoft.Logic/workflows | Where-Object Name -like 'Abstract-*').Count</code> prints <code>3</code>.",
@@ -5627,6 +5635,9 @@
         }
       },
       "downloads": [
+        {
+          "file": "playbook-connector.json"
+        },
         {
           "file": "playbook-Abstract-Enrich-Incident.connection.json"
         },
@@ -6529,8 +6540,8 @@
         "cli": "./Install-AbstractSentinel.ps1  |  ./Install-AbstractSentinel.ps1 -Level Advanced"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/scripts/Install-AbstractSentinel.ps1, byte for byte",
-      "sha256": "85cc1d49b5568990f1a1767479ac0d859b43751ffa28bc0d0c8f4e0e6010f125",
-      "bytes": 98001,
+      "sha256": "d446c230f98082ddda43fb8d8a92fc509896c89227eff3300335e2f2426068ce",
+      "bytes": 98057,
       "shell_placeholders": [],
       "used_by": [
         "template-deploy"
@@ -6979,8 +6990,8 @@
         "cli": "az deployment group create --template-file azuredeploy.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json, byte for byte (built from main.bicep)",
-      "sha256": "b05326d91fa66c09dc9c949f2e2d95423386428d91460ee310f077ea6864ac87",
-      "bytes": 993455,
+      "sha256": "efc8d6412f2462375d19c451777c9bb91fe6895db94238eaf77f016491cb1d50",
+      "bytes": 1187089,
       "shell_placeholders": [],
       "used_by": [
         "get-template"
@@ -7009,8 +7020,8 @@
         "cli": "Not used by the command line."
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/createUiDefinition.json, byte for byte",
-      "sha256": "f31486669336d1d8a3749b62e90fdb6380b6579a0bec72581b8b23c26f833a01",
-      "bytes": 361321,
+      "sha256": "a3ddfd879bf081db873febeb855656ce7f1d30981e98ade5cd1694650fd46754",
+      "bytes": 366814,
       "shell_placeholders": [],
       "used_by": [
         "template-deploy"
@@ -7372,8 +7383,8 @@
         "cli": "az deployment group create ... --parameters @parameters.example.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/parameters.example.json, byte for byte",
-      "sha256": "0c77f27e8d502a1ebc6f4a33dab90d2558cf47cf60fdb6e4d0e6ab6014314a7a",
-      "bytes": 4036,
+      "sha256": "644e6d3bd380254d86fa729f6bdf2a1b44f3d0ec79018c580163332086b2abd9",
+      "bytes": 4152,
       "shell_placeholders": [],
       "used_by": [
         "template-parameters"
@@ -7405,10 +7416,9 @@
         "cli": "az rest --method put --url \"$RGP/Microsoft.Logic/workflows/Abstract-Enrich-Incident?api-version=2017-07-01\" --body @\"$(fill playbook-Abstract-Enrich-Incident.workflow.json)\""
       },
       "generated_from": "build_downloads()",
-      "sha256": "7abb9615eaf7766735fd556257586628dfcb60b796461f51d041af82d78d8744",
-      "bytes": 7262,
+      "sha256": "27fcc11568148c48f2d3956e9b173da4c1ad85c692ee8a1b89b8c85275ab4878",
+      "bytes": 11640,
       "shell_placeholders": [
-        "__ABSTRACT_BASE_URL__",
         "__ABSTRACT_VENDOR_ACCOUNT_ID__",
         "__KEY_VAULT_SECRET_URI__",
         "__LOCATION__",
@@ -7445,10 +7455,9 @@
         "cli": "az rest --method put --url \"$RGP/Microsoft.Logic/workflows/Abstract-Tune-At-Source?api-version=2017-07-01\" --body @\"$(fill playbook-Abstract-Tune-At-Source.workflow.json)\""
       },
       "generated_from": "build_downloads()",
-      "sha256": "14833aae8c8ab67bc3ddedf68086316d8ae3faf2c2c98a19be84e0b3b3bc77b4",
-      "bytes": 11140,
+      "sha256": "13b60679e448a7eabec1bb66ad35979c386721038b9d4075d902e1e9de2f05b3",
+      "bytes": 17752,
       "shell_placeholders": [
-        "__ABSTRACT_BASE_URL__",
         "__ABSTRACT_VENDOR_ACCOUNT_ID__",
         "__KEY_VAULT_SECRET_URI__",
         "__LOCATION__",
@@ -7485,15 +7494,33 @@
         "cli": "az rest --method put --url \"$RGP/Microsoft.Logic/workflows/Abstract-Verdict?api-version=2017-07-01\" --body @\"$(fill playbook-Abstract-Verdict.workflow.json)\""
       },
       "generated_from": "build_downloads()",
-      "sha256": "d0e1d47d0ec86d75d34de9a7a953b74b015d10cf065b1098b7117e125915ca72",
-      "bytes": 11292,
+      "sha256": "4b261284c9ee82146a023acca4bf8a6b8d11e85cbbeb2940eda71e7d5a161cfc",
+      "bytes": 35916,
       "shell_placeholders": [
-        "__ABSTRACT_BASE_URL__",
         "__ABSTRACT_VENDOR_ACCOUNT_ID__",
         "__KEY_VAULT_SECRET_URI__",
         "__LOCATION__",
         "__RESOURCE_GROUP__",
         "__SUBSCRIPTION_ID__"
+      ],
+      "used_by": [
+        "content-playbooks"
+      ]
+    },
+    "playbook-connector.json": {
+      "category": "playbook",
+      "what": "The Abstract Security API custom connector Abstract-Security-API the three playbooks call: search events, ASTRO verdicts, tuning filters. API-key security on the Authorization header.",
+      "where": {
+        "portal": "No portal form loads a connector definition: use the Azure CLI or PowerShell step.",
+        "cli": "az rest --method put --url \"$RGP/Microsoft.Web/customApis/Abstract-Security-API?api-version=2016-06-01\" --body @\"$(fill playbook-connector.json)\""
+      },
+      "generated_from": "build_downloads()",
+      "sha256": "db105bf78ea5b55052603ff1e4418ea4943b96fc3d36c1ef74676c5b3c26e5fc",
+      "bytes": 14353,
+      "shell_placeholders": [
+        "__ABSTRACT_BASE_URL__",
+        "__ABSTRACT_HOST__",
+        "__LOCATION__"
       ],
       "used_by": [
         "content-playbooks"
@@ -8065,8 +8092,8 @@
         "cli": "az monitor app-insights workbook create ... --serialized-data @\"$(fill workbook-abstract.json)\""
       },
       "generated_from": "manual_files.build() (build_downloads)",
-      "sha256": "e68c9429ade0dfd764676e45b2f002fd571a1e7ef1e8cf8802b6d6e38b487cee",
-      "bytes": 120258,
+      "sha256": "6839a5642536678fe201ec13806d27d8d819021e4f1fdf685903ac6881254f5d",
+      "bytes": 127734,
       "shell_placeholders": [
         "__SUBSCRIPTION_ID__",
         "__WORKSPACE_RESOURCE_ID__"

@@ -214,6 +214,12 @@ HELP: dict[str, dict] = {
              "rule, counting the catch-all, the ASIM routes and the lake route. The one-deploy solution sets it; leave "
              "it empty when deploying this template on its own.",
         find_it=None, example='[{"transformKql": "source", "outputStream": "Custom-OktaV2_CL"}]', advanced=True),
+    "waitForStreams": H(
+        label="Tables to wait for",
+        help="Microsoft-* output streams written by other rules of the same deployment, so a new workspace's tables are "
+             "waited for once, before any rule. The one-deploy solution sets it for its family rules; leave it empty when "
+             "deploying this template on its own.",
+        find_it=None, example='["Microsoft-SecurityEvent"]', advanced=True),
 
     # ------------------------------------------------------------------------------------------------ access
     "principalId": H(
@@ -573,6 +579,18 @@ HELP: dict[str, dict] = {
              "for slow-moving investigations; a longer window makes each run slower.",
         find_it="Azure portal > Logic apps > Abstract-Enrich-Incident > Parameters",
         example="72", advanced=True),
+    "verdictConfidenceThreshold": H(
+        label="Verdict: least confidence to act on",
+        help="The ASTRO confidence, 1 to 100, at or above which the Abstract-Verdict playbook records the verdict on the "
+             "incident and acts on it. Below it the playbook only comments; a confidence of 0 is never acted on.",
+        find_it="Azure portal > Logic apps > Abstract-Verdict > Parameters",
+        example="90", advanced=True),
+    "verdictCloseBenign": H(
+        label="Verdict: close benign and false positives",
+        help="Lets the Abstract-Verdict playbook close an incident whose verdict is benign or a false positive at or above "
+             "the confidence above, with the matching classification. Off, it only comments.",
+        find_it="Azure portal > Logic apps > Abstract-Verdict > Parameters",
+        example="true", advanced=True),
 
     # ------------------------------------------------------------------------------------------------ solution
     "nativeVendors": H(

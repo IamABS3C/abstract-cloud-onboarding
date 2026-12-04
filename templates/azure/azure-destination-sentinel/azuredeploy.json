@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "5885038198776456633"
+      "templateHash": "16418904841232078241"
     }
   },
   "parameters": {
@@ -210,6 +210,13 @@
       "defaultValue": [],
       "metadata": {
         "description": "Extra DCR dataflows on the Abstract stream, each {transformKql, outputStream}. They read the same Custom-<table> stream as the catch-all and do not change what the catch-all keeps. Empty (default) adds none. Azure allows at most 20 dataflows per DCR, counting the catch-all, the ASIM routes and the lake route. Used by the Abstract Security for Microsoft Sentinel solution; leave empty when deploying this template on its own."
+      }
+    },
+    "waitForStreams": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "Microsoft-* output streams written by other Data Collection Rules of the same deployment (the Abstract Security for Microsoft Sentinel solution's lane family rules), so the new workspace's tables are waited for once, before any rule. Empty (default) waits only for this rule's own streams."
       }
     },
     "grantMonitoringContributor": {
@@ -1063,7 +1070,9 @@
     "streamName": "[format('Custom-{0}', parameters('customTableName'))]",
     "logAnalyticsDestinationName": "abstractSentinelWorkspace",
     "monitoringMetricsPublisherRoleId": "3913510d-42f4-4e42-8a64-420c390055eb",
-    "monitoringContributorRoleId": "749f88d5-cbae-40b8-bcfc-e573ddc772fa"
+    "monitoringContributorRoleId": "749f88d5-cbae-40b8-bcfc-e573ddc772fa",
+    "microsoftStreams": "[union(filter(map(concat(variables('asimFlows'), variables('extraFlows')), lambda('flow', lambdaVariables('flow').outputStream)), lambda('s', startsWith(lambdaVariables('s'), 'Microsoft-'))), filter(parameters('waitForStreams'), lambda('s', startsWith(lambdaVariables('s'), 'Microsoft-'))))]",
+    "waitForTables": "[and(and(parameters('createWorkspace'), parameters('enableSentinel')), not(empty(variables('microsoftStreams'))))]"
   },
   "resources": [
     {
@@ -1187,7 +1196,8 @@
         "[resourceId('Microsoft.OperationalInsights/workspaces/tables', split(format('{0}/{1}', variables('effectiveWorkspaceName'), parameters('customTableName')), '/')[0], split(format('{0}/{1}', variables('effectiveWorkspaceName'), parameters('customTableName')), '/')[1])]",
         "[resourceId('Microsoft.Insights/dataCollectionEndpoints', parameters('dataCollectionEndpointName'))]",
         "[resourceId('Microsoft.OperationalInsights/workspaces/tables', split(format('{0}/{1}', variables('effectiveWorkspaceName'), if(empty(parameters('lakeTableName')), 'unused_CL', parameters('lakeTableName'))), '/')[0], split(format('{0}/{1}', variables('effectiveWorkspaceName'), if(empty(parameters('lakeTableName')), 'unused_CL', parameters('lakeTableName'))), '/')[1])]",
-        "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', variables('effectiveWorkspaceName')), 'Microsoft.SecurityInsights/onboardingStates', 'default')]"
+        "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', variables('effectiveWorkspaceName')), 'Microsoft.SecurityInsights/onboardingStates', 'default')]",
+        "[resourceId('Microsoft.Resources/deployments', format('abstract-table-wait-{0}', uniqueString(resourceGroup().id, variables('effectiveWorkspaceName'))))]"
       ]
     },
     {
@@ -1238,6 +1248,189 @@
       "dependsOn": [
         "[resourceId('Microsoft.Insights/dataCollectionRules', parameters('dataCollectionRuleName'))]"
       ]
+    },
+    {
+      "condition": "[variables('waitForTables')]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('abstract-table-wait-{0}', uniqueString(resourceGroup().id, variables('effectiveWorkspaceName')))]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[variables('effectiveLocation')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          },
+          "workspaceName": {
+            "value": "[variables('effectiveWorkspaceName')]"
+          },
+          "streams": {
+            "value": "[variables('microsoftStreams')]"
+          },
+          "seed": {
+            "value": "[uniqueString(resourceGroup().id, variables('effectiveWorkspaceName'))]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.47.16.16243",
+              "templateHash": "15574763061020476429"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Region of the workspace."
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {}
+            },
+            "workspaceName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the workspace, in this resource group."
+              }
+            },
+            "streams": {
+              "type": "array",
+              "metadata": {
+                "description": "Microsoft-* output streams the Data Collection Rules of this deployment write to."
+              }
+            },
+            "seed": {
+              "type": "string",
+              "metadata": {
+                "description": "Unique per workspace and resource group, so scripts for two workspaces never share a name."
+              }
+            },
+            "maxMinutes": {
+              "type": "int",
+              "defaultValue": 20,
+              "minValue": 5,
+              "maxValue": 25,
+              "metadata": {
+                "description": "Give up after this many minutes."
+              }
+            },
+            "azCliVersion": {
+              "type": "string",
+              "defaultValue": "2.75.0"
+            }
+          },
+          "variables": {
+            "$fxv#0": "#!/usr/bin/env bash\n# =============================================================================\n#  Abstract Security - wait until a new workspace's Microsoft tables accept a Data Collection Rule\n#\n#  Runs inside Microsoft.Resources/deploymentScripts (AzureCLI) as a user-assigned identity with Monitoring\n#  Contributor on the resource group, between Microsoft Sentinel's onboarding and the Data Collection Rules.\n#\n#  Why: on a workspace created in the same deployment, Microsoft's tables (CommonSecurityLog, SecurityEvent, Syslog,\n#  AWSCloudTrail, the ASim* tables) appear one to two minutes after Sentinel is switched on. A rule that writes to one\n#  of them before then fails with InvalidOutputTable (\"Table for output stream 'Microsoft-CommonSecurityLog' is not\n#  available\"). Creating the table explicitly does not help: the PUT succeeds and the rule is still refused for about\n#  a minute (measured 2026-12-04, round 3 probe). So the script asks the one service that decides: it creates a\n#  throwaway rule (no endpoint, an empty transformation per stream, nothing is ever sent to it) that writes to every\n#  stream the real rules write to, retries with backoff until Azure accepts it, and deletes it.\n#\n#  Rerunning is safe: on a workspace whose tables exist the first attempt succeeds.\n#\n#  Environment (set by the template):\n#    SUBSCRIPTION_ID, RESOURCE_GROUP  where the throwaway rule goes\n#    LOCATION                         the workspace's region (a rule must sit in its workspace's region)\n#    WORKSPACE_ID                     resource ID of the workspace\n#    STREAMS                          space-separated Microsoft-* output streams the real rules write to\n#    PROBE_NAME                       name of the throwaway rule (unique per deployment)\n#    MAX_MINUTES                      give up after this long (default 20)\n#    ARM_ENDPOINT                     the cloud's Resource Manager endpoint (environment().resourceManager)\n# =============================================================================\nset -euo pipefail\n\nlog()  { printf '==> %s\\n' \"$*\"; }\nwarn() { printf '    ! %s\\n' \"$*\"; }\ndie()  { printf '    X %s\\n' \"$*\" >&2; exit 1; }\n\n: \"${SUBSCRIPTION_ID:?SUBSCRIPTION_ID not set}\"\n: \"${RESOURCE_GROUP:?RESOURCE_GROUP not set}\"\n: \"${LOCATION:?LOCATION not set}\"\n: \"${WORKSPACE_ID:?WORKSPACE_ID not set}\"\n: \"${STREAMS:?STREAMS not set}\"\n: \"${PROBE_NAME:?PROBE_NAME not set}\"\n: \"${MAX_MINUTES:=20}\"\n: \"${ARM_ENDPOINT:?ARM_ENDPOINT not set}\"\n\nURL=\"${ARM_ENDPOINT%/}/subscriptions/${SUBSCRIPTION_ID}/resourceGroups/${RESOURCE_GROUP}/providers/Microsoft.Insights/dataCollectionRules/${PROBE_NAME}?api-version=2023-03-11\"\nWORK=\"$(mktemp -d)\"\nSTART=$(date +%s)\nDEADLINE=$(( START + MAX_MINUTES * 60 ))\n\npython3 - \"$LOCATION\" \"$WORKSPACE_ID\" $STREAMS > \"$WORK/body.json\" <<'PY'\nimport json, sys\nlocation, workspace, streams = sys.argv[1], sys.argv[2], sys.argv[3:]\nprint(json.dumps({\"location\": location, \"tags\": {\"abstract-purpose\": \"table-readiness-probe\"}, \"properties\": {\n    \"description\": \"Abstract Security: temporary readiness probe, deleted by the deployment script that made it.\",\n    \"streamDeclarations\": {\"Custom-AbstractTableCheck\": {\"columns\": [{\"name\": \"TimeGenerated\", \"type\": \"datetime\"}]}},\n    \"destinations\": {\"logAnalytics\": [{\"workspaceResourceId\": workspace, \"name\": \"la\"}]},\n    \"dataFlows\": [{\"streams\": [\"Custom-AbstractTableCheck\"], \"destinations\": [\"la\"], \"transformKql\": \"source | where false\",\n                   \"outputStream\": s} for s in streams]}}))\nPY\n\nlog \"waiting for $(echo \"$STREAMS\" | wc -w | tr -d ' ') Microsoft table(s) to accept a Data Collection Rule (up to ${MAX_MINUTES} min)\"\nattempt=0; delay=10; last=\"\"\nwhile true; do\n  attempt=$((attempt + 1))\n  if az rest --method put --url \"$URL\" --body @\"$WORK/body.json\" -o none 2> \"$WORK/err\"; then\n    break\n  fi\n  last=$(grep -oE \"Table for output stream '[^']+'|AuthorizationFailed|InvalidAuthenticationToken|TooManyRequests|InternalServerError|ServiceUnavailable|Conflict\" \"$WORK/err\" | head -1 || true)\n  [ -z \"$last\" ] && last=$(tr '\\n' ' ' < \"$WORK/err\" | cut -c1-300)\n  if [ \"$(date +%s)\" -ge \"$DEADLINE\" ]; then\n    die \"the tables were still not accepted after ${MAX_MINUTES} min (attempt ${attempt}): ${last}\"\n  fi\n  # Retried: a table not yet available, the identity's role still propagating, throttling and transient server errors.\n  case \"$last\" in\n    \"Table for output stream\"*|AuthorizationFailed|InvalidAuthenticationToken|TooManyRequests|InternalServerError|ServiceUnavailable|Conflict) ;;\n    *) warn \"unexpected error (retrying): ${last}\" ;;\n  esac\n  warn \"attempt ${attempt}: ${last}; retrying in ${delay}s\"\n  sleep \"$delay\"\n  delay=$(( delay * 2 )); [ \"$delay\" -gt 60 ] && delay=60\ndone\nWAITED=$(( $(date +%s) - START ))\nlog \"accepted after ${WAITED}s (${attempt} attempt(s))\"\n\n# Delete the probe, with retries; a leftover probe stores nothing, but it is not left on purpose.\ndeleted=false\nfor i in 1 2 3 4 5; do\n  if az rest --method delete --url \"$URL\" -o none 2> \"$WORK/err\"; then deleted=true; break; fi\n  warn \"delete attempt ${i} failed, retrying in $(( i * 10 ))s\"; sleep $(( i * 10 ))\ndone\n\nprintf '{\"ready\": true, \"attempts\": %d, \"waitedSeconds\": %d, \"probeDeleted\": %s}' \"$attempt\" \"$WAITED\" \"$deleted\" \\\n  > \"${AZ_SCRIPTS_OUTPUT_PATH:-/dev/stdout}\"\n",
+            "monitoringContributorRoleId": "749f88d5-cbae-40b8-bcfc-e573ddc772fa"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+              "apiVersion": "2023-01-31",
+              "name": "[format('abstract-table-wait-{0}', uniqueString(resourceGroup().id, parameters('workspaceName')))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]"
+            },
+            {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "name": "[guid(resourceGroup().id, resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-table-wait-{0}', uniqueString(resourceGroup().id, parameters('workspaceName')))), variables('monitoringContributorRoleId'))]",
+              "properties": {
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('monitoringContributorRoleId'))]",
+                "principalId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-table-wait-{0}', uniqueString(resourceGroup().id, parameters('workspaceName')))), '2023-01-31').principalId]",
+                "principalType": "ServicePrincipal",
+                "description": "Abstract Sentinel: create and delete a temporary rule that checks the new workspace's tables are ready"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-table-wait-{0}', uniqueString(resourceGroup().id, parameters('workspaceName'))))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deploymentScripts",
+              "apiVersion": "2023-08-01",
+              "name": "[format('abstract-table-wait-{0}', parameters('seed'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "kind": "AzureCLI",
+              "identity": {
+                "type": "UserAssigned",
+                "userAssignedIdentities": {
+                  "[format('{0}', resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-table-wait-{0}', uniqueString(resourceGroup().id, parameters('workspaceName')))))]": {}
+                }
+              },
+              "properties": {
+                "azCliVersion": "[parameters('azCliVersion')]",
+                "retentionInterval": "PT1H",
+                "cleanupPreference": "OnSuccess",
+                "timeout": "PT30M",
+                "environmentVariables": [
+                  {
+                    "name": "SUBSCRIPTION_ID",
+                    "value": "[subscription().subscriptionId]"
+                  },
+                  {
+                    "name": "RESOURCE_GROUP",
+                    "value": "[resourceGroup().name]"
+                  },
+                  {
+                    "name": "LOCATION",
+                    "value": "[parameters('location')]"
+                  },
+                  {
+                    "name": "WORKSPACE_ID",
+                    "value": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]"
+                  },
+                  {
+                    "name": "STREAMS",
+                    "value": "[join(parameters('streams'), ' ')]"
+                  },
+                  {
+                    "name": "PROBE_NAME",
+                    "value": "[format('abstract-tablecheck-{0}', parameters('seed'))]"
+                  },
+                  {
+                    "name": "MAX_MINUTES",
+                    "value": "[string(parameters('maxMinutes'))]"
+                  },
+                  {
+                    "name": "ARM_ENDPOINT",
+                    "value": "[environment().resourceManager]"
+                  }
+                ],
+                "scriptContent": "[variables('$fxv#0')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-table-wait-{0}', uniqueString(resourceGroup().id, parameters('workspaceName'))))]",
+                "[resourceId('Microsoft.Authorization/roleAssignments', guid(resourceGroup().id, resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-table-wait-{0}', uniqueString(resourceGroup().id, parameters('workspaceName')))), variables('monitoringContributorRoleId')))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "attempts": {
+              "type": "int",
+              "value": "[reference(resourceId('Microsoft.Resources/deploymentScripts', format('abstract-table-wait-{0}', parameters('seed'))), '2023-08-01').outputs.attempts]"
+            },
+            "waitedSeconds": {
+              "type": "int",
+              "value": "[reference(resourceId('Microsoft.Resources/deploymentScripts', format('abstract-table-wait-{0}', parameters('seed'))), '2023-08-01').outputs.waitedSeconds]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', variables('effectiveWorkspaceName')), 'Microsoft.SecurityInsights/onboardingStates', 'default')]",
+        "[resourceId('Microsoft.OperationalInsights/workspaces', variables('effectiveWorkspaceName'))]"
+      ]
     }
   ],
   "outputs": {
@@ -1268,6 +1461,10 @@
     "rbacAssigned": {
       "type": "bool",
       "value": "[not(empty(parameters('principalId')))]"
+    },
+    "tableWaitSeconds": {
+      "type": "int",
+      "value": "[if(variables('waitForTables'), reference(resourceId('Microsoft.Resources/deployments', format('abstract-table-wait-{0}', uniqueString(resourceGroup().id, variables('effectiveWorkspaceName')))), '2025-04-01').outputs.waitedSeconds.value, 0)]"
     },
     "dataFlowCount": {
       "type": "int",

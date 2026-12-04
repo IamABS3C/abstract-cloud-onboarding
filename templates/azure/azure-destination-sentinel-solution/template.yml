@@ -52,8 +52,8 @@ permissions:
     10 minutes before the deployment; the template does not grant it.'
 - role: Key Vault Secrets User and Microsoft Sentinel Responder
   where: The API-key secret (not the vault), and the workspace
-  why: 'Each playbook''s managed identity, only with deployPlaybooks: read the Abstract API key at run time and update
-    incidents. With grantPlaybookRoles on, the deployment grants Microsoft Sentinel Responder whenever it installs the playbooks,
+  why: 'Each playbook''s managed identity, only with deployPlaybooks: update incidents (Responder). The Abstract API key
+    reaches the playbooks through their connections; Key Vault Secrets User is kept for playbooks of your own. With grantPlaybookRoles on, the deployment grants Microsoft Sentinel Responder whenever it installs the playbooks,
     and Key Vault Secrets User when it stores the key (keyVaultMode Create or Existing), which needs Owner or User Access
     Administrator on the resource group; with keyVaultMode None, grant Key Vault Secrets User yourself.'
 creates:
@@ -563,9 +563,9 @@ parameters:
 - name: keyVaultSecretUri
   type: string
   required: false
-  description: 'URI of the Key Vault secret holding the Abstract API key, with ?api-version, as the playbooks GET it at run
-    time. Used only when keyVaultMode is None, the default; with Create or Existing the deployment points the
-    playbooks at the secret it stored. Find it: Key vaults > the vault > Secrets > the secret > Secret
+  description: 'URI of the Key Vault secret holding the Abstract API key, with ?api-version. Used only when keyVaultMode
+    is None, the default; with Create or Existing the deployment gives the playbooks the secret it stored. With a URI
+    here, set the key on each playbook connection abstractsecurity-<playbook> (Bearer <key>), or runs fail with 401. Find it: Key vaults > the vault > Secrets > the secret > Secret
     Identifier, then add ?api-version=7.4. Default: empty, to set later; until then the playbooks run without the
     Abstract API: each run only adds an incident comment saying the key is not configured. Example: https://myvault.vault.azure.net/secrets/abstract-api-key?api-version=7.4.'
   default: ''
@@ -579,6 +579,23 @@ parameters:
   default: 24
   example: 72
   find_it: 'Your choice: how far back an investigation should read'
+- name: verdictConfidenceThreshold
+  type: int
+  required: false
+  description: 'Least ASTRO confidence, 1 to 100, at which the Abstract-Verdict playbook records the verdict on the
+    incident and acts on it. Below it the playbook only comments; a confidence of 0 is never acted on. Default: 80.
+    Example: 90.'
+  default: 80
+  example: 90
+  find_it: 'Logic app Abstract-Verdict > Parameters'
+- name: verdictCloseBenign
+  type: bool
+  required: false
+  description: 'Let the Abstract-Verdict playbook close an incident whose ASTRO verdict is benign or a false positive
+    at or above verdictConfidenceThreshold. Off: it only comments. Default: false. Example: true.'
+  default: false
+  example: true
+  find_it: 'Logic app Abstract-Verdict > Parameters'
 - name: keyVaultMode
   type: string
   required: false

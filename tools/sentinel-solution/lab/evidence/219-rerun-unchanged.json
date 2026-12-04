@@ -1,0 +1,2889 @@
+{
+ "what": "Rerun of 218 with the same parameters (a new client secret for the same scratch app, since the first one was never stored): must succeed, update the seven Abstract destinations in place, reinstall nothing in Content hub, and skip the finished table wait.",
+ "run_by": "round 3 lab session (tools/sentinel-solution/lab/r3/deploy.py)",
+ "resource_group": "abs-r3-218-1204",
+ "brand_new_resource_group": false,
+ "earlier_deployments_in_group": [
+  "pid-c831fa37-c174-4c50-a094-e820557d868e-partnercenter",
+  "hub-azuresentinel-azure-sentinel-solution-ciscoumbrell",
+  "pid-7ee76da7-d4b2-48c6-8370-ff4cf1d5054d-partnercenter",
+  "hub-veeamsoftware-azure-sentinel-solution-veeamapp-sl-",
+  "pid-03476fba-6709-43ef-957b-b498e457162a-partnercenter",
+  "hub-azuresentinel-azure-sentinel-solution-sophosxgfire",
+  "pid-284ff05a-f194-4013-98ff-4ea8ebb73dec-partnercenter",
+  "hub-azuresentinel-azure-sentinel-solution-iscbind-sl-k",
+  "pid-272a2d9c-b6ae-4ff9-9e16-5df55ab9de5b-partnercenter",
+  "hub-zscaler1579058425289-zscaler_zia-sl-tegqtavcco5gi",
+  "pid-399fb80b-c914-4257-b61e-91ab73733888-partnercenter",
+  "hub-azuresentinel-azure-sentinel-solution-endpointthre",
+  "pid-e6aa3830-193c-4d47-b6e9-6af317559be1-partnercenter",
+  "hub-azuresentinel-azure-sentinel-solution-microsoftadt",
+  "pid-cfc82dab-62e7-4f61-a971-259213533680-partnercenter",
+  "hub-azuresentinel-azure-sentinel-solution-securityeven",
+  "pid-4ea29f83-c1ff-4d46-8007-f00f4e7bb428-partnercenter",
+  "hub-azuresentinel-azure-sentinel-solution-cloudthreatd",
+  "pid-93588159-c96d-4fc8-9395-4de353533cc7-partnercenter",
+  "hub-azuresentinel-azure-sentinel-solution-multicloudat",
+  "pid-2be652b5-01b5-4297-91de-fb1bdca4520e-partnercenter",
+  "hub-azuresentinel-azure-sentinel-solution-amazonwebser",
+  "pid-2f546ea1-39c2-49b0-af60-f07e4f841c4c-partnercenter",
+  "hub-azuresentinel-azure-sentinel-solution-malwareprote",
+  "pid-1cf1db80-d519-4f89-b498-e97385a7cbb6-partnercenter",
+  "hub-azuresentinel-azure-sentinel-solution-syslog-sl-yg",
+  "pid-a6cc879a-827c-40ae-b43b-e8ec45dcb745-partnercenter",
+  "hub-azuresentinel-azure-sentinel-solution-threatintell",
+  "pid-74d24522-b435-450d-a864-502e66b08b5e-partnercenter",
+  "hub-azuresentinel-azure-sentinel-solution-websession-d",
+  "pid-b4a4e3cf-b14a-4c2c-b419-5fe3120ecef7-partnercenter",
+  "hub-azuresentinel-azure-sentinel-solution-networksessi",
+  "pid-fdff00f9-cce2-44cd-9e94-cf56b076f176-partnercenter",
+  "hub-azuresentinel-azure-sentinel-solution-dns-domain-s",
+  "pid-3a2fe349-a98b-4e96-83d2-045415a8ffa9-partnercenter",
+  "hub-azuresentinel-azure-sentinel-solution-ciscoasa-sl-",
+  "pid-32502f0a-3c95-47de-a7e5-c9e28c9fdac2-partnercenter",
+  "hub-azuresentinel-azure-sentinel-solution-paloaltopano",
+  "pid-04050cde-d5d0-47ee-8577-c53e3dd96f3e-partnercenter",
+  "hub-azuresentinel-azure-sentinel-solution-commoneventf",
+  "pid-e73b7985-462c-4cc7-922e-ffa9e9254759-partnercenter",
+  "hub-azuresentinel-azure-sentinel-solution-crowdstrikef",
+  "pid-b239392b-efc9-4022-9c36-fed4f0ded1e3-partnercenter",
+  "hub-azuresentinel-azure-sentinel-solution-okta-sl-tbfq",
+  "abstract-sentinel-playbook-connections",
+  "abstract-sentinel-playbook-grants",
+  "abstract-playbook-tune",
+  "abstract-playbook-verdict",
+  "abstract-playbook-enrich",
+  "abstract-sentinel-destination",
+  "abstract-sentinel-content-hub",
+  "abstract-playbook-connector",
+  "abstract-sentinel-content",
+  "abstract-sentinel-dcr-windows",
+  "abstract-sentinel-dcr-cloud",
+  "abstract-sentinel-dcr-saas",
+  "abstract-sentinel-dcr-endpoint",
+  "abstract-sentinel-dcr-syslog",
+  "abstract-sentinel-dcr-csl",
+  "abstract-table-wait-ggvvusfpxveck",
+  "abstract-sentinel-data-plane",
+  "r3-218-all-opt-ins"
+ ],
+ "deployment": "r3-219-rerun-unchanged",
+ "template": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
+ "template_commit": "5e1eecf",
+ "parameters": {
+  "abstractBaseUrl": "https://api.abstractsecurity.app",
+  "abstractVendorAccountId": "k5ZkaL1zrx",
+  "asimSchemas": [
+   "*"
+  ],
+  "createWorkspace": true,
+  "customTablePlan": "Keep",
+  "customTableRetentionDays": 0,
+  "dataCollectionEndpointName": "abstract-dce",
+  "dataCollectionRuleName": "abstract-dcr",
+  "deployAnalyticsRules": true,
+  "deployAutomationRules": true,
+  "deployContent": true,
+  "deployDataConnectors": true,
+  "deployDataPlane": true,
+  "deployHuntingQueries": true,
+  "deployParsers": true,
+  "deployPlaybookAutomationRules": true,
+  "deployPlaybooks": true,
+  "deployWorkbooks": true,
+  "enableAsim": true,
+  "enableAutomationRules": true,
+  "enableDcrErrorLogs": true,
+  "enabledAnalyticsRules": [
+   "finding",
+   "high-or-critical",
+   "repeated-auth-failures",
+   "data-stopped",
+   "new-source",
+   "ingestion-errors"
+  ],
+  "excludeAsimFromAbstractTable": true,
+  "excludeNativeVendorsFromAsim": true,
+  "existingWorkspaceLocation": "",
+  "grantPlaybookResponder": true,
+  "grantPlaybookRoles": true,
+  "grantPlaybookSecretsUser": true,
+  "keyVaultMode": "Create",
+  "keyVaultName": "",
+  "keyVaultNameSuffix": "",
+  "keyVaultSecretName": "abstract-api-key",
+  "keyVaultSecretUri": "",
+  "lakeCategories": [
+   "network"
+  ],
+  "lakeRetentionDays": 365,
+  "lakeTableName": "AbstractLake_CL",
+  "laneFamilies": [
+   "csl",
+   "syslog",
+   "windows",
+   "cloud",
+   "endpoint",
+   "saas"
+  ],
+  "location": "eastus",
+  "lookbackHours": 24,
+  "nativeVendors": [
+   "okta",
+   "crowdstrike-hosts",
+   "csl-cef",
+   "csl-acs",
+   "syslog",
+   "aws-cloudtrail",
+   "asim-alert",
+   "asim-dhcp",
+   "asim-user-management",
+   "windows-securityevent",
+   "crowdstrike-fdr",
+   "aws-vpcflow",
+   "zscaler-nss-web",
+   "syslog-appliances",
+   "cisco-umbrella"
+  ],
+  "oktaDomain": "example.okta.com",
+  "principalId": "86f92a6a-341f-4c3a-9f8c-3a3fd2ed14b2",
+  "tags": {
+   "purpose": "sentinel-round3-lab"
+  },
+  "workspaceName": "",
+  "workspaceRetentionDays": 90,
+  "abstractClientId": "478eccee-61b7-46a5-be88-160487a04aab",
+  "appMode": "Existing",
+  "installContentHubSolutions": true,
+  "matchLaneKey": true,
+  "createAbstractDestination": true,
+  "abstractDestinationActive": false,
+  "abstractDestinationName": "abs-r3-218-proof",
+  "verdictConfidenceThreshold": 90,
+  "verdictCloseBenign": false
+ },
+ "secure_parameters_sent_not_recorded": [
+  "abstractApiKey",
+  "abstractClientSecret"
+ ],
+ "window": [
+  "2026-12-04T04:36:25+00:00",
+  "2026-12-04T04:45:32+00:00"
+ ],
+ "state": "Succeeded",
+ "duration": "PT9M3.084408S",
+ "error": null,
+ "outputs": {
+  "workspaceName": "abstract-sentinel-bzklk7c4d5nco",
+  "workspaceResourceId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r3-218-1204/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-bzklk7c4d5nco",
+  "dataCollectionRuleImmutableId": "dcr-acd4fbcea4254528a1eb65a0b60b38bb",
+  "dataCollectionEndpointUrl": "https://abstract-dce-4s1e.eastus-1.ingest.monitor.azure.com",
+  "logStreamName": "Custom-AbstractEventLogs_CL",
+  "abstractDestination": {
+   "client_id": "478eccee-61b7-46a5-be88-160487a04aab",
+   "tenant_id": "35939e4f-8ad1-41ce-a965-5e49941737bb",
+   "data_collection_endpoint": "https://abstract-dce-4s1e.eastus-1.ingest.monitor.azure.com",
+   "data_collection_rule_id": "dcr-acd4fbcea4254528a1eb65a0b60b38bb",
+   "log_stream_name": "Custom-AbstractEventLogs_CL"
+  },
+  "rbacAssigned": true,
+  "dataFlowCount": 13,
+  "nativeVendorTables": [
+   "OktaV2_CL",
+   "CrowdStrikeHostsV2_CL",
+   "CiscoUmbrellaWebTraffic_CL",
+   "CiscoUmbrellaDNS_CL",
+   "CiscoUmbrellaCloudFirewall_CL"
+  ],
+  "laneDataCollectionRules": [
+   {
+    "client_id": "478eccee-61b7-46a5-be88-160487a04aab",
+    "family": "csl",
+    "data_collection_rule_name": "abstract-dcr-csl",
+    "tenant_id": "35939e4f-8ad1-41ce-a965-5e49941737bb",
+    "data_collection_endpoint": "https://abstract-dce-4s1e.eastus-1.ingest.monitor.azure.com",
+    "data_collection_rule_id": "dcr-1b7f9b91ed1240bdb23b537f623b63f1",
+    "log_stream_name": "Custom-AbstractEventLogs_CL",
+    "dataFlowCount": 3,
+    "outputStreams": [
+     "Microsoft-CommonSecurityLog",
+     "Microsoft-CommonSecurityLog",
+     "Microsoft-CommonSecurityLog"
+    ]
+   },
+   {
+    "client_id": "478eccee-61b7-46a5-be88-160487a04aab",
+    "family": "syslog",
+    "data_collection_rule_name": "abstract-dcr-syslog",
+    "tenant_id": "35939e4f-8ad1-41ce-a965-5e49941737bb",
+    "data_collection_endpoint": "https://abstract-dce-4s1e.eastus-1.ingest.monitor.azure.com",
+    "data_collection_rule_id": "dcr-cb8be78cc93b4c8f99d9d0d5a3ab4584",
+    "log_stream_name": "Custom-AbstractEventLogs_CL",
+    "dataFlowCount": 2,
+    "outputStreams": [
+     "Microsoft-Syslog",
+     "Microsoft-Syslog"
+    ]
+   },
+   {
+    "client_id": "478eccee-61b7-46a5-be88-160487a04aab",
+    "family": "windows",
+    "data_collection_rule_name": "abstract-dcr-windows",
+    "tenant_id": "35939e4f-8ad1-41ce-a965-5e49941737bb",
+    "data_collection_endpoint": "https://abstract-dce-4s1e.eastus-1.ingest.monitor.azure.com",
+    "data_collection_rule_id": "dcr-75e5e85f719943f4b587602de7f0a89f",
+    "log_stream_name": "Custom-AbstractEventLogs_CL",
+    "dataFlowCount": 1,
+    "outputStreams": [
+     "Microsoft-SecurityEvent"
+    ]
+   },
+   {
+    "client_id": "478eccee-61b7-46a5-be88-160487a04aab",
+    "family": "cloud",
+    "data_collection_rule_name": "abstract-dcr-cloud",
+    "tenant_id": "35939e4f-8ad1-41ce-a965-5e49941737bb",
+    "data_collection_endpoint": "https://abstract-dce-4s1e.eastus-1.ingest.monitor.azure.com",
+    "data_collection_rule_id": "dcr-478cf9df0d6b4f6ab931aa3d692d4a24",
+    "log_stream_name": "Custom-AbstractEventLogs_CL",
+    "dataFlowCount": 2,
+    "outputStreams": [
+     "Microsoft-AWSCloudTrail",
+     "Microsoft-AWSVPCFlow"
+    ]
+   },
+   {
+    "client_id": "478eccee-61b7-46a5-be88-160487a04aab",
+    "family": "endpoint",
+    "data_collection_rule_name": "abstract-dcr-endpoint",
+    "tenant_id": "35939e4f-8ad1-41ce-a965-5e49941737bb",
+    "data_collection_endpoint": "https://abstract-dce-4s1e.eastus-1.ingest.monitor.azure.com",
+    "data_collection_rule_id": "dcr-10710684193148039d22edac08806920",
+    "log_stream_name": "Custom-AbstractEventLogs_CL",
+    "dataFlowCount": 10,
+    "outputStreams": [
+     "Custom-CrowdStrikeHostsV2_CL",
+     "Microsoft-ASimAuditEventLogs",
+     "Microsoft-ASimFileEventLogs",
+     "Microsoft-ASimNetworkSessionLogs",
+     "Microsoft-ASimProcessEventLogs",
+     "Microsoft-ASimAuthenticationEventLogs",
+     "Microsoft-ASimDnsActivityLogs",
+     "Microsoft-ASimRegistryEventLogs",
+     "Microsoft-ASimUserManagementActivityLogs",
+     "Custom-AbstractEventLogs_CL"
+    ]
+   },
+   {
+    "client_id": "478eccee-61b7-46a5-be88-160487a04aab",
+    "family": "saas",
+    "data_collection_rule_name": "abstract-dcr-saas",
+    "tenant_id": "35939e4f-8ad1-41ce-a965-5e49941737bb",
+    "data_collection_endpoint": "https://abstract-dce-4s1e.eastus-1.ingest.monitor.azure.com",
+    "data_collection_rule_id": "dcr-5ba3709d876b46a298721a485e0e8a59",
+    "log_stream_name": "Custom-AbstractEventLogs_CL",
+    "dataFlowCount": 4,
+    "outputStreams": [
+     "Custom-OktaV2_CL",
+     "Custom-CiscoUmbrellaWebTraffic_CL",
+     "Custom-CiscoUmbrellaDNS_CL",
+     "Custom-CiscoUmbrellaCloudFirewall_CL"
+    ]
+   }
+  ],
+  "contentTemplateCount": 17,
+  "abstractApiKeySecretUri": "https://abskvs-pqyhyvtlbcmci.vault.azure.net/secrets/abstract-api-key?api-version=7.4",
+  "abstractAppClientId": "",
+  "abstractAppPrincipalId": "86f92a6a-341f-4c3a-9f8c-3a3fd2ed14b2",
+  "abstractClientSecretUri": "",
+  "contentHubSolutions": [
+   {
+    "contentId": "azuresentinel.azure-sentinel-solution-okta",
+    "status": "installed",
+    "contentProductId": "azuresentinel.azure-sentinel-solution-okta-sl-tbfqxh4zi6gbw",
+    "version": "3.2.2",
+    "deployment": "hub-azuresentinel-azure-sentinel-solution-okta-sl-tbfq"
+   },
+   {
+    "contentId": "azuresentinel.azure-sentinel-solution-crowdstrikefalconep",
+    "status": "installed",
+    "contentProductId": "azuresentinel.azure-sentinel-solution-crowdstrikef-sl-feb77ibhn5ujg",
+    "version": "3.4.4",
+    "deployment": "hub-azuresentinel-azure-sentinel-solution-crowdstrikef"
+   },
+   {
+    "contentId": "azuresentinel.azure-sentinel-solution-commoneventformat",
+    "status": "installed",
+    "contentProductId": "azuresentinel.azure-sentinel-solution-commoneventf-sl-azk5ya2iazdfg",
+    "version": "3.2.2",
+    "deployment": "hub-azuresentinel-azure-sentinel-solution-commoneventf"
+   },
+   {
+    "contentId": "azuresentinel.azure-sentinel-solution-paloaltopanos",
+    "status": "installed",
+    "contentProductId": "azuresentinel.azure-sentinel-solution-paloaltopano-sl-zcqw7dq4ksrak",
+    "version": "3.2.2",
+    "deployment": "hub-azuresentinel-azure-sentinel-solution-paloaltopano"
+   },
+   {
+    "contentId": "azuresentinel.azure-sentinel-solution-ciscoasa",
+    "status": "installed",
+    "contentProductId": "azuresentinel.azure-sentinel-solution-ciscoasa-sl-33f6u7mgme4wc",
+    "version": "3.2.1",
+    "deployment": "hub-azuresentinel-azure-sentinel-solution-ciscoasa-sl-"
+   },
+   {
+    "contentId": "azuresentinel.azure-sentinel-solution-dns-domain",
+    "status": "installed",
+    "contentProductId": "azuresentinel.azure-sentinel-solution-dns-domain-sl-himpi6itu7ysg",
+    "version": "3.2.2",
+    "deployment": "hub-azuresentinel-azure-sentinel-solution-dns-domain-s"
+   },
+   {
+    "contentId": "azuresentinel.azure-sentinel-solution-networksession",
+    "status": "installed",
+    "contentProductId": "azuresentinel.azure-sentinel-solution-networksessi-sl-bowk3d76eetze",
+    "version": "3.2.4",
+    "deployment": "hub-azuresentinel-azure-sentinel-solution-networksessi"
+   },
+   {
+    "contentId": "azuresentinel.azure-sentinel-solution-websession-domain",
+    "status": "installed",
+    "contentProductId": "azuresentinel.azure-sentinel-solution-websession-d-sl-p2ft2qyl7fxao",
+    "version": "3.2.2",
+    "deployment": "hub-azuresentinel-azure-sentinel-solution-websession-d"
+   },
+   {
+    "contentId": "azuresentinel.azure-sentinel-solution-threatintelligence-updated",
+    "status": "installed",
+    "contentProductId": "azuresentinel.azure-sentinel-solution-threatintell-sl-jv5r3m5qwxm4m",
+    "version": "3.2.3",
+    "deployment": "hub-azuresentinel-azure-sentinel-solution-threatintell"
+   },
+   {
+    "contentId": "azuresentinel.azure-sentinel-solution-syslog",
+    "status": "installed",
+    "contentProductId": "azuresentinel.azure-sentinel-solution-syslog-sl-ygtfb7as4f276",
+    "version": "3.2.3",
+    "deployment": "hub-azuresentinel-azure-sentinel-solution-syslog-sl-yg"
+   },
+   {
+    "contentId": "azuresentinel.azure-sentinel-solution-malwareprotection",
+    "status": "installed",
+    "contentProductId": "azuresentinel.azure-sentinel-solution-malwareprote-sl-mfaqar3j557w4",
+    "version": "3.2.2",
+    "deployment": "hub-azuresentinel-azure-sentinel-solution-malwareprote"
+   },
+   {
+    "contentId": "azuresentinel.azure-sentinel-solution-amazonwebservices",
+    "status": "installed",
+    "contentProductId": "azuresentinel.azure-sentinel-solution-amazonwebser-sl-lv32zamume6tk",
+    "version": "3.2.2",
+    "deployment": "hub-azuresentinel-azure-sentinel-solution-amazonwebser"
+   },
+   {
+    "contentId": "azuresentinel.azure-sentinel-solution-multicloudattackcoverage",
+    "status": "installed",
+    "contentProductId": "azuresentinel.azure-sentinel-solution-multicloudat-sl-yjev4kaecubb6",
+    "version": "3.2.3",
+    "deployment": "hub-azuresentinel-azure-sentinel-solution-multicloudat"
+   },
+   {
+    "contentId": "azuresentinel.azure-sentinel-solution-cloudthreatdetection",
+    "status": "installed",
+    "contentProductId": "azuresentinel.azure-sentinel-solution-cloudthreatd-sl-kxcmc6pskcpz4",
+    "version": "3.2.2",
+    "deployment": "hub-azuresentinel-azure-sentinel-solution-cloudthreatd"
+   },
+   {
+    "contentId": "azuresentinel.azure-sentinel-solution-securityevents",
+    "status": "installed",
+    "contentProductId": "azuresentinel.azure-sentinel-solution-securityeven-sl-vdueoraytzrim",
+    "version": "3.2.1",
+    "deployment": "hub-azuresentinel-azure-sentinel-solution-securityeven"
+   },
+   {
+    "contentId": "azuresentinel.azure-sentinel-solution-microsoftadtiermodel",
+    "status": "installed",
+    "contentProductId": "azuresentinel.azure-sentinel-solution-microsoftadt-sl-fst4s274o22fa",
+    "version": "3.2.2",
+    "deployment": "hub-azuresentinel-azure-sentinel-solution-microsoftadt"
+   },
+   {
+    "contentId": "azuresentinel.azure-sentinel-solution-endpointthreat",
+    "status": "installed",
+    "contentProductId": "azuresentinel.azure-sentinel-solution-endpointthre-sl-4du3zpxatlhzo",
+    "version": "3.2.1",
+    "deployment": "hub-azuresentinel-azure-sentinel-solution-endpointthre"
+   },
+   {
+    "contentId": "zscaler.zscaler_zia",
+    "status": "installed",
+    "contentProductId": "zscaler1579058425289.zscaler_zia-sl-tegqtavcco5gi",
+    "version": "3.0.4",
+    "deployment": "hub-zscaler1579058425289-zscaler_zia-sl-tegqtavcco5gi"
+   },
+   {
+    "contentId": "azuresentinel.azure-sentinel-solution-iscbind",
+    "status": "installed",
+    "contentProductId": "azuresentinel.azure-sentinel-solution-iscbind-sl-k2qiwzwiuldxu",
+    "version": "3.0.2",
+    "deployment": "hub-azuresentinel-azure-sentinel-solution-iscbind-sl-k"
+   },
+   {
+    "contentId": "azuresentinel.azure-sentinel-solution-sophosxgfirewall",
+    "status": "installed",
+    "contentProductId": "azuresentinel.azure-sentinel-solution-sophosxgfire-sl-4atvkbv57lveu",
+    "version": "3.2.2",
+    "deployment": "hub-azuresentinel-azure-sentinel-solution-sophosxgfire"
+   },
+   {
+    "contentId": "veeamsoftware.azure-sentinel-solution-veeamapp",
+    "status": "installed",
+    "contentProductId": "veeamsoftware.azure-sentinel-solution-veeamapp-sl-sehdoozldksko",
+    "version": "3.1.1",
+    "deployment": "hub-veeamsoftware-azure-sentinel-solution-veeamapp-sl-"
+   },
+   {
+    "contentId": "azuresentinel.azure-sentinel-solution-ciscoumbrella",
+    "status": "installed",
+    "contentProductId": "azuresentinel.azure-sentinel-solution-ciscoumbrell-sl-buuxrdqylsvde",
+    "version": "3.3.4",
+    "deployment": "hub-azuresentinel-azure-sentinel-solution-ciscoumbrell"
+   }
+  ],
+  "contentHubSkippedLanes": [
+   {
+    "lane": "asim-alert",
+    "reason": "no vendor Content hub solution: the lane writes a Microsoft ASim table"
+   },
+   {
+    "lane": "asim-dhcp",
+    "reason": "no vendor Content hub solution: the lane writes a Microsoft ASim table"
+   },
+   {
+    "lane": "asim-user-management",
+    "reason": "no vendor Content hub solution: the lane writes a Microsoft ASim table"
+   },
+   {
+    "lane": "aws-vpcflow",
+    "reason": "no Content hub contentId recorded for AWS VPC Flow Logs"
+   }
+  ],
+  "abstractDestinations": [
+   {
+    "name": "abs-r3-218-proof",
+    "configurationId": "Y3EGc2wypN5V1kwQCMzC6",
+    "action": "updated",
+    "active": false,
+    "integrationId": "default.azure_sentinel_destination.0_1_1",
+    "verified": true
+   },
+   {
+    "name": "abs-r3-218-proof-csl",
+    "configurationId": "MmO6ukj8dKL1BeWpPeVVU",
+    "action": "updated",
+    "active": false,
+    "integrationId": "default.azure_sentinel_destination.0_1_1",
+    "verified": true
+   },
+   {
+    "name": "abs-r3-218-proof-syslog",
+    "configurationId": "pH674lObOMIKwR8oHI8xp",
+    "action": "updated",
+    "active": false,
+    "integrationId": "default.azure_sentinel_destination.0_1_1",
+    "verified": true
+   },
+   {
+    "name": "abs-r3-218-proof-windows",
+    "configurationId": "UurPQ3sQehln6NlXzsewi",
+    "action": "updated",
+    "active": false,
+    "integrationId": "default.azure_sentinel_destination.0_1_1",
+    "verified": true
+   },
+   {
+    "name": "abs-r3-218-proof-cloud",
+    "configurationId": "mL0epbYT7XvvV7jTgP3XR",
+    "action": "updated",
+    "active": false,
+    "integrationId": "default.azure_sentinel_destination.0_1_1",
+    "verified": true
+   },
+   {
+    "name": "abs-r3-218-proof-endpoint",
+    "configurationId": "Rv7VqKzfW0sy1Ol8j4cCB",
+    "action": "updated",
+    "active": false,
+    "integrationId": "default.azure_sentinel_destination.0_1_1",
+    "verified": true
+   },
+   {
+    "name": "abs-r3-218-proof-saas",
+    "configurationId": "65W1i7T64QcMOpBA0NgpA",
+    "action": "updated",
+    "active": false,
+    "integrationId": "default.azure_sentinel_destination.0_1_1",
+    "verified": true
+   }
+  ],
+  "abstractCommands": {
+   "getAbstractSettings": "./scripts/get-abstract-settings.sh --resource-group abs-r3-218-1204 --deployment r3-219-rerun-unchanged --client-id 478eccee-61b7-46a5-be88-160487a04aab",
+   "connectAbstract": "./scripts/connect-abstract.sh --resource-group abs-r3-218-1204 --deployment r3-219-rerun-unchanged --name \"abs-r3-218-proof\" --vendor-account k5ZkaL1zrx --api https://api.abstractsecurity.app --client-id 478eccee-61b7-46a5-be88-160487a04aab --api-key-uri https://abskvs-pqyhyvtlbcmci.vault.azure.net/secrets/abstract-api-key",
+   "connectAbstractNote": "Set AZURE_CLIENT_SECRET in the shell first (the client secret is in no Key Vault this deployment knows). connect-abstract.sh covers the main rule only; createAbstractDestination covers every rule."
+  }
+ },
+ "deployment_scripts": [
+  {
+   "name": "abstract-table-wait-ggvvusfpxveck",
+   "state": "Succeeded",
+   "startTime": "2026-12-04T04:16:51.1150353Z",
+   "endTime": "2026-12-04T04:18:30.2675864Z",
+   "timeout": "PT30M",
+   "cleanupPreference": "OnSuccess",
+   "retentionInterval": "PT1H",
+   "outputs": {
+    "attempts": 1,
+    "waitedSeconds": 3,
+    "probeDeleted": true
+   }
+  },
+  {
+   "name": "abstract-destination-ggvvusfpxveck",
+   "state": "Succeeded",
+   "startTime": "2026-12-04T04:37:39.6076868Z",
+   "endTime": "2026-12-04T04:45:14.0813843Z",
+   "timeout": "PT30M",
+   "cleanupPreference": "OnSuccess",
+   "retentionInterval": "PT1H",
+   "outputs": {}
+  },
+  {
+   "name": "abstract-content-hub-install-ggvvusfpxveck",
+   "state": "Succeeded",
+   "startTime": "2026-12-04T04:19:04.0743419Z",
+   "endTime": "2026-12-04T04:35:29.8781768Z",
+   "timeout": "PT30M",
+   "cleanupPreference": "OnSuccess",
+   "retentionInterval": "PT1H",
+   "outputs": {
+    "installed": [
+     "azuresentinel.azure-sentinel-solution-okta",
+     "azuresentinel.azure-sentinel-solution-crowdstrikefalconep",
+     "azuresentinel.azure-sentinel-solution-commoneventformat",
+     "azuresentinel.azure-sentinel-solution-paloaltopanos",
+     "azuresentinel.azure-sentinel-solution-ciscoasa",
+     "azuresentinel.azure-sentinel-solution-dns-domain",
+     "azuresentinel.azure-sentinel-solution-networksession",
+     "azuresentinel.azure-sentinel-solution-websession-domain",
+     "azuresentinel.azure-sentinel-solution-threatintelligence-updated",
+     "azuresentinel.azure-sentinel-solution-syslog",
+     "azuresentinel.azure-sentinel-solution-malwareprotection",
+     "azuresentinel.azure-sentinel-solution-amazonwebservices",
+     "azuresentinel.azure-sentinel-solution-multicloudattackcoverage",
+     "azuresentinel.azure-sentinel-solution-cloudthreatdetection",
+     "azuresentinel.azure-sentinel-solution-securityevents",
+     "azuresentinel.azure-sentinel-solution-microsoftadtiermodel",
+     "azuresentinel.azure-sentinel-solution-endpointthreat",
+     "zscaler.zscaler_zia",
+     "azuresentinel.azure-sentinel-solution-iscbind",
+     "azuresentinel.azure-sentinel-solution-sophosxgfirewall",
+     "veeamsoftware.azure-sentinel-solution-veeamapp",
+     "azuresentinel.azure-sentinel-solution-ciscoumbrella"
+    ],
+    "alreadyInstalled": []
+   }
+  }
+ ],
+ "operations": [
+  {
+   "type": "Microsoft.Resources/deployments",
+   "name": "abstract-sentinel-destination",
+   "state": "Succeeded",
+   "duration": "PT7M53.3082205S",
+   "operations": [
+    {
+     "type": "Microsoft.Resources/deploymentScripts",
+     "name": "abstract-destination-ggvvusfpxveck",
+     "state": "Succeeded",
+     "duration": "PT7M50.7290211S"
+    },
+    {
+     "type": "Microsoft.Resources/deploymentScripts",
+     "name": "abstract-destination-ggvvusfpxveck",
+     "state": "Succeeded",
+     "duration": "PT7M50.2914832S"
+    },
+    {
+     "type": "Microsoft.Authorization/roleAssignments",
+     "name": "6a39b2bb-391c-5091-8cef-8ebfc8b788c4",
+     "state": "Succeeded",
+     "duration": "PT3.0133178S"
+    },
+    {
+     "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+     "name": "abstract-destination-ggvvusfpxveck",
+     "state": "Succeeded",
+     "duration": "PT0.7164589S"
+    },
+    {
+     "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+     "name": "abstract-destination-ggvvusfpxveck",
+     "state": "Succeeded",
+     "duration": "PT0.5133333S"
+    },
+    {
+     "type": null,
+     "name": null,
+     "state": "Succeeded",
+     "duration": "PT7M50.9477917S"
+    }
+   ]
+  },
+  {
+   "type": "Microsoft.Resources/deployments",
+   "name": "abstract-sentinel-playbook-connections",
+   "state": "Succeeded",
+   "duration": "PT2.890694S",
+   "operations": [
+    {
+     "type": "Microsoft.Web/connections",
+     "name": "abstractsecurity-Abstract-Enrich-Incident",
+     "state": "Succeeded",
+     "duration": "PT0.5676127S"
+    },
+    {
+     "type": "Microsoft.Web/connections",
+     "name": "abstractsecurity-Abstract-Verdict",
+     "state": "Succeeded",
+     "duration": "PT0.552079S"
+    },
+    {
+     "type": "Microsoft.Web/connections",
+     "name": "abstractsecurity-Abstract-Tune-At-Source",
+     "state": "Succeeded",
+     "duration": "PT0.4269868S"
+    },
+    {
+     "type": null,
+     "name": null,
+     "state": "Succeeded",
+     "duration": "PT0.074603S"
+    }
+   ]
+  },
+  {
+   "type": "Microsoft.Resources/deployments",
+   "name": "abstract-sentinel-playbook-grants",
+   "state": "Succeeded",
+   "duration": "PT4.3305645S",
+   "operations": [
+    {
+     "type": "Microsoft.Authorization/roleAssignments",
+     "name": "1ec76569-47cc-5f3b-adc6-0115f7af8d3e",
+     "state": "Succeeded",
+     "duration": "PT2.4060155S"
+    },
+    {
+     "type": "Microsoft.Authorization/roleAssignments",
+     "name": "bcc9ca9b-521a-50c8-8ab0-797399c5a3d1",
+     "state": "Succeeded",
+     "duration": "PT2.2497637S"
+    },
+    {
+     "type": "Microsoft.Authorization/roleAssignments",
+     "name": "671736a1-3f3d-5dc1-a894-a5a21a7c1370",
+     "state": "Succeeded",
+     "duration": "PT2.1872635S"
+    },
+    {
+     "type": "Microsoft.Authorization/roleAssignments",
+     "name": "5d0b8af2-06c3-5b2b-9de1-1d8b5fa666c4",
+     "state": "Succeeded",
+     "duration": "PT1.2966471S"
+    },
+    {
+     "type": "Microsoft.Authorization/roleAssignments",
+     "name": "a08c9c8b-8a80-559a-abbf-40e62a6e977f",
+     "state": "Succeeded",
+     "duration": "PT1.218523S"
+    },
+    {
+     "type": "Microsoft.Authorization/roleAssignments",
+     "name": "cd31f801-54d8-5a67-93e6-8c97a7f1c8e0",
+     "state": "Succeeded",
+     "duration": "PT1.218523S"
+    },
+    {
+     "type": null,
+     "name": null,
+     "state": "Succeeded",
+     "duration": "PT0.0811101S"
+    }
+   ]
+  },
+  {
+   "type": "Microsoft.Resources/deployments",
+   "name": "abstract-sentinel-content",
+   "state": "Succeeded",
+   "duration": "PT0.2182897S",
+   "operations": [
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/AutomationRule-e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80",
+     "state": "Succeeded",
+     "duration": "PT0.8580461S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/AutomationRule-f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091",
+     "state": "Succeeded",
+     "duration": "PT0.6705413S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/automationRules",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80",
+     "state": "Succeeded",
+     "duration": "PT0.4986694S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/Playbook-3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718",
+     "state": "Succeeded",
+     "duration": "PT0.3580448S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/automationRules",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091",
+     "state": "Succeeded",
+     "duration": "PT0.3267967S"
+    },
+    {
+     "type": "Microsoft.Resources/deployments",
+     "name": "abstract-playbook-tune",
+     "state": "Succeeded",
+     "duration": "PT0.1080473S",
+     "operations": [
+      {
+       "type": "Microsoft.Logic/workflows",
+       "name": "Abstract-Tune-At-Source",
+       "state": "Succeeded",
+       "duration": "PT3.3157774S"
+      },
+      {
+       "type": "Microsoft.Logic/workflows",
+       "name": "Abstract-Tune-At-Source",
+       "state": "Succeeded",
+       "duration": "PT0.9093011S"
+      },
+      {
+       "type": "Microsoft.Web/connections",
+       "name": "abstractsecurity-Abstract-Tune-At-Source",
+       "state": "Succeeded",
+       "duration": "PT0.7398583S"
+      },
+      {
+       "type": "Microsoft.Web/connections",
+       "name": "azuresentinel-Abstract-Tune-At-Source",
+       "state": "Succeeded",
+       "duration": "PT0.4585888S"
+      },
+      {
+       "type": null,
+       "name": null,
+       "state": "Succeeded",
+       "duration": "PT3.6439357S"
+      }
+     ]
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/Playbook-2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607",
+     "state": "Succeeded",
+     "duration": "PT0.3868724S"
+    },
+    {
+     "type": "Microsoft.Resources/deployments",
+     "name": "abstract-playbook-verdict",
+     "state": "Succeeded",
+     "duration": "PT0.1681647S",
+     "operations": [
+      {
+       "type": "Microsoft.Logic/workflows",
+       "name": "Abstract-Verdict",
+       "state": "Succeeded",
+       "duration": "PT0.8107381S"
+      },
+      {
+       "type": "Microsoft.Logic/workflows",
+       "name": "Abstract-Verdict",
+       "state": "Succeeded",
+       "duration": "PT0.6388635S"
+      },
+      {
+       "type": "Microsoft.Web/connections",
+       "name": "abstractsecurity-Abstract-Verdict",
+       "state": "Succeeded",
+       "duration": "PT0.6656085S"
+      },
+      {
+       "type": "Microsoft.Web/connections",
+       "name": "azuresentinel-Abstract-Verdict",
+       "state": "Succeeded",
+       "duration": "PT0.3843565S"
+      },
+      {
+       "type": null,
+       "name": null,
+       "state": "Succeeded",
+       "duration": "PT0.9669934S"
+      }
+     ]
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/Playbook-1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6",
+     "state": "Succeeded",
+     "duration": "PT0.2758301S"
+    },
+    {
+     "type": "Microsoft.Resources/deployments",
+     "name": "abstract-playbook-enrich",
+     "state": "Succeeded",
+     "duration": "PT0.1038523S",
+     "operations": [
+      {
+       "type": "Microsoft.Logic/workflows",
+       "name": "Abstract-Enrich-Incident",
+       "state": "Succeeded",
+       "duration": "PT0.9183357S"
+      },
+      {
+       "type": "Microsoft.Logic/workflows",
+       "name": "Abstract-Enrich-Incident",
+       "state": "Succeeded",
+       "duration": "PT0.6527107S"
+      },
+      {
+       "type": "Microsoft.Web/connections",
+       "name": "abstractsecurity-Abstract-Enrich-Incident",
+       "state": "Succeeded",
+       "duration": "PT0.7423952S"
+      },
+      {
+       "type": "Microsoft.Web/connections",
+       "name": "azuresentinel-Abstract-Enrich-Incident",
+       "state": "Succeeded",
+       "duration": "PT0.4298971S"
+      },
+      {
+       "type": null,
+       "name": null,
+       "state": "Succeeded",
+       "duration": "PT1.0902104S"
+      }
+     ]
+    },
+    {
+     "type": "Microsoft.Resources/deployments",
+     "name": "abstract-playbook-tune",
+     "state": "Succeeded",
+     "duration": "PT6.4936033S",
+     "operations": [
+      {
+       "type": "Microsoft.Logic/workflows",
+       "name": "Abstract-Tune-At-Source",
+       "state": "Succeeded",
+       "duration": "PT3.3157774S"
+      },
+      {
+       "type": "Microsoft.Logic/workflows",
+       "name": "Abstract-Tune-At-Source",
+       "state": "Succeeded",
+       "duration": "PT0.9093011S"
+      },
+      {
+       "type": "Microsoft.Web/connections",
+       "name": "abstractsecurity-Abstract-Tune-At-Source",
+       "state": "Succeeded",
+       "duration": "PT0.7398583S"
+      },
+      {
+       "type": "Microsoft.Web/connections",
+       "name": "azuresentinel-Abstract-Tune-At-Source",
+       "state": "Succeeded",
+       "duration": "PT0.4585888S"
+      },
+      {
+       "type": null,
+       "name": null,
+       "state": "Succeeded",
+       "duration": "PT3.6439357S"
+      }
+     ]
+    },
+    {
+     "type": "Microsoft.Resources/deployments",
+     "name": "abstract-playbook-verdict",
+     "state": "Succeeded",
+     "duration": "PT3.9753552S",
+     "operations": [
+      {
+       "type": "Microsoft.Logic/workflows",
+       "name": "Abstract-Verdict",
+       "state": "Succeeded",
+       "duration": "PT0.8107381S"
+      },
+      {
+       "type": "Microsoft.Logic/workflows",
+       "name": "Abstract-Verdict",
+       "state": "Succeeded",
+       "duration": "PT0.6388635S"
+      },
+      {
+       "type": "Microsoft.Web/connections",
+       "name": "abstractsecurity-Abstract-Verdict",
+       "state": "Succeeded",
+       "duration": "PT0.6656085S"
+      },
+      {
+       "type": "Microsoft.Web/connections",
+       "name": "azuresentinel-Abstract-Verdict",
+       "state": "Succeeded",
+       "duration": "PT0.3843565S"
+      },
+      {
+       "type": null,
+       "name": null,
+       "state": "Succeeded",
+       "duration": "PT0.9669934S"
+      }
+     ]
+    },
+    {
+     "type": "Microsoft.Resources/deployments",
+     "name": "abstract-playbook-enrich",
+     "state": "Succeeded",
+     "duration": "PT18.0118765S",
+     "operations": [
+      {
+       "type": "Microsoft.Logic/workflows",
+       "name": "Abstract-Enrich-Incident",
+       "state": "Succeeded",
+       "duration": "PT0.9183357S"
+      },
+      {
+       "type": "Microsoft.Logic/workflows",
+       "name": "Abstract-Enrich-Incident",
+       "state": "Succeeded",
+       "duration": "PT0.6527107S"
+      },
+      {
+       "type": "Microsoft.Web/connections",
+       "name": "abstractsecurity-Abstract-Enrich-Incident",
+       "state": "Succeeded",
+       "duration": "PT0.7423952S"
+      },
+      {
+       "type": "Microsoft.Web/connections",
+       "name": "azuresentinel-Abstract-Enrich-Incident",
+       "state": "Succeeded",
+       "duration": "PT0.4298971S"
+      },
+      {
+       "type": null,
+       "name": null,
+       "state": "Succeeded",
+       "duration": "PT1.0902104S"
+      }
+     ]
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/LogicAppsCustomConnector-02d74bbc-67a2-54b0-96af-3c883a31ceb2",
+     "state": "Succeeded",
+     "duration": "PT0.3761206S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/AnalyticsRule-a8979ebf-506b-5961-8d6a-14d6c6d04cbb",
+     "state": "Succeeded",
+     "duration": "PT4.6962684S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/a8979ebf-506b-5961-8d6a-14d6c6d04cbb",
+     "state": "Succeeded",
+     "duration": "PT4.2587703S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/AnalyticsRule-6126efee-c110-5e32-9653-e66192fc6c77",
+     "state": "Succeeded",
+     "duration": "PT4.1650191S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/6126efee-c110-5e32-9653-e66192fc6c77",
+     "state": "Succeeded",
+     "duration": "PT3.8212841S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/AutomationRule-d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f",
+     "state": "Succeeded",
+     "duration": "PT0.7828466S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/AnalyticsRule-7918c399-841e-5466-ade1-8dc5ac08a6c5",
+     "state": "Succeeded",
+     "duration": "PT0.3922244S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/AnalyticsRule-c0543ccb-b53d-5e56-917f-9210def2c413",
+     "state": "Succeeded",
+     "duration": "PT0.4231753S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/automationRules",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f",
+     "state": "Succeeded",
+     "duration": "PT0.3922244S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/AnalyticsRule-8c0dfe7d-54e5-5356-8616-1709a3724040",
+     "state": "Succeeded",
+     "duration": "PT2.305656S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/AnalyticsRule-39247486-937c-5d06-bb48-49211a154781",
+     "state": "Succeeded",
+     "duration": "PT0.3051514S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/HuntingQuery-880d9fb9-9f9a-532c-b9a2-78ebb936f374",
+     "state": "Succeeded",
+     "duration": "PT1.4969614S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/HuntingQuery-b0622120-583b-52dd-ad91-584ac3d09df4",
+     "state": "Succeeded",
+     "duration": "PT1.3875845S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/7918c399-841e-5466-ade1-8dc5ac08a6c5",
+     "state": "Succeeded",
+     "duration": "PT1.946285S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/c0543ccb-b53d-5e56-917f-9210def2c413",
+     "state": "Succeeded",
+     "duration": "PT1.9306603S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/39247486-937c-5d06-bb48-49211a154781",
+     "state": "Succeeded",
+     "duration": "PT1.8994121S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/8c0dfe7d-54e5-5356-8616-1709a3724040",
+     "state": "Succeeded",
+     "duration": "PT1.8525309S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/HuntingQuery-c787d922-ea2c-587f-9fb4-faa4c898a4fd",
+     "state": "Succeeded",
+     "duration": "PT0.9969651S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Abstract_RareProduct",
+     "state": "Succeeded",
+     "duration": "PT0.9344601S"
+    },
+    {
+     "type": "Microsoft.Resources/deployments",
+     "name": "abstract-playbook-connector",
+     "state": "Succeeded",
+     "duration": "PT14.3191455S",
+     "operations": [
+      {
+       "type": "Microsoft.Web/customApis",
+       "name": "Abstract-Security-API",
+       "state": "Succeeded",
+       "duration": "PT12.1884843S"
+      },
+      {
+       "type": null,
+       "name": null,
+       "state": "Succeeded",
+       "duration": "PT12.2822309S"
+      }
+     ]
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/wb-8035733e-31c0-5561-b0b0-121fafff0c54",
+     "state": "Succeeded",
+     "duration": "PT0.9328657S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/hq-b0622120-583b-52dd-ad91-584ac3d09df4",
+     "state": "Succeeded",
+     "duration": "PT0.886583S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Abstract_SourcesOnlyInAbstractTable",
+     "state": "Succeeded",
+     "duration": "PT0.5282164S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Abstract_HighRiskIdentities",
+     "state": "Succeeded",
+     "duration": "PT0.4657145S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/pl-3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718",
+     "state": "Succeeded",
+     "duration": "PT0.5489606S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/ar-6126efee-c110-5e32-9653-e66192fc6c77",
+     "state": "Succeeded",
+     "duration": "PT0.5489606S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/dc-a05f654e-4beb-537f-bc76-a086be9a1df8",
+     "state": "Succeeded",
+     "duration": "PT0.4782546S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/Parser-a747a581-030c-585b-b7fe-0d56a851727b",
+     "state": "Succeeded",
+     "duration": "PT0.2782149S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/ar-8c0dfe7d-54e5-5356-8616-1709a3724040",
+     "state": "Succeeded",
+     "duration": "PT0.4626298S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/pl-2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607",
+     "state": "Succeeded",
+     "duration": "PT0.4641164S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/pr-a747a581-030c-585b-b7fe-0d56a851727b",
+     "state": "Succeeded",
+     "duration": "PT0.4501608S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/HuntingQuery-c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e",
+     "state": "Succeeded",
+     "duration": "PT0.930664S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/ar-a8979ebf-506b-5961-8d6a-14d6c6d04cbb",
+     "state": "Succeeded",
+     "duration": "PT0.4501608S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/ar-7918c399-841e-5466-ade1-8dc5ac08a6c5",
+     "state": "Succeeded",
+     "duration": "PT0.4501608S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/Workbook-8035733e-31c0-5561-b0b0-121fafff0c54",
+     "state": "Succeeded",
+     "duration": "PT0.9150404S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/lc-02d74bbc-67a2-54b0-96af-3c883a31ceb2",
+     "state": "Succeeded",
+     "duration": "PT0.3709589S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/hq-c787d922-ea2c-587f-9fb4-faa4c898a4fd",
+     "state": "Succeeded",
+     "duration": "PT0.3709589S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/pl-1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6",
+     "state": "Succeeded",
+     "duration": "PT0.8369152S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/ar-c0543ccb-b53d-5e56-917f-9210def2c413",
+     "state": "Succeeded",
+     "duration": "PT0.3927072S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/hq-c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e",
+     "state": "Succeeded",
+     "duration": "PT0.3770883S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/hq-880d9fb9-9f9a-532c-b9a2-78ebb936f374",
+     "state": "Succeeded",
+     "duration": "PT0.3220123S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/ar-39247486-937c-5d06-bb48-49211a154781",
+     "state": "Succeeded",
+     "duration": "PT0.3078677S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/DataConnector-a05f654e-4beb-537f-bc76-a086be9a1df8",
+     "state": "Succeeded",
+     "duration": "PT0.6650402S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+     "name": "abstract-sentinel-bzklk7c4d5nco/ASim_AbstractEvent",
+     "state": "Succeeded",
+     "duration": "PT0.5712936S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Abstract_DailyValueSummary",
+     "state": "Succeeded",
+     "duration": "PT0.5244171S"
+    },
+    {
+     "type": "Microsoft.Insights/workbooks",
+     "name": "863f49f3-6fa8-503e-bb04-08ba4bd873cd",
+     "state": "Succeeded",
+     "duration": "PT0.4462917S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/dataConnectorDefinitions",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/AbstractSecurityConnector",
+     "state": "Succeeded",
+     "duration": "PT0.3837968S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentPackages",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
+     "state": "Succeeded",
+     "duration": "PT0.3525455S"
+    },
+    {
+     "type": null,
+     "name": null,
+     "state": "Succeeded",
+     "duration": "PT0.3309354S"
+    }
+   ]
+  },
+  {
+   "type": "Microsoft.Resources/deployments",
+   "name": "abstract-sentinel-content-hub",
+   "state": "Succeeded",
+   "duration": "PT5.4054388S",
+   "operations": [
+    {
+     "type": "Microsoft.Resources/deploymentScripts",
+     "name": "abstract-content-hub-install-ggvvusfpxveck",
+     "state": "Succeeded",
+     "duration": "PT3.0938897S"
+    },
+    {
+     "type": "Microsoft.Resources/deploymentScripts",
+     "name": "abstract-content-hub-install-ggvvusfpxveck",
+     "state": "Succeeded",
+     "duration": "PT2.9532641S"
+    },
+    {
+     "type": "Microsoft.Authorization/roleAssignments",
+     "name": "c9132c29-449d-5ba0-b7c2-c9199a67b100",
+     "state": "Succeeded",
+     "duration": "PT2.5938854S"
+    },
+    {
+     "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+     "name": "abstract-content-hub-ggvvusfpxveck",
+     "state": "Succeeded",
+     "duration": "PT0.3595004S"
+    },
+    {
+     "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+     "name": "abstract-content-hub-ggvvusfpxveck",
+     "state": "Succeeded",
+     "duration": "PT0.2188761S"
+    },
+    {
+     "type": null,
+     "name": null,
+     "state": "Succeeded",
+     "duration": "PT3.2032806S"
+    }
+   ]
+  },
+  {
+   "type": "Microsoft.Resources/deployments",
+   "name": "abstract-sentinel-destination",
+   "state": "Succeeded",
+   "duration": "PT7M53.1050523S",
+   "operations": [
+    {
+     "type": "Microsoft.Resources/deploymentScripts",
+     "name": "abstract-destination-ggvvusfpxveck",
+     "state": "Succeeded",
+     "duration": "PT7M50.7290211S"
+    },
+    {
+     "type": "Microsoft.Resources/deploymentScripts",
+     "name": "abstract-destination-ggvvusfpxveck",
+     "state": "Succeeded",
+     "duration": "PT7M50.2914832S"
+    },
+    {
+     "type": "Microsoft.Authorization/roleAssignments",
+     "name": "6a39b2bb-391c-5091-8cef-8ebfc8b788c4",
+     "state": "Succeeded",
+     "duration": "PT3.0133178S"
+    },
+    {
+     "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+     "name": "abstract-destination-ggvvusfpxveck",
+     "state": "Succeeded",
+     "duration": "PT0.7164589S"
+    },
+    {
+     "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+     "name": "abstract-destination-ggvvusfpxveck",
+     "state": "Succeeded",
+     "duration": "PT0.5133333S"
+    },
+    {
+     "type": null,
+     "name": null,
+     "state": "Succeeded",
+     "duration": "PT7M50.9477917S"
+    }
+   ]
+  },
+  {
+   "type": "Microsoft.Resources/deployments",
+   "name": "abstract-sentinel-content-hub",
+   "state": "Succeeded",
+   "duration": "PT5.1241722S",
+   "operations": [
+    {
+     "type": "Microsoft.Resources/deploymentScripts",
+     "name": "abstract-content-hub-install-ggvvusfpxveck",
+     "state": "Succeeded",
+     "duration": "PT3.0938897S"
+    },
+    {
+     "type": "Microsoft.Resources/deploymentScripts",
+     "name": "abstract-content-hub-install-ggvvusfpxveck",
+     "state": "Succeeded",
+     "duration": "PT2.9532641S"
+    },
+    {
+     "type": "Microsoft.Authorization/roleAssignments",
+     "name": "c9132c29-449d-5ba0-b7c2-c9199a67b100",
+     "state": "Succeeded",
+     "duration": "PT2.5938854S"
+    },
+    {
+     "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+     "name": "abstract-content-hub-ggvvusfpxveck",
+     "state": "Succeeded",
+     "duration": "PT0.3595004S"
+    },
+    {
+     "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+     "name": "abstract-content-hub-ggvvusfpxveck",
+     "state": "Succeeded",
+     "duration": "PT0.2188761S"
+    },
+    {
+     "type": null,
+     "name": null,
+     "state": "Succeeded",
+     "duration": "PT3.2032806S"
+    }
+   ]
+  },
+  {
+   "type": "Microsoft.Resources/deployments",
+   "name": "abstract-sentinel-dcr-endpoint",
+   "state": "Succeeded",
+   "duration": "PT0.2083532S",
+   "operations": [
+    {
+     "type": "Microsoft.Insights/diagnosticSettings",
+     "name": "abstract-dcr-errors",
+     "state": "Succeeded",
+     "duration": "PT8.8827048S"
+    },
+    {
+     "type": "Microsoft.Authorization/roleAssignments",
+     "name": "3d2ec1ed-8744-53a4-ac9f-faba14eb760b",
+     "state": "Succeeded",
+     "duration": "PT2.3573853S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr-endpoint",
+     "state": "Succeeded",
+     "duration": "PT0.1698183S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr-endpoint",
+     "state": "Succeeded",
+     "duration": "PT5.6014266S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/tables",
+     "name": "abstract-sentinel-bzklk7c4d5nco/CrowdStrikeHostsV2_CL",
+     "state": "Succeeded",
+     "duration": "PT0.5701441S"
+    },
+    {
+     "type": null,
+     "name": null,
+     "state": "Succeeded",
+     "duration": "PT0.1664399S"
+    }
+   ]
+  },
+  {
+   "type": "Microsoft.Resources/deployments",
+   "name": "abstract-sentinel-dcr-csl",
+   "state": "Succeeded",
+   "duration": "PT0.1735659S",
+   "operations": [
+    {
+     "type": "Microsoft.Authorization/roleAssignments",
+     "name": "834d36ba-63c7-5eec-b958-6b5c1232c87b",
+     "state": "Succeeded",
+     "duration": "PT9.1555941S"
+    },
+    {
+     "type": "Microsoft.Insights/diagnosticSettings",
+     "name": "abstract-dcr-errors",
+     "state": "Succeeded",
+     "duration": "PT1.9703854S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr-csl",
+     "state": "Succeeded",
+     "duration": "PT0.0953292S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr-csl",
+     "state": "Succeeded",
+     "duration": "PT6.7804781S"
+    },
+    {
+     "type": null,
+     "name": null,
+     "state": "Succeeded",
+     "duration": "PT0.1610573S"
+    }
+   ]
+  },
+  {
+   "type": "Microsoft.Resources/deployments",
+   "name": "abstract-sentinel-dcr-cloud",
+   "state": "Succeeded",
+   "duration": "PT0.1204862S",
+   "operations": [
+    {
+     "type": "Microsoft.Authorization/roleAssignments",
+     "name": "bd67557a-28e2-5329-928e-81e375bffab5",
+     "state": "Succeeded",
+     "duration": "PT4.5829996S"
+    },
+    {
+     "type": "Microsoft.Insights/diagnosticSettings",
+     "name": "abstract-dcr-errors",
+     "state": "Succeeded",
+     "duration": "PT1.8642351S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr-cloud",
+     "state": "Succeeded",
+     "duration": "PT4.1045418S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr-cloud",
+     "state": "Succeeded",
+     "duration": "PT3.9795379S"
+    },
+    {
+     "type": null,
+     "name": null,
+     "state": "Succeeded",
+     "duration": "PT0.1525938S"
+    }
+   ]
+  },
+  {
+   "type": "Microsoft.Resources/deployments",
+   "name": "abstract-sentinel-dcr-saas",
+   "state": "Succeeded",
+   "duration": "PT0.1449704S",
+   "operations": [
+    {
+     "type": "Microsoft.Insights/diagnosticSettings",
+     "name": "abstract-dcr-errors",
+     "state": "Succeeded",
+     "duration": "PT1.5954637S"
+    },
+    {
+     "type": "Microsoft.Authorization/roleAssignments",
+     "name": "68abd5b9-bcbf-56e2-b59a-36d876f59b59",
+     "state": "Succeeded",
+     "duration": "PT5.0910913S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr-saas",
+     "state": "Succeeded",
+     "duration": "PT0.1891344S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr-saas",
+     "state": "Succeeded",
+     "duration": "PT3.6847469S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/tables",
+     "name": "abstract-sentinel-bzklk7c4d5nco/OktaV2_CL",
+     "state": "Succeeded",
+     "duration": "PT1.6431372S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/tables",
+     "name": "abstract-sentinel-bzklk7c4d5nco/CiscoUmbrellaCloudFirewall_CL",
+     "state": "Succeeded",
+     "duration": "PT0.6587031S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/tables",
+     "name": "abstract-sentinel-bzklk7c4d5nco/CiscoUmbrellaDNS_CL",
+     "state": "Succeeded",
+     "duration": "PT0.6430781S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/tables",
+     "name": "abstract-sentinel-bzklk7c4d5nco/CiscoUmbrellaWebTraffic_CL",
+     "state": "Succeeded",
+     "duration": "PT0.5649448S"
+    },
+    {
+     "type": null,
+     "name": null,
+     "state": "Succeeded",
+     "duration": "PT0.2148423S"
+    }
+   ]
+  },
+  {
+   "type": "Microsoft.Resources/deployments",
+   "name": "abstract-sentinel-dcr-syslog",
+   "state": "Succeeded",
+   "duration": "PT0.1777499S",
+   "operations": [
+    {
+     "type": "Microsoft.Insights/diagnosticSettings",
+     "name": "abstract-dcr-errors",
+     "state": "Succeeded",
+     "duration": "PT4.9155141S"
+    },
+    {
+     "type": "Microsoft.Authorization/roleAssignments",
+     "name": "80f4133b-eec8-5177-a969-bcaf465b4bc3",
+     "state": "Succeeded",
+     "duration": "PT1.129045S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr-syslog",
+     "state": "Succeeded",
+     "duration": "PT0.0821198S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr-syslog",
+     "state": "Succeeded",
+     "duration": "PT3.4780141S"
+    },
+    {
+     "type": null,
+     "name": null,
+     "state": "Succeeded",
+     "duration": "PT0.0872461S"
+    }
+   ]
+  },
+  {
+   "type": "Microsoft.Resources/deployments",
+   "name": "abstract-sentinel-dcr-windows",
+   "state": "Succeeded",
+   "duration": "PT0.1454191S",
+   "operations": [
+    {
+     "type": "Microsoft.Authorization/roleAssignments",
+     "name": "742853ef-6a14-519e-9c69-9a6162cdd34d",
+     "state": "Succeeded",
+     "duration": "PT4.7849063S"
+    },
+    {
+     "type": "Microsoft.Insights/diagnosticSettings",
+     "name": "abstract-dcr-errors",
+     "state": "Succeeded",
+     "duration": "PT1.0325901S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr-windows",
+     "state": "Succeeded",
+     "duration": "PT0.0637578S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr-windows",
+     "state": "Succeeded",
+     "duration": "PT3.5348946S"
+    },
+    {
+     "type": null,
+     "name": null,
+     "state": "Succeeded",
+     "duration": "PT0.1093937S"
+    }
+   ]
+  },
+  {
+   "type": "Microsoft.Resources/deployments",
+   "name": "abstract-sentinel-content",
+   "state": "Succeeded",
+   "duration": "PT25.8094187S",
+   "operations": [
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/AutomationRule-e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80",
+     "state": "Succeeded",
+     "duration": "PT0.8580461S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/AutomationRule-f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091",
+     "state": "Succeeded",
+     "duration": "PT0.6705413S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/automationRules",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80",
+     "state": "Succeeded",
+     "duration": "PT0.4986694S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/Playbook-3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718",
+     "state": "Succeeded",
+     "duration": "PT0.3580448S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/automationRules",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091",
+     "state": "Succeeded",
+     "duration": "PT0.3267967S"
+    },
+    {
+     "type": "Microsoft.Resources/deployments",
+     "name": "abstract-playbook-tune",
+     "state": "Succeeded",
+     "duration": "PT0.1080473S",
+     "operations": [
+      {
+       "type": "Microsoft.Logic/workflows",
+       "name": "Abstract-Tune-At-Source",
+       "state": "Succeeded",
+       "duration": "PT3.3157774S"
+      },
+      {
+       "type": "Microsoft.Logic/workflows",
+       "name": "Abstract-Tune-At-Source",
+       "state": "Succeeded",
+       "duration": "PT0.9093011S"
+      },
+      {
+       "type": "Microsoft.Web/connections",
+       "name": "abstractsecurity-Abstract-Tune-At-Source",
+       "state": "Succeeded",
+       "duration": "PT0.7398583S"
+      },
+      {
+       "type": "Microsoft.Web/connections",
+       "name": "azuresentinel-Abstract-Tune-At-Source",
+       "state": "Succeeded",
+       "duration": "PT0.4585888S"
+      },
+      {
+       "type": null,
+       "name": null,
+       "state": "Succeeded",
+       "duration": "PT3.6439357S"
+      }
+     ]
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/Playbook-2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607",
+     "state": "Succeeded",
+     "duration": "PT0.3868724S"
+    },
+    {
+     "type": "Microsoft.Resources/deployments",
+     "name": "abstract-playbook-verdict",
+     "state": "Succeeded",
+     "duration": "PT0.1681647S",
+     "operations": [
+      {
+       "type": "Microsoft.Logic/workflows",
+       "name": "Abstract-Verdict",
+       "state": "Succeeded",
+       "duration": "PT0.8107381S"
+      },
+      {
+       "type": "Microsoft.Logic/workflows",
+       "name": "Abstract-Verdict",
+       "state": "Succeeded",
+       "duration": "PT0.6388635S"
+      },
+      {
+       "type": "Microsoft.Web/connections",
+       "name": "abstractsecurity-Abstract-Verdict",
+       "state": "Succeeded",
+       "duration": "PT0.6656085S"
+      },
+      {
+       "type": "Microsoft.Web/connections",
+       "name": "azuresentinel-Abstract-Verdict",
+       "state": "Succeeded",
+       "duration": "PT0.3843565S"
+      },
+      {
+       "type": null,
+       "name": null,
+       "state": "Succeeded",
+       "duration": "PT0.9669934S"
+      }
+     ]
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/Playbook-1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6",
+     "state": "Succeeded",
+     "duration": "PT0.2758301S"
+    },
+    {
+     "type": "Microsoft.Resources/deployments",
+     "name": "abstract-playbook-enrich",
+     "state": "Succeeded",
+     "duration": "PT0.1038523S",
+     "operations": [
+      {
+       "type": "Microsoft.Logic/workflows",
+       "name": "Abstract-Enrich-Incident",
+       "state": "Succeeded",
+       "duration": "PT0.9183357S"
+      },
+      {
+       "type": "Microsoft.Logic/workflows",
+       "name": "Abstract-Enrich-Incident",
+       "state": "Succeeded",
+       "duration": "PT0.6527107S"
+      },
+      {
+       "type": "Microsoft.Web/connections",
+       "name": "abstractsecurity-Abstract-Enrich-Incident",
+       "state": "Succeeded",
+       "duration": "PT0.7423952S"
+      },
+      {
+       "type": "Microsoft.Web/connections",
+       "name": "azuresentinel-Abstract-Enrich-Incident",
+       "state": "Succeeded",
+       "duration": "PT0.4298971S"
+      },
+      {
+       "type": null,
+       "name": null,
+       "state": "Succeeded",
+       "duration": "PT1.0902104S"
+      }
+     ]
+    },
+    {
+     "type": "Microsoft.Resources/deployments",
+     "name": "abstract-playbook-tune",
+     "state": "Succeeded",
+     "duration": "PT6.4936033S",
+     "operations": [
+      {
+       "type": "Microsoft.Logic/workflows",
+       "name": "Abstract-Tune-At-Source",
+       "state": "Succeeded",
+       "duration": "PT3.3157774S"
+      },
+      {
+       "type": "Microsoft.Logic/workflows",
+       "name": "Abstract-Tune-At-Source",
+       "state": "Succeeded",
+       "duration": "PT0.9093011S"
+      },
+      {
+       "type": "Microsoft.Web/connections",
+       "name": "abstractsecurity-Abstract-Tune-At-Source",
+       "state": "Succeeded",
+       "duration": "PT0.7398583S"
+      },
+      {
+       "type": "Microsoft.Web/connections",
+       "name": "azuresentinel-Abstract-Tune-At-Source",
+       "state": "Succeeded",
+       "duration": "PT0.4585888S"
+      },
+      {
+       "type": null,
+       "name": null,
+       "state": "Succeeded",
+       "duration": "PT3.6439357S"
+      }
+     ]
+    },
+    {
+     "type": "Microsoft.Resources/deployments",
+     "name": "abstract-playbook-verdict",
+     "state": "Succeeded",
+     "duration": "PT3.9753552S",
+     "operations": [
+      {
+       "type": "Microsoft.Logic/workflows",
+       "name": "Abstract-Verdict",
+       "state": "Succeeded",
+       "duration": "PT0.8107381S"
+      },
+      {
+       "type": "Microsoft.Logic/workflows",
+       "name": "Abstract-Verdict",
+       "state": "Succeeded",
+       "duration": "PT0.6388635S"
+      },
+      {
+       "type": "Microsoft.Web/connections",
+       "name": "abstractsecurity-Abstract-Verdict",
+       "state": "Succeeded",
+       "duration": "PT0.6656085S"
+      },
+      {
+       "type": "Microsoft.Web/connections",
+       "name": "azuresentinel-Abstract-Verdict",
+       "state": "Succeeded",
+       "duration": "PT0.3843565S"
+      },
+      {
+       "type": null,
+       "name": null,
+       "state": "Succeeded",
+       "duration": "PT0.9669934S"
+      }
+     ]
+    },
+    {
+     "type": "Microsoft.Resources/deployments",
+     "name": "abstract-playbook-enrich",
+     "state": "Succeeded",
+     "duration": "PT18.0118765S",
+     "operations": [
+      {
+       "type": "Microsoft.Logic/workflows",
+       "name": "Abstract-Enrich-Incident",
+       "state": "Succeeded",
+       "duration": "PT0.9183357S"
+      },
+      {
+       "type": "Microsoft.Logic/workflows",
+       "name": "Abstract-Enrich-Incident",
+       "state": "Succeeded",
+       "duration": "PT0.6527107S"
+      },
+      {
+       "type": "Microsoft.Web/connections",
+       "name": "abstractsecurity-Abstract-Enrich-Incident",
+       "state": "Succeeded",
+       "duration": "PT0.7423952S"
+      },
+      {
+       "type": "Microsoft.Web/connections",
+       "name": "azuresentinel-Abstract-Enrich-Incident",
+       "state": "Succeeded",
+       "duration": "PT0.4298971S"
+      },
+      {
+       "type": null,
+       "name": null,
+       "state": "Succeeded",
+       "duration": "PT1.0902104S"
+      }
+     ]
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/LogicAppsCustomConnector-02d74bbc-67a2-54b0-96af-3c883a31ceb2",
+     "state": "Succeeded",
+     "duration": "PT0.3761206S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/AnalyticsRule-a8979ebf-506b-5961-8d6a-14d6c6d04cbb",
+     "state": "Succeeded",
+     "duration": "PT4.6962684S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/a8979ebf-506b-5961-8d6a-14d6c6d04cbb",
+     "state": "Succeeded",
+     "duration": "PT4.2587703S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/AnalyticsRule-6126efee-c110-5e32-9653-e66192fc6c77",
+     "state": "Succeeded",
+     "duration": "PT4.1650191S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/6126efee-c110-5e32-9653-e66192fc6c77",
+     "state": "Succeeded",
+     "duration": "PT3.8212841S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/AutomationRule-d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f",
+     "state": "Succeeded",
+     "duration": "PT0.7828466S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/AnalyticsRule-7918c399-841e-5466-ade1-8dc5ac08a6c5",
+     "state": "Succeeded",
+     "duration": "PT0.3922244S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/AnalyticsRule-c0543ccb-b53d-5e56-917f-9210def2c413",
+     "state": "Succeeded",
+     "duration": "PT0.4231753S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/automationRules",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f",
+     "state": "Succeeded",
+     "duration": "PT0.3922244S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/AnalyticsRule-8c0dfe7d-54e5-5356-8616-1709a3724040",
+     "state": "Succeeded",
+     "duration": "PT2.305656S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/AnalyticsRule-39247486-937c-5d06-bb48-49211a154781",
+     "state": "Succeeded",
+     "duration": "PT0.3051514S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/HuntingQuery-880d9fb9-9f9a-532c-b9a2-78ebb936f374",
+     "state": "Succeeded",
+     "duration": "PT1.4969614S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/HuntingQuery-b0622120-583b-52dd-ad91-584ac3d09df4",
+     "state": "Succeeded",
+     "duration": "PT1.3875845S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/7918c399-841e-5466-ade1-8dc5ac08a6c5",
+     "state": "Succeeded",
+     "duration": "PT1.946285S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/c0543ccb-b53d-5e56-917f-9210def2c413",
+     "state": "Succeeded",
+     "duration": "PT1.9306603S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/39247486-937c-5d06-bb48-49211a154781",
+     "state": "Succeeded",
+     "duration": "PT1.8994121S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/8c0dfe7d-54e5-5356-8616-1709a3724040",
+     "state": "Succeeded",
+     "duration": "PT1.8525309S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/HuntingQuery-c787d922-ea2c-587f-9fb4-faa4c898a4fd",
+     "state": "Succeeded",
+     "duration": "PT0.9969651S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Abstract_RareProduct",
+     "state": "Succeeded",
+     "duration": "PT0.9344601S"
+    },
+    {
+     "type": "Microsoft.Resources/deployments",
+     "name": "abstract-playbook-connector",
+     "state": "Succeeded",
+     "duration": "PT14.3191455S",
+     "operations": [
+      {
+       "type": "Microsoft.Web/customApis",
+       "name": "Abstract-Security-API",
+       "state": "Succeeded",
+       "duration": "PT12.1884843S"
+      },
+      {
+       "type": null,
+       "name": null,
+       "state": "Succeeded",
+       "duration": "PT12.2822309S"
+      }
+     ]
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/wb-8035733e-31c0-5561-b0b0-121fafff0c54",
+     "state": "Succeeded",
+     "duration": "PT0.9328657S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/hq-b0622120-583b-52dd-ad91-584ac3d09df4",
+     "state": "Succeeded",
+     "duration": "PT0.886583S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Abstract_SourcesOnlyInAbstractTable",
+     "state": "Succeeded",
+     "duration": "PT0.5282164S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Abstract_HighRiskIdentities",
+     "state": "Succeeded",
+     "duration": "PT0.4657145S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/pl-3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718",
+     "state": "Succeeded",
+     "duration": "PT0.5489606S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/ar-6126efee-c110-5e32-9653-e66192fc6c77",
+     "state": "Succeeded",
+     "duration": "PT0.5489606S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/dc-a05f654e-4beb-537f-bc76-a086be9a1df8",
+     "state": "Succeeded",
+     "duration": "PT0.4782546S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/Parser-a747a581-030c-585b-b7fe-0d56a851727b",
+     "state": "Succeeded",
+     "duration": "PT0.2782149S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/ar-8c0dfe7d-54e5-5356-8616-1709a3724040",
+     "state": "Succeeded",
+     "duration": "PT0.4626298S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/pl-2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607",
+     "state": "Succeeded",
+     "duration": "PT0.4641164S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/pr-a747a581-030c-585b-b7fe-0d56a851727b",
+     "state": "Succeeded",
+     "duration": "PT0.4501608S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/HuntingQuery-c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e",
+     "state": "Succeeded",
+     "duration": "PT0.930664S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/ar-a8979ebf-506b-5961-8d6a-14d6c6d04cbb",
+     "state": "Succeeded",
+     "duration": "PT0.4501608S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/ar-7918c399-841e-5466-ade1-8dc5ac08a6c5",
+     "state": "Succeeded",
+     "duration": "PT0.4501608S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/Workbook-8035733e-31c0-5561-b0b0-121fafff0c54",
+     "state": "Succeeded",
+     "duration": "PT0.9150404S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/lc-02d74bbc-67a2-54b0-96af-3c883a31ceb2",
+     "state": "Succeeded",
+     "duration": "PT0.3709589S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/hq-c787d922-ea2c-587f-9fb4-faa4c898a4fd",
+     "state": "Succeeded",
+     "duration": "PT0.3709589S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/pl-1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6",
+     "state": "Succeeded",
+     "duration": "PT0.8369152S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/ar-c0543ccb-b53d-5e56-917f-9210def2c413",
+     "state": "Succeeded",
+     "duration": "PT0.3927072S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/hq-c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e",
+     "state": "Succeeded",
+     "duration": "PT0.3770883S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/hq-880d9fb9-9f9a-532c-b9a2-78ebb936f374",
+     "state": "Succeeded",
+     "duration": "PT0.3220123S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/ar-39247486-937c-5d06-bb48-49211a154781",
+     "state": "Succeeded",
+     "duration": "PT0.3078677S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/DataConnector-a05f654e-4beb-537f-bc76-a086be9a1df8",
+     "state": "Succeeded",
+     "duration": "PT0.6650402S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+     "name": "abstract-sentinel-bzklk7c4d5nco/ASim_AbstractEvent",
+     "state": "Succeeded",
+     "duration": "PT0.5712936S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Abstract_DailyValueSummary",
+     "state": "Succeeded",
+     "duration": "PT0.5244171S"
+    },
+    {
+     "type": "Microsoft.Insights/workbooks",
+     "name": "863f49f3-6fa8-503e-bb04-08ba4bd873cd",
+     "state": "Succeeded",
+     "duration": "PT0.4462917S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/dataConnectorDefinitions",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/AbstractSecurityConnector",
+     "state": "Succeeded",
+     "duration": "PT0.3837968S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/providers/contentPackages",
+     "name": "abstract-sentinel-bzklk7c4d5nco/Microsoft.SecurityInsights/ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
+     "state": "Succeeded",
+     "duration": "PT0.3525455S"
+    },
+    {
+     "type": null,
+     "name": null,
+     "state": "Succeeded",
+     "duration": "PT0.3309354S"
+    }
+   ]
+  },
+  {
+   "type": "Microsoft.Resources/deployments",
+   "name": "abstract-sentinel-dcr-saas",
+   "state": "Succeeded",
+   "duration": "PT9.7836773S",
+   "operations": [
+    {
+     "type": "Microsoft.Insights/diagnosticSettings",
+     "name": "abstract-dcr-errors",
+     "state": "Succeeded",
+     "duration": "PT1.5954637S"
+    },
+    {
+     "type": "Microsoft.Authorization/roleAssignments",
+     "name": "68abd5b9-bcbf-56e2-b59a-36d876f59b59",
+     "state": "Succeeded",
+     "duration": "PT5.0910913S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr-saas",
+     "state": "Succeeded",
+     "duration": "PT0.1891344S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr-saas",
+     "state": "Succeeded",
+     "duration": "PT3.6847469S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/tables",
+     "name": "abstract-sentinel-bzklk7c4d5nco/OktaV2_CL",
+     "state": "Succeeded",
+     "duration": "PT1.6431372S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/tables",
+     "name": "abstract-sentinel-bzklk7c4d5nco/CiscoUmbrellaCloudFirewall_CL",
+     "state": "Succeeded",
+     "duration": "PT0.6587031S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/tables",
+     "name": "abstract-sentinel-bzklk7c4d5nco/CiscoUmbrellaDNS_CL",
+     "state": "Succeeded",
+     "duration": "PT0.6430781S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/tables",
+     "name": "abstract-sentinel-bzklk7c4d5nco/CiscoUmbrellaWebTraffic_CL",
+     "state": "Succeeded",
+     "duration": "PT0.5649448S"
+    },
+    {
+     "type": null,
+     "name": null,
+     "state": "Succeeded",
+     "duration": "PT0.2148423S"
+    }
+   ]
+  },
+  {
+   "type": "Microsoft.Resources/deployments",
+   "name": "abstract-sentinel-dcr-syslog",
+   "state": "Succeeded",
+   "duration": "PT6.9118247S",
+   "operations": [
+    {
+     "type": "Microsoft.Insights/diagnosticSettings",
+     "name": "abstract-dcr-errors",
+     "state": "Succeeded",
+     "duration": "PT4.9155141S"
+    },
+    {
+     "type": "Microsoft.Authorization/roleAssignments",
+     "name": "80f4133b-eec8-5177-a969-bcaf465b4bc3",
+     "state": "Succeeded",
+     "duration": "PT1.129045S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr-syslog",
+     "state": "Succeeded",
+     "duration": "PT0.0821198S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr-syslog",
+     "state": "Succeeded",
+     "duration": "PT3.4780141S"
+    },
+    {
+     "type": null,
+     "name": null,
+     "state": "Succeeded",
+     "duration": "PT0.0872461S"
+    }
+   ]
+  },
+  {
+   "type": "Microsoft.Resources/deployments",
+   "name": "abstract-sentinel-dcr-endpoint",
+   "state": "Succeeded",
+   "duration": "PT1M5.2250474S",
+   "operations": [
+    {
+     "type": "Microsoft.Insights/diagnosticSettings",
+     "name": "abstract-dcr-errors",
+     "state": "Succeeded",
+     "duration": "PT8.8827048S"
+    },
+    {
+     "type": "Microsoft.Authorization/roleAssignments",
+     "name": "3d2ec1ed-8744-53a4-ac9f-faba14eb760b",
+     "state": "Succeeded",
+     "duration": "PT2.3573853S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr-endpoint",
+     "state": "Succeeded",
+     "duration": "PT0.1698183S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr-endpoint",
+     "state": "Succeeded",
+     "duration": "PT5.6014266S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/tables",
+     "name": "abstract-sentinel-bzklk7c4d5nco/CrowdStrikeHostsV2_CL",
+     "state": "Succeeded",
+     "duration": "PT0.5701441S"
+    },
+    {
+     "type": null,
+     "name": null,
+     "state": "Succeeded",
+     "duration": "PT0.1664399S"
+    }
+   ]
+  },
+  {
+   "type": "Microsoft.Resources/deployments",
+   "name": "abstract-sentinel-dcr-cloud",
+   "state": "Succeeded",
+   "duration": "PT11.0301355S",
+   "operations": [
+    {
+     "type": "Microsoft.Authorization/roleAssignments",
+     "name": "bd67557a-28e2-5329-928e-81e375bffab5",
+     "state": "Succeeded",
+     "duration": "PT4.5829996S"
+    },
+    {
+     "type": "Microsoft.Insights/diagnosticSettings",
+     "name": "abstract-dcr-errors",
+     "state": "Succeeded",
+     "duration": "PT1.8642351S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr-cloud",
+     "state": "Succeeded",
+     "duration": "PT4.1045418S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr-cloud",
+     "state": "Succeeded",
+     "duration": "PT3.9795379S"
+    },
+    {
+     "type": null,
+     "name": null,
+     "state": "Succeeded",
+     "duration": "PT0.1525938S"
+    }
+   ]
+  },
+  {
+   "type": "Microsoft.Resources/deployments",
+   "name": "abstract-sentinel-dcr-csl",
+   "state": "Succeeded",
+   "duration": "PT11.3908754S",
+   "operations": [
+    {
+     "type": "Microsoft.Authorization/roleAssignments",
+     "name": "834d36ba-63c7-5eec-b958-6b5c1232c87b",
+     "state": "Succeeded",
+     "duration": "PT9.1555941S"
+    },
+    {
+     "type": "Microsoft.Insights/diagnosticSettings",
+     "name": "abstract-dcr-errors",
+     "state": "Succeeded",
+     "duration": "PT1.9703854S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr-csl",
+     "state": "Succeeded",
+     "duration": "PT0.0953292S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr-csl",
+     "state": "Succeeded",
+     "duration": "PT6.7804781S"
+    },
+    {
+     "type": null,
+     "name": null,
+     "state": "Succeeded",
+     "duration": "PT0.1610573S"
+    }
+   ]
+  },
+  {
+   "type": "Microsoft.Resources/deployments",
+   "name": "abstract-sentinel-dcr-windows",
+   "state": "Succeeded",
+   "duration": "PT6.8025636S",
+   "operations": [
+    {
+     "type": "Microsoft.Authorization/roleAssignments",
+     "name": "742853ef-6a14-519e-9c69-9a6162cdd34d",
+     "state": "Succeeded",
+     "duration": "PT4.7849063S"
+    },
+    {
+     "type": "Microsoft.Insights/diagnosticSettings",
+     "name": "abstract-dcr-errors",
+     "state": "Succeeded",
+     "duration": "PT1.0325901S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr-windows",
+     "state": "Succeeded",
+     "duration": "PT0.0637578S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr-windows",
+     "state": "Succeeded",
+     "duration": "PT3.5348946S"
+    },
+    {
+     "type": null,
+     "name": null,
+     "state": "Succeeded",
+     "duration": "PT0.1093937S"
+    }
+   ]
+  },
+  {
+   "type": "Microsoft.Resources/deployments",
+   "name": "abstract-sentinel-data-plane",
+   "state": "Succeeded",
+   "duration": "PT53.0645138S",
+   "operations": [
+    {
+     "type": "Microsoft.Insights/diagnosticSettings",
+     "name": "abstract-dcr-errors",
+     "state": "Succeeded",
+     "duration": "PT6.7696611S"
+    },
+    {
+     "type": "Microsoft.Authorization/roleAssignments",
+     "name": "96cabb13-c6e5-5a79-b1a4-2b58dcb2ce24",
+     "state": "Succeeded",
+     "duration": "PT1.8550333S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr",
+     "state": "Succeeded",
+     "duration": "PT0.1050306S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr",
+     "state": "Succeeded",
+     "duration": "PT4.4884044S"
+    },
+    {
+     "type": "Microsoft.Resources/deployments",
+     "name": "abstract-table-wait-ggvvusfpxveck",
+     "state": "Succeeded",
+     "duration": "PT0.1327916S",
+     "operations": [
+      {
+       "type": "Microsoft.Resources/deploymentScripts",
+       "name": "abstract-table-wait-ggvvusfpxveck",
+       "state": "Succeeded",
+       "duration": "PT2.7340316S"
+      },
+      {
+       "type": "Microsoft.Resources/deploymentScripts",
+       "name": "abstract-table-wait-ggvvusfpxveck",
+       "state": "Succeeded",
+       "duration": "PT2.5777844S"
+      },
+      {
+       "type": "Microsoft.Authorization/roleAssignments",
+       "name": "1a2328a8-ab4a-51c7-a0ef-28f7d41433f3",
+       "state": "Succeeded",
+       "duration": "PT2.1402876S"
+      },
+      {
+       "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+       "name": "abstract-table-wait-ggvvusfpxveck",
+       "state": "Succeeded",
+       "duration": "PT0.6872676S"
+      },
+      {
+       "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+       "name": "abstract-table-wait-ggvvusfpxveck",
+       "state": "Succeeded",
+       "duration": "PT0.5777929S"
+      },
+      {
+       "type": null,
+       "name": null,
+       "state": "Succeeded",
+       "duration": "PT2.8590327S"
+      }
+     ]
+    },
+    {
+     "type": "Microsoft.Resources/deployments",
+     "name": "abstract-table-wait-ggvvusfpxveck",
+     "state": "Succeeded",
+     "duration": "PT4.9642891S",
+     "operations": [
+      {
+       "type": "Microsoft.Resources/deploymentScripts",
+       "name": "abstract-table-wait-ggvvusfpxveck",
+       "state": "Succeeded",
+       "duration": "PT2.7340316S"
+      },
+      {
+       "type": "Microsoft.Resources/deploymentScripts",
+       "name": "abstract-table-wait-ggvvusfpxveck",
+       "state": "Succeeded",
+       "duration": "PT2.5777844S"
+      },
+      {
+       "type": "Microsoft.Authorization/roleAssignments",
+       "name": "1a2328a8-ab4a-51c7-a0ef-28f7d41433f3",
+       "state": "Succeeded",
+       "duration": "PT2.1402876S"
+      },
+      {
+       "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+       "name": "abstract-table-wait-ggvvusfpxveck",
+       "state": "Succeeded",
+       "duration": "PT0.6872676S"
+      },
+      {
+       "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+       "name": "abstract-table-wait-ggvvusfpxveck",
+       "state": "Succeeded",
+       "duration": "PT0.5777929S"
+      },
+      {
+       "type": null,
+       "name": null,
+       "state": "Succeeded",
+       "duration": "PT2.8590327S"
+      }
+     ]
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/tables",
+     "name": "abstract-sentinel-bzklk7c4d5nco/AbstractLake_CL",
+     "state": "Succeeded",
+     "duration": "PT41.679972S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/tables",
+     "name": "abstract-sentinel-bzklk7c4d5nco/AbstractEventLogs_CL",
+     "state": "Succeeded",
+     "duration": "PT0.452213S"
+    },
+    {
+     "type": "Microsoft.SecurityInsights/onboardingStates",
+     "name": "default",
+     "state": "Succeeded",
+     "duration": "PT0.2178433S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionEndpoints",
+     "name": "abstract-dce",
+     "state": "Succeeded",
+     "duration": "PT0.1549242S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionEndpoints",
+     "name": "abstract-dce",
+     "state": "Succeeded",
+     "duration": "PT0.5225415S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces",
+     "name": "abstract-sentinel-bzklk7c4d5nco",
+     "state": "Succeeded",
+     "duration": "PT20.6748625S"
+    },
+    {
+     "type": null,
+     "name": null,
+     "state": "Succeeded",
+     "duration": "PT0.1946862S"
+    }
+   ]
+  },
+  {
+   "type": "Microsoft.Resources/deployments",
+   "name": "abstract-sentinel-data-plane",
+   "state": "Succeeded",
+   "duration": "PT52.7832666S",
+   "operations": [
+    {
+     "type": "Microsoft.Insights/diagnosticSettings",
+     "name": "abstract-dcr-errors",
+     "state": "Succeeded",
+     "duration": "PT6.7696611S"
+    },
+    {
+     "type": "Microsoft.Authorization/roleAssignments",
+     "name": "96cabb13-c6e5-5a79-b1a4-2b58dcb2ce24",
+     "state": "Succeeded",
+     "duration": "PT1.8550333S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr",
+     "state": "Succeeded",
+     "duration": "PT0.1050306S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "abstract-dcr",
+     "state": "Succeeded",
+     "duration": "PT4.4884044S"
+    },
+    {
+     "type": "Microsoft.Resources/deployments",
+     "name": "abstract-table-wait-ggvvusfpxveck",
+     "state": "Succeeded",
+     "duration": "PT0.1327916S",
+     "operations": [
+      {
+       "type": "Microsoft.Resources/deploymentScripts",
+       "name": "abstract-table-wait-ggvvusfpxveck",
+       "state": "Succeeded",
+       "duration": "PT2.7340316S"
+      },
+      {
+       "type": "Microsoft.Resources/deploymentScripts",
+       "name": "abstract-table-wait-ggvvusfpxveck",
+       "state": "Succeeded",
+       "duration": "PT2.5777844S"
+      },
+      {
+       "type": "Microsoft.Authorization/roleAssignments",
+       "name": "1a2328a8-ab4a-51c7-a0ef-28f7d41433f3",
+       "state": "Succeeded",
+       "duration": "PT2.1402876S"
+      },
+      {
+       "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+       "name": "abstract-table-wait-ggvvusfpxveck",
+       "state": "Succeeded",
+       "duration": "PT0.6872676S"
+      },
+      {
+       "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+       "name": "abstract-table-wait-ggvvusfpxveck",
+       "state": "Succeeded",
+       "duration": "PT0.5777929S"
+      },
+      {
+       "type": null,
+       "name": null,
+       "state": "Succeeded",
+       "duration": "PT2.8590327S"
+      }
+     ]
+    },
+    {
+     "type": "Microsoft.Resources/deployments",
+     "name": "abstract-table-wait-ggvvusfpxveck",
+     "state": "Succeeded",
+     "duration": "PT4.9642891S",
+     "operations": [
+      {
+       "type": "Microsoft.Resources/deploymentScripts",
+       "name": "abstract-table-wait-ggvvusfpxveck",
+       "state": "Succeeded",
+       "duration": "PT2.7340316S"
+      },
+      {
+       "type": "Microsoft.Resources/deploymentScripts",
+       "name": "abstract-table-wait-ggvvusfpxveck",
+       "state": "Succeeded",
+       "duration": "PT2.5777844S"
+      },
+      {
+       "type": "Microsoft.Authorization/roleAssignments",
+       "name": "1a2328a8-ab4a-51c7-a0ef-28f7d41433f3",
+       "state": "Succeeded",
+       "duration": "PT2.1402876S"
+      },
+      {
+       "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+       "name": "abstract-table-wait-ggvvusfpxveck",
+       "state": "Succeeded",
+       "duration": "PT0.6872676S"
+      },
+      {
+       "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+       "name": "abstract-table-wait-ggvvusfpxveck",
+       "state": "Succeeded",
+       "duration": "PT0.5777929S"
+      },
+      {
+       "type": null,
+       "name": null,
+       "state": "Succeeded",
+       "duration": "PT2.8590327S"
+      }
+     ]
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/tables",
+     "name": "abstract-sentinel-bzklk7c4d5nco/AbstractLake_CL",
+     "state": "Succeeded",
+     "duration": "PT41.679972S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces/tables",
+     "name": "abstract-sentinel-bzklk7c4d5nco/AbstractEventLogs_CL",
+     "state": "Succeeded",
+     "duration": "PT0.452213S"
+    },
+    {
+     "type": "Microsoft.SecurityInsights/onboardingStates",
+     "name": "default",
+     "state": "Succeeded",
+     "duration": "PT0.2178433S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionEndpoints",
+     "name": "abstract-dce",
+     "state": "Succeeded",
+     "duration": "PT0.1549242S"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionEndpoints",
+     "name": "abstract-dce",
+     "state": "Succeeded",
+     "duration": "PT0.5225415S"
+    },
+    {
+     "type": "Microsoft.OperationalInsights/workspaces",
+     "name": "abstract-sentinel-bzklk7c4d5nco",
+     "state": "Succeeded",
+     "duration": "PT20.6748625S"
+    },
+    {
+     "type": null,
+     "name": null,
+     "state": "Succeeded",
+     "duration": "PT0.1946862S"
+    }
+   ]
+  },
+  {
+   "type": "Microsoft.KeyVault/vaults/secrets",
+   "name": "abskvs-pqyhyvtlbcmci/abstract-api-key",
+   "state": "Succeeded",
+   "duration": "PT0.8011332S"
+  },
+  {
+   "type": "Microsoft.KeyVault/vaults",
+   "name": "abskvs-pqyhyvtlbcmci",
+   "state": "Succeeded",
+   "duration": "PT0.3636295S"
+  },
+  {
+   "type": null,
+   "name": null,
+   "state": "Succeeded",
+   "duration": "PT2.7165038S"
+  }
+ ]
+}

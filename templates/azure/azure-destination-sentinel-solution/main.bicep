@@ -170,7 +170,7 @@ param enabledAnalyticsRules array = []
 @description('Install the hunting queries Rare or newly-seen product activity, High cumulative-risk identities, Daily volume and aggregation summary and Sources stored only in the Abstract table. Find them: Microsoft Sentinel > Hunting > Queries. Default: true. Example: true. They run only when someone runs them.')
 param deployHuntingQueries bool = true
 
-@description('Install the workbook Abstract Security for Microsoft Sentinel (one workbook with eight tabs: overview, sources and coverage, data health, security activity, detections and response, cost and volume, compare workspaces, and how to use). Find them: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true. They query only when opened.')
+@description('Install the workbook Abstract Security for Microsoft Sentinel (one workbook with eight tabs: the case, sources and coverage, data health, security activity, detections and response, cost and volume, compare workspaces, and how to use). Find them: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true. They query only when opened.')
 param deployWorkbooks bool = true
 
 @description('Install the automation rule Abstract Security - Label Abstract incidents, which labels incidents from this solution\'s rules. It is on or off as enableAutomationRules says. Find it: Microsoft Sentinel > Automation. Default: true. Example: true.')
@@ -188,7 +188,7 @@ param deployContent bool = true
 // ---------------------------------------------------------------------------
 // Playbooks
 // ---------------------------------------------------------------------------
-@description('Install the Logic Apps Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source, billed per action. They read the API key from the secret keyVaultMode stores, or keyVaultSecretUri; with neither they only add an incident comment. Each needs Microsoft Sentinel Responder (granted with grantPlaybookRoles) and Key Vault Secrets User (granted only on a key stored here). Find: Automation > Active playbooks. Default: true. Example: true.')
+@description('Install the Logic Apps Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source and the Abstract Security API custom connector they call, billed per action. Their Abstract connections get the API key from the secret keyVaultMode stores (a Key Vault reference; an Existing vault needs template deployment access on); with keyVaultSecretUri only, set the key on each connection abstractsecurity-<playbook>; with neither they only add an incident comment. Each needs Microsoft Sentinel Responder (granted with grantPlaybookRoles) and Key Vault Secrets User (granted only on a key stored here). Find: Automation > Active playbooks. Default: true. Example: true.')
 param deployPlaybooks bool = true
 
 @description('Install the automation rules Run ASTRO Verdict and Tune at source (on or off per enableAutomationRules). Needs deployPlaybooks, and Microsoft Sentinel Automation Contributor on this resource group for Azure Security Insights (app 98785600-1bb7-4fb9-b9fa-19afe2c8a360) about 10 minutes earlier, or it fails with Missing required permissions. Find: this group > Access control (IAM). Default: false. Example: true.')
@@ -200,8 +200,16 @@ param abstractBaseUrl string = 'https://api.abstractsecurity.app'
 @description('Abstract vendor account ID the playbooks send as x-as-vendor-account-id, which selects your tenant in Abstract. Find it: in Abstract, your account settings, or ask Abstract. Default: empty, to set later in each playbook\'s parameters; until then the playbooks\' Abstract calls fail. Example: AbCdEf1234.')
 param abstractVendorAccountId string = ''
 
-@description('Key Vault secret URI of the Abstract API key, with ?api-version, as the playbooks GET it. Used only with keyVaultMode None; Create or Existing use the stored secret. Empty: the playbooks only add a comment that no key is set. Find: Key vaults > the vault > Secrets > the secret > Secret Identifier, plus ?api-version=7.4. Default: empty. Example: https://myvault.vault.azure.net/secrets/abstract-api-key?api-version=7.4.')
+@description('Key Vault secret URI of the Abstract API key, with ?api-version. Used only with keyVaultMode None; Create or Existing use the stored secret. With a URI here the deployment cannot read the key, so set it on each playbook connection abstractsecurity-<playbook> (Bearer <key>), or runs fail with 401. Empty: the playbooks only add a comment that no key is set. Find: Key vaults > the vault > Secrets > the secret > Secret Identifier, plus ?api-version=7.4. Default: empty. Example: https://myvault.vault.azure.net/secrets/abstract-api-key?api-version=7.4.')
 param keyVaultSecretUri string = ''
+
+@description('Least ASTRO confidence, 1 to 100, at which the Abstract-Verdict playbook records the verdict on the incident and acts on it (raises severity on malicious, and with verdictCloseBenign closes benign or false positive). Below it the playbook only comments that no verdict was recorded; a confidence of 0 is never acted on. Find it later: Logic app Abstract-Verdict > Parameters. Default: 80. Example: 90.')
+@minValue(1)
+@maxValue(100)
+param verdictConfidenceThreshold int = 80
+
+@description('Let the Abstract-Verdict playbook close an incident whose ASTRO verdict is benign or a false positive at or above verdictConfidenceThreshold, with the matching classification and the verdict in the reason. Off: it only comments. Turn it on once the verdicts have been reviewed for a while. Find it later: Logic app Abstract-Verdict > Parameters. Default: false. Example: true.')
+param verdictCloseBenign bool = false
 
 @description('How many hours of Abstract data the Abstract-Enrich-Incident playbook reads around an incident. Raise it for slow-moving investigations; a longer window makes each run slower. Default: 24. Example: 72.')
 param lookbackHours int = 24
@@ -238,7 +246,7 @@ param grantPlaybookRoles bool = true
 @description('With grantPlaybookRoles, grant Microsoft Sentinel Responder on the workspace to each playbook. Turn it off when the playbooks already hold it from another assignment: a second one fails with RoleAssignmentExists. It covers all three playbooks, so grant any that lack it yourself. Find: the workspace > Access control (IAM). Default: true. Example: false.')
 param grantPlaybookResponder bool = true
 
-@description('With grantPlaybookRoles, grant Key Vault Secrets User on the stored secret to each playbook. Turn it off when the playbooks already hold it there from another assignment: a second one fails with RoleAssignmentExists. It covers all three playbooks, so grant any that lack it yourself. Find: the secret > Access control (IAM). Default: true. Example: false.')
+@description('With grantPlaybookRoles, grant Key Vault Secrets User on the stored secret to each playbook. The Abstract playbooks take the key through their connections and do not need it; it is kept for playbooks of your own that read the secret. Turn it off when the playbooks already hold it there from another assignment: a second one fails with RoleAssignmentExists. It covers all three playbooks, so grant any that lack it yourself. Find: the secret > Access control (IAM). Default: true. Example: false.')
 param grantPlaybookSecretsUser bool = true
 
 // ---------------------------------------------------------------------------
@@ -453,6 +461,9 @@ module dataPlane '../azure-destination-sentinel/main.bicep' = if (deployDataPlan
     principalType: 'ServicePrincipal'
     additionalTables: nativeTables
     additionalDataFlows: checkedNativeFlows
+    // A new workspace's Microsoft tables are waited for once, before the main rule, for the family rules' streams too:
+    // the family rules come after the data plane.
+    waitForStreams: map(familyNative, vendor => vendor.outputStream)
   }
 }
 
@@ -490,6 +501,8 @@ module content 'content/content.json' = if (deployContent) {
     abstractVendorAccountId: abstractVendorAccountId
     keyVaultSecretUri: playbookSecretUri
     lookbackHours: lookbackHours
+    verdictConfidenceThreshold: verdictConfidenceThreshold
+    verdictCloseBenign: verdictCloseBenign
     deployDataConnectors: deployDataConnectors
     deployParsers: deployParsers
     deployAnalyticsRules: deployAnalyticsRules
@@ -528,6 +541,8 @@ resource apiKeyVaultNew 'Microsoft.KeyVault/vaults@2026-02-01' = if (keyVaultMod
     // Learn (key-vault/general/secure-key-vault) recommends it. It cannot be turned off once on.
     enablePurgeProtection: true
     publicNetworkAccess: 'Enabled'
+    // The playbooks' connections take the key through a Key Vault reference (playbook-connections.bicep), which needs it.
+    enabledForTemplateDeployment: true
   }
 }
 
@@ -559,6 +574,25 @@ module playbookGrants 'playbook-grants.bicep' = if (grantPlaybooks) {
     playbooks: deployContent ? content.outputs.playbookPrincipalIds : []
   }
   dependsOn: [
+    apiKeySecret
+  ]
+}
+
+// The playbooks' Abstract connections get the stored key through a Key Vault reference, after the content made them.
+// An Existing vault needs "Azure Resource Manager for template deployment" on (Key vault > Access configuration).
+module playbookConnections 'playbook-connections.bicep' = if (deployContent && deployPlaybooks && storeApiKey) {
+  name: 'abstract-sentinel-playbook-connections'
+  params: {
+    location: location
+    playbooks: [
+      'Abstract-Enrich-Incident'
+      'Abstract-Verdict'
+      'Abstract-Tune-At-Source'
+    ]
+    apiKey: apiKeyVault.getSecret(keyVaultSecretName)
+  }
+  dependsOn: [
+    content
     apiKeySecret
   ]
 }

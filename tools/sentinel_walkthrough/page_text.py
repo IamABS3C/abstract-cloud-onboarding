@@ -38,10 +38,11 @@ ROLES = [
     ("Key Vault Secrets User", "The API key secret and the client secret", "Only when the template creates the Abstract destinations: an identity the deployment creates. The deployment grants it on those two secrets only."),
     ("Microsoft Sentinel Automation Contributor", "The resource group, for Azure Security Insights", "Only when the playbook automation rules are installed. Grant it about ten minutes before the deployment."),
     ("Key Vault Secrets User and Microsoft Sentinel Responder", "The API key secret and the workspace", "Each playbook's managed identity, only when the playbooks are installed. The deployment grants Microsoft Sentinel Responder whenever it installs the playbooks, and Key Vault Secrets User only when it stores the key."),
+    ("Azure Resource Manager for template deployment (a vault setting)", "The Key Vault that holds the Abstract API key", "Only when the deployment stores the key: the playbooks' Abstract connections take it through a Key Vault reference. A vault the deployment creates has it on; turn it on for an existing vault: Key vault › Settings › Access configuration."),
 ]
 
 COUNTS = [("1", "deployment, run again to change a choice"), ("1", "Data Collection Endpoint"), ("1", "Data Collection Rule, plus one per lane family you split off"),
-          ("1", "custom table, AbstractEventLogs_CL"), ("6", "analytics rules, installed off"), ("1", "workbook with 8 tabs, and 4 hunting queries")]
+          ("1", "custom table, AbstractEventLogs_CL"), ("6", "analytics rules, installed off"), ("1", "workbook with 8 tabs, The case first, and 4 hunting queries")]
 
 ADDED = [
     "A Data Collection Endpoint (abstract-dce) and a Data Collection Rule (abstract-dcr) that Abstract sends to.",
@@ -124,12 +125,13 @@ CARDS = [
 EXTRAS = [("appMode", "CreateWithScript", "Register the Abstract app"), ("installContentHub", True, "Install the Content hub solutions"),
           ("createDestination", True, "Create the Abstract destinations")]
 
-FIRST_DEPLOY = ("A route into one of Microsoft Sentinel's own tables (CommonSecurityLog, the ASIM tables) needs that table to exist, and Microsoft Sentinel creates "
-                "them shortly after it is switched on. On a new workspace, deploy, then deploy again with the same inputs once the tables exist: in the portal, open the "
-                "deployment and select Redeploy. A rerun with the same inputs succeeds: the rule keeps its ID and the app script reuses its own app. "
-                "With keyVaultMode Create or Existing it writes a new version of the key. If the first run reports InvalidOutputTable, that is this case.")
+FIRST_DEPLOY = ("A route into one of Microsoft Sentinel's own tables (CommonSecurityLog, SecurityEvent, Syslog, the ASIM tables) needs that table to exist, and "
+                "Microsoft Sentinel creates them shortly after it is switched on. On a workspace the deployment creates, it waits for them first: a "
+                "deployment script asks Azure to accept a temporary Data Collection Rule that writes to exactly those tables, retries until Azure does (up to 20 "
+                "minutes), deletes it, and only then creates the rules. One run is enough. A rerun with the same inputs succeeds: the rule keeps its ID and the app "
+                "script reuses its own app. With keyVaultMode Create or Existing it writes a new version of the key.")
 
-OPTINS_NOTE = ("With all three on, a deployment (run twice on a new workspace, as the deploy step's More detail describes) registers the app, installs the solutions "
+OPTINS_NOTE = ("With all three on, one deployment registers the app, installs the solutions "
                "and creates the destinations, one for each rule. The identity that registers the app must exist first.")
 
 PARSER = ("A workspace function that reads Abstract's events in the ASIM shape. Three of the four hunting queries and the Abstract workbook use it; the analytics rules "
@@ -283,11 +285,28 @@ IDENTITIES = [
      "The deployment script that creates the destinations through the Abstract API runs as it and reads those two secrets, nothing else in the vault."),
     ("The system-assigned identity of each playbook: Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source", "The playbooks are installed (deployPlaybooks)",
      "Microsoft Sentinel Responder on the workspace; Key Vault Secrets User on the Abstract API key secret only, when the deployment stores the key",
-     "The Microsoft Sentinel connection needs Responder to update incidents and add comments, and each playbook reads the Abstract API key at run time."),
+     "The Microsoft Sentinel connection needs Responder to update incidents, add comments and labels. The Abstract API key is on each playbook's Abstract connection, set from Key Vault by the deployment."),
     ("abstract-app-creator, the user-assigned managed identity you create", "Register the Abstract app (appMode CreateWithScript)",
      "Microsoft Graph Application.ReadWrite.All, which you grant; the deployment adds Key Vault Secrets Officer on the vault that receives the client secret",
      "The deployment script registers the Abstract app as this identity and writes the client secret into Key Vault. Remove the Graph permission after onboarding."),
     ("The Abstract app's service principal", "Always: the app you register, or the one the deployment registers",
      "Monitoring Metrics Publisher on each Data Collection Rule only",
      "Abstract signs in as it to send events through the Logs Ingestion API; the role has no action that reads log data or changes the rule."),
+]
+
+
+# When something stops: what the reader sees, why, and what to do (round 3 hardening and the rebuilt playbooks).
+TROUBLESHOOT = [
+    ("A deployment on a new workspace waits two or three minutes at abstract-table-wait",
+     "The deployment script waits until Microsoft Sentinel's tables accept a rule. It is normal; it stops with the table it waited for after 20 minutes."),
+    ("A deployment script fails: abstract-table-wait, abstract-content-hub-install, abstract-destination or abstract-create-app",
+     "Each script runs at most 30 minutes and retries throttling, server errors and role assignments that are still propagating. A failed script's container is kept for an hour so its log can be read: Resource group › the deployment script › Logs. Azure Policy that denies deployment scripts or storage accounts stops them; ask for an exemption on this resource group."),
+    ("A playbook adds a comment that it failed, and its run shows Failed",
+     "The comment names the step and the HTTP status. 401: the key on the playbook's Abstract connection is missing or wrong (redeploy with the key in Key Vault, or edit the API connection abstractsecurity-<playbook>). 403 or 404: a wrong vendor account ID in the Logic App's parameters. 429: the Abstract API was busy; calls that time out or get 408, 429 or a server error are retried four times."),
+    ("ASTRO Verdict comments that no verdict was recorded",
+     "ASTRO's confidence was below verdictConfidenceThreshold (default 80), or 0. The playbook only records a verdict, raises severity or closes at or above the threshold, and never at 0."),
+    ("The deployment stops at abstract-sentinel-playbook-connections",
+     "The vault that holds the key does not allow template deployment. Turn on Azure Resource Manager for template deployment (Key vault › Access configuration) and deploy again."),
+    ("The workbook's Received by the rules tiles are empty",
+     "They read Azure Monitor metrics of the Data Collection Rules picked above them. Pick the Abstract rules, and check you can read metrics on them (Monitoring Reader)."),
 ]

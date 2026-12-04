@@ -136,6 +136,9 @@ param additionalTables array = []
 @description('Extra DCR dataflows on the Abstract stream, each {transformKql, outputStream}. They read the same Custom-<table> stream as the catch-all and do not change what the catch-all keeps. Empty (default) adds none. Azure allows at most 20 dataflows per DCR, counting the catch-all, the ASIM routes and the lake route. Used by the Abstract Security for Microsoft Sentinel solution; leave empty when deploying this template on its own.')
 param additionalDataFlows array = []
 
+@description('Microsoft-* output streams written by other Data Collection Rules of the same deployment (the Abstract Security for Microsoft Sentinel solution\'s lane family rules), so the new workspace\'s tables are waited for once, before any rule. Empty (default) waits only for this rule\'s own streams.')
+param waitForStreams array = []
+
 // ---------------------------------------------------------------------------
 // RBAC for the Abstract service principal (granted on the DCR)
 // ---------------------------------------------------------------------------
@@ -328,6 +331,31 @@ resource additionalTable 'Microsoft.OperationalInsights/workspaces/tables@2026-0
 }]
 
 // ---------------------------------------------------------------------------
+// New workspace: wait until its Microsoft tables accept a rule (_modules/sentinel-table-wait.bicep). Sentinel creates
+// them a minute or two after onboarding, and a rule written to one before then fails with InvalidOutputTable. Only a
+// workspace made by this deployment needs it; an existing one already has its tables.
+// ---------------------------------------------------------------------------
+var microsoftStreams = union(filter(map(concat(asimFlows, extraFlows), flow => flow.outputStream), s => startsWith(s, 'Microsoft-')), filter(waitForStreams, s => startsWith(s, 'Microsoft-')))
+var waitForTables = createWorkspace && enableSentinel && !empty(microsoftStreams)
+
+module tableWait '../_modules/sentinel-table-wait.bicep' = if (waitForTables) {
+  name: 'abstract-table-wait-${uniqueString(resourceGroup().id, effectiveWorkspaceName)}'
+  params: {
+    location: effectiveLocation
+    tags: tags
+    workspaceName: effectiveWorkspaceName
+    streams: microsoftStreams
+    // Stable per workspace: an unchanged rerun reuses the finished script (Azure skips a deploymentScripts resource
+    // whose name and properties are unchanged); a rerun that adds streams changes STREAMS and runs it again.
+    seed: uniqueString(resourceGroup().id, effectiveWorkspaceName)
+  }
+  dependsOn: [
+    sentinelOnboarding
+    workspace
+  ]
+}
+
+// ---------------------------------------------------------------------------
 // Data Collection Endpoint
 // ---------------------------------------------------------------------------
 resource dce 'Microsoft.Insights/dataCollectionEndpoints@2024-03-11' = {
@@ -386,6 +414,7 @@ resource dcr 'Microsoft.Insights/dataCollectionRules@2024-03-11' = {
     lakeTable
     additionalTable
     sentinelOnboarding
+    tableWait
   ]
 }
 
@@ -442,6 +471,8 @@ output dataCollectionRuleImmutableId string = dcr.properties.immutableId
 output dataCollectionEndpointUrl string = dce.properties.logsIngestion.endpoint
 output logStreamName string = streamName
 output rbacAssigned bool = !empty(principalId)
+#disable-next-line BCP318
+output tableWaitSeconds int = waitForTables ? tableWait.outputs.waitedSeconds : 0
 output dataFlowCount int = 1 + length(asimFlows) + length(lakeFlows) + length(extraFlows)
 
 output abstractSentinelOnboarding object = {

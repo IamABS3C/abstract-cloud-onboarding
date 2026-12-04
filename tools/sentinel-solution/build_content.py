@@ -30,6 +30,9 @@ PACK = HERE.parent / "azure-destination-sentinel-content-pack" / "mainTemplate.j
 OUT = HERE / "content" / "content.json"
 WORKBOOK_DIR = Path(__file__).resolve().parent / "content" / "workbooks"
 PRICES = REPO / "tools" / "sentinel_playbook" / "prices.json"
+sys.path.insert(0, str(Path(__file__).resolve().parent / "playbooks"))
+import build_playbooks  # noqa: E402  (round 3: the Abstract connector and the playbooks built on it)
+CONNECTOR_DEPLOYMENT = "abstract-playbook-connector"
 
 PACKAGE_ID = "ffb59bbb-ab7c-5964-8c86-22d7b5df331b"        # same package id as the content pack: this supersedes it
 SOLUTION_ID = "abstractsecurity.abstract-security-sentinel"
@@ -41,10 +44,11 @@ HUB_WB_ID = str(uuid.uuid5(NS, "workbook/abstract-sentinel"))
 HUB_TITLE = "Abstract Security for Microsoft Sentinel"
 # The workbook JSON is far longer than one ARM expression may be (24,576 characters), so it is a variable and the
 # expression only fills in this deployment's workspace and subscription (the workbook's default Workspace).
-HUB_DATA = ("[replace(replace(variables('hubWorkbook'), '__WORKSPACE_ID__', "
-            "resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace'))), "
-            "'__SUBSCRIPTION_ID__', subscription().subscriptionId)]")
+sys.path.insert(0, str(WORKBOOK_DIR))
+import hub as hub_workbook  # noqa: E402  (the workbook is split into variables under ARM's literal limit)
+HUB_DATA = hub_workbook.HUB_DATA
 CONNECTOR_ID = "a05f654e-4beb-537f-bc76-a086be9a1df8"
+CUSTOM_CONNECTOR_ID = str(uuid.uuid5(NS, "connector/abstract-security-api"))
 
 DROP_CONNECTOR = "AbstractSecurityInsightsAPI"
 FINDING_RULE_ID = str(uuid.uuid5(uuid.UUID("6f0b6b8e-5d2a-4c1e-9a55-2f0c5e1b7a10"), "rule/abstract-finding"))
@@ -159,7 +163,7 @@ ABSTRACT_ROWS = ("union isfuzzy=true (AbstractEventLogs_CL | project TimeGenerat
                  f"| where tostring(dynamic({NATIVE_VENDORS})) contains 'cisco-umbrella-' | project TimeGenerated)")
 
 ABBREV = {"AnalyticsRule": "ar", "HuntingQuery": "hq", "Parser": "pr", "Workbook": "wb", "Playbook": "pl",
-          "DataConnector": "dc"}
+          "DataConnector": "dc", "LogicAppsCustomConnector": "lc"}
 
 SWITCH = {"DataConnector": "deployDataConnectors", "Parser": "deployParsers", "AnalyticsRule": "deployAnalyticsRules",
           "HuntingQuery": "deployHuntingQueries", "Workbook": "deployWorkbooks", "Playbook": "deployPlaybooks"}
@@ -476,16 +480,20 @@ def build():
             cid = meta["properties"]["contentId"]
             r = copy.deepcopy(r)
             p = r["properties"]
-            p["template"] = gate_on_key(alert_custom_details(place_playbook(p["template"])))
-            p["parameters"]["location"] = {"value": "[parameters('location')]"}
-            # The pack points its playbooks at the secret it stored, or at keyVaultSecretUri; main.bicep makes that choice
-            # for the solution and passes the result in as keyVaultSecretUri.
-            p["parameters"]["keyVaultSecretUri"] = {"value": "[parameters('keyVaultSecretUri')]"}
+            # Round 3: the pack's HTTP playbooks are replaced by the ones built on the Abstract connector
+            # (playbooks/build_playbooks.py). main.bicep passes the secret URI it chose as keyVaultSecretUri.
+            name = p["parameters"]["PlaybookName"]["value"]
+            p["template"] = build_playbooks.playbook_template(name)
+            p["parameters"] = {"PlaybookName": {"value": name},
+                               "abstractVendorAccountId": {"value": "[parameters('abstractVendorAccountId')]"},
+                               "keyVaultSecretUri": {"value": "[parameters('keyVaultSecretUri')]"},
+                               **{k: {"value": f"[parameters('{k}')]"} for k in build_playbooks.PLAYBOOKS[name]["extra"]},
+                               "location": {"value": "[parameters('location')]"}}
             inner = copy.deepcopy(p["template"])
             pb_name = inner["parameters"]["PlaybookName"]["defaultValue"]
             pid = f"[resourceId('Microsoft.Logic/workflows', '{pb_name}')]"
             live = copy.deepcopy(r)
-            live["dependsOn"] = []
+            live["dependsOn"] = [f"[resourceId('Microsoft.Resources/deployments', '{CONNECTOR_DEPLOYMENT}')]"]
             # Content hub copy: the playbook's own template, escaped, with the deployment's values as defaults.
             ct_params = esc(inner["parameters"])
             for k, v in p["parameters"].items():
@@ -528,6 +536,26 @@ def build():
                                     condition=live["condition"]))
         else:
             raise SystemExit(f"unhandled resource type {t}")
+
+    # The Abstract API custom connector the playbooks call (round 3), deployed before them behind deployPlaybooks.
+    conn_tmpl = build_playbooks.connector_template()
+    conn = {"type": "Microsoft.Resources/deployments", "apiVersion": "2021-04-01", "name": CONNECTOR_DEPLOYMENT,
+            "properties": {"mode": "Incremental", "expressionEvaluationOptions": {"scope": "inner"},
+                           "template": conn_tmpl,
+                           "parameters": {"location": {"value": "[parameters('location')]"},
+                                          "abstractBaseUrl": {"value": "[parameters('abstractBaseUrl')]"}}}}
+    conn_pid = f"[resourceId('Microsoft.Web/customApis', '{build_playbooks.CONNECTOR_NAME}')]"
+    conn_ct_params = esc(conn_tmpl["parameters"])
+    conn_ct_params["location"] = {"type": "string", "defaultValue": "[parameters('location')]"}
+    conn_ct_params["abstractBaseUrl"]["defaultValue"] = "[parameters('abstractBaseUrl')]"
+    conn_ct_params["workspace"] = {"type": "string", "defaultValue": "[parameters('workspace')]"}
+    conn_meta = esc(metadata("LogicAppsCustomConnector", CUSTOM_CONNECTOR_ID,
+                             "[resourceId('Microsoft.Web/customApis', parameters('connectorName'))]",
+                             f"LogicAppsCustomConnector-{CUSTOM_CONNECTOR_ID}"))
+    add_item("LogicAppsCustomConnector", CUSTOM_CONNECTOR_ID, "Abstract Security API connector", [conn],
+             f"LogicAppsCustomConnector-{CUSTOM_CONNECTOR_ID}", conn_pid, "[parameters('deployPlaybooks')]",
+             esc(conn_tmpl["resources"]) + [conn_meta], conn_ct_params)
+    out_res[-1]["dependsOn"] = [f"[resourceId('Microsoft.Resources/deployments', '{CONNECTOR_DEPLOYMENT}')]"]
 
     # The companion rule for Abstract findings in ASimAlertEventLogs (new content, built from the High or Critical rule).
     base = next(r for r in res if r["type"].endswith("alertRules") and "c0543ccb-b53d-5e56-917f-9210def2c413" in r["name"])
@@ -625,7 +653,7 @@ def build():
                    "workspace function (Defender custom detections cannot call one): high or critical events, repeated sign-in failures followed by a success, "
                    "Abstract findings, and three health rules (data stopped arriving, new source seen, ingestion errors); "
                    "four hunting queries, one workbook (Abstract "
-                   "Security for Microsoft Sentinel, with eight tabs: overview, sources and coverage, data health, security activity, detections "
+                   "Security for Microsoft Sentinel, with eight tabs: the case (what Abstract delivered, store-once savings, coverage, delivery lag, rules firing, verdicts), sources and coverage, data health, security activity, detections "
                    "and response, cost and volume, compare workspaces, and how to use), three playbooks and three automation rules.</p>"),
                "dependencies": {"operator": "AND", "criteria": criteria}})
     pkg["properties"] = pp
@@ -642,6 +670,8 @@ def build():
             "abstractVendorAccountId": copy.deepcopy(pack["parameters"]["abstractVendorAccountId"]),
             "keyVaultSecretUri": copy.deepcopy(pack["parameters"]["keyVaultSecretUri"]),
             "lookbackHours": copy.deepcopy(pack["parameters"]["lookbackHours"]),
+            "verdictConfidenceThreshold": {"type": "int", "defaultValue": 80, "minValue": 1, "maxValue": 100},
+            "verdictCloseBenign": {"type": "bool", "defaultValue": False},
             **{s: {"type": "bool", "defaultValue": True} for s in
                ["deployDataConnectors", "deployParsers", "deployAnalyticsRules", "deployHuntingQueries",
                 "deployWorkbooks", "deployPlaybooks", "deployAutomationRules"]},
@@ -653,7 +683,7 @@ def build():
             "enabledNativeVendors": {"type": "array", "defaultValue": []},
         },
         "variables": {"solutionId": SOLUTION_ID, "logo": logo, "parserQuery": PARSER_KQL.read_text(),
-                      "hubWorkbook": json.dumps(own_workbook("abstract-sentinel.json")),
+                      **hub_workbook.workbook_variables(hub_workbook.compact(own_workbook("abstract-sentinel.json"))),
                       "connectorBase": ABSTRACT_ROWS,
                       "connectorLast": ABSTRACT_ROWS + "\n| summarize Time = max(TimeGenerated)\n| where isnotempty(Time)",
                       "connectorConnected": ABSTRACT_ROWS + "\n| where TimeGenerated > ago(7d)\n| summarize LastLogReceived = max(TimeGenerated)"
@@ -674,8 +704,11 @@ def build():
 
 def playbook_principals(names):
     """[{name, principalId}] for each playbook, empty when deployPlaybooks is false."""
-    rows = ", ".join(f"createObject('name', '{n}', 'principalId', reference(resourceId('Microsoft.Logic/workflows', '{n}'), "
-                     f"'2019-05-01', 'full').identity.principalId)" for n in names)
+    # Read from each playbook deployment's own output, not from the Logic App: a reference() to a resource outside this
+    # template carries no dependency, and ARM read the Logic Apps before their deployments ran (ResourceNotFound, lab
+    # evidence 214). A deployment in this template is a dependency.
+    rows = ", ".join(f"createObject('name', '{n}', 'principalId', reference(resourceId('Microsoft.Resources/deployments', "
+                     f"'{build_playbooks.PLAYBOOKS[n]['deployment']}'), '2021-04-01').outputs.principalId.value)" for n in names)
     return f"[if(parameters('deployPlaybooks'), createArray({rows}), createArray())]"
 
 

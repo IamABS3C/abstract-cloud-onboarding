@@ -1282,7 +1282,8 @@ def overview_parts(ctx: Ctx) -> dict[str, Part]:
     dia = ('<figure class="diagram"><button class="zoom" type="button" data-src="shots/architecture.png" aria-label="How the deployment fits together">'
            '<img src="shots/architecture.png" alt="How the deployment fits together" loading="lazy"></button></figure>')
     need = table(["Party", "What it needs", "Who provides it"], [[f"<b>{E(a)}</b>", E(b), E(c)] for a, b, c in T.NEED])
-    roles = "<p><b>Every role and permission</b></p>" + table(["Role", "On", "Who holds it, and why"], [[f"<b>{E(a)}</b>", E(b), E(c)] for a, b, c in T.ROLES])
+    roles = ("<p><b>Every role and permission</b></p>" + table(["Role", "On", "Who holds it, and why"], [[f"<b>{E(a)}</b>", E(b), et(c)] for a, b, c in T.ROLES])
+             + "<p><b>When something stops</b></p>" + table(["What you see", "Why, and what to do"], [[f"<b>{E(a)}</b>", et(b)] for a, b in T.TROUBLESHOOT]))
     tiles = "".join(f'<div><span class="big">{E(n)}</span><span>{E(t)}</span></div>' for n, t in T.COUNTS)
     cols = ('<div class="qcols"><div class="qcol add"><p class="vh">Added</p><ul>' + "".join(f"<li>{E(x)}</li>" for x in T.ADDED) + "</ul></div>"
             '<div class="qcol keep"><p class="vh">Stays exactly as it is</p><ul>' + "".join(f"<li>{E(x)}</li>" for x in T.KEPT) + "</ul></div></div>")
@@ -1346,8 +1347,8 @@ def workbook_tabs() -> list[dict]:
     return out
 
 
-WB_SHOT = {"overview": "overview", "sources": "sources-coverage", "health": "data-health", "activity": "security-activity",
-           "detections": "detections-response", "cost": "cost-volume"}
+WB_SHOT = {"case": "the-case", "sources": "sources-coverage", "health": "data-health", "activity": "security-activity",
+           "detections": "detections-response", "cost": "cost-volume", "workspaces": "compare-workspaces", "help": "how-to-use"}
 
 
 def _shot_fig(ctx: Ctx, name: str, cap: str) -> str:
@@ -1577,11 +1578,48 @@ def visible_text(page: str) -> str:
     return html.unescape(t)
 
 
+# Customer words for three internal ones (round 3), as the portal form says them: "Vendor tables", "Family rules",
+# "vendor-table route". Applied to visible text only: never inside code, pre, script or style, never in a tag or an
+# attribute, so parameter names (laneFamilies, matchLaneKey), outputs and file paths (lanes/<vendor>.dataflow.json) stay.
+CUSTOMER_WORDS = [
+    (r"\bthe catch-all into AbstractEventLogs_CL", "the default dataflow into AbstractEventLogs_CL"),
+    (r"\ba family lane writes\b", "a family rule's vendor-table route writes"),
+    (r"\blane[- ]family rules\b", "family rules"), (r"\blane[- ]family rule\b", "family rule"),
+    (r"\bLane families\b", "Family rules"), (r"\blane families\b", "families"),
+    (r"\bLane family\b", "Family"), (r"\blane family\b", "family"),
+    (r"\bvendor[- ]lanes\b", "vendor tables"), (r"\bvendor[- ]lane\b", "vendor-table route"),
+    (r"\bLane dataflow\b", "Vendor-table dataflow"), (r"\bLanes\b", "Vendor-table routes"), (r"\bLane\b", "Vendor-table route"),
+    (r"\blanes\b", "vendor-table routes"), (r"\blane\b", "vendor-table route"),
+    (r"\bthe catch-all\b", "the AbstractEventLogs_CL dataflow"), (r"\bcatch-all\b", "AbstractEventLogs_CL dataflow"),
+    (r"\bthe data plane\b", "the Azure resources"), (r"\bdata plane\b", "Azure resources"),
+]
+INTERNAL_WORDS = re.compile(r"\blanes?\b|catch-all|data plane", re.I)
+
+
+def customer_words(page: str) -> str:
+    """The page with the internal words replaced in visible text nodes only."""
+    out, pos = [], 0
+    skip = re.compile(r"<(script|style|pre|code)\b.*?</\1>|<[^>]+>", re.S)
+    for mt in skip.finditer(page):
+        out.append(_words(page[pos:mt.start()]))
+        out.append(mt.group(0))
+        pos = mt.end()
+    out.append(_words(page[pos:]))
+    return "".join(out)
+
+
+def _words(text: str) -> str:
+    for rx, to in CUSTOMER_WORDS:
+        text = re.sub(rx, to, text)
+    return text
+
+
 def gate(page: str) -> list[str]:
     hits = []
-    for mt in BANNED.finditer(visible_text(page)):
-        s = visible_text(page)
-        hits.append(s[max(0, mt.start() - 60):mt.end() + 40].replace("\n", " "))
+    for rx in (BANNED, INTERNAL_WORDS):
+        for mt in rx.finditer(visible_text(page)):
+            s = visible_text(page)
+            hits.append(s[max(0, mt.start() - 60):mt.end() + 40].replace("\n", " "))
     return hits
 
 
@@ -1615,10 +1653,15 @@ def assembled(mod: dict, out: Path) -> None:
             p.write_text(json.dumps(m.dcr_template(flows, name), indent=2) + "\n")
 
 
+def final(ctx: Ctx) -> str:
+    """The page as published: rendered, then the customer words applied."""
+    return customer_words(render(ctx))
+
+
 def build(out: Path = OUT, strict: bool = True) -> dict:
     mod = model()
     ctx = Ctx(mod)
-    page = render(ctx)
+    page = final(ctx)
     hits = gate(page)
     if hits and strict:
         raise SystemExit("house wording gate:\n  " + "\n  ".join(dict.fromkeys(hits)))

@@ -47,6 +47,8 @@ def playbooks(c):
     for r in c["resources"]:
         if r["type"] == "Microsoft.Resources/deployments":
             t = r["properties"]["template"]
+            if "PlaybookName" not in t["parameters"]:
+                continue          # the Abstract Security API connector the playbooks call
             name = t["parameters"]["PlaybookName"]["defaultValue"]
             wf = next(x for x in t["resources"] if x["type"] == "Microsoft.Logic/workflows")
             out[name] = json.dumps(wf["properties"]["definition"])
@@ -120,6 +122,8 @@ def workflow_definitions(c):
     for r in c["resources"]:
         if r["type"] == "Microsoft.Resources/deployments":
             t = r["properties"]["template"]
+            if "PlaybookName" not in t["parameters"]:
+                continue          # the Abstract Security API connector
             wf = next(x for x in t["resources"] if x["type"] == "Microsoft.Logic/workflows")
             out[t["parameters"]["PlaybookName"]["defaultValue"]] = wf["properties"]["definition"]
     return out
@@ -137,10 +141,12 @@ def each_action(actions, ancestors=()):
 
 
 def uses_the_key(a):
-    """True for an action that reads the Key Vault secret or calls the Abstract API."""
+    """True for an action that reads the Key Vault secret or calls the Abstract API (round 3: through the Abstract
+    Security API connector's connection)."""
     inputs = json.dumps(a.get("inputs", {}))
     return (a.get("type") == "Http" and (KEY_PARAM in inputs or "parameters('abstractBaseUrl')" in inputs)) \
-        or "body('Get_Abstract_key')" in inputs
+        or "body('Get_Abstract_key')" in inputs \
+        or (a.get("type") == "ApiConnection" and "['abstractsecurity']" in inputs)
 
 
 def comments_key_missing(actions):

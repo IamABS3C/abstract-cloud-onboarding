@@ -38,7 +38,8 @@ def walk(items):
 TILES = [it for it in walk(WB["items"]) if it.get("type") == 3]
 # Tiles that read a table directly, by design: the ASIM tables for fields the function does not carry (DNS query, URL,
 # alert name), Sentinel's own incident and alert tables, the Usage table, and DCRLogErrors.
-DIRECT = {"src-asim", "d-alerts", "d-upstream", "d-incidents", "d-tune", "d-alerts-time", "c-per-day", "c-share", "h-refused"}
+DIRECT = {"src-asim", "d-upstream", "d-incidents", "d-tune", "c-per-day", "c-share", "h-refused",
+          "v-rules", "v-rules-top"}   # round 3: The case's alert tiles read SecurityAlert
 
 
 def test_every_tile_says_what_an_empty_result_means():
@@ -130,7 +131,7 @@ def test_tabs_and_groups_match():
     keys = [l["subTarget"] for l in links]
     groups = [it for it in WB["items"] if it.get("type") == 12]
     assert [g["conditionalVisibility"]["value"] for g in groups] == keys
-    assert [l["linkLabel"] for l in links] == ["Overview", "Sources & coverage", "Data health", "Security activity",
+    assert [l["linkLabel"] for l in links] == ["The case", "Sources & coverage", "Data health", "Security activity",
                                                "Detections & response", "Cost & volume", "Compare workspaces", "How to use"]
 
 
@@ -156,7 +157,8 @@ def test_content_pack_ships_the_same_workbook_in_place_of_the_old_two():
     books = [r for r in PACK["resources"] if r["type"] == "Microsoft.Insights/workbooks"]
     assert [b["properties"]["displayName"] for b in books] == ["Abstract Security for Microsoft Sentinel"]
     assert books[0]["properties"]["serializedData"] == hub.HUB_DATA
-    assert json.loads(PACK["variables"]["hubWorkbook"])["items"][2]["content"]["links"][0]["linkLabel"] == "Overview"
+    links = json.loads(hub.workbook_text(PACK["variables"]))["items"][2]["content"]["links"]
+    assert [l["linkLabel"] for l in links][:2] == ["The case", "Sources & coverage"]
     crit = next(r for r in PACK["resources"] if r["type"].endswith("contentPackages"))["properties"]["dependencies"]["criteria"]
     assert [c["contentId"] for c in crit if c["kind"] == "Workbook"] == [hub.HUB_ID]
     for old in hub.OLD_PACK_WORKBOOKS:

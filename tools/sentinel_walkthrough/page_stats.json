@@ -9,9 +9,9 @@
   "manual-powershell": 22
  },
  "steps": 31,
- "files": 90,
- "fields": 85,
- "settings": 61,
+ "files": 91,
+ "fields": 87,
+ "settings": 63,
  "shots": [
   "analytics-active-rules.webp",
   "analytics-rule-detail.webp",
@@ -78,19 +78,23 @@
   "table-sample.webp",
   "table-transform.webp",
   "template-editor.webp",
+  "workbook-abstract-compare-workspaces.webp",
   "workbook-abstract-cost-volume.webp",
   "workbook-abstract-data-health.webp",
   "workbook-abstract-detections-response.webp",
-  "workbook-abstract-overview.webp",
+  "workbook-abstract-how-to-use.webp",
   "workbook-abstract-security-activity.webp",
   "workbook-abstract-sources-coverage.webp",
+  "workbook-abstract-the-case.webp",
   "workbook-checkpoint.webp",
   "workbooks-azure-list.webp",
   "ws-create.webp",
   "ws-done.webp",
   "ws-review.webp"
  ],
- "removed": [],
+ "removed": [
+  "steps.content-playbooks.do.manual-powershell"
+ ],
  "gate": [],
- "bytes": 928645
+ "bytes": 948406
 }

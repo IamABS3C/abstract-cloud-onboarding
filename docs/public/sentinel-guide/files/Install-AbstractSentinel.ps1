@@ -102,7 +102,8 @@ $script:ParameterGroups = @'
     "enabledAnalyticsRules", "deployHuntingQueries", "deployWorkbooks", "deployAutomationRules",
     "enableAutomationRules"]},
   {"group": "Playbooks, Key Vault and playbook grants", "parameters": ["deployPlaybooks", "deployPlaybookAutomationRules",
-    "abstractBaseUrl", "abstractVendorAccountId", "keyVaultSecretUri", "lookbackHours", "keyVaultMode", "abstractApiKey",
+    "abstractBaseUrl", "abstractVendorAccountId", "keyVaultSecretUri", "lookbackHours", "verdictConfidenceThreshold",
+    "verdictCloseBenign", "keyVaultMode", "abstractApiKey",
     "keyVaultName", "keyVaultNameSuffix", "keyVaultSecretName", "grantPlaybookRoles", "grantPlaybookResponder",
     "grantPlaybookSecretsUser", "createAbstractDestination", "abstractDestinationName", "abstractDestinationActive",
     "abstractIntegrationId", "abstractClientId", "abstractClientSecret", "abstractClientSecretUri"]}

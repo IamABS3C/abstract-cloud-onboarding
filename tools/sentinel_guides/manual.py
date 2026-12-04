@@ -372,8 +372,12 @@ New-AzDiagnosticSetting -Name abstract-dcr-errors -ResourceId $DcrId -WorkspaceI
         portal_done="Role assignments, searched for the app's name, shows it under Monitoring Metrics Publisher with scope <b>This resource</b>.",
         az=AZ_DCR + r'''
 SP_OID=$(az ad sp list --display-name "$APP_NAME" --query "[0].id" -o tsv)
-az role assignment create --assignee-object-id "$SP_OID" --assignee-principal-type ServicePrincipal \
-  --role "Monitoring Metrics Publisher" --scope "$DCR_ID" -o none''',
+grant() {  # az role assignment create, retried: a newly created identity is not visible to Azure RBAC at once
+  for i in 1 2 3 4 5 6; do az role assignment create "$@" -o none 2>/tmp/grant.err && return 0
+    grep -qiE 'PrincipalNotFound|does not exist in the directory|NotFound|404' /tmp/grant.err || { cat /tmp/grant.err >&2; return 1; }
+    echo "identity not visible yet, retrying in $((i * 15))s" >&2; sleep $((i * 15)); done; cat /tmp/grant.err >&2; return 1; }
+grant --assignee-object-id "$SP_OID" --assignee-principal-type ServicePrincipal \
+  --role "Monitoring Metrics Publisher" --scope "$DCR_ID"''',
         az_done=r'''<code>az role assignment list --assignee "$SP_OID" --scope "$DCR_ID" --query "[].roleDefinitionName" -o tsv</code> prints <code>Monitoring Metrics Publisher</code>.''',
         ps=PS_DCR + r'''
 $SpId = (Get-AzADServicePrincipal -DisplayName $AppName).Id
@@ -562,17 +566,37 @@ Put "$WsId/providers/Microsoft.SecurityInsights/automationRules/''' + AUTOMATION
         portal_done="Microsoft Sentinel › Automation › Active playbooks lists the three playbooks.",
         az=AZ_WS + r'''
 ASI_OID=$(az ad sp show --id 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --query id -o tsv)      # Azure Security Insights
-az role assignment create --assignee-object-id "$ASI_OID" --assignee-principal-type ServicePrincipal \
-  --role "Microsoft Sentinel Automation Contributor" --scope "/subscriptions/$SUB/resourceGroups/$RG" -o none
-ABSTRACT_VENDOR_ACCOUNT_ID=<abstract-tenant-id>; KV_SECRET_URI=<secret-uri-or-empty>
+grant() {  # az role assignment create, retried: a newly created identity is not visible to Azure RBAC at once
+  for i in 1 2 3 4 5 6; do az role assignment create "$@" -o none 2>/tmp/grant.err && return 0
+    grep -qiE 'PrincipalNotFound|does not exist in the directory|NotFound|404' /tmp/grant.err || { cat /tmp/grant.err >&2; return 1; }
+    echo "identity not visible yet, retrying in $((i * 15))s" >&2; sleep $((i * 15)); done; cat /tmp/grant.err >&2; return 1; }
+grant --assignee-object-id "$ASI_OID" --assignee-principal-type ServicePrincipal \
+  --role "Microsoft Sentinel Automation Contributor" --scope "/subscriptions/$SUB/resourceGroups/$RG"
+ABSTRACT_VENDOR_ACCOUNT_ID=<abstract-tenant-id>
+KV_SECRET_URI=<secret-uri-or-empty>
 RGP="$ARM/subscriptions/$SUB/resourceGroups/$RG/providers"
+CONNECTOR=$(fill playbook-connector.json)
+API_HOST=$(sed -n 's|.*"serviceUrl": "https://\([^/"]*\).*|\1|p' "$CONNECTOR")   # the Abstract API address without https://
+sed -i.orig "s|__ABSTRACT_HOST__|$API_HOST|" "$CONNECTOR"
+az rest --method put --url "$RGP/Microsoft.Web/customApis/Abstract-Security-API?api-version=2016-06-01" --body @"$CONNECTOR" -o none
+umask 077
+CONN_BODY=$(mktemp)    # each playbook's Abstract connection holds the key; the file is private and deleted below
 for p in Abstract-Enrich-Incident Abstract-Verdict Abstract-Tune-At-Source; do
   az rest --method put --url "$RGP/Microsoft.Web/connections/azuresentinel-$p?api-version=2016-06-01" --body @"$(fill playbook-$p.connection.json)" -o none
+  if [ -n "$KV_SECRET_URI" ]; then
+    KV_SECRET_ID=$(printf '%s' "$KV_SECRET_URI" | sed 's/[?].*//')
+    az keyvault secret show --id "$KV_SECRET_ID" --query value -o tsv | python3 -c 'import json,sys
+print(json.dumps({"location": sys.argv[1], "properties": {"displayName": sys.argv[2], "api": {"id": sys.argv[3]},
+                  "parameterValues": {"api_key": "Bearer " + sys.stdin.read().strip()}}}))' "$LOCATION" "abstractsecurity-$p" \
+      "/subscriptions/$SUB/resourceGroups/$RG/providers/Microsoft.Web/customApis/Abstract-Security-API" > "$CONN_BODY"
+    az rest --method put --url "$RGP/Microsoft.Web/connections/abstractsecurity-$p?api-version=2016-06-01" --body @"$CONN_BODY" -o none
+  fi
   az rest --method put --url "$RGP/Microsoft.Logic/workflows/$p?api-version=2017-07-01" --body @"$(fill playbook-$p.workflow.json)" -o none
   PID_=$(az rest --method get --url "$RGP/Microsoft.Logic/workflows/$p?api-version=2017-07-01" --query identity.principalId -o tsv)
-  az role assignment create --assignee-object-id "$PID_" --assignee-principal-type ServicePrincipal \
-    --role "Microsoft Sentinel Responder" --scope "$WS_ID" -o none
-done''',
+  grant --assignee-object-id "$PID_" --assignee-principal-type ServicePrincipal \
+    --role "Microsoft Sentinel Responder" --scope "$WS_ID"
+done
+rm -f "$CONN_BODY"''',
         az_done=r'''<code>az logic workflow list -g "$RG" --query "[?starts_with(name,'Abstract-')].name" -o tsv</code> prints the three names.''',
         ps=PS_WS + r'''
 $Asi = Get-AzADServicePrincipal -ApplicationId 98785600-1bb7-4fb9-b9fa-19afe2c8a360        # Azure Security Insights
@@ -581,8 +605,17 @@ if (-not (Get-AzRoleAssignment -ObjectId $Asi.Id -RoleDefinitionName 'Microsoft 
   New-AzRoleAssignment -ObjectId $Asi.Id -RoleDefinitionName 'Microsoft Sentinel Automation Contributor' -Scope $Scope | Out-Null }
 $AbstractVendorAccountId = '<abstract-tenant-id>'; $KvSecretUri = '<secret-uri-or-empty>'
 $Rgp = "/subscriptions/$Sub/resourceGroups/$Rg/providers"
+$Connector = Get-Content -Raw (Fill 'playbook-connector.json')
+$ApiHost = ([uri](($Connector | ConvertFrom-Json).properties.backendService.serviceUrl)).Host   # the Abstract API address
+Put "$Rgp/Microsoft.Web/customApis/Abstract-Security-API`?api-version=2016-06-01" $Connector.Replace('__ABSTRACT_HOST__', $ApiHost)
 foreach ($p in 'Abstract-Enrich-Incident','Abstract-Verdict','Abstract-Tune-At-Source') {
   Put "$Rgp/Microsoft.Web/connections/azuresentinel-$p`?api-version=2016-06-01" (Get-Content -Raw (Fill "playbook-$p.connection.json"))
+  if ($KvSecretUri) {   # the Abstract connection holds the key; it stays in memory, never in a file
+    $Key = Get-AzKeyVaultSecret -VaultName ([uri]$KvSecretUri).Host.Split('.')[0] -Name ([uri]$KvSecretUri).Segments[2].TrimEnd('/') -AsPlainText
+    Put "$Rgp/Microsoft.Web/connections/abstractsecurity-$p`?api-version=2016-06-01" (@{ location = $Location; properties = @{
+      displayName = "abstractsecurity-$p"; api = @{ id = "/subscriptions/$Sub/resourceGroups/$Rg/providers/Microsoft.Web/customApis/Abstract-Security-API" }
+      parameterValues = @{ api_key = "Bearer $Key" } } } | ConvertTo-Json -Depth 5)
+    Remove-Variable Key }
   Put "$Rgp/Microsoft.Logic/workflows/$p`?api-version=2017-07-01" (Get-Content -Raw (Fill "playbook-$p.workflow.json"))
   $PrincipalId = ((Invoke-AzRestMethod -Path "$Rgp/Microsoft.Logic/workflows/$p`?api-version=2017-07-01").Content | ConvertFrom-Json).identity.principalId
   if (-not (Get-AzRoleAssignment -ObjectId $PrincipalId -RoleDefinitionName 'Microsoft Sentinel Responder' -Scope $WsId)) {
@@ -657,7 +690,7 @@ def vendors_section() -> str:
                "output streams of the file's <code>abstract-dcr</code> entry, and each new rule is listed under Monitor › Data Collection Rules."))
 
 
-PLAYBOOK_FILES = [f"playbook-{p}.{k}.json" for p in ("Abstract-Enrich-Incident", "Abstract-Verdict", "Abstract-Tune-At-Source")
+PLAYBOOK_FILES = ["playbook-connector.json"] + [f"playbook-{p}.{k}.json" for p in ("Abstract-Enrich-Incident", "Abstract-Verdict", "Abstract-Tune-At-Source")
                   for k in ("connection", "workflow")]
 
 

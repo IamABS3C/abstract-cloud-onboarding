@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Writes abstract-sentinel.json: the "Abstract Security for Microsoft Sentinel" workbook.
 
-One tabbed workbook replaces Pipeline Overview, Value & ROI, Data Health and Cost by Table (2026-11-25):
-eight tabs: Overview, Sources & coverage, Data health, Security activity, Detections & response, Cost & volume, Compare
+One tabbed workbook replaces Pipeline Overview, Value & ROI, Data Health and Cost by Table (2026-11-25). Round 3
+(2026-12-04) replaced the Overview tab with The case. Eight tabs: The case, Sources & coverage, Data health, Security activity, Detections & response, Cost & volume, Compare
 workspaces, How to use.
 
 Rules every tile follows (tests: tools/sentinel_wizards/tests/test_hub_workbook.py; live gate: hub_gate.py):
@@ -284,7 +284,7 @@ PARAMS = {"type": 9, "name": "parameters", "content": {"version": "KqlParameterI
      "typeSettings": {"showDefault": False}},
 ]}}
 
-TABS = [("overview", "Overview"), ("sources", "Sources & coverage"), ("health", "Data health"), ("activity", "Security activity"),
+TABS = [("case", "The case"), ("sources", "Sources & coverage"), ("health", "Data health"), ("activity", "Security activity"),
         ("detections", "Detections & response"), ("cost", "Cost & volume"), ("workspaces", "Compare workspaces"), ("help", "How to use")]
 TAB_LINKS = {"type": 11, "name": "tabs", "content": {"version": "LinkItem/1.0", "style": "tabs", "links": [
     {"id": f"tab-{k}", "cellValue": "Tab", "linkTarget": "parameter", "linkLabel": label, "subTarget": k, "style": "link"}
@@ -296,52 +296,190 @@ HEADER = text(
     "tables and the vendor tables. Pick a tab, then narrow it with the filters above. Click a row in any grid to open its events.",
     "header")
 
-# ------------------------------------------------------------------------------------------------------------ overview
-OVERVIEW = group("tab-overview", "overview", [
-    guide("**Overview.** The totals for the filters above. *Failed or denied* counts events whose result is a failure, a denial or a block. "
-          "*Open Abstract incidents* counts Microsoft Sentinel incidents raised from Abstract data that are not closed.", "g-overview", "overview"),
-    kql("ov-kpi", "", f"""let incidents = {ABSTRACT_INCIDENTS}
-| summarize Open = countif(Status != 'Closed');
-let refused = {DCR_ERRORS}
-| where isnotempty(OperationName)
-| summarize Refused = count();
-let b = materialize({BASE});
-union (b | summarize Value = todouble(count()) | extend Order = 1, Metric = 'Events', Detail = 'stored in Sentinel'),
-      (b | summarize Value = todouble(dcount(Source)) | extend Order = 2, Metric = 'Sources', Detail = 'vendor and product'),
-      (b | summarize Value = todouble(dcount(Table)) | extend Order = 3, Metric = 'Tables', Detail = 'written to'),
-      (b | where {REAL_USER} | summarize Value = todouble(dcount(ActorUsername)) | extend Order = 4, Metric = 'Users', Detail = 'seen acting'),
-      (b | where isnotempty(SrcIp) | summarize Value = todouble(dcount(SrcIp)) | extend Order = 5, Metric = 'Source IPs', Detail = 'distinct'),
-      (b | where {FAILED} | summarize Value = todouble(count()) | extend Order = 6, Metric = 'Failed or denied', Detail = 'events'),
-      (incidents | project Value = todouble(Open) | extend Order = 7, Metric = 'Open Abstract incidents', Detail = 'not closed'),
-      (refused | project Value = todouble(Refused) | extend Order = 8, Metric = 'DCR error records', Detail = 'on the Abstract stream')
+# ------------------------------------------------------------------------------------------------------------ the case
+# One tab that makes the case from the workspace's own data (round 3): what Abstract delivered and where it was stored,
+# what store-once kept out of the Abstract table, coverage, delivery health and lag, which rules fire on the data, the
+# incidents and ASTRO verdicts, and the trends. Every number is measured from this workspace except the two marked
+# estimated (bytes and dollars store-once kept out), whose method is written on the tile.
+_PRICES_JSON = json.loads((HERE.parents[2] / "sentinel_playbook" / "prices.json").read_text())
+ANALYTICS_PRICE = _PRICES_JSON["tiers"]["analytics"]["ingest_per_gb"]
+# Every Abstract row with its table, source, billed size, id and delivery lag, through ASim_AbstractEvent (which keeps
+# each stored row's _BilledSize and ingestion_time(), measured 2026-12-04 on the lab workspace). Lean on purpose: ARM caps
+# the whole workbook at 131,072 characters, and every tile carries its query.
+STORED_ROWS = """ASim_AbstractEvent
+| extend Table = tostring(column_ifexists('AbstractSourceTable', 'AbstractEventLogs_CL')), Vendor = iff(isempty(EventVendor), 'Unknown', EventVendor)
+| where ("*" in ({Vendor}) or Vendor in ({Vendor})) and ("*" in ({Table}) or Table in ({Table}))
+    and ("*" in ({Dataset}) or tostring(column_ifexists('AbstractDataset', '')) in ({Dataset}))
+| extend Source = strcat(Vendor, ' / ', EventProduct), Bytes = _BilledSize, Id = AbstractEventId, Ingested = ingestion_time()
+| extend LagMin = (Ingested - TimeGenerated) / 1m"""
+FAMILY = """| extend Family = case(Table == 'AbstractEventLogs_CL', 'Abstract table', Table == 'AbstractLake_CL', 'Lake', Table == 'CommonSecurityLog', 'csl',
+    Table == 'Syslog', 'syslog', Table == 'SecurityEvent', 'windows', Table startswith 'AWS', 'cloud',
+    Table startswith 'CrowdStrike' or Table in ('ASimProcessEventLogs', 'ASimFileEventLogs', 'ASimRegistryEventLogs'), 'endpoint',
+    Table startswith 'Okta' or Table startswith 'CiscoUmbrella', 'saas', Table startswith 'ASim', 'ASIM', 'other')"""
+# Store-once: an Abstract row in an ASim table whose id is not also in AbstractEventLogs_CL was stored once. Its saved
+# copy is sized as the average AbstractEventLogs_CL row in the range (the row it would have been), or as its own row
+# when the Abstract table is empty.
+STORE_ONCE = f"""let rows = materialize({STORED_ROWS});
+let abstractIds = rows | where Table == 'AbstractEventLogs_CL' and isnotempty(Id) | distinct Id;
+let avgAbstractRow = toscalar(rows | where Table == 'AbstractEventLogs_CL' | summarize avg(Bytes));
+let elsewhere = rows | where Table startswith 'ASim' and isnotempty(Id)
+| join kind=leftouter (abstractIds | extend AlsoInAbstract = true) on Id
+| extend StoredOnce = isnull(AlsoInAbstract)
+| extend SavedBytes = iff(StoredOnce, coalesce(avgAbstractRow, todouble(Bytes)), 0.0);"""
+PRICE_PARAM = {"type": 9, "name": "case-params", "content": {"version": "KqlParameterItem/1.0", "style": "pills", "queryType": 0,
+               "resourceType": RES, "parameters": [
+    {"version": "KqlParameterItem/1.0", "name": "PricePerGB", "label": "Price per GB (USD)", "type": 1, "isRequired": True,
+     "value": str(ANALYTICS_PRICE),
+     "description": f"The price used for every dollar estimate on this tab. Default: Analytics ingestion at Azure list price, "
+                    f"East US ({ANALYTICS_PRICE} USD per GB, retrieved {_PRICES_JSON['retrieved_utc'][:10]}). Set your own after any "
+                    "commitment tier or benefit."},
+    {"version": "KqlParameterItem/1.0", "name": "Rules", "label": "Data Collection Rules", "type": 5, "isRequired": True,
+     "multiSelect": True, "quote": "'", "delimiter": ",",
+     "description": "The Abstract Data Collection Rules whose received and dropped rows the 'Received by the rules' tiles chart.",
+     # Only the Abstract rules that write to the workspace picked above, so another workspace's rules never count here.
+     "query": "where type =~ 'microsoft.insights/datacollectionrules'\n| where name startswith 'abstract-dcr' or isnotempty(tostring(tags['abstract-lane-family']))\n"
+              "| mv-expand d = properties.destinations.logAnalytics\n| where tolower(tostring(d.workspaceResourceId)) == tolower('{Workspace}')\n| distinct id",
+     "crossComponentResources": ["{Subscription}"], "value": ["value::all"],
+     "typeSettings": {"resourceTypeFilter": {"microsoft.insights/datacollectionrules": True}, "additionalResourceOptions": ["value::all"],
+                      "showDefault": False},
+     "queryType": 1, "resourceType": ARG}]}}
+
+
+def dcr_metrics(name, title, metrics, chart, width=None):
+    """An Azure Monitor metrics tile over the picked Data Collection Rules (what the rules received, before storage)."""
+    item = {"type": 10, "name": name, "content": {
+        "version": "MetricsItem/2.0", "size": 0, "chartType": chart, "resourceType": "microsoft.insights/datacollectionrules",
+        "metricScope": 0, "resourceParameter": "Rules", "resourceIds": ["{Rules}"], "timeContextFromParameter": "TimeRange",
+        "timeContext": {"durationMs": 604800000}, "title": title,
+        "noDataMessage": "No metrics for the picked rules in this time range: nothing was sent to them, or no rule is picked.",
+        "metrics": [{"namespace": "microsoft.insights/datacollectionrules", "metric": f"microsoft.insights/datacollectionrules--{m}",
+                     "aggregation": 1, "columnName": label} for m, label in metrics],
+        "gridSettings": {"rowLimit": 10000}}}
+    if width:
+        item["customWidth"] = str(width)
+    return item
+
+
+CASE = group("tab-case", "case", [
+    guide("**The case.** What Abstract delivers to this workspace, read from its own data: where each Abstract event was stored, what "
+          "store-once kept out of the Abstract table, coverage, delivery lag, which rules fire on the data, and what the "
+          "playbooks decided. Dollar figures are estimates at the price set below.", "g-case", "case"),
+    PRICE_PARAM,
+    kql("v-kpi", "", f"""{STORE_ONCE}
+let inc = {ABSTRACT_INCIDENTS};
+let errors = {DCR_ERRORS} | where isnotempty(OperationName);
+union (rows | summarize Value = todouble(count()) | extend Order = 1, Metric = 'Events stored', Detail = 'Abstract rows, all tables'),
+      (rows | summarize Value = todouble(dcount(Table)) | extend Order = 2, Metric = 'Tables', Detail = 'Abstract wrote to'),
+      (rows | summarize Value = todouble(dcount(Source)) | extend Order = 3, Metric = 'Sources', Detail = 'vendor and product'),
+      (elsewhere | summarize Value = todouble(countif(StoredOnce)) | extend Order = 4, Metric = 'Stored once', Detail = 'rows kept out of the Abstract table'),
+      (elsewhere | summarize Value = round(sum(SavedBytes) / 1073741824.0, 3) | extend Order = 5, Metric = 'GB not stored twice', Detail = 'estimated'),
+      (elsewhere | summarize Value = round(sum(SavedBytes) / 1073741824.0 * todouble('{{PricePerGB}}'), 2) | extend Order = 6, Metric = 'USD not spent', Detail = 'estimated, at the price below'),
+      (rows | summarize Value = round(percentile(LagMin, 50), 1) | extend Order = 7, Metric = 'Median delivery lag', Detail = 'minutes, event to stored'),
+      (errors | summarize Value = todouble(count()) | extend Order = 8, Metric = 'DCR error records', Detail = 'on the Abstract stream'),
+      (inc | summarize Value = todouble(count()) | extend Order = 9, Metric = 'Abstract incidents', Detail = 'in this range'),
+      (inc | mv-expand L = Labels | where tostring(L.labelName) startswith 'Abstract verdict: ' and tostring(L.labelName) != 'Abstract verdict: below threshold'
+           | summarize Value = todouble(dcount(IncidentNumber)) | extend Order = 10, Metric = 'Verdicts', Detail = 'recorded on incidents')
 | order by Order asc
 | project Metric, Value, Detail""", "tiles",
-        "No Abstract events in this time range for these filters. Widen the time range or set the filters to All.", size=3,
+        "No Abstract rows in this time range for these filters. Widen the time range or set the filters to All.", size=3,
         extra=tiles()),
-    kql("ov-over-time", "Events over time, by table",
-        f"{BASE}\n| summarize Events = count() by bin(TimeGenerated, {{TimeRange:grain}}), Table", "areachart",
-        "No events in this time range.", width=60, extra={"chartSettings": {"showLegend": True, **series(ABSTRACT_SERIES)["chartSettings"]}}),
-    kql("ov-by-table", "Share of events by table", f"{BASE}\n| summarize Events = count() by Table\n| order by Events desc",
-        "piechart", "No events in this time range.", width=40, extra=series(ABSTRACT_SERIES)),
-    kql("ov-top-sources", "Top sources (click one to see its events)", f"""let b = materialize({BASE});
-let total = toscalar(b | count);
-b
-| summarize Events = count() by Source
-| extend ['Share %'] = round(100.0 * Events / total, 1)
-| top 15 by Events desc""", "table", "No events in this time range.", width=50,
-        extra=grid([text_col("Source", "40%"), bar("Events", width="32%"),
-                    dict(bar("Share %", PINK, 100, "28%"), numberFormat={"unit": 0, "options": {"style": "decimal", "maximumFractionDigits": 1}})],
-                   export=("Source", "SelectedSource"), filter_=False)),
-    kql("ov-drill", "Latest events from {SelectedSource}",
-        f"{BASE}\n| where base64_encode_tostring(Source) == '{{SelectedSourceKey}}'\n| top 50 by TimeGenerated desc\n"
-        "| project TimeGenerated, Table, EventType, EventResult, ActorUsername, SrcIp, DstIp, EventMessage, AbstractEventId",
-        "table", "No events from this source in the time range.", visible=selected("SelectedSource"), extra=grid()),
-    kql("ov-results", "Results over time",
-        f"{BASE}\n| extend Result = case(Result == 'Failure', 'Failed or denied', Result == 'Success', 'Succeeded or allowed', 'Not reported')\n"
-        f"| summarize Events = count() by bin(TimeGenerated, {{TimeRange:grain}}), Result", "timechart",
-        "No events in this time range.", width=50,
-        extra=series(("Succeeded or allowed", TEAL), ("Failed or denied", RED), ("Not reported", GRAY))),
-])
+    text("#### Delivered and stored", "v-h-delivered"),
+    dcr_metrics("v-received", "Received by the rules (Azure Monitor metrics, before transformation)",
+                [("RowsReceived_Count", "Rows received"), ("RowsDropped_Count", "Rows dropped"), ("UncompressedBytesIn", "Bytes received")],
+                0, width=50),
+    kql("v-stored", "Stored by Sentinel, by table", """let rows = materialize(__ROWS__);
+let total = toscalar(rows | count);
+rows
+| summarize Rows = count(), GB = round(sum(Bytes) / 1073741824.0, 3), Sources = dcount(Source) by Table
+| extend ['Share %'] = round(100.0 * Rows / total, 1)
+| order by Rows desc""".replace("__ROWS__", STORED_ROWS), "table", "No Abstract rows in this time range.", width=50,
+        extra=grid([text_col("Table", "30%"), bar("Rows"), bar("GB", AMBER),
+                    dict(bar("Share %", PINK, 100), numberFormat={"unit": 0, "options": {"style": "decimal", "maximumFractionDigits": 1}})])),
+    dcr_metrics("v-received-time", "Rows received by the rules over time",
+                [("RowsReceived_Count", "Rows received"), ("RowsDropped_Count", "Rows dropped")], 2, width=50),
+    text("#### Store-once", "v-h-store-once"),
+    kql("v-store-once", "Stored once, by table (estimate of what a second copy would have cost)", f"""{STORE_ONCE}
+elsewhere
+| summarize ['Rows in table'] = count(), ['Stored once'] = countif(StoredOnce), ['Also in the Abstract table'] = countif(not(StoredOnce)),
+            ['GB not stored twice'] = round(sum(SavedBytes) / 1073741824.0, 4) by Table
+| extend ['USD not spent'] = round(['GB not stored twice'] * todouble('{{PricePerGB}}'), 2)
+| order by ['Stored once'] desc""", "table",
+        "No Abstract rows in an ASim table in this time range: nothing for store-once to keep out.", width=60,
+        extra=grid([text_col("Table", "28%"), bar("Stored once", TEAL), bar("Also in the Abstract table", RED), bar("GB not stored twice", AMBER),
+                    bar("USD not spent", AMBER)])),
+    kql("v-store-once-time", "GB not stored twice, per day (estimate)", f"""{STORE_ONCE}
+elsewhere
+| summarize GB = round(sum(SavedBytes) / 1073741824.0, 4) by bin(TimeGenerated, 1d)""", "barchart",
+        "No store-once rows in this time range.", width=40, extra=series(("GB", TEAL))),
+    text("*Method.* Stored once: an ASim row whose Abstract event id is not in AbstractEventLogs_CL. Its second copy is sized "
+         "as the average AbstractEventLogs_CL row and priced above. Vendor tables have no event id and are not counted.", "v-method"),
+    text("#### Coverage", "v-h-coverage"),
+    kql("v-coverage", "Sources by table (rows)", f"""{STORED_ROWS}
+| summarize Rows = count() by Source, Table
+| evaluate pivot(Table, sum(Rows))""", "table", "No Abstract rows in this time range.", width=60,
+        extra=grid([text_col("Source", "30%")], sort=None)),
+    kql("v-family", "Rows by family", f"{STORED_ROWS}\n{FAMILY}\n| summarize Rows = count() by Family\n| order by Rows desc",
+        "piechart", "No Abstract rows in this time range.", width=40,
+        extra=series(("Abstract table", PINK), ("ASIM", BLUE), ("csl", TEAL), ("syslog", AMBER), ("windows", GREEN),
+                     ("cloud", ORANGE), ("endpoint", RED), ("saas", GRAY))),
+    kql("v-vendors", "Vendors, products and where they landed", f"""{STORED_ROWS}
+| summarize Rows = count(), Tables = make_set(Table), First = min(TimeGenerated), Last = max(TimeGenerated) by Vendor, Product = EventProduct
+| extend Tables = strcat_array(Tables, ', ')
+| order by Rows desc""", "table", "No Abstract rows in this time range.",
+        extra=grid([text_col("Vendor", "16%"), text_col("Product", "18%"), bar("Rows"), text_col("Tables", "30%")])),
+    text("#### Delivery health and lag", "v-h-health"),
+    kql("v-lag", "Delivery lag by table, minutes from event time to stored", f"""{STORED_ROWS}
+| summarize Rows = count(), P50 = round(percentile(LagMin, 50), 1), P95 = round(percentile(LagMin, 95), 1), P99 = round(percentile(LagMin, 99), 1),
+            ['Last stored'] = max(Ingested) by Table
+| order by P95 desc""", "table", "No Abstract rows in this time range.", width=50,
+        extra=grid([text_col("Table", "32%"), bar("P50", TEAL), bar("P95", AMBER), bar("P99", RED)])),
+    kql("v-gaps", "Longest silence per source (hours with no rows, inside its active span)", f"""{STORED_ROWS}
+| summarize by Source, Hour = bin(Ingested, 1h)
+| order by Source asc, Hour asc
+| extend Gap = iff(prev(Source) == Source, (Hour - prev(Hour)) / 1h - 1, 0.0)
+| summarize ['Longest silence (h)'] = max(Gap), ['Silent hours'] = sum(Gap), ['Active hours'] = count(), ['Last row'] = max(Hour) by Source
+| order by ['Longest silence (h)'] desc
+| take 15""", "table", "No Abstract rows in this time range.", width=50,
+        extra=grid([text_col("Source", "36%"), bar("Longest silence (h)", RED), bar("Active hours", TEAL)])),
+    text("#### Detections and response", "v-h-detections"),
+    kql("v-rules", "Alerts on Abstract data: Abstract rules and Microsoft rules", f"""let abstractTables = dynamic([{TABLES_IN}]);
+SecurityAlert
+| extend Origin = iff(AlertName startswith 'Abstract' or ProviderName has 'Abstract', 'Abstract rules', 'Microsoft and other rules')
+| extend Q = tostring(parse_json(ExtendedProperties)['Query'])
+| where Origin == 'Abstract rules' or Q has_any (abstractTables)
+| summarize Alerts = count() by bin(TimeGenerated, {{TimeRange:grain}}), Origin""", "barchart",
+        "No analytics rule raised an alert on Abstract data in this time range. Rules are off until you turn them on "
+        "(enabledAnalyticsRules, or Content hub templates).", width=50,
+        extra=series(("Abstract rules", PINK), ("Microsoft and other rules", BLUE))),
+    kql("v-rules-top", "Rules that fired", f"""let abstractTables = dynamic([{TABLES_IN}]);
+SecurityAlert
+| extend Origin = iff(AlertName startswith 'Abstract' or ProviderName has 'Abstract', 'Abstract', 'Microsoft or other')
+| extend Q = tostring(parse_json(ExtendedProperties)['Query'])
+| where Origin == 'Abstract' or Q has_any (abstractTables)
+| summarize Alerts = count(), Last = max(TimeGenerated) by Rule = AlertName, Origin
+| order by Alerts desc
+| take 20""", "table", "No analytics rule raised an alert on Abstract data in this time range.", width=50,
+        extra=grid([text_col("Rule", "48%"), bar("Alerts")])),
+    kql("v-verdicts", "Incidents and verdicts", f"""{ABSTRACT_INCIDENTS}
+| extend Verdict = tostring(Labels)
+| mv-expand L = Labels
+| extend Verdict = iff(tostring(L.labelName) startswith 'Abstract verdict: ', substring(tostring(L.labelName), 18), '')
+| summarize Verdict = max(Verdict), Status = any(Status), Classification = any(Classification), Severity = any(Severity) by IncidentNumber
+| extend Verdict = iff(isempty(Verdict), 'No verdict', Verdict)
+| summarize Incidents = count(), Open = countif(Status != 'Closed'), Closed = countif(Status == 'Closed'),
+            ['Closed as false or benign'] = countif(Classification in ('FalsePositive', 'BenignPositive')) by Verdict
+| order by Incidents desc""", "table",
+        "No incident from Abstract data in this time range. The Verdict playbook labels each incident it records a "
+        "verdict on (Abstract verdict: <verdict>).", width=50,
+        extra=grid([text_col("Verdict", "34%"), bar("Incidents"), bar("Open", AMBER), bar("Closed", TEAL)])),
+    text("#### Trends", "v-h-trends"),
+    kql("v-trend-family", "Rows per day, by family", f"{STORED_ROWS}\n{FAMILY}\n| summarize Rows = count() by bin(TimeGenerated, 1d), Family",
+        "barchart", "No Abstract rows in this time range.", width=50,
+        extra={"chartSettings": {"showLegend": True, "seriesLabelSettings": [
+            {"seriesName": s, "color": c} for s, c in (("Abstract table", PINK), ("ASIM", BLUE), ("csl", TEAL), ("syslog", AMBER),
+                                                        ("windows", GREEN), ("cloud", ORANGE), ("endpoint", RED), ("saas", GRAY))]}}),
+    ])
+
 
 # ---------------------------------------------------------------------------------------------------- sources/coverage
 SOURCES = group("tab-sources", "sources", [
@@ -442,12 +580,6 @@ let mid = rangeStart + (rangeEnd - rangeStart) / 2;
 | project Status, Source, LastSeen, ['First half'], ['Second half'], ['Change %'], Events
 | order by Status desc, Events desc""", "table", "No events in this time range.", width=60,
         extra=grid([thresholds("Status", STATUS_ICONS), bar("Events", TEAL)], export=("Source", "SelectedSource"))),
-    kql("h-delay", "Delay from event to stored, by table (minutes)", f"""{BASE}
-| extend DelayMin = (Ingested - TimeGenerated) / 1m
-| where DelayMin >= 0
-| summarize Median = round(percentile(DelayMin, 50), 1), ['95th percentile'] = round(percentile(DelayMin, 95), 1), Highest = round(max(DelayMin), 1), Events = count() by Table
-| order by ['95th percentile'] desc""", "table", "No events in this time range.", width=40,
-        extra=grid([{"columnMatch": "95th percentile", "formatter": 8, "formatOptions": {"palette": "greenRed", "min": 0}}])),
     kql("h-rows", "Rows stored per table, over time",
         f"{BASE}\n| summarize Rows = count() by bin(TimeGenerated, {{TimeRange:grain}}), Table", "timechart",
         "No events in this time range.", extra=series(ABSTRACT_SERIES)),
@@ -589,11 +721,6 @@ union (alerts | summarize Value = todouble(count()) | extend Order = 1, Metric =
 | order by Order asc
 | project Metric, Value, Detail""", "tiles", "No Abstract alerts or incidents in this time range.", size=3,
         extra=tiles(palette=PINK)),
-    kql("d-alerts", "Abstract alerts in Sentinel, by rule", """SecurityAlert
-| where AlertName has 'Abstract' or ProviderName has 'Abstract' or tostring(ExtendedProperties) has 'Abstract'
-| summarize Alerts = count(), High = countif(AlertSeverity == 'High'), Medium = countif(AlertSeverity == 'Medium'), Last = max(TimeGenerated) by Rule = AlertName
-| order by Alerts desc""", "table", "No Sentinel analytics rule raised an alert on Abstract data in this time range.", width=50,
-        extra=grid([bar("Alerts"), bar("High", RED)])),
     kql("d-upstream", "Abstract findings delivered (ASimAlertEventLogs)", """union isfuzzy=true
   (ASimAlertEventLogs | where isnotempty(tostring(AdditionalFields.AbstractEventId)) | project TimeGenerated, Finding = tostring(column_ifexists('AlertName', column_ifexists('EventMessage', ''))), Severity = tostring(column_ifexists('AlertSeverity', column_ifexists('EventSeverity', ''))), EventVendor),
   (datatable(TimeGenerated:datetime, Finding:string, Severity:string, EventVendor:string)[])
@@ -616,12 +743,7 @@ union (alerts | summarize Value = todouble(count()) | extend Order = 1, Metric =
 | order by Incidents desc""", "table",
         "No incident from Abstract data was closed as a false or benign positive in this time range.", width=50,
         extra=grid([bar("Incidents", AMBER)])),
-    kql("d-alerts-time", "Abstract alerts over time, by severity", """SecurityAlert
-| where AlertName has 'Abstract' or ProviderName has 'Abstract' or tostring(ExtendedProperties) has 'Abstract'
-| summarize Alerts = count() by bin(TimeGenerated, {TimeRange:grain}), AlertSeverity""", "barchart",
-        "No Sentinel analytics rule raised an alert on Abstract data in this time range.", width=50,
-        extra=series(*SEVERITY)),
-])
+    ])
 
 # -------------------------------------------------------------------------------------------------------- cost & volume
 PLAN_PARAM = {"type": 9, "name": "cost-params", "content": {"version": "KqlParameterItem/1.0", "style": "pills", "queryType": 0,
@@ -770,7 +892,7 @@ Questions or help: email support@abstract.security or use https://www.abstract.s
 ])
 
 WORKBOOK = {"version": "Notebook/1.0", "styleSettings": {"paddingStyle": "wide"},
-            "items": [HEADER, PARAMS, TAB_LINKS, OVERVIEW, SOURCES, HEALTH, ACTIVITY, DETECTIONS, COST, WORKSPACES, HELP],
+            "items": [HEADER, PARAMS, TAB_LINKS, CASE, SOURCES, HEALTH, ACTIVITY, DETECTIONS, COST, WORKSPACES, HELP],
             "fallbackResourceIds": ["__WORKSPACE_ID__"],
             "fromTemplateId": "sentinel-AbstractSecurity"}
 
@@ -781,9 +903,32 @@ NS = uuid.UUID("6f0b6b8e-5d2a-4c1e-9a55-2f0c5e1b7a10")         # build_content.p
 HUB_ID = str(uuid.uuid5(NS, "workbook/abstract-sentinel"))      # the same content id in the solution and the pack
 TITLE = "Abstract Security for Microsoft Sentinel"
 OLD_PACK_WORKBOOKS = ("d67cbed4-8474-5230-8f45-e06905417e1b", "e1f2a3b4-5c6d-5e7f-8a9b-0c1d2e3f4a5b")   # Pipeline Overview, Value & ROI
+# ARM caps a string at 131,072 characters, both as a literal ("template language expression literal limit exceeded") and
+# as an expression's result ("exceeds the maximum length limit"), both measured 2026-12-04 (lab evidence 214b): the
+# workbook therefore ships as one compact JSON string, and the build fails before it reaches that size. The margin covers
+# the workspace and subscription ids the expression puts in place of the placeholders.
+ARM_STRING_LIMIT = 131072
+WORKBOOK_LIMIT = ARM_STRING_LIMIT - 2000
+HUB_VARS = ["hubWorkbook"]
 HUB_DATA = ("[replace(replace(variables('hubWorkbook'), '__WORKSPACE_ID__', "
             "resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace'))), "
             "'__SUBSCRIPTION_ID__', subscription().subscriptionId)]")
+
+
+def compact(doc):
+    return json.dumps(doc, separators=(",", ":"))
+
+
+def workbook_variables(text):
+    """The workbook JSON as the template variable hubWorkbook; refuses a workbook ARM would refuse."""
+    if len(text) >= WORKBOOK_LIMIT:
+        raise SystemExit(f"the workbook is {len(text)} characters; ARM refuses a string of {ARM_STRING_LIMIT} or more "
+                         f"(limit here {WORKBOOK_LIMIT}, leaving room for the ids). Make tiles share less text or move a tab out.")
+    return {"hubWorkbook": text}
+
+
+def workbook_text(variables):
+    return variables["hubWorkbook"]
 
 
 def filled():
@@ -827,7 +972,9 @@ def sync_pack(check=False):
     at = next(i for i, r in enumerate(keep) if r["type"].endswith("dataConnectorDefinitions"))
     keep[at:at] = [wb, meta]
     doc["resources"] = keep
-    doc["variables"]["hubWorkbook"] = json.dumps(filled())
+    for k in [k for k in doc["variables"] if k.startswith("hubWorkbook")]:
+        del doc["variables"][k]
+    doc["variables"].update(workbook_variables(compact(filled())))
     pkg = next(r for r in keep if r["type"].endswith("contentPackages"))
     crit = [c for c in pkg["properties"]["dependencies"]["criteria"] if c.get("kind") != "Workbook"]
     crit.append({"kind": "Workbook", "contentId": HUB_ID, "version": "1.0.0"})
@@ -837,7 +984,7 @@ def sync_pack(check=False):
     src_dir = PACK_DIR / "content" / "workbooks"
     src = {"$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#", "contentVersion": "1.0.0.0",
            "metadata": {"title": f"{TITLE} workbook", "author": "Abstract Security - support@abstract.security",
-                        "description": "One tabbed workbook over every Abstract event in the workspace: overview, sources and coverage, "
+                        "description": "One tabbed workbook over every Abstract event in the workspace: the case, sources and coverage, "
                                        "data health, security activity, detections and response, cost and volume."},
            "parameters": {"workspaceName": {"type": "string"}, "workbookDisplayName": {"type": "string", "defaultValue": TITLE}},
            "variables": {"workbookId": "[guid(parameters('workspaceName'), 'abstract-sentinel-workbook')]",

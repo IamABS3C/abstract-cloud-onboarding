@@ -36,7 +36,8 @@ param clientSecretName string = ''
 @secure()
 param clientSecret string = ''
 
-param rbacWaitMinutes int = 20
+@description('How long the script retries while its role assignment propagates; it must leave time for the work inside the 30-minute timeout.')
+param rbacWaitMinutes int = 15
 param azCliVersion string = '2.75.0'
 
 @description('Runs the script on every deployment. Without it Azure treats a rerun of a deploymentScripts resource with the same name and properties as done, and an existing destination is never updated (measured 2026-12-03, lab evidence 210).')
@@ -105,9 +106,9 @@ resource connect 'Microsoft.Resources/deploymentScripts@2023-08-01' = {
   properties: {
     azCliVersion: azCliVersion
     retentionInterval: 'PT1H'
-    cleanupPreference: 'Always'
+    cleanupPreference: 'OnSuccess'
     forceUpdateTag: forceUpdateTag
-    timeout: 'PT45M'
+    timeout: 'PT30M'
     environmentVariables: [
       { name: 'ABSTRACT_API', value: apiUrl }
       { name: 'ABSTRACT_VENDOR', value: vendorAccountId }

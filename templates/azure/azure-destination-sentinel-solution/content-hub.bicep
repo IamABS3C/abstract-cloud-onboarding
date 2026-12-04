@@ -15,7 +15,8 @@ param workspaceName string
 param workspaceLocation string
 @description('Content hub solution ids (contentId) to install, without duplicates.')
 param contentIds array
-param rbacWaitMinutes int = 20
+@description('How long the script retries while its role assignment propagates; it must leave time for the work inside the 30-minute timeout.')
+param rbacWaitMinutes int = 15
 param azCliVersion string = '2.75.0'
 
 var sentinelContributorRoleId = 'ab8e14d6-4a74-4a29-9ba8-549422addade'
@@ -51,8 +52,8 @@ resource install 'Microsoft.Resources/deploymentScripts@2023-08-01' = {
   properties: {
     azCliVersion: azCliVersion
     retentionInterval: 'PT1H'
-    cleanupPreference: 'Always'
-    timeout: 'PT60M'
+    cleanupPreference: 'OnSuccess'
+    timeout: 'PT30M'
     environmentVariables: [
       { name: 'WORKSPACE', value: workspaceName }
       { name: 'RESOURCE_GROUP', value: resourceGroup().name }

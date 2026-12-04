@@ -1,5 +1,5 @@
 {
- "what": "origin/main azuredeploy.json before the universal-ARM opt-ins, recorded by test_universal_arm.py --record; edited 2026-12-03 when the solution dropped its optional inventory module: that module, its parameters and output removed, and the content module's hash re-taken (its workbook list shrank)",
+ "what": "origin/main azuredeploy.json before the universal-ARM opt-ins, recorded by test_universal_arm.py --record; edited 2026-12-03 when the solution dropped its optional inventory module: that module, its parameters and output removed, and the content module's hash re-taken (its workbook list shrank) Hashes re-derived 2026-12-04 (round 3) from the azuredeploy.json of 5 commits later (c6d3d73, which passed this test against the 12-02 hashes) after _normal began ignoring Bicep's per-module templateHash.",
  "resources": {
   "[variables('checkedApiKeyVaultName')]": {
    "type": "Microsoft.KeyVault/vaults",
@@ -14,13 +14,13 @@
   "abstract-sentinel-data-plane": {
    "type": "Microsoft.Resources/deployments",
    "condition": "[parameters('deployDataPlane')]",
-   "sha256": "3f67a59ab42bf5d7f8e9dd16b6e9fc9e9cb8a9683f69c4f98cecc446e79f2196",
+   "sha256": "cb51717b268a1a86e6c9086f433f1adc7cab99d8a70a4fbcd9ad23e6d940fe18",
    "changed": "2026-12-03 ARM form audit: only the nested template's enableAsim description (store once) and so its templateHash changed; diffed against origin/main ce8fc60"
   },
   "[format('abstract-sentinel-dcr-{0}', variables('familyPlan')[copyIndex()].family)]": {
    "type": "Microsoft.Resources/deployments",
    "condition": "[parameters('deployDataPlane')]",
-   "sha256": "7af5304f25e06a868cd69c6df39f3d39a768f3e77e0521cb1d6f8d29b43e5024"
+   "sha256": "c4ec92a7f25520d7496e846ec9356ec7c7d0824bd56941063e017e499dc215cd"
   },
   "abstract-sentinel-content": {
    "type": "Microsoft.Resources/deployments",
@@ -30,7 +30,7 @@
   "abstract-sentinel-playbook-grants": {
    "type": "Microsoft.Resources/deployments",
    "condition": "[variables('grantPlaybooks')]",
-   "sha256": "053ec501b54f4ab86c36a9a215565807e9c07f6353a9ea1521e6d4c36ea05274"
+   "sha256": "fe02e5982e7a7748f3c071c4dac7ca6b5505187aa39591b2d6ec884da9f3fa69"
   }
  },
  "parameters": {

@@ -1,0 +1,470 @@
+#!/usr/bin/env python3
+"""The Abstract API custom connector and the three playbooks built on it (round 3), as nested ARM templates.
+
+build_content.py calls connector_template() and playbook_template(name) and places them in content.json: the connector
+as its own nested deployment (and a Content hub LogicAppsCustomConnector item), each playbook as the nested deployment
+the content pack used to supply.
+
+Every Abstract path, method, header and body field here is in the merged API spec
+(Abstracts APIPhany/openapi/openapi.complete.json), read 2026-12-04:
+
+  POST /v1/streamviewer/search             GetEvents -> Events; 429 when every concurrent search slot is taken
+  POST /v1/ase/workflows/verdict           VerdictWorkflowRequest {insight_id} -> 202 VerdictTaskResponse {task_id}
+  GET  /v1/ase/workflows/verdict/{task_id} 200 VerdictWorkflowResponse {verdict, confidence 0..100, summary, ...};
+                                           202 while running; 404 for an unknown task
+  POST /v2/rule-tuning-filters/            TuningFilterCombinationCreate {title, tuning_filter_combination} -> 201 {nanoid}
+
+Each takes the tenant in x-as-vendor-account-id and the API key as "Authorization: Bearer <key>".
+
+How the playbooks are built:
+  * The key is the Key Vault secret the destination script uses. main.bicep hands it to each playbook's Abstract
+    connection through a Key Vault reference (playbook-connections.bicep, getSecret), so it never appears in a template,
+    a parameter file or a run. A Logic App cannot send an Authorization header to a custom connector as an operation
+    parameter (401 "Not authenticated", lab evidence 215), so the connector declares API-key security on that header.
+    After rotating the secret, redeploy to refresh the connections.
+  * Microsoft Sentinel is reached through the azuresentinel connection with the playbook's managed identity.
+  * Every Abstract call and the Key Vault read retry with exponential backoff, four tries in all (the first call and
+    three retries), which covers 408, 429 and 5xx.
+  * The calls run inside a Try scope. A Catch scope runs when Try fails or times out: it comments the incident with each
+    failed step and its HTTP status, then ends the run as Failed, so a failure is never silent.
+  * ASTRO Verdict and Tune at Source label the incident (Abstract verdict: <verdict>, Abstract verdict: below threshold,
+    Abstract tuning filter created), which the workbook counts from SecurityIncident.
+  * ASTRO Verdict acts only when the confidence is at least verdictConfidenceThreshold (default 80), above 0, and the
+    verdict is one the API documents. Below that it comments that no verdict was recorded and changes nothing.
+"""
+import copy
+import json
+
+# --------------------------------------------------------------------------------------------- constants
+CONNECTOR_NAME = "Abstract-Security-API"
+RETRY = {"type": "exponential", "count": 3, "interval": "PT10S", "minimumInterval": "PT5S", "maximumInterval": "PT2M"}
+SECURE_IN = {"secureData": {"properties": ["inputs"]}}
+SENTINEL = "@parameters('$connections')['azuresentinel']['connectionId']"
+ABSTRACT = "@parameters('$connections')['abstractsecurity']['connectionId']"
+INCIDENT = "@triggerBody()?['object']?['id']"
+KEY_HEADER = {"x-as-vendor-account-id": "@parameters('abstractVendorAccountId')"}
+# VerdictType in the spec: the unified taxonomy and the legacy upper-case values.
+MALICIOUS = ["True-Positive Malicious", "MALICIOUS"]
+FALSE_POSITIVE = ["False-Positive", "FALSE_POSITIVE"]
+BENIGN = ["True-Positive Benign", "BENIGN", "Non-Actionable", "Resolved"]
+SUSPICIOUS = ["Suspicious", "SUSPICIOUS"]
+KNOWN_VERDICTS = MALICIOUS + FALSE_POSITIVE + BENIGN + SUSPICIOUS
+
+
+def alert_detail(key):
+    """The first alert's first value of a custom detail (incidents carry none; alerts do, as a JSON string)."""
+    return ("first(coalesce(json(string(coalesce(first(coalesce(triggerBody()?['object']?['properties']?['Alerts'], createArray()))"
+            f"?['properties']?['additionalData']?['Custom Details'], '{{}}')))?['{key}'], createArray('')))")
+
+
+# --------------------------------------------------------------------------------------------- the connector
+def _op(op_id, summary, description, params, responses):
+    return {"operationId": op_id, "summary": summary, "description": description, "x-ms-visibility": "important",
+            "consumes": ["application/json"], "produces": ["application/json"],
+            "parameters": [
+                {"name": "x-as-vendor-account-id", "in": "header", "required": True, "type": "string",
+                 "x-ms-summary": "Vendor account ID", "description": "The Abstract tenant (vendor account ID)."},
+            ] + params,
+            "responses": responses}
+
+
+def _obj(props, required=None):
+    s = {"type": "object", "properties": props}
+    if required:
+        s["required"] = required
+    return s
+
+
+VERDICT_TASK = _obj({"task_id": {"type": "string"}, "insight_id": {"type": "string"}, "status": {"type": "string"},
+                     "message": {"type": "string"}, "analysis_status": {"type": "string"}, "expected_start_at": {"type": "string"}},
+                    ["task_id"])
+VERDICT = _obj({"success": {"type": "boolean"}, "message": {"type": "string"}, "thread_id": {"type": "string"},
+                "insight_id": {"type": "string"}, "verdict": {"type": "string", "enum": KNOWN_VERDICTS},
+                "confidence": {"type": "integer", "minimum": 0, "maximum": 100}, "summary": {"type": "string"},
+                "evidence": {"type": "array", "items": _obj({"type": {"type": "string"}, "description": {"type": "string"},
+                                                              "weight": {"type": "string"}})},
+                "recommended_actions": {"type": "array", "items": {"type": "string"}},
+                "total_events_analyzed": {"type": "integer"}, "iocs_enriched": {"type": "integer"},
+                "execution_time_ms": {"type": "number"}},
+               ["thread_id", "insight_id", "verdict", "confidence", "summary"])
+
+SWAGGER_PATHS = {
+    "/v1/streamviewer/search": {"post": _op(
+        "SearchEvents", "Search events", "Runs a search over the tenant's events and returns the matching rows. Refused with "
+        "429 when every concurrent search slot is in use.",
+        [{"name": "body", "in": "body", "required": True, "schema": _obj({
+            "start_time": {"type": "string", "format": "date-time"}, "end_time": {"type": "string", "format": "date-time"},
+            "page_number": {"type": "integer", "default": 1}, "page_size": {"type": "integer", "default": 30, "maximum": 10000},
+            "selected_fields": {"type": "array", "items": {"type": "string"}}, "kql_query": {"type": "string"},
+            "order_by": {"type": "string"}, "order_type": {"type": "string", "enum": ["asc", "desc"]}})}],
+        {"200": {"description": "The matching events", "schema": _obj({"events": {"type": "array", "items": {"type": "object"}},
+                                                                         "metadata": {"type": "object"}}, ["events", "metadata"])},
+         "429": {"description": "Every concurrent search slot is in use"}})},
+    "/v1/ase/workflows/verdict": {"post": _op(
+        "StartVerdict", "Start an ASTRO verdict", "Starts the verdict workflow for an Abstract insight and returns its task_id "
+        "(HTTP 202). The workflow typically takes 2 to 4 minutes.",
+        [{"name": "body", "in": "body", "required": True, "schema": _obj({"insight_id": {"type": "string"}}, ["insight_id"])}],
+        {"202": {"description": "Started", "schema": VERDICT_TASK}, "404": {"description": "Insight not found"}})},
+    "/v1/ase/workflows/verdict/{task_id}": {"get": _op(
+        "GetVerdict", "Get an ASTRO verdict", "Returns the verdict once the workflow completed (HTTP 200), the task status "
+        "while it runs (HTTP 202), or 404 for an unknown task.",
+        [{"name": "task_id", "in": "path", "required": True, "type": "string", "x-ms-summary": "Task ID"}],
+        {"200": {"description": "Completed", "schema": VERDICT}, "202": {"description": "Still running", "schema": VERDICT_TASK},
+         "404": {"description": "Unknown task"}})},
+    "/v2/rule-tuning-filters/": {"post": _op(
+        "CreateTuningFilter", "Create a tuning filter", "Defines a tuning filter combination. It suppresses findings only on "
+        "rules it is attached to; creating it changes no rule.",
+        [{"name": "body", "in": "body", "required": True,
+          "schema": _obj({"title": {"type": "string"}, "tuning_filter_combination": {"type": "object"}},
+                         ["title", "tuning_filter_combination"])}],
+        {"201": {"description": "Created", "schema": _obj({"nanoid": {"type": "string"}, "title": {"type": "string"},
+                                                           "tuning_filter_combination": {"type": "object"},
+                                                           "applied_rule_count": {"type": "integer"}}, ["nanoid", "title"])}})},
+}
+
+
+def swagger():
+    return {"swagger": "2.0",
+            "info": {"title": "Abstract Security", "version": "1.0",
+                     "description": "Abstract Security API operations used by the Abstract Security for Microsoft Sentinel playbooks."},
+            "host": "[replace(replace(parameters('abstractBaseUrl'), 'https://', ''), '/', '')]",
+            "basePath": "/", "schemes": ["https"], "consumes": ["application/json"], "produces": ["application/json"],
+            "paths": copy.deepcopy(SWAGGER_PATHS), "definitions": {},
+            # The key is the connection's: a Logic App cannot pass an Authorization header to a custom connector as an
+            # operation parameter (the API answered 401 "Not authenticated", lab evidence 215).
+            "securityDefinitions": {"api_key": {"type": "apiKey", "in": "header", "name": "Authorization"}},
+            "security": [{"api_key": []}]}
+
+
+def connector_template():
+    """Nested template: the Microsoft.Web/customApis Abstract connector."""
+    return {
+        "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+        "contentVersion": "1.0.0.0",
+        "parameters": {
+            "connectorName": {"type": "string", "defaultValue": CONNECTOR_NAME},
+            "location": {"type": "string", "metadata": {"description": "Region of the connector; the playbooks that use it are in the same region."}},
+            "abstractBaseUrl": {"type": "string", "defaultValue": "https://api.abstractsecurity.app"},
+        },
+        "resources": [{
+            "type": "Microsoft.Web/customApis", "apiVersion": "2016-06-01", "name": "[parameters('connectorName')]",
+            "location": "[parameters('location')]",
+            "properties": {
+                "displayName": "Abstract Security",
+                "description": "Abstract Security API: search events, ASTRO verdicts and tuning filters, for the Abstract Security playbooks.",
+                "iconUri": "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/abstract-logo-black.svg",
+                "brandColor": "#FF216B",
+                "apiType": "Rest",
+                "backendService": {"serviceUrl": "[parameters('abstractBaseUrl')]"},
+                "swagger": swagger(),
+                "capabilities": [],
+                "connectionParameters": {"api_key": {"type": "securestring", "uiDefinition": {
+                    "displayName": "API key", "description": "Bearer and the Abstract API key: Bearer <key>.",
+                    "tooltip": "The Abstract API key, prefixed with Bearer and a space.",
+                    "constraints": {"tabIndex": 2, "clearText": False, "required": "true"}}}},
+            },
+        }],
+        "outputs": {"connectorId": {"type": "string", "value": "[resourceId('Microsoft.Web/customApis', parameters('connectorName'))]"}},
+    }
+
+
+# --------------------------------------------------------------------------------------------- workflow pieces
+def sentinel_comment(message, run_after=None):
+    a = {"type": "ApiConnection",
+         "inputs": {"host": {"connection": {"name": SENTINEL}}, "method": "post", "path": "/Incidents/Comment",
+                    "body": {"incidentArmId": INCIDENT, "message": message}, "retryPolicy": copy.deepcopy(RETRY)}}
+    a["runAfter"] = run_after or {}
+    return a
+
+
+def sentinel_update(body, run_after=None):
+    return {"type": "ApiConnection", "runAfter": run_after or {},
+            "inputs": {"host": {"connection": {"name": SENTINEL}}, "method": "put", "path": "/Incidents",
+                       "body": {"incidentArmId": INCIDENT, **body}, "retryPolicy": copy.deepcopy(RETRY)}}
+
+
+def sentinel_label(tag_expr, run_after=None):
+    """Adds an incident label. Labels are in SecurityIncident (comments are not), so the workbook counts verdicts by them."""
+    return sentinel_update({"tagsToAdd": {"TagsToAdd": [{"Tag": tag_expr}]}}, run_after)
+
+
+def abstract_call(method, path, body=None, run_after=None, async_off=False):
+    inputs = {"host": {"connection": {"name": ABSTRACT}}, "method": method, "path": path,
+              "headers": dict(KEY_HEADER), "retryPolicy": copy.deepcopy(RETRY)}
+    if body is not None:
+        inputs["body"] = body
+    a = {"type": "ApiConnection", "inputs": inputs, "runAfter": run_after or {},
+         "runtimeConfiguration": copy.deepcopy(SECURE_IN)}
+    if async_off:
+        # A 202 is the answer here (task started, or still running), not an invitation to poll a Location header.
+        a["operationOptions"] = "DisableAsyncPattern"
+    return a
+
+
+def catch(title):
+    """Runs when Try fails or times out: comment each failed step and its HTTP status, then fail the run."""
+    return {
+        "Failed_steps": {
+            "type": "Query", "runAfter": {},
+            "inputs": {"from": "@result('Try')",
+                       "where": "@and(not(equals(item()?['status'], 'Succeeded')), not(equals(item()?['status'], 'Skipped')))"}},
+        "Failure_lines": {
+            "type": "Select", "runAfter": {"Failed_steps": ["Succeeded"]},
+            "inputs": {"from": "@body('Failed_steps')",
+                       "select": "@concat(item()?['name'], ': ', item()?['status'], if(empty(string(coalesce(item()?['outputs']?['statusCode'], ''))), '', concat(' (HTTP ', string(item()?['outputs']?['statusCode']), ')')), if(empty(coalesce(item()?['code'], '')), '', concat(', ', item()?['code'])))"}},
+        "Comment_failure": sentinel_comment(
+            f"<p><b>{title}</b> failed, so this incident was not updated by it.</p>"
+            "<p>@{join(body('Failure_lines'), '<br>')}</p>"
+            "<p>Calls that timed out or got HTTP 408, 429 or a server error were retried with exponential backoff, four tries "
+            "in all; other errors are not retried. Open the Logic App's run history for "
+            "the details; the API key is never shown there. Common causes: no key on the playbook's Abstract connection, "
+            "or a wrong or expired one (HTTP 401: redeploy the solution with the key in Key Vault, or edit the API "
+            "connection abstractsecurity-&lt;playbook&gt;), a wrong vendor account ID (HTTP 403 or 404), or the Abstract "
+            "API busy (HTTP 429).</p>",
+            {"Failure_lines": ["Succeeded"]}),
+        "Fail_the_run": {"type": "Terminate", "runAfter": {"Comment_failure": ["Succeeded", "Failed"]},
+                         "inputs": {"runStatus": "Failed", "runError": {"code": "AbstractCallFailed",
+                                                                        "message": f"{title}: an Abstract call failed; see the incident comment."}}},
+    }
+
+
+def try_catch(title, try_actions, run_after=None):
+    return {
+        "Try": {"type": "Scope", "actions": try_actions, "runAfter": run_after or {}},
+        "Catch": {"type": "Scope", "actions": catch(title), "runAfter": {"Try": ["Failed", "TimedOut"]}},
+    }
+
+
+KEY_HOWTO = ("To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key, or set "
+             "keyVaultSecretUri to the Key Vault secret that holds the key (with keyVaultMode None, or in this playbook: Logic "
+             "app &gt; Parameters); the playbook's managed identity needs Key Vault Secrets User on that secret.")
+
+
+def key_gate(title, skipped, actions):
+    return {"Abstract_key_configured": {
+        "type": "If", "runAfter": {},
+        "expression": {"not": {"equals": ["@coalesce(parameters('keyVaultSecretUri'), '')", ""]}},
+        "actions": actions,
+        "else": {"actions": {"Comment_key_not_configured": sentinel_comment(
+            f"<p><b>Abstract Security</b>: {title} ran, but the Abstract API key is not configured (the playbook's "
+            f"keyVaultSecretUri is empty), {skipped}</p><p>{KEY_HOWTO}</p>")}}}}
+
+
+# --------------------------------------------------------------------------------------------- the three playbooks
+def enrich_actions():
+    events = "coalesce(body('Search_Abstract_events')?['events'], json('[]'))"
+    return key_gate("Enrich Incident", "so this incident was not enriched with Abstract events.", try_catch("Abstract Security - Enrich Incident", {
+        "Compute_window": {"type": "Compose", "runAfter": {},
+                           "inputs": {"start_time": "@{addHours(utcNow(), mul(parameters('lookbackHours'), -1))}",
+                                      "end_time": "@{utcNow()}"}},
+        "Search_Abstract_events": abstract_call("post", "/v1/streamviewer/search", {
+            "page_size": 25,
+            "selected_fields": ["id", "@@timestamp", "severity", "product", "vendor", "message", "source_ipv4", "dest_ipv4", "user_name"],
+            "start_time": "@{outputs('Compute_window')['start_time']}", "end_time": "@{outputs('Compute_window')['end_time']}"},
+            {"Compute_window": ["Succeeded"]}),
+        "Add_comment_to_incident": sentinel_comment(
+            "<h3>Abstract Security - Enrich Incident</h3><p>Abstract events from the last @{parameters('lookbackHours')} "
+            f"hours: <b>@{{length({events})}}</b> returned (at most 25). First matches:</p>"
+            f"<pre>@{{substring(string({events}), 0, min(2800, length(string({events}))))}}</pre>",
+            {"Search_Abstract_events": ["Succeeded"]}),
+    }))
+
+
+def verdict_actions():
+    v = "coalesce(body('Get_verdict')?['verdict'], '')"
+    c = "int(coalesce(body('Get_verdict')?['confidence'], 0))"
+    verdict_comment = ("<h3>Abstract Security - ASTRO Verdict</h3><p><b>Verdict:</b> @{body('Get_verdict')?['verdict']} &nbsp; "
+                       "<b>Confidence:</b> @{body('Get_verdict')?['confidence']}% (threshold @{parameters('verdictConfidenceThreshold')}%)</p>"
+                       "<p>@{coalesce(body('Get_verdict')?['summary'], '')}</p><p><b>Recommended actions:</b></p>"
+                       "<pre>@{string(coalesce(body('Get_verdict')?['recommended_actions'], json('[]')))}</pre>"
+                       "<p><i>Events analyzed: @{coalesce(body('Get_verdict')?['total_events_analyzed'], 0)} · IOCs enriched: "
+                       "@{coalesce(body('Get_verdict')?['iocs_enriched'], 0)} · Abstract insight @{outputs('Get_Abstract_insight_id')}</i></p>")
+    act = {
+        "Comment_verdict": sentinel_comment(verdict_comment),
+        "Label_verdict": sentinel_label(f"@{{concat('Abstract verdict: ', {v})}}", {"Comment_verdict": ["Succeeded"]}),
+        "Malicious_raise_severity": {
+            "type": "If", "runAfter": {"Label_verdict": ["Succeeded"]},
+            "expression": {"or": [{"equals": [f"@{v}", x]} for x in MALICIOUS]},
+            "actions": {"Update_incident_severity": sentinel_update({"severity": "High"})},
+            "else": {"actions": {"Benign_close": {
+                "type": "If", "runAfter": {},
+                "expression": {"and": [{"equals": ["@parameters('verdictCloseBenign')", True]},
+                                       {"or": [{"equals": [f"@{v}", x]} for x in FALSE_POSITIVE + BENIGN]}]},
+                "actions": {"Close_incident": sentinel_update({
+                    "status": "Closed",
+                    "classification": {
+                        "ClassificationAndReason": f"@{{if(or(equals({v}, 'False-Positive'), equals({v}, 'FALSE_POSITIVE')), 'FalsePositive - IncorrectAlertLogic', 'BenignPositive - SuspiciousButExpected')}}",
+                        "ClassificationReasonText": f"@{{concat('Closed by Abstract Security - ASTRO Verdict: ', {v}, ' at ', string({c}), '% confidence (threshold ', string(parameters('verdictConfidenceThreshold')), '%).')}}"}})},
+                "else": {"actions": {}}}}}},
+    }
+    guard = {
+        "Verdict_ready": {
+            "type": "If", "runAfter": {"Poll_until_complete": ["Succeeded"]},
+            "expression": {"equals": ["@outputs('Get_verdict')?['statusCode']", 200]},
+            "actions": {"Confidence_guard": {
+                "type": "If", "runAfter": {},
+                # Act only on a documented verdict, above 0 and at least the threshold. Confidence 0 is what the API
+                # returns for an insight nothing examined, so it is never acted on whatever the threshold.
+                "expression": {"and": [
+                    {"greater": [f"@{c}", 0]},
+                    {"greaterOrEquals": [f"@{c}", "@parameters('verdictConfidenceThreshold')"]},
+                    {"or": [{"equals": [f"@{v}", x]} for x in KNOWN_VERDICTS]}]},
+                "actions": act,
+                "else": {"actions": {"Label_below_threshold": sentinel_label("Abstract verdict: below threshold",
+                                                                              {"Comment_below_threshold": ["Succeeded"]}),
+                                     "Comment_below_threshold": sentinel_comment(
+                    "<p><b>Abstract Security - ASTRO Verdict</b>: ASTRO answered <b>@{coalesce(body('Get_verdict')?['verdict'], 'no verdict')}</b> "
+                    "at <b>@{coalesce(body('Get_verdict')?['confidence'], 0)}%</b> confidence, below the "
+                    "@{parameters('verdictConfidenceThreshold')}% threshold (a confidence of 0 is never acted on). No verdict was "
+                    "recorded and the incident was not changed. Abstract insight @{outputs('Get_Abstract_insight_id')}.</p>")}}}},
+            "else": {"actions": {"Comment_still_running": sentinel_comment(
+                "<p><b>Abstract Security - ASTRO Verdict</b>: the verdict for Abstract insight @{outputs('Get_Abstract_insight_id')} "
+                "was still running after 15 minutes. No verdict was recorded; see the insight in Abstract.</p>")}}},
+    }
+    try_actions = {
+        "Start_verdict_workflow": abstract_call("post", "/v1/ase/workflows/verdict",
+                                                {"insight_id": "@{outputs('Get_Abstract_insight_id')}"},
+                                                {}, async_off=True),
+        "Poll_until_complete": {
+            "type": "Until", "runAfter": {"Start_verdict_workflow": ["Succeeded"]},
+            "expression": "@equals(outputs('Get_verdict')?['statusCode'], 200)",
+            "limit": {"count": 60, "timeout": "PT15M"},
+            "actions": {
+                "Delay_15s": {"type": "Wait", "runAfter": {}, "inputs": {"interval": {"count": 15, "unit": "Second"}}},
+                "Get_verdict": abstract_call(
+                    "get", "/v1/ase/workflows/verdict/@{encodeURIComponent(body('Start_verdict_workflow')?['task_id'])}",
+                    None, {"Delay_15s": ["Succeeded"]}, async_off=True)}},
+        **guard,
+    }
+    body = {"Has_insight_id": {
+        "type": "If", "runAfter": {},
+        "expression": {"not": {"equals": ["@outputs('Get_Abstract_insight_id')", ""]}},
+        "actions": try_catch("Abstract Security - ASTRO Verdict", try_actions),
+        "else": {"actions": {"Comment_no_mapping": sentinel_comment(
+            "<p><b>Abstract Security - ASTRO Verdict</b> ran, but no <code>AbstractInsightId</code> custom detail was found "
+            "on this incident's alerts, so no verdict was requested. The Abstract Security - Finding rule maps it; map it on "
+            "other rules to use this playbook with them.</p>")}}}}
+    return {"Get_Abstract_insight_id": {"type": "Compose", "runAfter": {}, "inputs": f"@{alert_detail('AbstractInsightId')}"},
+            **{k: dict(a, runAfter={"Get_Abstract_insight_id": ["Succeeded"]})
+               for k, a in key_gate("ASTRO Verdict", "so no ASTRO verdict was requested for this incident.", body).items()}}
+
+
+def tune_actions():
+    filt = {"title": "@{concat('Sentinel FP - incident #', string(coalesce(triggerBody()?['object']?['properties']?['incidentNumber'], 0)), ' (', "
+                     f"coalesce({alert_detail('EventProduct')}, 'abstract'), ')')}}",
+            "tuning_filter_combination": {
+                "operator": "and", "source": "sentinel-disposition",
+                "abstract_insight_id": f"@{{{alert_detail('AbstractInsightId')}}}",
+                "conditions": [{"field": "source_ipv4", "field_type": "Ipv4", "operation": "EQUALS",
+                                "value": "@outputs('Get_source_ip')"}]}}
+    try_actions = {
+        "Create_tuning_filter": abstract_call("post", "/v2/rule-tuning-filters/", filt, {}),
+        "Comment_result": sentinel_comment(
+            "<h3>Abstract Security - Tune at Source</h3><p>Incident classified <b>@{outputs('Read_classification')}</b>. "
+            "Created Abstract tuning filter <b>@{body('Create_tuning_filter')?['nanoid']}</b> for source IP "
+            "@{outputs('Get_source_ip')}. It changes nothing until it is attached to a rule in Abstract; review its condition there "
+            "before you attach it.</p>",
+            {"Create_tuning_filter": ["Succeeded"]}),
+        "Label_tuned": sentinel_label("Abstract tuning filter created", {"Comment_result": ["Succeeded"]}),
+    }
+    has_ip = {"Has_source_ip": {
+        "type": "If", "runAfter": {},
+        "expression": {"not": {"equals": ["@outputs('Get_source_ip')", ""]}},
+        "actions": try_catch("Abstract Security - Tune at Source", try_actions),
+        "else": {"actions": {"Comment_no_ip": sentinel_comment(
+            "<p><b>Abstract Security - Tune at Source</b> ran (incident classified <b>@{outputs('Read_classification')}</b>), "
+            "but found no <code>SrcIpAddr</code> custom detail to build a precise tuning filter. Map SrcIpAddr on the "
+            "originating analytics rule, or tune in Abstract.</p>")}}}}
+    gated = key_gate("Tune at Source", "so no tuning filter was created in Abstract for this incident (classified "
+                     "<b>@{outputs('Read_classification')}</b>).", has_ip)
+    return {
+        "Read_classification": {"type": "Compose", "runAfter": {},
+                                "inputs": "@coalesce(triggerBody()?['object']?['properties']?['classification'], '')"},
+        "Is_false_positive": {
+            "type": "If", "runAfter": {"Read_classification": ["Succeeded"]},
+            "expression": {"or": [{"equals": ["@outputs('Read_classification')", "FalsePositive"]},
+                                  {"equals": ["@outputs('Read_classification')", "BenignPositive"]}]},
+            "actions": {"Get_source_ip": {"type": "Compose", "runAfter": {}, "inputs": f"@{alert_detail('SrcIpAddr')}"},
+                        **{k: dict(a, runAfter={"Get_source_ip": ["Succeeded"]}) for k, a in gated.items()}},
+            "else": {"actions": {}}},
+    }
+
+
+PLAYBOOKS = {
+    "Abstract-Enrich-Incident": {"deployment": "abstract-playbook-enrich", "actions": enrich_actions,
+                                 "extra": {"lookbackHours": {"type": "int", "defaultValue": 24}}},
+    "Abstract-Verdict": {"deployment": "abstract-playbook-verdict", "actions": verdict_actions,
+                         "extra": {"verdictConfidenceThreshold": {"type": "int", "defaultValue": 80, "minValue": 1, "maxValue": 100},
+                                   "verdictCloseBenign": {"type": "bool", "defaultValue": False}}},
+    "Abstract-Tune-At-Source": {"deployment": "abstract-playbook-tune", "actions": tune_actions, "extra": {}},
+}
+
+
+def playbook_template(name):
+    """Nested template for one playbook: its two connections and the Logic App."""
+    pb = PLAYBOOKS[name]
+    extra = copy.deepcopy(pb["extra"])
+    params = {
+        "PlaybookName": {"type": "string", "defaultValue": name},
+        "abstractVendorAccountId": {"type": "string"},
+        "keyVaultSecretUri": {"type": "string", "metadata": {"description": "Key Vault secret URI of the Abstract API key (with ?api-version). Read at run time with the playbook's managed identity."}},
+        **extra,
+        "connectorName": {"type": "string", "defaultValue": CONNECTOR_NAME},
+        "location": {"type": "string", "metadata": {"description": "Region of the playbook's Logic App and API connections."}},
+    }
+    wf_params = {"$connections": {"type": "Object"}, "abstractVendorAccountId": {"type": "string"},
+                 "keyVaultSecretUri": {"type": "string"}}
+    wf_values = {"abstractVendorAccountId": {"value": "[parameters('abstractVendorAccountId')]"},
+                 "keyVaultSecretUri": {"value": "[parameters('keyVaultSecretUri')]"}}
+    for k, v in extra.items():
+        wf_params[k] = {"type": "Int" if v["type"] == "int" else "Bool"}
+        wf_values[k] = {"value": f"[parameters('{k}')]"}
+    return {
+        "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+        "contentVersion": "1.0.0.0",
+        "parameters": params,
+        "variables": {"AzureSentinelConnectionName": "[concat('azuresentinel-', parameters('PlaybookName'))]",
+                      "AbstractConnectionName": "[concat('abstractsecurity-', parameters('PlaybookName'))]"},
+        "resources": [
+            {"type": "Microsoft.Web/connections", "apiVersion": "2016-06-01", "name": "[variables('AzureSentinelConnectionName')]",
+             "location": "[parameters('location')]", "kind": "V1",
+             "properties": {"displayName": "[variables('AzureSentinelConnectionName')]", "customParameterValues": {},
+                            "parameterValueType": "Alternative",
+                            "api": {"id": "[concat('/subscriptions/', subscription().subscriptionId, '/providers/Microsoft.Web/locations/', parameters('location'), '/managedApis/azuresentinel')]"}}},
+            {"type": "Microsoft.Web/connections", "apiVersion": "2016-06-01", "name": "[variables('AbstractConnectionName')]",
+             "location": "[parameters('location')]",
+             "properties": {"displayName": "[variables('AbstractConnectionName')]", "parameterValues": {},
+                            "api": {"id": "[resourceId('Microsoft.Web/customApis', parameters('connectorName'))]"}}},
+            {"type": "Microsoft.Logic/workflows", "apiVersion": "2019-05-01", "name": "[parameters('PlaybookName')]",
+             "location": "[parameters('location')]", "identity": {"type": "SystemAssigned"},
+             "tags": {"hidden-SentinelTemplateName": name, "hidden-SentinelTemplateVersion": "2.0"},
+             "dependsOn": ["[resourceId('Microsoft.Web/connections', variables('AzureSentinelConnectionName'))]",
+                           "[resourceId('Microsoft.Web/connections', variables('AbstractConnectionName'))]"],
+             "properties": {
+                 "state": "Enabled",
+                 "definition": {
+                     "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+                     "contentVersion": "1.0.0.0", "parameters": wf_params,
+                     "triggers": {"Microsoft_Sentinel_incident": {
+                         "type": "ApiConnectionWebhook",
+                         "inputs": {"body": {"callback_url": "@{listCallbackUrl()}"},
+                                    "host": {"connection": {"name": SENTINEL}}, "path": "/incident-creation"}}},
+                     "actions": pb["actions"](), "outputs": {}},
+                 "parameters": {
+                     "$connections": {"value": {
+                         "azuresentinel": {"connectionId": "[resourceId('Microsoft.Web/connections', variables('AzureSentinelConnectionName'))]",
+                                           "connectionName": "[variables('AzureSentinelConnectionName')]",
+                                           "id": "[concat('/subscriptions/', subscription().subscriptionId, '/providers/Microsoft.Web/locations/', parameters('location'), '/managedApis/azuresentinel')]",
+                                           "connectionProperties": {"authentication": {"type": "ManagedServiceIdentity"}}},
+                         "abstractsecurity": {"connectionId": "[resourceId('Microsoft.Web/connections', variables('AbstractConnectionName'))]",
+                                              "connectionName": "[variables('AbstractConnectionName')]",
+                                              "id": "[resourceId('Microsoft.Web/customApis', parameters('connectorName'))]"}}},
+                     **wf_values}}},
+        ],
+        "outputs": {"principalId": {"type": "string",
+                                    "value": "[reference(resourceId('Microsoft.Logic/workflows', parameters('PlaybookName')), '2019-05-01', 'full').identity.principalId]"}},
+    }
+
+
+if __name__ == "__main__":
+    print(json.dumps({"connector": connector_template(), **{n: playbook_template(n) for n in PLAYBOOKS}}, indent=1)[:4000])

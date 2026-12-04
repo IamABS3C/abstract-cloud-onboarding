@@ -1,0 +1,12 @@
+{"parameters": {
+ "createWorkspace": {"value": true},
+ "tags": {"value": {"purpose": "sentinel-round3-lab"}},
+ "nativeVendors": {"value": ["asim-alert"]},
+ "deployContent": {"value": true},
+ "deployPlaybooks": {"value": true},
+ "deployPlaybookAutomationRules": {"value": false},
+ "keyVaultMode": {"value": "Create"},
+ "abstractVendorAccountId": {"value": "k5ZkaL1zrx"},
+ "grantPlaybookRoles": {"value": true},
+ "verdictConfidenceThreshold": {"value": 80}
+}}

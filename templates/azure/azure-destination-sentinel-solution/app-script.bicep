@@ -82,6 +82,8 @@ module officer '../azure-access-key-vault-secrets-reader/main.bicep' = if (useVa
 }
 
 resource appScript 'Microsoft.Resources/deploymentScripts@2023-08-01' = {
+  // A fixed name: the module's outputs read the script by it, and an interpolated name puts format() into the URI outputs
+  // (arm-ttk: URIs Should Be Properly Constructed). One app script per resource group, as before round 3.
   name: 'abstract-create-app'
   location: location
   tags: tags
@@ -95,9 +97,10 @@ resource appScript 'Microsoft.Resources/deploymentScripts@2023-08-01' = {
   properties: {
     azCliVersion: azCliVersion
     retentionInterval: 'PT1H'
-    // Always: the container and its storage go even when the script fails, so the privileged identity is never left
-    // attached to a running container.
-    cleanupPreference: 'Always'
+    // OnSuccess: a failed run's container and storage are kept for retentionInterval (1 hour) so its log can be read,
+    // then Azure removes them. The container has stopped by then; it holds no credential, but the privileged identity
+    // stays attached to the stopped container group for that hour.
+    cleanupPreference: 'OnSuccess'
     timeout: 'PT30M'
     environmentVariables: [
       { name: 'APP_NAME', value: appDisplayName }

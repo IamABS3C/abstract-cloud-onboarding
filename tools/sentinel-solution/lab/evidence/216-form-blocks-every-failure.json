@@ -1,0 +1,75 @@
+{
+ "what": "Every fail() in main.bicep (12) and the one failure round 3 added, each mapped to the form rule that stops it or to why the form cannot send it. Form tests: tools/sentinel-solution/form/tests (73 passed 2026-12-04).",
+ "counts": {
+  "template_failures": 13,
+  "form_blocker_or_validation": 8,
+  "unreachable_from_the_form": 5
+ },
+ "rows": [
+  {
+   "failure": "enabledAnalyticsRules unsupported values",
+   "how": "unreachable",
+   "detail": "the form offers a fixed checklist of the six supported keys"
+  },
+  {
+   "failure": "oktaDomain unsafe characters",
+   "how": "form validation",
+   "detail": "textbox oktaDomain regex ^$|^[A-Za-z0-9.-]+$"
+  },
+  {
+   "failure": "laneFamilies unsupported values",
+   "how": "unreachable",
+   "detail": "fixed checklist of the six families"
+  },
+  {
+   "failure": "family-only vendor without its family",
+   "how": "form blocker",
+   "detail": "familyOnlyBlock (Vendors step) and ctFamilyOnlyBlock (content-only run)"
+  },
+  {
+   "failure": "nativeVendors unsupported values",
+   "how": "unreachable",
+   "detail": "fixed checklist from the catalog"
+  },
+  {
+   "failure": "main rule over 20 dataflows",
+   "how": "unreachable",
+   "detail": "worst case the form can send: 1 + 8 ASIM + 1 lake + 9 main-rule vendor dataflows = 19 (catalog, computed 2026-12-04)"
+  },
+  {
+   "failure": "a family rule over 20 dataflows",
+   "how": "unreachable",
+   "detail": "largest family through the form: endpoint, 10 dataflows"
+  },
+  {
+   "failure": "deployDataPlane false without an existing workspace",
+   "how": "form blocker",
+   "detail": "noWorkspaceBlock; the content-only choice sends createWorkspace false with the picked workspace"
+  },
+  {
+   "failure": "keyVaultMode Existing without keyVaultName",
+   "how": "form blocker",
+   "detail": "noKvBlock, and kvExisting is a required dropdown"
+  },
+  {
+   "failure": "keyVaultMode Create/Existing without abstractApiKey",
+   "how": "form validation",
+   "detail": "PasswordBox apiKey required, regex ^\\S+$"
+  },
+  {
+   "failure": "appMode CreateWithScript without the identity",
+   "how": "form validation",
+   "detail": "textbox appIdentityId required, resource-ID regex"
+  },
+  {
+   "failure": "createAbstractDestination prerequisites",
+   "how": "form blockers",
+   "detail": "destNoAppBlock, destNoPickBlock, destScriptNoVaultBlock, destNoKvBlock, destKvPolicyBlock (matrix d03, d04, d06, d07)"
+  },
+  {
+   "failure": "NEW round 3: Existing vault without template deployment (Key Vault reference for the playbook connections)",
+   "how": "form blocker",
+   "detail": "kvTemplateDeploymentBlock (matrix d14; c18 passes with it on)"
+  }
+ ]
+}

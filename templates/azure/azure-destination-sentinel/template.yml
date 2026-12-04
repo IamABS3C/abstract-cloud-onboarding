@@ -271,6 +271,13 @@ parameters:
     counting the catch-all, the ASIM routes and the lake route. Set by the Abstract Security for Microsoft
     Sentinel solution; leave empty when deploying this template on its own.
   default: []
+- name: waitForStreams
+  type: array
+  required: false
+  description: Microsoft-* output streams written by other Data Collection Rules of the same deployment, so a new
+    workspace's tables are waited for once, before any rule. Set by the Abstract Security for Microsoft Sentinel
+    solution for its family rules; leave empty when deploying this template on its own.
+  default: []
 outputs:
 - workspaceName
 - workspaceResourceId
@@ -279,6 +286,7 @@ outputs:
 - dataCollectionEndpointUrl
 - logStreamName
 - rbacAssigned
+- tableWaitSeconds
 - dataFlowCount
 - abstractSentinelOnboarding
 verify:

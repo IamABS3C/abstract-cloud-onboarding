@@ -28,7 +28,7 @@ TEXT = page.visible_text(PAGE)
 
 def test_the_page_is_a_fresh_build_of_the_model():
     ctx = page.Ctx(WT)
-    assert page.render(ctx) == PAGE, "run: python -m tools.sentinel_walkthrough.page"
+    assert page.final(ctx) == PAGE, "run: python -m tools.sentinel_walkthrough.page"
 
 
 def test_the_model_has_the_three_template_opt_ins():
@@ -364,7 +364,9 @@ def test_opt_in_parts_name_their_own_parameter():
         head = PAGE.split(f'id="optin-{sid}"', 1)[1].split("</summary>", 1)[0]
         assert f'<span class="qcount">{param}</span>' in head, sid
     arm_part = PAGE.split('id="arm-optins"', 1)[1].split('id="r-vendors"', 1)[0]
-    assert "takes you from an empty resource group" not in PAGE and "run twice on a new workspace" in arm_part
+    # Round 3: a new workspace no longer needs a second run (the template waits for Sentinel's tables).
+    assert "takes you from an empty resource group" not in PAGE and "one deployment registers the app" in arm_part
+    assert "run twice on a new workspace" not in PAGE
 
 
 def test_installed_by_follows_the_content_hub_record():
@@ -593,7 +595,7 @@ PS_REMOVED = {   # pieces of PowerShell sentences, rows and Done whens split off
 }
 REWORDED = {   # old fragment -> the new one: only the pointer changed
     "With all three on, a deployment (run twice on a new workspace, as the last part of this chapter describes) registers the app, installs the solutions and creates the destinations, one for each rule. The identity that registers the app must exist first.":
-        "With all three on, a deployment (run twice on a new workspace, as the deploy step's More detail describes) registers the app, installs the solutions and creates the destinations, one for each rule. The identity that registers the app must exist first.",
+        "With all three on, one deployment registers the app, installs the solutions and creates the destinations, one for each rule. The identity that registers the app must exist first.",
     "Built from the choices at the top of the quick start. Replace each value in angle brackets.":
         "Built from your choices at the top of this page. Replace each value in angle brackets.",
     "A redeploy deletes no Azure resource. Remove a family rule or a playbook you no longer want by hand. What a rerun writes again is listed under Scenarios, in chapter 01.":
@@ -656,12 +658,31 @@ def renamed(f: str) -> str:
     return f
 
 
+ROUND3_REWORDED = {   # 2026-12-04 round 3: replaced on purpose (one run on a new workspace, the retrying grant, the customer words)
+    "A route into one of Microsoft Sentinel's own tables (CommonSecurityLog, the ASIM tables) needs that table to exist, and Microsoft Sentinel creates them shortly after it is switched on. On a new workspace, deploy, then deploy again with the same inputs once the tables exist: in the portal, open the deployment and select Redeploy. A rerun with the same inputs succeeds: the rule keeps its ID and the app script reuses its own app. With keyVaultMode Create or Existing it writes a new version of the key. If the first run reports InvalidOutputTable, that is this case.",
+    "DCR_ID=$(az monitor data-collection rule show -g \"$RG\" -n \"$DCR\" --query id -o tsv) SP_OID=$(az ad sp list --display-name \"$APP_NAME\" --query \"[0].id\" -o tsv) az role assignment create --assignee-object-id \"$SP_OID\" --assignee-principal-type ServicePrincipal \\ --role \"Monitoring Metrics Publisher\" --scope \"$DCR_ID\" -o none",
+    "Data Collection Rule, plus one per vendor family you split off",
+    "This table has no column that marks Abstract's rows; the tile's query checks only that the vendor table route is deployed. Rows from Microsoft's own connector for this vendor are counted too.",
+    "WS_ID=$(az monitor log-analytics workspace show -g \"$RG\" -n \"$WS\" --query id -o tsv) ASI_OID=$(az ad sp show --id 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --query id -o tsv) # Azure Security Insights az role assignment create --assignee-object-id \"$ASI_OID\" --assignee-principal-type ServicePrincipal \\ --role \"Microsoft Sentinel Automation Contributor\" --scope \"/subscriptions/$SUB/resourceGroups/$RG\" -o none ABSTRACT_VENDOR_ACCOUNT_ID=<abstract-tenant-id>; KV_SECRET_URI=<secret-uri-or-empty> RGP=\"$ARM/subscriptions/$SUB/resourceGroups/$RG/providers\" for p in Abstract-Enrich-Incident Abstract-Verdict Abstract-Tune-At-Source; do az rest --method put --url \"$RGP/Microsoft.Web/connections/azuresentinel-$p?api-version=2016-06-01\" --body @\"$(fill playbook-$p.connection.json)\" -o none az rest --method put --url \"$RGP/Microsoft.Logic/workflows/$p?api-version=2017-07-01\" --body @\"$(fill playbook-$p.workflow.json)\" -o none PID_=$(az rest --method get --url \"$RGP/Microsoft.Logic/workflows/$p?api-version=2017-07-01\" --query identity.principalId -o tsv) az role assignment create --assignee-object-id \"$PID_\" --assignee-principal-type ServicePrincipal \\ --role \"Microsoft Sentinel Responder\" --scope \"$WS_ID\" -o none done",
+    "with the list of your vendor table routes, for example",
+    "workbooks, with 4 hunting queries",
+}
+
+
 def test_everything_the_chapters_and_quick_start_said_is_still_on_the_page():
     """Compares text, fragment by fragment, with the page as it was before the one flow. The quick start reworded a few
-    terms (lane, catch-all, data plane) that the chapters kept, so both sides are compared through quick_terms."""
+    terms (lane, catch-all, data plane) that the chapters kept, so both sides are compared through quick_terms. Round 3 put
+    the same customer words on the whole page (page.CUSTOMER_WORDS), so both sides go through that pass too."""
     old = json.loads((REPO / "tools/templates/tests/fixtures/sentinel_playbook_text_before_one_flow.json").read_text())["fragments"]
-    norm = lambda x: page.quick_terms(html.escape(x, quote=False))  # noqa: E731
-    new = {norm(x) for x in _fragments(PAGE)}
+    norm_a = lambda x: page.quick_terms(page.customer_words(html.escape(x, quote=False)))  # noqa: E731
+    norm_b = lambda x: page.customer_words(page.quick_terms(html.escape(x, quote=False)))  # noqa: E731
+    frags = _fragments(PAGE)
+    new = {norm_a(x) for x in frags} | {norm_b(x) for x in frags}
+
+    class _Norm:   # an old fragment is kept when it matches under either order of the two word passes
+        def __call__(self, x):
+            return norm_a(x)
+    norm = _Norm()
     ps_blocks = {re.sub(r"\s+", " ", b["code"]).strip() for b in blocks.code_blocks(WT) if b["kind"] == "powershell"}
     hidden_steps = " ".join(re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", json.dumps(s)))) for s in WT["steps"] if s["id"] in page.PAGE_HIDDEN_STEPS)
     lost = []
@@ -670,7 +691,7 @@ def test_everything_the_chapters_and_quick_start_said_is_still_on_the_page():
     # an option's description or a line beside the control. Listed, not waived: a new loss still fails.
     audit = set(json.loads((REPO / "tools/templates/tests/fixtures/sentinel_playbook_text_audit_2026_12_03.json").read_text())["fragments"])
     for f in old:
-        if f in REMOVED or f in PS_REMOVED or f.startswith(REMOVED_PREFIX) or f in audit:
+        if f in REMOVED or f in PS_REMOVED or f.startswith(REMOVED_PREFIX) or f in audit or f in ROUND3_REWORDED:
             continue
         if re.search("discover", f, re.I) or f in DISCOVERY_REMOVED:   # Discovery left the solution and the guides
             continue
@@ -687,7 +708,7 @@ def test_everything_the_chapters_and_quick_start_said_is_still_on_the_page():
             continue
         if f in RENAMED_PIECES:
             continue
-        if norm(f) not in new and norm(renamed(f)) not in new:
+        if not ({norm_a(f), norm_b(f), norm_a(renamed(f)), norm_b(renamed(f))} & new):
             lost.append(f)
     assert lost == [], f"{len(lost)} fragments of the old page are gone: {lost}"
     assert len(old) > 2000

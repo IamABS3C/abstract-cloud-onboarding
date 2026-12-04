@@ -465,6 +465,11 @@ def _register_files(out: Path) -> None:
         _reg(n, "automation-rule", f"The automation rule that runs a playbook ({what}); installed with the playbooks' automation rules, switched off.",
              "Microsoft Sentinel › Configuration › Automation › Create › Automation rule: action Run playbook",
              f'az rest --method put --url "$SI/automationRules/<id>?api-version=2023-02-01-preview" --body @"$(fill {n})"', "build_downloads()")
+    _reg("playbook-connector.json", "playbook", "The Abstract Security API custom connector Abstract-Security-API the three playbooks call: "
+         "search events, ASTRO verdicts, tuning filters. API-key security on the Authorization header.",
+         "No portal form loads a connector definition: use the Azure CLI or PowerShell step.",
+         'az rest --method put --url "$RGP/Microsoft.Web/customApis/Abstract-Security-API?api-version=2016-06-01" --body @"$(fill playbook-connector.json)"',
+         "build_downloads()")
     for p in ("Abstract-Enrich-Incident", "Abstract-Verdict", "Abstract-Tune-At-Source"):
         _reg(f"playbook-{p}.connection.json", "playbook", f"The Microsoft Sentinel API connection azuresentinel-{p} the playbook {p} signs in through (managed identity).",
              "No portal form loads it: use the Azure CLI or PowerShell step.",
@@ -1467,8 +1472,9 @@ $Url = "https://graph.microsoft.com/v1.0/servicePrincipals/$MiOid/appRoleAssignm
 @(((Invoke-AzRestMethod -Uri $Url).Content | ConvertFrom-Json).value).Count      # 0: the identity holds no Microsoft Graph permission"""
 
 # The Abstract workbook's tabs that have a picture (the other two, Compare workspaces and How to use, have none).
-WORKBOOK_SHOTS = [("overview", "Overview"), ("sources-coverage", "Sources & coverage"), ("data-health", "Data health"),
-                  ("security-activity", "Security activity"), ("detections-response", "Detections & response"), ("cost-volume", "Cost & volume")]
+WORKBOOK_SHOTS = [("the-case", "The case"), ("sources-coverage", "Sources & coverage"), ("data-health", "Data health"),
+                  ("security-activity", "Security activity"), ("detections-response", "Detections & response"), ("cost-volume", "Cost & volume"),
+                  ("compare-workspaces", "Compare workspaces"), ("how-to-use", "How to use")]
 # Pictures captured for this guide in the lab portal on 2026-12-03 (capture-1203 shots.json, OCR-checked), by step. The
 # captions describe what each shows without quoting the content names, which this release renamed.
 EXTRA_SHOTS = {

@@ -58,6 +58,8 @@ locals {
     abstractVendorAccountId       = var.abstractVendorAccountId
     keyVaultSecretUri             = var.keyVaultSecretUri
     lookbackHours                 = var.lookbackHours
+    verdictConfidenceThreshold    = var.verdictConfidenceThreshold
+    verdictCloseBenign            = var.verdictCloseBenign
     keyVaultMode                  = var.keyVaultMode
     abstractApiKey                = var.abstractApiKey
     keyVaultName                  = var.keyVaultName

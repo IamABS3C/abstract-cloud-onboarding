@@ -52,13 +52,19 @@ WORK="$(mktemp -d)"
 RESULTS="$WORK/results.jsonl"; : > "$RESULTS"
 
 # GET with retries: a role assignment made in the same deployment reaches the identity's token after minutes, so 401,
-# 403 and AuthorizationFailed are retried for up to RBAC_WAIT_MINUTES; anything else fails at once.
+# 403 and AuthorizationFailed are retried for up to RBAC_WAIT_MINUTES; throttling, server errors and dropped
+# connections are retried with exponential backoff (10, 20, 40, 60 s; 5 tries); anything else fails at once.
+TRANSIENT='TooManyRequests|429|InternalServerError|ServiceUnavailable|GatewayTimeout|BadGateway|50[0234]|timed out|Connection (reset|aborted|refused)|RetryableError'
 get() {
-  local url="$1" out="$2" deadline=$(( $(date +%s) + RBAC_WAIT_MINUTES * 60 ))
+  local url="$1" out="$2" deadline=$(( $(date +%s) + RBAC_WAIT_MINUTES * 60 )) tries=0 delay=10
   while true; do
     if az rest --method get --url "$url" -o json > "$out" 2> "$WORK/err"; then return 0; fi
     if grep -qiE 'AuthorizationFailed|Forbidden|401|403|InvalidAuthenticationToken' "$WORK/err" && [ "$(date +%s)" -lt "$deadline" ]; then
       warn "not authorised yet (role assignment propagating), retrying in 30s"; sleep 30; continue
+    fi
+    tries=$((tries + 1))
+    if grep -qiE "$TRANSIENT" "$WORK/err" && [ "$tries" -lt 5 ]; then
+      warn "transient error (try $tries/5), retrying in ${delay}s"; sleep "$delay"; delay=$(( delay * 2 )); [ "$delay" -gt 60 ] && delay=60; continue
     fi
     cat "$WORK/err" >&2; return 1
   done
@@ -114,11 +120,17 @@ for low, name in declared.items():
 json.dump(params, open(prm_out, "w"))
 PY
   log "Installing $PID $VERSION (installed: ${INSTALLED:-none}) as deployment $DEPLOYMENT"
-  deadline=$(( $(date +%s) + RBAC_WAIT_MINUTES * 60 ))
+  deadline=$(( $(date +%s) + RBAC_WAIT_MINUTES * 60 )); tries=0; delay=10
   until az deployment group create -g "$RESOURCE_GROUP" -n "$DEPLOYMENT" --template-file "$WORK/template.json" \
           --parameters "@$WORK/params.json" --query properties.provisioningState -o tsv > "$WORK/state" 2> "$WORK/err"; do
     if grep -qiE 'AuthorizationFailed|Forbidden|LinkedAuthorizationFailed' "$WORK/err" && [ "$(date +%s)" -lt "$deadline" ]; then
       warn "deployment not authorised yet, retrying in 30s"; sleep 30; continue
+    fi
+    # A deployment of the same name still running (DeploymentActive) or a transient error: back off and retry; the
+    # install is a redeploy of the same package, so a retry is safe.
+    tries=$((tries + 1))
+    if grep -qiE "DeploymentActive|Conflict|$TRANSIENT" "$WORK/err" && [ "$tries" -lt 5 ]; then
+      warn "deployment busy or transient error (try $tries/5), retrying in ${delay}s"; sleep "$delay"; delay=$(( delay * 2 )); [ "$delay" -gt 60 ] && delay=60; continue
     fi
     head -c 2000 "$WORK/err" >&2
     die "installing $PID failed (deployment $DEPLOYMENT in $RESOURCE_GROUP has the details)"

@@ -1,0 +1,625 @@
+{
+ "lab_rule": {
+  "at": "2026-12-04T03:42:28+00:00",
+  "status": 201,
+  "rule_id": "d409ebb8-f486-501e-a903-a38d6f9cd3d0",
+  "query": "print AbstractInsightId = 'kaDS9FdVm5', SrcIpAddr = '203.0.113.77', EventProduct = 'Round 3 playbook lab', Title = 'Round 3 playbook lab incident'",
+  "frequency": "PT5M",
+  "custom_details": [
+   "AbstractInsightId",
+   "SrcIpAddr",
+   "EventProduct"
+  ]
+ },
+ "incident": {
+  "at": "2026-12-04T03:45:32+00:00",
+  "id": "ca316222-f583-4d03-83ad-8b7bea96ddf1",
+  "number": 1,
+  "title": "Round 3 playbook lab (scratch, deleted with its resource group)",
+  "created": "2026-12-04T03:43:21.0066667Z"
+ },
+ "runs": [
+  {
+   "case": "enrich: happy path, ACME search",
+   "playbook": "Abstract-Enrich-Incident",
+   "requested": "2026-12-04T03:54:32+00:00",
+   "runPlaybook_status": 204,
+   "run": "08584052504070502805712804320CU79",
+   "status": "Failed",
+   "start": "2026-12-04T03:54:38.4319414Z",
+   "end": "2026-12-04T03:54:40.3353871Z",
+   "error_code": "AbstractCallFailed",
+   "actions": [
+    {
+     "action": "Abstract_key_configured",
+     "status": "Cancelled",
+     "code": "Terminated"
+    },
+    {
+     "action": "Add_comment_to_incident",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Catch",
+     "status": "Cancelled",
+     "code": "Terminated"
+    },
+    {
+     "action": "Comment_failure",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Comment_key_not_configured",
+     "status": "Skipped",
+     "code": "Terminated"
+    },
+    {
+     "action": "Compute_window",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Fail_the_run",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Failed_steps",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Failure_lines",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Get_Abstract_key",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Search_Abstract_events",
+     "status": "Failed",
+     "code": "Unauthorized"
+    },
+    {
+     "action": "Try",
+     "status": "Failed",
+     "code": "ActionFailed"
+    }
+   ],
+   "incident_comments_after": [
+    {
+     "created": "2026-12-04T03:54:39.9398489Z",
+     "author": "Comment created from playbook - Abstract-Enrich-Incident",
+     "message": "<p><b>Abstract Security - Enrich Incident</b> failed, so this incident was not updated by it.</p><p>Search_Abstract_events: Failed (HTTP 401), Unauthorized</p><p>Every Abstract call was tried four times with exponential backoff. Open the Logic App's run history for the details; the API key is never shown there. Common causes: the managed identity lacks Key Vault Secrets User on the secret (Get_Abstract_key 403), a wrong or expired API key (HTTP 401), a wrong vendor account ID (HTTP 403 or 404), or the Abstract API busy (HTTP 429).</p>"
+    }
+   ],
+   "incident_after": {
+    "severity": "Medium",
+    "status": "New",
+    "classification": null,
+    "classificationReason": null,
+    "classificationComment": null
+   }
+  },
+  {
+   "case": "enrich: happy path after the connector holds the key (Key Vault reference)",
+   "playbook": "Abstract-Enrich-Incident",
+   "requested": "2026-12-04T04:02:15+00:00",
+   "runPlaybook_status": 204,
+   "run": "08584052499458186578964577499CU37",
+   "status": "Succeeded",
+   "start": "2026-12-04T04:02:19.6615239Z",
+   "end": "2026-12-04T04:02:21.9992266Z",
+   "error_code": null,
+   "actions": [
+    {
+     "action": "Abstract_key_configured",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Add_comment_to_incident",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Catch",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_failure",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_key_not_configured",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Compute_window",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Fail_the_run",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failed_steps",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failure_lines",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Search_Abstract_events",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Try",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    }
+   ],
+   "incident_comments_after": [
+    {
+     "created": "2026-12-04T03:54:39.9398489Z",
+     "author": "Comment created from playbook - Abstract-Enrich-Incident",
+     "message": "<p><b>Abstract Security - Enrich Incident</b> failed, so this incident was not updated by it.</p><p>Search_Abstract_events: Failed (HTTP 401), Unauthorized</p><p>Every Abstract call was tried four times with exponential backoff. Open the Logic App's run history for the details; the API key is never shown there. Common causes: the managed identity lacks Key Vault Secrets User on the secret (Get_Abstract_key 403), a wrong or expired API key (HTTP 401), a wrong vendor account ID (HTTP 403 or 404), or the Abstract API busy (HTTP 429).</p>"
+    },
+    {
+     "created": "2026-12-04T04:02:21.3733081Z",
+     "author": "Comment created from playbook - Abstract-Enrich-Incident",
+     "message": "<h3>Abstract Security - Enrich Incident</h3><p>Abstract events from the last 24 hours: <b>25</b> returned (at most 25). First matches:</p><pre>[{\"id\":\"01m8zke5m7s5fbs190j6phz8y2\",\"@timestamp\":\"2026-12-04T04:01:44.583Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zke3j3qt1wej7x53273vaz\",\"@timestamp\":\"2026-12-04T04:01:42.467Z\",\"severity\":\"high\",\"product\":\"Abstract Security Analytics\",\"vendor\":\"Abstract Security\",\"message\":\"Linux - Java Process Spawning Suspicious Command\",\"user_name\":\"tomcat\",\"source_ipv4\":null,\"dest_ipv4\":null},{\"id\":\"01m8zke1enemwbyf6gpa7te31t\",\"@timestamp\":\"2026-12-04T04:01:40.309Z\",\"product\":\"Falcon Data Replicator\",\"vendor\":\"Crowdstrike\",\"message\":\"ProcessRollup2\",\"user_name\":\"tomcat\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null},{\"id\":\"01m8zke1en615gmt7cj3n81v9b\",\"@timestamp\":\"2026-12-04T04:01:40.309Z\",\"severity\":\"high\",\"product\":\"Abstract Security Analytics\",\"vendor\":\"Abstract Security\",\"message\":\"Linux - Java Process Spawning Suspicious Command\",\"user_name\":\"tomcat\",\"source_ipv4\":null,\"dest_ipv4\":null},{\"id\":\"01m8zke11q4m976ypttndzvb04\",\"@timestamp\":\"2026-12-04T04:01:39.893Z\",\"product\":\"Elastic Load Balancing\",\"vendor\":\"AWS\",\"message\":\"waf,forward success\",\"source_ipv4\":\"203.0.113.77\",\"severity\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zke0cma1ktv067d7bxsc90\",\"@timestamp\":\"2026-12-04T04:01:39.22Z\",\"product\":\"WAF\",\"vendor\":\"AWS\",\"message\":\"AWS WAF - ALLOW\",\"source_ipv4\":\"203.0.113.77\",\"severity\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zkdy659v26wptzcxqfb6qq\",\"@timestamp\":\"2026-12-04T04:01:36.965Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zkdx0r57edbsdkq1x142yb\",\"@timestamp\":\"2026-12-04T04:01:35.768Z\",\"product\":\"Falcon Data Replicator\",\"vendor\":\"Crowdstrike\",\"message\":\"ProcessRollup2\",\"user_name\":\"tomcat\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null},{\"id\":\"01m8zkdwjw2yqj38zsnqnsnb1w\",\"@timestamp\":\"2026-12-04T04:01:35.351Z\",\"product\":\"Elastic Load Balancing\",\"vendor\":\"AWS\",\"message\":\"waf,forward success\",\"source_ipv4\":\"203.0.113.77\",\"severity\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zkdwjrr2g8jw32s4e3nr1v\",\"@timestamp\":\"2026-12-04T04:01:35.32Z\",\"product\":\"WAF\",\"vendor\":\"AWS\",\"message\":\"AWS WAF - ALLOW\",\"source_ipv4\":\"203.0.113.77\",\"severity\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zkdwxvkj5jdqb1ykc2k2w8\",\"@timestamp\":\"2026-12-04T04:01:35.675Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zkdwwt4nhp7yj56qqrkvcf\",\"@timestamp\":\"2026-12-04T04:01:35.642Z\",\"product\":\"</pre>"
+    }
+   ],
+   "incident_after": {
+    "severity": "Medium",
+    "status": "New",
+    "classification": null,
+    "classificationReason": null,
+    "classificationComment": null
+   }
+  },
+  {
+   "case": "verdict: threshold 80 (default), ACME insight kaDS9FdVm5 created for this proof",
+   "playbook": "Abstract-Verdict",
+   "requested": "2026-12-04T04:03:04+00:00",
+   "runPlaybook_status": 204,
+   "run": "08584052498957723363061695029CU83",
+   "status": "Succeeded",
+   "start": "2026-12-04T04:03:09.7986309Z",
+   "end": "2026-12-04T04:03:31.8077294Z",
+   "error_code": null,
+   "actions": [
+    {
+     "action": "Abstract_key_configured",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Benign_close",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Catch",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Close_incident",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_below_threshold",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Comment_failure",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_key_not_configured",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_no_mapping",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_still_running",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_verdict",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Confidence_guard",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Delay_15s",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Fail_the_run",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failed_steps",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failure_lines",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Get_Abstract_insight_id",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Get_verdict",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Has_insight_id",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Label_below_threshold",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Label_verdict",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Malicious_raise_severity",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Poll_until_complete",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Start_verdict_workflow",
+     "status": "Succeeded",
+     "code": "Accepted"
+    },
+    {
+     "action": "Try",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Update_incident_severity",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Verdict_ready",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    }
+   ],
+   "incident_comments_after": [
+    {
+     "created": "2026-12-04T03:54:39.9398489Z",
+     "author": "Comment created from playbook - Abstract-Enrich-Incident",
+     "message": "<p><b>Abstract Security - Enrich Incident</b> failed, so this incident was not updated by it.</p><p>Search_Abstract_events: Failed (HTTP 401), Unauthorized</p><p>Every Abstract call was tried four times with exponential backoff. Open the Logic App's run history for the details; the API key is never shown there. Common causes: the managed identity lacks Key Vault Secrets User on the secret (Get_Abstract_key 403), a wrong or expired API key (HTTP 401), a wrong vendor account ID (HTTP 403 or 404), or the Abstract API busy (HTTP 429).</p>"
+    },
+    {
+     "created": "2026-12-04T04:02:21.3733081Z",
+     "author": "Comment created from playbook - Abstract-Enrich-Incident",
+     "message": "<h3>Abstract Security - Enrich Incident</h3><p>Abstract events from the last 24 hours: <b>25</b> returned (at most 25). First matches:</p><pre>[{\"id\":\"01m8zke5m7s5fbs190j6phz8y2\",\"@timestamp\":\"2026-12-04T04:01:44.583Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zke3j3qt1wej7x53273vaz\",\"@timestamp\":\"2026-12-04T04:01:42.467Z\",\"severity\":\"high\",\"product\":\"Abstract Security Analytics\",\"vendor\":\"Abstract Security\",\"message\":\"Linux - Java Process Spawning Suspicious Command\",\"user_name\":\"tomcat\",\"source_ipv4\":null,\"dest_ipv4\":null},{\"id\":\"01m8zke1enemwbyf6gpa7te31t\",\"@timestamp\":\"2026-12-04T04:01:40.309Z\",\"product\":\"Falcon Data Replicator\",\"vendor\":\"Crowdstrike\",\"message\":\"ProcessRollup2\",\"user_name\":\"tomcat\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null},{\"id\":\"01m8zke1en615gmt7cj3n81v9b\",\"@timestamp\":\"2026-12-04T04:01:40.309Z\",\"severity\":\"high\",\"product\":\"Abstract Security Analytics\",\"vendor\":\"Abstract Security\",\"message\":\"Linux - Java Process Spawning Suspicious Command\",\"user_name\":\"tomcat\",\"source_ipv4\":null,\"dest_ipv4\":null},{\"id\":\"01m8zke11q4m976ypttndzvb04\",\"@timestamp\":\"2026-12-04T04:01:39.893Z\",\"product\":\"Elastic Load Balancing\",\"vendor\":\"AWS\",\"message\":\"waf,forward success\",\"source_ipv4\":\"203.0.113.77\",\"severity\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zke0cma1ktv067d7bxsc90\",\"@timestamp\":\"2026-12-04T04:01:39.22Z\",\"product\":\"WAF\",\"vendor\":\"AWS\",\"message\":\"AWS WAF - ALLOW\",\"source_ipv4\":\"203.0.113.77\",\"severity\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zkdy659v26wptzcxqfb6qq\",\"@timestamp\":\"2026-12-04T04:01:36.965Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zkdx0r57edbsdkq1x142yb\",\"@timestamp\":\"2026-12-04T04:01:35.768Z\",\"product\":\"Falcon Data Replicator\",\"vendor\":\"Crowdstrike\",\"message\":\"ProcessRollup2\",\"user_name\":\"tomcat\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null},{\"id\":\"01m8zkdwjw2yqj38zsnqnsnb1w\",\"@timestamp\":\"2026-12-04T04:01:35.351Z\",\"product\":\"Elastic Load Balancing\",\"vendor\":\"AWS\",\"message\":\"waf,forward success\",\"source_ipv4\":\"203.0.113.77\",\"severity\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zkdwjrr2g8jw32s4e3nr1v\",\"@timestamp\":\"2026-12-04T04:01:35.32Z\",\"product\":\"WAF\",\"vendor\":\"AWS\",\"message\":\"AWS WAF - ALLOW\",\"source_ipv4\":\"203.0.113.77\",\"severity\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zkdwxvkj5jdqb1ykc2k2w8\",\"@timestamp\":\"2026-12-04T04:01:35.675Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zkdwwt4nhp7yj56qqrkvcf\",\"@timestamp\":\"2026-12-04T04:01:35.642Z\",\"product\":\"</pre>"
+    },
+    {
+     "created": "2026-12-04T04:03:29.8135192Z",
+     "author": "Comment created from playbook - Abstract-Verdict",
+     "message": "<p><b>Abstract Security - ASTRO Verdict</b>: ASTRO answered <b>Non-Actionable</b> at <b>0%</b> confidence, below the 80% threshold (a confidence of 0 is never acted on). No verdict was recorded and the incident was not changed. Abstract insight kaDS9FdVm5.</p>"
+    }
+   ],
+   "incident_after": {
+    "severity": "Medium",
+    "status": "New",
+    "classification": null,
+    "classificationReason": null,
+    "classificationComment": null
+   }
+  },
+  {
+   "case": "enrich: failure branch, wrong vendor account ID",
+   "playbook": "Abstract-Enrich-Incident",
+   "requested": "2026-12-04T04:04:23+00:00",
+   "runPlaybook_status": 204,
+   "run": "08584052498147432504470332219CU77",
+   "status": "Failed",
+   "start": "2026-12-04T04:04:30.7636061Z",
+   "end": "2026-12-04T04:04:32.7445135Z",
+   "error_code": "AbstractCallFailed",
+   "actions": [
+    {
+     "action": "Abstract_key_configured",
+     "status": "Cancelled",
+     "code": "Terminated"
+    },
+    {
+     "action": "Add_comment_to_incident",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Catch",
+     "status": "Cancelled",
+     "code": "Terminated"
+    },
+    {
+     "action": "Comment_failure",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Comment_key_not_configured",
+     "status": "Skipped",
+     "code": "Terminated"
+    },
+    {
+     "action": "Compute_window",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Fail_the_run",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Failed_steps",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Failure_lines",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Search_Abstract_events",
+     "status": "Failed",
+     "code": "Forbidden"
+    },
+    {
+     "action": "Try",
+     "status": "Failed",
+     "code": "ActionFailed"
+    }
+   ],
+   "incident_comments_after": [
+    {
+     "created": "2026-12-04T03:54:39.9398489Z",
+     "author": "Comment created from playbook - Abstract-Enrich-Incident",
+     "message": "<p><b>Abstract Security - Enrich Incident</b> failed, so this incident was not updated by it.</p><p>Search_Abstract_events: Failed (HTTP 401), Unauthorized</p><p>Every Abstract call was tried four times with exponential backoff. Open the Logic App's run history for the details; the API key is never shown there. Common causes: the managed identity lacks Key Vault Secrets User on the secret (Get_Abstract_key 403), a wrong or expired API key (HTTP 401), a wrong vendor account ID (HTTP 403 or 404), or the Abstract API busy (HTTP 429).</p>"
+    },
+    {
+     "created": "2026-12-04T04:02:21.3733081Z",
+     "author": "Comment created from playbook - Abstract-Enrich-Incident",
+     "message": "<h3>Abstract Security - Enrich Incident</h3><p>Abstract events from the last 24 hours: <b>25</b> returned (at most 25). First matches:</p><pre>[{\"id\":\"01m8zke5m7s5fbs190j6phz8y2\",\"@timestamp\":\"2026-12-04T04:01:44.583Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zke3j3qt1wej7x53273vaz\",\"@timestamp\":\"2026-12-04T04:01:42.467Z\",\"severity\":\"high\",\"product\":\"Abstract Security Analytics\",\"vendor\":\"Abstract Security\",\"message\":\"Linux - Java Process Spawning Suspicious Command\",\"user_name\":\"tomcat\",\"source_ipv4\":null,\"dest_ipv4\":null},{\"id\":\"01m8zke1enemwbyf6gpa7te31t\",\"@timestamp\":\"2026-12-04T04:01:40.309Z\",\"product\":\"Falcon Data Replicator\",\"vendor\":\"Crowdstrike\",\"message\":\"ProcessRollup2\",\"user_name\":\"tomcat\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null},{\"id\":\"01m8zke1en615gmt7cj3n81v9b\",\"@timestamp\":\"2026-12-04T04:01:40.309Z\",\"severity\":\"high\",\"product\":\"Abstract Security Analytics\",\"vendor\":\"Abstract Security\",\"message\":\"Linux - Java Process Spawning Suspicious Command\",\"user_name\":\"tomcat\",\"source_ipv4\":null,\"dest_ipv4\":null},{\"id\":\"01m8zke11q4m976ypttndzvb04\",\"@timestamp\":\"2026-12-04T04:01:39.893Z\",\"product\":\"Elastic Load Balancing\",\"vendor\":\"AWS\",\"message\":\"waf,forward success\",\"source_ipv4\":\"203.0.113.77\",\"severity\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zke0cma1ktv067d7bxsc90\",\"@timestamp\":\"2026-12-04T04:01:39.22Z\",\"product\":\"WAF\",\"vendor\":\"AWS\",\"message\":\"AWS WAF - ALLOW\",\"source_ipv4\":\"203.0.113.77\",\"severity\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zkdy659v26wptzcxqfb6qq\",\"@timestamp\":\"2026-12-04T04:01:36.965Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zkdx0r57edbsdkq1x142yb\",\"@timestamp\":\"2026-12-04T04:01:35.768Z\",\"product\":\"Falcon Data Replicator\",\"vendor\":\"Crowdstrike\",\"message\":\"ProcessRollup2\",\"user_name\":\"tomcat\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null},{\"id\":\"01m8zkdwjw2yqj38zsnqnsnb1w\",\"@timestamp\":\"2026-12-04T04:01:35.351Z\",\"product\":\"Elastic Load Balancing\",\"vendor\":\"AWS\",\"message\":\"waf,forward success\",\"source_ipv4\":\"203.0.113.77\",\"severity\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zkdwjrr2g8jw32s4e3nr1v\",\"@timestamp\":\"2026-12-04T04:01:35.32Z\",\"product\":\"WAF\",\"vendor\":\"AWS\",\"message\":\"AWS WAF - ALLOW\",\"source_ipv4\":\"203.0.113.77\",\"severity\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zkdwxvkj5jdqb1ykc2k2w8\",\"@timestamp\":\"2026-12-04T04:01:35.675Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zkdwwt4nhp7yj56qqrkvcf\",\"@timestamp\":\"2026-12-04T04:01:35.642Z\",\"product\":\"</pre>"
+    },
+    {
+     "created": "2026-12-04T04:03:29.8135192Z",
+     "author": "Comment created from playbook - Abstract-Verdict",
+     "message": "<p><b>Abstract Security - ASTRO Verdict</b>: ASTRO answered <b>Non-Actionable</b> at <b>0%</b> confidence, below the 80% threshold (a confidence of 0 is never acted on). No verdict was recorded and the incident was not changed. Abstract insight kaDS9FdVm5.</p>"
+    },
+    {
+     "created": "2026-12-04T04:04:32.2040869Z",
+     "author": "Comment created from playbook - Abstract-Enrich-Incident",
+     "message": "<p><b>Abstract Security - Enrich Incident</b> failed, so this incident was not updated by it.</p><p>Search_Abstract_events: Failed (HTTP 403), Forbidden</p><p>Every Abstract call was tried four times with exponential backoff. Open the Logic App's run history for the details; the API key is never shown there. Common causes: no key on the playbook's Abstract connection, or a wrong or expired one (HTTP 401: redeploy the solution with the key in Key Vault, or edit the API connection abstractsecurity-&lt;playbook&gt;), a wrong vendor account ID (HTTP 403 or 404), or the Abstract API busy (HTTP 429).</p>"
+    }
+   ],
+   "incident_after": {
+    "severity": "Medium",
+    "status": "New",
+    "classification": null,
+    "classificationReason": null,
+    "classificationComment": null
+   }
+  },
+  {
+   "case": "tune: incident closed FalsePositive, SrcIpAddr 203.0.113.77",
+   "playbook": "Abstract-Tune-At-Source",
+   "requested": "2026-12-04T04:05:23+00:00",
+   "runPlaybook_status": 204,
+   "run": "08584052497574035620411151476CU88",
+   "status": "Succeeded",
+   "start": "2026-12-04T04:05:28.1659698Z",
+   "end": "2026-12-04T04:05:32.2007845Z",
+   "error_code": null,
+   "actions": [
+    {
+     "action": "Abstract_key_configured",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Catch",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_failure",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_key_not_configured",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_no_ip",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_result",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Create_tuning_filter",
+     "status": "Succeeded",
+     "code": "Created"
+    },
+    {
+     "action": "Fail_the_run",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failed_steps",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failure_lines",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Get_source_ip",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Has_source_ip",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Is_false_positive",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Label_tuned",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Read_classification",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Try",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    }
+   ],
+   "incident_comments_after": [
+    {
+     "created": "2026-12-04T03:54:39.9398489Z",
+     "author": "Comment created from playbook - Abstract-Enrich-Incident",
+     "message": "<p><b>Abstract Security - Enrich Incident</b> failed, so this incident was not updated by it.</p><p>Search_Abstract_events: Failed (HTTP 401), Unauthorized</p><p>Every Abstract call was tried four times with exponential backoff. Open the Logic App's run history for the details; the API key is never shown there. Common causes: the managed identity lacks Key Vault Secrets User on the secret (Get_Abstract_key 403), a wrong or expired API key (HTTP 401), a wrong vendor account ID (HTTP 403 or 404), or the Abstract API busy (HTTP 429).</p>"
+    },
+    {
+     "created": "2026-12-04T04:02:21.3733081Z",
+     "author": "Comment created from playbook - Abstract-Enrich-Incident",
+     "message": "<h3>Abstract Security - Enrich Incident</h3><p>Abstract events from the last 24 hours: <b>25</b> returned (at most 25). First matches:</p><pre>[{\"id\":\"01m8zke5m7s5fbs190j6phz8y2\",\"@timestamp\":\"2026-12-04T04:01:44.583Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zke3j3qt1wej7x53273vaz\",\"@timestamp\":\"2026-12-04T04:01:42.467Z\",\"severity\":\"high\",\"product\":\"Abstract Security Analytics\",\"vendor\":\"Abstract Security\",\"message\":\"Linux - Java Process Spawning Suspicious Command\",\"user_name\":\"tomcat\",\"source_ipv4\":null,\"dest_ipv4\":null},{\"id\":\"01m8zke1enemwbyf6gpa7te31t\",\"@timestamp\":\"2026-12-04T04:01:40.309Z\",\"product\":\"Falcon Data Replicator\",\"vendor\":\"Crowdstrike\",\"message\":\"ProcessRollup2\",\"user_name\":\"tomcat\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null},{\"id\":\"01m8zke1en615gmt7cj3n81v9b\",\"@timestamp\":\"2026-12-04T04:01:40.309Z\",\"severity\":\"high\",\"product\":\"Abstract Security Analytics\",\"vendor\":\"Abstract Security\",\"message\":\"Linux - Java Process Spawning Suspicious Command\",\"user_name\":\"tomcat\",\"source_ipv4\":null,\"dest_ipv4\":null},{\"id\":\"01m8zke11q4m976ypttndzvb04\",\"@timestamp\":\"2026-12-04T04:01:39.893Z\",\"product\":\"Elastic Load Balancing\",\"vendor\":\"AWS\",\"message\":\"waf,forward success\",\"source_ipv4\":\"203.0.113.77\",\"severity\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zke0cma1ktv067d7bxsc90\",\"@timestamp\":\"2026-12-04T04:01:39.22Z\",\"product\":\"WAF\",\"vendor\":\"AWS\",\"message\":\"AWS WAF - ALLOW\",\"source_ipv4\":\"203.0.113.77\",\"severity\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zkdy659v26wptzcxqfb6qq\",\"@timestamp\":\"2026-12-04T04:01:36.965Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zkdx0r57edbsdkq1x142yb\",\"@timestamp\":\"2026-12-04T04:01:35.768Z\",\"product\":\"Falcon Data Replicator\",\"vendor\":\"Crowdstrike\",\"message\":\"ProcessRollup2\",\"user_name\":\"tomcat\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null},{\"id\":\"01m8zkdwjw2yqj38zsnqnsnb1w\",\"@timestamp\":\"2026-12-04T04:01:35.351Z\",\"product\":\"Elastic Load Balancing\",\"vendor\":\"AWS\",\"message\":\"waf,forward success\",\"source_ipv4\":\"203.0.113.77\",\"severity\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zkdwjrr2g8jw32s4e3nr1v\",\"@timestamp\":\"2026-12-04T04:01:35.32Z\",\"product\":\"WAF\",\"vendor\":\"AWS\",\"message\":\"AWS WAF - ALLOW\",\"source_ipv4\":\"203.0.113.77\",\"severity\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zkdwxvkj5jdqb1ykc2k2w8\",\"@timestamp\":\"2026-12-04T04:01:35.675Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m8zkdwwt4nhp7yj56qqrkvcf\",\"@timestamp\":\"2026-12-04T04:01:35.642Z\",\"product\":\"</pre>"
+    },
+    {
+     "created": "2026-12-04T04:03:29.8135192Z",
+     "author": "Comment created from playbook - Abstract-Verdict",
+     "message": "<p><b>Abstract Security - ASTRO Verdict</b>: ASTRO answered <b>Non-Actionable</b> at <b>0%</b> confidence, below the 80% threshold (a confidence of 0 is never acted on). No verdict was recorded and the incident was not changed. Abstract insight kaDS9FdVm5.</p>"
+    },
+    {
+     "created": "2026-12-04T04:04:32.2040869Z",
+     "author": "Comment created from playbook - Abstract-Enrich-Incident",
+     "message": "<p><b>Abstract Security - Enrich Incident</b> failed, so this incident was not updated by it.</p><p>Search_Abstract_events: Failed (HTTP 403), Forbidden</p><p>Every Abstract call was tried four times with exponential backoff. Open the Logic App's run history for the details; the API key is never shown there. Common causes: no key on the playbook's Abstract connection, or a wrong or expired one (HTTP 401: redeploy the solution with the key in Key Vault, or edit the API connection abstractsecurity-&lt;playbook&gt;), a wrong vendor account ID (HTTP 403 or 404), or the Abstract API busy (HTTP 429).</p>"
+    },
+    {
+     "created": "2026-12-04T04:05:30.3748618Z",
+     "author": "Comment created from playbook - Abstract-Tune-At-Source",
+     "message": "<h3>Abstract Security - Tune at Source</h3><p>Incident classified <b>FalsePositive</b>. Created Abstract tuning filter <b>f2unAmUqpO</b> for source IP 203.0.113.77. It suppresses matching findings once it is attached to the rule in Abstract.</p>"
+    }
+   ],
+   "incident_after": {
+    "severity": "Medium",
+    "status": "Closed",
+    "classification": "FalsePositive",
+    "classificationReason": "IncorrectAlertLogic",
+    "classificationComment": "Round 3 playbook lab: closed to drive Tune at Source."
+   }
+  }
+ ],
+ "parameter_changes": [
+  {
+   "at": "2026-12-04T04:04:21+00:00",
+   "playbook": "Abstract-Enrich-Incident",
+   "parameter": "abstractVendorAccountId",
+   "from": "k5ZkaL1zrx",
+   "to": "r3-wrong-vendor",
+   "status": 200
+  },
+  {
+   "at": "2026-12-04T04:05:08+00:00",
+   "playbook": "Abstract-Enrich-Incident",
+   "parameter": "abstractVendorAccountId",
+   "from": "r3-wrong-vendor",
+   "to": "k5ZkaL1zrx",
+   "status": 200
+  }
+ ],
+ "closed": {
+  "at": "2026-12-04T04:05:20+00:00",
+  "classification": "FalsePositive",
+  "reason": "IncorrectAlertLogic",
+  "status": 200
+ },
+ "what": "Live proof of the three round 3 playbooks (Abstract Security API custom connector) on a lab Sentinel incident in the scratch workspace of evidence 214, against the ACME Abstract tenant k5ZkaL1zrx. Reads only on ACME except the objects this proof created, each deleted (lab/r3/created-objects.md). Run history recorded as action names, statuses and codes only.",
+ "acme_objects": {
+  "insight_created": "kaDS9FdVm5 (5 existing event ids referenced; deleted, GET 404 after)",
+  "tuning_filter_created_by_playbook": "f2unAmUqpO (applied_rule_count 0; deleted, absent from the list after)"
+ },
+ "findings": [
+  "Run 1 (definition passing the key as an Authorization operation parameter): HTTP 401 'Not authenticated' from the API while the same key returned 200 directly; a Logic App does not deliver an Authorization header to a custom connector. Fixed: API-key security on the connector, key on the connection by Key Vault reference (playbook-connections.bicep). The Catch branch commented the incident and failed the run, as designed.",
+  "Enrich happy path: 25 ACME events commented.",
+  "Verdict at the default threshold 80: ASTRO answered Non-Actionable at 0% confidence for the lab insight; the guard recorded no verdict, labelled 'ASTRO verdict: below threshold' and left severity and status unchanged. The act branch (confidence >= threshold) was not reachable live because ASTRO returned 0.",
+  "Failure branch with the final definition: wrong vendor account ID -> Search_Abstract_events 403 -> Catch commented the step and HTTP status -> run Failed.",
+  "Tune at Source: incident closed FalsePositive -> tuning filter f2unAmUqpO created (first live call of POST /v2/rule-tuning-filters/, HTTP 201) -> comment and label.",
+  "The stored filter keeps the playbook's simple shape (conditions [{field, field_type, operation, value}]); the tenant's native filters use the engine's shape (field {field_path, field_type} and an Avro comparison). The API accepts both. Whether the simple shape suppresses anything once attached to a rule is not proven."
+ ]
+}
