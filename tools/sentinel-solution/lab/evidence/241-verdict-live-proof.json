@@ -1,4 +1,36 @@
 {
+ "what": "Round 4: the ASTRO Verdict playbook acting on a verdict, live, on lab Sentinel incidents in scratch group abs-r4-240-1204 (released template, evidence 240) against ACME k5ZkaL1zrx. Each lab incident comes from a scratch scheduled rule whose alert carries AbstractInsightId for one existing ACME insight that already had a stored verdict (read only: GET /v1/insights/{id}/verdict on all 213 insights with verdict_at set). Run history is recorded as action names, statuses and codes only.",
+ "insight_choice": {
+  "read": "440 ACME insights, 213 with a stored verdict; confidence ranges from 35 to 99. Benign-type verdicts at or above 80: one (xbeBOuj6S5 BENIGN 90). Picked closed insights so no one's open work is touched.",
+  "7UC6Ef8Pc9": "closed, stored True-Positive Malicious 85 (2026-11-30)",
+  "xbeBOuj6S5": "closed, stored BENIGN 90 (2026-08-11)"
+ },
+ "stored_verdicts_before": {
+  "7UC6Ef8Pc9": {
+   "verdict": "True-Positive Malicious",
+   "confidence": 85,
+   "created_at": "2026-11-30T17:22:58Z"
+  },
+  "xbeBOuj6S5": {
+   "verdict": "BENIGN",
+   "confidence": 90,
+   "created_at": "2026-08-11T11:59:28Z"
+  }
+ },
+ "stored_verdicts_after": {
+  "7UC6Ef8Pc9": {
+   "verdict": "True-Positive Malicious",
+   "confidence": 85,
+   "created_at": "2026-11-30T17:22:58Z",
+   "updated_at": null
+  },
+  "xbeBOuj6S5": {
+   "verdict": "BENIGN",
+   "confidence": 90,
+   "created_at": "2026-08-11T11:59:28Z",
+   "updated_at": null
+  }
+ },
  "lab_rule_7UC6Ef8Pc9": {
   "at": "2026-12-04T23:22:22+00:00",
   "status": 201,
@@ -542,5 +574,23 @@
    "to": 80,
    "status": 200
   }
+ ],
+ "lab_setup_note": "The first runPlaybook call was refused (400 'Missing required permissions for Microsoft Sentinel on the playbook resource'): with deployPlaybookAutomationRules false the solution grants Microsoft Sentinel no role on the playbooks' resource group, which running a playbook from an incident needs. Granted Microsoft Sentinel Automation Contributor to the Azure Security Insights app on the scratch group (as the portal's Run playbook > Manage permissions does); accepted about 6 minutes later.",
+ "incident_labels_after": {
+  "782fd9f4 (7UC6Ef8Pc9)": [
+   "Abstract verdict: True-Positive Malicious"
+  ],
+  "9db3817e (xbeBOuj6S5)": [
+   "Abstract verdict: below threshold",
+   "Abstract verdict: True-Positive Benign"
+  ]
+ },
+ "findings": [
+  "Act, raise severity: default threshold 80, insight 7UC6Ef8Pc9. The workflow answered True-Positive Malicious at 85% in 24 seconds; the playbook commented the verdict and summary, labelled 'Abstract verdict: True-Positive Malicious' and raised the incident from Medium to High (Update_incident_severity Succeeded).",
+  "Below threshold: threshold 100 (verdictCloseBenign true), insight xbeBOuj6S5. Answer True-Positive Benign at 90%: Comment_below_threshold and Label_below_threshold ran, the incident stayed Medium and New.",
+  "Act, close: threshold 80, verdictCloseBenign true, the same incident. Same answer: Close_incident ran; the incident is Closed, BenignPositive / SuspiciousButExpected, with the comment 'Closed by Abstract Security - ASTRO Verdict: True-Positive Benign at 90% confidence (threshold 80%).'",
+  "No threshold was lowered for these proofs: every acting case used the default 80.",
+  "The verdict workflow returned each insight's existing verdict and did not change the stored one (created_at the same, updated_at null after). It answers in the unified taxonomy even where the stored row is legacy (stored BENIGN, answered True-Positive Benign); the playbook accepts both.",
+  "Not proven live this round: confidence 0 with a threshold of 1. No ACME insight has a stored verdict at 0, and creating the lab insight with no events that gave 0 in round 3 (evidence 215) was refused by this session's permission check. The guard is greater(confidence, 0) AND greaterOrEquals(confidence, threshold) in the definition; round 3's run shows a 0 answer handled as below threshold at threshold 80, which does not separate the two conditions."
  ]
 }

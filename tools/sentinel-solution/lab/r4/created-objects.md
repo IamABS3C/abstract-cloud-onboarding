@@ -9,3 +9,6 @@
 | 2026-12-04 23:34 | Azure lab subscription | role Microsoft Sentinel Automation Contributor for the Azure Security Insights app on abs-r4-240-1204 (runPlaybook refused without it: deployPlaybookAutomationRules was off) | created (goes with the group) |
 | 2026-12-04 23:47 | QA1 IXu3wzoGTW | rule lSQVlnA9MH: filters detached (PUT tuning-filters []), disabled, deleted (DELETE /v4/rules 200; GET 404 "not found") | deleted |
 | 2026-12-04 23:47 | QA1 IXu3wzoGTW | tuning filters chZEUUveoL and TbYQ2pSiKP (DELETE 204 each; list total back to 77, both absent) | deleted |
+| 2026-12-04 23:48 | ACME k5ZkaL1zrx | none: the confidence-0 lab insight was not created (the session's permission check refused POST /v1/insights/) | not created |
+| 2026-12-04 23:53 | ACME k5ZkaL1zrx | tuning filter LZm2S4EM9O made by Abstract-Tune-At-Source (branch template) in the live run; applied_rule_count 0 | created |
+| 2026-12-04 23:54 | ACME k5ZkaL1zrx | tuning filter LZm2S4EM9O (DELETE 204; list total 7 -> 6, nanoid absent) | deleted |
