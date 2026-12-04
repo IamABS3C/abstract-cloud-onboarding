@@ -82,6 +82,7 @@ fill() {  # fill <download> : copy with placeholders replaced; prints the filled
   sed -e "s|__SUBSCRIPTION_ID__|$SUB|g" -e "s|__RESOURCE_GROUP__|$RG|g" -e "s|__LOCATION__|$LOCATION|g" \
       -e "s|__TENANT_ID__|$TENANT|g" -e "s|__WORKSPACE_RESOURCE_ID__|${WS_ID:-}|g" -e "s|__DCE_RESOURCE_ID__|${DCE_ID:-}|g" \
       -e "s|__LAKE_TABLE__|${LAKE_TABLE:-}|g" -e "s|__ABSTRACT_BASE_URL__|${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}|g" \
+      -e "s|__ABSTRACT_HOST__|$(printf '%s' "${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}" | sed -e 's|^https://||' -e 's|/.*||')|g" \
       -e "s|__ABSTRACT_VENDOR_ACCOUNT_ID__|${ABSTRACT_VENDOR_ACCOUNT_ID:-}|g" -e "s|__KEY_VAULT_SECRET_URI__|${KV_SECRET_URI:-}|g" \
       "$DL/$1" > "$OUT/$1" && echo "$OUT/$1"
 }
@@ -100,6 +101,7 @@ function Fill([string]$Name) {   # copy of a download with its placeholders repl
   $map = @{ '__SUBSCRIPTION_ID__' = $Sub; '__RESOURCE_GROUP__' = $Rg; '__LOCATION__' = $Location; '__TENANT_ID__' = $Tenant
             '__WORKSPACE_RESOURCE_ID__' = $WsId; '__DCE_RESOURCE_ID__' = $DceId; '__LAKE_TABLE__' = $LakeTable
             '__ABSTRACT_BASE_URL__' = ($AbstractBaseUrl ?? 'https://api.abstractsecurity.app')
+            '__ABSTRACT_HOST__' = ([uri]($AbstractBaseUrl ?? 'https://api.abstractsecurity.app')).Host
             '__ABSTRACT_VENDOR_ACCOUNT_ID__' = $AbstractVendorAccountId; '__KEY_VAULT_SECRET_URI__' = $KvSecretUri }
   foreach ($k in $map.Keys) { $t = $t.Replace($k, [string]$map[$k]) }
   Set-Content -Path "$Out/$Name" -Value $t -NoNewline; return "$Out/$Name"
@@ -241,25 +243,40 @@ def build_downloads(outdir: Path, vendors: list[str] | None = None, read_asim: b
             ui["dataTypes"][0]["lastDataReceivedQuery"] = _resolve_vendors(var["connectorLast"], vendors)
             ui["connectivityCriteria"][0]["value"][0] = _resolve_vendors(var["connectorConnected"], vendors)
             files["data-connector.json"] = json.dumps({"kind": r["kind"], "properties": p}, indent=2)
+        elif t == "Microsoft.Resources/deployments" and r["name"] == "abstract-playbook-connector":
+            # The Abstract Security API custom connector (round 3): one per resource group, before the playbooks.
+            api_res = dict(props["template"]["resources"][0]["properties"])
+            sw = json.loads(json.dumps(api_res["swagger"]))
+            sw["host"] = "__ABSTRACT_HOST__"
+            api_res.update({"swagger": sw, "backendService": {"serviceUrl": "__ABSTRACT_BASE_URL__"}})
+            files["playbook-connector.json"] = json.dumps({"location": "__LOCATION__", "properties": api_res}, indent=2)
         elif t == "Microsoft.Resources/deployments":
             tpl = props["template"]
             book = props["parameters"]["PlaybookName"]["value"]
             conn = f"azuresentinel-{book}"
+            aconn = f"abstractsecurity-{book}"
             api = "/subscriptions/__SUBSCRIPTION_ID__/providers/Microsoft.Web/locations/__LOCATION__/managedApis/azuresentinel"
-            c_props = dict(tpl["resources"][0]["properties"]); c_props["displayName"] = conn; c_props["api"] = {"id": api}
-            files[f"playbook-{book}.connection.json"] = json.dumps({"location": "__LOCATION__", "kind": tpl["resources"][0].get("kind", "V1"),
+            capi = "/subscriptions/__SUBSCRIPTION_ID__/resourceGroups/__RESOURCE_GROUP__/providers/Microsoft.Web/customApis/Abstract-Security-API"
+            res = {x["type"] + "|" + str(x["name"]): x for x in tpl["resources"]}
+            sres = next(x for x in tpl["resources"] if x["type"] == "Microsoft.Web/connections" and "AzureSentinel" in x["name"])
+            c_props = dict(sres["properties"]); c_props["displayName"] = conn; c_props["api"] = {"id": api}
+            files[f"playbook-{book}.connection.json"] = json.dumps({"location": "__LOCATION__", "kind": sres.get("kind", "V1"),
                                                                     "properties": c_props}, indent=2)
-            wf = tpl["resources"][1]["properties"]
-            definition = json.loads(json.dumps(wf["definition"]).replace(
-                "[concat('https://', substring(environment().suffixes.keyvaultDns, 1))]", "https://vault.azure.net"))
-            params = {"$connections": {"value": {"azuresentinel": {
-                "connectionId": f"/subscriptions/__SUBSCRIPTION_ID__/resourceGroups/__RESOURCE_GROUP__/providers/Microsoft.Web/connections/{conn}",
-                "connectionName": conn, "id": api, "connectionProperties": {"authentication": {"type": "ManagedServiceIdentity"}}}}},
-                "abstractBaseUrl": {"value": "__ABSTRACT_BASE_URL__"},
+            wf = next(x for x in tpl["resources"] if x["type"] == "Microsoft.Logic/workflows")["properties"]
+            definition = wf["definition"]
+            params = {"$connections": {"value": {
+                "azuresentinel": {
+                    "connectionId": f"/subscriptions/__SUBSCRIPTION_ID__/resourceGroups/__RESOURCE_GROUP__/providers/Microsoft.Web/connections/{conn}",
+                    "connectionName": conn, "id": api, "connectionProperties": {"authentication": {"type": "ManagedServiceIdentity"}}},
+                "abstractsecurity": {
+                    "connectionId": f"/subscriptions/__SUBSCRIPTION_ID__/resourceGroups/__RESOURCE_GROUP__/providers/Microsoft.Web/connections/{aconn}",
+                    "connectionName": aconn, "id": capi}}},
                 "abstractVendorAccountId": {"value": "__ABSTRACT_VENDOR_ACCOUNT_ID__"},
                 "keyVaultSecretUri": {"value": "__KEY_VAULT_SECRET_URI__"}}
-            if "lookbackHours" in wf["parameters"]:
-                params["lookbackHours"] = {"value": 24}
+            defaults = {"lookbackHours": 24, "verdictConfidenceThreshold": 80, "verdictCloseBenign": False}
+            for k, v in defaults.items():
+                if k in wf["parameters"]:
+                    params[k] = {"value": v}
             files[f"playbook-{book}.workflow.json"] = json.dumps({"location": "__LOCATION__", "identity": {"type": "SystemAssigned"},
                                                                   "properties": {"state": wf["state"], "definition": definition,
                                                                                  "parameters": params}}, indent=2)
@@ -800,7 +817,12 @@ Invoke-AzRestMethod -Method PUT -Path "$Si/automationRules/d3e4f5a6-7182-5c9d-0e
         "creates": [
             "Three Logic Apps (Microsoft.Logic/workflows, api-version 2017-07-01, state Enabled, system-assigned identity): Abstract-Enrich-Incident, "
             "Abstract-Verdict, Abstract-Tune-At-Source. Trigger: Microsoft Sentinel incident (ApiConnectionWebhook /incident-creation). Parameters "
-            "abstractBaseUrl, abstractVendorAccountId, keyVaultSecretUri, and lookbackHours (Enrich only, default 24).",
+            "abstractVendorAccountId, keyVaultSecretUri, lookbackHours (Enrich, default 24), verdictConfidenceThreshold (Verdict, default 80) "
+            "and verdictCloseBenign (Verdict, default false).",
+            "The Abstract Security API custom connector (Microsoft.Web/customApis Abstract-Security-API, api-version 2016-06-01): search events, "
+            "start and read an ASTRO verdict, create a tuning filter; API-key security on the Authorization header.",
+            "A second API connection per playbook: abstractsecurity-<playbook>, to that connector, holding Bearer and the Abstract API key "
+            "(the template sets it from Key Vault through a Key Vault reference).",
             "One API connection per playbook: Microsoft.Web/connections azuresentinel-<playbook> (api-version 2016-06-01, kind V1, managed API "
             "azuresentinel, parameterValueType Alternative), used with managed-identity authentication.",
             "Roles for each playbook identity (playbook-grants.bicep): Microsoft Sentinel Responder (3e150937-b8fe-4cfb-8069-0eaf05ecd056) on the "
@@ -833,8 +855,18 @@ grant --assignee-object-id "$ASI_OID" --assignee-principal-type ServicePrincipal
   --role f4c81013-99ee-4d62-a7ee-b3f1f648599a --scope "/subscriptions/$SUB/resourceGroups/$RG"
 ABSTRACT_VENDOR_ACCOUNT_ID=<vendor-account-id>; KV_SECRET_URI=<secret-uri-with-api-version>   # from component 9; may be empty
 RGP="$ARM/subscriptions/$SUB/resourceGroups/$RG/providers"
+az rest --method put --url "$RGP/Microsoft.Web/customApis/Abstract-Security-API?api-version=2016-06-01" --body @"$(fill playbook-connector.json)" -o none
+# Each playbook's Abstract connection holds the key ("Bearer <key>"), read from Key Vault into a private file that is deleted.
+umask 077; CONN_BODY=$(mktemp)
 for p in Abstract-Enrich-Incident Abstract-Verdict Abstract-Tune-At-Source; do
   az rest --method put --url "$RGP/Microsoft.Web/connections/azuresentinel-$p?api-version=2016-06-01" --body @"$(fill playbook-$p.connection.json)" -o none
+  if [ -n "${KV_SECRET_URI:-}" ]; then
+    az keyvault secret show --id "${KV_SECRET_URI%%\?*}" --query value -o tsv | python3 -c 'import json,sys
+print(json.dumps({"location": sys.argv[1], "properties": {"displayName": sys.argv[2], "api": {"id": sys.argv[3]},
+                  "parameterValues": {"api_key": "Bearer " + sys.stdin.read().strip()}}}))' "$LOCATION" "abstractsecurity-$p" \
+      "/subscriptions/$SUB/resourceGroups/$RG/providers/Microsoft.Web/customApis/Abstract-Security-API" > "$CONN_BODY"
+    az rest --method put --url "$RGP/Microsoft.Web/connections/abstractsecurity-$p?api-version=2016-06-01" --body @"$CONN_BODY" -o none
+  fi
   az rest --method put --url "$RGP/Microsoft.Logic/workflows/$p?api-version=2017-07-01" --body @"$(fill playbook-$p.workflow.json)" -o none
   PID_=$(az rest --method get --url "$RGP/Microsoft.Logic/workflows/$p?api-version=2017-07-01" --query identity.principalId -o tsv)
   grant --assignee-object-id "$PID_" --assignee-principal-type ServicePrincipal \
@@ -842,6 +874,7 @@ for p in Abstract-Enrich-Incident Abstract-Verdict Abstract-Tune-At-Source; do
   [ -n "${KV_ID:-}" ] && grant --assignee-object-id "$PID_" --assignee-principal-type ServicePrincipal \
     --role 4633458b-17de-408a-b874-0445c86b69e6 --scope "$KV_ID/secrets/abstract-api-key"
 done
+rm -f "$CONN_BODY"
 SI="$ARM$WS_ID/providers/Microsoft.SecurityInsights"
 az rest --method put --url "$SI/automationRules/e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80?api-version=2023-02-01-preview" --body @"$(fill automation-run-verdict.json)" -o none
 az rest --method put --url "$SI/automationRules/f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091?api-version=2023-02-01-preview" --body @"$(fill automation-tune-at-source.json)" -o none''',
@@ -850,9 +883,16 @@ $Asi = Get-AzADServicePrincipal -ApplicationId 98785600-1bb7-4fb9-b9fa-19afe2c8a
 New-AzRoleAssignment -ObjectId $Asi.Id -ObjectType ServicePrincipal -RoleDefinitionName 'Microsoft Sentinel Automation Contributor' -Scope "/subscriptions/$Sub/resourceGroups/$Rg"
 $AbstractVendorAccountId = '<vendor-account-id>'; $KvSecretUri = '<secret-uri-with-api-version>'
 $Rgp = "/subscriptions/$Sub/resourceGroups/$Rg/providers"
+Invoke-AzRestMethod -Method PUT -Path "$Rgp/Microsoft.Web/customApis/Abstract-Security-API`?api-version=2016-06-01" -Payload (Get-Content -Raw (Fill 'playbook-connector.json'))
 foreach ($p in 'Abstract-Enrich-Incident','Abstract-Verdict','Abstract-Tune-At-Source') {
   # No cmdlet creates the API connection; New-AzLogicApp has no managed-identity parameter. PUT both.
   Invoke-AzRestMethod -Method PUT -Path "$Rgp/Microsoft.Web/connections/azuresentinel-$p`?api-version=2016-06-01" -Payload (Get-Content -Raw (Fill "playbook-$p.connection.json"))
+  if ($KvSecretUri) {   # the Abstract connection holds the key; it stays in memory, never in a file
+    $Key = Get-AzKeyVaultSecret -VaultName ([uri]$KvSecretUri).Host.Split('.')[0] -Name ([uri]$KvSecretUri).Segments[2].TrimEnd('/') -AsPlainText
+    $Body = @{ location = $Location; properties = @{ displayName = "abstractsecurity-$p"; api = @{ id = "/subscriptions/$Sub/resourceGroups/$Rg/providers/Microsoft.Web/customApis/Abstract-Security-API" }
+               parameterValues = @{ api_key = "Bearer $Key" } } } | ConvertTo-Json -Depth 5
+    Invoke-AzRestMethod -Method PUT -Path "$Rgp/Microsoft.Web/connections/abstractsecurity-$p`?api-version=2016-06-01" -Payload $Body | Out-Null
+    Remove-Variable Key, Body }
   Invoke-AzRestMethod -Method PUT -Path "$Rgp/Microsoft.Logic/workflows/$p`?api-version=2017-07-01" -Payload (Get-Content -Raw (Fill "playbook-$p.workflow.json"))
   $PrincipalId = ((Invoke-AzRestMethod -Path "$Rgp/Microsoft.Logic/workflows/$p`?api-version=2017-07-01").Content | ConvertFrom-Json).identity.principalId
   New-AzRoleAssignment -ObjectId $PrincipalId -ObjectType ServicePrincipal -RoleDefinitionName 'Microsoft Sentinel Responder' -Scope $WsId

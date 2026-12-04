@@ -73,11 +73,13 @@ def metrics_query(item, subscription, rules_query, days):
     if err:
         return None, err, int((time.time() - t) * 1000)
     names = [m["metric"].split("--", 1)[1] for m in item["content"]["metrics"]]
-    start = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    now = dt.datetime.now(dt.timezone.utc)
+    start = (now - dt.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    end = now.strftime("%Y-%m-%dT%H:%M:%SZ")   # without an end time Azure returns one hour from the start
     rows = []
     for rule in rules:
         r = subprocess.run(["az", "monitor", "metrics", "list", "--resource", rule["id"], "--metrics", *names, "--aggregation", "Total",
-                            "--interval", "PT1H", "--start-time", start, "-o", "json"], capture_output=True, text=True)
+                            "--interval", "PT1H", "--start-time", start, "--end-time", end, "-o", "json"], capture_output=True, text=True)
         if r.returncode:
             m = re.findall(r'"message": "([^"]+)"', r.stderr)
             return None, (m[-1] if m else r.stderr.strip()[-300:]), int((time.time() - t) * 1000)

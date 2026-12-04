@@ -1,0 +1,202 @@
+{
+ "parameters": {
+  "abstractBaseUrl": {
+   "value": "https://api.abstractsecurity.app"
+  },
+  "abstractVendorAccountId": {
+   "value": "k5ZkaL1zrx"
+  },
+  "asimSchemas": {
+   "value": [
+    "*"
+   ]
+  },
+  "createWorkspace": {
+   "value": true
+  },
+  "customTablePlan": {
+   "value": "Keep"
+  },
+  "customTableRetentionDays": {
+   "value": 0
+  },
+  "dataCollectionEndpointName": {
+   "value": "abstract-dce"
+  },
+  "dataCollectionRuleName": {
+   "value": "abstract-dcr"
+  },
+  "deployAnalyticsRules": {
+   "value": true
+  },
+  "deployAutomationRules": {
+   "value": true
+  },
+  "deployContent": {
+   "value": true
+  },
+  "deployDataConnectors": {
+   "value": true
+  },
+  "deployDataPlane": {
+   "value": true
+  },
+  "deployHuntingQueries": {
+   "value": true
+  },
+  "deployParsers": {
+   "value": true
+  },
+  "deployPlaybookAutomationRules": {
+   "value": true
+  },
+  "deployPlaybooks": {
+   "value": true
+  },
+  "deployWorkbooks": {
+   "value": true
+  },
+  "enableAsim": {
+   "value": true
+  },
+  "enableAutomationRules": {
+   "value": true
+  },
+  "enableDcrErrorLogs": {
+   "value": true
+  },
+  "enabledAnalyticsRules": {
+   "value": [
+    "finding",
+    "high-or-critical",
+    "repeated-auth-failures",
+    "data-stopped",
+    "new-source",
+    "ingestion-errors"
+   ]
+  },
+  "excludeAsimFromAbstractTable": {
+   "value": true
+  },
+  "excludeNativeVendorsFromAsim": {
+   "value": true
+  },
+  "existingWorkspaceLocation": {
+   "value": ""
+  },
+  "grantPlaybookResponder": {
+   "value": true
+  },
+  "grantPlaybookRoles": {
+   "value": true
+  },
+  "grantPlaybookSecretsUser": {
+   "value": true
+  },
+  "keyVaultMode": {
+   "value": "Create"
+  },
+  "keyVaultName": {
+   "value": ""
+  },
+  "keyVaultNameSuffix": {
+   "value": ""
+  },
+  "keyVaultSecretName": {
+   "value": "abstract-api-key"
+  },
+  "keyVaultSecretUri": {
+   "value": ""
+  },
+  "lakeCategories": {
+   "value": [
+    "network"
+   ]
+  },
+  "lakeRetentionDays": {
+   "value": 365
+  },
+  "lakeTableName": {
+   "value": "AbstractLake_CL"
+  },
+  "laneFamilies": {
+   "value": [
+    "csl",
+    "syslog",
+    "windows",
+    "cloud",
+    "endpoint",
+    "saas"
+   ]
+  },
+  "location": {
+   "value": "eastus"
+  },
+  "lookbackHours": {
+   "value": 24
+  },
+  "nativeVendors": {
+   "value": [
+    "okta",
+    "crowdstrike-hosts",
+    "csl-cef",
+    "csl-acs",
+    "syslog",
+    "aws-cloudtrail",
+    "asim-alert",
+    "asim-dhcp",
+    "asim-user-management",
+    "windows-securityevent",
+    "crowdstrike-fdr",
+    "aws-vpcflow",
+    "zscaler-nss-web",
+    "syslog-appliances",
+    "cisco-umbrella"
+   ]
+  },
+  "oktaDomain": {
+   "value": "example.okta.com"
+  },
+  "principalId": {
+   "value": "86f92a6a-341f-4c3a-9f8c-3a3fd2ed14b2"
+  },
+  "tags": {
+   "value": {
+    "purpose": "sentinel-round3-lab"
+   }
+  },
+  "workspaceName": {
+   "value": ""
+  },
+  "workspaceRetentionDays": {
+   "value": 90
+  },
+  "abstractClientId": {
+   "value": "478eccee-61b7-46a5-be88-160487a04aab"
+  },
+  "appMode": {
+   "value": "Existing"
+  },
+  "installContentHubSolutions": {
+   "value": true
+  },
+  "matchLaneKey": {
+   "value": true
+  },
+  "createAbstractDestination": {
+   "value": true
+  },
+  "abstractDestinationActive": {
+   "value": false
+  },
+  "abstractDestinationName": {
+   "value": "abs-r3-218-proof"
+  },
+  "verdictConfidenceThreshold": {
+   "value": 90
+  },
+  "verdictCloseBenign": {
+   "value": false
+  }
+ }
+}

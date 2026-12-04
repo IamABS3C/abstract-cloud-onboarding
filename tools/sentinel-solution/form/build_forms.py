@@ -563,6 +563,8 @@ TOOLTIP_SUFFIX = {
     "kvSecret": "When: pick the secret that holds the Abstract API key. Portal: Key vault > Objects > Secrets.",
     "kvUriManual": "When: the vault cannot be listed from this form. Consequence: a wrong URI fails at the first Abstract call of each playbook.",
     "lookbackHours": "When: 24 hours suits most SOCs. Portal: Logic app > Parameters.",
+    "verdictConfidenceThreshold": "When: keep 80 until you have reviewed ASTRO's verdicts for a while. Portal: Logic app Abstract-Verdict > Parameters.",
+    "verdictCloseBenign": "When: once you trust ASTRO's benign verdicts at this confidence. Portal: Logic app Abstract-Verdict > Parameters.",
     "deployPlaybookAutomationRules": "When: only after the role above has been granted. Portal: Microsoft Sentinel > Automation.",
 }
 
@@ -1525,6 +1527,9 @@ def build() -> tuple[list, list, dict, str]:
                 f"'access policies: the role grant does not apply'), '\",\"value\":\"', v.name, '\"}}'))))]")
     kv_row = SAFE(f"first(filter({vaults}, (v) => equals(toLower(v.name), toLower(coalesce(steps('playbooks').kvExisting, '')))))")
     kv_rbac = f"coalesce({kv_row}.properties.enableRbacAuthorization, bool('false'))"
+    # The playbooks' connections take the key by a Key Vault reference, which Azure refuses unless the vault allows
+    # template deployment (playbook-connections.bicep).
+    kv_tdep = f"coalesce({kv_row}.properties.enabledForTemplateDeployment, bool('false'))"
     kv_new = "coalesce(steps('playbooks').kvNameNew, '')"
     kv_here = f"filter({vaults}, (v) => equals(toLower(v.name), toLower({kv_new})))"
     # Deleted vaults of this subscription. Microsoft Learn does not say checkNameAvailability reports a soft-deleted name
@@ -1708,6 +1713,21 @@ def build() -> tuple[list, list, dict, str]:
                  "longer window finds more context and takes longer to run.",
                  [{"label": f"{h} hour{'s' if h > 1 else ''}" if h < 48 else f"{h // 24} days", "value": h} for h in (1, 4, 12, 24, 48, 72, 168)],
                  default="24 hours", visible=f"[{pb_on}]"),
+        dropdown("verdictConfidenceThreshold", "ASTRO Verdict: least confidence to act on",
+                 "What: the ASTRO confidence at or above which the Verdict playbook records the verdict on the incident and "
+                 "acts on it. Below it the playbook only comments; a confidence of 0 is never acted on. Consequence: a lower "
+                 "value acts on weaker verdicts.",
+                 [{"label": f"{v}%", "value": v} for v in (50, 60, 70, 80, 90, 95, 100)], default="80%", visible=f"[{pb_on}]"),
+        checkbox("verdictCloseBenign", "ASTRO Verdict: close benign and false-positive incidents",
+                 "What: lets the Verdict playbook close an incident whose verdict is benign or a false positive at or above "
+                 "the confidence above, with the matching classification. Consequence: off, it only comments.",
+                 default=False, visible=f"[{pb_on}]"),
+        blocker("kvTemplateDeploymentBlock", "Key Vault: template deployment is off",
+                "The playbooks' Abstract connections read the key from this vault through a Key Vault reference, which Azure "
+                "refuses while the vault's 'Azure Resource Manager for template deployment' is off. Turn it on (Key vault > "
+                "Settings > Access configuration), then reopen this form, or choose 'In a new Key Vault'.",
+                f"[and({pb_on}, equals(steps('playbooks').apiKeyMode, 'existing'), "
+                f"not(empty(coalesce(steps('playbooks').kvExisting, ''))), not({kv_tdep}))]"),
         api("raApi", {"method": "GET", "path": f"[concat({RGID}, '/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&$filter=atScope()')]"}),
         checkbox("deployPlaybookAutomationRules", "Automation rules that run Verdict and Tune at source",
                  "What: two automation rules that run the Verdict and Tune-at-source playbooks on new incidents. "
@@ -1812,6 +1832,8 @@ def build() -> tuple[list, list, dict, str]:
                              f"concat(steps('playbooks').kvSecret, '?api-version=7.4')), if(equals(steps('playbooks').kvMode, 'manual'), "
                              f"steps('playbooks').kvUriManual, ''))))]",
         "lookbackHours": "[coalesce(steps('playbooks').lookbackHours, 24)]",
+        "verdictConfidenceThreshold": "[coalesce(steps('playbooks').verdictConfidenceThreshold, 80)]",
+        "verdictCloseBenign": "[coalesce(steps('playbooks').verdictCloseBenign, false)]",
         # A hidden control's output is omitted, so each of these is written as if(shown, control, default).
         "keyVaultMode": f"[if(and({pb_on}, equals(steps('playbooks').apiKeyMode, 'create')), 'Create', "
                         f"if(and({pb_on}, equals(steps('playbooks').apiKeyMode, 'existing')), 'Existing', 'None'))]",

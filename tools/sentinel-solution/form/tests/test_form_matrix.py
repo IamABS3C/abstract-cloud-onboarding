@@ -66,8 +66,13 @@ GONE = {"c02-discovery-only"}
 STILL_VALID = [n for n in VALID if n not in GONE]
 
 
+# Round 3 (2026-12-04) added two playbook settings; every combination sends them, at the template defaults unless the
+# Playbooks step changes them.
+ROUND3_DEFAULTS = {"verdictConfidenceThreshold": 80, "verdictCloseBenign": False}
+
+
 def without_discovery(outs: dict) -> dict:
-    return {k: v for k, v in outs.items() if "iscovery" not in k}
+    return {**{k: v for k, v in outs.items() if "iscovery" not in k}, **ROUND3_DEFAULTS}
 
 
 def test_the_old_form_reproduces_the_audit():
@@ -266,3 +271,10 @@ def test_static_form_checks():
     import subprocess
     rc = subprocess.run([sys.executable, str(FORM_DIR / "tests" / "test_forms.py")], capture_output=True, text=True)
     assert rc.returncode == 0, rc.stdout[-2000:]
+
+
+def test_d14_existing_vault_without_template_deployment_is_blocked():
+    """Round 3: the playbooks' connections take the key by a Key Vault reference, which Azure refuses while the vault's
+    template deployment access is off. The form stops there, and lets the same vault through once it is on (c18)."""
+    assert run(NEW, "d14-kv-existing-no-template-deployment")[1]
+    assert not run(NEW, "c18-kv-existing")[1]

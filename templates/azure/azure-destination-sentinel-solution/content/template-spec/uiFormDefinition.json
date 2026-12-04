@@ -3082,6 +3082,73 @@
                   "defaultValue": "24 hours"
                 },
                 {
+                  "name": "verdictConfidenceThreshold",
+                  "type": "Microsoft.Common.DropDown",
+                  "label": "ASTRO Verdict: least confidence to act on",
+                  "toolTip": "What: the ASTRO confidence at or above which the Verdict playbook records the verdict on the incident and acts on it. Below it the playbook only comments; a confidence of 0 is never acted on. Consequence: a lower value acts on weaker verdicts. When: keep 80 until you have reviewed ASTRO's verdicts for a while. Portal: Logic app Abstract-Verdict > Parameters.",
+                  "multiLine": true,
+                  "constraints": {
+                    "allowedValues": [
+                      {
+                        "label": "50%",
+                        "value": 50
+                      },
+                      {
+                        "label": "60%",
+                        "value": 60
+                      },
+                      {
+                        "label": "70%",
+                        "value": 70
+                      },
+                      {
+                        "label": "80%",
+                        "value": 80
+                      },
+                      {
+                        "label": "90%",
+                        "value": 90
+                      },
+                      {
+                        "label": "95%",
+                        "value": 95
+                      },
+                      {
+                        "label": "100%",
+                        "value": 100
+                      }
+                    ],
+                    "required": true
+                  },
+                  "visible": "[steps('playbooks').on_playbooks.deployPlaybooks]",
+                  "defaultValue": "80%"
+                },
+                {
+                  "name": "verdictCloseBenign",
+                  "type": "Microsoft.Common.CheckBox",
+                  "label": "ASTRO Verdict: close benign and false-positive incidents",
+                  "defaultValue": false,
+                  "toolTip": "What: lets the Verdict playbook close an incident whose verdict is benign or a false positive at or above the confidence above, with the matching classification. Consequence: off, it only comments. When: once you trust ASTRO's benign verdicts at this confidence. Portal: Logic app Abstract-Verdict > Parameters.",
+                  "visible": "[steps('playbooks').on_playbooks.deployPlaybooks]"
+                },
+                {
+                  "name": "kvTemplateDeploymentBlock",
+                  "type": "Microsoft.Common.TextBox",
+                  "label": "Key Vault: template deployment is off",
+                  "toolTip": "The playbooks' Abstract connections read the key from this vault through a Key Vault reference, which Azure refuses while the vault's 'Azure Resource Manager for template deployment' is off. Turn it on (Key vault > Settings > Access configuration), then reopen this form, or choose 'In a new Key Vault'.",
+                  "placeholder": "The playbooks' Abstract connections read the key from this vault through a Key Vault reference, which Azure refuses while the vault's 'Azure Resource Manager for template deployment' is off. Turn it on (Key vault > Settings > Access configuration), then reopen this form, or choose 'In a new Key Vault'.",
+                  "constraints": {
+                    "required": true,
+                    "validations": [
+                      {
+                        "isValid": "[equals(1, 2)]",
+                        "message": "The playbooks' Abstract connections read the key from this vault through a Key Vault reference, which Azure refuses while the vault's 'Azure Resource Manager for template deployment' is off. Turn it on (Key vault > Settings > Access configuration), then reopen this form, or choose 'In a new Key Vault'."
+                      }
+                    ]
+                  },
+                  "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), not(empty(coalesce(steps('playbooks').on_playbooks.kvExisting, ''))), not(coalesce(coalesce(first(filter(coalesce(steps('playbooks').on_playbooks.kvListApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower(coalesce(steps('playbooks').on_playbooks.kvExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).properties.enabledForTemplateDeployment, bool('false'))))]"
+                },
+                {
                   "name": "raApi",
                   "type": "Microsoft.Solutions.ArmApiControl",
                   "request": {
@@ -3195,6 +3262,8 @@
         "abstractVendorAccountId": "[if(and(or(or(equals(steps('basics').choice, 'dataplane'), equals(steps('basics').choice, 'dataplane-content'), equals(steps('basics').choice, 'everything')), and(equals(steps('basics').choice, 'custom'), steps('basics').partDataPlane)), steps('app').on_app.createAbstractDestination), coalesce(steps('app').on_app.destVendorAccountId, ''), coalesce(steps('playbooks').on_playbooks.abstractVendorAccountId, ''))]",
         "keyVaultSecretUri": "[if(and(or(or(equals(steps('basics').choice, 'dataplane'), equals(steps('basics').choice, 'dataplane-content'), equals(steps('basics').choice, 'everything')), and(equals(steps('basics').choice, 'custom'), steps('basics').partDataPlane)), steps('app').on_app.createAbstractDestination), '', if(and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'later')), coalesce(coalesce(coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.properties, parse('{\"parameters\":{\"keyVaultSecretUri\":{\"value\":\"\"}}}')).parameters, parse('{\"keyVaultSecretUri\":{\"value\":\"\"}}')).keyVaultSecretUri, parse('{\"value\":\"\"}')).value, ''), if(not(and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'secret'))), '', if(equals(steps('playbooks').on_playbooks.kvMode, 'pick'), if(empty(coalesce(steps('playbooks').on_playbooks.kvSecret, '')), '', concat(steps('playbooks').on_playbooks.kvSecret, '?api-version=7.4')), if(equals(steps('playbooks').on_playbooks.kvMode, 'manual'), steps('playbooks').on_playbooks.kvUriManual, '')))))]",
         "lookbackHours": "[if(equals(steps('basics').depth, 'all'), coalesce(steps('playbooks').on_playbooks.lookbackHours, 24), 24)]",
+        "verdictConfidenceThreshold": "[coalesce(steps('playbooks').on_playbooks.verdictConfidenceThreshold, 80)]",
+        "verdictCloseBenign": "[coalesce(steps('playbooks').on_playbooks.verdictCloseBenign, false)]",
         "keyVaultMode": "[if(and(or(or(equals(steps('basics').choice, 'dataplane'), equals(steps('basics').choice, 'dataplane-content'), equals(steps('basics').choice, 'everything')), and(equals(steps('basics').choice, 'custom'), steps('basics').partDataPlane)), steps('app').on_app.createAbstractDestination), if(equals(steps('app').on_app.destKeyMode, 'existing'), 'Existing', 'Create'), if(and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'create')), 'Create', if(and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')), 'Existing', 'None')))]",
         "abstractApiKey": "[if(and(or(or(equals(steps('basics').choice, 'dataplane'), equals(steps('basics').choice, 'dataplane-content'), equals(steps('basics').choice, 'everything')), and(equals(steps('basics').choice, 'custom'), steps('basics').partDataPlane)), steps('app').on_app.createAbstractDestination), steps('app').on_app.destApiKey, if(and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))), steps('playbooks').on_playbooks.apiKey, ''))]",
         "keyVaultName": "[if(and(or(or(equals(steps('basics').choice, 'dataplane'), equals(steps('basics').choice, 'dataplane-content'), equals(steps('basics').choice, 'everything')), and(equals(steps('basics').choice, 'custom'), steps('basics').partDataPlane)), steps('app').on_app.createAbstractDestination), if(equals(steps('app').on_app.destKeyMode, 'create'), coalesce(steps('app').on_app.destKvNameNew, ''), coalesce(steps('app').on_app.destKvExisting, '')), if(and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'create')), coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), if(and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')), coalesce(steps('playbooks').on_playbooks.kvExisting, ''), '')))]",

@@ -1,0 +1,145 @@
+{
+ "what": "Every Abstract analytics rule and hunting query as deployed by the round 3 template (read back from the scratch workspace in abs-r3-213-1204), run against the lab workspace with real Abstract data, last 7 days. Rules also run with the lookback widened to 7 days.",
+ "source_workspace": "abstract-sentinel-7fnhkp6wfnqme",
+ "target_workspace_customer_id": "568ef2d8-31d8-40b8-b671-be68e48d5369",
+ "counts": {
+  "rules": 6,
+  "hunting_queries": 4,
+  "parser": 1,
+  "query_runs": 17,
+  "runs_failed": 0,
+  "runs_with_rows": 9
+ },
+ "failed": [],
+ "results": [
+  {
+   "kind": "analytics rule",
+   "name": "Abstract Security - Ingestion errors",
+   "as_deployed": {
+    "rows": 0,
+    "error": null,
+    "ms": 922
+   },
+   "lookback_7d": {
+    "rows": 7,
+    "error": null,
+    "ms": 783
+   }
+  },
+  {
+   "kind": "analytics rule",
+   "name": "Abstract Security - New source seen",
+   "as_deployed": {
+    "rows": 0,
+    "error": null,
+    "ms": 814
+   },
+   "lookback_7d": {
+    "rows": 0,
+    "error": null,
+    "ms": 942
+   }
+  },
+  {
+   "kind": "analytics rule",
+   "name": "Abstract Security - High or Critical event",
+   "as_deployed": {
+    "rows": 0,
+    "error": null,
+    "ms": 880
+   },
+   "lookback_7d": {
+    "rows": 4919,
+    "error": null,
+    "ms": 1295
+   }
+  },
+  {
+   "kind": "analytics rule",
+   "name": "Abstract Security - Data stopped arriving",
+   "as_deployed": {
+    "rows": 0,
+    "error": null,
+    "ms": 1094
+   },
+   "lookback_7d": {
+    "rows": 0,
+    "error": null,
+    "ms": 817
+   }
+  },
+  {
+   "kind": "analytics rule",
+   "name": "Abstract Security - Finding",
+   "as_deployed": {
+    "rows": 0,
+    "error": null,
+    "ms": 795
+   },
+   "lookback_7d": {
+    "rows": 102,
+    "error": null,
+    "ms": 1155
+   }
+  },
+  {
+   "kind": "analytics rule",
+   "name": "Abstract Security - Repeated auth failures followed by success",
+   "as_deployed": {
+    "rows": 0,
+    "error": null,
+    "ms": 778
+   },
+   "lookback_7d": {
+    "rows": 1050,
+    "error": null,
+    "ms": 839
+   }
+  },
+  {
+   "kind": "hunting query",
+   "name": "Abstract Security - Daily volume and aggregation summary",
+   "as_deployed": {
+    "rows": 7,
+    "error": null,
+    "ms": 769
+   }
+  },
+  {
+   "kind": "hunting query",
+   "name": "Abstract Security - High cumulative-risk identities",
+   "as_deployed": {
+    "rows": 1,
+    "error": null,
+    "ms": 754
+   }
+  },
+  {
+   "kind": "hunting query",
+   "name": "Abstract Security - Rare or newly-seen product activity",
+   "as_deployed": {
+    "rows": 10,
+    "error": null,
+    "ms": 1600
+   }
+  },
+  {
+   "kind": "hunting query",
+   "name": "Abstract Security - Sources stored only in the Abstract table",
+   "as_deployed": {
+    "rows": 9,
+    "error": null,
+    "ms": 806
+   }
+  },
+  {
+   "kind": "parser function body",
+   "name": "ASim_AbstractEvent",
+   "as_deployed": {
+    "rows": 7301,
+    "error": null,
+    "ms": 43558
+   }
+  }
+ ]
+}

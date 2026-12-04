@@ -157,7 +157,7 @@ add('c17-kv-create', 'API key in a new Key Vault', {'basics.choice': 'dataplane-
     'playbooks.on_playbooks.apiKey': FAKE, 'playbooks.on_playbooks.kvNameNew': 'auditkvfake01'})
 add('c18-kv-existing', 'API key in an existing Key Vault', {'basics.choice': 'dataplane-content', 'playbooks.on_playbooks.apiKeyMode': 'existing',
     'playbooks.on_playbooks.apiKey': FAKE, 'playbooks.on_playbooks.kvExisting': 'auditkvexisting',
-    'playbooks.on_playbooks.kvListApi': {'value': [{'name': 'auditkvexisting', 'location': 'eastus', 'properties': {'enableRbacAuthorization': True}}]}})
+    'playbooks.on_playbooks.kvListApi': {'value': [{'name': 'auditkvexisting', 'location': 'eastus', 'properties': {'enableRbacAuthorization': True, 'enabledForTemplateDeployment': True}}]}})
 add('c19-kv-secret-uri', 'I already have a secret (URI typed)', {'basics.choice': 'dataplane-content', 'playbooks.on_playbooks.apiKeyMode': 'secret',
     'playbooks.on_playbooks.kvMode': 'manual', 'playbooks.on_playbooks.kvUriManual': 'https://fakevault.vault.azure.net/secrets/abstract-api-key?api-version=7.4'})
 add('c20-kv-later', 'Later (default)', {'basics.choice': 'dataplane-content', 'playbooks.on_playbooks.apiKeyMode': 'later'})
@@ -205,6 +205,11 @@ add('d10-kv-existing-noname', 'DEAD END? keyVaultMode Existing with no vault (fo
 add('d11-new-app-in-picker', 'Picker: register a new app (newOrExisting new) -> principalId empty', {'basics.choice': 'dataplane',
     'app.on_app.sp': {'newOrExisting': 'new', 'objectId': [], 'appId': G2, 'password': FAKE}})
 add('d12-asim-schemas-empty', 'ASIM on with no schema picked (form required)', {'basics.choice': 'dataplane', 'asim.on_asim.enableAsim': True, 'asim.on_asim.asimSchemas': []})
+# Round 3: the playbooks' connections read the key by a Key Vault reference, which a vault without template deployment refuses.
+add('d14-kv-existing-no-template-deployment', 'API key in an existing Key Vault that does not allow template deployment',
+    {'basics.choice': 'dataplane-content', 'playbooks.on_playbooks.apiKeyMode': 'existing', 'playbooks.on_playbooks.apiKey': FAKE,
+     'playbooks.on_playbooks.kvExisting': 'auditkvexisting',
+     'playbooks.on_playbooks.kvListApi': {'value': [{'name': 'auditkvexisting', 'location': 'eastus', 'properties': {'enableRbacAuthorization': True}}]}})
 add('d13-lake-no-categories', 'Lake on, all categories cleared', {'basics.choice': 'dataplane', 'lake.on_lake.enableLake': True, 'lake.on_lake.lakeCategories': []})
 # Added with the audit fixes: further dead ends the fixed form must block, and paths it opens.
 add('d14-dest-policy-vault', 'DEAD END? destination key in an access-policy vault', {'basics.choice': 'dataplane'}, PICKED_APP, DEST,

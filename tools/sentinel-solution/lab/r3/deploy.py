@@ -75,6 +75,7 @@ def main():
     ap.add_argument("--params", help="parameters file ({'parameters': {k: {'value': v}}} or a flat {k: v})")
     ap.add_argument("--set", action="append", default=[], help="key=<json value>")
     ap.add_argument("--secret", action="append", default=[], help="param=keychain account")
+    ap.add_argument("--secret-stdin", action="append", default=[], help="param: one line read from stdin (in order)")
     ap.add_argument("--what", default="")
     ap.add_argument("--new-rg", action="store_true", help="create the resource group; refuse if it already exists")
     ap.add_argument("--location", default="eastus")
@@ -96,6 +97,9 @@ def main():
     for kv in a.secret:
         k, acct = kv.split("=", 1)
         body_params[k] = {"value": keychain(acct)}
+        secret_names.append(k)
+    for k in a.secret_stdin:
+        body_params[k] = {"value": sys.stdin.readline().rstrip("\n")}
         secret_names.append(k)
 
     tok = token()

@@ -465,6 +465,11 @@ def _register_files(out: Path) -> None:
         _reg(n, "automation-rule", f"The automation rule that runs a playbook ({what}); installed with the playbooks' automation rules, switched off.",
              "Microsoft Sentinel › Configuration › Automation › Create › Automation rule: action Run playbook",
              f'az rest --method put --url "$SI/automationRules/<id>?api-version=2023-02-01-preview" --body @"$(fill {n})"', "build_downloads()")
+    _reg("playbook-connector.json", "playbook", "The Abstract Security API custom connector Abstract-Security-API the three playbooks call: "
+         "search events, ASTRO verdicts, tuning filters. API-key security on the Authorization header.",
+         "No portal form loads a connector definition: use the Azure CLI or PowerShell step.",
+         'az rest --method put --url "$RGP/Microsoft.Web/customApis/Abstract-Security-API?api-version=2016-06-01" --body @"$(fill playbook-connector.json)"',
+         "build_downloads()")
     for p in ("Abstract-Enrich-Incident", "Abstract-Verdict", "Abstract-Tune-At-Source"):
         _reg(f"playbook-{p}.connection.json", "playbook", f"The Microsoft Sentinel API connection azuresentinel-{p} the playbook {p} signs in through (managed identity).",
              "No portal form loads it: use the Azure CLI or PowerShell step.",

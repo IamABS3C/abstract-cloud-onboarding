@@ -79,6 +79,7 @@ fill() {   # fill <file>: copies a file with your values in place of its __NAME_
       -e "s|__TENANT_ID__|$(az account show --query tenantId -o tsv)|g" \
       -e "s|__WORKSPACE_RESOURCE_ID__|$(az monitor log-analytics workspace show -g "$RG" -n "$WS" --query id -o tsv)|g" \
       -e "s|__ABSTRACT_BASE_URL__|${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}|g" \
+      -e "s|__ABSTRACT_HOST__|$(printf '%s' "${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}" | sed -e 's|^https://||' -e 's|/.*||')|g" \
       -e "s|__ABSTRACT_VENDOR_ACCOUNT_ID__|${ABSTRACT_VENDOR_ACCOUNT_ID:-}|g" -e "s|__KEY_VAULT_SECRET_URI__|${KV_SECRET_URI:-}|g" \
       "$DL/$1" > "./abstract-manual-filled/$1" && echo "./abstract-manual-filled/$1"
 }'''
@@ -106,6 +107,7 @@ function Fill([string]$Name) {   # copies a file with your values in place of it
             '__TENANT_ID__' = (Get-AzContext).Tenant.Id
             '__WORKSPACE_RESOURCE_ID__' = (Get-AzOperationalInsightsWorkspace -ResourceGroupName $Rg -Name $Ws).ResourceId
             '__ABSTRACT_BASE_URL__' = $(if ($AbstractBaseUrl) { $AbstractBaseUrl } else { 'https://api.abstractsecurity.app' })
+            '__ABSTRACT_HOST__' = ([uri]$(if ($AbstractBaseUrl) { $AbstractBaseUrl } else { 'https://api.abstractsecurity.app' })).Host
             '__ABSTRACT_VENDOR_ACCOUNT_ID__' = [string]$AbstractVendorAccountId; '__KEY_VAULT_SECRET_URI__' = [string]$KvSecretUri }
   foreach ($k in $map.Keys) { $t = $t.Replace($k, [string]$map[$k]) }
   Set-Content -Path "./abstract-manual-filled/$Name" -Value $t -NoNewline
@@ -570,13 +572,23 @@ grant --assignee-object-id "$ASI_OID" --assignee-principal-type ServicePrincipal
   --role "Microsoft Sentinel Automation Contributor" --scope "/subscriptions/$SUB/resourceGroups/$RG"
 ABSTRACT_VENDOR_ACCOUNT_ID=<abstract-tenant-id>; KV_SECRET_URI=<secret-uri-or-empty>
 RGP="$ARM/subscriptions/$SUB/resourceGroups/$RG/providers"
+az rest --method put --url "$RGP/Microsoft.Web/customApis/Abstract-Security-API?api-version=2016-06-01" --body @"$(fill playbook-connector.json)" -o none
+umask 077; CONN_BODY=$(mktemp)    # each playbook's Abstract connection holds the key; the file is private and deleted below
 for p in Abstract-Enrich-Incident Abstract-Verdict Abstract-Tune-At-Source; do
   az rest --method put --url "$RGP/Microsoft.Web/connections/azuresentinel-$p?api-version=2016-06-01" --body @"$(fill playbook-$p.connection.json)" -o none
+  if [ -n "${KV_SECRET_URI:-}" ]; then
+    az keyvault secret show --id "${KV_SECRET_URI%%\?*}" --query value -o tsv | python3 -c 'import json,sys
+print(json.dumps({"location": sys.argv[1], "properties": {"displayName": sys.argv[2], "api": {"id": sys.argv[3]},
+                  "parameterValues": {"api_key": "Bearer " + sys.stdin.read().strip()}}}))' "$LOCATION" "abstractsecurity-$p" \
+      "/subscriptions/$SUB/resourceGroups/$RG/providers/Microsoft.Web/customApis/Abstract-Security-API" > "$CONN_BODY"
+    az rest --method put --url "$RGP/Microsoft.Web/connections/abstractsecurity-$p?api-version=2016-06-01" --body @"$CONN_BODY" -o none
+  fi
   az rest --method put --url "$RGP/Microsoft.Logic/workflows/$p?api-version=2017-07-01" --body @"$(fill playbook-$p.workflow.json)" -o none
   PID_=$(az rest --method get --url "$RGP/Microsoft.Logic/workflows/$p?api-version=2017-07-01" --query identity.principalId -o tsv)
   grant --assignee-object-id "$PID_" --assignee-principal-type ServicePrincipal \
     --role "Microsoft Sentinel Responder" --scope "$WS_ID"
-done''',
+done
+rm -f "$CONN_BODY"''',
         az_done=r'''<code>az logic workflow list -g "$RG" --query "[?starts_with(name,'Abstract-')].name" -o tsv</code> prints the three names.''',
         ps=PS_WS + r'''
 $Asi = Get-AzADServicePrincipal -ApplicationId 98785600-1bb7-4fb9-b9fa-19afe2c8a360        # Azure Security Insights
@@ -585,8 +597,15 @@ if (-not (Get-AzRoleAssignment -ObjectId $Asi.Id -RoleDefinitionName 'Microsoft 
   New-AzRoleAssignment -ObjectId $Asi.Id -RoleDefinitionName 'Microsoft Sentinel Automation Contributor' -Scope $Scope | Out-Null }
 $AbstractVendorAccountId = '<abstract-tenant-id>'; $KvSecretUri = '<secret-uri-or-empty>'
 $Rgp = "/subscriptions/$Sub/resourceGroups/$Rg/providers"
+Put "$Rgp/Microsoft.Web/customApis/Abstract-Security-API`?api-version=2016-06-01" (Get-Content -Raw (Fill 'playbook-connector.json'))
 foreach ($p in 'Abstract-Enrich-Incident','Abstract-Verdict','Abstract-Tune-At-Source') {
   Put "$Rgp/Microsoft.Web/connections/azuresentinel-$p`?api-version=2016-06-01" (Get-Content -Raw (Fill "playbook-$p.connection.json"))
+  if ($KvSecretUri) {   # the Abstract connection holds the key; it stays in memory, never in a file
+    $Key = Get-AzKeyVaultSecret -VaultName ([uri]$KvSecretUri).Host.Split('.')[0] -Name ([uri]$KvSecretUri).Segments[2].TrimEnd('/') -AsPlainText
+    Put "$Rgp/Microsoft.Web/connections/abstractsecurity-$p`?api-version=2016-06-01" (@{ location = $Location; properties = @{
+      displayName = "abstractsecurity-$p"; api = @{ id = "/subscriptions/$Sub/resourceGroups/$Rg/providers/Microsoft.Web/customApis/Abstract-Security-API" }
+      parameterValues = @{ api_key = "Bearer $Key" } } } | ConvertTo-Json -Depth 5)
+    Remove-Variable Key }
   Put "$Rgp/Microsoft.Logic/workflows/$p`?api-version=2017-07-01" (Get-Content -Raw (Fill "playbook-$p.workflow.json"))
   $PrincipalId = ((Invoke-AzRestMethod -Path "$Rgp/Microsoft.Logic/workflows/$p`?api-version=2017-07-01").Content | ConvertFrom-Json).identity.principalId
   if (-not (Get-AzRoleAssignment -ObjectId $PrincipalId -RoleDefinitionName 'Microsoft Sentinel Responder' -Scope $WsId)) {
@@ -661,7 +680,7 @@ def vendors_section() -> str:
                "output streams of the file's <code>abstract-dcr</code> entry, and each new rule is listed under Monitor › Data Collection Rules."))
 
 
-PLAYBOOK_FILES = [f"playbook-{p}.{k}.json" for p in ("Abstract-Enrich-Incident", "Abstract-Verdict", "Abstract-Tune-At-Source")
+PLAYBOOK_FILES = ["playbook-connector.json"] + [f"playbook-{p}.{k}.json" for p in ("Abstract-Enrich-Incident", "Abstract-Verdict", "Abstract-Tune-At-Source")
                   for k in ("connection", "workflow")]
 
 
