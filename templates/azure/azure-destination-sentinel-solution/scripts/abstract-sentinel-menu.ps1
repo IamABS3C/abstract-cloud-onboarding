@@ -3830,8 +3830,11 @@ function Invoke-PieceDeployment {
         switch ($n) {
             { $_ -in 'workspace', 'workspaceName' } { $val = $s.WS }
             { $_ -in 'location', 'workspaceLocation' } { if ($s.WSRegion) { $val = $s.WSRegion } }
-            { $_ -in 'parserNativeVendors', 'enabledNativeVendors' } { $val = @(Get-Previous 'nativeVendors') }
-            'parserReadsAsim' { $val = [bool](Get-Previous 'enableAsim') }
+            { $_ -in 'parserNativeVendors', 'enabledNativeVendors', 'parserReadsAsim' } {
+                # what the last full deployment gave its content, so the queries read the same tables
+                $cd = Get-AzResourceGroupDeployment -ResourceGroupName $s.RG -Name 'abstract-sentinel-content' -ErrorAction SilentlyContinue
+                if ($cd -and $cd.Parameters.ContainsKey($_)) { $v = $cd.Parameters[$_].Value; $val = if ($v -is [Newtonsoft.Json.Linq.JToken]) { $v.ToString() | ConvertFrom-Json -NoEnumerate } else { $v } }
+            }
             'principalId' { $val = if ($PrincipalId) { $PrincipalId } else { [string](Get-Previous 'principalId') } }
             'abstractVendorAccountId' { $val = if ($VendorAccount) { $VendorAccount } else { [string](Get-Previous 'abstractVendorAccountId') } }
             'tags' { $val = @{ $script:TagKey = $script:TagValue } }

@@ -13,7 +13,7 @@ set -uo pipefail
 
 # @@DATA@@
 
-INTERACTIVE=1; YES=0; ACTION=""; SUB=""; RG=""; WS=""; WS_RG=""; LOC=""; BASE=""; LOG=""; OUT_DIR="."; WHERE=""; DAYS="30"
+INTERACTIVE=1; YES=0; ACTION=""; SUB=""; RG=""; WS=""; WS_RG=""; LOC=""; BASE=""; LOG=""; OUT_DIR="."; WHERE=""; DAYS="30"; SUB_READER="yes"
 
 usage() {
   cat <<'EOF'
@@ -33,6 +33,8 @@ Sentinel Discovery: guided menu
   --location REGION        region for a new resource group (default: the workspace's)
   --run-in here|azure      the inventory runs here with PowerShell 7 (Cloud Shell has it), or inside Azure
   --days N                 look-back window in days, 1 to 90 (default 30)
+  --subscription-reader yes|no   inside Azure, give the run's identity Reader on the workspace's subscription (default
+                           yes), so it can list collection rules, endpoints, workbooks and playbooks
   --out DIR                where exported results go (default: the current folder)
   --template-base DIR|URL  where the templates are (default: beside this script, else the public repository)
   --log FILE               the log file (default: ./abstract-discovery-menu-<UTC time>.log)
@@ -54,6 +56,7 @@ while [ $# -gt 0 ]; do
     --location) LOC="${2:-}"; shift 2 ;;
     --run-in) WHERE="${2:-}"; shift 2 ;;
     --days) DAYS="${2:-}"; shift 2 ;;
+    --subscription-reader) SUB_READER="${2:-}"; shift 2 ;;
     --out) OUT_DIR="${2:-}"; shift 2 ;;
     --template-base) BASE="${2:-}"; shift 2 ;;
     --log) LOG="${2:-}"; shift 2 ;;
@@ -196,7 +199,8 @@ inventory_azure() {
     run_az group create -n "$RG" -l "${LOC:-$WS_REGION}" --tags abstract-created-by=abstract-discovery-menu -o none || { fail "Could not create $RG."; return 1; }
   fi
   tpl_args "$pt" || return 1
-  local params=(--parameters workspaceName="$WS" workspaceResourceGroup="$WS_RG" days="$DAYS")
+  case "$SUB_READER" in yes|no) ;; *) fail "--subscription-reader must be yes or no"; return 2 ;; esac
+  local params=(--parameters workspaceName="$WS" workspaceResourceGroup="$WS_RG" days="$DAYS" assignSubscriptionReader="$([ "$SUB_READER" = yes ] && echo true || echo false)")
   heading "Preview (what-if)"
   az deployment group what-if -g "$RG" -n "$pd" "${TPL_ARGS[@]}" "${params[@]}" --no-pretty-print --query "changes[].changeType" -o tsv 2>>"$LOG" | sort | uniq -c | while read -r c k; do say "  $k: $c"; done
   confirm "run the inventory deployment in $RG (it creates a storage account, an identity with reader roles and a deployment script)" || return 5

@@ -349,6 +349,14 @@ prev() {   # prev <parameter> -> its value from the last deployment, as JSON, or
   [ -n "$PREV_JSON" ] || return 0
   printf '%s' "$PREV_JSON" | python3 -c 'import json,sys; d=json.load(sys.stdin) or {}; v=(d.get(sys.argv[1]) or {}).get("value"); print("" if v is None else (v if isinstance(v,str) else json.dumps(v)))' "$1" 2>/dev/null
 }
+prev_content() {   # prev_content <parameter> -> the value the last full deployment passed to its content (the tables the queries read)
+  az deployment group show -g "$RG" -n abstract-sentinel-content --query "properties.parameters.$1.value" -o json 2>/dev/null | python3 -c 'import json,sys
+try:
+    v = json.load(sys.stdin)
+except ValueError:
+    v = None
+print("" if v is None else json.dumps(v))' 2>/dev/null
+}
 json_list() { local csv="$1" out="" x; for x in $(echo "$csv" | tr ',' ' '); do out="${out:+$out,}\"$x\""; done; printf '[%s]' "$out"; }
 csv_of() { printf '%s' "$1" | tr -d '[]" ' ; }
 
@@ -530,8 +538,7 @@ deploy_piece() {
     case "$name" in
       workspace|workspaceName) val="\"$WS\"" ;;
       location|workspaceLocation) val="\"$WS_REGION\"" ;;
-      parserNativeVendors|enabledNativeVendors) val="$(prev nativeVendors)"; [ -n "$val" ] || val="[]" ;;
-      parserReadsAsim) val="$(prev enableAsim)"; [ -n "$val" ] || val=false ;;
+      parserNativeVendors|enabledNativeVendors|parserReadsAsim) val="$(prev_content "$name")" ;;   # what the full deployment gave its content
       principalId) val="\"${PRINCIPAL:-$(prev principalId)}\"" ;;
       abstractVendorAccountId) val="\"${VENDOR_ACCOUNT:-$(prev abstractVendorAccountId)}\"" ;;
       *) val="" ;;

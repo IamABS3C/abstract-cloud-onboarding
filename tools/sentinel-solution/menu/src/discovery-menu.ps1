@@ -39,6 +39,8 @@ param(
     [string]$RunIn = '',
     [ValidateRange(1, 90)]
     [int]$Days = 30,
+    [ValidateSet('yes', 'no')]
+    [string]$SubscriptionReader = 'yes',
     [string]$OutputFolder = '.',
     [string]$TemplateBase = '',
     [string]$LogFile = ''
@@ -200,7 +202,7 @@ function Invoke-InventoryAzure {
         New-AzResourceGroup -Name $s.RG -Location $loc -Tag @{ 'abstract-created-by' = 'abstract-discovery-menu' } | Out-Null
     }
     $tpl = Get-TemplateSplat $pc.template
-    $p = @{ workspaceName = $s.WS; workspaceResourceGroup = $s.WSRG; days = $Days }
+    $p = @{ workspaceName = $s.WS; workspaceResourceGroup = $s.WSRG; days = $Days; assignSubscriptionReader = ($SubscriptionReader -eq 'yes') }
     Write-Heading 'Preview (what-if)'
     $wi = Get-AzResourceGroupDeploymentWhatIfResult -ResourceGroupName $s.RG -Name $pc.deployment @tpl -TemplateParameterObject $p
     $wi.Changes | Group-Object ChangeType | ForEach-Object { Write-Say ('  {0}: {1}' -f $_.Name, $_.Count) }
