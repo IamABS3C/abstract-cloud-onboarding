@@ -1,8 +1,8 @@
 {
   "template": {
     "path": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
-    "bytes": 993420,
-    "sha256": "63c02db823157ab07f52cbc92ecf07024607dc36418a46efd82284551b911ca7",
+    "bytes": 993455,
+    "sha256": "b05326d91fa66c09dc9c949f2e2d95423386428d91460ee310f077ea6864ac87",
     "templateLink": 0,
     "relativePath": 0,
     "primaryScriptUri": 0,

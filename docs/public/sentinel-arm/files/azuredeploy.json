@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "5307829180134820728"
+      "templateHash": "1783770240060750928"
     }
   },
   "parameters": {
@@ -281,7 +281,7 @@
       "type": "bool",
       "defaultValue": true,
       "metadata": {
-        "description": "Install the workbook Abstract Security for Microsoft Sentinel (one workbook with tabs for overview, sources and coverage, data health, security activity, detections and response, and cost and volume). Find them: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true. They query only when opened."
+        "description": "Install the workbook Abstract Security for Microsoft Sentinel (one workbook with eight tabs: overview, sources and coverage, data health, security activity, detections and response, cost and volume, compare workspaces, and how to use). Find them: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true. They query only when opened."
       }
     },
     "deployAutomationRules": {

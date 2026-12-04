@@ -1443,9 +1443,13 @@ New-AzUserAssignedIdentity -ResourceGroupName $Rg -Name $Mi -Location $Location 
 $MiOid = (Get-AzUserAssignedIdentity -ResourceGroupName $Rg -Name $Mi).PrincipalId
 $GraphOid = (Get-AzADServicePrincipal -ApplicationId 00000003-0000-0000-c000-000000000000).Id
 # Application.ReadWrite.All is the Microsoft Graph app role 1bfefb4e-e0b5-418b-a88f-73c46d2cc8e9. Granting it needs a
-# Global Administrator or Privileged Role Administrator. Allow a minute after the identity is created.
+# Global Administrator or Privileged Role Administrator. Graph knows a new identity a minute or so after it is created,
+# so the grant is retried while Graph answers 404.
 $Body = @{ principalId = $MiOid; resourceId = $GraphOid; appRoleId = '1bfefb4e-e0b5-418b-a88f-73c46d2cc8e9' } | ConvertTo-Json
-(Invoke-AzRestMethod -Method POST -Uri "https://graph.microsoft.com/v1.0/servicePrincipals/$MiOid/appRoleAssignments" -Payload $Body).StatusCode   # 201
+foreach ($i in 1..12) {
+  $r = Invoke-AzRestMethod -Method POST -Uri "https://graph.microsoft.com/v1.0/servicePrincipals/$MiOid/appRoleAssignments" -Payload $Body
+  if ($r.StatusCode -ne 404) { break }; Start-Sleep 15 }
+$r.StatusCode                                                          # 201: granted
 (Get-AzUserAssignedIdentity -ResourceGroupName $Rg -Name $Mi).Id      # the Resource ID the template asks for"""
 
 IDENTITY_REVOKE = """MI_OID=$(az identity show -g "$RG" -n abstract-app-creator --query principalId -o tsv)
@@ -1479,8 +1483,8 @@ EXTRA_SHOTS = {
                           ("connector-abstract-pane.webp", "The Abstract tile's side pane."),
                           ("connector-abstract.webp", "The Abstract connector page: Connected, the last log received and the rows received per day.")],
     "content-workbook": [("workbooks-azure-list.webp", "Azure Workbooks: the Abstract workbook among the Sentinel workbooks of the resource group.")]
-                        + [(f"workbook-abstract-{k}.webp", f"The Abstract workbook, tab {t}, with lab data over the last 7 days.") for k, t in WORKBOOK_SHOTS],
-    "content-rules": [("analytics-active-rules.webp", "Analytics › Active rules in the Defender portal: the six Abstract rules, switched on in the lab."),
+                        + [(f"workbook-abstract-{k}.webp", f"The Abstract workbook, tab {t}, over the last 7 days.") for k, t in WORKBOOK_SHOTS],
+    "content-rules": [("analytics-active-rules.webp", "Analytics › Active rules in the Defender portal: the six Abstract rules, switched on."),
                       ("analytics-rule-detail.webp", "An Abstract rule's detail: severity, source Content hub, description, MITRE tactic and the rule query."),
                       ("analytics-rule-templates.webp", "Analytics › Rule templates: the templates of the installed Content hub solutions.")],
     "verify": [("logs-abstracteventlogs.webp", "Logs: AbstractEventLogs_CL rows."),
@@ -1521,12 +1525,9 @@ def template_does() -> dict:
             "main": "appMode",
             "what": ("The deployment registers the app and its service principal, stores a client secret in a Key Vault in the resource group, "
                      "and grants the app Monitoring Metrics Publisher on every Data Collection Rule it creates. You do not register an app or copy an Object ID."),
-            "you_do": ["Create a user-assigned managed identity and grant it the Microsoft Graph application permission Application.ReadWrite.All. "
-                       "A Global Administrator or Privileged Role Administrator grants it once. The identity can add a credential to any app, so remove the permission after onboarding.",
+            "you_do": ["Create a user-assigned managed identity and grant it the Microsoft Graph application permission Application.ReadWrite.All, in the step "
+                       "Create the identity that registers the app. A Global Administrator or Privileged Role Administrator grants it once. The identity can add a credential to any app, so remove the permission after onboarding.",
                        "Give the deployment the identity's Resource ID: Managed Identities, the identity, Properties, Resource ID."],
-            "prepare": {"kind": "cli", "shell": "bash", "code": IDENTITY_PREPARE, "provenance": NOT_RUN, "verified": False,
-                        "source": "written for this walkthrough from the appManagedIdentityResourceId description and lab evidence 205",
-                        "why_unverified": "New block.", "done_when": "the last command prints the identity's Resource ID."},
             "set": [setp("appMode", "CreateWithScript", "On the form: Create it with a deployment script."),
                     setp("appManagedIdentityResourceId", APP_IDENTITY),
                     setp("appDisplayName", _template()["parameters"]["appDisplayName"]["defaultValue"], "Keep the name: a redeploy finds the app by it."),

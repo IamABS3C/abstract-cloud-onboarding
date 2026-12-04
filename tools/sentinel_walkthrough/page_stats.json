@@ -90,12 +90,7 @@
   "ws-done.webp",
   "ws-review.webp"
  ],
- "removed": [
-  "steps.app-identity-remove.do.bicep",
-  "steps.app-identity-remove.do.template-cli",
-  "steps.app-identity-remove.do.template-powershell",
-  "steps.app-identity.do.template-powershell"
- ],
+ "removed": [],
  "gate": [],
- "bytes": 911022
+ "bytes": 928361
 }

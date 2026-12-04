@@ -77,8 +77,8 @@ creates:
   or Existing, stores a client secret in Key Vault (Create: a vault abskv-<hash>); the service principal gets every
   Monitoring Metrics Publisher grant'
 - 'Only with installContentHubSolutions: a user-assigned identity with Microsoft Sentinel Contributor on the resource
-  group and a deployment script that installs the Content hub solution of each enabled vendor lane as the portal does
-  (deployments hub-<package id>)'
+  group and a deployment script that installs, as the portal does, each enabled vendor''s Content hub solution and the
+  solutions whose analytics rules read its table (deployments hub-<package id>)'
 - 'Only with createAbstractDestination: a user-assigned identity with Key Vault Secrets User on the API-key secret and the
   client secret, and a deployment script that creates or updates one Abstract Azure Sentinel Destination per rule through
   the Abstract API (no routes)'
@@ -92,7 +92,7 @@ never_touches:
 - Any other Data Collection Rule, Data Collection Endpoint or diagnostic setting, unless it has the same name as
   one the template creates
 - Microsoft's own data connectors. Content hub solutions only with installContentHubSolutions, which installs the
-  connector pages, templates and parsers of each enabled vendor's solution and no Data Collection Rule, table or polling
+  connector pages, templates and parsers of each enabled vendor's solutions and no Data Collection Rule, table or polling
   connector, so Microsoft's collection for that vendor stays off
 - Abstract routes. createAbstractDestination creates or updates destinations only
 prerequisites:
@@ -112,11 +112,14 @@ prerequisites:
   (azure-destination-sentinel-app-by-graph) is not nested: it compiles to languageVersion 2.0 with a Graph extension,
   which would change the whole file''s language version, and Microsoft documents it for the Azure CLI and PowerShell
   only, not for a portal deployment or this form.'
-- 'installContentHubSolutions installs only solutions whose Content hub id is recorded (cisco-umbrella installs
-  azuresentinel.azure-sentinel-solution-ciscoumbrella, read from the lab catalog; that install is not lab-proven yet)
-  (content/content-hub-solutions.json, generated from the form''s VENDOR_SOLUTIONS). Skipped, never guessed, and
-  listed in contentHubSkippedLanes: aws-vpcflow (AWS VPC Flow Logs, no id recorded), syslog-appliances (ISC Bind installed; Sophos XG Firewall and Veeam App have no id recorded), and the ASIM lanes
-  asim-alert, asim-dhcp and asim-user-management, which have no vendor solution. A pure ARM resource cannot do the
+- 'installContentHubSolutions installs, for each enabled vendor, its own Content hub solution and the solutions whose
+  analytics rules read its table: vendor solutions such as Palo Alto PAN-OS and Cisco ASA for CEF sources, Sophos XG
+  Firewall and Veeam App for the Syslog appliances, Microsoft''s Essentials solutions and Threat Intelligence (NEW)
+  (content/content-hub-solutions.json, generated from the form''s VENDOR_SOLUTIONS and HUB_EXTRAS, each chosen from the
+  vendor content inventory''s rule verdicts). The CEF sources, Cisco ASA/FortiGate/F5 ASM and Syslog appliances sets
+  installed in the lab with no data connector switched on (lab evidence 211). Only ids that are recorded install; skipped,
+  never guessed, and listed in contentHubSkippedLanes: aws-vpcflow (AWS VPC Flow Logs is not in the Content hub catalog;
+  its other solutions install), and asim-alert, asim-dhcp and asim-user-management, which have no vendor solution. A pure ARM resource cannot do the
   install: the catalog names a package by its contentId plus a hash of its version, so a template would have to pin a
   version (lab evidence 204).'
 - 'One Abstract API key serves the destinations (createAbstractDestination), the playbooks and later automation: the
@@ -490,7 +493,7 @@ parameters:
 - name: deployWorkbooks
   type: bool
   required: false
-  description: 'Install the workbook Abstract Security for Microsoft Sentinel (one workbook with tabs for overview, sources and coverage, data health, security activity, detections and response, and cost and volume). Find them: Microsoft Sentinel > Workbooks
+  description: 'Install the workbook Abstract Security for Microsoft Sentinel (one workbook with eight tabs: overview, sources and coverage, data health, security activity, detections and response, cost and volume, compare workspaces, and how to use). Find them: Microsoft Sentinel > Workbooks
     > My workbooks. Default: true. Example: true. They query only when opened.'
   default: true
   example: true
@@ -764,7 +767,9 @@ parameters:
   type: bool
   required: false
   description: 'Also install, from Microsoft Sentinel Content hub, the Microsoft solution of every vendor in nativeVendors (for
-    example Okta Single Sign-On for okta, Common Event Format for csl-cef), so its parsers, analytics rule templates,
+    example Okta Single Sign-On for okta, Common Event Format for csl-cef) and the solutions whose analytics rules read
+    that vendor''s table (for csl-cef: Palo Alto PAN-OS, Cisco ASA, the DNS, Network Session and Web Session Essentials
+    and Threat Intelligence (NEW)), so their parsers, analytics rule templates,
     hunting queries and workbooks read the vendor tables Abstract fills. The install is the portal''s own: a deployment
     script reads the solution from the workspace''s Content hub catalog and deploys its package as hub-<package id>, as
     Content hub > Install does, after the tables exist. It installs connector pages, templates and parsers only: no Data

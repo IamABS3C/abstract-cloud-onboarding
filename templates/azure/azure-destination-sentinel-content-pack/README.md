@@ -67,7 +67,7 @@ Not sure this is the right one, or what to deploy before it? Answer a few questi
 - Three hunting queries: Abstract_RareProduct, Abstract_HighRiskIdentities, Abstract_DailyValueSummary
 - Two scheduled analytics rules, installed disabled
 - Three automation rules, installed disabled and scoped to this pack's two rules
-- One workbook: Abstract Security for Microsoft Sentinel, with tabs for overview, sources and coverage, data health, security activity, detections and response, and cost and volume
+- One workbook: Abstract Security for Microsoft Sentinel, with eight tabs: overview, sources and coverage, data health, security activity, detections and response, cost and volume, compare workspaces, and how to use
 - Three playbooks as nested deployments: enrich, verdict and tune
 - Only with keyVaultMode Create or Existing: a Key Vault (Create: RBAC authorization, soft delete, purge protection), the secret keyVaultSecretName holding abstractApiKey, and with grantPlaybookRoles a nested deployment granting each playbook Key Vault Secrets User on that secret and Microsoft Sentinel Responder on the workspace
 

@@ -1329,8 +1329,9 @@ def build() -> tuple[list, list, dict, str]:
                  "What: 'Rare or newly-seen product', 'High cumulative-risk identities', 'Daily volume and aggregation "
                  "summary' and 'Sources stored only in the Abstract table'. Portal: Microsoft Sentinel > Hunting > Queries."),
         checkbox("deployWorkbooks", "Workbook: Abstract Security for Microsoft Sentinel",
-                 "What: one workbook with tabs for overview, sources and coverage, data health, security activity, "
-                 "detections and response, and cost and volume. Portal: Microsoft Sentinel > Workbooks > My workbooks."),
+                 "What: one workbook with eight tabs: overview, sources and coverage, data health, security activity, "
+                 "detections and response, cost and volume, compare workspaces, and how to use. Portal: Microsoft Sentinel > "
+                 "Workbooks > My workbooks."),
         checkbox("deployAutomationRules", "Automation rule: label Abstract incidents",
                  "What: labels incidents raised by this solution's rules. Consequence: none until it is turned on below."),
         checkbox("enableAutomationRules", "Turn the automation rules on",

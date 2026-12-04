@@ -500,8 +500,7 @@ def render(ctx: Ctx) -> str:
     head = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f"<title>{E(TITLE)}</title>"
             f'<meta name="description" content="{E(LEDE)}">'
-            '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-            f'<link rel="stylesheet" href="{W.FONTS}"><style>{css}</style></head>')
+            f'<style>{css}</style></head>')
     top = ('<body><div class="ann">Sentinel Discovery · <b>Pick how you run it, then follow its steps</b> · <a href="#steps">Go to the steps</a></div>'
            f'<header class="top"><div class="wrap topin"><a class="brand" href="#top" aria-label="Back to the top">{W._logo("white")}</a>'
            '<span class="for">Microsoft Sentinel</span><div class="topact"><a class="btn ghost" href="#reference">Reference</a></div></div></header><main id="top">')
@@ -539,7 +538,7 @@ def build(out: Path = OUT, strict: bool = True, draft: bool = False) -> dict:
         for name, src in ctx.shots.items():
             shutil.copyfile(src, shots / name)
     (out / "fonts").mkdir(exist_ok=True)
-    for f in [*W.MONO_FILES.values(), "OFL-JetBrainsMono.txt"]:
+    for f in [*W.MONO_FILES.values(), *W.BARLOW_FILES.values(), *W.FONT_LICENCES]:   # every font beside the page, as the playbook
         shutil.copyfile(W.KIT / "fonts" / f, out / "fonts" / f)
     return {"methods": [mm[0] for mm in ctx.methods], "hidden": ctx.hidden, "files": names, "shots": sorted(ctx.shots), "gate": hits,
             "bytes": len(page.encode())}

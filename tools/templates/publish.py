@@ -72,7 +72,8 @@ SUBDIR_GLOBS = {"examples": ["*.parameters.json"], "content": ["*.yaml", "*.yml"
                 "forms": ["createUiDefinition.*.json"],
                 # The discovery template's embedded kit: compiled into azuredeploy.json from these files.
                 "payload": ["*.b64", "*.ps1", "manifest.json", "workbook.json"]}
-SHARED_GLOBS = {"_modules": ["*.bicep", "*.tf", "*.md", "*.sh", "*.kql", "*.json"],  # azure snippets, gcp modules
+# sentinel-app-logo.png: the Abstract logo the Sentinel solution's app script sets on the Entra app (loadFileAsBase64).
+SHARED_GLOBS = {"_modules": ["*.bicep", "*.tf", "*.md", "*.sh", "*.kql", "*.json", "sentinel-app-logo.png"],  # azure snippets, gcp modules
                 "_snippets": ["*.yaml", "*.md"]}               # aws CloudFormation fragments
 DOCS_GLOBS = ["*.md", "*.png", "*.svg", "*.drawio"]
 # The customer guides built as static pages (served by GitHub Pages from the mirror's docs/), by exact folder: the page,
@@ -109,7 +110,8 @@ DOCS_SITE_GLOBS = {"sentinel-guide": ["index.html", "shots/*.webp",
                    # Sentinel Discovery, a package of its own (tools/sentinel_discovery_page): the page, its pictures and fonts,
                    # and its downloads (byte copies of the template and the script kit, and one zip of them).
                    "sentinel-discovery": ["index.html", "shots/*.webp", "files/*.json", "files/*.ps1", "files/*.kql", "files/*.sh",
-                                          "files/sentinel-discovery.zip", "fonts/*.woff2", "fonts/OFL-JetBrainsMono.txt"]}
+                                          "files/sentinel-discovery.zip", "fonts/*.woff2", "fonts/OFL-JetBrainsMono.txt",
+                                          "fonts/OFL-Barlow.txt", "fonts/OFL-BarlowSemiCondensed.txt"]}
 # The one dotfile a template may publish: a Terraform root's committed provider lockfile, at the
 # template's top level only (part 1D Ruling 2: reproducible provider selection for the customer).
 TEMPLATE_DOTFILES = {"gcp": {".terraform.lock.hcl"}}

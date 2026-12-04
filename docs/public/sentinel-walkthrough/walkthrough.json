@@ -880,8 +880,8 @@
         {
           "value": "workbook",
           "label": "Workbook: Abstract Security for Microsoft Sentinel",
-          "what": "Install the workbook Abstract Security for Microsoft Sentinel (one workbook with tabs for overview, sources and coverage, data health, security activity, detections and response, and cost and volume).",
-          "detail": "Install the workbook Abstract Security for Microsoft Sentinel (one workbook with tabs for overview, sources and coverage, data health, security activity, detections and response, and cost and volume). Find them: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true. They query only when opened."
+          "what": "Install the workbook Abstract Security for Microsoft Sentinel (one workbook with eight tabs: overview, sources and coverage, data health, security activity, detections and response, cost and volume, compare workspaces, and how to use).",
+          "detail": "Install the workbook Abstract Security for Microsoft Sentinel (one workbook with eight tabs: overview, sources and coverage, data health, security activity, detections and response, cost and volume, compare workspaces, and how to use). Find them: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true. They query only when opened."
         },
         {
           "value": "automation-rule",
@@ -2334,19 +2334,9 @@
         "main": "appMode",
         "what": "The deployment registers the app and its service principal, stores a client secret in a Key Vault in the resource group, and grants the app Monitoring Metrics Publisher on every Data Collection Rule it creates. You do not register an app or copy an Object ID.",
         "you_do": [
-          "Create a user-assigned managed identity and grant it the Microsoft Graph application permission Application.ReadWrite.All. A Global Administrator or Privileged Role Administrator grants it once. The identity can add a credential to any app, so remove the permission after onboarding.",
+          "Create a user-assigned managed identity and grant it the Microsoft Graph application permission Application.ReadWrite.All, in the step Create the identity that registers the app. A Global Administrator or Privileged Role Administrator grants it once. The identity can add a credential to any app, so remove the permission after onboarding.",
           "Give the deployment the identity's Resource ID: Managed Identities, the identity, Properties, Resource ID."
         ],
-        "prepare": {
-          "kind": "cli",
-          "shell": "bash",
-          "code": "MI=abstract-app-creator\naz identity create -g \"$RG\" -n \"$MI\" -l \"$LOCATION\" -o none\nMI_OID=$(az identity show -g \"$RG\" -n \"$MI\" --query principalId -o tsv)\nGRAPH_OID=$(az ad sp show --id 00000003-0000-0000-c000-000000000000 --query id -o tsv)\n# Application.ReadWrite.All is the Microsoft Graph app role 1bfefb4e-e0b5-418b-a88f-73c46d2cc8e9. Granting it needs a\n# Global Administrator or Privileged Role Administrator. Allow a minute after the identity is created.\naz rest --method post --url \"https://graph.microsoft.com/v1.0/servicePrincipals/$MI_OID/appRoleAssignments\" \\\n  --headers Content-Type=application/json \\\n  --body \"{\\\"principalId\\\":\\\"$MI_OID\\\",\\\"resourceId\\\":\\\"$GRAPH_OID\\\",\\\"appRoleId\\\":\\\"1bfefb4e-e0b5-418b-a88f-73c46d2cc8e9\\\"}\" -o none\naz identity show -g \"$RG\" -n \"$MI\" --query id -o tsv      # the Resource ID the template asks for",
-          "provenance": "Not run",
-          "verified": false,
-          "source": "written for this walkthrough from the appManagedIdentityResourceId description and lab evidence 205",
-          "why_unverified": "New block.",
-          "done_when": "the last command prints the identity's Resource ID."
-        },
         "set": [
           {
             "parameter": "appMode",
@@ -2514,7 +2504,7 @@
         "template-powershell": {
           "kind": "powershell",
           "shell": "pwsh",
-          "code": "$Mi = 'abstract-app-creator'\nNew-AzUserAssignedIdentity -ResourceGroupName $Rg -Name $Mi -Location $Location | Out-Null\n$MiOid = (Get-AzUserAssignedIdentity -ResourceGroupName $Rg -Name $Mi).PrincipalId\n$GraphOid = (Get-AzADServicePrincipal -ApplicationId 00000003-0000-0000-c000-000000000000).Id\n# Application.ReadWrite.All is the Microsoft Graph app role 1bfefb4e-e0b5-418b-a88f-73c46d2cc8e9. Granting it needs a\n# Global Administrator or Privileged Role Administrator. Allow a minute after the identity is created.\n$Body = @{ principalId = $MiOid; resourceId = $GraphOid; appRoleId = '1bfefb4e-e0b5-418b-a88f-73c46d2cc8e9' } | ConvertTo-Json\n(Invoke-AzRestMethod -Method POST -Uri \"https://graph.microsoft.com/v1.0/servicePrincipals/$MiOid/appRoleAssignments\" -Payload $Body).StatusCode   # 201\n(Get-AzUserAssignedIdentity -ResourceGroupName $Rg -Name $Mi).Id      # the Resource ID the template asks for",
+          "code": "$Mi = 'abstract-app-creator'\nNew-AzUserAssignedIdentity -ResourceGroupName $Rg -Name $Mi -Location $Location | Out-Null\n$MiOid = (Get-AzUserAssignedIdentity -ResourceGroupName $Rg -Name $Mi).PrincipalId\n$GraphOid = (Get-AzADServicePrincipal -ApplicationId 00000003-0000-0000-c000-000000000000).Id\n# Application.ReadWrite.All is the Microsoft Graph app role 1bfefb4e-e0b5-418b-a88f-73c46d2cc8e9. Granting it needs a\n# Global Administrator or Privileged Role Administrator. Graph knows a new identity a minute or so after it is created,\n# so the grant is retried while Graph answers 404.\n$Body = @{ principalId = $MiOid; resourceId = $GraphOid; appRoleId = '1bfefb4e-e0b5-418b-a88f-73c46d2cc8e9' } | ConvertTo-Json\nforeach ($i in 1..12) {\n  $r = Invoke-AzRestMethod -Method POST -Uri \"https://graph.microsoft.com/v1.0/servicePrincipals/$MiOid/appRoleAssignments\" -Payload $Body\n  if ($r.StatusCode -ne 404) { break }; Start-Sleep 15 }\n$r.StatusCode                                                          # 201: granted\n(Get-AzUserAssignedIdentity -ResourceGroupName $Rg -Name $Mi).Id      # the Resource ID the template asks for",
           "provenance": "Not run",
           "verified": false,
           "source": "capture-1203 shots.json managed_identity.powershell_equivalent, as one block",
@@ -5069,7 +5059,7 @@
         },
         {
           "path": "sentinel-walkthrough-src/analytics-active-rules.webp",
-          "caption": "Analytics › Active rules in the Defender portal: the six Abstract rules, switched on in the lab."
+          "caption": "Analytics › Active rules in the Defender portal: the six Abstract rules, switched on."
         },
         {
           "path": "sentinel-walkthrough-src/analytics-rule-detail.webp",
@@ -5296,27 +5286,27 @@
         },
         {
           "path": "sentinel-walkthrough-src/workbook-abstract-overview.webp",
-          "caption": "The Abstract workbook, tab Overview, with lab data over the last 7 days."
+          "caption": "The Abstract workbook, tab Overview, over the last 7 days."
         },
         {
           "path": "sentinel-walkthrough-src/workbook-abstract-sources-coverage.webp",
-          "caption": "The Abstract workbook, tab Sources & coverage, with lab data over the last 7 days."
+          "caption": "The Abstract workbook, tab Sources & coverage, over the last 7 days."
         },
         {
           "path": "sentinel-walkthrough-src/workbook-abstract-data-health.webp",
-          "caption": "The Abstract workbook, tab Data health, with lab data over the last 7 days."
+          "caption": "The Abstract workbook, tab Data health, over the last 7 days."
         },
         {
           "path": "sentinel-walkthrough-src/workbook-abstract-security-activity.webp",
-          "caption": "The Abstract workbook, tab Security activity, with lab data over the last 7 days."
+          "caption": "The Abstract workbook, tab Security activity, over the last 7 days."
         },
         {
           "path": "sentinel-walkthrough-src/workbook-abstract-detections-response.webp",
-          "caption": "The Abstract workbook, tab Detections & response, with lab data over the last 7 days."
+          "caption": "The Abstract workbook, tab Detections & response, over the last 7 days."
         },
         {
           "path": "sentinel-walkthrough-src/workbook-abstract-cost-volume.webp",
-          "caption": "The Abstract workbook, tab Cost & volume, with lab data over the last 7 days."
+          "caption": "The Abstract workbook, tab Cost & volume, over the last 7 days."
         }
       ],
       "advanced": "<p>On a tenant whose Microsoft Sentinel has moved to the Defender portal, Workbooks open there under Dashboards &amp; reports › Workbooks, and Analytics under Investigation &amp; response › Detection › Analytics (<a href=\"https://learn.microsoft.com/en-us/azure/sentinel/microsoft-sentinel-defender-portal\">Microsoft Sentinel in the Microsoft Defender portal</a>).</p>",
@@ -6989,8 +6979,8 @@
         "cli": "az deployment group create --template-file azuredeploy.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json, byte for byte (built from main.bicep)",
-      "sha256": "63c02db823157ab07f52cbc92ecf07024607dc36418a46efd82284551b911ca7",
-      "bytes": 993420,
+      "sha256": "b05326d91fa66c09dc9c949f2e2d95423386428d91460ee310f077ea6864ac87",
+      "bytes": 993455,
       "shell_placeholders": [],
       "used_by": [
         "get-template"
@@ -7019,8 +7009,8 @@
         "cli": "Not used by the command line."
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/createUiDefinition.json, byte for byte",
-      "sha256": "3feead89de7a9b14b31207ffb3156fdc48c975ca6bbea3b4e785ca44cc0659b4",
-      "bytes": 361286,
+      "sha256": "f31486669336d1d8a3749b62e90fdb6380b6579a0bec72581b8b23c26f833a01",
+      "bytes": 361321,
       "shell_placeholders": [],
       "used_by": [
         "template-deploy"
@@ -9360,7 +9350,6 @@
     "steps.keyvault.do.bicep",
     "steps.keyvault.do.manual-powershell",
     "steps.keyvault.do.template-powershell",
-    "steps.app.template_does.prepare",
     "steps.app-identity.do.template-portal",
     "steps.app-identity.do.template-cli",
     "steps.app-identity.do.bicep",

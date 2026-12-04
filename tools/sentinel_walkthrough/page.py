@@ -794,8 +794,8 @@ def hub_list(ctx: Ctx) -> str:
     for h in ctx.mod["content_hub"]:
         if not h or not h.get("solutions"):
             continue
-        rows.append((ctx.when({"sources": [h["option"]]}), [E(h["label"]), ", ".join(E(s) for s in h["solutions"]), ", ".join(f"<code>{E(t)}</code>" for t in h["tables"]), hub_by(ctx, h)]))
-    return table(["Vendor", "Content hub solution", "Table it reads", "Installed by"], rows)
+        rows.append((ctx.when({"sources": [h["option"]]}), [E(h["label"]), "<br>".join(E(s) for s in h["solutions"]), "<br>".join(f"<code>{E(t)}</code>" for t in h["tables"]), hub_by(ctx, h)]))
+    return table(["Vendor", "Content hub solutions", "Table it reads", "Installed by"], rows, cls="stack wrapcode")
 
 
 def queries_html(ctx: Ctx, quick: bool = False) -> str:
@@ -1155,9 +1155,9 @@ def _parts(rows: list[tuple[str, str, str, str]]) -> dict[str, Part]:
 
 
 def hub_list_static(ctx: Ctx) -> str:
-    rows = [[E(h["label"]), ", ".join(E(s) for s in h["solutions"]), ", ".join(f"<code>{E(t)}</code>" for t in h["tables"]), hub_by(ctx, h)]
+    rows = [[E(h["label"]), "<br>".join(E(s) for s in h["solutions"]), "<br>".join(f"<code>{E(t)}</code>" for t in h["tables"]), hub_by(ctx, h)]
             for h in ctx.mod["content_hub"] if h and h.get("solutions")]
-    return table(["Vendor", "Content hub solution", "Table it reads", "Installed by"], rows)
+    return table(["Vendor", "Content hub solutions", "Table it reads", "Installed by"], rows, cls="stack wrapcode")
 
 
 def _how(text: str) -> str:
@@ -1368,9 +1368,9 @@ def lights_html(ctx: Ctx, h: dict) -> str:
     out = [f"<p><b>Content hub solutions to install:</b> {sols}. Install the Content hub solutions installs them; by hand, install each from Content hub.</p>"]
     if s["rules"]:
         i = s["installed"]
-        out.append(f"<p><b>Analytics rules.</b> Across Content hub, {s['rules']} rule templates read {table_names}: {s['yes']} read only columns Abstract writes and "
-                   f"work as they are, {s['conditional']} work only when something more holds (named per rule below), and {s['no']} filter on a column Abstract does "
-                   f"not write. The solutions above carry {i['rules']} of them: {i['yes']} as they are and {i['conditional']} with something more.</p>")
+        out.append(f"<p><b>Analytics rules.</b> Across Content hub, {s['rules']} rule templates read {table_names}: {s['yes']} read only columns Abstract writes, "
+                   f"{s['conditional']} also need something more (named per rule below), and {s['no']} filter on a column Abstract does "
+                   f"not write. The solutions above carry {i['rules']} of them: {i['yes']} that read only columns Abstract writes and {i['conditional']} that need something more.</p>")
     else:
         out.append(f"<p><b>Analytics rules.</b> No Microsoft rule template reads {table_names}.</p>")
     if s["top"]:
@@ -1414,12 +1414,20 @@ def content_ref_parts(ctx: Ctx) -> dict[str, Part]:
                         for h in hub))
     best = '<ol class="qlist">' + "".join(
         f'<li>{et(T.BEST_PRACTICE[p["n"]])} <a href="{E(p["url"])}" target="_blank" rel="noopener">Microsoft Learn</a></li>' for p in vc.best_practice()) + "</ol>"
+    pics = []
+    for sid, title in (("content-hub", "Content hub"), ("content-connector", "The data connector"), ("content-rules", "Analytics"),
+                       ("verify", "Logs"), ("app", "The Abstract app in Entra"), ("app-identity", "The identity that registers the app")):
+        figs = "".join(_shot_fig(ctx, sh["path"].split("/", 1)[1], plain(sh["caption"])) for sh in ctx.steps[sid]["screenshots"] if sh["path"].startswith(W))
+        if figs:
+            pics.append(f'<p><b>{E(title)}</b></p><div class="figs">{figs}</div>')
+    shots_part = "<p>The portal pictures the steps show, in one place.</p>" + "".join(pics)
     ids = table(["Identity", "Created when", "What it is granted", "Why"], [[f"<b>{E(a)}</b>", E(b), E(c), E(d)] for a, b, c, d in T.IDENTITIES])
     return _parts([("ref-workbook", "The Abstract workbook", "Each tab, what it shows and the tables it reads.", wb),
                    ("ref-vendor-workbooks", "Microsoft's vendor workbooks", "The workbooks that read each vendor's table.", vwb),
                    ("ref-lights", "What lights up for each vendor", "The Content hub solutions to install, and what their rules need from your data.", lights),
                    ("ref-best", "Best practice for vendor content", f"{len(vc.best_practice())} points from Microsoft Learn.", best),
-                   ("ref-identities", "Every identity the deployment creates", "What each identity is granted, and why.", ids)])
+                   ("ref-identities", "Every identity the deployment creates", "What each identity is granted, and why.", ids),
+                   ("ref-portal-shots", "In the portal", "Content hub, the data connector, analytics, logs and Entra, as they look once set up.", shots_part)])
 
 
 def all_parts_cache(ctx: Ctx) -> dict[str, Part]:
@@ -1455,6 +1463,7 @@ REF_GROUPS = [   # id, title, one line, the parts inside
     ("r-content", "The Abstract content", "The parser, rules, workbooks, hunting queries, the connector tile, the playbooks and their API key.", ["content-items", "content-connectors", "content-playbooks"]),
     ("r-lights", "What lights up for each vendor", "The Microsoft solutions to install for each vendor, what their rules need, and best practice.", ["ref-lights", "ref-best"]),
     ("r-workbooks", "Workbooks and reports", "The Abstract workbook tab by tab, and Microsoft's workbooks for each vendor.", ["ref-workbook", "ref-vendor-workbooks"]),
+    ("r-portal", "In the portal", "Content hub, the data connector, analytics, logs and Entra, as they look once set up.", ["ref-portal-shots"]),
     ("r-identities", "Identities and their roles", "Every identity the deployment creates, what it is granted and why.", ["ref-identities"]),
     ("r-destinations", "How many Abstract destinations, and Azure's limits", "One destination for each Data Collection Rule.", ["connect-count"]),
     ("r-scenarios", "Scenarios", "What the deployment does with what you already have.", ["arm-scenarios"]),

@@ -638,7 +638,13 @@ RENAMES = [
 
 
 # Pieces of renamed text that markup split into fragments, and lists that changed shape with the renames.
-RENAMED_PIECES = {"' tile in Microsoft Sentinel", "The 'Abstract Security (Security Data Pipeline)", "You, from Content hub",
+RENAMED_PIECES = {"Content hub solution",   # the column is now Content hub solutions, one per line
+                  # the identity's command block moved to its own step, Create the identity that registers the app
+                  "Create the identity and grant the permission once, from a shell where the settings of Before you start are set:",
+                  "Create a user-assigned managed identity and grant it the Microsoft Graph application permission Application.ReadWrite.All. A Global Administrator or Privileged Role Administrator grants it once. The identity can add a credential to any app, so remove the permission after onboarding.",
+                  # the workbook's eight tabs are now all named
+                  "One workbook with tabs for overview, sources and coverage, data health, security activity, detections and response, and cost and volume.",
+                  "' tile in Microsoft Sentinel", "The 'Abstract Security (Security Data Pipeline)", "You, from Content hub",
                   "Zscaler Internet Access CCF", "ISC Bind, Sophos XG Firewall, Veeam App with its own data connector",
                   "Installed by default unless you clear it: the three playbooks (Logic Apps with a Sentinel connection) and the tag-and-prioritise automation rule (off)."}
 OLD_PS = re.compile(r"PowerShell|\.ps1\b|New-Az|Get-Az|\$Kv[A-Z]")

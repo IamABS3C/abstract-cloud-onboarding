@@ -538,6 +538,29 @@
    "status": "passed",
    "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 2 (resume, fixes, template, mi, cws, revoke)"
   },
+  "4e524445cb8f629f2ebadfd0c586fa13746b703dad9975047cab7b3845de4c82": {
+   "also": [],
+   "errors": [],
+   "id": "steps.app-identity-remove.do.template-powershell",
+   "read_back": "printed 0; az rest read back 0 assignments",
+   "recorded": "2026-12-04T02:45Z",
+   "replaced": [
+    [
+     "$Rg / $RG",
+     "the scratch resource group"
+    ],
+    [
+     "$Location",
+     "westus2"
+    ],
+    [
+     "Connect-AzAccount",
+     "signed in with the operator's Azure CLI access tokens (Connect-AzAccount -AccessToken -MicrosoftGraphAccessToken)"
+    ]
+   ],
+   "status": "passed",
+   "where": "local PowerShell 7.6.2 (same session), scratch resource group abs-pb-psmi1203b, deleted after the run"
+  },
   "54fb255d323ca8c01e32fff7881d8a01e0096348463a6535be6e67aed934d518": {
    "also": [
     "steps.before.do.template-powershell"
@@ -1511,6 +1534,29 @@
    "status": "passed",
    "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
   },
+  "dfe6afcc71b59b7daaf7786b2b9bfc24a29434e3f706bbf4085d0d0715276477": {
+   "also": [],
+   "errors": [],
+   "id": "steps.app-identity.do.template-powershell",
+   "read_back": "printed 201, then the identity's Resource ID; Graph listed the Application.ReadWrite.All assignment",
+   "recorded": "2026-12-04T02:45Z",
+   "replaced": [
+    [
+     "$Rg / $RG",
+     "the scratch resource group"
+    ],
+    [
+     "$Location",
+     "westus2"
+    ],
+    [
+     "Connect-AzAccount",
+     "signed in with the operator's Azure CLI access tokens (Connect-AzAccount -AccessToken -MicrosoftGraphAccessToken)"
+    ]
+   ],
+   "status": "passed",
+   "where": "local PowerShell 7.6.2 with Az.Accounts 5.5.5, Az.Resources 10.2.3 and Az.ManagedServiceIdentity 2.1.0, new scratch resource group abs-pb-psmi1203b (westus2), deleted after the run"
+  },
   "e44785428d1b6397ad9fb068f4e51298c158185b9ce1fb68a11aceb89825c38f": {
    "also": [],
    "errors": [],
@@ -1575,6 +1621,23 @@
    "source": "capture-1203 ps-proof.json ps/manual-powershell/14-content-rules.ps1",
    "status": "passed",
    "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 1 (manual)"
+  },
+  "fd163ed1d554eabeae170f929a143af7c143cc582f1403ed488a1237db3ee1a8": {
+   "also": [
+    "steps.app-identity-remove.do.bicep"
+   ],
+   "errors": [],
+   "id": "steps.app-identity-remove.do.template-cli",
+   "read_back": "printed 0",
+   "recorded": "2026-12-04T02:45Z",
+   "replaced": [
+    [
+     "$RG",
+     "the scratch resource group"
+    ]
+   ],
+   "status": "passed",
+   "where": "Azure CLI 2.87.0, scratch resource group abs-pb-hub1203a (identity granted by the prepare block 2026-12-04T01:42Z), deleted after the run"
   }
  },
  "features": {

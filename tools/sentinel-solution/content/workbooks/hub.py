@@ -2,7 +2,8 @@
 """Writes abstract-sentinel.json: the "Abstract Security for Microsoft Sentinel" workbook.
 
 One tabbed workbook replaces Pipeline Overview, Value & ROI, Data Health and Cost by Table (2026-11-25):
-Overview, Sources & coverage, Data health, Security activity, Detections & response, Cost & volume, How to use.
+eight tabs: Overview, Sources & coverage, Data health, Security activity, Detections & response, Cost & volume, Compare
+workspaces, How to use.
 
 Rules every tile follows (tests: tools/sentinel_wizards/tests/test_hub_workbook.py; live gate: hub_gate.py):
 - Every event tile reads the ASim_AbstractEvent workspace function through BASE, so all tiles count the same way and an
