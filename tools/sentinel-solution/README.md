@@ -197,3 +197,24 @@ Here (not published):
 `AbstractLake_CL` is on the Auxiliary plan. The `/query` API and `az monitor log-analytics query` return 0 rows for it even when it holds data. Read it through the workspace `/search` API.
 
 Lane families in the lab (2026-11-27): `lab-families.parameters.json` deploys every family rule; `prove_lanes.py send --sets <set>` through `run_send.py --dcr abstract-dcr-<family>` posts captured records straight to one family rule, and `prove_lanes.py count` matches each row to the record it came from (`KEYED`: SecurityEvent by `EventOriginId`, the FDR ASim rows by `EventOriginalUid`, AWSVPCFlow, the Umbrella tables and the Zscaler rows by values of the record). `verify_j2.py` then runs Microsoft's own parsers and rules unchanged over those rows, ASimDataTester, a row-quality query per lane and DCRLogErrors per rule. `cleanup_families.sh` removes the family rules and the tables only they created, and puts the main rule back. Evidence 94 to 97 (J0), 98 (J1 what-if), 99 onward (J2; summary in `108-j2-proof.txt`).
+
+## One Deploy to Azure template per piece (`pieces/`)
+
+`pieces/build_pieces.py` cuts one small template, with its own `createUiDefinition.json`, for every item of the solution
+into `templates/azure/azure-destination-sentinel-solution/pieces/<id>/` (and the inventory workbook into the Discovery
+template's `pieces/`), plus `pieces/catalog.json`. A vendor's or a family's Data Collection Rule is the compiled family rule
+module of `azuredeploy.json` with the dataflows `azuredeploy.json` itself computes (`tools/templates/armeval.py`); rules,
+hunting queries, the parser, the workbook, the connector page, the playbooks and the API connector are their resources in
+`content/content.json` (an item whose query calls `ASim_AbstractEvent` brings the parser); Content hub sets and the Abstract
+destination are the compiled modules. `test_pieces.py` checks each button's template exists, parses, is committed and on the
+publish allowlist, that a rule piece deploys what the universal template would, and runs arm-ttk on every piece.
+`lab/validate_pieces.py` runs `az deployment group validate` on all of them in a scratch group.
+
+## Menu installers (`menu/`)
+
+`menu/build_menus.py` writes `abstract-sentinel-menu.sh` / `.ps1` and `abstract-discovery-menu.sh` / `.ps1` into the two
+templates' `scripts/` folders from `menu/src/`, with every choice taken from the form's sources (`form/build_forms.py`), the
+vendor catalogs and `pieces/catalog.json`. Edit `menu/src/`, never the generated scripts. `test_menus.py` covers help text,
+menu snapshots (`menu/tests/fixtures/`, `python tools/sentinel-solution/test_menus.py --record`), shellcheck, PSScriptAnalyzer
+and scripted runs against a stand-in Azure CLI (`menu/tests/fake_az.py`). `lab/prove_menu_launch.py` runs the guides'
+one-line launch commands and records them in the guides' proof files.

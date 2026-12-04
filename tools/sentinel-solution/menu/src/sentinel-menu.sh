@@ -601,7 +601,7 @@ print_settings() {
 # ---------------------------------------------------------------------------------------------------------------------
 la_query() {   # la_query <KQL> -> tsv rows
   local body; body="$(python3 -c 'import json,sys; print(json.dumps({"query": sys.argv[1]}))' "$1")"
-  az rest --method post --url "https://management.azure.com${WS_ID}/api/query?api-version=2020-08-01" --body "$body" --query "tables[0].rows" -o tsv 2>>"$LOG"
+  az rest --method post --url "https://management.azure.com${WS_ID}/api/query?api-version=2020-08-01" --body "$body" --query "Tables[0].Rows" -o tsv 2>>"$LOG"
 }
 check_worked() {
   need_login
