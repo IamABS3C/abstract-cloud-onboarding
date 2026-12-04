@@ -65,6 +65,29 @@ def arg_query(subscription, q):
     return json.loads(r.stdout).get("data", []), None, ms
 
 
+def metrics_query(item, subscription, rules_query, days):
+    """A metrics tile (type 10): the picked Data Collection Rules (the Rules parameter's Resource Graph query), each metric
+    summed over the window. Rows = rules with at least one value; the totals go in the sample."""
+    t = time.time()
+    rules, err, _ = arg_query(subscription, rules_query)
+    if err:
+        return None, err, int((time.time() - t) * 1000)
+    names = [m["metric"].split("--", 1)[1] for m in item["content"]["metrics"]]
+    start = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    rows = []
+    for rule in rules:
+        r = subprocess.run(["az", "monitor", "metrics", "list", "--resource", rule["id"], "--metrics", *names, "--aggregation", "Total",
+                            "--interval", "PT1H", "--start-time", start, "-o", "json"], capture_output=True, text=True)
+        if r.returncode:
+            m = re.findall(r'"message": "([^"]+)"', r.stderr)
+            return None, (m[-1] if m else r.stderr.strip()[-300:]), int((time.time() - t) * 1000)
+        totals = {v["name"]["value"]: sum((d.get("total") or 0) for ts in v.get("timeseries", []) for d in ts.get("data", []))
+                  for v in json.loads(r.stdout).get("value", [])}
+        if any(totals.values()):
+            rows.append({"rule": rule["id"].rsplit("/", 1)[1], **totals})
+    return rows, None, int((time.time() - t) * 1000)
+
+
 def customer_id(resource_id):
     r = subprocess.run(["az", "monitor", "log-analytics", "workspace", "show", "--ids", resource_id, "--query", "customerId", "-o", "tsv"],
                        capture_output=True, text=True, check=True)
@@ -118,7 +141,7 @@ def main():
     if a.table == "AbstractEventLogs_CL":
         EXPECTED_EMPTY["src-quality"] = "ASIM normalization does not apply to ACS rows kept in AbstractEventLogs_CL"
     wb = json.loads(WB.read_text())
-    values = {"Workspace": a.workspace_resource,
+    values = {"Workspace": a.workspace_resource, "PricePerGB": str(hub.ANALYTICS_PRICE),
               "CompareWorkspaces": ",".join(f"'{r}'" for r in [a.workspace_resource, *a.compare_resource])}
     for name, tail in PROBES.items():
         q, _ = fill(hub.BASE + "\n| " + tail, {}, a.days)      # the same filters the tiles get
@@ -134,6 +157,13 @@ def main():
                     q, left = fill(p["query"], values, a.days)
                     rows, err, ms = az_query(a.workspace, q, a.days)
                     results.append({"name": "param:" + p["name"], "rows": None if rows is None else len(rows), "error": err, "ms": ms})
+        if it.get("type") == 10:
+            rules_q = next(p["query"] for x in walk(wb["items"]) if x.get("type") == 9
+                           for p in x["content"]["parameters"] if p["name"] == "Rules")
+            rows, err, ms = metrics_query(it, subscription, rules_q, a.days)
+            results.append({"name": it["name"], "title": c.get("title", ""), "viz": "metrics",
+                            "rows": None if rows is None else len(rows), "error": err, "ms": ms, "sample": (rows or [])[:8]})
+            continue
         if it.get("type") != 3:
             continue
         q, left = fill(c["query"], values, a.days)

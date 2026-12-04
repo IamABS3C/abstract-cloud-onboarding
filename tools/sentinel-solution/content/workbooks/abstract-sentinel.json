@@ -214,11 +214,11 @@
         "style": "tabs",
         "links": [
           {
-            "id": "tab-overview",
+            "id": "tab-case",
             "cellValue": "Tab",
             "linkTarget": "parameter",
-            "linkLabel": "Overview",
-            "subTarget": "overview",
+            "linkLabel": "The case",
+            "subTarget": "case",
             "style": "link"
           },
           {
@@ -282,11 +282,11 @@
     },
     {
       "type": 12,
-      "name": "tab-overview",
+      "name": "tab-case",
       "conditionalVisibility": {
         "parameterName": "Tab",
         "comparison": "isEqualTo",
-        "value": "overview"
+        "value": "case"
       },
       "content": {
         "version": "NotebookGroup/1.0",
@@ -295,31 +295,68 @@
           {
             "type": 1,
             "content": {
-              "json": "**Overview.** The totals for the filters above. *Failed or denied* counts events whose result is a failure, a denial or a block. *Open Abstract incidents* counts Microsoft Sentinel incidents raised from Abstract data that are not closed.",
-              "style": "info"
+              "json": "### What Abstract delivers to this workspace\nMeasured from this workspace: where each Abstract event was stored, what store-once kept out of the Abstract table, coverage, delivery lag, which rules fire on the data, and what the playbooks decided. Dollar figures are estimates at the price set below."
             },
-            "name": "g-overview",
-            "conditionalVisibilities": [
-              {
-                "parameterName": "Tab",
-                "comparison": "isEqualTo",
-                "value": "overview"
-              },
-              {
-                "parameterName": "Guidance",
-                "comparison": "isEqualTo",
-                "value": "Yes"
-              }
-            ]
+            "name": "v-intro"
+          },
+          {
+            "type": 9,
+            "name": "case-params",
+            "content": {
+              "version": "KqlParameterItem/1.0",
+              "style": "pills",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "parameters": [
+                {
+                  "version": "KqlParameterItem/1.0",
+                  "name": "PricePerGB",
+                  "label": "Price per GB (USD)",
+                  "type": 1,
+                  "isRequired": true,
+                  "value": "4.3",
+                  "description": "The price used for every dollar estimate on this tab. Default: Analytics ingestion at Azure list price, East US (4.3 USD per GB, retrieved 2026-11-08). Set your own after any commitment tier or benefit."
+                },
+                {
+                  "version": "KqlParameterItem/1.0",
+                  "name": "Rules",
+                  "label": "Data Collection Rules",
+                  "type": 5,
+                  "isRequired": true,
+                  "multiSelect": true,
+                  "quote": "'",
+                  "delimiter": ",",
+                  "description": "The Abstract Data Collection Rules whose received and dropped rows the 'Received by the rules' tiles chart.",
+                  "query": "where type =~ 'microsoft.insights/datacollectionrules'\n| where name startswith 'abstract-dcr' or isnotempty(tostring(tags['abstract-lane-family']))\n| project id",
+                  "crossComponentResources": [
+                    "{Subscription}"
+                  ],
+                  "value": [
+                    "value::all"
+                  ],
+                  "typeSettings": {
+                    "resourceTypeFilter": {
+                      "microsoft.insights/datacollectionrules": true
+                    },
+                    "additionalResourceOptions": [
+                      "value::all"
+                    ],
+                    "showDefault": false
+                  },
+                  "queryType": 1,
+                  "resourceType": "microsoft.resourcegraph/resources"
+                }
+              ]
+            }
           },
           {
             "type": 3,
             "content": {
               "version": "KqlItem/1.0",
-              "query": "let incidents = SecurityIncident\n| summarize arg_max(TimeGenerated, *) by IncidentNumber, TenantId\n| where Title has 'Abstract' or tostring(AdditionalData) has 'Abstract'\n| summarize Open = countif(Status != 'Closed');\nlet refused = union isfuzzy=true DCRLogErrors, (datatable(TimeGenerated:datetime, OperationName:string, InputStreamId:string, Message:string)[])\n| where InputStreamId contains 'Abstract'\n| where isnotempty(OperationName)\n| summarize Refused = count();\nlet b = materialize(ASim_AbstractEvent\n| extend Table = tostring(column_ifexists('AbstractSourceTable', 'AbstractEventLogs_CL')),\n         Dataset = tostring(column_ifexists('AbstractDataset', '')),\n         Vendor = iff(isempty(EventVendor), 'Unknown', EventVendor),\n         Product = iff(isempty(EventProduct), 'Unknown', EventProduct),\n         Ingested = ingestion_time()\n| extend Source = strcat(Vendor, ' / ', Product),\n         SrcIp = iff(SrcIpAddr matches regex @'^\\d{1,3}(\\.\\d{1,3}){3}:\\d+$', tostring(split(SrcIpAddr, ':')[0]), SrcIpAddr),\n         DstIp = iff(DstIpAddr matches regex @'^\\d{1,3}(\\.\\d{1,3}){3}:\\d+$', tostring(split(DstIpAddr, ':')[0]), DstIpAddr),\n         Category = tostring(AbstractEvent.event.category),\n         Outcome = tostring(AbstractEvent.event.outcome)\n| extend Result = case(EventResult in~ ('Failure', 'Failed', 'Fail', 'Deny', 'Denied', 'Drop', 'Block', 'Blocked') or Outcome =~ 'failure', 'Failure',\n                       EventResult =~ 'Success' or Outcome =~ 'success', 'Success', 'Not reported')\n| where \"*\" in ({Vendor}) or Vendor in ({Vendor})\n| where \"*\" in ({Table}) or Table in ({Table})\n| where \"*\" in ({Dataset}) or Dataset in ({Dataset}));\nunion (b | summarize Value = todouble(count()) | extend Order = 1, Metric = 'Events', Detail = 'stored in Sentinel'),\n      (b | summarize Value = todouble(dcount(Source)) | extend Order = 2, Metric = 'Sources', Detail = 'vendor and product'),\n      (b | summarize Value = todouble(dcount(Table)) | extend Order = 3, Metric = 'Tables', Detail = 'written to'),\n      (b | where isnotempty(ActorUsername) and ActorUsername !in~ ('-', 'S-1-0-0', 'NULL SID', 'N/A', 'NA', 'unknown', '(null)', 'null', 'ANONYMOUS LOGON') | summarize Value = todouble(dcount(ActorUsername)) | extend Order = 4, Metric = 'Users', Detail = 'seen acting'),\n      (b | where isnotempty(SrcIp) | summarize Value = todouble(dcount(SrcIp)) | extend Order = 5, Metric = 'Source IPs', Detail = 'distinct'),\n      (b | where Result == 'Failure' | summarize Value = todouble(count()) | extend Order = 6, Metric = 'Failed or denied', Detail = 'events'),\n      (incidents | project Value = todouble(Open) | extend Order = 7, Metric = 'Open Abstract incidents', Detail = 'not closed'),\n      (refused | project Value = todouble(Refused) | extend Order = 8, Metric = 'DCR error records', Detail = 'on the Abstract stream')\n| order by Order asc\n| project Metric, Value, Detail",
+              "query": "let rows = materialize(ASim_AbstractEvent\n| extend Table = tostring(column_ifexists('AbstractSourceTable', 'AbstractEventLogs_CL')), Vendor = iff(isempty(EventVendor), 'Unknown', EventVendor)\n| where (\"*\" in ({Vendor}) or Vendor in ({Vendor})) and (\"*\" in ({Table}) or Table in ({Table}))\n| extend Source = strcat(Vendor, ' / ', EventProduct), Bytes = _BilledSize, Id = AbstractEventId, Ingested = ingestion_time()\n| extend LagMin = (Ingested - TimeGenerated) / 1m);\nlet abstractIds = rows | where Table == 'AbstractEventLogs_CL' and isnotempty(Id) | distinct Id;\nlet avgAbstractRow = toscalar(rows | where Table == 'AbstractEventLogs_CL' | summarize avg(Bytes));\nlet elsewhere = rows | where Table startswith 'ASim' and isnotempty(Id)\n| join kind=leftouter (abstractIds | extend AlsoInAbstract = true) on Id\n| extend StoredOnce = isnull(AlsoInAbstract)\n| extend SavedBytes = iff(StoredOnce, coalesce(avgAbstractRow, todouble(Bytes)), 0.0);\nlet inc = SecurityIncident\n| summarize arg_max(TimeGenerated, *) by IncidentNumber, TenantId\n| where Title has 'Abstract' or tostring(AdditionalData) has 'Abstract';\nlet errors = union isfuzzy=true DCRLogErrors, (datatable(TimeGenerated:datetime, OperationName:string, InputStreamId:string, Message:string)[])\n| where InputStreamId contains 'Abstract' | where isnotempty(OperationName);\nunion (rows | summarize Value = todouble(count()) | extend Order = 1, Metric = 'Events stored', Detail = 'Abstract rows, all tables'),\n      (rows | summarize Value = todouble(dcount(Table)) | extend Order = 2, Metric = 'Tables', Detail = 'Abstract wrote to'),\n      (rows | summarize Value = todouble(dcount(Source)) | extend Order = 3, Metric = 'Sources', Detail = 'vendor and product'),\n      (elsewhere | summarize Value = todouble(countif(StoredOnce)) | extend Order = 4, Metric = 'Stored once', Detail = 'rows kept out of the Abstract table'),\n      (elsewhere | summarize Value = round(sum(SavedBytes) / 1073741824.0, 3) | extend Order = 5, Metric = 'GB not stored twice', Detail = 'estimated'),\n      (elsewhere | summarize Value = round(sum(SavedBytes) / 1073741824.0 * todouble('{PricePerGB}'), 2) | extend Order = 6, Metric = 'USD not spent', Detail = 'estimated, at the price below'),\n      (rows | summarize Value = round(percentile(LagMin, 50), 1) | extend Order = 7, Metric = 'Median delivery lag', Detail = 'minutes, event to stored'),\n      (errors | summarize Value = todouble(count()) | extend Order = 8, Metric = 'DCR error records', Detail = 'on the Abstract stream'),\n      (inc | summarize Value = todouble(count()) | extend Order = 9, Metric = 'Abstract incidents', Detail = 'in this range'),\n      (inc | mv-expand L = Labels | where tostring(L.labelName) startswith 'ASTRO verdict: ' and tostring(L.labelName) != 'ASTRO verdict: below threshold'\n           | summarize Value = todouble(dcount(IncidentNumber)) | extend Order = 10, Metric = 'ASTRO verdicts', Detail = 'recorded on incidents')\n| order by Order asc\n| project Metric, Value, Detail",
               "size": 3,
               "title": "",
-              "noDataMessage": "No Abstract events in this time range for these filters. Widen the time range or set the filters to All.",
+              "noDataMessage": "No Abstract rows in this time range for these filters. Widen the time range or set the filters to All.",
               "noDataMessageStyle": 3,
               "timeContextFromParameter": "TimeRange",
               "queryType": 0,
@@ -355,16 +392,68 @@
                 "size": "auto"
               }
             },
-            "name": "ov-kpi"
+            "name": "v-kpi"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "#### Delivered and stored"
+            },
+            "name": "v-h-delivered"
+          },
+          {
+            "type": 10,
+            "name": "v-received",
+            "content": {
+              "version": "MetricsItem/2.0",
+              "size": 0,
+              "chartType": 0,
+              "resourceType": "microsoft.insights/datacollectionrules",
+              "metricScope": 0,
+              "resourceParameter": "Rules",
+              "resourceIds": [
+                "{Rules}"
+              ],
+              "timeContextFromParameter": "TimeRange",
+              "timeContext": {
+                "durationMs": 604800000
+              },
+              "title": "Received by the rules (Azure Monitor metrics, before transformation)",
+              "noDataMessage": "No metrics for the picked rules in this time range: nothing was sent to them, or no rule is picked.",
+              "metrics": [
+                {
+                  "namespace": "microsoft.insights/datacollectionrules",
+                  "metric": "microsoft.insights/datacollectionrules--RowsReceived_Count",
+                  "aggregation": 1,
+                  "columnName": "Rows received"
+                },
+                {
+                  "namespace": "microsoft.insights/datacollectionrules",
+                  "metric": "microsoft.insights/datacollectionrules--RowsDropped_Count",
+                  "aggregation": 1,
+                  "columnName": "Rows dropped"
+                },
+                {
+                  "namespace": "microsoft.insights/datacollectionrules",
+                  "metric": "microsoft.insights/datacollectionrules--UncompressedBytesIn",
+                  "aggregation": 1,
+                  "columnName": "Bytes received"
+                }
+              ],
+              "gridSettings": {
+                "rowLimit": 10000
+              }
+            },
+            "customWidth": "50"
           },
           {
             "type": 3,
             "content": {
               "version": "KqlItem/1.0",
-              "query": "ASim_AbstractEvent\n| extend Table = tostring(column_ifexists('AbstractSourceTable', 'AbstractEventLogs_CL')),\n         Dataset = tostring(column_ifexists('AbstractDataset', '')),\n         Vendor = iff(isempty(EventVendor), 'Unknown', EventVendor),\n         Product = iff(isempty(EventProduct), 'Unknown', EventProduct),\n         Ingested = ingestion_time()\n| extend Source = strcat(Vendor, ' / ', Product),\n         SrcIp = iff(SrcIpAddr matches regex @'^\\d{1,3}(\\.\\d{1,3}){3}:\\d+$', tostring(split(SrcIpAddr, ':')[0]), SrcIpAddr),\n         DstIp = iff(DstIpAddr matches regex @'^\\d{1,3}(\\.\\d{1,3}){3}:\\d+$', tostring(split(DstIpAddr, ':')[0]), DstIpAddr),\n         Category = tostring(AbstractEvent.event.category),\n         Outcome = tostring(AbstractEvent.event.outcome)\n| extend Result = case(EventResult in~ ('Failure', 'Failed', 'Fail', 'Deny', 'Denied', 'Drop', 'Block', 'Blocked') or Outcome =~ 'failure', 'Failure',\n                       EventResult =~ 'Success' or Outcome =~ 'success', 'Success', 'Not reported')\n| where \"*\" in ({Vendor}) or Vendor in ({Vendor})\n| where \"*\" in ({Table}) or Table in ({Table})\n| where \"*\" in ({Dataset}) or Dataset in ({Dataset})\n| summarize Events = count() by bin(TimeGenerated, {TimeRange:grain}), Table",
+              "query": "let rows = materialize(ASim_AbstractEvent\n| extend Table = tostring(column_ifexists('AbstractSourceTable', 'AbstractEventLogs_CL')), Vendor = iff(isempty(EventVendor), 'Unknown', EventVendor)\n| where (\"*\" in ({Vendor}) or Vendor in ({Vendor})) and (\"*\" in ({Table}) or Table in ({Table}))\n| extend Source = strcat(Vendor, ' / ', EventProduct), Bytes = _BilledSize, Id = AbstractEventId, Ingested = ingestion_time()\n| extend LagMin = (Ingested - TimeGenerated) / 1m);\nlet total = toscalar(rows | count);\nrows\n| summarize Rows = count(), GB = round(sum(Bytes) / 1073741824.0, 3), Sources = dcount(Source) by Table\n| extend ['Share %'] = round(100.0 * Rows / total, 1)\n| order by Rows desc",
               "size": 0,
-              "title": "Events over time, by table",
-              "noDataMessage": "No events in this time range.",
+              "title": "Stored by Sentinel, by table",
+              "noDataMessage": "No Abstract rows in this time range.",
               "noDataMessageStyle": 3,
               "timeContextFromParameter": "TimeRange",
               "queryType": 0,
@@ -372,28 +461,173 @@
               "crossComponentResources": [
                 "{Workspace}"
               ],
-              "visualization": "areachart",
-              "chartSettings": {
-                "showLegend": true,
-                "seriesLabelSettings": [
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
                   {
-                    "seriesName": "AbstractEventLogs_CL",
-                    "color": "pink"
+                    "columnMatch": "Table",
+                    "formatter": 0,
+                    "formatOptions": {
+                      "customColumnWidthSetting": "30%"
+                    }
+                  },
+                  {
+                    "columnMatch": "Rows",
+                    "formatter": 3,
+                    "formatOptions": {
+                      "min": 0,
+                      "palette": "pink"
+                    }
+                  },
+                  {
+                    "columnMatch": "GB",
+                    "formatter": 3,
+                    "formatOptions": {
+                      "min": 0,
+                      "palette": "yellow"
+                    }
+                  },
+                  {
+                    "columnMatch": "Share %",
+                    "formatter": 3,
+                    "formatOptions": {
+                      "min": 0,
+                      "palette": "pink",
+                      "max": 100
+                    },
+                    "numberFormat": {
+                      "unit": 0,
+                      "options": {
+                        "style": "decimal",
+                        "maximumFractionDigits": 1
+                      }
+                    }
                   }
-                ]
+                ],
+                "filter": true
               }
             },
-            "name": "ov-over-time",
+            "name": "v-stored",
+            "customWidth": "50"
+          },
+          {
+            "type": 10,
+            "name": "v-received-time",
+            "content": {
+              "version": "MetricsItem/2.0",
+              "size": 0,
+              "chartType": 2,
+              "resourceType": "microsoft.insights/datacollectionrules",
+              "metricScope": 0,
+              "resourceParameter": "Rules",
+              "resourceIds": [
+                "{Rules}"
+              ],
+              "timeContextFromParameter": "TimeRange",
+              "timeContext": {
+                "durationMs": 604800000
+              },
+              "title": "Rows received by the rules over time",
+              "noDataMessage": "No metrics for the picked rules in this time range: nothing was sent to them, or no rule is picked.",
+              "metrics": [
+                {
+                  "namespace": "microsoft.insights/datacollectionrules",
+                  "metric": "microsoft.insights/datacollectionrules--RowsReceived_Count",
+                  "aggregation": 1,
+                  "columnName": "Rows received"
+                },
+                {
+                  "namespace": "microsoft.insights/datacollectionrules",
+                  "metric": "microsoft.insights/datacollectionrules--RowsDropped_Count",
+                  "aggregation": 1,
+                  "columnName": "Rows dropped"
+                }
+              ],
+              "gridSettings": {
+                "rowLimit": 10000
+              }
+            },
+            "customWidth": "50"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "#### Store-once"
+            },
+            "name": "v-h-store-once"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let rows = materialize(ASim_AbstractEvent\n| extend Table = tostring(column_ifexists('AbstractSourceTable', 'AbstractEventLogs_CL')), Vendor = iff(isempty(EventVendor), 'Unknown', EventVendor)\n| where (\"*\" in ({Vendor}) or Vendor in ({Vendor})) and (\"*\" in ({Table}) or Table in ({Table}))\n| extend Source = strcat(Vendor, ' / ', EventProduct), Bytes = _BilledSize, Id = AbstractEventId, Ingested = ingestion_time()\n| extend LagMin = (Ingested - TimeGenerated) / 1m);\nlet abstractIds = rows | where Table == 'AbstractEventLogs_CL' and isnotempty(Id) | distinct Id;\nlet avgAbstractRow = toscalar(rows | where Table == 'AbstractEventLogs_CL' | summarize avg(Bytes));\nlet elsewhere = rows | where Table startswith 'ASim' and isnotempty(Id)\n| join kind=leftouter (abstractIds | extend AlsoInAbstract = true) on Id\n| extend StoredOnce = isnull(AlsoInAbstract)\n| extend SavedBytes = iff(StoredOnce, coalesce(avgAbstractRow, todouble(Bytes)), 0.0);\nelsewhere\n| summarize ['Rows in table'] = count(), ['Stored once'] = countif(StoredOnce), ['Also in the Abstract table'] = countif(not(StoredOnce)),\n            ['GB not stored twice'] = round(sum(SavedBytes) / 1073741824.0, 4) by Table\n| extend ['USD not spent'] = round(['GB not stored twice'] * todouble('{PricePerGB}'), 2)\n| order by ['Stored once'] desc",
+              "size": 0,
+              "title": "Stored once, by table (estimate of what a second copy would have cost)",
+              "noDataMessage": "No Abstract rows in an ASim table in this time range: store-once has nothing to keep out (it needs ASIM routes or asim-* lanes, with excludeAsimFromAbstractTable on).",
+              "noDataMessageStyle": 3,
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "Table",
+                    "formatter": 0,
+                    "formatOptions": {
+                      "customColumnWidthSetting": "28%"
+                    }
+                  },
+                  {
+                    "columnMatch": "Stored once",
+                    "formatter": 3,
+                    "formatOptions": {
+                      "min": 0,
+                      "palette": "turquoise"
+                    }
+                  },
+                  {
+                    "columnMatch": "Also in the Abstract table",
+                    "formatter": 3,
+                    "formatOptions": {
+                      "min": 0,
+                      "palette": "redBright"
+                    }
+                  },
+                  {
+                    "columnMatch": "GB not stored twice",
+                    "formatter": 3,
+                    "formatOptions": {
+                      "min": 0,
+                      "palette": "yellow"
+                    }
+                  },
+                  {
+                    "columnMatch": "USD not spent",
+                    "formatter": 3,
+                    "formatOptions": {
+                      "min": 0,
+                      "palette": "yellow"
+                    }
+                  }
+                ],
+                "filter": true
+              }
+            },
+            "name": "v-store-once",
             "customWidth": "60"
           },
           {
             "type": 3,
             "content": {
               "version": "KqlItem/1.0",
-              "query": "ASim_AbstractEvent\n| extend Table = tostring(column_ifexists('AbstractSourceTable', 'AbstractEventLogs_CL')),\n         Dataset = tostring(column_ifexists('AbstractDataset', '')),\n         Vendor = iff(isempty(EventVendor), 'Unknown', EventVendor),\n         Product = iff(isempty(EventProduct), 'Unknown', EventProduct),\n         Ingested = ingestion_time()\n| extend Source = strcat(Vendor, ' / ', Product),\n         SrcIp = iff(SrcIpAddr matches regex @'^\\d{1,3}(\\.\\d{1,3}){3}:\\d+$', tostring(split(SrcIpAddr, ':')[0]), SrcIpAddr),\n         DstIp = iff(DstIpAddr matches regex @'^\\d{1,3}(\\.\\d{1,3}){3}:\\d+$', tostring(split(DstIpAddr, ':')[0]), DstIpAddr),\n         Category = tostring(AbstractEvent.event.category),\n         Outcome = tostring(AbstractEvent.event.outcome)\n| extend Result = case(EventResult in~ ('Failure', 'Failed', 'Fail', 'Deny', 'Denied', 'Drop', 'Block', 'Blocked') or Outcome =~ 'failure', 'Failure',\n                       EventResult =~ 'Success' or Outcome =~ 'success', 'Success', 'Not reported')\n| where \"*\" in ({Vendor}) or Vendor in ({Vendor})\n| where \"*\" in ({Table}) or Table in ({Table})\n| where \"*\" in ({Dataset}) or Dataset in ({Dataset})\n| summarize Events = count() by Table\n| order by Events desc",
+              "query": "let rows = materialize(ASim_AbstractEvent\n| extend Table = tostring(column_ifexists('AbstractSourceTable', 'AbstractEventLogs_CL')), Vendor = iff(isempty(EventVendor), 'Unknown', EventVendor)\n| where (\"*\" in ({Vendor}) or Vendor in ({Vendor})) and (\"*\" in ({Table}) or Table in ({Table}))\n| extend Source = strcat(Vendor, ' / ', EventProduct), Bytes = _BilledSize, Id = AbstractEventId, Ingested = ingestion_time()\n| extend LagMin = (Ingested - TimeGenerated) / 1m);\nlet abstractIds = rows | where Table == 'AbstractEventLogs_CL' and isnotempty(Id) | distinct Id;\nlet avgAbstractRow = toscalar(rows | where Table == 'AbstractEventLogs_CL' | summarize avg(Bytes));\nlet elsewhere = rows | where Table startswith 'ASim' and isnotempty(Id)\n| join kind=leftouter (abstractIds | extend AlsoInAbstract = true) on Id\n| extend StoredOnce = isnull(AlsoInAbstract)\n| extend SavedBytes = iff(StoredOnce, coalesce(avgAbstractRow, todouble(Bytes)), 0.0);\nelsewhere\n| summarize GB = round(sum(SavedBytes) / 1073741824.0, 4) by bin(TimeGenerated, 1d)",
               "size": 0,
-              "title": "Share of events by table",
-              "noDataMessage": "No events in this time range.",
+              "title": "GB not stored twice, per day (estimate)",
+              "noDataMessage": "No store-once rows in this time range.",
               "noDataMessageStyle": 3,
               "timeContextFromParameter": "TimeRange",
               "queryType": 0,
@@ -401,27 +635,41 @@
               "crossComponentResources": [
                 "{Workspace}"
               ],
-              "visualization": "piechart",
+              "visualization": "barchart",
               "chartSettings": {
                 "seriesLabelSettings": [
                   {
-                    "seriesName": "AbstractEventLogs_CL",
-                    "color": "pink"
+                    "seriesName": "GB",
+                    "color": "turquoise"
                   }
                 ]
               }
             },
-            "name": "ov-by-table",
+            "name": "v-store-once-time",
             "customWidth": "40"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "*Method.* A row in an ASim table counts as stored once when its Abstract event id is not also in AbstractEventLogs_CL. Its second copy is sized as the average AbstractEventLogs_CL row in the range (or as its own row when that table is empty) and priced at the price above. Vendor tables carry no Abstract event id, so their rows are not counted here."
+            },
+            "name": "v-method"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "#### Coverage"
+            },
+            "name": "v-h-coverage"
           },
           {
             "type": 3,
             "content": {
               "version": "KqlItem/1.0",
-              "query": "let b = materialize(ASim_AbstractEvent\n| extend Table = tostring(column_ifexists('AbstractSourceTable', 'AbstractEventLogs_CL')),\n         Dataset = tostring(column_ifexists('AbstractDataset', '')),\n         Vendor = iff(isempty(EventVendor), 'Unknown', EventVendor),\n         Product = iff(isempty(EventProduct), 'Unknown', EventProduct),\n         Ingested = ingestion_time()\n| extend Source = strcat(Vendor, ' / ', Product),\n         SrcIp = iff(SrcIpAddr matches regex @'^\\d{1,3}(\\.\\d{1,3}){3}:\\d+$', tostring(split(SrcIpAddr, ':')[0]), SrcIpAddr),\n         DstIp = iff(DstIpAddr matches regex @'^\\d{1,3}(\\.\\d{1,3}){3}:\\d+$', tostring(split(DstIpAddr, ':')[0]), DstIpAddr),\n         Category = tostring(AbstractEvent.event.category),\n         Outcome = tostring(AbstractEvent.event.outcome)\n| extend Result = case(EventResult in~ ('Failure', 'Failed', 'Fail', 'Deny', 'Denied', 'Drop', 'Block', 'Blocked') or Outcome =~ 'failure', 'Failure',\n                       EventResult =~ 'Success' or Outcome =~ 'success', 'Success', 'Not reported')\n| where \"*\" in ({Vendor}) or Vendor in ({Vendor})\n| where \"*\" in ({Table}) or Table in ({Table})\n| where \"*\" in ({Dataset}) or Dataset in ({Dataset}));\nlet total = toscalar(b | count);\nb\n| summarize Events = count() by Source\n| extend ['Share %'] = round(100.0 * Events / total, 1)\n| top 15 by Events desc\n| extend _key = base64_encode_tostring(tostring(['Source']))",
+              "query": "ASim_AbstractEvent\n| extend Table = tostring(column_ifexists('AbstractSourceTable', 'AbstractEventLogs_CL')), Vendor = iff(isempty(EventVendor), 'Unknown', EventVendor)\n| where (\"*\" in ({Vendor}) or Vendor in ({Vendor})) and (\"*\" in ({Table}) or Table in ({Table}))\n| extend Source = strcat(Vendor, ' / ', EventProduct), Bytes = _BilledSize, Id = AbstractEventId, Ingested = ingestion_time()\n| extend LagMin = (Ingested - TimeGenerated) / 1m\n| summarize Rows = count() by Source, Table\n| evaluate pivot(Table, sum(Rows))",
               "size": 0,
-              "title": "Top sources (click one to see its events)",
-              "noDataMessage": "No events in this time range.",
+              "title": "Sources by table (rows)",
+              "noDataMessage": "No Abstract rows in this time range.",
               "noDataMessageStyle": 3,
               "timeContextFromParameter": "TimeRange",
               "queryType": 0,
@@ -436,66 +684,80 @@
                     "columnMatch": "Source",
                     "formatter": 0,
                     "formatOptions": {
-                      "customColumnWidthSetting": "40%"
+                      "customColumnWidthSetting": "30%"
                     }
-                  },
-                  {
-                    "columnMatch": "Events",
-                    "formatter": 3,
-                    "formatOptions": {
-                      "min": 0,
-                      "palette": "pink",
-                      "customColumnWidthSetting": "32%"
-                    }
-                  },
-                  {
-                    "columnMatch": "Share %",
-                    "formatter": 3,
-                    "formatOptions": {
-                      "min": 0,
-                      "palette": "pink",
-                      "max": 100,
-                      "customColumnWidthSetting": "28%"
-                    },
-                    "numberFormat": {
-                      "unit": 0,
-                      "options": {
-                        "style": "decimal",
-                        "maximumFractionDigits": 1
-                      }
-                    }
-                  },
-                  {
-                    "columnMatch": "_key",
-                    "formatter": 5
                   }
                 ],
-                "filter": false
-              },
-              "exportedParameters": [
-                {
-                  "fieldName": "Source",
-                  "parameterName": "SelectedSource",
-                  "defaultValue": "All"
-                },
-                {
-                  "fieldName": "_key",
-                  "parameterName": "SelectedSourceKey",
-                  "defaultValue": "All"
-                }
-              ]
+                "filter": true
+              }
             },
-            "name": "ov-top-sources",
-            "customWidth": "50"
+            "name": "v-coverage",
+            "customWidth": "60"
           },
           {
             "type": 3,
             "content": {
               "version": "KqlItem/1.0",
-              "query": "ASim_AbstractEvent\n| extend Table = tostring(column_ifexists('AbstractSourceTable', 'AbstractEventLogs_CL')),\n         Dataset = tostring(column_ifexists('AbstractDataset', '')),\n         Vendor = iff(isempty(EventVendor), 'Unknown', EventVendor),\n         Product = iff(isempty(EventProduct), 'Unknown', EventProduct),\n         Ingested = ingestion_time()\n| extend Source = strcat(Vendor, ' / ', Product),\n         SrcIp = iff(SrcIpAddr matches regex @'^\\d{1,3}(\\.\\d{1,3}){3}:\\d+$', tostring(split(SrcIpAddr, ':')[0]), SrcIpAddr),\n         DstIp = iff(DstIpAddr matches regex @'^\\d{1,3}(\\.\\d{1,3}){3}:\\d+$', tostring(split(DstIpAddr, ':')[0]), DstIpAddr),\n         Category = tostring(AbstractEvent.event.category),\n         Outcome = tostring(AbstractEvent.event.outcome)\n| extend Result = case(EventResult in~ ('Failure', 'Failed', 'Fail', 'Deny', 'Denied', 'Drop', 'Block', 'Blocked') or Outcome =~ 'failure', 'Failure',\n                       EventResult =~ 'Success' or Outcome =~ 'success', 'Success', 'Not reported')\n| where \"*\" in ({Vendor}) or Vendor in ({Vendor})\n| where \"*\" in ({Table}) or Table in ({Table})\n| where \"*\" in ({Dataset}) or Dataset in ({Dataset})\n| where base64_encode_tostring(Source) == '{SelectedSourceKey}'\n| top 50 by TimeGenerated desc\n| project TimeGenerated, Table, EventType, EventResult, ActorUsername, SrcIp, DstIp, EventMessage, AbstractEventId",
+              "query": "ASim_AbstractEvent\n| extend Table = tostring(column_ifexists('AbstractSourceTable', 'AbstractEventLogs_CL')), Vendor = iff(isempty(EventVendor), 'Unknown', EventVendor)\n| where (\"*\" in ({Vendor}) or Vendor in ({Vendor})) and (\"*\" in ({Table}) or Table in ({Table}))\n| extend Source = strcat(Vendor, ' / ', EventProduct), Bytes = _BilledSize, Id = AbstractEventId, Ingested = ingestion_time()\n| extend LagMin = (Ingested - TimeGenerated) / 1m\n| extend Family = case(Table == 'AbstractEventLogs_CL', 'Abstract table', Table == 'AbstractLake_CL', 'Lake', Table == 'CommonSecurityLog', 'csl',\n    Table == 'Syslog', 'syslog', Table == 'SecurityEvent', 'windows', Table startswith 'AWS', 'cloud',\n    Table startswith 'CrowdStrike' or Table in ('ASimProcessEventLogs', 'ASimFileEventLogs', 'ASimRegistryEventLogs'), 'endpoint',\n    Table startswith 'Okta' or Table startswith 'CiscoUmbrella', 'saas', Table startswith 'ASim', 'ASIM', 'other')\n| summarize Rows = count() by Family\n| order by Rows desc",
               "size": 0,
-              "title": "Latest events from {SelectedSource}",
-              "noDataMessage": "No events from this source in the time range.",
+              "title": "Rows by family",
+              "noDataMessage": "No Abstract rows in this time range.",
+              "noDataMessageStyle": 3,
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "piechart",
+              "chartSettings": {
+                "seriesLabelSettings": [
+                  {
+                    "seriesName": "Abstract table",
+                    "color": "pink"
+                  },
+                  {
+                    "seriesName": "ASIM",
+                    "color": "blue"
+                  },
+                  {
+                    "seriesName": "csl",
+                    "color": "turquoise"
+                  },
+                  {
+                    "seriesName": "syslog",
+                    "color": "yellow"
+                  },
+                  {
+                    "seriesName": "windows",
+                    "color": "green"
+                  },
+                  {
+                    "seriesName": "cloud",
+                    "color": "orange"
+                  },
+                  {
+                    "seriesName": "endpoint",
+                    "color": "redBright"
+                  },
+                  {
+                    "seriesName": "saas",
+                    "color": "gray"
+                  }
+                ]
+              }
+            },
+            "name": "v-family",
+            "customWidth": "40"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "ASim_AbstractEvent\n| extend Table = tostring(column_ifexists('AbstractSourceTable', 'AbstractEventLogs_CL')), Vendor = iff(isempty(EventVendor), 'Unknown', EventVendor)\n| where (\"*\" in ({Vendor}) or Vendor in ({Vendor})) and (\"*\" in ({Table}) or Table in ({Table}))\n| extend Source = strcat(Vendor, ' / ', EventProduct), Bytes = _BilledSize, Id = AbstractEventId, Ingested = ingestion_time()\n| extend LagMin = (Ingested - TimeGenerated) / 1m\n| summarize Rows = count(), Tables = make_set(Table), First = min(TimeGenerated), Last = max(TimeGenerated) by Vendor, Product = EventProduct\n| extend Tables = strcat_array(Tables, ', ')\n| order by Rows desc",
+              "size": 0,
+              "title": "Vendors, products and where they landed",
+              "noDataMessage": "No Abstract rows in this time range.",
               "noDataMessageStyle": 3,
               "timeContextFromParameter": "TimeRange",
               "queryType": 0,
@@ -505,25 +767,113 @@
               ],
               "visualization": "table",
               "gridSettings": {
-                "formatters": [],
+                "formatters": [
+                  {
+                    "columnMatch": "Vendor",
+                    "formatter": 0,
+                    "formatOptions": {
+                      "customColumnWidthSetting": "16%"
+                    }
+                  },
+                  {
+                    "columnMatch": "Product",
+                    "formatter": 0,
+                    "formatOptions": {
+                      "customColumnWidthSetting": "18%"
+                    }
+                  },
+                  {
+                    "columnMatch": "Rows",
+                    "formatter": 3,
+                    "formatOptions": {
+                      "min": 0,
+                      "palette": "pink"
+                    }
+                  },
+                  {
+                    "columnMatch": "Tables",
+                    "formatter": 0,
+                    "formatOptions": {
+                      "customColumnWidthSetting": "30%"
+                    }
+                  }
+                ],
                 "filter": true
               }
             },
-            "name": "ov-drill",
-            "conditionalVisibility": {
-              "parameterName": "SelectedSourceKey",
-              "comparison": "isNotEqualTo",
-              "value": "All"
-            }
+            "name": "v-vendors"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "#### Delivery health and lag"
+            },
+            "name": "v-h-health"
           },
           {
             "type": 3,
             "content": {
               "version": "KqlItem/1.0",
-              "query": "ASim_AbstractEvent\n| extend Table = tostring(column_ifexists('AbstractSourceTable', 'AbstractEventLogs_CL')),\n         Dataset = tostring(column_ifexists('AbstractDataset', '')),\n         Vendor = iff(isempty(EventVendor), 'Unknown', EventVendor),\n         Product = iff(isempty(EventProduct), 'Unknown', EventProduct),\n         Ingested = ingestion_time()\n| extend Source = strcat(Vendor, ' / ', Product),\n         SrcIp = iff(SrcIpAddr matches regex @'^\\d{1,3}(\\.\\d{1,3}){3}:\\d+$', tostring(split(SrcIpAddr, ':')[0]), SrcIpAddr),\n         DstIp = iff(DstIpAddr matches regex @'^\\d{1,3}(\\.\\d{1,3}){3}:\\d+$', tostring(split(DstIpAddr, ':')[0]), DstIpAddr),\n         Category = tostring(AbstractEvent.event.category),\n         Outcome = tostring(AbstractEvent.event.outcome)\n| extend Result = case(EventResult in~ ('Failure', 'Failed', 'Fail', 'Deny', 'Denied', 'Drop', 'Block', 'Blocked') or Outcome =~ 'failure', 'Failure',\n                       EventResult =~ 'Success' or Outcome =~ 'success', 'Success', 'Not reported')\n| where \"*\" in ({Vendor}) or Vendor in ({Vendor})\n| where \"*\" in ({Table}) or Table in ({Table})\n| where \"*\" in ({Dataset}) or Dataset in ({Dataset})\n| extend Result = case(Result == 'Failure', 'Failed or denied', Result == 'Success', 'Succeeded or allowed', 'Not reported')\n| summarize Events = count() by bin(TimeGenerated, {TimeRange:grain}), Result",
+              "query": "ASim_AbstractEvent\n| extend Table = tostring(column_ifexists('AbstractSourceTable', 'AbstractEventLogs_CL')), Vendor = iff(isempty(EventVendor), 'Unknown', EventVendor)\n| where (\"*\" in ({Vendor}) or Vendor in ({Vendor})) and (\"*\" in ({Table}) or Table in ({Table}))\n| extend Source = strcat(Vendor, ' / ', EventProduct), Bytes = _BilledSize, Id = AbstractEventId, Ingested = ingestion_time()\n| extend LagMin = (Ingested - TimeGenerated) / 1m\n| summarize Rows = count(), P50 = round(percentile(LagMin, 50), 1), P95 = round(percentile(LagMin, 95), 1), P99 = round(percentile(LagMin, 99), 1),\n            ['Last stored'] = max(Ingested) by Table\n| order by P95 desc",
               "size": 0,
-              "title": "Results over time",
-              "noDataMessage": "No events in this time range.",
+              "title": "Delivery lag by table, minutes from event time to stored",
+              "noDataMessage": "No Abstract rows in this time range.",
+              "noDataMessageStyle": 3,
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "Table",
+                    "formatter": 0,
+                    "formatOptions": {
+                      "customColumnWidthSetting": "32%"
+                    }
+                  },
+                  {
+                    "columnMatch": "P50",
+                    "formatter": 3,
+                    "formatOptions": {
+                      "min": 0,
+                      "palette": "turquoise"
+                    }
+                  },
+                  {
+                    "columnMatch": "P95",
+                    "formatter": 3,
+                    "formatOptions": {
+                      "min": 0,
+                      "palette": "yellow"
+                    }
+                  },
+                  {
+                    "columnMatch": "P99",
+                    "formatter": 3,
+                    "formatOptions": {
+                      "min": 0,
+                      "palette": "redBright"
+                    }
+                  }
+                ],
+                "filter": true
+              }
+            },
+            "name": "v-lag",
+            "customWidth": "50"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "ASim_AbstractEvent\n| extend Table = tostring(column_ifexists('AbstractSourceTable', 'AbstractEventLogs_CL')), Vendor = iff(isempty(EventVendor), 'Unknown', EventVendor)\n| where (\"*\" in ({Vendor}) or Vendor in ({Vendor})) and (\"*\" in ({Table}) or Table in ({Table}))\n| extend Source = strcat(Vendor, ' / ', EventProduct), Bytes = _BilledSize, Id = AbstractEventId, Ingested = ingestion_time()\n| extend LagMin = (Ingested - TimeGenerated) / 1m\n| summarize P50 = percentile(LagMin, 50), P95 = percentile(LagMin, 95) by bin(Ingested, {TimeRange:grain})",
+              "size": 0,
+              "title": "Delivery lag over time (P50 and P95, minutes)",
+              "noDataMessage": "No Abstract rows in this time range.",
               "noDataMessageStyle": 3,
               "timeContextFromParameter": "TimeRange",
               "queryType": 0,
@@ -535,21 +885,264 @@
               "chartSettings": {
                 "seriesLabelSettings": [
                   {
-                    "seriesName": "Succeeded or allowed",
+                    "seriesName": "P50",
                     "color": "turquoise"
                   },
                   {
-                    "seriesName": "Failed or denied",
+                    "seriesName": "P95",
+                    "color": "yellow"
+                  }
+                ]
+              }
+            },
+            "name": "v-lag-time",
+            "customWidth": "50"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "ASim_AbstractEvent\n| extend Table = tostring(column_ifexists('AbstractSourceTable', 'AbstractEventLogs_CL')), Vendor = iff(isempty(EventVendor), 'Unknown', EventVendor)\n| where (\"*\" in ({Vendor}) or Vendor in ({Vendor})) and (\"*\" in ({Table}) or Table in ({Table}))\n| extend Source = strcat(Vendor, ' / ', EventProduct), Bytes = _BilledSize, Id = AbstractEventId, Ingested = ingestion_time()\n| extend LagMin = (Ingested - TimeGenerated) / 1m\n| summarize by Source, Hour = bin(Ingested, 1h)\n| order by Source asc, Hour asc\n| extend Gap = iff(prev(Source) == Source, (Hour - prev(Hour)) / 1h - 1, 0.0)\n| summarize ['Longest silence (h)'] = max(Gap), ['Silent hours'] = sum(Gap), ['Active hours'] = count(), ['Last row'] = max(Hour) by Source\n| order by ['Longest silence (h)'] desc\n| take 15",
+              "size": 0,
+              "title": "Longest silence per source (hours with no rows, inside its active span)",
+              "noDataMessage": "No Abstract rows in this time range.",
+              "noDataMessageStyle": 3,
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "Source",
+                    "formatter": 0,
+                    "formatOptions": {
+                      "customColumnWidthSetting": "36%"
+                    }
+                  },
+                  {
+                    "columnMatch": "Longest silence (h)",
+                    "formatter": 3,
+                    "formatOptions": {
+                      "min": 0,
+                      "palette": "redBright"
+                    }
+                  },
+                  {
+                    "columnMatch": "Active hours",
+                    "formatter": 3,
+                    "formatOptions": {
+                      "min": 0,
+                      "palette": "turquoise"
+                    }
+                  }
+                ],
+                "filter": true
+              }
+            },
+            "name": "v-gaps",
+            "customWidth": "50"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "#### Detections and response"
+            },
+            "name": "v-h-detections"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let abstractTables = dynamic(['AbstractEventLogs_CL', 'AbstractLake_CL', 'ASimAuditEventLogs', 'ASimAuthenticationEventLogs', 'ASimDnsActivityLogs', 'ASimFileEventLogs', 'ASimNetworkSessionLogs', 'ASimProcessEventLogs', 'ASimRegistryEventLogs', 'ASimWebSessionLogs', 'ASimAlertEventLogs', 'ASimDhcpEventLogs', 'ASimUserManagementActivityLogs', 'OktaV2_CL', 'CrowdStrikeHostsV2_CL', 'CommonSecurityLog', 'Syslog', 'AWSCloudTrail', 'SecurityEvent', 'AWSVPCFlow', 'CiscoUmbrellaWebTraffic_CL', 'CiscoUmbrellaDNS_CL', 'CiscoUmbrellaCloudFirewall_CL']);\nSecurityAlert\n| extend Origin = iff(AlertName startswith 'Abstract' or ProviderName has 'Abstract', 'Abstract rules', 'Microsoft and other rules')\n| extend Q = tostring(parse_json(ExtendedProperties)['Query'])\n| where Origin == 'Abstract rules' or Q has_any (abstractTables)\n| summarize Alerts = count() by bin(TimeGenerated, {TimeRange:grain}), Origin",
+              "size": 0,
+              "title": "Alerts on Abstract data: Abstract rules and Microsoft rules",
+              "noDataMessage": "No analytics rule raised an alert on Abstract data in this time range. Rules are off until you turn them on (enabledAnalyticsRules, or Content hub templates).",
+              "noDataMessageStyle": 3,
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "barchart",
+              "chartSettings": {
+                "seriesLabelSettings": [
+                  {
+                    "seriesName": "Abstract rules",
+                    "color": "pink"
+                  },
+                  {
+                    "seriesName": "Microsoft and other rules",
+                    "color": "blue"
+                  }
+                ]
+              }
+            },
+            "name": "v-rules",
+            "customWidth": "50"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let abstractTables = dynamic(['AbstractEventLogs_CL', 'AbstractLake_CL', 'ASimAuditEventLogs', 'ASimAuthenticationEventLogs', 'ASimDnsActivityLogs', 'ASimFileEventLogs', 'ASimNetworkSessionLogs', 'ASimProcessEventLogs', 'ASimRegistryEventLogs', 'ASimWebSessionLogs', 'ASimAlertEventLogs', 'ASimDhcpEventLogs', 'ASimUserManagementActivityLogs', 'OktaV2_CL', 'CrowdStrikeHostsV2_CL', 'CommonSecurityLog', 'Syslog', 'AWSCloudTrail', 'SecurityEvent', 'AWSVPCFlow', 'CiscoUmbrellaWebTraffic_CL', 'CiscoUmbrellaDNS_CL', 'CiscoUmbrellaCloudFirewall_CL']);\nSecurityAlert\n| extend Origin = iff(AlertName startswith 'Abstract' or ProviderName has 'Abstract', 'Abstract', 'Microsoft or other')\n| extend Q = tostring(parse_json(ExtendedProperties)['Query'])\n| where Origin == 'Abstract' or Q has_any (abstractTables)\n| summarize Alerts = count(), Last = max(TimeGenerated) by Rule = AlertName, Origin\n| order by Alerts desc\n| take 20",
+              "size": 0,
+              "title": "Rules that fired",
+              "noDataMessage": "No analytics rule raised an alert on Abstract data in this time range.",
+              "noDataMessageStyle": 3,
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "Rule",
+                    "formatter": 0,
+                    "formatOptions": {
+                      "customColumnWidthSetting": "48%"
+                    }
+                  },
+                  {
+                    "columnMatch": "Alerts",
+                    "formatter": 3,
+                    "formatOptions": {
+                      "min": 0,
+                      "palette": "pink"
+                    }
+                  }
+                ],
+                "filter": true
+              }
+            },
+            "name": "v-rules-top",
+            "customWidth": "50"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "SecurityIncident\n| summarize arg_max(TimeGenerated, *) by IncidentNumber, TenantId\n| where Title has 'Abstract' or tostring(AdditionalData) has 'Abstract'\n| extend Verdict = tostring(Labels)\n| mv-expand L = Labels\n| extend Verdict = iff(tostring(L.labelName) startswith 'ASTRO verdict: ', substring(tostring(L.labelName), 15), '')\n| summarize Verdict = max(Verdict), Status = any(Status), Classification = any(Classification), Severity = any(Severity) by IncidentNumber\n| extend Verdict = iff(isempty(Verdict), 'No ASTRO verdict', Verdict)\n| summarize Incidents = count(), Open = countif(Status != 'Closed'), Closed = countif(Status == 'Closed'),\n            ['Closed as false or benign'] = countif(Classification in ('FalsePositive', 'BenignPositive')) by Verdict\n| order by Incidents desc",
+              "size": 0,
+              "title": "Incidents and ASTRO verdicts",
+              "noDataMessage": "No incident from Abstract data in this time range. The ASTRO Verdict playbook labels each incident it records a verdict on (ASTRO verdict: <verdict>).",
+              "noDataMessageStyle": 3,
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "Verdict",
+                    "formatter": 0,
+                    "formatOptions": {
+                      "customColumnWidthSetting": "34%"
+                    }
+                  },
+                  {
+                    "columnMatch": "Incidents",
+                    "formatter": 3,
+                    "formatOptions": {
+                      "min": 0,
+                      "palette": "pink"
+                    }
+                  },
+                  {
+                    "columnMatch": "Open",
+                    "formatter": 3,
+                    "formatOptions": {
+                      "min": 0,
+                      "palette": "yellow"
+                    }
+                  },
+                  {
+                    "columnMatch": "Closed",
+                    "formatter": 3,
+                    "formatOptions": {
+                      "min": 0,
+                      "palette": "turquoise"
+                    }
+                  }
+                ],
+                "filter": true
+              }
+            },
+            "name": "v-verdicts",
+            "customWidth": "50"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "#### Trends"
+            },
+            "name": "v-h-trends"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "ASim_AbstractEvent\n| extend Table = tostring(column_ifexists('AbstractSourceTable', 'AbstractEventLogs_CL')), Vendor = iff(isempty(EventVendor), 'Unknown', EventVendor)\n| where (\"*\" in ({Vendor}) or Vendor in ({Vendor})) and (\"*\" in ({Table}) or Table in ({Table}))\n| extend Source = strcat(Vendor, ' / ', EventProduct), Bytes = _BilledSize, Id = AbstractEventId, Ingested = ingestion_time()\n| extend LagMin = (Ingested - TimeGenerated) / 1m\n| extend Family = case(Table == 'AbstractEventLogs_CL', 'Abstract table', Table == 'AbstractLake_CL', 'Lake', Table == 'CommonSecurityLog', 'csl',\n    Table == 'Syslog', 'syslog', Table == 'SecurityEvent', 'windows', Table startswith 'AWS', 'cloud',\n    Table startswith 'CrowdStrike' or Table in ('ASimProcessEventLogs', 'ASimFileEventLogs', 'ASimRegistryEventLogs'), 'endpoint',\n    Table startswith 'Okta' or Table startswith 'CiscoUmbrella', 'saas', Table startswith 'ASim', 'ASIM', 'other')\n| summarize Rows = count() by bin(TimeGenerated, 1d), Family",
+              "size": 0,
+              "title": "Rows per day, by family",
+              "noDataMessage": "No Abstract rows in this time range.",
+              "noDataMessageStyle": 3,
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "barchart",
+              "chartSettings": {
+                "showLegend": true,
+                "seriesLabelSettings": [
+                  {
+                    "seriesName": "Abstract table",
+                    "color": "pink"
+                  },
+                  {
+                    "seriesName": "ASIM",
+                    "color": "blue"
+                  },
+                  {
+                    "seriesName": "csl",
+                    "color": "turquoise"
+                  },
+                  {
+                    "seriesName": "syslog",
+                    "color": "yellow"
+                  },
+                  {
+                    "seriesName": "windows",
+                    "color": "green"
+                  },
+                  {
+                    "seriesName": "cloud",
+                    "color": "orange"
+                  },
+                  {
+                    "seriesName": "endpoint",
                     "color": "redBright"
                   },
                   {
-                    "seriesName": "Not reported",
+                    "seriesName": "saas",
                     "color": "gray"
                   }
                 ]
               }
             },
-            "name": "ov-results",
+            "name": "v-trend-family",
             "customWidth": "50"
           }
         ]
@@ -1084,39 +1677,6 @@
             },
             "name": "h-sources",
             "customWidth": "60"
-          },
-          {
-            "type": 3,
-            "content": {
-              "version": "KqlItem/1.0",
-              "query": "ASim_AbstractEvent\n| extend Table = tostring(column_ifexists('AbstractSourceTable', 'AbstractEventLogs_CL')),\n         Dataset = tostring(column_ifexists('AbstractDataset', '')),\n         Vendor = iff(isempty(EventVendor), 'Unknown', EventVendor),\n         Product = iff(isempty(EventProduct), 'Unknown', EventProduct),\n         Ingested = ingestion_time()\n| extend Source = strcat(Vendor, ' / ', Product),\n         SrcIp = iff(SrcIpAddr matches regex @'^\\d{1,3}(\\.\\d{1,3}){3}:\\d+$', tostring(split(SrcIpAddr, ':')[0]), SrcIpAddr),\n         DstIp = iff(DstIpAddr matches regex @'^\\d{1,3}(\\.\\d{1,3}){3}:\\d+$', tostring(split(DstIpAddr, ':')[0]), DstIpAddr),\n         Category = tostring(AbstractEvent.event.category),\n         Outcome = tostring(AbstractEvent.event.outcome)\n| extend Result = case(EventResult in~ ('Failure', 'Failed', 'Fail', 'Deny', 'Denied', 'Drop', 'Block', 'Blocked') or Outcome =~ 'failure', 'Failure',\n                       EventResult =~ 'Success' or Outcome =~ 'success', 'Success', 'Not reported')\n| where \"*\" in ({Vendor}) or Vendor in ({Vendor})\n| where \"*\" in ({Table}) or Table in ({Table})\n| where \"*\" in ({Dataset}) or Dataset in ({Dataset})\n| extend DelayMin = (Ingested - TimeGenerated) / 1m\n| where DelayMin >= 0\n| summarize Median = round(percentile(DelayMin, 50), 1), ['95th percentile'] = round(percentile(DelayMin, 95), 1), Highest = round(max(DelayMin), 1), Events = count() by Table\n| order by ['95th percentile'] desc",
-              "size": 0,
-              "title": "Delay from event to stored, by table (minutes)",
-              "noDataMessage": "No events in this time range.",
-              "noDataMessageStyle": 3,
-              "timeContextFromParameter": "TimeRange",
-              "queryType": 0,
-              "resourceType": "microsoft.operationalinsights/workspaces",
-              "crossComponentResources": [
-                "{Workspace}"
-              ],
-              "visualization": "table",
-              "gridSettings": {
-                "formatters": [
-                  {
-                    "columnMatch": "95th percentile",
-                    "formatter": 8,
-                    "formatOptions": {
-                      "palette": "greenRed",
-                      "min": 0
-                    }
-                  }
-                ],
-                "filter": true
-              }
-            },
-            "name": "h-delay",
-            "customWidth": "40"
           },
           {
             "type": 3,
@@ -1901,47 +2461,6 @@
             "type": 3,
             "content": {
               "version": "KqlItem/1.0",
-              "query": "SecurityAlert\n| where AlertName has 'Abstract' or ProviderName has 'Abstract' or tostring(ExtendedProperties) has 'Abstract'\n| summarize Alerts = count(), High = countif(AlertSeverity == 'High'), Medium = countif(AlertSeverity == 'Medium'), Last = max(TimeGenerated) by Rule = AlertName\n| order by Alerts desc",
-              "size": 0,
-              "title": "Abstract alerts in Sentinel, by rule",
-              "noDataMessage": "No Sentinel analytics rule raised an alert on Abstract data in this time range.",
-              "noDataMessageStyle": 3,
-              "timeContextFromParameter": "TimeRange",
-              "queryType": 0,
-              "resourceType": "microsoft.operationalinsights/workspaces",
-              "crossComponentResources": [
-                "{Workspace}"
-              ],
-              "visualization": "table",
-              "gridSettings": {
-                "formatters": [
-                  {
-                    "columnMatch": "Alerts",
-                    "formatter": 3,
-                    "formatOptions": {
-                      "min": 0,
-                      "palette": "pink"
-                    }
-                  },
-                  {
-                    "columnMatch": "High",
-                    "formatter": 3,
-                    "formatOptions": {
-                      "min": 0,
-                      "palette": "redBright"
-                    }
-                  }
-                ],
-                "filter": true
-              }
-            },
-            "name": "d-alerts",
-            "customWidth": "50"
-          },
-          {
-            "type": 3,
-            "content": {
-              "version": "KqlItem/1.0",
               "query": "union isfuzzy=true\n  (ASimAlertEventLogs | where isnotempty(tostring(AdditionalFields.AbstractEventId)) | project TimeGenerated, Finding = tostring(column_ifexists('AlertName', column_ifexists('EventMessage', ''))), Severity = tostring(column_ifexists('AlertSeverity', column_ifexists('EventSeverity', ''))), EventVendor),\n  (datatable(TimeGenerated:datetime, Finding:string, Severity:string, EventVendor:string)[])\n| summarize Findings = count(), Last = max(TimeGenerated) by Finding, Severity\n| top 25 by Findings desc",
               "size": 0,
               "title": "Abstract findings delivered (ASimAlertEventLogs)",
@@ -2066,46 +2585,6 @@
               }
             },
             "name": "d-tune",
-            "customWidth": "50"
-          },
-          {
-            "type": 3,
-            "content": {
-              "version": "KqlItem/1.0",
-              "query": "SecurityAlert\n| where AlertName has 'Abstract' or ProviderName has 'Abstract' or tostring(ExtendedProperties) has 'Abstract'\n| summarize Alerts = count() by bin(TimeGenerated, {TimeRange:grain}), AlertSeverity",
-              "size": 0,
-              "title": "Abstract alerts over time, by severity",
-              "noDataMessage": "No Sentinel analytics rule raised an alert on Abstract data in this time range.",
-              "noDataMessageStyle": 3,
-              "timeContextFromParameter": "TimeRange",
-              "queryType": 0,
-              "resourceType": "microsoft.operationalinsights/workspaces",
-              "crossComponentResources": [
-                "{Workspace}"
-              ],
-              "visualization": "barchart",
-              "chartSettings": {
-                "seriesLabelSettings": [
-                  {
-                    "seriesName": "High",
-                    "color": "redBright"
-                  },
-                  {
-                    "seriesName": "Medium",
-                    "color": "orange"
-                  },
-                  {
-                    "seriesName": "Low",
-                    "color": "blue"
-                  },
-                  {
-                    "seriesName": "Informational",
-                    "color": "gray"
-                  }
-                ]
-              }
-            },
-            "name": "d-alerts-time",
             "customWidth": "50"
           }
         ]

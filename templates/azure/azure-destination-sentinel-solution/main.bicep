@@ -170,7 +170,7 @@ param enabledAnalyticsRules array = []
 @description('Install the hunting queries Rare or newly-seen product activity, High cumulative-risk identities, Daily volume and aggregation summary and Sources stored only in the Abstract table. Find them: Microsoft Sentinel > Hunting > Queries. Default: true. Example: true. They run only when someone runs them.')
 param deployHuntingQueries bool = true
 
-@description('Install the workbook Abstract Security for Microsoft Sentinel (one workbook with eight tabs: overview, sources and coverage, data health, security activity, detections and response, cost and volume, compare workspaces, and how to use). Find them: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true. They query only when opened.')
+@description('Install the workbook Abstract Security for Microsoft Sentinel (one workbook with eight tabs: the case, sources and coverage, data health, security activity, detections and response, cost and volume, compare workspaces, and how to use). Find them: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true. They query only when opened.')
 param deployWorkbooks bool = true
 
 @description('Install the automation rule Abstract Security - Label Abstract incidents, which labels incidents from this solution\'s rules. It is on or off as enableAutomationRules says. Find it: Microsoft Sentinel > Automation. Default: true. Example: true.')
@@ -188,7 +188,7 @@ param deployContent bool = true
 // ---------------------------------------------------------------------------
 // Playbooks
 // ---------------------------------------------------------------------------
-@description('Install the Logic Apps Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source, billed per action. They read the API key from the secret keyVaultMode stores, or keyVaultSecretUri; with neither they only add an incident comment. Each needs Microsoft Sentinel Responder (granted with grantPlaybookRoles) and Key Vault Secrets User (granted only on a key stored here). Find: Automation > Active playbooks. Default: true. Example: true.')
+@description('Install the Logic Apps Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source and the Abstract Security API custom connector they call, billed per action. They read the API key from the secret keyVaultMode stores, or keyVaultSecretUri; with neither they only add an incident comment. Each needs Microsoft Sentinel Responder (granted with grantPlaybookRoles) and Key Vault Secrets User (granted only on a key stored here). Find: Automation > Active playbooks. Default: true. Example: true.')
 param deployPlaybooks bool = true
 
 @description('Install the automation rules Run ASTRO Verdict and Tune at source (on or off per enableAutomationRules). Needs deployPlaybooks, and Microsoft Sentinel Automation Contributor on this resource group for Azure Security Insights (app 98785600-1bb7-4fb9-b9fa-19afe2c8a360) about 10 minutes earlier, or it fails with Missing required permissions. Find: this group > Access control (IAM). Default: false. Example: true.')
@@ -202,6 +202,14 @@ param abstractVendorAccountId string = ''
 
 @description('Key Vault secret URI of the Abstract API key, with ?api-version, as the playbooks GET it. Used only with keyVaultMode None; Create or Existing use the stored secret. Empty: the playbooks only add a comment that no key is set. Find: Key vaults > the vault > Secrets > the secret > Secret Identifier, plus ?api-version=7.4. Default: empty. Example: https://myvault.vault.azure.net/secrets/abstract-api-key?api-version=7.4.')
 param keyVaultSecretUri string = ''
+
+@description('Least ASTRO confidence, 1 to 100, at which the Abstract-Verdict playbook records the verdict on the incident and acts on it (raises severity on malicious, and with verdictCloseBenign closes benign or false positive). Below it the playbook only comments that no verdict was recorded; a confidence of 0 is never acted on. Find it later: Logic app Abstract-Verdict > Parameters. Default: 80. Example: 90.')
+@minValue(1)
+@maxValue(100)
+param verdictConfidenceThreshold int = 80
+
+@description('Let the Abstract-Verdict playbook close an incident whose ASTRO verdict is benign or a false positive at or above verdictConfidenceThreshold, with the matching classification and the verdict in the reason. Off: it only comments. Turn it on once the verdicts have been reviewed for a while. Find it later: Logic app Abstract-Verdict > Parameters. Default: false. Example: true.')
+param verdictCloseBenign bool = false
 
 @description('How many hours of Abstract data the Abstract-Enrich-Incident playbook reads around an incident. Raise it for slow-moving investigations; a longer window makes each run slower. Default: 24. Example: 72.')
 param lookbackHours int = 24
@@ -493,6 +501,8 @@ module content 'content/content.json' = if (deployContent) {
     abstractVendorAccountId: abstractVendorAccountId
     keyVaultSecretUri: playbookSecretUri
     lookbackHours: lookbackHours
+    verdictConfidenceThreshold: verdictConfidenceThreshold
+    verdictCloseBenign: verdictCloseBenign
     deployDataConnectors: deployDataConnectors
     deployParsers: deployParsers
     deployAnalyticsRules: deployAnalyticsRules

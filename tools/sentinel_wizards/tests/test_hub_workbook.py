@@ -130,7 +130,7 @@ def test_tabs_and_groups_match():
     keys = [l["subTarget"] for l in links]
     groups = [it for it in WB["items"] if it.get("type") == 12]
     assert [g["conditionalVisibility"]["value"] for g in groups] == keys
-    assert [l["linkLabel"] for l in links] == ["Overview", "Sources & coverage", "Data health", "Security activity",
+    assert [l["linkLabel"] for l in links] == ["The case", "Overview", "Sources & coverage", "Data health", "Security activity",
                                                "Detections & response", "Cost & volume", "Compare workspaces", "How to use"]
 
 
@@ -156,7 +156,8 @@ def test_content_pack_ships_the_same_workbook_in_place_of_the_old_two():
     books = [r for r in PACK["resources"] if r["type"] == "Microsoft.Insights/workbooks"]
     assert [b["properties"]["displayName"] for b in books] == ["Abstract Security for Microsoft Sentinel"]
     assert books[0]["properties"]["serializedData"] == hub.HUB_DATA
-    assert json.loads(PACK["variables"]["hubWorkbook"])["items"][2]["content"]["links"][0]["linkLabel"] == "Overview"
+    links = json.loads(hub.workbook_text(PACK["variables"]))["items"][2]["content"]["links"]
+    assert [l["linkLabel"] for l in links][:2] == ["The case", "Overview"]
     crit = next(r for r in PACK["resources"] if r["type"].endswith("contentPackages"))["properties"]["dependencies"]["criteria"]
     assert [c["contentId"] for c in crit if c["kind"] == "Workbook"] == [hub.HUB_ID]
     for old in hub.OLD_PACK_WORKBOOKS:

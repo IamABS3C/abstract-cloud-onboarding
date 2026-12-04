@@ -202,7 +202,7 @@ def main():
           and sum(1 for r in content["resources"] if r["type"].endswith("contentTemplates")
                   and r["properties"]["displayName"] == hub_name) == 1
           and not any(n in wbs for n in retired), str(sorted(wbs)))
-    hub = content.get("variables", {}).get("hubWorkbook", "")
+    hub = "".join(v for k, v in sorted(content.get("variables", {}).items()) if k.startswith("hubWorkbook"))
     check("tabbed workbook reads ASim_AbstractEvent, DCRLogErrors and Usage, prices every tier from prices.json and says estimate",
           all(s in hub for s in ["ASim_AbstractEvent", "DCRLogErrors", "Usage", "IsBillable", "SecurityIncident", "__WORKSPACE_ID__"])
           and all(str(v["ingest_per_gb"]) in hub for v in prices.values()) and hub.lower().count("estimate") >= 3)

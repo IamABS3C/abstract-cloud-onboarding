@@ -1,0 +1,21 @@
+{
+ "lab_rule": {
+  "at": "2026-12-04T03:42:28+00:00",
+  "status": 201,
+  "rule_id": "d409ebb8-f486-501e-a903-a38d6f9cd3d0",
+  "query": "print AbstractInsightId = 'kaDS9FdVm5', SrcIpAddr = '203.0.113.77', EventProduct = 'Round 3 playbook lab', Title = 'Round 3 playbook lab incident'",
+  "frequency": "PT5M",
+  "custom_details": [
+   "AbstractInsightId",
+   "SrcIpAddr",
+   "EventProduct"
+  ]
+ },
+ "incident": {
+  "at": "2026-12-04T03:45:32+00:00",
+  "id": "ca316222-f583-4d03-83ad-8b7bea96ddf1",
+  "number": 1,
+  "title": "Round 3 playbook lab (scratch, deleted with its resource group)",
+  "created": "2026-12-04T03:43:21.0066667Z"
+ }
+}
