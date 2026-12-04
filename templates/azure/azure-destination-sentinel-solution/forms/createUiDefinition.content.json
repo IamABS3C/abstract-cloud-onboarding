@@ -6,7 +6,7 @@
     "config": {
       "isWizard": false,
       "basics": {
-        "description": "![Abstract Security](https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/abstract-logo-black.svg)\n\n**Abstract Security for Microsoft Sentinel: one-deploy solution**\n\nAbstract Security: a security data pipeline and agentic SIEM in one platform. One Azure deployment that creates the Data Collection Endpoint, Data Collection Rule and tables that Abstract Security sends events to through the Logs Ingestion API, and installs Microsoft Sentinel content for that data.\n\n**Abstract Security for Microsoft Sentinel** sets up, in one deployment, everything Abstract needs to deliver data into Microsoft Sentinel. Choose the resource group that holds your Sentinel workspace, or a new one. Every field below explains what it sets, when to change it and what follows.",
+        "description": "![Abstract Security](https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/abstract-logo-black.svg)\n\n**Abstract Security for Microsoft Sentinel: content only**\n\nAbstract Security: a security data pipeline and agentic SIEM in one platform. Installs the Microsoft Sentinel content for Abstract Security events into a workspace whose endpoint, rule and tables an earlier deployment created. It builds no Azure resources.\n\nChoose the resource group that holds your Sentinel workspace, or a new one. Every field below explains what it sets, when to change it and what follows.",
         "subscription": {
           "resourceProviders": [
             "Microsoft.OperationalInsights",
@@ -261,7 +261,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Data connector tile",
                 "defaultValue": true,
-                "toolTip": "What: the 'Abstract Security (Security Data Pipeline)' tile in Microsoft Sentinel > Data connectors. Its status reads AbstractEventLogs_CL and Abstract rows in the ASim tables. Consequence: none on data; it only shows whether data is arriving. Portal: Microsoft Sentinel > Data connectors. When: keep on unless you do not want the tile.",
+                "toolTip": "What: the 'Abstract Security' tile in Microsoft Sentinel > Data connectors. Its status reads AbstractEventLogs_CL and Abstract rows in the ASim tables. Consequence: none on data; it only shows whether data is arriving. Portal: Microsoft Sentinel > Data connectors. When: keep on unless you do not want the tile.",
                 "visible": "[equals(basics('depth'), 'all')]"
               },
               {
@@ -277,7 +277,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Analytics rules (6)",
                 "defaultValue": true,
-                "toolTip": "What: 'Abstract Security - High or Critical event', 'Abstract - Repeated auth failures followed by success' and 'Abstract Security - Finding' (Abstract findings in ASimAlertEventLogs), and three health rules: 'Data stopped arriving', 'New source seen' and 'Ingestion errors'. They read AbstractEventLogs_CL and the ASim tables directly. Consequence: none until you turn one on below. When: keep on. Portal: Microsoft Sentinel > Analytics.",
+                "toolTip": "What: 'Abstract Security - High or Critical event', 'Abstract Security - Repeated auth failures followed by success' and 'Abstract Security - Finding' (Abstract findings in ASimAlertEventLogs), and three health rules: 'Data stopped arriving', 'New source seen' and 'Ingestion errors'. They read AbstractEventLogs_CL and the ASim tables directly. Consequence: none until you turn one on below. When: keep on. Portal: Microsoft Sentinel > Analytics.",
                 "visible": true
               },
               {
@@ -325,7 +325,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Hunting queries (4)",
                 "defaultValue": true,
-                "toolTip": "What: 'Rare or newly-seen product', 'High cumulative-risk identities', 'Daily value & reduction summary' and 'Sources stored only in the Abstract table'. Portal: Microsoft Sentinel > Hunting > Queries. When: keep on. Consequence: none on data; queries run only when someone opens them.",
+                "toolTip": "What: 'Rare or newly-seen product', 'High cumulative-risk identities', 'Daily volume and aggregation summary' and 'Sources stored only in the Abstract table'. Portal: Microsoft Sentinel > Hunting > Queries. When: keep on. Consequence: none on data; queries run only when someone opens them.",
                 "visible": "[equals(basics('depth'), 'all')]"
               },
               {
@@ -333,13 +333,13 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Workbook: Abstract Security for Microsoft Sentinel",
                 "defaultValue": true,
-                "toolTip": "What: one workbook with tabs for overview, sources and coverage, data health, security activity, detections and response, and cost and volume. Portal: Microsoft Sentinel > Workbooks > My workbooks. When: keep on. Consequence: none on data; opened on demand.",
+                "toolTip": "What: one workbook with eight tabs: overview, sources and coverage, data health, security activity, detections and response, cost and volume, compare workspaces, and how to use. Portal: Microsoft Sentinel > Workbooks > My workbooks. When: keep on. Consequence: none on data; opened on demand.",
                 "visible": "[equals(basics('depth'), 'all')]"
               },
               {
                 "name": "deployAutomationRules",
                 "type": "Microsoft.Common.CheckBox",
-                "label": "Automation rule: tag and prioritise Abstract incidents",
+                "label": "Automation rule: label Abstract incidents",
                 "defaultValue": true,
                 "toolTip": "What: labels incidents raised by this solution's rules. Consequence: none until it is turned on below. When: keep on. Portal: Microsoft Sentinel > Automation.",
                 "visible": "[equals(basics('depth'), 'all')]"
@@ -349,7 +349,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Turn the automation rules on",
                 "defaultValue": false,
-                "toolTip": "What: turns on the tag-and-prioritise rule and, when the Playbooks tab installs them, the rules that run Verdict and Tune at source. Consequence: they act on new incidents from this solution's rules. When: turn on once you have read what each rule does. Portal: Microsoft Sentinel > Automation.",
+                "toolTip": "What: turns on the labelling rule and, when the Playbooks tab installs them, the rules that run Verdict and Tune at source. Consequence: they act on new incidents from this solution's rules. When: turn on once you have read what each rule does. Portal: Microsoft Sentinel > Automation.",
                 "visible": true
               }
             ],
@@ -522,7 +522,7 @@
                     {
                       "label": "Zscaler NSS web logs: CommonSecurityLog",
                       "value": "zscaler-nss-web",
-                      "description": "Fills CommonSecurityLog, the table Microsoft's Zscaler Internet Access CCF solution reads. Runs only on the csl family rule: tick csl under Family rules too."
+                      "description": "Fills CommonSecurityLog, the table Microsoft's Zscaler Internet Access solution reads. Runs only on the csl family rule: tick csl under Family rules too."
                     },
                     {
                       "label": "Syslog (ISC BIND, Sophos XG, Veeam): Syslog",

@@ -146,7 +146,7 @@ param matchLaneKey bool = false
 @description('Your Okta org domain, written to the DomainName column of OktaV2_CL as Microsoft\'s own Okta connector does. Used only with okta in nativeVendors. Microsoft\'s Okta content does not filter on it, so empty works, but the column is then empty. Find it: the address you sign in to Okta with, without https://. Default: empty. Example: example.okta.com.')
 param oktaDomain string = ''
 
-@description('Also install from Content hub each nativeVendors vendor\'s Microsoft solution after the tables exist: connector pages, templates and parsers; no rule, table or polling connector. Up-to-date ones are skipped; vendors with none are listed in contentHubSkippedLanes. A script runs with Microsoft Sentinel Contributor here (Azure Policy can block). Find: Content hub > Installed; output contentHubSolutions. Default: false. Example: true.')
+@description('Also install from Content hub, for each nativeVendors vendor, its Microsoft solution and the solutions whose rules read its table, after the tables exist: connector pages, templates and parsers; no rule, table or polling connector. Up-to-date ones are skipped; vendors with none are listed in contentHubSkippedLanes. A script runs with Microsoft Sentinel Contributor here (Azure Policy can block). Find: Content hub > Installed; output contentHubSolutions. Default: false. Example: true.')
 param installContentHubSolutions bool = false
 
 @description('Keep each vendor event in its vendor table only: one a main-rule vendor table takes is not also written to the ASim tables or the lake, nor, with excludeAsimFromAbstractTable, to AbstractEventLogs_CL. Off, an Okta event lands in ASimAuditEventLogs and OktaV2_CL, billed twice. On, this solution\'s rules and parser still see it; Microsoft\'s ASIM content does not. Find: query the vendor table. Default: true. Example: true.')
@@ -155,28 +155,28 @@ param excludeNativeVendorsFromAsim bool = true
 // ---------------------------------------------------------------------------
 // Content
 // ---------------------------------------------------------------------------
-@description('Install the data connector tile Abstract Security (Security Data Pipeline). Its status counts Abstract rows in AbstractEventLogs_CL and the ASim tables. Turn it off only if you do not want the tile. Find it after deployment: Microsoft Sentinel > Data connectors. Default: true. Example: true. No ingestion cost.')
+@description('Install the data connector tile Abstract Security. Its status counts Abstract rows in AbstractEventLogs_CL and the ASim tables. Turn it off only if you do not want the tile. Find it after deployment: Microsoft Sentinel > Data connectors. Default: true. Example: true. No ingestion cost.')
 param deployDataConnectors bool = true
 
 @description('Install the workspace function ASim_AbstractEvent, which reads every Abstract event wherever the routes stored it and gives it ASIM column names. Three of the four hunting queries and the Abstract Security for Microsoft Sentinel workbook read it, so turning it off breaks them. \'Sources stored only in the Abstract table\' reads the tables directly. Find it after deployment: Logs > Functions > ASim_AbstractEvent. Default: true. Example: true.')
 param deployParsers bool = true
 
-@description('Install the rules Abstract Security - Finding, - High or Critical event, Abstract - Repeated auth failures followed by success, and the health rules Abstract Security - Data stopped arriving, - New source seen and - Ingestion errors, each on or off per enabledAnalyticsRules. They read the tables directly, calling no function. Find: Microsoft Sentinel > Analytics. Default: true. Example: true.')
+@description('Install the rules Abstract Security - Finding, - High or Critical event, Abstract Security - Repeated auth failures followed by success, and the health rules Abstract Security - Data stopped arriving, - New source seen and - Ingestion errors, each on or off per enabledAnalyticsRules. They read the tables directly, calling no function. Find: Microsoft Sentinel > Analytics. Default: true. Example: true.')
 param deployAnalyticsRules bool = true
 
 @description('Analytics rules to turn on: finding (one incident per Abstract finding), high-or-critical (high or critical Abstract events), repeated-auth-failures (failed sign-ins then a success), data-stopped (a source quiet 3 hours), new-source (first seen in 14 days), ingestion-errors (DCRLogErrors). Each deployment sets every rule from this list. Enabled rules run hourly and can create incidents. Default: none. Example: [\'finding\'].')
 param enabledAnalyticsRules array = []
 
-@description('Install the hunting queries Rare or newly-seen product activity, High cumulative-risk identities, Daily value & reduction summary and Sources stored only in the Abstract table. Find them: Microsoft Sentinel > Hunting > Queries. Default: true. Example: true. They run only when someone runs them.')
+@description('Install the hunting queries Rare or newly-seen product activity, High cumulative-risk identities, Daily volume and aggregation summary and Sources stored only in the Abstract table. Find them: Microsoft Sentinel > Hunting > Queries. Default: true. Example: true. They run only when someone runs them.')
 param deployHuntingQueries bool = true
 
-@description('Install the workbook Abstract Security for Microsoft Sentinel (one workbook with tabs for overview, sources and coverage, data health, security activity, detections and response, and cost and volume). Find them: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true. They query only when opened.')
+@description('Install the workbook Abstract Security for Microsoft Sentinel (one workbook with eight tabs: overview, sources and coverage, data health, security activity, detections and response, cost and volume, compare workspaces, and how to use). Find them: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true. They query only when opened.')
 param deployWorkbooks bool = true
 
-@description('Install the automation rule Tag & prioritize Abstract-originated incidents, which labels incidents from this solution\'s rules. It is on or off as enableAutomationRules says. Find it: Microsoft Sentinel > Automation. Default: true. Example: true.')
+@description('Install the automation rule Abstract Security - Label Abstract incidents, which labels incidents from this solution\'s rules. It is on or off as enableAutomationRules says. Find it: Microsoft Sentinel > Automation. Default: true. Example: true.')
 param deployAutomationRules bool = true
 
-@description('Turn on the automation rules this deployment installs: Tag & prioritize Abstract-originated incidents and, with deployPlaybookAutomationRules, Run ASTRO Verdict and Tune at source. Every deployment sets them on or off from this value, so set it here rather than in Microsoft Sentinel > Automation, or the next deployment turns them off. Default: false. Example: true.')
+@description('Turn on the automation rules this deployment installs: Abstract Security - Label Abstract incidents and, with deployPlaybookAutomationRules, Run ASTRO Verdict and Tune at source. Every deployment sets them on or off from this value, so set it here rather than in Microsoft Sentinel > Automation, or the next deployment turns them off. Default: false. Example: true.')
 param enableAutomationRules bool = false
 
 @description('Deploy the Azure resources: the workspace (new or existing; Sentinel on a new one), the Data Collection Endpoint, AbstractEventLogs_CL, the Data Collection Rule and the app\'s role. Off only for content on a workspace that has them; then createWorkspace false and workspaceName set, or the deployment fails. Find: Monitor > Data Collection Rules. Default: true. Example: false.')

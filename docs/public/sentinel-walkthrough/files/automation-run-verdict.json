@@ -1,6 +1,6 @@
 {
   "properties": {
-    "displayName": "Abstract - Run ASTRO Verdict on Abstract incidents",
+    "displayName": "Abstract Security - Run ASTRO Verdict on Abstract incidents",
     "order": 2,
     "triggeringLogic": {
       "isEnabled": false,

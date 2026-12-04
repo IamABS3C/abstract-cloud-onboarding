@@ -25,7 +25,7 @@
   "abstract-sentinel-content": {
    "type": "Microsoft.Resources/deployments",
    "condition": "[parameters('deployContent')]",
-   "sha256": "643ef47464c7c1a46a702f6ea6f809d38e176d5c507e914db3240ead707c7aee"
+   "sha256": "0729a00741f616a0d374fa5017357d1d506390574cd2c8fd7855c6c52008ea4f"
   },
   "abstract-sentinel-playbook-grants": {
    "type": "Microsoft.Resources/deployments",

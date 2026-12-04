@@ -1,13 +1,13 @@
 {
   "properties": {
-    "displayName": "Abstract - High cumulative-risk identities",
+    "displayName": "Abstract Security - High cumulative-risk identities",
     "category": "Hunting Queries",
     "query": "ASim_AbstractEvent\n| where TimeGenerated > ago(7d) and isnotempty(AbstractIdentity)\n| summarize TotalRisk = sum(EventRiskScore), Events = count(), Products = make_set(EventProduct, 10), SrcIps = make_set(SrcIpAddr, 10), LastSeen = max(TimeGenerated) by AbstractIdentity, ActorUsername\n| where TotalRisk > 100 and array_length(Products) >= 2\n| sort by TotalRisk desc",
     "version": 2,
     "tags": [
       {
         "name": "description",
-        "value": "Aggregates Abstract risk_score by identity over 7 days and surfaces identities whose cumulative, pipeline-scored risk crosses a threshold across multiple products \u2014 a cross-source signal the SIEM rarely sees."
+        "value": "Identifies identities whose summed Abstract risk score over 7 days is above 100 and whose events come from at least two products."
       },
       {
         "name": "tactics",

@@ -1,0 +1,83 @@
+{
+ "source": "vendor-content.md section (e), each URL fetched from learn.microsoft.com on 2026-12-03 and the quote copied from the page",
+ "points": [
+  {
+   "n": 1,
+   "point": "Install vendor content from the Content hub; a solution installs templates, and each content type may need more steps after install.",
+   "url": "https://learn.microsoft.com/en-us/azure/sentinel/sentinel-solutions-deploy",
+   "quote": "\"The Microsoft Sentinel Content hub is your centralized location to discover and manage out-of-the-box (built-in) content.\""
+  },
+  {
+   "n": 2,
+   "point": "Create the active rule from the template (Analytics > Rule templates > Create rule; in the Defender portal Investigation & response > Detection > Analytics).",
+   "url": "https://learn.microsoft.com/en-us/azure/sentinel/create-analytics-rule-from-template",
+   "quote": "Microsoft \"strongly encourages you to use them to create your rules.\""
+  },
+  {
+   "n": 3,
+   "point": "Track template versions: rules made from a template are not updated when the template changes (template version management is preview).",
+   "url": "https://learn.microsoft.com/en-us/azure/sentinel/manage-analytics-rule-templates",
+   "quote": "\"any rules created from that template beforehand are not dynamically updated to match the new template.\""
+  },
+  {
+   "n": 4,
+   "point": "Prioritise by coverage, not by a severity list: Learn says to enable all rules for your connected sources, and to use SOC optimization and the MITRE page to find gaps. No Learn page says 'start with high-fidelity rules' (that ordering is our recommendation, not Microsoft's).",
+   "url": "https://learn.microsoft.com/en-us/azure/sentinel/soc-optimization/soc-optimization-reference",
+   "quote": "\"SOC optimization provides threat-based recommendations by analyzing your ingested logs and enabled analytics rules...\""
+  },
+  {
+   "n": 5,
+   "point": "Deployment checklist: check MITRE coverage after deployment.",
+   "url": "https://learn.microsoft.com/en-us/azure/sentinel/deploy-overview",
+   "quote": "\"Check your MITRE coverage in the Microsoft Sentinel MITRE page\""
+  },
+  {
+   "n": 6,
+   "point": "Query through the parser (the vendor's function or ASIM) instead of the raw table; built-in ASIM parsers are in every workspace and pick up custom parsers (Im_<Schema>Custom).",
+   "url": "https://learn.microsoft.com/en-us/azure/sentinel/normalization-parsers-overview",
+   "quote": "\"Users use Advanced Security Information Model (ASIM) parsers instead of table names in their queries\""
+  },
+  {
+   "n": 7,
+   "point": "ASIM parser management: Sources_by_SourceType watchlist, ASim Disabled Parsers, custom unifying parsers.",
+   "url": "https://learn.microsoft.com/en-us/azure/sentinel/normalization-manage-parsers",
+   "quote": "\"Built-in, unifying parsers automatically pick up these custom parsers, if they exist.\""
+  },
+  {
+   "n": 8,
+   "point": "Use watchlists for allow-lists, VIP users and high-value assets, and reference them from rules rather than hard-coding exceptions.",
+   "url": "https://learn.microsoft.com/en-us/azure/sentinel/false-positives",
+   "quote": "\"You can include exceptions directly in the rule, or preferably, when possible, use a reference to a watchlist.\""
+  },
+  {
+   "n": 9,
+   "point": "Watchlist templates (VIP Users, High Value Assets; preview).",
+   "url": "https://learn.microsoft.com/en-us/azure/sentinel/watchlist-schemas",
+   "quote": "\"The VIP Users watchlist lists user accounts of employees that have high impact value in the organization\""
+  },
+  {
+   "n": 10,
+   "point": "Avoid duplicate collection: the same facility for CEF and Syslog duplicates rows across CommonSecurityLog and Syslog. Applies to us: do not also run the AMA CEF/Syslog connector for a source Abstract already routes into the same table (inferred extension of the documented case).",
+   "url": "https://learn.microsoft.com/en-us/azure/sentinel/cef-syslog-ama-overview",
+   "quote": "\"Using the same facility for both Syslog and CEF messages might result in data ingestion duplication between the CommonSecurityLog and Syslog tables.\""
+  },
+  {
+   "n": 11,
+   "point": "Tune with automation rules (auto-close known benign positives, suppress noisy incidents) instead of editing the rule.",
+   "url": "https://learn.microsoft.com/en-us/azure/sentinel/automate-incident-handling-with-automation-rules",
+   "quote": "\"You can use rules to automatically resolve incidents that are known false/benign positives without the use of playbooks.\""
+  },
+  {
+   "n": 12,
+   "point": "Fine-tuning recommendations for analytics rules (preview).",
+   "url": "https://learn.microsoft.com/en-us/azure/sentinel/detection-tuning",
+   "quote": "provides \"actionable recommendations and insights that can significantly lower your tuning overhead\""
+  },
+  {
+   "n": 13,
+   "point": "ASIM built-in content list (rules and workbooks that use ASIM).",
+   "url": "https://learn.microsoft.com/en-us/azure/sentinel/normalization-content",
+   "quote": "\"This article lists built-in Microsoft Sentinel content that has been configured to support the Advanced Security Information Model (ASIM).\""
+  }
+ ]
+}

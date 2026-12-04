@@ -1,10 +1,8 @@
 id: 880d9fb9-9f9a-532c-b9a2-78ebb936f374
-name: Abstract - High cumulative-risk identities
+name: Abstract Security - High cumulative-risk identities
 description: |
-  Aggregates Abstract risk_score across the Abstract Common Schema by identity
-  over the last 7 days and surfaces identities whose cumulative, pipeline-scored
-  risk crosses a threshold across multiple products — a cross-source signal the
-  SIEM rarely sees because Abstract enriches/scores upstream.
+  Identifies identities whose summed Abstract risk score over 7 days is above 100 and whose events come from
+  at least two products.
 severity: High
 requiredDataConnectors:
   - connectorId: AbstractSecurityConnector

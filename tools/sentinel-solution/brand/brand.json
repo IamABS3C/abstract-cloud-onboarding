@@ -45,8 +45,8 @@
   "descriptions": {
     "oneLine": "Deploys the Azure ingestion path and Microsoft Sentinel content for events sent by Abstract Security.",
     "short": "One Azure deployment that creates the Data Collection Endpoint, Data Collection Rule and tables that Abstract Security sends events to through the Logs Ingestion API, and installs Microsoft Sentinel content for that data.",
-    "long": "A security data pipeline and agentic SIEM in one platform. Abstract Security for Microsoft Sentinel sets up, in one Azure deployment, the Data Collection Endpoint, Data Collection Rule and AbstractEventLogs_CL table that receive Abstract Security events through the Azure Monitor Logs Ingestion API. Optional routes write events into Microsoft's ASIM tables, an Auxiliary-plan lake table and vendor tables. It also installs Microsoft Sentinel content for that data: a data connector page that shows whether Abstract rows are arriving, the ASim_AbstractEvent parser, analytics rules installed disabled, hunting queries, workbooks, and playbooks that call the Abstract API from an incident.",
-    "html": "<p>A security data pipeline and agentic SIEM in one platform.</p><p><strong>Abstract Security for Microsoft Sentinel</strong> sets up, in one Azure deployment, the Data Collection Endpoint, Data Collection Rule and <code>AbstractEventLogs_CL</code> table that receive Abstract Security events through the Azure Monitor Logs Ingestion API. Optional routes write events into Microsoft's ASIM tables, an Auxiliary-plan lake table and vendor tables.</p><p>It also installs Microsoft Sentinel content for that data: a data connector page that shows whether Abstract rows are arriving, the <code>ASim_AbstractEvent</code> parser, analytics rules installed disabled, hunting queries, workbooks, and playbooks that call the Abstract API from an incident.</p>"
+    "long": "Abstract Security for Microsoft Sentinel sets up, in one Azure deployment, the Data Collection Endpoint, Data Collection Rule and AbstractEventLogs_CL table that receive Abstract Security events through the Azure Monitor Logs Ingestion API. Optional routes write events into Microsoft's ASIM tables, an Auxiliary-plan lake table and vendor tables. It also installs Microsoft Sentinel content for that data: a data connector page that shows whether Abstract rows are arriving, the ASim_AbstractEvent parser, analytics rules installed disabled, hunting queries, one workbook with eight tabs, and playbooks that call the Abstract API from an incident.",
+    "html": "<p><strong>Abstract Security for Microsoft Sentinel</strong> sets up, in one Azure deployment, the Data Collection Endpoint, Data Collection Rule and <code>AbstractEventLogs_CL</code> table that receive Abstract Security events through the Azure Monitor Logs Ingestion API. Optional routes write events into Microsoft's ASIM tables, an Auxiliary-plan lake table and vendor tables.</p><p>It also installs Microsoft Sentinel content for that data: a data connector page that shows whether Abstract rows are arriving, the <code>ASim_AbstractEvent</code> parser, analytics rules installed disabled, hunting queries, one workbook with eight tabs, and playbooks that call the Abstract API from an incident.</p>"
   },
   "packages": {
     "Abstract Security for Microsoft Sentinel": {
@@ -84,7 +84,7 @@
       ]
     },
     "Abstract-Verdict": {
-      "title": "Abstract Security - Verdict",
+      "title": "Abstract Security - ASTRO Verdict",
       "description": "When an incident is created, asks the Abstract API for a verdict on the linked Abstract insight, adds the verdict, confidence and recommended actions to the incident as a comment, and raises the incident severity to High when the verdict is malicious.",
       "prerequisites": [
         "An Abstract API key stored as a secret in Azure Key Vault.",
@@ -124,25 +124,19 @@
     "author": {
       "name": "Abstract Security"
     },
-    "lastUpdateTime": "2026-11-08T00:00:00Z",
+    "lastUpdateTime": "2026-12-03T00:00:00Z",
     "releaseNotes": [
       {
-        "version": "1.0",
-        "title": "Initial version",
+        "version": "@version",
+        "title": "Current version",
         "notes": [
-          "Initial version"
+          "Released with the solution package of the same version."
         ]
       }
-    ]
+    ],
+    "_releaseNotes": "@version is replaced with the content template's version (build_content.py VERSION), so the package, the Template Spec and the playbook release notes carry one number."
   },
-  "workbooks": {
-    "Pipeline Overview": {
-      "lead": "Volume, coverage by product and severity, and a pipeline-reduction estimate for Abstract Security events in Microsoft Sentinel. The reduction figure is an estimate derived from your data."
-    },
-    "Value & ROI": {
-      "lead": "Measures Abstract Security data in Microsoft Sentinel against the price you set. Dollar figures are calculated from your inputs, not guaranteed."
-    }
-  },
+  "workbooks": {},
   "copyReplacements": [
     [
       "normalized, enriched, (?:cost-)?reduced (?:security )?telemetry",
@@ -252,7 +246,7 @@
     "logoFile": "abstract-logo-white.svg",
     "logoAsset": "assets/abstract-logo-white.svg",
     "plateStyle": "background:#060608;padding:8px 12px;border-radius:6px",
-    "note": "Wordmark surfaces (form Basics headers, workbook headers) load the official white lockup, published byte for byte in each Azure template folder, on a #060608 plate set by CSS, so it reads on the portal's light and dark themes (inline style measured to survive in forms and workbooks, 2026-11-08). Square icon slots (Content hub icon, connector tile logo) keep the mark as a data URI. tools.templates.links MIRROR and BRANCH must match rawBase (tested).",
+    "note": "Wordmark surfaces (form Basics headers, workbook headers) load the official lockup for light backgrounds (abstract-logo-black.svg, formLogoFile), published byte for byte in each Azure template folder, on a white plate (formPlateStyle); see formNote. logoFile, logoAsset and plateStyle are the white lockup on a #060608 plate, kept for dark surfaces only. Square icon slots (Content hub icon, connector tile logo) keep the mark as a data URI. tools.templates.links MIRROR and BRANCH must match rawBase (tested).",
     "formLogoFile": "abstract-logo-black.svg",
     "formLogoAsset": "assets/abstract-logo-black.svg",
     "formLogoHeight": 64,
@@ -304,7 +298,26 @@
         "title": "Abstract Security for Microsoft Sentinel: one-deploy solution",
         "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. One Azure deployment that creates the Data Collection Endpoint, Data Collection Rule and tables that Abstract Security sends events to through the Logs Ingestion API, and installs Microsoft Sentinel content for that data.",
         "logoMarkdown": true,
-        "_logoMarkdown": "Basics logo as a markdown image: Microsoft Learn documents markdown and links in config.basics.description, not HTML (2026-12-03 ARM form audit); rendered in the portal 2026-12-03."
+        "_logoMarkdown": "Basics logo as a markdown image: Microsoft Learn documents markdown and links in config.basics.description, not HTML (2026-12-03 ARM form audit); rendered in the portal 2026-12-03.",
+        "variants": {
+          "_note": "Each preset form (forms/createUiDefinition.<choice>.json) is told apart by its choiceInfo line, 'This wizard sets up: <label>.'; its Basics header takes this title and description instead of the template's.",
+          "Azure resources only": {
+            "title": "Abstract Security for Microsoft Sentinel: Azure resources only",
+            "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. One Azure deployment that creates the Data Collection Endpoint, Data Collection Rule and tables that Abstract Security sends events to through the Logs Ingestion API. It installs no Microsoft Sentinel content."
+          },
+          "Content only": {
+            "title": "Abstract Security for Microsoft Sentinel: content only",
+            "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. Installs the Microsoft Sentinel content for Abstract Security events into a workspace whose endpoint, rule and tables an earlier deployment created. It builds no Azure resources."
+          },
+          "Azure resources + content (recommended)": {
+            "title": "Abstract Security for Microsoft Sentinel: Azure resources and content",
+            "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. One Azure deployment that creates the Data Collection Endpoint, Data Collection Rule and tables that Abstract Security sends events to through the Logs Ingestion API, and installs Microsoft Sentinel content for that data."
+          },
+          "Everything": {
+            "title": "Abstract Security for Microsoft Sentinel: everything",
+            "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. One Azure deployment that creates the Data Collection Endpoint, Data Collection Rule and tables that Abstract Security sends events to through the Logs Ingestion API, and installs Microsoft Sentinel content for that data."
+          }
+        }
       },
       "azure-destination-sentinel": {
         "title": "Abstract to Microsoft Sentinel: with your app registration",

@@ -1,4 +1,4 @@
-// Abstract - Repeated auth failures followed by success.
+// Abstract Security - Repeated auth failures followed by success.
 // Reads the tables directly and calls no workspace function (Defender custom detections cannot call them).
 // Authentication events are in ASimAuthenticationEventLogs when the ASIM dataflows are on, and in the
 // Abstract table otherwise (or in both, when the one-copy option is off); one row per Abstract event id.

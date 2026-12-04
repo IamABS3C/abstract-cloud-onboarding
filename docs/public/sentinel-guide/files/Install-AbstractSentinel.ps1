@@ -72,7 +72,7 @@ $script:AnalyticsRules = @'
 [
   {"id": "finding", "name": "39247486-937c-5d06-bb48-49211a154781", "displayName": "Abstract Security - Finding"},
   {"id": "high-or-critical", "name": "c0543ccb-b53d-5e56-917f-9210def2c413", "displayName": "Abstract Security - High or Critical event"},
-  {"id": "repeated-auth-failures", "name": "7918c399-841e-5466-ade1-8dc5ac08a6c5", "displayName": "Abstract - Repeated auth failures followed by success"},
+  {"id": "repeated-auth-failures", "name": "7918c399-841e-5466-ade1-8dc5ac08a6c5", "displayName": "Abstract Security - Repeated auth failures followed by success"},
   {"id": "data-stopped", "name": "a8979ebf-506b-5961-8d6a-14d6c6d04cbb", "displayName": "Abstract Security - Data stopped arriving"},
   {"id": "new-source", "name": "6126efee-c110-5e32-9653-e66192fc6c77", "displayName": "Abstract Security - New source seen"},
   {"id": "ingestion-errors", "name": "8c0dfe7d-54e5-5356-8616-1709a3724040", "displayName": "Abstract Security - Ingestion errors"}
@@ -82,9 +82,9 @@ $script:AnalyticsRules = @'
 # data:automation-rules  the automation rules enableAutomationRules turns on or off (content/content.json)
 $script:AutomationRules = @'
 [
-  {"name": "d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f", "displayName": "Abstract - Tag & prioritize Abstract-originated incidents"},
-  {"name": "e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80", "displayName": "Abstract - Run ASTRO Verdict on Abstract incidents"},
-  {"name": "f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091", "displayName": "Abstract - Tune at source on closed Abstract incidents"}
+  {"name": "d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f", "displayName": "Abstract Security - Label Abstract incidents"},
+  {"name": "e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80", "displayName": "Abstract Security - Run ASTRO Verdict on Abstract incidents"},
+  {"name": "f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091", "displayName": "Abstract Security - Tune at source on closed Abstract incidents"}
 ]
 '@ | ConvertFrom-Json
 
@@ -1299,7 +1299,7 @@ function Invoke-AppStep {
             $app.clientSecretUri = Read-Text -Question 'Key Vault URI of its client secret, for the test event (Enter to skip)' -Default '' -Name 'app.clientSecretUri'
         }
         if ($app.mode -eq 'create') {
-            $app.displayName = Read-Text -Question 'App display name' -Default 'Abstract Security Sentinel' -Name 'app.displayName'
+            $app.displayName = Read-Text -Question 'App display name' -Default 'Abstract-Sentinel-App' -Name 'app.displayName'
             $kv = Read-Menu -Question 'Key Vault for its client secret:' -Options @('An existing vault', 'A new vault in the target resource group') -Default 1 -Name 'app.keyVaultMode'
             $app.keyVaultMode = @('existing', 'create')[$kv]
             $defaultVault = ''

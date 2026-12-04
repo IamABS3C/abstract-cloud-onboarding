@@ -26,7 +26,7 @@ from pathlib import Path
 
 from tools.sentinel_guides import arm
 from tools.sentinel_playbook import settings_ref
-from tools.sentinel_walkthrough import blocks, model as m, page_text as T
+from tools.sentinel_walkthrough import blocks, model as m, page_text as T, vendor_content as vc
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -35,13 +35,17 @@ PUBLIC = REPO / "docs/public"
 KIT = HERE / "kit"
 LOGOS = REPO / "docs/public/brand"
 E = html.escape
-FONTS = ("https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700"
-         "&family=Barlow+Semi+Condensed:wght@600;700;800&display=swap")
 # JetBrains Mono NL (no ligatures) is served beside the page: fonts/*.woff2, converted from the kit's OFL files.
 MONO_FILES = {400: "JetBrainsMonoNL-Regular.woff2", 500: "JetBrainsMonoNL-Medium.woff2", 700: "JetBrainsMonoNL-Bold.woff2"}
+# Barlow and Barlow Semi Condensed are served beside the page too (brand audit item 22), converted from the CS kit's OFL
+# files, so a reader offline or behind a proxy that blocks Google Fonts still sees the brand fonts.
+BARLOW_FILES = {("Barlow", 400): "Barlow-Regular.woff2", ("Barlow", 500): "Barlow-Medium.woff2", ("Barlow", 600): "Barlow-SemiBold.woff2",
+                ("Barlow", 700): "Barlow-Bold.woff2", ("Barlow Semi Condensed", 600): "BarlowSemiCondensed-SemiBold.woff2",
+                ("Barlow Semi Condensed", 700): "BarlowSemiCondensed-Bold.woff2", ("Barlow Semi Condensed", 800): "BarlowSemiCondensed-ExtraBold.woff2"}
+FONT_LICENCES = ["OFL-JetBrainsMono.txt", "OFL-Barlow.txt", "OFL-BarlowSemiCondensed.txt"]
 # Everything the page links is beside it on the public site, or on one of these public hosts.
 PUBLIC_SITE = "https://iamabs3c.github.io/abstract-cloud-templates/sentinel-walkthrough/"
-ALLOWED_HOSTS = {"learn.microsoft.com", "portal.azure.com", "fonts.googleapis.com", "fonts.gstatic.com"}
+ALLOWED_HOSTS = {"learn.microsoft.com", "portal.azure.com"}
 FOLDER = "abstract-manual"   # the one folder the zip unpacks to; every command reads its files from it
 EXPOSED = {"method", "sources", "options.workspace", "options.appMode", "options.installContentHub", "options.createDestination"}
 METHOD_TAB = {"template-portal": "Form", "template-cli": "Azure CLI", "template-powershell": "PowerShell", "bicep": "Bicep",
@@ -61,16 +65,13 @@ def model() -> dict:
 # ---------------------------------------------------------------------------------------------------------------------
 # Text hygiene
 # ---------------------------------------------------------------------------------------------------------------------
-# PowerShell stays in the model and the repo but is off the page until its commands are proven (owner, 2026-12-03):
-# no PowerShell block, tab, card, file or sentence. These swaps turn "the Azure CLI or PowerShell tab" into the Azure CLI
-# alone; NO_PS then drops whatever sentence, click or file still names it.
-NO_PS = re.compile(r"PowerShell|\.ps1\b|New-Az|Get-Az|\$Kv[A-Z]")
+# PowerShell is back on the page (2026-12-04): every PowerShell block shown has a passing run in proof.json (Azure Cloud
+# Shell, capture-1203 ps-proof.json, or the local PowerShell 7 lab run). What has no run stays off: the guided installer
+# script, NO_PS below, whose sentences, clicks and download are dropped. A block without proof is dropped by variant().
+NO_PS = re.compile(r"Install-AbstractSentinel\.ps1")
 PS_METHODS = {"template-powershell", "manual-powershell"}
 PAGE_HIDDEN_STEPS: set[str] = set()
 _SWAPS = [
-    (r"\s*\(PowerShell:[^)]*\)", ""),
-    (r"(?:the )?Azure CLI or PowerShell (?:tab|step|form)", "the Azure CLI commands"),
-    (r"(?:the )?CLI or PowerShell step", "the Azure CLI commands"),
     (r"appears a few minutes after Microsoft Sentinel is switched on\. On a brand-new workspace, if the deployment", "appears shortly after Microsoft Sentinel is switched on. If the deployment"),
     (r"This role lets the Abstract app send events through this rule and nothing else; it cannot read data or change the rule\.",
      "Monitoring Metrics Publisher on this rule is the only role the app needs. Its only data actions are Metrics/Write and Telemetry/Write; it has no action to read log data or change the rule."),
@@ -272,7 +273,7 @@ def tags(notes: list[str]) -> str:
 
 
 def fig(ctx: Ctx, shot: dict) -> str:
-    src = PUBLIC / shot["path"]
+    src = (SHOT_SRC / shot["path"].split("/", 1)[1]) if shot["path"].startswith(W) else PUBLIC / shot["path"]
     if not src.is_file() or src.name.startswith("form-"):   # the form's pictures sit with the form, tab by tab
         return ""
     name = src.name if src.name not in ctx.shots or ctx.shots[src.name] == src else f"{src.parent.parent.name}-{src.name}"
@@ -290,7 +291,7 @@ def variant(ctx: Ctx, step: dict, meth: str, with_done: bool = True) -> str | No
     """One method's way through a step: clicks or a proven command block, its note and its Done when. None when the
     method has no printable variant here (a command block without proof is left off the page)."""
     v = step["do"].get(meth) or step["do"].get("*")
-    if not v or meth in PS_METHODS:
+    if not v:
         return None
     out = []
     if v.get("code"):
@@ -457,7 +458,8 @@ def _title(step: dict) -> str:
 # ---------------------------------------------------------------------------------------------------------------------
 CARD_METHODS = [c[0] for c in T.CARDS]
 CARD_HASH = {c[0]: c[1] for c in T.CARDS}
-GROUP: dict[str, list[str]] = {}   # a card may show a second method's blocks as tabs; PowerShell is off the page for now
+# a card that runs from a shell shows the PowerShell block beside the Azure CLI block wherever one has proof
+GROUP = {"template-cli": ["template-cli", "template-powershell"], "manual-cli": ["manual-cli", "manual-powershell"]}
 TEMPLATE_CARDS = [x for x in CARD_METHODS if x in m.TEMPLATED]
 MANUAL_CARDS = [x for x in CARD_METHODS if x in m.MANUAL]
 
@@ -569,6 +571,10 @@ def step_more(ctx: Ctx, step: dict, parts: dict) -> str:
         out.append(adv)
     if step["id"] == "abstract-settings":   # the step itself shows the form reader the six values; here, each one in the portal
         out.append(f"<div{ctx.when({'method': ['template-portal']})}><p><b>Each value in the portal</b></p>{variant(ctx, step, 'template-portal') or ''}</div>")
+    if step["id"] == "content-hub":   # what lights up for each vendor you chose
+        for h in ctx.mod["content_hub"]:
+            if h and h.get("solutions"):
+                out.append(f"<div{ctx.when({'sources': [h['option']]})}><p><b>What lights up: {E(h['label'])}</b></p>{lights_html(ctx, h)}</div>")
     for pid, cond in STEP_PARTS.get(step["id"], []):
         title, lede, body = parts[pid]
         out.append(rpart(pid, title, lede, body, ctx.when(cond)))
@@ -788,8 +794,8 @@ def hub_list(ctx: Ctx) -> str:
     for h in ctx.mod["content_hub"]:
         if not h or not h.get("solutions"):
             continue
-        rows.append((ctx.when({"sources": [h["option"]]}), [E(h["label"]), ", ".join(E(s) for s in h["solutions"]), ", ".join(f"<code>{E(t)}</code>" for t in h["tables"]), hub_by(ctx, h)]))
-    return table(["Vendor", "Content hub solution", "Table it reads", "Installed by"], rows)
+        rows.append((ctx.when({"sources": [h["option"]]}), [E(h["label"]), "<br>".join(E(s) for s in h["solutions"]), "<br>".join(f"<code>{E(t)}</code>" for t in h["tables"]), hub_by(ctx, h)]))
+    return table(["Vendor", "Content hub solutions", "Table it reads", "Installed by"], rows, cls="stack wrapcode")
 
 
 def queries_html(ctx: Ctx, quick: bool = False) -> str:
@@ -1126,7 +1132,7 @@ def sources_parts(ctx: Ctx) -> dict[str, Part]:
         fam = c["family"] + (" (own rule only)" if c["family_only"] else "")
         rows.append([f"<b>{E(c['label'])}</b><br><code>{E(c['value'])}</code>", "<br>".join(f"<code>{E(t)}</code>" for t in c["tables"]), E(fam), E(sol),
                      "On" if c["store_raw_events"] else "Not needed"])
-    p1 = table(["Vendor option", "Table it fills", "Lane family", "Content hub solution", "Store Raw Events"], rows, cls="stack wrapcode")
+    p1 = table(["Vendor option", "Table it fills", "Family rule", "Content hub solutions", "Store Raw Events"], rows, cls="stack wrapcode")
     det = []
     for c in mod["questions"][1]["choices"]:
         if c["value"] == m.CATCH_ALL:
@@ -1136,7 +1142,7 @@ def sources_parts(ctx: Ctx) -> dict[str, Part]:
         body = (f"<p>{et(safe_text(c['detail']))}</p>" + (f"<p>{E(T.RAW_NOT_NEEDED[c['value']])}</p>" if c["value"] in m.RAW_NOT_NEEDED else "")
                 + (f"<p><b>What the Microsoft solution gives you</b></p><ul class=\"qlist\">{gives}</ul>" if gives else "")
                 + (f"<p>New table created when missing: {', '.join(f'<code>{E(t)}</code>' for t in c['new_tables'])}.</p>" if c["new_tables"] else "")
-                + f"<p>Lanes: {', '.join(f'<code>{E(x)}</code>' for x in c['lanes'])}.</p>")
+                + (f'<p><a href="#lights-{E(c["value"])}">What lights up for this vendor</a></p>' if hub.get(c["value"]) else ""))
         det.append(expander(f"<span>{E(c['label'])}</span>", body, meta=E(c["tables"][0]), eid=f"src-{c['value']}"))
     p3 = note(f"<b>The rule.</b> {E(T.ONE_PATH)}", "warn") + hub_list_static(ctx)
     return _parts([("sources-all", "Every vendor option", "Pick a vendor and Abstract fills the table Microsoft's content for it reads. Check Point is the worked example throughout: it arrives as CEF, in CommonSecurityLog.", p1),
@@ -1149,9 +1155,9 @@ def _parts(rows: list[tuple[str, str, str, str]]) -> dict[str, Part]:
 
 
 def hub_list_static(ctx: Ctx) -> str:
-    rows = [[E(h["label"]), ", ".join(E(s) for s in h["solutions"]), ", ".join(f"<code>{E(t)}</code>" for t in h["tables"]), hub_by(ctx, h)]
+    rows = [[E(h["label"]), "<br>".join(E(s) for s in h["solutions"]), "<br>".join(f"<code>{E(t)}</code>" for t in h["tables"]), hub_by(ctx, h)]
             for h in ctx.mod["content_hub"] if h and h.get("solutions")]
-    return table(["Vendor", "Content hub solution", "Table it reads", "Installed by"], rows)
+    return table(["Vendor", "Content hub solutions", "Table it reads", "Installed by"], rows, cls="stack wrapcode")
 
 
 def _how(text: str) -> str:
@@ -1280,13 +1286,13 @@ def overview_parts(ctx: Ctx) -> dict[str, Part]:
     tiles = "".join(f'<div><span class="big">{E(n)}</span><span>{E(t)}</span></div>' for n, t in T.COUNTS)
     cols = ('<div class="qcols"><div class="qcol add"><p class="vh">Added</p><ul>' + "".join(f"<li>{E(x)}</li>" for x in T.ADDED) + "</ul></div>"
             '<div class="qcol keep"><p class="vh">Stays exactly as it is</p><ul>' + "".join(f"<li>{E(x)}</li>" for x in T.KEPT) + "</ul></div></div>")
-    rows = [[f"<b>{E(w[1])}</b>" + (' <span class="rectag">Recommended</span>' if w[0] == "template-portal" else ""), E(w[2]), E(w[3]), E(w[4])] for w in T.WAYS if w[0] not in PS_METHODS]
+    rows = [[f"<b>{E(w[1])}</b>" + (' <span class="rectag">Recommended</span>' if w[0] == "template-portal" else ""), E(w[2]), E(w[3]), E(w[4])] for w in T.WAYS]
     drows = []
     for h in mod["content_hub"]:
         if not h or not h.get("solutions"):
             continue
         drows.append((ctx.when({"sources": [h["option"]]}),
-                      [f"<b>{E(h['label'])}</b>", E(", ".join(h["solutions"])) + " with its own data connector",
+                      [f"<b>{E(h['label'])}</b>", E(h["solutions"][0]) + " with its own data connector",
                        "Abstract fills " + ", ".join(f"<code>{E(t)}</code>" for t in h["tables"]) + ". Install the solution for its content; leave its connector disconnected."]))
     pages = '<div class="docs"><p class="vh">Microsoft\'s key pages</p><ul>' + "".join(f'<li><a href="{E(u)}" target="_blank" rel="noopener">{E(t)}</a></li>' for t, u in T.MS_PAGES) + "</ul></div>"
     return {"q-what": ("What this does", E(T.WHAT_SHORT), f'<div class="qflow">{flow}</div>{dia}'),
@@ -1297,6 +1303,133 @@ def overview_parts(ctx: Ctx) -> dict[str, Part]:
                        note(f"<b>The rule.</b> {E(T.ONE_PATH)}", "warn") + table(["Vendor", "Microsoft's own path", "This guide"], drows) + pages)}
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# Workbooks and reports, what lights up per vendor, best practice, identities
+# ---------------------------------------------------------------------------------------------------------------------
+WB_TABLES = re.compile(r"\b(AbstractEventLogs_CL|AbstractLake_CL|ASim[A-Za-z]+Logs|CommonSecurityLog|Syslog|SecurityEvent|AWSCloudTrail|AWSVPCFlow|"
+                       r"OktaV2_CL|CrowdStrikeHostsV2_CL|CiscoUmbrella\w+_CL|SecurityIncident|SecurityAlert|DCRLogErrors|Usage)\b")
+WB_HELP = "How to use the workbook: what each tab and each filter does, and how to read the tiles."
+
+
+def hub_workbook() -> dict:
+    """The Abstract workbook as content.json ships it (the hubWorkbook variable)."""
+    def find(o):
+        if isinstance(o, dict):
+            if "hubWorkbook" in o.get("variables", {}):
+                return o["variables"]["hubWorkbook"]
+            for v in o.values():
+                r = find(v)
+                if r:
+                    return r
+        if isinstance(o, list):
+            for v in o:
+                r = find(v)
+                if r:
+                    return r
+        return None
+    return json.loads(find(json.loads((m.SOLUTION / "content/content.json").read_text())))
+
+
+def workbook_tabs() -> list[dict]:
+    """Each tab of the Abstract workbook: its label, what its guidance text says it shows, the tables its tiles read."""
+    wb = hub_workbook()
+    links = next(i for i in wb["items"] if i["type"] == 11 and i.get("name") == "tabs")["content"]["links"]
+    groups = {i["conditionalVisibility"]["value"]: i for i in wb["items"] if i["type"] == 12}
+    out = []
+    for l in links:
+        g = groups[l["subTarget"]]
+        guide = next((x["content"]["json"] for x in g["content"]["items"] if x["type"] == 1 and x.get("name", "").startswith("g-")), "")
+        what = re.sub(r"\*\*[^*]+\*\*\s*", "", guide, count=1)
+        what = re.sub(r"[*`]", "", what).strip() or WB_HELP
+        out.append({"key": l["subTarget"], "label": l["linkLabel"], "what": what,
+                    "tables": sorted(set(WB_TABLES.findall(json.dumps(g))))})
+    return out
+
+
+WB_SHOT = {"overview": "overview", "sources": "sources-coverage", "health": "data-health", "activity": "security-activity",
+           "detections": "detections-response", "cost": "cost-volume"}
+
+
+def _shot_fig(ctx: Ctx, name: str, cap: str) -> str:
+    src = SHOT_SRC / name
+    if not src.is_file():
+        return ""
+    ctx.shots[name] = src
+    return (f'<figure class="shot"><button class="zoom" type="button" data-src="shots/{E(name)}" aria-label="{E(cap)}">'
+            f'<img src="shots/{E(name)}" alt="{E(cap)}" loading="lazy"></button><figcaption>{E(cap)}</figcaption></figure>')
+
+
+def lights_html(ctx: Ctx, h: dict) -> str:
+    """What lights up for one vendor option: the solutions to install, the rule counts, the top rules, the rest, the gaps."""
+    o = h["option"]
+    s = vc.summary(o, h.get("content_ids") or [])
+    table_names = ", ".join(f"<code>{E(t)}</code>" for t in h["tables"])
+    sols = ", ".join(E(x) for x in h["solutions"]) or "none"
+    out = [f"<p><b>Content hub solutions to install:</b> {sols}. Install the Content hub solutions installs them; by hand, install each from Content hub.</p>"]
+    if s["rules"]:
+        i = s["installed"]
+        out.append(f"<p><b>Analytics rules.</b> Across Content hub, {s['rules']} rule templates read {table_names}: {s['yes']} read only columns Abstract writes, "
+                   f"{s['conditional']} also need something more (named per rule below), and {s['no']} filter on a column Abstract does "
+                   f"not write. The solutions above carry {i['rules']} of them: {i['yes']} that read only columns Abstract writes and {i['conditional']} that need something more.</p>")
+    else:
+        out.append(f"<p><b>Analytics rules.</b> No Microsoft rule template reads {table_names}.</p>")
+    if s["top"]:
+        rows = [[E(t["name"]), E(t["severity"]),
+                 E(t["solution"]), E(t["needs"])] for t in s["top"]]
+        out.append("<p><b>Top rules</b>, high severity first and reading the table directly:</p>" + table(["Rule", "Severity", "Solution", "What it needs"], rows))
+    k = s["kinds"]
+    rest = [f"{k['hunting_query']['useful']} hunting queries", f"{k['workbook']['useful']} workbooks", f"{k['parser']['useful']} parsers"]
+    out.append(f"<p><b>Also across Content hub:</b> {', '.join(rest)} read this table. In the solutions above: "
+               f"{len(k['hunting_query']['installed'])} hunting queries, {len(k['workbook']['installed'])} workbooks and {len(k['parser']['installed'])} parsers.</p>")
+    g = vc.gap(o, s)
+    if g:
+        out.append(f'<p class="qalt"><b>Gap.</b> {E(g)}</p>')
+    return "".join(out)
+
+
+def content_ref_parts(ctx: Ctx) -> dict[str, Part]:
+    hub = [h for h in ctx.mod["content_hub"] if h and h.get("solutions")]
+    tabs = workbook_tabs()
+    rows = []
+    for t in tabs:
+        pic = _shot_fig(ctx, f"workbook-abstract-{WB_SHOT[t['key']]}.webp", f"The Abstract workbook, tab {t['label']}.") if t["key"] in WB_SHOT else "No picture"
+        rows.append([f"<b>{E(t['label'])}</b>", E(t["what"]), ", ".join(f"<code>{E(x)}</code>" for x in t["tables"]) or "None", pic])
+    wb = (f"<p>One workbook, {E(T.TITLE)}, with {len(tabs)} tabs. The filters at the top (time range, vendor, table, Abstract source) apply to every "
+          "event tile; click a row in any grid to open its events.</p>"
+          + table(["Tab", "What it shows", "Tables it reads", "Picture"], rows, cls="stack wrapcode")
+          + f"<p>{ch(m.DEFENDER_NOTE)}</p>")
+    vw = []
+    for h in hub:
+        ws = vc.workbooks_for(h["option"], h.get("content_ids") or [])
+        if not ws:
+            continue
+        lis = "".join(f'<li>{E(w["name"])} ({E(w["solution"])})'
+                      + ("" if w["verdict"] == "yes" else ": reads columns Abstract writes only in part, or needs another table") + "</li>" for w in ws)
+        vw.append(expander(f"<span>{E(h['label'])}</span>", f'<ul class="qlist">{lis}</ul>', meta=f"{len(ws)} workbooks"))
+    vwb = ("<p>" + et("The Microsoft workbooks in the Content hub solutions each vendor installs that read the vendor's table. Content hub installs them as "
+                      "templates: open one from Workbooks › Templates and save it.") + "</p>" + "".join(vw))
+    lights = ("<p>Every count below comes from reading each Microsoft item's query against the columns Abstract writes for that vendor; none comes from running "
+              "the rule. A rule that works only when something more holds says what it needs.</p>"
+              + "".join(expander(f"<span>{E(h['label'])}</span>", lights_html(ctx, h), meta=E(", ".join(h["tables"][:1])), eid=f"lights-{h['option']}")
+                        for h in hub))
+    best = '<ol class="qlist">' + "".join(
+        f'<li>{et(T.BEST_PRACTICE[p["n"]])} <a href="{E(p["url"])}" target="_blank" rel="noopener">Microsoft Learn</a></li>' for p in vc.best_practice()) + "</ol>"
+    pics = []
+    for sid, title in (("content-hub", "Content hub"), ("content-connector", "The data connector"), ("content-rules", "Analytics"),
+                       ("verify", "Logs"), ("app", "The Abstract app in Entra"), ("app-identity", "The identity that registers the app")):
+        figs = "".join(_shot_fig(ctx, sh["path"].split("/", 1)[1], plain(sh["caption"])) for sh in ctx.steps[sid]["screenshots"] if sh["path"].startswith(W))
+        if figs:
+            pics.append(f'<p><b>{E(title)}</b></p><div class="figs">{figs}</div>')
+    shots_part = "<p>The portal pictures the steps show, in one place.</p>" + "".join(pics)
+    ids = table(["Identity", "Created when", "What it is granted", "Why"], [[f"<b>{E(a)}</b>", E(b), E(c), E(d)] for a, b, c, d in T.IDENTITIES])
+    return _parts([("ref-workbook", "The Abstract workbook", "Each tab, what it shows and the tables it reads.", wb),
+                   ("ref-vendor-workbooks", "Microsoft's vendor workbooks", "The workbooks that read each vendor's table.", vwb),
+                   ("ref-lights", "What lights up for each vendor", "The Content hub solutions to install, and what their rules need from your data.", lights),
+                   ("ref-best", "Best practice for vendor content", f"{len(vc.best_practice())} points from Microsoft Learn.", best),
+                   ("ref-identities", "Every identity the deployment creates", "What each identity is granted, and why.", ids),
+                   ("ref-portal-shots", "In the portal", "Content hub, the data connector, analytics, logs and Entra, as they look once set up.", shots_part)])
+
+
 def all_parts_cache(ctx: Ctx) -> dict[str, Part]:
     if not hasattr(ctx, "_parts"):
         ctx._parts = all_parts(ctx)
@@ -1305,7 +1438,7 @@ def all_parts_cache(ctx: Ctx) -> dict[str, Part]:
 
 def all_parts(ctx: Ctx) -> dict[str, Part]:
     out: dict[str, Part] = {}
-    for fn in (overview_parts, arm_parts, sources_parts, ingestion_parts, content_parts, connect_parts, reference_parts):
+    for fn in (overview_parts, arm_parts, sources_parts, ingestion_parts, content_parts, connect_parts, reference_parts, content_ref_parts):
         got = fn(ctx)
         assert not set(got) & set(out), set(got) & set(out)
         out.update(got)
@@ -1328,6 +1461,10 @@ REF_GROUPS = [   # id, title, one line, the parts inside
     ("r-vendors", "Every vendor and table", "Each vendor option, the table it fills and the Microsoft solution that reads it.", ["sources-all", "sources-detail", "sources-hub"]),
     ("r-storage", "Ingestion and storage", "Storing each event once, Microsoft's ASIM tables, table plans and the data lake, families of vendors.", ["ing-store-once", "ing-asim", "ing-plans", "ing-families", "ing-destinations"]),
     ("r-content", "The Abstract content", "The parser, rules, workbooks, hunting queries, the connector tile, the playbooks and their API key.", ["content-items", "content-connectors", "content-playbooks"]),
+    ("r-lights", "What lights up for each vendor", "The Microsoft solutions to install for each vendor, what their rules need, and best practice.", ["ref-lights", "ref-best"]),
+    ("r-workbooks", "Workbooks and reports", "The Abstract workbook tab by tab, and Microsoft's workbooks for each vendor.", ["ref-workbook", "ref-vendor-workbooks"]),
+    ("r-portal", "In the portal", "Content hub, the data connector, analytics, logs and Entra, as they look once set up.", ["ref-portal-shots"]),
+    ("r-identities", "Identities and their roles", "Every identity the deployment creates, what it is granted and why.", ["ref-identities"]),
     ("r-destinations", "How many Abstract destinations, and Azure's limits", "One destination for each Data Collection Rule.", ["connect-count"]),
     ("r-scenarios", "Scenarios", "What the deployment does with what you already have.", ["arm-scenarios"]),
     ("r-files", "Every file", "What each file is, where it goes and the step that uses it.", ["ref-files"]),
@@ -1345,7 +1482,7 @@ def reference_parts(ctx: Ctx) -> dict[str, Part]:
             continue
         nfiles += 1
         used = ", ".join(f'<a href="#s-{E(s)}">{et(title[s])}</a>' for s in meta["used_by"] if s not in PAGE_HIDDEN_STEPS) or "Reference"
-        where = et(meta["where"]["portal"]) if isinstance(meta.get("where"), dict) and not re.search(r"Not used|az |New-Az|PowerShell", meta["where"]["portal"]) else "With the Azure CLI commands of its step"
+        where = et(meta["where"]["portal"]) if isinstance(meta.get("where"), dict) and not re.search(r"Not used|az |New-Az|PowerShell", meta["where"]["portal"]) else "With the Azure CLI or PowerShell commands of its step"
         if meta.get("assembled"):
             name = f"<b>{E(fid)}</b><br><span class=\"muted small\">Built for your choices in the step that uses it</span>"
         else:
@@ -1392,13 +1529,15 @@ def kit_css() -> str:
     css = re.sub(r"#007A52|#3BF0B5", TEAL_TEXT, css, flags=re.I)
     faces = "".join(f'@font-face{{font-family:"JetBrains Mono NL";font-weight:{w};font-style:normal;font-display:swap;src:url(fonts/{f}) format("woff2")}}'
                     for w, f in MONO_FILES.items())
+    faces += "".join(f'@font-face{{font-family:"{fam}";font-weight:{w};font-style:normal;font-display:swap;src:url(fonts/{f}) format("woff2")}}'
+                     for (fam, w), f in BARLOW_FILES.items())
     return faces + css.replace('--mono:"JetBrains Mono",', '--mono:"JetBrains Mono NL",')
 
 def render(ctx: Ctx) -> str:
     flow, ids = render_flow(ctx)
-    data = {"param_map": ctx.mod["param_map"], "default": ctx.default, "labels": {c["value"]: c["label"] for qq in ctx.mod["questions"] for c in qq.get("choices", []) if c["value"] not in PS_METHODS},
+    data = {"param_map": ctx.mod["param_map"], "default": ctx.default, "labels": {c["value"]: c["label"] for qq in ctx.mod["questions"] for c in qq.get("choices", [])},
             "steps": [{"id": s["id"], "when": step_core(ctx.mod, s), "title": plain(_title(s))} for s in ctx.mod["steps"] if s["id"] != "verify" and s["id"] not in PAGE_HIDDEN_STEPS],
-            "cards": {meth: h for meth, h, _t, _l in T.CARDS}, "old": {"template-powershell": "template-cli", "manual-powershell": "manual-cli"},
+            "cards": {meth: h for meth, h, _t, _l in T.CARDS}, "old": {},
             "srcLabels": {c["value"]: c["label"] for c in ctx.mod["questions"][1]["choices"]},
             "extras": [[k, on, name] for k, on, name in T.EXTRAS], "templated": m.TEMPLATED, "catchall": m.CATCH_ALL,
             "identity": m.APP_IDENTITY, "vendor": m.VENDOR_ACCOUNT, "client": m.APP_CLIENT, "app": arm.APP, "sep": m._SEP, "folder": FOLDER,
@@ -1408,8 +1547,7 @@ def render(ctx: Ctx) -> str:
     head = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f"<title>{E(T.TITLE)}: setup playbook</title>"
             '<meta name="description" content="Set up Abstract Security for Microsoft Sentinel: pick how you set it up, then follow the numbered steps for that method. Every file and setting is in the Reference.">'
-            '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-            f'<link rel="stylesheet" href="{FONTS}"><style>{css}</style></head>')
+            f'<style>{css}</style></head>')
     top = ('<body><div class="ann">Setup playbook · <b>Pick a method, then follow its steps</b> · <a href="#steps">Go to the steps</a></div>'
            f'<header class="top"><div class="wrap topin"><a class="brand" href="#top" aria-label="Back to the top">{_logo("white")}</a>'
            '<span class="for">Microsoft Sentinel</span><div class="topact">'
@@ -1494,7 +1632,7 @@ def build(out: Path = OUT, strict: bool = True) -> dict:
         shutil.copyfile(src, shots / name)
     shutil.copyfile(m.SOLUTION / "diagram.png", shots / "architecture.png")
     (out / "fonts").mkdir(exist_ok=True)
-    for f in [*MONO_FILES.values(), "OFL-JetBrainsMono.txt"]:
+    for f in [*MONO_FILES.values(), *BARLOW_FILES.values(), *FONT_LICENCES]:
         shutil.copyfile(KIT / "fonts" / f, out / "fonts" / f)
     assembled(mod, out)
     z = out / "files/abstract-sentinel-files.zip"

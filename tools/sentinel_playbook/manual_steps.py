@@ -662,7 +662,7 @@ $Kv = '<vault-name>'
 New-AzKeyVault -ResourceGroupName $Rg -Name $Kv -Location $Location -Sku Standard -EnablePurgeProtection `
   -SoftDeleteRetentionInDays 7 -PublicNetworkAccess Enabled           # RBAC authorization is the default
 # Set-AzKeyVaultSecret is a data-plane call: first give yourself Key Vault Secrets Officer on the vault.
-New-AzRoleAssignment -SignInName (Get-AzContext).Account.Id -RoleDefinitionName 'Key Vault Secrets Officer' -Scope (Get-AzKeyVault -VaultName $Kv).ResourceId
+New-AzRoleAssignment -ObjectId (Get-AzADUser -SignedIn).Id -RoleDefinitionName 'Key Vault Secrets Officer' -Scope (Get-AzKeyVault -VaultName $Kv).ResourceId
 $Key = Read-Host -AsSecureString -Prompt 'Abstract API key'
 Set-AzKeyVaultSecret -VaultName $Kv -Name abstract-api-key -SecretValue $Key -ContentType 'Abstract API key'
 $KvSecretUri = "https://$Kv.vault.azure.net/secrets/abstract-api-key?api-version=7.4"''',
@@ -689,15 +689,15 @@ $KvSecretUri = "https://$Kv.vault.azure.net/secrets/abstract-api-key?api-version
             "Workspace function ASim_AbstractEvent (savedSearch, category ASIM, function alias ASim_AbstractEvent). Its text depends on store-once "
             "and the vendor lanes; the download is the default (reads AbstractEventLogs_CL only).",
             "Six Scheduled analytics rules with the template's fixed IDs, all disabled unless named in enabledAnalyticsRules: "
-            "Abstract Security - High or Critical event (c0543ccb-…), Abstract - Repeated auth failures followed by success (7918c399-…), "
+            "Abstract Security - High or Critical event (c0543ccb-…), Abstract Security - Repeated auth failures followed by success (7918c399-…), "
             "Abstract Security - Finding (39247486-…), Abstract Security - Data stopped arriving (a8979ebf-…), Abstract Security - New source seen "
             "(6126efee-…), Abstract Security - Ingestion errors (8c0dfe7d-…). api-version 2023-02-01-preview.",
             "Four hunting queries (savedSearches, category Hunting Queries): Abstract_RareProduct, Abstract_HighRiskIdentities, "
             "Abstract_DailyValueSummary, Abstract_SourcesOnlyInAbstractTable.",
             "Workbook (kind shared, category sentinel, sourceId the workspace): Abstract Security for Microsoft Sentinel.",
             "Data connector page AbstractSecurityConnector (dataConnectorDefinitions, kind Customizable, api-version 2022-09-01-preview), title "
-            "Abstract Security (Security Data Pipeline).",
-            "Automation rule Abstract - Tag & prioritize Abstract-originated incidents (d3e4f5a6-…, order 1): on incident created by the Finding, "
+            "Abstract Security.",
+            "Automation rule Abstract Security - Label Abstract incidents (d3e4f5a6-…, order 1): on incident created by the Finding, "
             "High or Critical and Repeated auth failures rules, add label Abstract Security. Disabled unless enableAutomationRules.",
             "The template also writes a contentPackages entry, one contentTemplate per item and metadata that link the items to the package "
             "'Abstract Security for Microsoft Sentinel'. The manual route does not: the items work, but show as custom content, not under the package.",
@@ -767,7 +767,7 @@ Invoke-AzRestMethod -Method PUT -Path "$Si/dataConnectorDefinitions/AbstractSecu
 Invoke-AzRestMethod -Method PUT -Path "$Si/automationRules/d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f?api-version=2023-02-01-preview" -Payload (Get-Content -Raw (Fill 'automation-tag.json'))''',
         "done_when": {
             "portal": {"check": "Logs › Functions › ASim_AbstractEvent; Sentinel › Analytics lists six Abstract rules (Disabled); Hunting lists four "
-                                "Abstract queries; Workbooks › My workbooks lists one; Data connectors lists Abstract Security (Security Data Pipeline); "
+                                "Abstract queries; Workbooks › My workbooks lists one; Data connectors lists Abstract Security; "
                                 "Automation lists the tag rule.", "proves": "Every item is installed."},
             "az": {"check": 'az monitor log-analytics workspace saved-search show -g "$RG" --workspace-name "$WS" -n ASim_AbstractEvent --query functionAlias -o tsv; '
                             'az rest --method get --url "$SI/alertRules?api-version=2023-02-01-preview" --query "length(value[?starts_with(properties.displayName, \'Abstract\')])"; '

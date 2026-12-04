@@ -422,7 +422,7 @@ HELP: dict[str, dict] = {
         find_it="Azure portal > Microsoft Sentinel > Data connectors", example=None, advanced=True),
     "deployDataConnectors": H(
         label="Data connector tile",
-        help="Installs the data connector tile Abstract Security (Security Data Pipeline). Its status counts Abstract "
+        help="Installs the data connector tile Abstract Security. Its status counts Abstract "
              "rows in the Abstract table and the ASim tables. It has no effect on data; turn it off only if you do not "
              "want the tile.",
         find_it="Azure portal > Microsoft Sentinel > Data connectors", example=None, advanced=True),
@@ -435,7 +435,7 @@ HELP: dict[str, dict] = {
     "deployAnalyticsRules": H(
         label="Analytics rules",
         help="Installs the analytics rules Abstract Security - Finding, Abstract Security - High or Critical event and "
-             "Abstract - Repeated auth failures followed by success, and the health rules Data stopped arriving, New source "
+             "Abstract Security - Repeated auth failures followed by success, and the health rules Data stopped arriving, New source "
              "seen and Ingestion errors. Each is on or off as the next setting says.",
         find_it="Azure portal > Microsoft Sentinel > Analytics", example=None, advanced=True),
     "enabledAnalyticsRules": H(
@@ -457,7 +457,7 @@ HELP: dict[str, dict] = {
     "deployHuntingQueries": H(
         label="Hunting queries",
         help="Installs the hunting queries Rare or newly-seen product activity, High cumulative-risk identities, Daily "
-             "value & reduction summary and Sources stored only in the Abstract table. They run only when someone runs them.",
+             "volume and aggregation summary and Sources stored only in the Abstract table. They run only when someone runs them.",
         find_it="Azure portal > Microsoft Sentinel > Hunting > Queries", example=None, advanced=True),
     "deployWorkbooks": H(
         label="Workbook",
@@ -466,12 +466,12 @@ HELP: dict[str, dict] = {
         find_it="Azure portal > Microsoft Sentinel > Workbooks > My workbooks", example=None, advanced=True),
     "deployAutomationRules": H(
         label="Automation rule",
-        help="Installs the automation rule Tag & prioritize Abstract-originated incidents, which labels incidents from "
+        help="Installs the automation rule Abstract Security - Label Abstract incidents, which labels incidents from "
              "this solution's rules. It is on or off as the next setting says.",
         find_it="Azure portal > Microsoft Sentinel > Automation", example=None, advanced=True),
     "enableAutomationRules": H(
         label="Turn the automation rules on",
-        help="Turns on the automation rules the deployment installs: Tag & prioritize Abstract-originated incidents and, "
+        help="Turns on the automation rules the deployment installs: Abstract Security - Label Abstract incidents and, "
              "with the playbook rules, Run ASTRO Verdict and Tune at source. Every deployment sets them on or off from "
              "this value, so set it here rather than in Microsoft Sentinel, or the next deployment turns them off.",
         find_it="Azure portal > Microsoft Sentinel > Automation", example=None, advanced=False),

@@ -115,7 +115,7 @@ PS_WS = '$WsId = (Get-AzOperationalInsightsWorkspace -ResourceGroupName $Rg -Nam
 PS_DCR = '$DcrId = (Get-AzDataCollectionRule -ResourceGroupName $Rg -Name $Dcr).Id'
 
 RULES = [("high-or-critical", "c0543ccb-b53d-5e56-917f-9210def2c413", "Abstract Security - High or Critical event"),
-         ("repeated-auth-failures", "7918c399-841e-5466-ade1-8dc5ac08a6c5", "Abstract - Repeated auth failures followed by success"),
+         ("repeated-auth-failures", "7918c399-841e-5466-ade1-8dc5ac08a6c5", "Abstract Security - Repeated auth failures followed by success"),
          ("finding", "39247486-937c-5d06-bb48-49211a154781", "Abstract Security - Finding"),
          ("data-stopped", "a8979ebf-506b-5961-8d6a-14d6c6d04cbb", "Abstract Security - Data stopped arriving"),
          ("new-source", "6126efee-c110-5e32-9653-e66192fc6c77", "Abstract Security - New source seen"),
@@ -527,12 +527,12 @@ Put "/subscriptions/$Sub/resourceGroups/$Rg/providers/Microsoft.Insights/workboo
     ))
 
     S.append(dict(
-        id="content-automation", n="12.4", title="Optional: the tag automation rule",
+        id="content-automation", n="12.4", title="Optional: the label automation rule",
         why="Adds the tag <b>Abstract Security</b> to incidents raised by the Finding, High or Critical and Repeated auth failures rules. "
             "It installs switched off and needs the rules from 12.2.",
         portal=clicks(["Microsoft Sentinel › Configuration › <b>Automation</b> › <b>Create</b> › <b>Automation rule</b>.",
-                       "Name <i>Abstract - Tag &amp; prioritize Abstract-originated incidents</i>; Trigger <b>When incident is created</b>.",
-                       "Condition: Analytic rule name contains <i>Abstract Security - Finding</i>, <i>Abstract Security - High or Critical event</i> and <i>Abstract - Repeated auth failures followed by success</i>.",
+                       "Name <i>Abstract Security - Label Abstract incidents</i>; Trigger <b>When incident is created</b>.",
+                       "Condition: Analytic rule name contains <i>Abstract Security - Finding</i>, <i>Abstract Security - High or Critical event</i> and <i>Abstract Security - Repeated auth failures followed by success</i>.",
                        "Action <b>Add tags</b> › <code>Abstract Security</code>; Order 1 › <b>Apply</b>."]) + shot("content-automation", "Automation: the tag rule at order 1, from the Azure CLI or PowerShell tab."),
         portal_done="Automation lists the rule with order 1.",
         az=AZ_WS + r'''
@@ -586,7 +586,7 @@ foreach ($p in 'Abstract-Enrich-Incident','Abstract-Verdict','Abstract-Tune-At-S
   Put "$Rgp/Microsoft.Logic/workflows/$p`?api-version=2017-07-01" (Get-Content -Raw (Fill "playbook-$p.workflow.json"))
   $PrincipalId = ((Invoke-AzRestMethod -Path "$Rgp/Microsoft.Logic/workflows/$p`?api-version=2017-07-01").Content | ConvertFrom-Json).identity.principalId
   if (-not (Get-AzRoleAssignment -ObjectId $PrincipalId -RoleDefinitionName 'Microsoft Sentinel Responder' -Scope $WsId)) {
-    New-AzRoleAssignment -ObjectId $PrincipalId -RoleDefinitionName 'Microsoft Sentinel Responder' -Scope $WsId | Out-Null }
+    New-AzRoleAssignment -ObjectId $PrincipalId -RoleDefinitionName 'Microsoft Sentinel Responder' -Scope $WsId -ObjectType ServicePrincipal | Out-Null }
 }''',
         ps_done="<code>(Get-AzResource -ResourceGroupName $Rg -ResourceType Microsoft.Logic/workflows | Where-Object Name -like 'Abstract-*').Count</code> prints <code>3</code>.",
         notes=["With the Abstract API key in Key Vault, also give each playbook's identity <b>Key Vault Secrets User</b> on that secret, and set the secret's URI, ending in <code>?api-version=7.4</code>, in place of <code>&lt;secret-uri-or-empty&gt;</code>. "

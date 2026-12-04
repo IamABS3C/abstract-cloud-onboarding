@@ -2,7 +2,8 @@
 """Writes abstract-sentinel.json: the "Abstract Security for Microsoft Sentinel" workbook.
 
 One tabbed workbook replaces Pipeline Overview, Value & ROI, Data Health and Cost by Table (2026-11-25):
-Overview, Sources & coverage, Data health, Security activity, Detections & response, Cost & volume, How to use.
+eight tabs: Overview, Sources & coverage, Data health, Security activity, Detections & response, Cost & volume, Compare
+workspaces, How to use.
 
 Rules every tile follows (tests: tools/sentinel_wizards/tests/test_hub_workbook.py; live gate: hub_gate.py):
 - Every event tile reads the ASim_AbstractEvent workspace function through BASE, so all tiles count the same way and an
@@ -76,7 +77,10 @@ ASIM_TABLES = ["ASimAuthenticationEventLogs", "ASimAuditEventLogs", "ASimUserMan
 PRICES = 'datatable(Plan:string, UsdPerGb:real)[__PRICE_ROWS__]'
 
 # Brand colours as the workbook's named chart colours: pink (#FF216B), turquoise (#01e69d), yellow (#f5c61e), blue (#2e9bf0).
-PINK, TEAL, AMBER, BLUE, RED, GREEN, GRAY = "pink", "turquoise", "yellow", "blue", "redBright", "green", "gray"
+# One red only (redBright) for failed, denied and High; orange for Medium. AbstractEventLogs_CL is always pink.
+PINK, TEAL, AMBER, BLUE, RED, GREEN, GRAY, ORANGE = "pink", "turquoise", "yellow", "blue", "redBright", "green", "gray", "orange"
+SEVERITY = (("High", RED), ("Medium", ORANGE), ("Low", BLUE), ("Informational", GRAY))
+ABSTRACT_SERIES = ("AbstractEventLogs_CL", PINK)
 
 
 # ------------------------------------------------------------------------------------------------------------ builders
@@ -179,7 +183,7 @@ def num(col, palette=PINK):
             "numberFormat": {"unit": 17, "options": {"style": "decimal", "maximumFractionDigits": 1}}}
 
 
-def bar(col, palette="pink", max_=None, width=None):
+def bar(col, palette=PINK, max_=None, width=None):
     opts = {"min": 0, "palette": palette}
     if max_ is not None:
         opts["max"] = max_
@@ -188,7 +192,7 @@ def bar(col, palette="pink", max_=None, width=None):
     return {"columnMatch": col, "formatter": 3, "formatOptions": opts}
 
 
-def spark(col, palette="pink", width=None):
+def spark(col, palette=PINK, width=None):
     opts = {"min": 0, "palette": palette}
     if width:
         opts["customColumnWidthSetting"] = width
@@ -316,9 +320,9 @@ union (b | summarize Value = todouble(count()) | extend Order = 1, Metric = 'Eve
         extra=tiles()),
     kql("ov-over-time", "Events over time, by table",
         f"{BASE}\n| summarize Events = count() by bin(TimeGenerated, {{TimeRange:grain}}), Table", "areachart",
-        "No events in this time range.", width=60, extra={"chartSettings": {"showLegend": True}}),
+        "No events in this time range.", width=60, extra={"chartSettings": {"showLegend": True, **series(ABSTRACT_SERIES)["chartSettings"]}}),
     kql("ov-by-table", "Share of events by table", f"{BASE}\n| summarize Events = count() by Table\n| order by Events desc",
-        "piechart", "No events in this time range.", width=40),
+        "piechart", "No events in this time range.", width=40, extra=series(ABSTRACT_SERIES)),
     kql("ov-top-sources", "Top sources (click one to see its events)", f"""let b = materialize({BASE});
 let total = toscalar(b | count);
 b
@@ -326,7 +330,7 @@ b
 | extend ['Share %'] = round(100.0 * Events / total, 1)
 | top 15 by Events desc""", "table", "No events in this time range.", width=50,
         extra=grid([text_col("Source", "40%"), bar("Events", width="32%"),
-                    dict(bar("Share %", "pink", 100, "28%"), numberFormat={"unit": 0, "options": {"style": "decimal", "maximumFractionDigits": 1}})],
+                    dict(bar("Share %", PINK, 100, "28%"), numberFormat={"unit": 0, "options": {"style": "decimal", "maximumFractionDigits": 1}})],
                    export=("Source", "SelectedSource"), filter_=False)),
     kql("ov-drill", "Latest events from {SelectedSource}",
         f"{BASE}\n| where base64_encode_tostring(Source) == '{{SelectedSourceKey}}'\n| top 50 by TimeGenerated desc\n"
@@ -362,8 +366,8 @@ b
                         {"operator": "<=", "thresholdValue": "60", "representation": "success", "text": "{0}{1}"},
                         {"operator": "<=", "thresholdValue": "1440", "representation": "2", "text": "{0}{1}"},
                         {"operator": "Default", "representation": "4", "text": "{0}{1}"}]),
-                    bar("% with user", "turquoise", 100), bar("% with source IP", "turquoise", 100),
-                    bar("% with result", "turquoise", 100), bar("% with severity", "turquoise", 100)],
+                    bar("% with user", TEAL, 100), bar("% with source IP", TEAL, 100),
+                    bar("% with result", TEAL, 100), bar("% with severity", TEAL, 100)],
                    export=("Source", "SelectedSource"), sort="Events")),
     kql("src-drill", "Latest events from {SelectedSource}",
         f"{BASE}\n| where base64_encode_tostring(Source) == '{{SelectedSourceKey}}'\n| top 200 by TimeGenerated desc\n"
@@ -381,7 +385,7 @@ schemas
 | project Schema = Table, Events = coalesce(Events, 0), Vendors = coalesce(Vendors, 0), ['Vendors seen'], LastSeen,
           Status = iff(coalesce(Events, 0) > 0, 'Receiving Abstract events', 'No Abstract events')
 | order by Events desc""", "table", "The ASIM schema list could not be read.", width=50,
-        extra=grid([bar("Events", "turquoise"),
+        extra=grid([bar("Events", TEAL),
                     thresholds("Status", [{"operator": "==", "thresholdValue": "Receiving Abstract events", "representation": "success", "text": "{0}{1}"},
                                           {"operator": "Default", "representation": "info", "text": "{0}{1}"}])])),
     kql("src-datasets", "Abstract sources (configurations) sending to this workspace",
@@ -398,7 +402,7 @@ schemas
 | where ['Severity outside ASIM'] + ['Result outside ASIM'] + ['Address with a port'] > 0
 | order by ['Severity outside ASIM'] + ['Result outside ASIM'] + ['Address with a port'] desc""", "table",
         "Every source in this time range uses ASIM's severity and result values and plain addresses.",
-        extra=grid([bar("Severity outside ASIM", "yellow"), bar("Result outside ASIM", "yellow"), bar("Address with a port", "yellow")],
+        extra=grid([bar("Severity outside ASIM", AMBER), bar("Result outside ASIM", AMBER), bar("Address with a port", AMBER)],
                    export=("Source", "SelectedSource"))),
     kql("src-vendor-time", "Events over time, by vendor",
         f"{BASE}\n| summarize Events = count() by bin(TimeGenerated, {{TimeRange:grain}}), Vendor", "timechart",
@@ -437,7 +441,7 @@ let mid = rangeStart + (rangeEnd - rangeStart) / 2;
 | extend Status = case(LastSeen < ago(1h), 'Silent', isnotnull(['Change %']) and ['Change %'] < -50, 'Dropping', 'Flowing')
 | project Status, Source, LastSeen, ['First half'], ['Second half'], ['Change %'], Events
 | order by Status desc, Events desc""", "table", "No events in this time range.", width=60,
-        extra=grid([thresholds("Status", STATUS_ICONS), bar("Events", "turquoise")], export=("Source", "SelectedSource"))),
+        extra=grid([thresholds("Status", STATUS_ICONS), bar("Events", TEAL)], export=("Source", "SelectedSource"))),
     kql("h-delay", "Delay from event to stored, by table (minutes)", f"""{BASE}
 | extend DelayMin = (Ingested - TimeGenerated) / 1m
 | where DelayMin >= 0
@@ -446,7 +450,7 @@ let mid = rangeStart + (rangeEnd - rangeStart) / 2;
         extra=grid([{"columnMatch": "95th percentile", "formatter": 8, "formatOptions": {"palette": "greenRed", "min": 0}}])),
     kql("h-rows", "Rows stored per table, over time",
         f"{BASE}\n| summarize Rows = count() by bin(TimeGenerated, {{TimeRange:grain}}), Table", "timechart",
-        "No events in this time range."),
+        "No events in this time range.", extra=series(ABSTRACT_SERIES)),
     kql("h-refused", "Data Collection Rule errors on the Abstract stream: operation and message", f"""{DCR_ERRORS}
 | where isnotempty(OperationName)
 | summarize Rows = count(), Latest = max(TimeGenerated) by OperationName, InputStreamId, Message
@@ -503,7 +507,7 @@ ACTIVITY = group("tab-activity", "activity", [
             Sources = strcat_array(make_set(Source, 4), ', '), ['Last failure'] = maxif(TimeGenerated, {FAILED}) by User = ActorUsername
 | where Failed > 0
 | top 50 by Failed desc""", "table", "No user had a failed sign-in in this time range.", width=50,
-        extra=grid([bar("Failed", "red"), bar("Succeeded", "turquoise")], export=("User", "SelectedUser"))),
+        extra=grid([bar("Failed", RED), bar("Succeeded", TEAL)], export=("User", "SelectedUser"))),
     kql("a-auth-geo", "Failed sign-ins by country (public source addresses)", f"""{BASE}
 | where {AUTH} and {FAILED} and {LOCATABLE}
 | extend Country = tostring(geo_info_from_ip_address(SrcIp).country)
@@ -520,7 +524,7 @@ ACTIVITY = group("tab-activity", "activity", [
 | summarize Failed = count(), Users = dcount(ActorUsername), ['Users tried'] = strcat_array(make_set_if(ActorUsername, {REAL_USER}, 5), ', '), Last = max(TimeGenerated) by ['Source IP'] = SrcIp
 | extend Country = iff(ipv4_is_private(['Source IP']) or ipv4_is_in_any_range(['Source IP'], '192.0.2.0/24', '198.51.100.0/24', '203.0.113.0/24'), '', tostring(geo_info_from_ip_address(['Source IP']).country))
 | top 50 by Failed desc""", "table", "No failed sign-in recorded a source address in this time range.", width=50,
-        extra=grid([bar("Failed", "red")], export=("Source IP", "SelectedIp"))),
+        extra=grid([bar("Failed", RED)], export=("Source IP", "SelectedIp"))),
     kql("a-user-drill", "Events for user {SelectedUser}", f"""{BASE}
 | where base64_encode_tostring(ActorUsername) == '{{SelectedUserKey}}' or base64_encode_tostring(TargetUsername) == '{{SelectedUserKey}}'
 | top 200 by TimeGenerated desc
@@ -540,24 +544,24 @@ ACTIVITY = group("tab-activity", "activity", [
 | where {ADMIN} and {REAL_USER}
 | summarize Events = count(), Operations = dcount(EventType), Failed = countif({FAILED}), Sources = strcat_array(make_set(Source, 4), ', '), Last = max(TimeGenerated) by Actor = ActorUsername
 | top 50 by Events desc""", "table", "No administrative event named the user who made it in this time range.", width=50,
-        extra=grid([bar("Events", "blue"), bar("Failed", "red")], export=("Actor", "SelectedUser"))),
+        extra=grid([bar("Events", BLUE), bar("Failed", RED)], export=("Actor", "SelectedUser"))),
     text("### Network sessions", "h-net"),
     kql("a-net-ports", "Top destination ports",
         f"{BASE}\n| where {NET} and isnotnull(DstPortNumber)\n| summarize Sessions = count(), Denied = countif({FAILED}) by Port = tostring(DstPortNumber)\n| top 15 by Sessions desc",
         "table", "No network session recorded a destination port in this time range.", width=50,
-        extra=grid([bar("Sessions", "turquoise"), bar("Denied", "red")], filter_=False)),
+        extra=grid([bar("Sessions", TEAL), bar("Denied", RED)], filter_=False)),
     kql("a-net-talkers", "Top conversations", f"""{BASE}
 | where {NET} and isnotempty(SrcIp) and isnotempty(DstIp)
 | summarize Sessions = count(), Denied = countif({FAILED}), Ports = dcount(DstPortNumber), Sources = strcat_array(make_set(Source, 3), ', ') by ['Source IP'] = SrcIp, ['Destination IP'] = DstIp
 | top 50 by Sessions desc""", "table", "No network session in this time range had both addresses.", width=50,
-        extra=grid([bar("Sessions", "turquoise"), bar("Denied", "red")], export=("Source IP", "SelectedIp"))),
+        extra=grid([bar("Sessions", TEAL), bar("Denied", RED)], export=("Source IP", "SelectedIp"))),
     text("### DNS and web", "h-dns"),
     kql("a-dns", "Most queried domains", f"""{BASE}
 | extend Domain = coalesce(tostring(AbstractEvent.DnsQuery), tostring(AbstractEvent.dns.question.name))
 | where isnotempty(Domain)
 | summarize Queries = count(), Failed = countif({FAILED}), Sources = strcat_array(make_set(Source, 4), ', ') by Domain
 | top 25 by Queries desc""", "table", "No DNS events from Abstract in this time range.", width=50,
-        extra=grid([bar("Queries", "turquoise"), bar("Failed", "red")])),
+        extra=grid([bar("Queries", TEAL), bar("Failed", RED)])),
     kql("a-web", "Web requests by site", f"""{BASE}
 | extend Site = coalesce(tostring(AbstractEvent.UrlHostname), tostring(parse_url(tostring(AbstractEvent.Url)).Host),
                          tostring(AbstractEvent.url.domain), tostring(AbstractEvent.destination.domain),
@@ -566,14 +570,14 @@ ACTIVITY = group("tab-activity", "activity", [
 | summarize Requests = count(), Blocked = countif({FAILED} or tostring(AbstractEvent.DvcAction) in~ ('Deny', 'Block', 'Drop')),
             Sources = strcat_array(make_set(Source, 4), ', ') by Site
 | top 25 by Requests desc""", "table", "No web events from Abstract in this time range.", width=50,
-        extra=grid([bar("Requests", "blue"), bar("Blocked", "red")])),
+        extra=grid([bar("Requests", BLUE), bar("Blocked", RED)])),
 ])
 
 # ------------------------------------------------------------------------------------------------ detections & response
 DETECTIONS = group("tab-detections", "detections", [
     guide("**Detections & response.** Alerts and incidents raised in Microsoft Sentinel from Abstract data, and the findings Abstract's own "
           "detections delivered (when a route from Abstract Findings sends them here). Incidents marked false or benign positive are candidates for the Tune at source "
-          "playbook, which turns the finding into a filter in the Abstract pipeline.", "g-detections", "detections"),
+          "playbook, which creates an Abstract tuning filter for the incident's source IP. It suppresses matching findings once it is applied to the rule in Abstract.", "g-detections", "detections"),
     kql("d-kpi", "", f"""let inc = {ABSTRACT_INCIDENTS};
 let alerts = SecurityAlert | where AlertName has 'Abstract' or ProviderName has 'Abstract' or tostring(ExtendedProperties) has 'Abstract';
 union (alerts | summarize Value = todouble(count()) | extend Order = 1, Metric = 'Abstract alerts', Detail = 'raised in Sentinel'),
@@ -589,7 +593,7 @@ union (alerts | summarize Value = todouble(count()) | extend Order = 1, Metric =
 | where AlertName has 'Abstract' or ProviderName has 'Abstract' or tostring(ExtendedProperties) has 'Abstract'
 | summarize Alerts = count(), High = countif(AlertSeverity == 'High'), Medium = countif(AlertSeverity == 'Medium'), Last = max(TimeGenerated) by Rule = AlertName
 | order by Alerts desc""", "table", "No Sentinel analytics rule raised an alert on Abstract data in this time range.", width=50,
-        extra=grid([bar("Alerts"), bar("High", "red")])),
+        extra=grid([bar("Alerts"), bar("High", RED)])),
     kql("d-upstream", "Abstract findings delivered (ASimAlertEventLogs)", """union isfuzzy=true
   (ASimAlertEventLogs | where isnotempty(tostring(AdditionalFields.AbstractEventId)) | project TimeGenerated, Finding = tostring(column_ifexists('AlertName', column_ifexists('EventMessage', ''))), Severity = tostring(column_ifexists('AlertSeverity', column_ifexists('EventSeverity', ''))), EventVendor),
   (datatable(TimeGenerated:datetime, Finding:string, Severity:string, EventVendor:string)[])
@@ -604,21 +608,19 @@ union (alerts | summarize Value = todouble(count()) | extend Order = 1, Metric =
 | order by Created desc""", "table", "No incident from Abstract data in this time range.",
         extra=grid([{"columnMatch": "Link", "formatter": 7, "formatOptions": {"linkTarget": "Url", "linkLabel": "Open"}},
                     {"columnMatch": "Severity", "formatter": 18, "formatOptions": {"thresholdsOptions": "colors", "thresholdsGrid": [
-                        {"operator": "==", "thresholdValue": "High", "representation": "redBright", "text": "{0}{1}"},
-                        {"operator": "==", "thresholdValue": "Medium", "representation": "orange", "text": "{0}{1}"},
-                        {"operator": "==", "thresholdValue": "Low", "representation": "blue", "text": "{0}{1}"},
-                        {"operator": "Default", "representation": "gray", "text": "{0}{1}"}]}}])),
+                        *[{"operator": "==", "thresholdValue": sev, "representation": col, "text": "{0}{1}"} for sev, col in SEVERITY[:3]],
+                        {"operator": "Default", "representation": GRAY, "text": "{0}{1}"}]}}])),
     kql("d-tune", "Tune-at-source candidates (false or benign positives)", f"""{ABSTRACT_INCIDENTS}
 | where Classification in ('FalsePositive', 'BenignPositive')
 | summarize Incidents = count(), Last = max(ClosedTime) by Title, Classification
 | order by Incidents desc""", "table",
         "No incident from Abstract data was closed as a false or benign positive in this time range.", width=50,
-        extra=grid([bar("Incidents", "yellow")])),
+        extra=grid([bar("Incidents", AMBER)])),
     kql("d-alerts-time", "Abstract alerts over time, by severity", """SecurityAlert
 | where AlertName has 'Abstract' or ProviderName has 'Abstract' or tostring(ExtendedProperties) has 'Abstract'
 | summarize Alerts = count() by bin(TimeGenerated, {TimeRange:grain}), AlertSeverity""", "barchart",
         "No Sentinel analytics rule raised an alert on Abstract data in this time range.", width=50,
-        extra=series(("High", RED), ("Medium", AMBER), ("Low", BLUE), ("Informational", GRAY))),
+        extra=series(*SEVERITY)),
 ])
 
 # -------------------------------------------------------------------------------------------------------- cost & volume
@@ -653,7 +655,7 @@ union (u | summarize Value = round(sum(GB), 2) | extend Order = 1, Metric = 'Bil
 | project Metric, Value, Detail""", "tiles", "No billable ingestion in this time range.", size=3, extra=tiles(palette=AMBER)),
     kql("c-per-day", "Billable GB per day, by table",
         f"{USAGE}\n| summarize GB = round(sum(GB), 3) by Day = bin(TimeGenerated, 1d), DataType", "barchart",
-        "No billable ingestion in this time range.", width=60, extra={"chartSettings": {"showLegend": True}}),
+        "No billable ingestion in this time range.", width=60, extra={"chartSettings": {"showLegend": True, **series(ABSTRACT_SERIES)["chartSettings"]}}),
     kql("c-share", "Abstract tables and everything else",
         f"{USAGE}\n| summarize GB = round(sum(GB), 3) by Kind = iff(Abstract, 'Abstract tables', 'Other tables')", "piechart",
         "No billable ingestion in this time range.", width=40, extra=series(("Abstract tables", PINK), ("Other tables", GRAY))),
@@ -665,7 +667,7 @@ union (u | summarize Value = round(sum(GB), 2) | extend Order = 1, Metric = 'Bil
 | extend ['Abstract events'] = coalesce(Events, 0), ['Events per MB'] = iff(GB > 0, round(coalesce(Events, 0) / (GB * 1024.0), 0), real(null))
 | project Table = DataType, GB, ['Estimated USD'], ['Abstract events'], ['Events per MB'], Plan, ['USD per GB']
 | order by ['Estimated USD'] desc""", "table", "No billable ingestion in this time range.",
-        extra=grid([bar("GB", "yellow"), bar("Estimated USD", "yellow")], sort="Estimated USD")),
+        extra=grid([bar("GB", AMBER), bar("Estimated USD", AMBER)], sort="Estimated USD")),
     kql("c-aggregation", "Events aggregated before delivery (measured)", f"""{BASE}
 | summarize Rows = count(), Represented = sum(iff(isnull(EventCount) or EventCount < 1, 1.0, EventCount))
 | extend ['Source events per stored row'] = round(Represented / Rows, 2)
@@ -711,16 +713,16 @@ WORKSPACES = group("tab-workspaces", "workspaces", [
 | summarize Events = count(), Sources = dcount(Source), Tables = dcount(Table), LastEvent = max(TimeGenerated) by ['Workspace ID'] = TenantId
 | extend ['Minutes since last event'] = round((now() - LastEvent) / 1m, 0)
 | order by Events desc""", "table", "No Abstract events in the picked workspaces in this time range.",
-        extra=grid([bar("Events", "pink")])),
+        extra=grid([bar("Events", PINK)])),
     compare("cw-tables", "Abstract events by workspace and table", f"""{DIRECT_ROWS}
 | summarize Events = count(), LastEvent = max(TimeGenerated) by ['Workspace ID'] = TenantId, Table
 | order by ['Workspace ID'] asc, Events desc""", "table", "No Abstract events in the picked workspaces in this time range.",
-        width=60, extra=grid([bar("Events", "pink")])),
+        width=60, extra=grid([bar("Events", PINK)])),
     compare("cw-billable", "Billable GB in the Abstract tables, by workspace", f"""Usage
 | where DataType in ({TABLES_IN}) or DataType endswith '_SPLT'
 | summarize GB = round(sum(Quantity) / 1024, 3) by ['Workspace ID'] = TenantId, Table = DataType
 | order by GB desc""", "table", "No billable ingestion into the Abstract tables in this time range.", width=40,
-        extra=grid([bar("GB", "yellow")])),
+        extra=grid([bar("GB", AMBER)])),
     compare("cw-errors", "Data Collection Rule errors on the Abstract stream, by workspace", f"""{DCR_ERRORS}
 | where isnotempty(OperationName)
 | summarize Rows = count(), Latest = max(TimeGenerated) by ['Workspace ID'] = TenantId, OperationName

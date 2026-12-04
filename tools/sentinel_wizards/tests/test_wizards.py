@@ -94,7 +94,7 @@ def test_help_covers_every_parameter_of_every_template(template):
 
 
 BANNED = re.compile(r"%|\bUSD\b|\$[0-9]|\bsav(e|es|ing|ings)\b|cheaper|cheapest|\bbest\b|world's|reduc|\bcost-", re.I)
-NAMES = ("Daily value & reduction summary",)     # a hunting query's real name, quoted, not a claim
+NAMES = ()     # names that quote a claim word; none since the daily summary became "Daily volume and aggregation summary"
 
 
 @pytest.mark.parametrize("route", ARM_ROUTES, ids=lambda r: r.id)

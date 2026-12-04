@@ -21,7 +21,9 @@ def test_content_package_is_branded():
     # Content hub uses icon as an <img src>: a bare data URI renders, an <img> string is a broken image (measured 2026-11-08).
     assert p["icon"].startswith("data:image/svg+xml;base64,") and "<img" not in p["icon"]
     assert PKG["apiVersion"] >= "2024-09-01"      # 2023-04-01-preview drops descriptionHtml, leaving Description empty
-    assert BRAND["product"]["publicTagline"] in p["descriptionHtml"]
+    # Audit 2026-12-03 item 20: the tagline is not a paragraph of its own in the Content hub description.
+    assert f'<p>{BRAND["product"]["publicTagline"]}.</p>' not in p["descriptionHtml"]
+    assert p["descriptionHtml"].startswith(f'<p><strong>{BRAND["product"]["name"]}</strong>')
     assert p["support"]["link"] == "https://www.abstract.security/contact-us" and p["support"]["email"] == "support@abstract.security"
 
 

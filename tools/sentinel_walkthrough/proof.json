@@ -1,5 +1,61 @@
 {
  "blocks": {
+  "011a99a76f34d338bf619789509072201989d7d0579b5baab3b843f6b3d975ff": {
+   "also": [],
+   "errors": [],
+   "id": "steps.content-workbook.do.manual-powershell",
+   "read_back": "workbooks 1",
+   "recorded": "2026-12-04T00:00Z",
+   "replaced": [
+    [
+     "Connect-AzAccount",
+     "commented out (Cloud Shell is signed in; device login is blocked by Conditional Access in this tenant)"
+    ],
+    [
+     "<subscription-id>, \"<subscription-name-or-id>\"",
+     "lab subscription"
+    ],
+    [
+     "<resource-group>",
+     "abs-ps-proof-1203"
+    ],
+    [
+     "<region>",
+     "eastus"
+    ],
+    [
+     "<workspace-name>",
+     "abs-ps-proof-ws-1203"
+    ],
+    [
+     "<key-vault-name>, <vault-name>",
+     "absps1203qkvm7 (session 1), absps1203qkvm8 (fixed block)"
+    ],
+    [
+     "$AppName = 'abstract-sentinel-destination'",
+     "abs-ps-proof-1203-app (scratch name, so no lab app could be touched)"
+    ],
+    [
+     "<abstract-tenant-id>",
+     "lab-test"
+    ],
+    [
+     "<secret-uri-or-empty>",
+     "empty"
+    ],
+    [
+     "<abstract-app-object-id>",
+     "the scratch app's service principal object id"
+    ],
+    [
+     "Read-Host 'Abstract API key'",
+     "answered with a dummy string"
+    ]
+   ],
+   "source": "capture-1203 ps-proof.json ps/manual-powershell/16-content-workbook.ps1",
+   "status": "passed",
+   "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 1 (manual)"
+  },
   "0656f1aeb1d4e91b9f9ae3e10e78a40bac0b83fc4d090f74662f0a5e668e79db": {
    "also": [
     "steps.keyvault.do.bicep",
@@ -33,6 +89,120 @@
    "status": "passed",
    "where": "scratch resource group abs-pb-arm-1203a (template session), deleted after the run"
   },
+  "113e87f5a32625a6c38ce7722914e1ab4ae2ad8d8978e1d13c94832bac1c0ef1": {
+   "also": [],
+   "errors": [],
+   "id": "steps.content-hunting.do.manual-powershell",
+   "read_back": "hunting queries 4",
+   "recorded": "2026-12-04T00:00Z",
+   "replaced": [
+    [
+     "Connect-AzAccount",
+     "commented out (Cloud Shell is signed in; device login is blocked by Conditional Access in this tenant)"
+    ],
+    [
+     "<subscription-id>, \"<subscription-name-or-id>\"",
+     "lab subscription"
+    ],
+    [
+     "<resource-group>",
+     "abs-ps-proof-1203"
+    ],
+    [
+     "<region>",
+     "eastus"
+    ],
+    [
+     "<workspace-name>",
+     "abs-ps-proof-ws-1203"
+    ],
+    [
+     "<key-vault-name>, <vault-name>",
+     "absps1203qkvm7 (session 1), absps1203qkvm8 (fixed block)"
+    ],
+    [
+     "$AppName = 'abstract-sentinel-destination'",
+     "abs-ps-proof-1203-app (scratch name, so no lab app could be touched)"
+    ],
+    [
+     "<abstract-tenant-id>",
+     "lab-test"
+    ],
+    [
+     "<secret-uri-or-empty>",
+     "empty"
+    ],
+    [
+     "<abstract-app-object-id>",
+     "the scratch app's service principal object id"
+    ],
+    [
+     "Read-Host 'Abstract API key'",
+     "answered with a dummy string"
+    ]
+   ],
+   "source": "capture-1203 ps-proof.json ps/manual-powershell/15-content-hunting.ps1",
+   "status": "passed",
+   "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 1 (manual)"
+  },
+  "14a15f7978258797813bb8c1e72cc7e81264865099b69ed9e5f7f67a817a2104": {
+   "also": [
+    "steps.keyvault.do.template-powershell"
+   ],
+   "errors": [],
+   "id": "steps.keyvault.do.manual-powershell",
+   "read_back": "vault True; secret updated 2026-12-04T00:29:58; uri set True",
+   "recorded": "2026-12-04T00:00Z",
+   "replaced": [
+    [
+     "Connect-AzAccount",
+     "commented out (Cloud Shell is signed in; device login is blocked by Conditional Access in this tenant)"
+    ],
+    [
+     "<subscription-id>, \"<subscription-name-or-id>\"",
+     "lab subscription"
+    ],
+    [
+     "<resource-group>",
+     "abs-ps-proof-1203"
+    ],
+    [
+     "<region>",
+     "eastus"
+    ],
+    [
+     "<workspace-name>",
+     "abs-ps-proof-ws-1203"
+    ],
+    [
+     "<key-vault-name>, <vault-name>",
+     "absps1203qkvm7 (session 1), absps1203qkvm8 (fixed block)"
+    ],
+    [
+     "$AppName = 'abstract-sentinel-destination'",
+     "abs-ps-proof-1203-app (scratch name, so no lab app could be touched)"
+    ],
+    [
+     "<abstract-tenant-id>",
+     "lab-test"
+    ],
+    [
+     "<secret-uri-or-empty>",
+     "empty"
+    ],
+    [
+     "<abstract-app-object-id>",
+     "the scratch app's service principal object id"
+    ],
+    [
+     "Read-Host 'Abstract API key'",
+     "answered with a dummy string"
+    ]
+   ],
+   "source": "capture-1203 ps-proof.json ps/fixed/03-keyvault.fixed.ps1",
+   "status": "passed",
+   "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 2 (resume, fixes, template, mi, cws, revoke)"
+  },
   "1517ecf77b2feee1c2461f866460cc671d95d715fc5e61463e68d74c93e28320": {
    "also": [
     "steps.template-outputs.do.bicep"
@@ -48,6 +218,174 @@
    ],
    "status": "passed",
    "where": "scratch resource group abs-pb-arm-1203a (template session), deleted after the run"
+  },
+  "23e356f99168d2fba2007f8f9ba44f93841ab62fc1786787a49d03e5a799801e": {
+   "also": [],
+   "errors": [],
+   "id": "steps.template-preview.do.template-powershell",
+   "read_back": "what-if printed: 33 to create, 16 to modify, 1 no change, 12 to ignore (on the by-hand workspace)",
+   "recorded": "2026-12-04T00:00Z",
+   "replaced": [
+    [
+     "Connect-AzAccount",
+     "commented out (Cloud Shell is signed in; device login is blocked by Conditional Access in this tenant)"
+    ],
+    [
+     "<subscription-id>, \"<subscription-name-or-id>\"",
+     "lab subscription"
+    ],
+    [
+     "<resource-group>",
+     "abs-ps-proof-1203"
+    ],
+    [
+     "<region>",
+     "eastus"
+    ],
+    [
+     "<workspace-name>",
+     "abs-ps-proof-ws-1203"
+    ],
+    [
+     "<key-vault-name>, <vault-name>",
+     "absps1203qkvm7 (session 1), absps1203qkvm8 (fixed block)"
+    ],
+    [
+     "$AppName = 'abstract-sentinel-destination'",
+     "abs-ps-proof-1203-app (scratch name, so no lab app could be touched)"
+    ],
+    [
+     "<abstract-tenant-id>",
+     "lab-test"
+    ],
+    [
+     "<secret-uri-or-empty>",
+     "empty"
+    ],
+    [
+     "<abstract-app-object-id>",
+     "the scratch app's service principal object id"
+    ],
+    [
+     "Read-Host 'Abstract API key'",
+     "answered with a dummy string"
+    ]
+   ],
+   "source": "capture-1203 ps-proof.json ps/template-powershell/04-template-preview.ps1",
+   "status": "passed",
+   "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 2 (resume, fixes, template, mi, cws, revoke)"
+  },
+  "26c4ed0660dbf444bcae54e11ce6031e22ba151110e9ab007635624ea5902509": {
+   "also": [],
+   "errors": [],
+   "id": "steps.vendor-tables.do.manual-powershell",
+   "read_back": "OktaV2_CL columns 58",
+   "recorded": "2026-12-04T00:00Z",
+   "replaced": [
+    [
+     "Connect-AzAccount",
+     "commented out (Cloud Shell is signed in; device login is blocked by Conditional Access in this tenant)"
+    ],
+    [
+     "<subscription-id>, \"<subscription-name-or-id>\"",
+     "lab subscription"
+    ],
+    [
+     "<resource-group>",
+     "abs-ps-proof-1203"
+    ],
+    [
+     "<region>",
+     "eastus"
+    ],
+    [
+     "<workspace-name>",
+     "abs-ps-proof-ws-1203"
+    ],
+    [
+     "<key-vault-name>, <vault-name>",
+     "absps1203qkvm7 (session 1), absps1203qkvm8 (fixed block)"
+    ],
+    [
+     "$AppName = 'abstract-sentinel-destination'",
+     "abs-ps-proof-1203-app (scratch name, so no lab app could be touched)"
+    ],
+    [
+     "<abstract-tenant-id>",
+     "lab-test"
+    ],
+    [
+     "<secret-uri-or-empty>",
+     "empty"
+    ],
+    [
+     "<abstract-app-object-id>",
+     "the scratch app's service principal object id"
+    ],
+    [
+     "Read-Host 'Abstract API key'",
+     "answered with a dummy string"
+    ]
+   ],
+   "source": "capture-1203 ps-proof.json ps/manual-powershell/07-vendor-tables.ps1",
+   "status": "passed",
+   "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 1 (manual)"
+  },
+  "2f1d376f7f0896567c2a5fb2425f9c5c7d12aae840bf4c6c70c193db65abed28": {
+   "also": [],
+   "errors": [],
+   "id": "steps.content-playbooks.do.manual-powershell",
+   "read_back": "playbooks 3",
+   "recorded": "2026-12-04T00:00Z",
+   "replaced": [
+    [
+     "Connect-AzAccount",
+     "commented out (Cloud Shell is signed in; device login is blocked by Conditional Access in this tenant)"
+    ],
+    [
+     "<subscription-id>, \"<subscription-name-or-id>\"",
+     "lab subscription"
+    ],
+    [
+     "<resource-group>",
+     "abs-ps-proof-1203"
+    ],
+    [
+     "<region>",
+     "eastus"
+    ],
+    [
+     "<workspace-name>",
+     "abs-ps-proof-ws-1203"
+    ],
+    [
+     "<key-vault-name>, <vault-name>",
+     "absps1203qkvm7 (session 1), absps1203qkvm8 (fixed block)"
+    ],
+    [
+     "$AppName = 'abstract-sentinel-destination'",
+     "abs-ps-proof-1203-app (scratch name, so no lab app could be touched)"
+    ],
+    [
+     "<abstract-tenant-id>",
+     "lab-test"
+    ],
+    [
+     "<secret-uri-or-empty>",
+     "empty"
+    ],
+    [
+     "<abstract-app-object-id>",
+     "the scratch app's service principal object id"
+    ],
+    [
+     "Read-Host 'Abstract API key'",
+     "answered with a dummy string"
+    ]
+   ],
+   "source": "capture-1203 ps-proof.json ps/fixed/19-content-playbooks.fixed.ps1",
+   "status": "passed",
+   "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 2 (resume, fixes, template, mi, cws, revoke)"
   },
   "30f7d6e5cef82b148ee6e30cf613e98427df2171de54820638f3e671e56a9bbd": {
    "also": [],
@@ -76,6 +414,62 @@
    "status": "passed",
    "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
   },
+  "3a1ddf7598b2de3739b04697e53a7e8c9b4da72bd81de65e080697f6e334ea6a": {
+   "also": [],
+   "errors": [],
+   "id": "steps.abstract-settings.do.manual-powershell",
+   "read_back": "five values printed (tenant id, client id, DCE URL, DCR immutable id, stream name); masked",
+   "recorded": "2026-12-04T00:00Z",
+   "replaced": [
+    [
+     "Connect-AzAccount",
+     "commented out (Cloud Shell is signed in; device login is blocked by Conditional Access in this tenant)"
+    ],
+    [
+     "<subscription-id>, \"<subscription-name-or-id>\"",
+     "lab subscription"
+    ],
+    [
+     "<resource-group>",
+     "abs-ps-proof-1203"
+    ],
+    [
+     "<region>",
+     "eastus"
+    ],
+    [
+     "<workspace-name>",
+     "abs-ps-proof-ws-1203"
+    ],
+    [
+     "<key-vault-name>, <vault-name>",
+     "absps1203qkvm7 (session 1), absps1203qkvm8 (fixed block)"
+    ],
+    [
+     "$AppName = 'abstract-sentinel-destination'",
+     "abs-ps-proof-1203-app (scratch name, so no lab app could be touched)"
+    ],
+    [
+     "<abstract-tenant-id>",
+     "lab-test"
+    ],
+    [
+     "<secret-uri-or-empty>",
+     "empty"
+    ],
+    [
+     "<abstract-app-object-id>",
+     "the scratch app's service principal object id"
+    ],
+    [
+     "Read-Host 'Abstract API key'",
+     "answered with a dummy string"
+    ]
+   ],
+   "source": "capture-1203 ps-proof.json ps/manual-powershell/20-abstract-settings.ps1",
+   "status": "passed",
+   "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 2 (resume, fixes, template, mi, cws, revoke)"
+  },
   "3d666512306e0f92fe0cf2a899d8581e6b8577c7582a4a3f4143d7a0d6d4b1f2": {
    "also": [],
    "errors": [],
@@ -86,13 +480,314 @@
    "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
   },
   "41b8edd038378f2e894d7d7cfb1e1c056a4a82fba86aa0859bf9665075e739b0": {
-   "also": [],
+   "also": [
+    "steps.app-identity.do.template-cli",
+    "steps.app-identity.do.bicep"
+   ],
    "errors": [],
    "id": "steps.app.template_does.prepare",
-   "recorded": "2026-12-03T08:37Z",
-   "replaced": [],
+   "read_back": "identity created; Graph appRoleAssignments on the identity list 1bfefb4e-e0b5-418b-a88f-73c46d2cc8e9 (Application.ReadWrite.All); no replication retry was needed",
+   "recorded": "2026-12-04T00:00Z",
+   "replaced": [
+    [
+     "Connect-AzAccount",
+     "commented out (Cloud Shell is signed in; device login is blocked by Conditional Access in this tenant)"
+    ],
+    [
+     "<subscription-id>, \"<subscription-name-or-id>\"",
+     "lab subscription"
+    ],
+    [
+     "<resource-group>",
+     "abs-ps-proof-1203"
+    ],
+    [
+     "<region>",
+     "eastus"
+    ],
+    [
+     "<workspace-name>",
+     "abs-ps-proof-ws-1203"
+    ],
+    [
+     "<key-vault-name>, <vault-name>",
+     "absps1203qkvm7 (session 1), absps1203qkvm8 (fixed block)"
+    ],
+    [
+     "$AppName = 'abstract-sentinel-destination'",
+     "abs-ps-proof-1203-app (scratch name, so no lab app could be touched)"
+    ],
+    [
+     "<abstract-tenant-id>",
+     "lab-test"
+    ],
+    [
+     "<secret-uri-or-empty>",
+     "empty"
+    ],
+    [
+     "<abstract-app-object-id>",
+     "the scratch app's service principal object id"
+    ],
+    [
+     "Read-Host 'Abstract API key'",
+     "answered with a dummy string"
+    ]
+   ],
+   "source": "capture-1203 ps-proof.json ps/template-identity-prepare.sh",
    "status": "passed",
-   "where": "scratch resource group abs-pb-arm-1203a (template session), deleted after the run"
+   "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 2 (resume, fixes, template, mi, cws, revoke)"
+  },
+  "4e524445cb8f629f2ebadfd0c586fa13746b703dad9975047cab7b3845de4c82": {
+   "also": [],
+   "errors": [],
+   "id": "steps.app-identity-remove.do.template-powershell",
+   "read_back": "printed 0; az rest read back 0 assignments",
+   "recorded": "2026-12-04T02:45Z",
+   "replaced": [
+    [
+     "$Rg / $RG",
+     "the scratch resource group"
+    ],
+    [
+     "$Location",
+     "westus2"
+    ],
+    [
+     "Connect-AzAccount",
+     "signed in with the operator's Azure CLI access tokens (Connect-AzAccount -AccessToken -MicrosoftGraphAccessToken)"
+    ]
+   ],
+   "status": "passed",
+   "where": "local PowerShell 7.6.2 (same session), scratch resource group abs-pb-psmi1203b, deleted after the run"
+  },
+  "54fb255d323ca8c01e32fff7881d8a01e0096348463a6535be6e67aed934d518": {
+   "also": [
+    "steps.before.do.template-powershell"
+   ],
+   "errors": [],
+   "id": "steps.before.do.manual-powershell",
+   "read_back": "Sub=True; Put=True; Fill=True",
+   "recorded": "2026-12-04T00:00Z",
+   "replaced": [
+    [
+     "Connect-AzAccount",
+     "commented out (Cloud Shell is signed in; device login is blocked by Conditional Access in this tenant)"
+    ],
+    [
+     "<subscription-id>, \"<subscription-name-or-id>\"",
+     "lab subscription"
+    ],
+    [
+     "<resource-group>",
+     "abs-ps-proof-1203"
+    ],
+    [
+     "<region>",
+     "eastus"
+    ],
+    [
+     "<workspace-name>",
+     "abs-ps-proof-ws-1203"
+    ],
+    [
+     "<key-vault-name>, <vault-name>",
+     "absps1203qkvm7 (session 1), absps1203qkvm8 (fixed block)"
+    ],
+    [
+     "$AppName = 'abstract-sentinel-destination'",
+     "abs-ps-proof-1203-app (scratch name, so no lab app could be touched)"
+    ],
+    [
+     "<abstract-tenant-id>",
+     "lab-test"
+    ],
+    [
+     "<secret-uri-or-empty>",
+     "empty"
+    ],
+    [
+     "<abstract-app-object-id>",
+     "the scratch app's service principal object id"
+    ],
+    [
+     "Read-Host 'Abstract API key'",
+     "answered with a dummy string"
+    ]
+   ],
+   "source": "capture-1203 ps-proof.json ps/manual-powershell/01-before.ps1",
+   "status": "passed",
+   "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 1 (manual)"
+  },
+  "55f5461b6aee99c071694e5b661e61a50715f9d8dbce17e49186c3e01cc60f39": {
+   "also": [
+    "steps.abstract-settings.do.template-powershell"
+   ],
+   "errors": [],
+   "id": "steps.template-outputs.do.template-powershell",
+   "read_back": "prints {tenant_id, data_collection_endpoint, data_collection_rule_id, log_stream_name: Custom-AbstractEventLogs_CL} as JSON (values masked here)",
+   "recorded": "2026-12-04T00:00Z",
+   "replaced": [
+    [
+     "Connect-AzAccount",
+     "commented out (Cloud Shell is signed in; device login is blocked by Conditional Access in this tenant)"
+    ],
+    [
+     "<subscription-id>, \"<subscription-name-or-id>\"",
+     "lab subscription"
+    ],
+    [
+     "<resource-group>",
+     "abs-ps-proof-1203"
+    ],
+    [
+     "<region>",
+     "eastus"
+    ],
+    [
+     "<workspace-name>",
+     "abs-ps-proof-ws-1203"
+    ],
+    [
+     "<key-vault-name>, <vault-name>",
+     "absps1203qkvm7 (session 1), absps1203qkvm8 (fixed block)"
+    ],
+    [
+     "$AppName = 'abstract-sentinel-destination'",
+     "abs-ps-proof-1203-app (scratch name, so no lab app could be touched)"
+    ],
+    [
+     "<abstract-tenant-id>",
+     "lab-test"
+    ],
+    [
+     "<secret-uri-or-empty>",
+     "empty"
+    ],
+    [
+     "<abstract-app-object-id>",
+     "the scratch app's service principal object id"
+    ],
+    [
+     "Read-Host 'Abstract API key'",
+     "answered with a dummy string"
+    ]
+   ],
+   "source": "capture-1203 ps-proof.json ps/fixed/06-template-outputs.fixed.ps1",
+   "status": "passed",
+   "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 4 (outputs fix)"
+  },
+  "56b3d66d207f2d5d8aae613abc8c47b0ee733cdcb8bc25c7152949335a1ccda1": {
+   "also": [],
+   "errors": [],
+   "id": "steps.rule-family.do.manual-powershell",
+   "read_back": "Microsoft-CommonSecurityLog, Microsoft-CommonSecurityLog, Microsoft-CommonSecurityLog",
+   "recorded": "2026-12-04T00:00Z",
+   "replaced": [
+    [
+     "Connect-AzAccount",
+     "commented out (Cloud Shell is signed in; device login is blocked by Conditional Access in this tenant)"
+    ],
+    [
+     "<subscription-id>, \"<subscription-name-or-id>\"",
+     "lab subscription"
+    ],
+    [
+     "<resource-group>",
+     "abs-ps-proof-1203"
+    ],
+    [
+     "<region>",
+     "eastus"
+    ],
+    [
+     "<workspace-name>",
+     "abs-ps-proof-ws-1203"
+    ],
+    [
+     "<key-vault-name>, <vault-name>",
+     "absps1203qkvm7 (session 1), absps1203qkvm8 (fixed block)"
+    ],
+    [
+     "$AppName = 'abstract-sentinel-destination'",
+     "abs-ps-proof-1203-app (scratch name, so no lab app could be touched)"
+    ],
+    [
+     "<abstract-tenant-id>",
+     "lab-test"
+    ],
+    [
+     "<secret-uri-or-empty>",
+     "empty"
+    ],
+    [
+     "<abstract-app-object-id>",
+     "the scratch app's service principal object id"
+    ],
+    [
+     "Read-Host 'Abstract API key'",
+     "answered with a dummy string"
+    ]
+   ],
+   "source": "capture-1203 ps-proof.json ps/manual-powershell/10-rule-family.ps1",
+   "status": "passed",
+   "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 1 (manual)"
+  },
+  "5baa88024dd71cb0f32ad38da18a28187b824a76e5eaa312ab24c3ebef3af7c2": {
+   "also": [],
+   "errors": [],
+   "id": "steps.lake-table.do.manual-powershell",
+   "read_back": "GET 200 plan Auxiliary",
+   "recorded": "2026-12-04T00:00Z",
+   "replaced": [
+    [
+     "Connect-AzAccount",
+     "commented out (Cloud Shell is signed in; device login is blocked by Conditional Access in this tenant)"
+    ],
+    [
+     "<subscription-id>, \"<subscription-name-or-id>\"",
+     "lab subscription"
+    ],
+    [
+     "<resource-group>",
+     "abs-ps-proof-1203"
+    ],
+    [
+     "<region>",
+     "eastus"
+    ],
+    [
+     "<workspace-name>",
+     "abs-ps-proof-ws-1203"
+    ],
+    [
+     "<key-vault-name>, <vault-name>",
+     "absps1203qkvm7 (session 1), absps1203qkvm8 (fixed block)"
+    ],
+    [
+     "$AppName = 'abstract-sentinel-destination'",
+     "abs-ps-proof-1203-app (scratch name, so no lab app could be touched)"
+    ],
+    [
+     "<abstract-tenant-id>",
+     "lab-test"
+    ],
+    [
+     "<secret-uri-or-empty>",
+     "empty"
+    ],
+    [
+     "<abstract-app-object-id>",
+     "the scratch app's service principal object id"
+    ],
+    [
+     "Read-Host 'Abstract API key'",
+     "answered with a dummy string"
+    ]
+   ],
+   "source": "capture-1203 ps-proof.json ps/manual-powershell/08-lake-table.ps1",
+   "status": "passed",
+   "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 1 (manual)"
   },
   "63c1448ab65b38e5201cedc3d2bd2aa75e0a693d1448416b29c3ea1491e776f6": {
    "also": [],
@@ -103,6 +798,64 @@
    "status": "passed",
    "where": "scratch resource group none (a temporary folder; no Azure resource) (clone session), deleted after the run"
   },
+  "6548677579581b09f6047d58d4d8e83c2d3aa8ecc7213d9dc701a2d2f813a6a6": {
+   "also": [
+    "steps.app.do.template-powershell"
+   ],
+   "errors": [],
+   "id": "steps.app.do.manual-powershell",
+   "read_back": "apps=1; cred end 2027-12-04; sp=True; kv secret 2026-12-04T00:30:30",
+   "recorded": "2026-12-04T00:00Z",
+   "replaced": [
+    [
+     "Connect-AzAccount",
+     "commented out (Cloud Shell is signed in; device login is blocked by Conditional Access in this tenant)"
+    ],
+    [
+     "<subscription-id>, \"<subscription-name-or-id>\"",
+     "lab subscription"
+    ],
+    [
+     "<resource-group>",
+     "abs-ps-proof-1203"
+    ],
+    [
+     "<region>",
+     "eastus"
+    ],
+    [
+     "<workspace-name>",
+     "abs-ps-proof-ws-1203"
+    ],
+    [
+     "<key-vault-name>, <vault-name>",
+     "absps1203qkvm7 (session 1), absps1203qkvm8 (fixed block)"
+    ],
+    [
+     "$AppName = 'abstract-sentinel-destination'",
+     "abs-ps-proof-1203-app (scratch name, so no lab app could be touched)"
+    ],
+    [
+     "<abstract-tenant-id>",
+     "lab-test"
+    ],
+    [
+     "<secret-uri-or-empty>",
+     "empty"
+    ],
+    [
+     "<abstract-app-object-id>",
+     "the scratch app's service principal object id"
+    ],
+    [
+     "Read-Host 'Abstract API key'",
+     "answered with a dummy string"
+    ]
+   ],
+   "source": "capture-1203 ps-proof.json ps/manual-powershell/02-app.ps1",
+   "status": "passed",
+   "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 2 (resume, fixes, template, mi, cws, revoke)"
+  },
   "67aea1287dd6f2bda69da68aa95a4ca07e37fdb71031b1c5e954a1c3a717388e": {
    "also": [],
    "errors": [],
@@ -111,6 +864,118 @@
    "replaced": [],
    "status": "passed",
    "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
+  },
+  "731a13c7f43714f272a5d7d651e41b93c733805c69c1ff6ce32c61eebc1ac824": {
+   "also": [],
+   "errors": [],
+   "id": "steps.rule-errors.do.manual-powershell",
+   "read_back": "LogErrors enabled True",
+   "recorded": "2026-12-04T00:00Z",
+   "replaced": [
+    [
+     "Connect-AzAccount",
+     "commented out (Cloud Shell is signed in; device login is blocked by Conditional Access in this tenant)"
+    ],
+    [
+     "<subscription-id>, \"<subscription-name-or-id>\"",
+     "lab subscription"
+    ],
+    [
+     "<resource-group>",
+     "abs-ps-proof-1203"
+    ],
+    [
+     "<region>",
+     "eastus"
+    ],
+    [
+     "<workspace-name>",
+     "abs-ps-proof-ws-1203"
+    ],
+    [
+     "<key-vault-name>, <vault-name>",
+     "absps1203qkvm7 (session 1), absps1203qkvm8 (fixed block)"
+    ],
+    [
+     "$AppName = 'abstract-sentinel-destination'",
+     "abs-ps-proof-1203-app (scratch name, so no lab app could be touched)"
+    ],
+    [
+     "<abstract-tenant-id>",
+     "lab-test"
+    ],
+    [
+     "<secret-uri-or-empty>",
+     "empty"
+    ],
+    [
+     "<abstract-app-object-id>",
+     "the scratch app's service principal object id"
+    ],
+    [
+     "Read-Host 'Abstract API key'",
+     "answered with a dummy string"
+    ]
+   ],
+   "source": "capture-1203 ps-proof.json ps/manual-powershell/11-rule-errors.ps1",
+   "status": "passed",
+   "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 1 (manual)"
+  },
+  "7765a965cab3dd1c5d883c3eb697a1ca5c32e4fa551c1e2f7dc207a9d9cfa832": {
+   "also": [],
+   "errors": [],
+   "id": "steps.content-connector.do.manual-powershell",
+   "read_back": "GET 200 kind Customizable",
+   "recorded": "2026-12-04T00:00Z",
+   "replaced": [
+    [
+     "Connect-AzAccount",
+     "commented out (Cloud Shell is signed in; device login is blocked by Conditional Access in this tenant)"
+    ],
+    [
+     "<subscription-id>, \"<subscription-name-or-id>\"",
+     "lab subscription"
+    ],
+    [
+     "<resource-group>",
+     "abs-ps-proof-1203"
+    ],
+    [
+     "<region>",
+     "eastus"
+    ],
+    [
+     "<workspace-name>",
+     "abs-ps-proof-ws-1203"
+    ],
+    [
+     "<key-vault-name>, <vault-name>",
+     "absps1203qkvm7 (session 1), absps1203qkvm8 (fixed block)"
+    ],
+    [
+     "$AppName = 'abstract-sentinel-destination'",
+     "abs-ps-proof-1203-app (scratch name, so no lab app could be touched)"
+    ],
+    [
+     "<abstract-tenant-id>",
+     "lab-test"
+    ],
+    [
+     "<secret-uri-or-empty>",
+     "empty"
+    ],
+    [
+     "<abstract-app-object-id>",
+     "the scratch app's service principal object id"
+    ],
+    [
+     "Read-Host 'Abstract API key'",
+     "answered with a dummy string"
+    ]
+   ],
+   "source": "capture-1203 ps-proof.json ps/manual-powershell/17-content-connector.ps1",
+   "status": "passed",
+   "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 1 (manual)"
   },
   "8191707e2cace11b33f88ecc2ff60f404e25ab3626cacc9b7b99f8abdac054f1": {
    "also": [],
@@ -126,6 +991,62 @@
    "status": "passed",
    "where": "scratch resource group abs-pb-arm-1203a (template session), deleted after the run"
   },
+  "91f9d54bfbc880429431c4f760c76559a613d31cc0704666d7e7fe446b95a213": {
+   "also": [],
+   "errors": [],
+   "id": "steps.content-automation.do.manual-powershell",
+   "read_back": "order 1",
+   "recorded": "2026-12-04T00:00Z",
+   "replaced": [
+    [
+     "Connect-AzAccount",
+     "commented out (Cloud Shell is signed in; device login is blocked by Conditional Access in this tenant)"
+    ],
+    [
+     "<subscription-id>, \"<subscription-name-or-id>\"",
+     "lab subscription"
+    ],
+    [
+     "<resource-group>",
+     "abs-ps-proof-1203"
+    ],
+    [
+     "<region>",
+     "eastus"
+    ],
+    [
+     "<workspace-name>",
+     "abs-ps-proof-ws-1203"
+    ],
+    [
+     "<key-vault-name>, <vault-name>",
+     "absps1203qkvm7 (session 1), absps1203qkvm8 (fixed block)"
+    ],
+    [
+     "$AppName = 'abstract-sentinel-destination'",
+     "abs-ps-proof-1203-app (scratch name, so no lab app could be touched)"
+    ],
+    [
+     "<abstract-tenant-id>",
+     "lab-test"
+    ],
+    [
+     "<secret-uri-or-empty>",
+     "empty"
+    ],
+    [
+     "<abstract-app-object-id>",
+     "the scratch app's service principal object id"
+    ],
+    [
+     "Read-Host 'Abstract API key'",
+     "answered with a dummy string"
+    ]
+   ],
+   "source": "capture-1203 ps-proof.json ps/manual-powershell/18-content-automation.ps1",
+   "status": "passed",
+   "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 1 (manual)"
+  },
   "92cebfe71a04903c62e23419f225ab24b143028d5e2cb1370d3de37371b1dc8f": {
    "also": [],
    "errors": [],
@@ -134,6 +1055,286 @@
    "replaced": [],
    "status": "passed",
    "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
+  },
+  "9a91673482256885a24ad0faf39618e3fc58fa251b3a0034388b2254c8d81aa5": {
+   "also": [],
+   "errors": [],
+   "id": "steps.rule-main.do.manual-powershell",
+   "read_back": "Custom-AbstractEventLogs_CL, Microsoft-CommonSecurityLog",
+   "recorded": "2026-12-04T00:00Z",
+   "replaced": [
+    [
+     "Connect-AzAccount",
+     "commented out (Cloud Shell is signed in; device login is blocked by Conditional Access in this tenant)"
+    ],
+    [
+     "<subscription-id>, \"<subscription-name-or-id>\"",
+     "lab subscription"
+    ],
+    [
+     "<resource-group>",
+     "abs-ps-proof-1203"
+    ],
+    [
+     "<region>",
+     "eastus"
+    ],
+    [
+     "<workspace-name>",
+     "abs-ps-proof-ws-1203"
+    ],
+    [
+     "<key-vault-name>, <vault-name>",
+     "absps1203qkvm7 (session 1), absps1203qkvm8 (fixed block)"
+    ],
+    [
+     "$AppName = 'abstract-sentinel-destination'",
+     "abs-ps-proof-1203-app (scratch name, so no lab app could be touched)"
+    ],
+    [
+     "<abstract-tenant-id>",
+     "lab-test"
+    ],
+    [
+     "<secret-uri-or-empty>",
+     "empty"
+    ],
+    [
+     "<abstract-app-object-id>",
+     "the scratch app's service principal object id"
+    ],
+    [
+     "Read-Host 'Abstract API key'",
+     "answered with a dummy string"
+    ]
+   ],
+   "source": "capture-1203 ps-proof.json ps/manual-powershell/09-rule-main.ps1",
+   "status": "passed",
+   "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 1 (manual)"
+  },
+  "9ef347805aa362e1b1076be0147100465fcce4c110a9e8d522cf88679b7e3de5": {
+   "also": [],
+   "errors": [],
+   "id": "steps.dce.do.manual-powershell",
+   "read_back": "https://abstract-dce-<x>.eastus-1.ingest.monitor.azure.com",
+   "recorded": "2026-12-04T00:00Z",
+   "replaced": [
+    [
+     "Connect-AzAccount",
+     "commented out (Cloud Shell is signed in; device login is blocked by Conditional Access in this tenant)"
+    ],
+    [
+     "<subscription-id>, \"<subscription-name-or-id>\"",
+     "lab subscription"
+    ],
+    [
+     "<resource-group>",
+     "abs-ps-proof-1203"
+    ],
+    [
+     "<region>",
+     "eastus"
+    ],
+    [
+     "<workspace-name>",
+     "abs-ps-proof-ws-1203"
+    ],
+    [
+     "<key-vault-name>, <vault-name>",
+     "absps1203qkvm7 (session 1), absps1203qkvm8 (fixed block)"
+    ],
+    [
+     "$AppName = 'abstract-sentinel-destination'",
+     "abs-ps-proof-1203-app (scratch name, so no lab app could be touched)"
+    ],
+    [
+     "<abstract-tenant-id>",
+     "lab-test"
+    ],
+    [
+     "<secret-uri-or-empty>",
+     "empty"
+    ],
+    [
+     "<abstract-app-object-id>",
+     "the scratch app's service principal object id"
+    ],
+    [
+     "Read-Host 'Abstract API key'",
+     "answered with a dummy string"
+    ]
+   ],
+   "source": "capture-1203 ps-proof.json ps/manual-powershell/05-dce.ps1",
+   "status": "passed",
+   "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 1 (manual)"
+  },
+  "a6c0afd1527963c4c0f3af50510d0e9240e6a662d21511ef217242b27db4dba3": {
+   "also": [],
+   "errors": [],
+   "id": "steps.template-deploy.do.template-powershell",
+   "read_back": "Succeeded; outputs: abstractApiKeySecretUri,abstractAppClientId,abstractAppPrincipalId,abstractClientSecretUri,abstractCommands,abstractDestination,abstractDest",
+   "recorded": "2026-12-04T00:00Z",
+   "replaced": [
+    [
+     "Connect-AzAccount",
+     "commented out (Cloud Shell is signed in; device login is blocked by Conditional Access in this tenant)"
+    ],
+    [
+     "<subscription-id>, \"<subscription-name-or-id>\"",
+     "lab subscription"
+    ],
+    [
+     "<resource-group>",
+     "abs-ps-proof-1203"
+    ],
+    [
+     "<region>",
+     "eastus"
+    ],
+    [
+     "<workspace-name>",
+     "abs-ps-proof-ws-1203"
+    ],
+    [
+     "<key-vault-name>, <vault-name>",
+     "absps1203qkvm7 (session 1), absps1203qkvm8 (fixed block)"
+    ],
+    [
+     "$AppName = 'abstract-sentinel-destination'",
+     "abs-ps-proof-1203-app (scratch name, so no lab app could be touched)"
+    ],
+    [
+     "<abstract-tenant-id>",
+     "lab-test"
+    ],
+    [
+     "<secret-uri-or-empty>",
+     "empty"
+    ],
+    [
+     "<abstract-app-object-id>",
+     "the scratch app's service principal object id"
+    ],
+    [
+     "Read-Host 'Abstract API key'",
+     "answered with a dummy string"
+    ]
+   ],
+   "source": "capture-1203 ps-proof.json ps/template-powershell/05-template-deploy.ps1",
+   "status": "passed",
+   "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json)"
+  },
+  "af594cabc1ca285d7f9474371dca51ad183cf20eb6b38bfff7e0072b41d747a9": {
+   "also": [],
+   "errors": [],
+   "id": "steps.content-parser.do.manual-powershell",
+   "read_back": "ASim_AbstractEvent",
+   "recorded": "2026-12-04T00:00Z",
+   "replaced": [
+    [
+     "Connect-AzAccount",
+     "commented out (Cloud Shell is signed in; device login is blocked by Conditional Access in this tenant)"
+    ],
+    [
+     "<subscription-id>, \"<subscription-name-or-id>\"",
+     "lab subscription"
+    ],
+    [
+     "<resource-group>",
+     "abs-ps-proof-1203"
+    ],
+    [
+     "<region>",
+     "eastus"
+    ],
+    [
+     "<workspace-name>",
+     "abs-ps-proof-ws-1203"
+    ],
+    [
+     "<key-vault-name>, <vault-name>",
+     "absps1203qkvm7 (session 1), absps1203qkvm8 (fixed block)"
+    ],
+    [
+     "$AppName = 'abstract-sentinel-destination'",
+     "abs-ps-proof-1203-app (scratch name, so no lab app could be touched)"
+    ],
+    [
+     "<abstract-tenant-id>",
+     "lab-test"
+    ],
+    [
+     "<secret-uri-or-empty>",
+     "empty"
+    ],
+    [
+     "<abstract-app-object-id>",
+     "the scratch app's service principal object id"
+    ],
+    [
+     "Read-Host 'Abstract API key'",
+     "answered with a dummy string"
+    ]
+   ],
+   "source": "capture-1203 ps-proof.json ps/manual-powershell/13-content-parser.ps1",
+   "status": "passed",
+   "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 1 (manual)"
+  },
+  "b23a95e2b097efe7879cceb83bca2dae4fe374728faae82feb9547d94b5240cc": {
+   "also": [],
+   "errors": [],
+   "id": "steps.workspace.do.manual-powershell",
+   "read_back": "default",
+   "recorded": "2026-12-04T00:00Z",
+   "replaced": [
+    [
+     "Connect-AzAccount",
+     "commented out (Cloud Shell is signed in; device login is blocked by Conditional Access in this tenant)"
+    ],
+    [
+     "<subscription-id>, \"<subscription-name-or-id>\"",
+     "lab subscription"
+    ],
+    [
+     "<resource-group>",
+     "abs-ps-proof-1203"
+    ],
+    [
+     "<region>",
+     "eastus"
+    ],
+    [
+     "<workspace-name>",
+     "abs-ps-proof-ws-1203"
+    ],
+    [
+     "<key-vault-name>, <vault-name>",
+     "absps1203qkvm7 (session 1), absps1203qkvm8 (fixed block)"
+    ],
+    [
+     "$AppName = 'abstract-sentinel-destination'",
+     "abs-ps-proof-1203-app (scratch name, so no lab app could be touched)"
+    ],
+    [
+     "<abstract-tenant-id>",
+     "lab-test"
+    ],
+    [
+     "<secret-uri-or-empty>",
+     "empty"
+    ],
+    [
+     "<abstract-app-object-id>",
+     "the scratch app's service principal object id"
+    ],
+    [
+     "Read-Host 'Abstract API key'",
+     "answered with a dummy string"
+    ]
+   ],
+   "source": "capture-1203 ps-proof.json ps/manual-powershell/04-workspace.ps1",
+   "status": "passed",
+   "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 1 (manual)"
   },
   "b2635504b13d31583505fe463966e10d4ca3c64194f125e22d8594c525a59a8a": {
    "also": [],
@@ -170,6 +1371,62 @@
    ],
    "status": "passed",
    "where": "scratch resource group abs-pb-arm-1203a (template session), deleted after the run"
+  },
+  "cd67bbcafdf947dbdef43fd539db1e0918789e96bb446cc8a9a1eda445f3f34c": {
+   "also": [],
+   "errors": [],
+   "id": "steps.table.do.manual-powershell",
+   "read_back": "columns 75",
+   "recorded": "2026-12-04T00:00Z",
+   "replaced": [
+    [
+     "Connect-AzAccount",
+     "commented out (Cloud Shell is signed in; device login is blocked by Conditional Access in this tenant)"
+    ],
+    [
+     "<subscription-id>, \"<subscription-name-or-id>\"",
+     "lab subscription"
+    ],
+    [
+     "<resource-group>",
+     "abs-ps-proof-1203"
+    ],
+    [
+     "<region>",
+     "eastus"
+    ],
+    [
+     "<workspace-name>",
+     "abs-ps-proof-ws-1203"
+    ],
+    [
+     "<key-vault-name>, <vault-name>",
+     "absps1203qkvm7 (session 1), absps1203qkvm8 (fixed block)"
+    ],
+    [
+     "$AppName = 'abstract-sentinel-destination'",
+     "abs-ps-proof-1203-app (scratch name, so no lab app could be touched)"
+    ],
+    [
+     "<abstract-tenant-id>",
+     "lab-test"
+    ],
+    [
+     "<secret-uri-or-empty>",
+     "empty"
+    ],
+    [
+     "<abstract-app-object-id>",
+     "the scratch app's service principal object id"
+    ],
+    [
+     "Read-Host 'Abstract API key'",
+     "answered with a dummy string"
+    ]
+   ],
+   "source": "capture-1203 ps-proof.json ps/manual-powershell/06-table.ps1",
+   "status": "passed",
+   "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 1 (manual)"
   },
   "dac4f97a15509d04b157adc23bcd0ddfa167bb7142c7e657c26d1b6a86983596": {
    "also": [
@@ -212,6 +1469,62 @@
    "status": "passed",
    "where": "scratch resource group abs-pb-arm-1203a (template session), deleted after the run"
   },
+  "db20e29952cd23aadd996a13004b409af57a9ed889dc71505fdd448dd3b5df7c": {
+   "also": [],
+   "errors": [],
+   "id": "steps.rule-role.do.manual-powershell",
+   "read_back": "Monitoring Metrics Publisher",
+   "recorded": "2026-12-04T00:00Z",
+   "replaced": [
+    [
+     "Connect-AzAccount",
+     "commented out (Cloud Shell is signed in; device login is blocked by Conditional Access in this tenant)"
+    ],
+    [
+     "<subscription-id>, \"<subscription-name-or-id>\"",
+     "lab subscription"
+    ],
+    [
+     "<resource-group>",
+     "abs-ps-proof-1203"
+    ],
+    [
+     "<region>",
+     "eastus"
+    ],
+    [
+     "<workspace-name>",
+     "abs-ps-proof-ws-1203"
+    ],
+    [
+     "<key-vault-name>, <vault-name>",
+     "absps1203qkvm7 (session 1), absps1203qkvm8 (fixed block)"
+    ],
+    [
+     "$AppName = 'abstract-sentinel-destination'",
+     "abs-ps-proof-1203-app (scratch name, so no lab app could be touched)"
+    ],
+    [
+     "<abstract-tenant-id>",
+     "lab-test"
+    ],
+    [
+     "<secret-uri-or-empty>",
+     "empty"
+    ],
+    [
+     "<abstract-app-object-id>",
+     "the scratch app's service principal object id"
+    ],
+    [
+     "Read-Host 'Abstract API key'",
+     "answered with a dummy string"
+    ]
+   ],
+   "source": "capture-1203 ps-proof.json ps/manual-powershell/12-rule-role.ps1",
+   "status": "passed",
+   "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 1 (manual)"
+  },
   "df3f0da59f9db8cf26a6bb73ade32af269f60020312d32c1226d96296085b57b": {
    "also": [],
    "errors": [],
@@ -221,6 +1534,29 @@
    "status": "passed",
    "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
   },
+  "dfe6afcc71b59b7daaf7786b2b9bfc24a29434e3f706bbf4085d0d0715276477": {
+   "also": [],
+   "errors": [],
+   "id": "steps.app-identity.do.template-powershell",
+   "read_back": "printed 201, then the identity's Resource ID; Graph listed the Application.ReadWrite.All assignment",
+   "recorded": "2026-12-04T02:45Z",
+   "replaced": [
+    [
+     "$Rg / $RG",
+     "the scratch resource group"
+    ],
+    [
+     "$Location",
+     "westus2"
+    ],
+    [
+     "Connect-AzAccount",
+     "signed in with the operator's Azure CLI access tokens (Connect-AzAccount -AccessToken -MicrosoftGraphAccessToken)"
+    ]
+   ],
+   "status": "passed",
+   "where": "local PowerShell 7.6.2 with Az.Accounts 5.5.5, Az.Resources 10.2.3 and Az.ManagedServiceIdentity 2.1.0, new scratch resource group abs-pb-psmi1203b (westus2), deleted after the run"
+  },
   "e44785428d1b6397ad9fb068f4e51298c158185b9ce1fb68a11aceb89825c38f": {
    "also": [],
    "errors": [],
@@ -229,6 +1565,79 @@
    "replaced": [],
    "status": "passed",
    "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
+  },
+  "ebe11638983d24264f924c885a83f6f9366cfe79b98c4f288271cdba27acf6a9": {
+   "also": [],
+   "errors": [],
+   "id": "steps.content-rules.do.manual-powershell",
+   "read_back": "Abstract rules 6",
+   "recorded": "2026-12-04T00:00Z",
+   "replaced": [
+    [
+     "Connect-AzAccount",
+     "commented out (Cloud Shell is signed in; device login is blocked by Conditional Access in this tenant)"
+    ],
+    [
+     "<subscription-id>, \"<subscription-name-or-id>\"",
+     "lab subscription"
+    ],
+    [
+     "<resource-group>",
+     "abs-ps-proof-1203"
+    ],
+    [
+     "<region>",
+     "eastus"
+    ],
+    [
+     "<workspace-name>",
+     "abs-ps-proof-ws-1203"
+    ],
+    [
+     "<key-vault-name>, <vault-name>",
+     "absps1203qkvm7 (session 1), absps1203qkvm8 (fixed block)"
+    ],
+    [
+     "$AppName = 'abstract-sentinel-destination'",
+     "abs-ps-proof-1203-app (scratch name, so no lab app could be touched)"
+    ],
+    [
+     "<abstract-tenant-id>",
+     "lab-test"
+    ],
+    [
+     "<secret-uri-or-empty>",
+     "empty"
+    ],
+    [
+     "<abstract-app-object-id>",
+     "the scratch app's service principal object id"
+    ],
+    [
+     "Read-Host 'Abstract API key'",
+     "answered with a dummy string"
+    ]
+   ],
+   "source": "capture-1203 ps-proof.json ps/manual-powershell/14-content-rules.ps1",
+   "status": "passed",
+   "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 1 (manual)"
+  },
+  "fd163ed1d554eabeae170f929a143af7c143cc582f1403ed488a1237db3ee1a8": {
+   "also": [
+    "steps.app-identity-remove.do.bicep"
+   ],
+   "errors": [],
+   "id": "steps.app-identity-remove.do.template-cli",
+   "read_back": "printed 0",
+   "recorded": "2026-12-04T02:45Z",
+   "replaced": [
+    [
+     "$RG",
+     "the scratch resource group"
+    ]
+   ],
+   "status": "passed",
+   "where": "Azure CLI 2.87.0, scratch resource group abs-pb-hub1203a (identity granted by the prepare block 2026-12-04T01:42Z), deleted after the run"
   }
  },
  "features": {

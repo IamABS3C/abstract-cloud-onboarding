@@ -1,0 +1,15 @@
+{
+  "what": "Brand audit item 21: the appMode CreateWithScript deployment script sets the Abstract logo (templates/azure/_modules/sentinel-app-logo.png, a byte copy of tools/sentinel-solution/brand/assets/entra-app-215.png) on the app it registers, through Microsoft Graph PUT /applications/{id}/logo.",
+  "measured": "2026-12-04, lab subscription, new scratch resource group abs-pb-logo1203b (westus2), deleted afterwards with the scratch app",
+  "identity": "user-assigned identity abstract-app-creator created and granted Microsoft Graph Application.ReadWrite.All by the walkthrough's prepare block (Azure CLI), removed afterwards by the walkthrough's remove block (printed 0)",
+  "command": "az deployment group create -g <scratch> -n azure-destination-sentinel-solution --template-file azuredeploy.json --parameters appMode=CreateWithScript appManagedIdentityResourceId=<identity> appDisplayName=<scratch name> deployPlaybooks=false",
+  "provisioningState": "Succeeded",
+  "script_log_logo_line": "==> Setting the app logo + logo set (HTTP 204), read back at https://aadcdn.msftauthimages.net/<tenant-branding>/appbranding/<id>/1033/bannerlogo",
+  "script_output_logoUrl_set": true,
+  "logo_read_back": "GET of the logoUrl returned HTTP 200, image/png, 8,415 bytes, 215 x 215, sha256 equal to sentinel-app-logo.png (caceb691b6dfbcda...)",
+  "earlier_attempts": [
+    "2026-12-04 01:45 (abs-pb-hub1203a): the first version sent the PNG with curl; the azure-cli 2.60.0 deployment script image has no curl, so the upload was skipped with a warning and the deployment still succeeded. The script now sends it with python3.",
+    "Two reruns in abs-pb-hub1203a stopped at 'Azure Container Instance did not provision during the expected time' (the container stayed Waiting); the run above used a new group in westus2."
+  ],
+  "operator_check": "The same PUT, sent by the operator with a Graph token to the first scratch app, returned 204 and set info.logoUrl."
+}

@@ -107,6 +107,8 @@ resource appScript 'Microsoft.Resources/deploymentScripts@2023-08-01' = {
       { name: 'SECRET_NAME', value: secretName }
       { name: 'SECRET_YEARS', value: string(validityYears) }
       { name: 'FORCE_ROTATE', value: string(forceSecretRotation) }
+      // The Abstract mark (tools/sentinel-solution/brand/assets/entra-app-215.png), set as the app's logo in Entra.
+      { name: 'APP_LOGO_B64', value: loadFileAsBase64('../_modules/sentinel-app-logo.png') }
     ]
     scriptContent: loadTextContent('../_modules/sentinel-app-deploymentscript.sh')
   }
@@ -120,3 +122,4 @@ output servicePrincipalObjectId string = appScript.properties.outputs.spObjectId
 output tenantId string = appScript.properties.outputs.tenantId
 output clientSecretKeyVaultUri string = useVault ? appScript.properties.outputs.keyVaultSecretUri : ''
 output keyVaultName string = useVault ? checkedVaultName : ''
+output logoUrl string = appScript.properties.outputs.logoUrl

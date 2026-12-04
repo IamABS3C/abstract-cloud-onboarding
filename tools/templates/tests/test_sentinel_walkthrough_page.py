@@ -82,7 +82,7 @@ def test_one_flow_choose_then_steps_then_check_then_reference():
     order = [PAGE.index(x) for x in ('class="hero onehero"', 'id="chooser"', 'id="steps"', 'class="flow"', 'id="check"', 'id="reference"', "</main>")]
     assert order == sorted(order)
     cards = re.findall(r'<label class="card"><input type="radio" name="method" value="([a-z-]+)" data-hash="([a-z-]+)"( checked)?>', PAGE)
-    assert [(c, h) for c, h, _ in cards] == [(x[0], x[1]) for x in T.CARDS] and 4 <= len(cards) <= 6
+    assert [(c, h) for c, h, _ in cards] == [(x[0], x[1]) for x in T.CARDS] and 4 <= len(cards) <= 7
     assert [c for c, _, chk in cards if chk] == ["template-portal"] and PAGE.count('class="rec"') == 1
     assert PAGE.index('class="rec"') < PAGE.index('value="template-cli"')                 # Recommended sits on the form's card
     best = {w[0]: w[2] for w in T.WAYS}
@@ -126,12 +126,15 @@ def test_house_wording():
         assert word.lower() not in TEXT.lower(), word
     assert not re.search(r"\b\d+ of \d+ (checks|tests|runs) passed", TEXT)
     assert not re.search(r"[§→↑›]", TEXT)
-    fonts = set(re.findall(r'font-family:\s*([^;}]+)', PAGE)) | set(re.findall(r"family=([A-Za-z+]+)", PAGE))
-    # Barlow and Barlow Semi Condensed from Google Fonts; JetBrains Mono NL (no ligatures) from the files beside the page
-    assert {f.replace("+", " ") for f in re.findall(r"family=([A-Za-z+]+)", PAGE)} == {"Barlow", "Barlow Semi Condensed"}, fonts
-    assert '--mono:"JetBrains Mono NL"' in PAGE and PAGE.count("@font-face") == 3
-    for f in page.MONO_FILES.values():
-        assert f"url(fonts/{f})" in PAGE and (OUT / "fonts" / f).is_file(), f
+    # Barlow, Barlow Semi Condensed and JetBrains Mono NL (no ligatures), all from the files beside the page (brand audit item 22)
+    faces = set(re.findall(r'@font-face\{font-family:"([^"]+)"', PAGE))
+    assert faces == {"Barlow", "Barlow Semi Condensed", "JetBrains Mono NL"}, faces
+    assert "fonts.googleapis.com" not in PAGE and "fonts.gstatic.com" not in PAGE
+    assert '--mono:"JetBrains Mono NL"' in PAGE and PAGE.count("@font-face") == len(page.MONO_FILES) + len(page.BARLOW_FILES)
+    for f in [*page.MONO_FILES.values(), *page.BARLOW_FILES.values(), *page.FONT_LICENCES]:
+        assert (OUT / "fonts" / f).is_file(), f
+        if f.endswith(".woff2"):
+            assert f"url(fonts/{f})" in PAGE, f
     assert "Caveat" not in PAGE and 'data-theme="dark"' not in PAGE
     assert not re.search(r"#007a52|#3bf0b5", PAGE, re.I) and page.TEAL_TEXT in PAGE
     for name in re.findall(r'src="(shots/[^"]+)"', PAGE):
@@ -146,7 +149,7 @@ def test_the_page_reads_correctly_with_no_choice_made():
         cond = json.loads(html.unescape(mt.group(2)))
         assert m.applies(cond, default) == (mt.group(3) is None), cond
     shown = [s["id"] for s in WT["steps"] if re.search(rf'<li class="fstep" id="s-{s["id"]}"(?![^>]* hidden)', PAGE)]
-    assert shown == page.flow_ids(WT, default) == ["before", "app", "keyvault", "template-deploy", "template-outputs", "content-hub", "abstract-settings",
+    assert shown == page.flow_ids(WT, default) == ["before", "keyvault", "app", "template-deploy", "template-outputs", "content-hub", "abstract-settings",
                                                    "abstract-destination", "abstract-route"]
     assert PAGE.count("<details open") == 0, "every expander starts closed"
     assert "localStorage" in PAGE and re.search(r"try \{ return JSON\.parse\(localStorage", PAGE)
@@ -376,7 +379,7 @@ def test_installed_by_follows_the_content_hub_record():
         assert ("you, from Content hub" in by or "You, from Content hub" in by) == bool(gap), h["option"]
         assert page.hub_by(ctx, h) in PAGE
     appliances = next(h for h in WT["content_hub"] if h and h["option"] == "syslog-appliances")
-    assert html.unescape(page.hub_by(ctx, appliances)) == "ISC Bind: the template, when you choose it; Sophos XG Firewall, Veeam App: you, from Content hub"
+    assert html.unescape(page.hub_by(ctx, appliances)) == "The template, when you choose it"   # Sophos XG and Veeam now have ids
 
 
 def test_no_stale_names_and_no_double_escaping():
@@ -544,7 +547,7 @@ def test_a_link_can_open_a_method_and_old_anchors_still_land():
     js = (REPO / "tools/sentinel_walkthrough/page.js").read_text()
     assert "replaceState" in js and "byHash[h]" in js
     data = json.loads(re.search(r'<script type="application/json" id="wt-data">(.*?)</script>', PAGE, re.S).group(1))
-    assert data["cards"] == {x[0]: x[1] for x in T.CARDS} and data["old"] == {"template-powershell": "template-cli", "manual-powershell": "manual-cli"}
+    assert data["cards"] == {x[0]: x[1] for x in T.CARDS} and data["old"] == {}
     for old, new in data["moved"].items():
         assert f'id="{new}"' in PAGE, (old, new)
         assert f'id="{old}"' not in PAGE, old
@@ -607,6 +610,52 @@ DISCOVERY_REMOVED = set(json.loads((REPO / "tools/templates/tests/fixtures/senti
                                    .read_text(encoding="utf-8"))["fragments"])
 
 
+# 2026-12-04 renames (brand audit items 4, 5, 14, 16, the corrected Content hub names) and the three PowerShell fixes
+# the Cloud Shell proof found: an old fragment counts as kept when its renamed text is on the page.
+RENAMES = [
+    ("Abstract Security (Security Data Pipeline)", "Abstract Security"),
+    ("Abstract - Tag & prioritize Abstract-originated incidents", "Abstract Security - Label Abstract incidents"),
+    ("Tag & prioritize Abstract-originated incidents", "Abstract Security - Label Abstract incidents"),
+    ("Abstract - Daily value & reduction summary", "Abstract Security - Daily volume and aggregation summary"),
+    ("Daily value & reduction summary", "Daily volume and aggregation summary"),
+    ("Abstract - ", "Abstract Security - "),
+    ("tag and prioritise Abstract incidents", "label Abstract incidents"), ("the tag-and-prioritise", "the labelling"),
+    ("Zscaler Internet Access CCF", "Zscaler Internet Access"),
+    ("-SignInName (Get-AzContext).Account.Id", "-ObjectId (Get-AzADUser -SignedIn).Id"),
+    ("-Scope $WsId | Out-Null }", "-Scope $WsId -ObjectType ServicePrincipal | Out-Null }"),
+    (".Outputs.abstractDestination.Value ", ".Outputs.abstractDestination.Value.ToString() "),
+    ("the two workbooks", "the workbook"), ("the tag automation rule", "the label automation rule"), ("The tag automation rule", "The label automation rule"),
+    ("ISC Bind: the template, when you choose it; Sophos XG Firewall, Veeam App: you, from Content hub", "The template, when you choose it"),
+    ("Also install each selected vendor's Microsoft solution from Content hub", "Also install each selected vendor's Microsoft solutions from Content hub"),
+    ("workbooks, with 4 hunting queries", "workbook with 8 tabs, and 4 hunting queries"),
+    ("Vendors with no recorded Content hub solution (AWS VPC Flow Logs; Sophos XG and Veeam of the Syslog appliances; the three ASIM routes) are listed in the output contentHubSkippedLanes.",
+     "Vendors with a solution that is not in the Content hub catalog (AWS VPC Flow Logs) and the three ASIM routes are listed in the output contentHubSkippedLanes; their other solutions still install."),
+    ("The deployment installs, from Content hub, the Microsoft solution of every vendor you selected, after the tables exist: its connector page, analytics rule templates, hunting queries, workbooks and parsers. It creates no Data Collection Rule, table or polling connector, so Abstract stays the one path for that data.",
+     "The deployment installs, from Content hub, the Microsoft solution of every vendor you selected and the solutions whose analytics rules read that vendor's table, after the tables exist: their connector pages, analytics rule templates, hunting queries, workbooks and parsers. It creates no Data Collection Rule, table or polling connector, so Abstract stays the one path for that data."),
+    ("Installed by default unless you clear it: the three playbooks (Logic Apps with a Sentinel connection) and the tag-and-prioritise automation rule (off).",
+     "Installed by default unless you clear it: the three playbooks, Abstract Security - Enrich Incident (Logic App Abstract-Enrich-Incident), Abstract Security - ASTRO Verdict (Logic App Abstract-Verdict) and Abstract Security - Tune at Source (Logic App Abstract-Tune-At-Source), each with a Sentinel connection, and the automation rule Abstract Security - Label Abstract incidents (off)."),
+]
+
+
+# Pieces of renamed text that markup split into fragments, and lists that changed shape with the renames.
+RENAMED_PIECES = {"Content hub solution",   # the column is now Content hub solutions, one per line
+                  # the identity's command block moved to its own step, Create the identity that registers the app
+                  "Create the identity and grant the permission once, from a shell where the settings of Before you start are set:",
+                  "Create a user-assigned managed identity and grant it the Microsoft Graph application permission Application.ReadWrite.All. A Global Administrator or Privileged Role Administrator grants it once. The identity can add a credential to any app, so remove the permission after onboarding.",
+                  # the workbook's eight tabs are now all named
+                  "One workbook with tabs for overview, sources and coverage, data health, security activity, detections and response, and cost and volume.",
+                  "' tile in Microsoft Sentinel", "The 'Abstract Security (Security Data Pipeline)", "You, from Content hub",
+                  "Zscaler Internet Access CCF", "ISC Bind, Sophos XG Firewall, Veeam App with its own data connector",
+                  "Installed by default unless you clear it: the three playbooks (Logic Apps with a Sentinel connection) and the tag-and-prioritise automation rule (off)."}
+OLD_PS = re.compile(r"PowerShell|\.ps1\b|New-Az|Get-Az|\$Kv[A-Z]")
+
+
+def renamed(f: str) -> str:
+    for a, b in RENAMES:
+        f = f.replace(a, b)
+    return f
+
+
 def test_everything_the_chapters_and_quick_start_said_is_still_on_the_page():
     """Compares text, fragment by fragment, with the page as it was before the one flow. The quick start reworded a few
     terms (lane, catch-all, data plane) that the chapters kept, so both sides are compared through quick_terms."""
@@ -625,12 +674,20 @@ def test_everything_the_chapters_and_quick_start_said_is_still_on_the_page():
             continue
         if re.search("discover", f, re.I) or f in DISCOVERY_REMOVED:   # Discovery left the solution and the guides
             continue
-        if page.NO_PS.search(f) or f in ps_blocks or f in hidden_steps or page.clean(f) != f:   # PowerShell is off the page until proven
+        # PowerShell wording from before the one flow that the PowerShell cards word differently now: exempt, as it was
+        # while PowerShell was off the page; the shown blocks themselves are checked by
+        # test_every_powershell_block_shown_has_a_proof_entry.
+        if OLD_PS.search(f) or f in ps_blocks or f in hidden_steps or page.clean(f) != f:
+            continue
+        if f.startswith(("Read by: ", "The content package Abstract Security for Microsoft Sentinel: ")) and any(
+                n.startswith(norm(renamed(f)).rstrip(".")[:40]) for n in new):   # the list of solutions or items grew
             continue
         if f in REWORDED:
             assert norm(REWORDED[f]) in new, f
             continue
-        if norm(f) not in new:
+        if f in RENAMED_PIECES:
+            continue
+        if norm(f) not in new and norm(renamed(f)) not in new:
             lost.append(f)
     assert lost == [], f"{len(lost)} fragments of the old page are gone: {lost}"
     assert len(old) > 2000
@@ -684,19 +741,17 @@ def test_every_conditional_block_shows_for_some_card():
     assert dead == []
 
 
-POWERSHELL = re.compile(r"PowerShell|\.ps1\b", re.I)
-
-
-def test_no_powershell_on_the_page_or_in_the_pdf():
-    """Owner, 2026-12-03: PowerShell is off the page until its commands are proven. It stays in the model and the repo."""
-    assert not POWERSHELL.search(page.visible_text(PAGE)) and "PowerShell" not in PAGE
-    assert '<span class="lang">PowerShell</span>' not in PAGE and not re.search(r'href="files/[^"]*\.ps1"', PAGE)
-    assert not [c for c in T.CARDS if "powershell" in c[0]]
-    assert any(b["kind"] == "powershell" for b in blocks.code_blocks(WT))                 # still in the model
-    assert (OUT / "files/Install-AbstractSentinel.ps1").is_file()                          # and in the repo
-    pdftotext = shutil.which("pdftotext")
-    if pdftotext is None:
-        pytest.skip("pdftotext not installed")
-    text = subprocess.run([pdftotext, str(OUT / "abstract-sentinel-playbook.pdf"), "-"], check=True, capture_output=True, text=True).stdout
-    assert not POWERSHELL.search(text)
-    assert "quick start" not in text.lower()
+def test_every_powershell_block_shown_has_a_proof_entry():
+    """PowerShell is back on the page (2026-12-04): each block printed has a passing run of its exact text in proof.json,
+    and the two PowerShell methods have their cards. A block without one stays off; the guided installer script has none."""
+    proof = blocks.load_proof()
+    printed = {html.unescape(x) for x in re.findall(r"<pre><code>(.*?)</code></pre>", PAGE, re.S)}
+    ps = [b for b in blocks.code_blocks(WT) if b["kind"] == "powershell"]
+    shown = [b for b in ps if b["code"] in printed]
+    assert len(shown) >= 20, len(shown)
+    for b in shown:
+        rec = proof["blocks"].get(b["key"], {})
+        assert rec.get("status") == "passed", b["id"]
+    assert {"template-powershell", "manual-powershell"} <= {c[0] for c in T.CARDS}
+    assert '<span class="lang">PowerShell</span>' in PAGE
+    assert not re.search(r'href="files/Install-AbstractSentinel\.ps1"', PAGE)

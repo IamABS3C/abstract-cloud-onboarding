@@ -374,7 +374,13 @@
               ],
               "visualization": "areachart",
               "chartSettings": {
-                "showLegend": true
+                "showLegend": true,
+                "seriesLabelSettings": [
+                  {
+                    "seriesName": "AbstractEventLogs_CL",
+                    "color": "pink"
+                  }
+                ]
               }
             },
             "name": "ov-over-time",
@@ -395,7 +401,15 @@
               "crossComponentResources": [
                 "{Workspace}"
               ],
-              "visualization": "piechart"
+              "visualization": "piechart",
+              "chartSettings": {
+                "seriesLabelSettings": [
+                  {
+                    "seriesName": "AbstractEventLogs_CL",
+                    "color": "pink"
+                  }
+                ]
+              }
             },
             "name": "ov-by-table",
             "customWidth": "40"
@@ -1119,7 +1133,15 @@
               "crossComponentResources": [
                 "{Workspace}"
               ],
-              "visualization": "timechart"
+              "visualization": "timechart",
+              "chartSettings": {
+                "seriesLabelSettings": [
+                  {
+                    "seriesName": "AbstractEventLogs_CL",
+                    "color": "pink"
+                  }
+                ]
+              }
             },
             "name": "h-rows"
           },
@@ -1336,7 +1358,7 @@
                     "formatter": 3,
                     "formatOptions": {
                       "min": 0,
-                      "palette": "red"
+                      "palette": "redBright"
                     }
                   },
                   {
@@ -1427,7 +1449,7 @@
                     "formatter": 3,
                     "formatOptions": {
                       "min": 0,
-                      "palette": "red"
+                      "palette": "redBright"
                     }
                   },
                   {
@@ -1575,7 +1597,7 @@
                     "formatter": 3,
                     "formatOptions": {
                       "min": 0,
-                      "palette": "red"
+                      "palette": "redBright"
                     }
                   },
                   {
@@ -1639,7 +1661,7 @@
                     "formatter": 3,
                     "formatOptions": {
                       "min": 0,
-                      "palette": "red"
+                      "palette": "redBright"
                     }
                   }
                 ],
@@ -1680,7 +1702,7 @@
                     "formatter": 3,
                     "formatOptions": {
                       "min": 0,
-                      "palette": "red"
+                      "palette": "redBright"
                     }
                   },
                   {
@@ -1744,7 +1766,7 @@
                     "formatter": 3,
                     "formatOptions": {
                       "min": 0,
-                      "palette": "red"
+                      "palette": "redBright"
                     }
                   }
                 ],
@@ -1785,7 +1807,7 @@
                     "formatter": 3,
                     "formatOptions": {
                       "min": 0,
-                      "palette": "red"
+                      "palette": "redBright"
                     }
                   }
                 ],
@@ -1813,7 +1835,7 @@
           {
             "type": 1,
             "content": {
-              "json": "**Detections & response.** Alerts and incidents raised in Microsoft Sentinel from Abstract data, and the findings Abstract's own detections delivered (when a route from Abstract Findings sends them here). Incidents marked false or benign positive are candidates for the Tune at source playbook, which turns the finding into a filter in the Abstract pipeline.",
+              "json": "**Detections & response.** Alerts and incidents raised in Microsoft Sentinel from Abstract data, and the findings Abstract's own detections delivered (when a route from Abstract Findings sends them here). Incidents marked false or benign positive are candidates for the Tune at source playbook, which creates an Abstract tuning filter for the incident's source IP. It suppresses matching findings once it is applied to the rule in Abstract.",
               "style": "info"
             },
             "name": "g-detections",
@@ -1906,7 +1928,7 @@
                     "formatter": 3,
                     "formatOptions": {
                       "min": 0,
-                      "palette": "red"
+                      "palette": "redBright"
                     }
                   }
                 ],
@@ -2070,7 +2092,7 @@
                   },
                   {
                     "seriesName": "Medium",
-                    "color": "yellow"
+                    "color": "orange"
                   },
                   {
                     "seriesName": "Low",
@@ -2209,7 +2231,13 @@
               ],
               "visualization": "barchart",
               "chartSettings": {
-                "showLegend": true
+                "showLegend": true,
+                "seriesLabelSettings": [
+                  {
+                    "seriesName": "AbstractEventLogs_CL",
+                    "color": "pink"
+                  }
+                ]
               }
             },
             "name": "c-per-day",

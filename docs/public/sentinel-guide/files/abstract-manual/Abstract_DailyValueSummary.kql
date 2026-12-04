@@ -1,4 +1,4 @@
-// Abstract — Daily value & reduction summary (roll up per day for outbrief).
+// Abstract Security - Daily volume and aggregation summary (one row per day).
 // Findings are the Abstract findings the asim-alert lane writes to ASimAlertEventLogs, one per finding id (the rows the rule
 // "Abstract Security - Finding" reads); HighFindings are those with EventSeverity High, the highest ASIM severity.
 // Without the asim-alert lane both are 0.

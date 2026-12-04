@@ -123,7 +123,7 @@
                 "path": "/Incidents/Comment",
                 "body": {
                   "incidentArmId": "@triggerBody()?['object']?['id']",
-                  "message": "<h3>Abstract Security \u2014 related pipeline events (last @{parameters('lookbackHours')}h)</h3><p>Returned <b>@{length(coalesce(body('Search_Abstract_events')?['events'], json('[]')))}</b> events from the Abstract pipeline. Top matches:</p><pre>@{substring(string(coalesce(body('Search_Abstract_events')?['events'], json('[]'))), 0, min(2800, length(string(coalesce(body('Search_Abstract_events')?['events'], json('[]'))))))}</pre>"
+                  "message": "<h3>Abstract Security - Enrich Incident</h3><p>Related Abstract events from the last @{parameters('lookbackHours')}h. Returned <b>@{length(coalesce(body('Search_Abstract_events')?['events'], json('[]')))}</b> events from the Abstract pipeline. Top matches:</p><pre>@{substring(string(coalesce(body('Search_Abstract_events')?['events'], json('[]'))), 0, min(2800, length(string(coalesce(body('Search_Abstract_events')?['events'], json('[]'))))))}</pre>"
                 }
               }
             },
@@ -161,7 +161,7 @@
                   "path": "/Incidents/Comment",
                   "body": {
                     "incidentArmId": "@triggerBody()?['object']?['id']",
-                    "message": "<p><b>Abstract Security</b>: Abstract-Enrich-Incident ran, but the Abstract API key is not configured (the playbook's keyVaultSecretUri is empty), so this incident was not enriched with Abstract events.</p><p>To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key, or set keyVaultSecretUri to the Key Vault secret that holds the key (with keyVaultMode None, or in this playbook: Logic app &gt; Parameters); the playbook's managed identity needs Key Vault Secrets User on that secret.</p>"
+                    "message": "<p><b>Abstract Security</b>: Enrich Incident ran, but the Abstract API key is not configured (the playbook's keyVaultSecretUri is empty), so this incident was not enriched with Abstract events.</p><p>To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key, or set keyVaultSecretUri to the Key Vault secret that holds the key (with keyVaultMode None, or in this playbook: Logic app &gt; Parameters); the playbook's managed identity needs Key Vault Secrets User on that secret.</p>"
                   }
                 }
               }

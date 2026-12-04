@@ -31,7 +31,7 @@
       "properties": {
         "connectorUiConfig": {
           "id": "AbstractSecurityConnector",
-          "title": "Abstract Security (Security Data Pipeline)",
+          "title": "Abstract Security",
           "publisher": "Abstract Security",
           "logo": "[parameters('logoUrl')]",
           "descriptionMarkdown": "**Abstract Security** delivers normalized security events into Microsoft Sentinel through the Azure Monitor Logs Ingestion API (Data Collection Rule). Use this connector to confirm delivery and jump to the deployment + setup steps.",

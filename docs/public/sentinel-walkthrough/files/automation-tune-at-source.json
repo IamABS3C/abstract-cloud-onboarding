@@ -1,6 +1,6 @@
 {
   "properties": {
-    "displayName": "Abstract - Tune at source on closed Abstract incidents",
+    "displayName": "Abstract Security - Tune at source on closed Abstract incidents",
     "order": 3,
     "triggeringLogic": {
       "isEnabled": false,

@@ -175,17 +175,23 @@ def test_content_hub_opt_in_installs_each_recorded_solution_once(stubbed):
     rs = armeval.deploy(TEMPLATE, params, want=All())
     script = next(r for r in rs if r.type == "Microsoft.Resources/deploymentScripts")
     env = {e["name"]: e.get("value") for e in script.properties["environmentVariables"]}
-    assert env["CONTENT_IDS"].split() == ["azuresentinel.azure-sentinel-solution-commoneventformat",
-                                          "azuresentinel.azure-sentinel-solution-okta"]
+    # each vendor's own solution, then the solutions whose rules read its table (build_forms.py HUB_EXTRAS), each once
+    want = list(dict.fromkeys(i for v in ["csl-cef", "csl-acs", "okta", "aws-vpcflow"] for i in HUB[v]["contentIds"]))
+    assert env["CONTENT_IDS"].split() == want
+    assert want[:2] == ["azuresentinel.azure-sentinel-solution-commoneventformat", "azuresentinel.azure-sentinel-solution-paloaltopanos"]
+    assert "azuresentinel.azure-sentinel-solution-okta" in want and len(want) == len(set(want))
     roles = [r for r in rs if r.type == "Microsoft.Authorization/roleAssignments" and "ab8e14d6" in r.properties["roleDefinitionId"]]
     assert len(roles) == 1   # Microsoft Sentinel Contributor, resource group scope
 
 
 def test_content_hub_gaps_are_recorded_not_guessed():
     gaps = {k for k, v in HUB.items() if v["gap"]}
-    assert {"aws-vpcflow", "syslog-appliances"} <= gaps and "cisco-umbrella" not in gaps
-    assert HUB["syslog-appliances"]["contentIds"] == ["azuresentinel.azure-sentinel-solution-iscbind"]
-    assert HUB["aws-vpcflow"]["contentIds"] == []
+    assert "aws-vpcflow" in gaps and "syslog-appliances" not in gaps and "cisco-umbrella" not in gaps
+    # Sophos XG and Veeam ids corrected 2026-12-04 and installed in the lab (evidence 211)
+    assert HUB["syslog-appliances"]["contentIds"] == ["azuresentinel.azure-sentinel-solution-iscbind",
+                                                      "azuresentinel.azure-sentinel-solution-sophosxgfirewall",
+                                                      "veeamsoftware.azure-sentinel-solution-veeamapp"]
+    assert "AWS VPC Flow Logs" in HUB["aws-vpcflow"]["gap"]   # not in the Content hub catalog; its other solutions still install
     # approved by the owner 2026-12-03 from the lab catalog's id; not yet lab-proven as an install
     assert HUB["cisco-umbrella"]["contentIds"] == ["azuresentinel.azure-sentinel-solution-ciscoumbrella"]
 

@@ -58,3 +58,19 @@ def test_deployment_script_decision(tmp_path, name, want_rc, check, extra):
     assert r.returncode == want_rc, ctx
     assert onargv == 0, ctx  # the secret never appears on a command line
     assert check(counts), ctx
+
+
+def test_logo_upload_is_optional_binary_and_never_fatal():
+    """Brand audit item 21: the solution's app script sets the Abstract logo on the app it registers (Graph PUT
+    /applications/{id}/logo), proven in the lab 2026-12-04 (tools/sentinel-solution/lab/evidence/212-entra-app-logo.json).
+    The deployment script image has no curl, so python3 sends the PNG; the token reaches it on stdin; a failure warns."""
+    text = SCRIPT.read_text()
+    block = text[text.index("# --- App logo (optional)"):text.index("# --- Secret: rotate only when necessary")]
+    assert 'if [ -n "${APP_LOGO_B64:-}" ]' in block and "curl" not in block.replace("no curl", "")
+    assert "python3 -c" in block and "sys.stdin.read()" in block and "/logo" in block and "image/png" in block
+    assert "die " not in block and "warn " in block
+    repo = HERE.parents[2]
+    bicep = (repo / "templates/azure/azure-destination-sentinel-solution/app-script.bicep").read_text()
+    assert "loadFileAsBase64('../_modules/sentinel-app-logo.png')" in bicep
+    assert (repo / "templates/azure/_modules/sentinel-app-logo.png").read_bytes() == \
+        (repo / "tools/sentinel-solution/brand/assets/entra-app-215.png").read_bytes()

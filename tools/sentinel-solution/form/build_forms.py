@@ -268,7 +268,7 @@ VENDOR_SOLUTIONS = {
                         "contentId": "azuresentinel.azure-sentinel-solution-crowdstrikefalconep",
                         "tables": "ASimAuthenticationEventLogs, ASimProcessEventLogs and 6 more ASim tables"},
     "aws-vpcflow": {"label": "AWS VPC Flow Logs", "solution": "AWS VPC Flow Logs", "contentId": ""},
-    "zscaler-nss-web": {"label": "Zscaler NSS web logs", "solution": "Zscaler Internet Access CCF", "contentId": "zscaler.zscaler_zia"},
+    "zscaler-nss-web": {"label": "Zscaler NSS web logs", "solution": "Zscaler Internet Access", "contentId": "zscaler.zscaler_zia"},
     "syslog-appliances": {"label": "Syslog (ISC BIND, Sophos XG, Veeam)", "solution": "ISC Bind, Sophos XG Firewall, Veeam App",
                           "contentId": "azuresentinel.azure-sentinel-solution-iscbind"},
     # contentId read from the lab workspace's Content hub catalog (contentProductPackages) on 2026-12-01 and 2026-12-02;
@@ -281,6 +281,56 @@ VENDOR_SOLUTIONS = {
     "asim-user-management": {"label": "ASIM User Management", "solution": "", "contentId": ""},
 }
 ABSTRACT_PACKAGE_NAME = "Abstract Security for Microsoft Sentinel"
+# The package version, build_content.py VERSION: the Template Spec version follows it (brand audit item 12).
+PACKAGE_VERSION = re.search(r'^VERSION = "([^"]+)"', (Path(__file__).resolve().parents[1] / "build_content.py").read_text(), re.M).group(1)
+
+# The further Content hub solutions installContentHubSolutions installs for each vendor option, after the option's own
+# solution above: the solutions whose analytics rules read the table that option fills. Chosen from the vendor content
+# inventory (tools/sentinel_walkthrough/data/vendor-content.json, built 2026-12-03 from the Azure-Sentinel repository and
+# the lab workspace's Content hub catalog): every entry is in that catalog and has at least one analytics rule whose
+# verdict for this option is yes or conditional (test_content_hub_solutions_read_our_data). Vendor solutions first, then
+# Microsoft's Essentials solutions (their ASIM rules reach the table through Microsoft's per-vendor parsers), then one
+# threat-intelligence solution, whose rules also need a threat-intelligence feed in the workspace.
+TI_SOLUTION = ("Threat Intelligence (NEW)", "azuresentinel.azure-sentinel-solution-threatintelligence-updated")
+ESSENTIALS = {
+    "dns": ("DNS Essentials", "azuresentinel.azure-sentinel-solution-dns-domain"),
+    "network": ("Network Session Essentials", "azuresentinel.azure-sentinel-solution-networksession"),
+    "web": ("Web Session Essentials", "azuresentinel.azure-sentinel-solution-websession-domain"),
+    "malware": ("Malware Protection Essentials", "azuresentinel.azure-sentinel-solution-malwareprotection"),
+    "endpoint": ("Endpoint Threat Protection Essentials", "azuresentinel.azure-sentinel-solution-endpointthreat"),
+    "cloud-identity": ("Cloud Identity Threat Protection Essentials", "azuresentinel.azure-sentinel-solution-cloudthreatdetection"),
+    "multi-cloud": ("Multi Cloud Attack Coverage Essentials - Resource Abuse", "azuresentinel.azure-sentinel-solution-multicloudattackcoverage"),
+}
+PAN_OS = ("Palo Alto PAN-OS", "azuresentinel.azure-sentinel-solution-paloaltopanos")
+CISCO_ASA = ("Cisco ASA", "azuresentinel.azure-sentinel-solution-ciscoasa")
+HUB_EXTRAS = {
+    "csl-cef": [PAN_OS, CISCO_ASA, ESSENTIALS["dns"], ESSENTIALS["network"], ESSENTIALS["web"], TI_SOLUTION],
+    "csl-acs": [CISCO_ASA, ESSENTIALS["dns"], ESSENTIALS["network"], ESSENTIALS["web"], TI_SOLUTION],
+    "zscaler-nss-web": [ESSENTIALS["web"], TI_SOLUTION],
+    "syslog": [ESSENTIALS["network"], ESSENTIALS["malware"], ESSENTIALS["dns"]],
+    "syslog-appliances": [("Sophos XG Firewall", "azuresentinel.azure-sentinel-solution-sophosxgfirewall"),
+                          ("Veeam App", "veeamsoftware.azure-sentinel-solution-veeamapp")],
+    "windows-securityevent": [("Microsoft Active Directory Tier Model", "azuresentinel.azure-sentinel-solution-microsoftadtiermodel"),
+                              ESSENTIALS["endpoint"], ESSENTIALS["malware"], ESSENTIALS["network"], TI_SOLUTION],
+    "aws-cloudtrail": [ESSENTIALS["multi-cloud"], ESSENTIALS["cloud-identity"], TI_SOLUTION],
+    "aws-vpcflow": [ESSENTIALS["network"], TI_SOLUTION],
+    "crowdstrike-fdr": [ESSENTIALS["network"], ESSENTIALS["dns"], ESSENTIALS["malware"], TI_SOLUTION],
+}
+
+
+def hub_solutions(option: str) -> list[tuple[str, str]]:
+    """(display name, contentId) of every Content hub solution installContentHubSolutions installs for one vendor option:
+    the option's own solution(s), then HUB_EXTRAS. A named solution with no recorded contentId keeps an empty id."""
+    v = VENDOR_SOLUTIONS[option]
+    own = [n.strip() for n in v.get("solution", "").split(",") if n.strip()]
+    extras = HUB_EXTRAS.get(option, [])
+    out = [(own[0], v.get("contentId", ""))] if own else []
+    for name in own[1:]:
+        out.append((name, next((i for n, i in extras if n == name), "")))
+    out += [(n, i) for n, i in extras if n not in own]
+    return out
+
+
 LAKE_CATEGORIES = [  # common Abstract event.category values (the ASIM route selectors match on these); matched with has
     ("network", "Firewall, flow and connection events. The usual lake candidate: high volume, rarely alerted on."),
     ("web", "Proxy and web-gateway traffic."),
@@ -422,11 +472,11 @@ TOOLTIP = {
         "vendor's solution."
     ),
     "installContentHubSolutions": (
-        "What: installs each selected vendor's Microsoft solution from Content hub, as Content hub > Install does. "
-        "When: unless already installed. Consequence: adds connector pages, rule templates, hunting queries, "
-        "workbooks and parsers, but no rule, table or polling connector; vendors with no recorded solution are listed "
-        "in output contentHubSkippedLanes. Runs a script with Microsoft Sentinel Contributor here. Portal: Microsoft "
-        "Sentinel > Content hub > Installed."
+        "What: installs from Content hub each selected vendor's Microsoft solution and the solutions whose rules read "
+        "its table (listed below). When: unless already installed. Consequence: connector pages, rule templates, "
+        "hunting queries, workbooks and parsers; no rule, table or polling connector. Vendors with none are in output "
+        "contentHubSkippedLanes. Runs a script with Microsoft Sentinel Contributor here. Portal: Microsoft Sentinel > "
+        "Content hub > Installed."
     ),
     "laneFamilies": (
         "What: families of vendor tables that get a Data Collection Rule of their own on the same endpoint (each "
@@ -1183,9 +1233,14 @@ def build() -> tuple[list, list, dict, str]:
                   "With Store each event once (Data collection tab) and Store each vendor event once both on, "
                   "AbstractEventLogs_CL keeps only the events no vendor, ASIM or lake table takes; with either off, it also "
                   "keeps every vendor event."),
-        checkbox("installContentHubSolutions", "Also install each selected vendor's Microsoft solution from Content hub",
+        checkbox("installContentHubSolutions", "Also install each selected vendor's Microsoft solutions from Content hub",
                  TOOLTIP["installContentHubSolutions"],
                  default=False),
+        info("hubSets", "[concat('Content hub solutions this installs: ', " + ", ".join(
+            f"if(contains(coalesce(steps('vendors').nativeVendors, parse('[]')), '{o}'), '{VENDOR_SOLUTIONS[o]['label']}: "
+            f"{', '.join(n for n, i in hub_solutions(o) if i)}. ', '')"
+            for o in VENDOR_SOLUTIONS if any(i for _, i in hub_solutions(o))) + ")]",
+             visible="[and(steps('vendors').installContentHubSolutions, not(empty(coalesce(steps('vendors').nativeVendors, parse('[]')))))]"),
         dropdown("laneFamilies", "Family rules",
                  TOOLTIP["laneFamilies"],
                  [{"label": f, "value": f, "description": f"Vendor tables: {d}."} for f, d in family_text.items()],
@@ -1247,7 +1302,7 @@ def build() -> tuple[list, list, dict, str]:
              f"'. Deploying updates it in place; your own rules, workbooks and playbooks are not touched.')]",
              visible=f"[not(empty({abstract_pkg}.properties.version))]"),
         checkbox("deployDataConnectors", "Data connector tile",
-                 "What: the 'Abstract Security (Security Data Pipeline)' tile in Microsoft Sentinel > Data connectors. "
+                 "What: the 'Abstract Security' tile in Microsoft Sentinel > Data connectors. "
                  "Its status reads AbstractEventLogs_CL and Abstract rows in the ASim tables. Consequence: none on data; "
                  "it only shows whether data is arriving. Portal: Microsoft Sentinel > Data connectors."),
         checkbox("deployParsers", "ASim_AbstractEvent parser",
@@ -1255,7 +1310,7 @@ def build() -> tuple[list, list, dict, str]:
                  "it. Consequence: without it three of the four hunting queries and the Abstract workbook fail. Portal: Log Analytics workspace > Logs > "
                  "Functions."),
         checkbox("deployAnalyticsRules", "Analytics rules (6)",
-                 "What: 'Abstract Security - High or Critical event', 'Abstract - Repeated auth failures followed by "
+                 "What: 'Abstract Security - High or Critical event', 'Abstract Security - Repeated auth failures followed by "
                  "success' and 'Abstract Security - Finding' (Abstract findings in ASimAlertEventLogs), and three health rules: "
                  "'Data stopped arriving', 'New source seen' and 'Ingestion errors'. They read AbstractEventLogs_CL and the "
                  "ASim tables directly. Consequence: none until you turn one on below."),
@@ -1271,15 +1326,16 @@ def build() -> tuple[list, list, dict, str]:
                   {"label": "Health: Azure refused Abstract events", "value": "ingestion-errors"}],
                  default=[], multiselect=True, required=False, visible="[steps('content').deployAnalyticsRules]"),
         checkbox("deployHuntingQueries", "Hunting queries (4)",
-                 "What: 'Rare or newly-seen product', 'High cumulative-risk identities', 'Daily value & reduction "
+                 "What: 'Rare or newly-seen product', 'High cumulative-risk identities', 'Daily volume and aggregation "
                  "summary' and 'Sources stored only in the Abstract table'. Portal: Microsoft Sentinel > Hunting > Queries."),
         checkbox("deployWorkbooks", "Workbook: Abstract Security for Microsoft Sentinel",
-                 "What: one workbook with tabs for overview, sources and coverage, data health, security activity, "
-                 "detections and response, and cost and volume. Portal: Microsoft Sentinel > Workbooks > My workbooks."),
-        checkbox("deployAutomationRules", "Automation rule: tag and prioritise Abstract incidents",
+                 "What: one workbook with eight tabs: overview, sources and coverage, data health, security activity, "
+                 "detections and response, cost and volume, compare workspaces, and how to use. Portal: Microsoft Sentinel > "
+                 "Workbooks > My workbooks."),
+        checkbox("deployAutomationRules", "Automation rule: label Abstract incidents",
                  "What: labels incidents raised by this solution's rules. Consequence: none until it is turned on below."),
         checkbox("enableAutomationRules", "Turn the automation rules on",
-                 "What: turns on the tag-and-prioritise rule and, when the Playbooks tab installs them, the rules that run Verdict "
+                 "What: turns on the labelling rule and, when the Playbooks tab installs them, the rules that run Verdict "
                  "and Tune at source. Consequence: they act on new incidents from this solution's rules.", default=False),
     ]
 
@@ -1804,9 +1860,8 @@ def build() -> tuple[list, list, dict, str]:
         if extra and isinstance(el.get("toolTip"), str):
             el["toolTip"] = el["toolTip"].rstrip() + " " + extra
 
-    description = ("**Abstract Security for Microsoft Sentinel** sets up, in one deployment, everything Abstract needs to "
-                   "deliver data into Microsoft Sentinel. Choose the resource group that holds your Sentinel workspace, "
-                   "or a new one. Every field below explains what it sets, when to change it and what follows.")
+    description = ("Choose the resource group that holds your Sentinel workspace, or a new one. Every field below explains "
+                   "what it sets, when to change it and what follows.")
     return basics, steps, outputs, description
 
 
@@ -2036,8 +2091,9 @@ def installer(form: dict) -> dict:
         "parameters": {
             "templateSpecName": {"type": "string", "defaultValue": "abstract-sentinel-solution",
                                  "metadata": {"description": "Name of the Template Spec."}},
-            "templateSpecVersion": {"type": "string", "defaultValue": "1.0.0",
-                                    "metadata": {"description": "Version of the Template Spec."}},
+            "templateSpecVersion": {"type": "string", "defaultValue": PACKAGE_VERSION,
+                                    "metadata": {"description": "Version of the Template Spec. The default is the version of "
+                                                                "the Abstract Security for Microsoft Sentinel package it holds."}},
             "location": {"type": "string", "defaultValue": "[resourceGroup().location]",
                          "metadata": {"description": "Region of the Template Spec resource. Where the solution itself deploys is chosen in the form."}},
         },
@@ -2061,19 +2117,20 @@ HUB_SOLUTIONS = SOLUTION / "content" / "content-hub-solutions.json"
 
 
 def content_hub_solutions() -> dict:
-    """content/content-hub-solutions.json, which main.bicep loads for installContentHubSolutions: per vendor lane option,
-    the Content hub solutions VENDOR_SOLUTIONS names and the contentIds it records. A lane whose solutions outnumber its
-    recorded ids, or that has none, carries a gap: it is skipped and named in the deployment's contentHubSkippedLanes,
-    never guessed. Written from VENDOR_SOLUTIONS so the two cannot drift (build_forms.py --check)."""
+    """content/content-hub-solutions.json, which main.bicep loads for installContentHubSolutions: per vendor option, the
+    Content hub solutions hub_solutions() names (the option's own, then HUB_EXTRAS) and their contentIds. A named solution
+    with no recorded id is a gap: it is skipped and named in the deployment's contentHubSkippedLanes, never guessed; the
+    option's other ids still install. Written from VENDOR_SOLUTIONS and HUB_EXTRAS so they cannot drift (--check)."""
     lanes = {}
-    for option, v in VENDOR_SOLUTIONS.items():
-        names = [n.strip() for n in v.get("solution", "").split(",") if n.strip()]
-        ids = [i for i in [v.get("contentId", "")] if i]
+    for option in VENDOR_SOLUTIONS:
+        sols = hub_solutions(option)
+        names = [n for n, _ in sols]
+        ids = list(dict.fromkeys(i for _, i in sols if i))
+        missing = [n for n, i in sols if not i]
         if not names:
             gap = "no vendor Content hub solution: the lane writes a Microsoft ASim table"
-        elif len(ids) < len(names):
-            known = "; ".join(names[len(ids):]) if ids else "; ".join(names)
-            gap = f"no Content hub contentId recorded for {known}"
+        elif missing:
+            gap = f"no Content hub contentId recorded for {'; '.join(missing)}"
         else:
             gap = ""
         lanes[option] = {"solutions": names, "contentIds": ids, "gap": gap}

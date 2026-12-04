@@ -167,91 +167,120 @@
         "status": "pass",
         "seconds": 39,
         "read_back": "default",
-        "sha256": "58f8267b97d18f813d2c2393bc2d5fc048351690a80b5cac6dc8a3e541b1645f"
+        "sha256": "58f8267b97d18f813d2c2393bc2d5fc048351690a80b5cac6dc8a3e541b1645f",
+        "ran_on": "2026-12-04",
+        "where": "Azure Cloud Shell, scratch resource group abs-ps-proof-1203 (capture-1203 ps-proof.json)"
       },
       "dce": {
         "status": "pass",
         "seconds": 13,
-        "read_back": "https://abstract-dce-ps-....eastus-1.ingest.monitor.azure.com",
-        "sha256": "35e61a40759fb8f4699d3290266c0ee09b00d784bfbaab3b8396939a39f9ea7d"
+        "read_back": "https://abstract-dce-<x>.eastus-1.ingest.monitor.azure.com",
+        "sha256": "35e61a40759fb8f4699d3290266c0ee09b00d784bfbaab3b8396939a39f9ea7d",
+        "ran_on": "2026-12-04",
+        "where": "Azure Cloud Shell, scratch resource group abs-ps-proof-1203 (capture-1203 ps-proof.json)"
       },
       "table": {
         "status": "pass",
         "seconds": 22,
-        "read_back": "75",
-        "sha256": "c18753b2cccc8fe413c5d0d421ee2fb144d4054d66f1364ba9707c0ef4765431"
+        "read_back": "columns 75",
+        "sha256": "c18753b2cccc8fe413c5d0d421ee2fb144d4054d66f1364ba9707c0ef4765431",
+        "ran_on": "2026-12-04",
+        "where": "Azure Cloud Shell, scratch resource group abs-ps-proof-1203 (capture-1203 ps-proof.json)"
       },
       "app": {
         "status": "pass",
         "seconds": 3,
-        "read_back": "credential EndDateTime one year out; Key Vault secret Updated at run time",
-        "sha256": "71c2078d03a5fd8b8924b37dee5b8d98c2f69973f93369c054370976d9c2725b"
+        "read_back": "apps=1; cred end 2027-12-04; sp=True; kv secret 2026-12-04T00:30:30",
+        "sha256": "71c2078d03a5fd8b8924b37dee5b8d98c2f69973f93369c054370976d9c2725b",
+        "ran_on": "2026-12-04",
+        "where": "Azure Cloud Shell, scratch resource group abs-ps-proof-1203 (capture-1203 ps-proof.json)"
       },
       "rule": {
-        "status": "not re-proven",
+        "status": "pass",
         "seconds": 8,
         "read_back": "Custom-AbstractEventLogs_CL, Microsoft-CommonSecurityLog",
         "sha256": "a2b95d8a2ff9877350e0ea23c900783fce23bad24b429a3725854d1828d39488",
-        "note": "The block text is unchanged, but it ran in Cloud Shell against the earlier three-dataflow rule file. The file is now the two-dataflow rule and local pwsh cannot run it, so the guide labels the block From Microsoft Learn."
+        "ran_on": "2026-12-04",
+        "where": "Azure Cloud Shell, scratch resource group abs-ps-proof-1203 (capture-1203 ps-proof.json)"
       },
       "errors": {
         "status": "pass",
         "seconds": 3,
-        "read_back": "True",
-        "sha256": "0522d8003c067bc3d662f4b8ae4caceda26447e8aebcff61d0763b1a7786b401"
+        "read_back": "LogErrors enabled True",
+        "sha256": "0522d8003c067bc3d662f4b8ae4caceda26447e8aebcff61d0763b1a7786b401",
+        "ran_on": "2026-12-04",
+        "where": "Azure Cloud Shell, scratch resource group abs-ps-proof-1203 (capture-1203 ps-proof.json)"
       },
       "role": {
         "status": "pass",
         "seconds": 5,
         "read_back": "Monitoring Metrics Publisher",
-        "sha256": "c54f5c2d7e2a200ec6d89a6379ed8d0b98929f8ace89b65ca787fcba03f96182"
+        "sha256": "c54f5c2d7e2a200ec6d89a6379ed8d0b98929f8ace89b65ca787fcba03f96182",
+        "ran_on": "2026-12-04",
+        "where": "Azure Cloud Shell, scratch resource group abs-ps-proof-1203 (capture-1203 ps-proof.json)"
       },
       "destination": {
         "status": "pass",
         "seconds": 1,
-        "read_back": "five values printed (no secret)",
-        "sha256": "ca8e8434fd3afaf1090505d8272c391c95dae84b990c590a0fc6c704b564f617"
+        "read_back": "five values printed (tenant id, client id, DCE URL, DCR immutable id, stream name); masked",
+        "sha256": "ca8e8434fd3afaf1090505d8272c391c95dae84b990c590a0fc6c704b564f617",
+        "ran_on": "2026-12-04",
+        "where": "Azure Cloud Shell, scratch resource group abs-ps-proof-1203 (capture-1203 ps-proof.json)"
       },
       "check": {
         "status": "pass",
         "seconds": 4,
-        "read_back": "rerun with the current text (ago(1d)) against abstract-manual-ws: 15 Check Point rows with CollectorHostName Abstract",
-        "sha256": "99e2d14159ecc0b255ba0f52b0ae2a7d5502508875599c6f55cbc70dc264cd49"
+        "read_back": "read-only on the lab workspace ($Rg/$Ws set to it): 19 Check Point rows with CollectorHostName Abstract in the last day, in 11 DeviceVendor/Product/Activity groups; DCRLogErrors returned 1 group",
+        "sha256": "99e2d14159ecc0b255ba0f52b0ae2a7d5502508875599c6f55cbc70dc264cd49",
+        "ran_on": "2026-12-04",
+        "where": "Azure Cloud Shell, scratch resource group abs-ps-proof-1203 (capture-1203 ps-proof.json)"
       },
       "content-parser": {
         "status": "pass",
         "seconds": 2,
         "read_back": "ASim_AbstractEvent",
-        "sha256": "44be85c03737c328187b5f02298ebdb5f816c3a9a50b04fbda7b598621a4b2d1"
+        "sha256": "44be85c03737c328187b5f02298ebdb5f816c3a9a50b04fbda7b598621a4b2d1",
+        "ran_on": "2026-12-04",
+        "where": "Azure Cloud Shell, scratch resource group abs-ps-proof-1203 (capture-1203 ps-proof.json)"
       },
       "content-rules": {
         "status": "pass",
         "seconds": 8,
-        "read_back": "6",
-        "sha256": "8a5ee1e548fdc731cfc2599ed2ac4bac669963610006badd85495b99df9009f2"
+        "read_back": "Abstract rules 6",
+        "sha256": "8a5ee1e548fdc731cfc2599ed2ac4bac669963610006badd85495b99df9009f2",
+        "ran_on": "2026-12-04",
+        "where": "Azure Cloud Shell, scratch resource group abs-ps-proof-1203 (capture-1203 ps-proof.json)"
       },
       "content-workbook": {
         "status": "pass",
         "seconds": 2,
-        "read_back": "3 workbooks in the resource group (CLI run 1, PowerShell runs 2)",
-        "sha256": "1c4eb13ed036a33c7dbb74916d55939f1d7f3097de5d126232081f4f7eb069ff"
+        "read_back": "workbooks 1",
+        "sha256": "1c4eb13ed036a33c7dbb74916d55939f1d7f3097de5d126232081f4f7eb069ff",
+        "ran_on": "2026-12-04",
+        "where": "Azure Cloud Shell, scratch resource group abs-ps-proof-1203 (capture-1203 ps-proof.json)"
       },
       "content-automation": {
         "status": "pass",
         "seconds": 1,
-        "read_back": "1",
-        "sha256": "dccc661c42e2657e5d705dfd4fe9fc43bb6adad4911890f1d5ee9d6b13b16500"
+        "read_back": "order 1",
+        "sha256": "dccc661c42e2657e5d705dfd4fe9fc43bb6adad4911890f1d5ee9d6b13b16500",
+        "ran_on": "2026-12-04",
+        "where": "Azure Cloud Shell, scratch resource group abs-ps-proof-1203 (capture-1203 ps-proof.json)"
       },
       "content-playbooks": {
         "status": "pass",
         "seconds": 10,
-        "read_back": "3",
-        "sha256": "2676d0fddf19b71c9d52bb9436e242a3d6d258664e60d07afe3dea2b405484cb"
+        "read_back": "playbooks 3",
+        "sha256": "9a8aeeae2c001ab7780d9ab9fe2cb81bd329f0ef214d7e3abbee69bac764a4f7",
+        "ran_on": "2026-12-04",
+        "where": "Azure Cloud Shell, scratch resource group abs-ps-proof-1203 (capture-1203 ps-proof.json, fixed block with -ObjectType ServicePrincipal)"
       },
       "before": {
         "sha256": "704c3f4d5265491c16e8fc0cbc0ee0ae0507a42b3d6da2bfe36de6a29e9cb76a",
         "status": "pass",
-        "read_back": "settings block (current text, with Put) dot-sourced in Cloud Shell; Connect-AzAccount skipped"
+        "read_back": "Sub=True; Put=True; Fill=True",
+        "ran_on": "2026-12-04",
+        "where": "Azure Cloud Shell, scratch resource group abs-ps-proof-1203 (capture-1203 ps-proof.json)"
       }
     },
     "fixed": [
@@ -277,9 +306,7 @@
       }
     ],
     "note_on_settings": "Blocks 2 to 12.1 ran after an earlier settings block that lacked the Put helper; none of them calls Put. Blocks 12.2 to 12.5 and 11 ran with the current settings.",
-    "not_reproven": [
-      "rule"
-    ]
+    "not_reproven": []
   },
   "wizard": {
     "question": "Does the portal's New custom log (DCR-based) wizard accept a sample with id and type and the template's full transformation?",
