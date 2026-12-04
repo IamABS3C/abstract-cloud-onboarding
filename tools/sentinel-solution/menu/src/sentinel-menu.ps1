@@ -176,6 +176,7 @@ function Select-One([string]$Question, [object[]]$Items, [int]$Default = 1) {
     }
 }
 function Select-Many([string]$Question, [object[]]$Items, [string[]]$Default = @()) {
+    $Default = @($Default | Where-Object { $_ })   # a missing earlier value arrives as one empty entry
     if (-not $script:Interactive) { return , @($Default) }
     for ($i = 0; $i -lt $Items.Count; $i++) { Write-Host ('  {0,2}. {1}' -f ($i + 1), $Items[$i].label) }
     Write-Explain "Type numbers or names separated by commas, 'all', or 'none'."
@@ -224,6 +225,8 @@ function Assert-Login {
     Import-Module Az.Accounts, Az.Resources -ErrorAction Stop | Out-Null
     $ctx = Get-AzContext
     if (-not $ctx) { Write-Fail 'PowerShell is not signed in to Azure. Run: Connect-AzAccount   (Cloud Shell is signed in already.)'; exit 4 }
+    try { Get-AzResourceGroup -ErrorAction Stop | Select-Object -First 1 | Out-Null }
+    catch { Write-MenuLog "sign-in check: $_"; Write-Fail "The Azure sign-in no longer works ($($_.Exception.Message)). Run: Connect-AzAccount, then start the menu again."; exit 4 }
     if ($Subscription) {
         try { $ctx = Set-AzContext -Subscription $Subscription -ErrorAction Stop } catch { Write-Fail "Subscription '$Subscription' is not one you can use. List yours: Get-AzSubscription"; exit 4 }
     }
@@ -311,7 +314,8 @@ function Test-Prerequisite {
     Write-Ok ('PowerShell {0}, Az.Accounts {1}, Az.Resources {2}' -f $PSVersionTable.PSVersion, (Get-Module Az.Accounts).Version, (Get-Module Az.Resources).Version)
     $missing = $false
     foreach ($p in $script:Data.providers) {
-        $state = (Get-AzResourceProvider -ProviderNamespace $p -ErrorAction SilentlyContinue | Select-Object -First 1).RegistrationState
+        $prov = Get-AzResourceProvider -ProviderNamespace $p -ErrorAction SilentlyContinue | Select-Object -First 1
+        $state = if ($prov) { $prov.RegistrationState } else { $null }
         if ($state -eq 'Registered') { Write-Ok "Resource provider $p is registered" }
         else {
             $missing = $true

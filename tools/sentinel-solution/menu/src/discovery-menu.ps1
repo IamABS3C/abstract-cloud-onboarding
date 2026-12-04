@@ -133,6 +133,8 @@ function Assert-Login {
     Import-Module Az.Accounts, Az.Resources -ErrorAction Stop | Out-Null
     $ctx = Get-AzContext
     if (-not $ctx) { Write-Fail 'PowerShell is not signed in to Azure. Run: Connect-AzAccount   (Cloud Shell is signed in already.)'; exit 4 }
+    try { Get-AzResourceGroup -ErrorAction Stop | Select-Object -First 1 | Out-Null }
+    catch { Write-MenuLog "sign-in check: $_"; Write-Fail "The Azure sign-in no longer works ($($_.Exception.Message)). Run: Connect-AzAccount, then start the menu again."; exit 4 }
     if ($Subscription) { try { $ctx = Set-AzContext -Subscription $Subscription -ErrorAction Stop } catch { Write-Fail "Subscription '$Subscription' is not one you can use. List yours: Get-AzSubscription"; exit 4 } }
     $script:S.Sub = $ctx.Subscription.Id
     return $ctx
