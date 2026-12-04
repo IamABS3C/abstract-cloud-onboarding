@@ -581,7 +581,10 @@ function Show-Setting {
         $apps = @(Get-AzADApplication -DisplayName $app -ErrorAction SilentlyContinue)
         if ($apps.Count -ne 1) { Write-Fail "$($apps.Count) Entra apps are named '$app'; give -ClientId instead."; return $false }
         $cid = $apps[0].AppId
-    } elseif (-not $app) { $app = (Get-AzADApplication -ApplicationId $cid -ErrorAction SilentlyContinue).DisplayName; if (-not $app) { $app = $cid } }
+    } elseif (-not $app) {
+        $appObj = Get-AzADApplication -ApplicationId $cid -ErrorAction SilentlyContinue | Select-Object -First 1
+        $app = if ($appObj) { $appObj.DisplayName } else { $cid }
+    }
     $tenant = $ctx.Tenant.Id
     $records = @(); $i = 0
     foreach ($r in $rules) {
@@ -617,8 +620,12 @@ function Show-Setting {
 # ---------------------------------------------------------------------------------------------------------------------
 function Invoke-LogQuery([string]$Query) {
     $r = Invoke-Arm POST "$($script:State.WSId)/api/query?api-version=2020-08-01" @{ query = $Query }
-    if (-not $r -or -not $r.tables) { return @() }
-    return , @($r.tables[0].rows)
+    # the answer names its keys Tables and Rows; a refused query (a table that does not exist yet) has none
+    $rows = [System.Collections.Generic.List[object]]::new()
+    if ($r -and $r.PSObject.Properties['Tables']) {
+        foreach ($tb in $r.Tables) { if ($tb.PSObject.Properties['Rows']) { foreach ($row in $tb.Rows) { $rows.Add($row) } }; break }
+    }
+    return [pscustomobject]@{ Rows = $rows; Count = $rows.Count }   # a wrapper, so one row is never unrolled into its values
 }
 function Test-Worked {
     $s = $script:State
@@ -641,14 +648,14 @@ function Test-Worked {
     Write-Explain 'A table with no rows is not proof that nothing was sent: new data takes a few minutes to show, and Abstract sends only the sources you routed to this destination.'
     foreach ($t in $tables) {
         $q = "$t | where TimeGenerated > ago(24h) | summarize Rows=count(), Last=max(TimeGenerated)"
-        $rows = Invoke-LogQuery $q
-        if (-not $rows -or -not $rows.Count) { $rows = Invoke-LogQuery $q }   # one retry: an empty answer can be transient
-        if ($rows -and $rows.Count -and [long]$rows[0][0] -gt 0) { Write-Ok ("{0}: {1} rows, last {2}" -f $t, $rows[0][0], $rows[0][1]) }
+        $res = Invoke-LogQuery $q
+        if (-not $res.Count) { $res = Invoke-LogQuery $q }   # one retry: an empty answer can be transient
+        if ($res.Count -and [long]$res.Rows[0][0] -gt 0) { Write-Ok ("{0}: {1} rows, last {2}" -f $t, $res.Rows[0][0], $res.Rows[0][1]) }
         else { Write-Check "${t}: no rows in 24 hours (or the table does not exist yet). Check Abstract routes a source to this destination." }
     }
     Write-Heading 'Ingestion errors'
     $err = Invoke-LogQuery 'DCRLogErrors | where TimeGenerated > ago(24h) | summarize Errors=count() by InputStreamId, OperationName | take 10'
-    if (-not $err -or -not $err.Count) { Write-Ok 'No rows in DCRLogErrors in 24 hours' } else { Write-Check 'DCRLogErrors has rows (stream, operation, count):'; $err | ForEach-Object { Write-Say ('      ' + ($_ -join '  ')) }; $problems = $true }
+    if (-not $err.Count) { Write-Ok 'No rows in DCRLogErrors in 24 hours' } else { Write-Check 'DCRLogErrors has rows (stream, operation, count):'; $err.Rows | ForEach-Object { Write-Say ('      ' + ($_ -join '  ')) }; $problems = $true }
     Write-Heading 'Analytics rules'
     $ar = Invoke-Arm GET "$($s.WSId)/providers/Microsoft.SecurityInsights/alertRules?api-version=2024-03-01"
     $mine = @($ar.value | Where-Object { $_.properties.PSObject.Properties.Name -contains 'displayName' -and $_.properties.displayName -like 'Abstract Security*' })
