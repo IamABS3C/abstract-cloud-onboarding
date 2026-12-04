@@ -33,6 +33,14 @@ def test_the_committed_folder_is_a_fresh_build(tmp_path):
     page.build(tmp_path)
     built, committed = _tree(tmp_path), _tree(OUT)
     assert sorted(built) == sorted(committed), "run: python -m tools.sentinel_discovery_page.page"
+    # deflate output can differ between zlib builds, so the zip is compared by its members, not its bytes
+    zname = f"files/{F.ZIP}"
+
+    def members(b: bytes) -> list:
+        import io
+        with zipfile.ZipFile(io.BytesIO(b)) as zf:
+            return [(i.filename, i.external_attr, i.date_time, zf.read(i)) for i in zf.infolist()]
+    assert members(built.pop(zname)) == members(committed.pop(zname)), f"stale: {zname}"
     stale = [k for k in built if built[k] != committed[k]]
     assert not stale, f"stale: {stale}; run: python -m tools.sentinel_discovery_page.page"
 
