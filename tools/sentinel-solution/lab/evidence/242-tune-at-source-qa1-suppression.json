@@ -1,0 +1,198 @@
+{
+ "what": "Round 4: Tune at Source suppression proven end to end on QA1 (IXu3wzoGTW, https://api.qa1.abstractsecurity.dev). A test rule of our own fires on every CloudTrail event of the dataset wasm-qa-functions (100 events every 5 minutes, three source IPs and about 60 events with no source_ipv4). The filter the fixed playbook writes for 96.246.140.131 is attached; findings are counted per source IP per 5-minute ingest batch, beside the events of the same batch. Then the round 3 playbook shape is attached as a control.",
+ "tenant": "QA1 IXu3wzoGTW (test only)",
+ "how_counted": "Abstract MCP aggregate_events (QA1): events | where data_stream.dataset == 'wasm-qa-functions' and (type == 'event' or rule.id == 'lSQVlnA9MH') | summarize n = count() by type, ip = tostring(source_ipv4), b = bin(ingested_time, 5m). Findings land 1 to 2 minutes after their batch; every zero below was re-read after the batch's findings for the other addresses had landed.",
+ "read_first": {
+  "acme_filters_read_only": "GET /v2/rule-tuning-filters/ on ACME k5ZkaL1zrx: 6 filters, all in the engine shape {order, operator: ALL, conditions: [{field: {field_path, field_type}, order, comparison: {security.abs.rules.avro.state.Compare_<A>_<B>: {target, operator, case_sensitive}}}], combinations, jqConditions, modelConditions, orderedConditions}. The two value filters a person wrote to silence a value use DOES_NOT_EQUAL (\"JB Allow\": identity DOES_NOT_EQUAL jborland; \"Filter Dana\": user_name DOES_NOT_EQUAL the user, applied to 4 rules).",
+  "qa1_filters_read_only": "GET /v2/rule-tuning-filters/ on QA1: 77 filters, same engine shape; silencing filters use DOES_NOT_EQUAL, IS_NOT_IN_LIST, DOES_NOT_CONTAIN, DOES_NOT_START_WITH.",
+  "validator": "POST /v3/rules/validations with the filter's condition inside a rule: Compare_IPv4_IPv4 DOES_NOT_EQUAL, Compare_IPv4 IS_NULL / IS_EMPTY under an ANY combination, and the IPv6 equivalents: is_valid true. Negative control (operator NOT_A_REAL_OP): is_valid false, 'Unknown symbol in enum'."
+ },
+ "rule": {
+  "id": "lSQVlnA9MH",
+  "name": "r4-tune-at-source-proof-1204",
+  "created": "2026-12-04T23:02:13Z",
+  "query": "data_stream.dataset == wasm-qa-functions AND vendor == AWS AND type == event -> CREATE_FINDING on every event",
+  "created_by": "the round 4 key's user (1256)"
+ },
+ "filters": {
+  "chZEUUveoL": {
+   "what": "exactly what the fixed playbook writes for 96.246.140.131 (keep_unless_ip('v4')): ALL[ ANY[ source_ipv4 IS_NULL, source_ipv4 IS_EMPTY, source_ipv4 DOES_NOT_EQUAL 96.246.140.131 ] ]",
+   "created": "2026-12-04T23:07Z (POST /v2/rule-tuning-filters/ 201)"
+  },
+  "TbYQ2pSiKP": {
+   "what": "the round 3 playbook's shape for the same address: {operator: and, source: sentinel-disposition, abstract_insight_id, conditions: [{field: source_ipv4, field_type: Ipv4, operation: EQUALS, value}]} (the API accepted it, 201)",
+   "created": "2026-12-04T23:13Z"
+  }
+ },
+ "timeline": [
+  {
+   "batch": "23:05",
+   "attached": "none",
+   "events": {
+    "(no source_ipv4)": 60,
+    "10.0.0.1": 9,
+    "52.44.37.122": 14,
+    "96.246.140.131": 17
+   },
+   "findings": {
+    "(no source_ipv4)": 60,
+    "10.0.0.1": 9,
+    "52.44.37.122": 14,
+    "96.246.140.131": 17
+   }
+  },
+  {
+   "at": "23:07:31",
+   "action": "PUT /v3/rules/lSQVlnA9MH/tuning-filters {filter_ids: [chZEUUveoL]} 200"
+  },
+  {
+   "batch": "23:10",
+   "attached": "chZEUUveoL (fixed playbook shape)",
+   "events": {
+    "(no source_ipv4)": 63,
+    "10.0.0.1": 15,
+    "52.44.37.122": 15,
+    "96.246.140.131": 7
+   },
+   "findings": {
+    "(no source_ipv4)": 63,
+    "10.0.0.1": 15,
+    "52.44.37.122": 15,
+    "96.246.140.131": 0
+   }
+  },
+  {
+   "batch": "23:15",
+   "attached": "chZEUUveoL",
+   "events": {
+    "(no source_ipv4)": 59,
+    "10.0.0.1": 11,
+    "52.44.37.122": 17,
+    "96.246.140.131": 13
+   },
+   "findings": {
+    "(no source_ipv4)": 59,
+    "10.0.0.1": 11,
+    "52.44.37.122": 17,
+    "96.246.140.131": 0
+   },
+   "note": "three other users' rules on the same events still made findings for 96.246.140.131 (2 each): the filter is scoped to the rule it is attached to"
+  },
+  {
+   "at": "23:18:14",
+   "action": "PUT tuning-filters {filter_ids: [TbYQ2pSiKP]} 200 (swap to the round 3 shape)"
+  },
+  {
+   "batch": "23:20",
+   "attached": "TbYQ2pSiKP (after a swap)",
+   "events": {
+    "(no source_ipv4)": 65,
+    "10.0.0.1": 13,
+    "52.44.37.122": 8,
+    "96.246.140.131": 14
+   },
+   "findings": {
+    "(no source_ipv4)": 65,
+    "10.0.0.1": 13,
+    "52.44.37.122": 8,
+    "96.246.140.131": 0
+   }
+  },
+  {
+   "batch": "23:25",
+   "attached": "TbYQ2pSiKP (after a swap)",
+   "events": {
+    "(no source_ipv4)": 69,
+    "10.0.0.1": 12,
+    "52.44.37.122": 10,
+    "96.246.140.131": 9
+   },
+   "findings": {
+    "(no source_ipv4)": 69,
+    "10.0.0.1": 12,
+    "52.44.37.122": 10,
+    "96.246.140.131": 0
+   }
+  },
+  {
+   "at": "23:27:30",
+   "action": "PUT tuning-filters {filter_ids: []} 200 (detach all)"
+  },
+  {
+   "batch": "23:30",
+   "attached": "none",
+   "events": {
+    "(no source_ipv4)": 63,
+    "10.0.0.1": 16,
+    "52.44.37.122": 10,
+    "96.246.140.131": 11
+   },
+   "findings": {
+    "(no source_ipv4)": 63,
+    "10.0.0.1": 16,
+    "52.44.37.122": 10,
+    "96.246.140.131": 11
+   }
+  },
+  {
+   "at": "23:33:41",
+   "action": "PUT tuning-filters {filter_ids: [TbYQ2pSiKP]} 200 (round 3 shape, from a clean rule)"
+  },
+  {
+   "batch": "23:35",
+   "attached": "TbYQ2pSiKP",
+   "events": {
+    "(no source_ipv4)": 60,
+    "10.0.0.1": 11,
+    "52.44.37.122": 14,
+    "96.246.140.131": 15
+   },
+   "findings": {
+    "(no source_ipv4)": 60,
+    "10.0.0.1": 11,
+    "52.44.37.122": 14,
+    "96.246.140.131": 15
+   }
+  },
+  {
+   "batch": "23:40",
+   "attached": "TbYQ2pSiKP",
+   "events": {
+    "(no source_ipv4)": 58,
+    "10.0.0.1": 7,
+    "52.44.37.122": 19,
+    "96.246.140.131": 16
+   },
+   "findings": {
+    "(no source_ipv4)": 58,
+    "10.0.0.1": 7,
+    "52.44.37.122": 19,
+    "96.246.140.131": 16
+   }
+  },
+  {
+   "batch": "23:45",
+   "attached": "TbYQ2pSiKP",
+   "events": {
+    "(no source_ipv4)": 67,
+    "10.0.0.1": 7,
+    "52.44.37.122": 9,
+    "96.246.140.131": 17
+   },
+   "findings": {
+    "(no source_ipv4)": 67,
+    "10.0.0.1": 7,
+    "52.44.37.122": 9,
+    "96.246.140.131": 17
+   }
+  }
+ ],
+ "findings": [
+  "The fixed playbook's filter suppresses for real: with it attached, the rule made 0 findings for 96.246.140.131 in two batches (7 and 13 events of that address) and one finding for every other event: 10.0.0.1 15 and 11, 52.44.37.122 15 and 17, events with no source_ipv4 63 and 59. It took effect in the first batch after the attach (about 3 minutes).",
+  "Detaching it restored findings for 96.246.140.131 (11 of 11) in the next batch.",
+  "The round 3 shape suppresses nothing: attached to a clean rule, 3 batches made a finding for every event, 96.246.140.131 included (15, 16, 17). The API stores it (201) but the engine does not act on it.",
+  "Swapping the working filter for the round 3 one did not take effect: the old suppression stayed for the two batches before the detach (0 for 96.246.140.131). A filter the engine cannot use is not reported anywhere; the rule simply keeps whatever it had.",
+  "Why the condition is 'empty, or not this address': a tuning filter keeps the events it matches. A plain source_ipv4 EQUALS <address> in the engine's shape would make the rule fire only on the false-positive address (memory reference-tuning-filter-keep-semantics, measured on another tenant 2026-10-11); a plain DOES_NOT_EQUAL would also drop events with no address. The ANY of IS_NULL, IS_EMPTY and DOES_NOT_EQUAL keeps the 59 to 69 address-less events per batch alerting, as measured."
+ ],
+ "cleanup": "23:47 UTC: filters detached, rule disabled and deleted (GET 404), both filters deleted (204, absent from the list of 77). lab/r4/created-objects.md."
+}

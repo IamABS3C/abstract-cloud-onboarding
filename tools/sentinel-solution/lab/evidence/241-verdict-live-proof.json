@@ -38,5 +38,509 @@
   "number": 1,
   "title": "Round 4 playbook lab xbeBOuj6S5 (scratch, deleted with its resource group)",
   "created": "2026-12-04T23:23:32.3167962Z"
- }
+ },
+ "runs": [
+  {
+   "case": "act: threshold 80 (default), ACME insight 7UC6Ef8Pc9 (stored verdict True-Positive Malicious 85)",
+   "playbook": "Abstract-Verdict",
+   "requested": "2026-12-04T23:42:38+00:00",
+   "runPlaybook_status": 204,
+   "run": "08584051791227785072128699985CU26",
+   "status": "Succeeded",
+   "start": "2026-12-04T23:42:42.7033006Z",
+   "end": "2026-12-04T23:43:06.0268756Z",
+   "error_code": null,
+   "actions": [
+    {
+     "action": "Abstract_key_configured",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Benign_close",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Catch",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Close_incident",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_below_threshold",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_failure",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_key_not_configured",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_no_mapping",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_still_running",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_verdict",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Confidence_guard",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Delay_15s",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Fail_the_run",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failed_steps",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failure_lines",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Get_Abstract_insight_id",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Get_verdict",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Has_insight_id",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Label_below_threshold",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Label_verdict",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Malicious_raise_severity",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Poll_until_complete",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Start_verdict_workflow",
+     "status": "Succeeded",
+     "code": "Accepted"
+    },
+    {
+     "action": "Try",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Update_incident_severity",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Verdict_ready",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    }
+   ],
+   "incident_comments_after": [
+    {
+     "created": "2026-12-04T23:43:02.5615002Z",
+     "author": "Comment created from playbook - Abstract-Verdict",
+     "message": "<h3>Abstract Security - ASTRO Verdict</h3><p><b>Verdict:</b> True-Positive Malicious &nbsp; <b>Confidence:</b> 85% (threshold 80%)</p><p>Java on ip-10-20-1-37 (10.20.1.37) wrote the JSP artex-probe-31841.jsp into the Tomcat webroot three times. The tomcat account (UID 997) then ran whoami/id/hostname and downloaded and executed a script from webhook.site. Two related insights on the same host (JSP write by Java, Java spawning suspicious commands) fit a web-app compromise or an AI pentest tool. Nothing retrieved shows whether this was an authorized pentest.</p><p><b>Recommended actions:</b></p><pre>[]</pre><p><i>Events analyzed: 0 \u00b7 IOCs enriched: 0 \u00b7 Abstract insight 7UC6Ef8Pc9</i></p>"
+    }
+   ],
+   "incident_after": {
+    "severity": "High",
+    "status": "New",
+    "classification": null,
+    "classificationReason": null,
+    "classificationComment": null
+   }
+  },
+  {
+   "case": "below threshold: threshold 100, verdictCloseBenign true, ACME insight xbeBOuj6S5 (stored verdict BENIGN 90)",
+   "playbook": "Abstract-Verdict",
+   "requested": "2026-12-04T23:45:24+00:00",
+   "runPlaybook_status": 204,
+   "run": "08584051789566081918428133756CU80",
+   "status": "Succeeded",
+   "start": "2026-12-04T23:45:28.8731931Z",
+   "end": "2026-12-04T23:45:49.0293749Z",
+   "error_code": null,
+   "actions": [
+    {
+     "action": "Abstract_key_configured",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Benign_close",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Catch",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Close_incident",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_below_threshold",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Comment_failure",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_key_not_configured",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_no_mapping",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_still_running",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_verdict",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Confidence_guard",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Delay_15s",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Fail_the_run",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failed_steps",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failure_lines",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Get_Abstract_insight_id",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Get_verdict",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Has_insight_id",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Label_below_threshold",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Label_verdict",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Malicious_raise_severity",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Poll_until_complete",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Start_verdict_workflow",
+     "status": "Succeeded",
+     "code": "Accepted"
+    },
+    {
+     "action": "Try",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Update_incident_severity",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Verdict_ready",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    }
+   ],
+   "incident_comments_after": [
+    {
+     "created": "2026-12-04T23:45:48.0665238Z",
+     "author": "Comment created from playbook - Abstract-Verdict",
+     "message": "<p><b>Abstract Security - ASTRO Verdict</b>: ASTRO answered <b>True-Positive Benign</b> at <b>90%</b> confidence, below the 100% threshold (a confidence of 0 is never acted on). No verdict was recorded and the incident was not changed. Abstract insight xbeBOuj6S5.</p>"
+    }
+   ],
+   "incident_after": {
+    "severity": "Medium",
+    "status": "New",
+    "classification": null,
+    "classificationReason": null,
+    "classificationComment": null
+   }
+  },
+  {
+   "case": "close: threshold 80, verdictCloseBenign true, ACME insight xbeBOuj6S5 (stored verdict BENIGN 90)",
+   "playbook": "Abstract-Verdict",
+   "requested": "2026-12-04T23:46:19+00:00",
+   "runPlaybook_status": 204,
+   "run": "08584051789032070441811027377CU29",
+   "status": "Succeeded",
+   "start": "2026-12-04T23:46:22.2744049Z",
+   "end": "2026-12-04T23:46:42.106026Z",
+   "error_code": null,
+   "actions": [
+    {
+     "action": "Abstract_key_configured",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Benign_close",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Catch",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Close_incident",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Comment_below_threshold",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_failure",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_key_not_configured",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_no_mapping",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_still_running",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_verdict",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Confidence_guard",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Delay_15s",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Fail_the_run",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failed_steps",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failure_lines",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Get_Abstract_insight_id",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Get_verdict",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Has_insight_id",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Label_below_threshold",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Label_verdict",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Malicious_raise_severity",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Poll_until_complete",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Start_verdict_workflow",
+     "status": "Succeeded",
+     "code": "Accepted"
+    },
+    {
+     "action": "Try",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Update_incident_severity",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Verdict_ready",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    }
+   ],
+   "incident_comments_after": [
+    {
+     "created": "2026-12-04T23:45:48.0665238Z",
+     "author": "Comment created from playbook - Abstract-Verdict",
+     "message": "<p><b>Abstract Security - ASTRO Verdict</b>: ASTRO answered <b>True-Positive Benign</b> at <b>90%</b> confidence, below the 100% threshold (a confidence of 0 is never acted on). No verdict was recorded and the incident was not changed. Abstract insight xbeBOuj6S5.</p>"
+    },
+    {
+     "created": "2026-12-04T23:46:40.2647786Z",
+     "author": "Comment created from playbook - Abstract-Verdict",
+     "message": "<h3>Abstract Security - ASTRO Verdict</h3><p><b>Verdict:</b> True-Positive Benign &nbsp; <b>Confidence:</b> 90% (threshold 80%)</p><p>Benign (high confidence): This insight is a system-generated integration health alert for an expired/revoked credential on the test-prefix integration \u2014 all three finder workflows skipped due to zero events and no user or entity overlap, consistent with a routine operational issue requiring credential rotation.</p><p><b>Recommended actions:</b></p><pre>[]</pre><p><i>Events analyzed: 0 \u00b7 IOCs enriched: 0 \u00b7 Abstract insight xbeBOuj6S5</i></p>"
+    }
+   ],
+   "incident_after": {
+    "severity": "Medium",
+    "status": "Closed",
+    "classification": "BenignPositive",
+    "classificationReason": "SuspiciousButExpected",
+    "classificationComment": "Closed by Abstract Security - ASTRO Verdict: True-Positive Benign at 90% confidence (threshold 80%)."
+   }
+  }
+ ],
+ "parameter_changes": [
+  {
+   "at": "2026-12-04T23:45:19+00:00",
+   "playbook": "Abstract-Verdict",
+   "parameter": "verdictConfidenceThreshold",
+   "from": 80,
+   "to": 100,
+   "status": 200
+  },
+  {
+   "at": "2026-12-04T23:45:21+00:00",
+   "playbook": "Abstract-Verdict",
+   "parameter": "verdictCloseBenign",
+   "from": false,
+   "to": true,
+   "status": 200
+  },
+  {
+   "at": "2026-12-04T23:46:17+00:00",
+   "playbook": "Abstract-Verdict",
+   "parameter": "verdictConfidenceThreshold",
+   "from": 100,
+   "to": 80,
+   "status": 200
+  }
+ ]
 }

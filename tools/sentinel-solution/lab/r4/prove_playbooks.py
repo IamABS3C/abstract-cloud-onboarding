@@ -139,7 +139,9 @@ def step_run(a):
     started = now()
     st, d = arm("POST", f"{ws}/providers/Microsoft.SecurityInsights/incidents/{inc}/runPlaybook?api-version=2024-04-01-preview",
                 {"logicAppsResourceId": wf, "tenantId": tenant})
-    print("runPlaybook", st, d if st >= 300 else "")
+    print("runPlaybook", st, d if st >= 300 else "", flush=True)
+    if st >= 300:
+        sys.exit("runPlaybook refused; nothing recorded")
     run = None
     deadline = time.time() + a.wait * 60
     while time.time() < deadline:
