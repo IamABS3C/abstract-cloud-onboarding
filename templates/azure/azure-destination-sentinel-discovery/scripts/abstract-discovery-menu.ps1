@@ -52,7 +52,8 @@ $ErrorActionPreference = 'Stop'
 $script:Data = @'
 {
  "version": "4.1.2",
- "raw": "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/",
+ "rawHost": "https://raw.githubusercontent.com",
+ "rawPath": "/IamABS3C/abstract-cloud-templates/main/templates/azure/",
  "pieces": [
   {
    "id": "discovery",
@@ -137,7 +138,7 @@ function Confirm-Change([string]$What) {
 }
 if (-not $TemplateBase) {
     $local = Join-Path $PSScriptRoot '../..'
-    $TemplateBase = if (Test-Path (Join-Path $local 'azure-destination-sentinel-discovery/azuredeploy.json')) { (Resolve-Path $local).Path } else { $script:Data.raw }
+    $TemplateBase = if (Test-Path (Join-Path $local 'azure-destination-sentinel-discovery/azuredeploy.json')) { (Resolve-Path $local).Path } else { ($script:Data.rawHost + $script:Data.rawPath) }
 }
 $script:IsUrl = $TemplateBase -match '^https?://'
 function Get-TemplateSplat([string]$Path) {

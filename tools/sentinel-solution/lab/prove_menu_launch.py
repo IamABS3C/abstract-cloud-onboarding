@@ -62,7 +62,7 @@ def run(code: str, shell: str, base: str, pwsh: str, items: int) -> dict:
     out = r.stdout
     want = ["What would you like to do?"] + [f"   {i}. " for i in range(items + 1)]
     missing = [w for w in want if w not in out]
-    ok = r.returncode == 0 and not missing and "Abstract" in out
+    ok = r.returncode == 0 and not missing and "Log file:" in out and "|_) " in out   # the banner and the log line
     downloaded = sorted(p.name for p in work.iterdir() if p.suffix in (".sh", ".ps1"))
     shutil.rmtree(work)
     return {"status": "passed" if ok else "failed", "exit": r.returncode, "missing": missing, "downloaded": downloaded,

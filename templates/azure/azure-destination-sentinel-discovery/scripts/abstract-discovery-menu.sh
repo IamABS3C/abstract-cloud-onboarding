@@ -12,7 +12,8 @@
 set -uo pipefail
 
 ABS_VERSION='4.1.2'
-ABS_RAW='https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/'
+ABS_RAW_HOST='https://raw.githubusercontent.com'
+ABS_RAW="$ABS_RAW_HOST"'/IamABS3C/abstract-cloud-templates/main/templates/azure/'
 INVENTORY_SCRIPT_URL='https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/docs/sentinel-discovery/files/Get-SentinelInventory.ps1'
 # id|label|template|deployment
 DPIECES=(

@@ -16,7 +16,8 @@ set -uo pipefail
 # Data (generated from the same files as the portal form: build_forms.py, pieces/catalog.json, azuredeploy.json)
 # ---------------------------------------------------------------------------------------------------------------------
 ABS_VERSION='4.1.2'
-ABS_RAW='https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/'
+ABS_RAW_HOST='https://raw.githubusercontent.com'
+ABS_RAW="$ABS_RAW_HOST"'/IamABS3C/abstract-cloud-templates/main/templates/azure/'
 CHOICES=(
   'dataplane|Azure resources only|Creates the Azure resources Abstract sends to: the workspace (new or yours), the Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule, and Monitoring Metrics Publisher for the Abstract app on that rule only. Optional routes into the Microsoft ASIM tables, a data-lake table and vendor tables.'
   'content|Content only|Installs the Abstract content into a workspace whose Azure resources (endpoint, rule, tables) an earlier deployment created: the data connector page, the ASim_AbstractEvent parser, analytics rules (installed disabled), hunting queries, workbooks, playbooks and automation rules.'

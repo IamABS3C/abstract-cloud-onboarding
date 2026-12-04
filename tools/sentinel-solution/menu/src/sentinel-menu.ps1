@@ -199,7 +199,7 @@ function Select-Many([string]$Question, [object[]]$Items, [string[]]$Default = @
 # ---------------------------------------------------------------------------------------------------------------------
 if (-not $TemplateBase) {
     $local = Join-Path $PSScriptRoot '../..'
-    $TemplateBase = if (Test-Path (Join-Path $local 'azure-destination-sentinel-solution/azuredeploy.json')) { (Resolve-Path $local).Path } else { $script:Data.raw }
+    $TemplateBase = if (Test-Path (Join-Path $local 'azure-destination-sentinel-solution/azuredeploy.json')) { (Resolve-Path $local).Path } else { ($script:Data.rawHost + $script:Data.rawPath) }
 }
 $script:IsUrl = $TemplateBase -match '^https?://'
 function Get-TemplateSplat([string]$Path) {
