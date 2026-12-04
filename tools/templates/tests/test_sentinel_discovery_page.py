@@ -191,3 +191,21 @@ def test_proof_records_carry_no_lab_identity():
     assert not re.search(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", raw)
     assert "@" not in raw and "/Users/" not in raw
 
+
+
+def test_a_method_without_proof_drops_out_and_the_rest_still_build(monkeypatch):
+    proof = B.load_proof()
+    gone = {B.sha(B.BLOCKS["ps-run"]["code"])}
+    trimmed = {**proof, "blocks": {k: v for k, v in proof["blocks"].items() if k not in gone}}
+    monkeypatch.setattr(B, "load_proof", lambda: trimmed)
+    ctx = page.Ctx()
+    assert ctx.hidden == ["ps"]
+    html_ = page.render(ctx)
+    assert 'value="ps"' not in html_ and "Get-SentinelInventory.ps1 -SubscriptionId" not in html_
+    assert 'value="form"' in html_ and 'value="cli"' in html_
+
+
+def test_cleanup_says_the_whole_group_goes_and_the_sas_is_quoted():
+    assert re.search(r"deletes the\s+whole\s+discovery resource group", TEXT)
+    assert "'abstractSasUrl=&lt;url&gt;'" in PAGE
+    assert "Leave out workspaceResourceGroup" not in TEXT

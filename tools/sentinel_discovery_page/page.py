@@ -74,6 +74,8 @@ class Ctx:
 
     def block(self, bid: str) -> str:
         b = B.BLOCKS[bid]
+        if b["method"] in self.hidden:   # a method left off the page: its blocks are never printed
+            return ""
         if not B.proven(bid, self.proof) and not self.draft:
             raise SystemExit(f"block {bid} has no passing run in {B.PROOF.relative_to(REPO)}; run tools.sentinel_discovery_page.lab")
         return W.code(b["code"], b["shell"])
@@ -172,7 +174,7 @@ def step_cli_signin(ctx: Ctx) -> dict:
 def step_cli_deploy(ctx: Ctx) -> dict:
     return {"id": "cli-deploy", "m": "cli", "title": "Deploy the template",
             "why": "One deployment creates the identity, the storage account and the two scripts, and runs the inventory.",
-            "body": ("<p>Replace each value in angle brackets. Leave out <code>workspaceResourceGroup</code> when the workspace is in the discovery resource group.</p>"
+            "body": ("<p>Replace each value in angle brackets. Use a new resource group that holds only the discovery: cleanup deletes the whole group.</p>"
                      + ctx.block("cli-deploy")),
             "done": "The command returns with <code>\"provisioningState\": \"Succeeded\"</code>. Expect 5 to 15 minutes.",
             "more": ("<p>Add <code>NAME=VALUE</code> pairs after <code>--parameters</code> to change any setting in the Reference, for example "
@@ -285,7 +287,7 @@ def step_send(ctx: Ctx) -> dict:
             "why": "Abstract turns the inventory into a discovery report and a source list. Nothing is sent unless you choose to.",
             "body": ('<div data-m="form cli"><p>Choose one:</p><ul class="qacts">'
                      "<li>Download <code>inventory.zip</code> and <code>report.html</code> from the run's folder and send them the way you agreed with Abstract.</li>"
-                     "<li>Deploy again with <b>Send a copy to Abstract</b> on and the SAS URL Abstract gave you (<code>sendToAbstract=true abstractSasUrl=&lt;url&gt;</code> with the Azure CLI). "
+                     "<li>Deploy again with <b>Send a copy to Abstract</b> on and the SAS URL Abstract gave you (<code>sendToAbstract=true 'abstractSasUrl=&lt;url&gt;'</code> with the Azure CLI; keep the quotes, because the address contains <code>&amp;</code>). "
                      "The run then uploads the same two files to that address over HTTPS.</li></ul></div>"
                      f'<div data-m="ps">{acts(["Send the zip the way you agreed with Abstract."])}</div>'),
             "done": "Abstract confirms it has the files, or you kept them.",
@@ -386,10 +388,13 @@ def ref_cost(t: dict) -> str:
 def ref_cleanup(ctx: Ctx) -> str:
     return ("<p><b>Deploy to Azure form and Azure CLI.</b> Deleting the resource group alone would leave the identity's role assignments on the "
             "workspace's resource group and subscription. <code>teardown.sh</code>, in the zip, removes those first and then deletes the discovery "
-            "resource group with every report in it. It never touches the workspace or anything else in its resource group.</p>"
-            "<p>First see what it would remove; it changes nothing:</p>" + ctx.block("cleanup-preview")
+            "resource group with every report in it. It never touches the workspace or anything else in the workspace's resource group, "
+            "but it deletes the <b>whole</b> discovery resource group: run it only on a group that holds nothing but the discovery.</p>"
+            "<p>From the <code>sentinel-discovery</code> folder, first see what it would remove; it changes nothing:</p>" + ctx.block("cleanup-preview")
             + "<p>Then remove it:</p>" + ctx.block("cleanup")
-            + "<p>Run it in a shell with the Azure CLI, signed in to the discovery subscription. Cloud Shell (Bash) works.</p>"
+            + "<p>Run it in a shell with the Azure CLI, signed in to the discovery subscription. Cloud Shell (Bash) works. It finds the identity's role assignments in that "
+              "subscription only: when the workspace is in another subscription, also remove the identity's roles on the workspace's resource group there, in "
+              + where("Access control (IAM)", "Role assignments") + ".</p>"
               "<p><b>A workbook installed on its own.</b> In Microsoft Sentinel, open " + where("Workbooks", "My workbooks") + ", select it, and delete it.</p>"
               "<p><b>The PowerShell script.</b> Delete the zip and the script from Cloud Shell or your workstation. Nothing else was created.</p>")
 

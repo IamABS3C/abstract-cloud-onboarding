@@ -139,8 +139,9 @@ def cleanup(a) -> None:
         unpack(root)
     where = f"scratch resource group {a.rg}"
     rg = [("<discovery-resource-group>", a.rg)]
-    run_block("cleanup-preview", rg, root, where)
-    run_block("cleanup", rg, folder, where)
+    run_block("cleanup-preview", rg, folder, where, note=a.note)
+    if not a.preview_only:
+        run_block("cleanup", rg, folder, where)
 
 
 def main(argv=None) -> int:
@@ -150,6 +151,7 @@ def main(argv=None) -> int:
     p = sp.add_parser("ps"); p.add_argument("--ws-rg", required=True); p.add_argument("--ws", required=True)
     p.add_argument("--pwsh", default="/usr/local/microsoft/powershell/7/pwsh")
     d = sp.add_parser("cleanup"); d.add_argument("--rg", required=True)
+    d.add_argument("--preview-only", action="store_true"); d.add_argument("--note", default="")
     n = sp.add_parser("note"); n.add_argument("key"); n.add_argument("value")
     a = ap.parse_args(argv)
     if a.cmd == "cli":

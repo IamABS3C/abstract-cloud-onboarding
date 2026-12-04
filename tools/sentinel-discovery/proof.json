@@ -58,6 +58,22 @@
    "status": "passed",
    "where": "local PowerShell 7.6.2 on macOS with the Azure CLI signed in, reading scratch workspace sentinel-example-ws in scratch resource group abs-disc-ws-1203; deleted after the run"
   },
+  "a9e516b83e30c83296418713cd7eebe2acb92082459340c85077347af5ed2a12": {
+   "exit": 0,
+   "id": "cleanup-preview",
+   "log": ".manual-lab/discovery-lab/logs/cleanup-preview-012351.log",
+   "note": "Run from the sentinel-discovery folder on an empty scratch group after the deployed groups were gone; the earlier preview of a full deployment ran the same script with a cd in front.",
+   "recorded": "2026-12-04T01:23Z",
+   "replaced": [
+    [
+     "<discovery-resource-group>",
+     "abs-disc-td-1203"
+    ]
+   ],
+   "seconds": 2,
+   "status": "passed",
+   "where": "scratch resource group abs-disc-td-1203"
+  },
   "afc87be4bc0fa097276103c316f611bb83d607b188218078c182016fd7d903c5": {
    "exit": 0,
    "id": "cli-deploy",
