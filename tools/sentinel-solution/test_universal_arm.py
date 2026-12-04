@@ -34,6 +34,21 @@ CASES = {"defaults": {}, **{p.stem: {k: v["value"] for k, v in json.loads(p.read
 NO_CONTENT = {"deployContent": False}
 
 
+# The table wait's identity and script are in the data plane of most cases; armeval cannot ask Azure for them.
+_real_reference = armeval._reference
+
+
+def _table_wait_reference(scope, rid):
+    if "/userAssignedIdentities/abstract-table-wait-" in rid:
+        return {"principalId": "table-wait-identity"}
+    if "/deploymentScripts/abstract-table-wait-" in rid:
+        return {"outputs": {"attempts": 3, "waitedSeconds": 75}}
+    return _real_reference(scope, rid)
+
+
+armeval._reference = _table_wait_reference
+
+
 class All:
     all = True
 
@@ -46,21 +61,49 @@ def _resources(t):
     return list(r.values()) if isinstance(r, dict) else list(r)
 
 
+# Round 3 (2026-12-04) added one deliberate change to the data plane: on a workspace it creates, the table wait
+# (_modules/sentinel-table-wait.bicep) runs before the rules. _normal takes exactly that out, and
+# test_table_wait_runs_only_on_a_new_workspace_with_microsoft_streams covers it.
+TABLE_WAIT_PARAMS = {"waitForStreams"}
+TABLE_WAIT_VARS = {"microsoftStreams", "waitForTables"}
+
+
+def _strip_table_wait(template):
+    # Bicep stamps each module with a hash of its own source, which any change to the module changes.
+    template.get("metadata", {}).get("_generator", {}).pop("templateHash", None)
+    template.get("parameters", {}).pop("waitForStreams", None)
+    for v in TABLE_WAIT_VARS:
+        template.get("variables", {}).pop(v, None)
+    template.get("outputs", {}).pop("tableWaitSeconds", None)
+    res = template.get("resources")
+    items = list(res.items()) if isinstance(res, dict) else list(enumerate(res or []))
+    keep = {k: r for k, r in items if "abstract-table-wait" not in json.dumps(r.get("name", ""))}
+    for r in keep.values():
+        if isinstance(r.get("dependsOn"), list):
+            r["dependsOn"] = [d for d in r["dependsOn"] if "abstract-table-wait" not in d and d != "tableWait"]
+    template["resources"] = keep if isinstance(res, dict) else list(keep.values())
+
+
 def _normal(res):
     """A top-level resource with what the opt-ins legitimately change taken out: the principal a module grants to, which
-    is now principalId or the created app's, and dependsOn, which now names the new conditional modules."""
+    is now principalId or the created app's, dependsOn, which now names the new conditional modules, and the table wait."""
     r = json.loads(json.dumps(res))
     r.pop("dependsOn", None)
     params = (r.get("properties") or {}).get("parameters")
     if isinstance(params, dict):
         params.pop("principalId", None)
+        for k in TABLE_WAIT_PARAMS:
+            params.pop(k, None)
+    inner = (r.get("properties") or {}).get("template")
+    if isinstance(inner, dict):
+        _strip_table_wait(inner)
     return hashlib.sha256(json.dumps(r, sort_keys=True).encode()).hexdigest()
 
 
 def deployed(template, params):
     """[(module path, type, name)] for every resource the deployment creates."""
     rs = armeval.deploy(template, dict(NO_CONTENT, **params), want=All())
-    return sorted([r.path, r.type, r.name] for r in rs)
+    return sorted([r.path, r.type, r.name] for r in rs if "abstract-table-wait" not in r.path)
 
 
 def record(old_path):
@@ -116,7 +159,8 @@ def test_with_the_opt_ins_off_every_case_deploys_what_it_did_before(case):
 
 def test_principal_id_reaches_every_rule_grant_by_default():
     params = dict(NO_CONTENT, principalId="pid-given", nativeVendors=["okta", "csl-cef"], laneFamilies=["csl"])
-    grants = [r for r in armeval.deploy(TEMPLATE, params, want=All()) if r.type == "Microsoft.Authorization/roleAssignments"]
+    grants = [r for r in armeval.deploy(TEMPLATE, params, want=All()) if r.type == "Microsoft.Authorization/roleAssignments"
+              and "abstract-table-wait" not in r.path]
     assert len(grants) == 2   # the main rule and the csl family rule
     assert {g.properties["principalId"] for g in grants} == {"pid-given"}
 
@@ -124,6 +168,7 @@ def test_principal_id_reaches_every_rule_grant_by_default():
 # --------------------------------------------------------------------------------------------- on: what each adds
 STUBS = {
     "userAssignedIdentities/creator": {"principalId": "runner-principal"},
+    "deploymentScripts/abstract-table-wait-": {"outputs": {"attempts": 3, "waitedSeconds": 75}},
     "deploymentScripts/abstract-create-app": {"outputs": {"appId": "app-id", "spObjectId": "sp-created", "tenantId": "t",
                                                            "keyVaultSecretUri": "https://abskv-x.vault.azure.net/secrets/s"}},
 }
@@ -135,6 +180,10 @@ def stubbed(monkeypatch):
 
     def ref(scope, rid):
         for tail, value in STUBS.items():
+            if tail.endswith("-") and "/" + tail in rid:
+                return value
+            if "/deploymentScripts/abstract-create-app-" in rid and tail == "deploymentScripts/abstract-create-app":
+                return value
             if rid.endswith(tail) or ("/" + tail.split("/")[0] + "/" in rid and rid.endswith("/" + tail.split("/")[1])):
                 return value
         if "/Microsoft.ManagedIdentity/userAssignedIdentities/" in rid:
@@ -154,8 +203,8 @@ APP = {"appMode": "CreateWithScript", "principalId": "ignored",
 def test_app_opt_in_creates_the_app_and_grants_its_principal(stubbed):
     params = dict(NO_CONTENT, **APP, nativeVendors=["csl-cef"], laneFamilies=["csl"])
     rs = armeval.deploy(TEMPLATE, params, want=All())
-    scripts = [r for r in rs if r.type == "Microsoft.Resources/deploymentScripts"]
-    assert [s.name for s in scripts] == ["abstract-create-app"]
+    scripts = [r for r in rs if r.type == "Microsoft.Resources/deploymentScripts" and "abstract-table-wait" not in r.name]
+    assert [s.name[:len("abstract-create-app-")] for s in scripts] == ["abstract-create-app-"]
     env = {e["name"]: e.get("value") for e in scripts[0].properties["environmentVariables"]}
     assert env["KEY_VAULT_MODE"] == "Create" and env["KV_NAME"].startswith("abskv-")
     assert any(r.type == "Microsoft.KeyVault/vaults" and r.name.startswith("abskv-") for r in rs)
@@ -173,7 +222,7 @@ def test_content_hub_opt_in_installs_each_recorded_solution_once(stubbed):
     params = dict(NO_CONTENT, nativeVendors=["csl-cef", "csl-acs", "okta", "aws-vpcflow"], laneFamilies=["cloud"],
                   installContentHubSolutions=True)
     rs = armeval.deploy(TEMPLATE, params, want=All())
-    script = next(r for r in rs if r.type == "Microsoft.Resources/deploymentScripts")
+    script = next(r for r in rs if r.type == "Microsoft.Resources/deploymentScripts" and r.name.startswith("abstract-content-hub"))
     env = {e["name"]: e.get("value") for e in script.properties["environmentVariables"]}
     # each vendor's own solution, then the solutions whose rules read its table (build_forms.py HUB_EXTRAS), each once
     want = list(dict.fromkeys(i for v in ["csl-cef", "csl-acs", "okta", "aws-vpcflow"] for i in HUB[v]["contentIds"]))
@@ -218,6 +267,45 @@ def test_destination_opt_in_makes_one_destination_per_rule(stubbed):
     assert "value" not in env["CLIENT_SECRET"]   # a secureValue, never a plain one
     readers = [r for r in rs if r.type == "Microsoft.Authorization/roleAssignments" and "4633458b" in r.properties["roleDefinitionId"]]
     assert len(readers) == 2   # the API-key secret and the client secret, nothing wider
+
+
+def test_table_wait_runs_only_on_a_new_workspace_with_microsoft_streams(stubbed):
+    """The InvalidOutputTable fix (lab evidence 213): a workspace this deployment creates waits for its Microsoft tables
+    before any rule, once, covering the family rules' streams too; an existing workspace and a rule writing only Custom-*
+    streams never run the script."""
+    def waits(params):
+        rs = armeval.deploy(TEMPLATE, dict(NO_CONTENT, **params), want=All())
+        return [r for r in rs if r.type == "Microsoft.Resources/deploymentScripts" and r.name.startswith("abstract-table-wait-")]
+    w = waits({"nativeVendors": ["csl-cef", "okta", "windows-securityevent"], "laneFamilies": ["windows"]})
+    assert len(w) == 1
+    env = {e["name"]: e.get("value") for e in w[0].properties["environmentVariables"]}
+    assert set(env["STREAMS"].split()) == {"Microsoft-CommonSecurityLog", "Microsoft-SecurityEvent"}
+    assert w[0].properties["timeout"] == "PT30M" and w[0].properties["cleanupPreference"] == "OnSuccess"
+    assert waits({}) == []                                                    # the catch-all only: Custom-* stream
+    assert waits({"nativeVendors": ["okta"]}) == []                           # a Custom-*_CL vendor table
+    assert waits({"createWorkspace": False, "workspaceName": "ws", "nativeVendors": ["csl-cef"]}) == []
+
+
+def test_every_deployment_script_is_bounded_and_cleaned_up():
+    """Every deploymentScripts resource the solution can deploy: at most 30 minutes, a retention interval, OnSuccess."""
+    found = []
+
+    def walk(t):
+        res = t.get("resources")
+        for r in (res.values() if isinstance(res, dict) else res or []):
+            if not isinstance(r, dict):
+                continue
+            if r.get("type") == "Microsoft.Resources/deploymentScripts":
+                found.append(r)
+            props = r.get("properties")
+            inner = props.get("template") if isinstance(props, dict) else None
+            if isinstance(inner, dict):
+                walk(inner)
+    walk(TEMPLATE)
+    assert len(found) == 4   # app, table wait, Content hub, destination
+    for r in found:
+        p = r["properties"]
+        assert p["timeout"] == "PT30M" and p["retentionInterval"] == "PT1H" and p["cleanupPreference"] == "OnSuccess", r["name"]
 
 
 if __name__ == "__main__":

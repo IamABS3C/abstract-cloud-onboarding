@@ -61,7 +61,20 @@ if [ "$KEY_VAULT_MODE" != "None" ] && { [ -z "$KV_NAME" ] || [ -z "$VAULT_URI" ]
   die "Key Vault name and URI are required when KEY_VAULT_MODE is $KEY_VAULT_MODE"
 fi
 
-TENANT_ID=$(az account show --query tenantId -o tsv) || die "cannot read tenant - is the script identity attached?"
+# retry CMD...: runs an idempotent az call up to 5 times with exponential backoff (5, 10, 20, 40 s), for Graph and ARM
+# throttling, replication lag and dropped connections. Its stdout is the command's. Never used for a create that a
+# retry could duplicate (app create): those are followed by a read instead.
+retry() {
+  local attempt=1 delay=5 out
+  while true; do
+    if out=$("$@" 2>/tmp/retry.err); then printf '%s' "$out"; return 0; fi
+    [ "$attempt" -ge 5 ] && { cat /tmp/retry.err >&2; return 1; }
+    warn "$(printf '%s ' "$1" "$2" "$3") failed (try $attempt/5), retrying in ${delay}s"
+    sleep "$delay"; attempt=$((attempt + 1)); delay=$((delay * 2))
+  done
+}
+
+TENANT_ID=$(retry az account show --query tenantId -o tsv) || die "cannot read tenant - is the script identity attached?"
 ok "tenant $TENANT_ID"
 
 # --- App registration -------------------------------------------------------
@@ -99,12 +112,12 @@ else
     || die "app creation failed - does the script identity hold Application.ReadWrite.All with admin consent?"
   ok "created app $APP_ID"
   sleep 15   # directory replication before the tag and the SP create
-  az rest --method PATCH --url "https://graph.microsoft.com/v1.0/applications(appId='${APP_ID}')" \
+  retry az rest --method PATCH --url "https://graph.microsoft.com/v1.0/applications(appId='${APP_ID}')" \
     --headers "Content-Type=application/json" --body "{\"tags\":[\"${MARKER}\"]}" -o none \
     || die "could not mark app $APP_ID as created by this template"
 fi
 [ -z "$APP_ID" ] && die "app id resolved empty"
-APP_OBJ_ID=$(az ad app show --id "$APP_ID" --query id -o tsv) || die "cannot read app object id for $APP_ID"
+APP_OBJ_ID=$(retry az ad app show --id "$APP_ID" --query id -o tsv) || die "cannot read app object id for $APP_ID"
 
 # --- Service principal ----------------------------------------------------
 # The DCR role assignments target the SP object id, so if this is skipped the
@@ -112,7 +125,9 @@ APP_OBJ_ID=$(az ad app show --id "$APP_ID" --query id -o tsv) || die "cannot rea
 log "Ensuring service principal"
 SP_ID=$(az ad sp show --id "$APP_ID" --query id -o tsv 2>/dev/null || true)
 if [ -z "$SP_ID" ] || [ "$SP_ID" = "None" ]; then
-  SP_ID=$(az ad sp create --id "$APP_ID" --query id -o tsv) || die "service principal creation failed"
+  # A create that failed after the directory made the SP is caught by the read that follows it.
+  SP_ID=$(az ad sp create --id "$APP_ID" --query id -o tsv 2>/dev/null || retry az ad sp show --id "$APP_ID" --query id -o tsv) \
+    || die "service principal creation failed"
   ok "created SP $SP_ID"
   # Longer wait here on purpose: the template assigns DCR RBAC to this object id
   # immediately afterwards, and RBAC on a freshly created SP is the classic
@@ -289,10 +304,10 @@ fi
 
 # --- Verify what we actually created -------------------------------------
 log "Verifying"
-az ad app show --id "$APP_ID" --query displayName -o tsv >/dev/null || die "app not readable after creation"
-az ad sp show --id "$APP_ID" --query id -o tsv >/dev/null || die "service principal not readable after creation"
+retry az ad app show --id "$APP_ID" --query displayName -o tsv >/dev/null || die "app not readable after creation"
+retry az ad sp show --id "$APP_ID" --query id -o tsv >/dev/null || die "service principal not readable after creation"
 if [ "$KEY_VAULT_MODE" != "None" ]; then
-  az keyvault secret show --vault-name "$KV_NAME" --name "$SECRET_NAME" --query id -o tsv >/dev/null \
+  retry az keyvault secret show --vault-name "$KV_NAME" --name "$SECRET_NAME" --query id -o tsv >/dev/null \
     || die "secret not present in $KV_NAME after creation"
   ok "app, service principal and Key Vault secret all verified"
 else

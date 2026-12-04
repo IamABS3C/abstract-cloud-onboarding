@@ -102,14 +102,29 @@ def call(method, path, fields=None):
         parts.append(f"--{boundary}--\r\n")
         data = "".join(parts).encode()
         headers["Content-Type"] = f"multipart/form-data; boundary={boundary}"
-    req = urllib.request.Request(api + path, data=data, method=method, headers=headers)
-    try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            status, raw = r.status, r.read().decode(errors="replace")
-    except urllib.error.HTTPError as e:
-        status, raw = e.code, e.read().decode(errors="replace")
-    except urllib.error.URLError as e:
-        die(f"{method} {path}: could not reach {api}: {e.reason}")
+    # Retried with exponential backoff (5, 10, 20, 40 s; 5 tries): 429 always; server errors and dropped connections
+    # only for reads and in-place updates, never for a POST that may already have created a destination (the next run
+    # finds that one by name instead).
+    delay = 5
+    for attempt in range(1, 6):
+        req = urllib.request.Request(api + path, data=data, method=method, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                status, raw = r.status, r.read().decode(errors="replace")
+        except urllib.error.HTTPError as e:
+            status, raw = e.code, e.read().decode(errors="replace")
+        except (urllib.error.URLError, TimeoutError) as e:
+            if method != "POST" and attempt < 5:
+                say(f"! {method} {path}: could not reach {api} (try {attempt}/5), retrying in {delay}s")
+                time.sleep(delay); delay *= 2
+                continue
+            die(f"{method} {path}: could not reach {api}: {getattr(e, 'reason', e)}")
+        retry = status == 429 or (status >= 500 and method != "POST")
+        if retry and attempt < 5:
+            say(f"! {method} {path}: HTTP {status} (try {attempt}/5), retrying in {delay}s")
+            time.sleep(delay); delay *= 2
+            continue
+        break
     try:
         body = json.loads(raw) if raw else {}
     except ValueError:

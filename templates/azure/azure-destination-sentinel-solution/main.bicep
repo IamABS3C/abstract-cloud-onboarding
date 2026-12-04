@@ -453,6 +453,9 @@ module dataPlane '../azure-destination-sentinel/main.bicep' = if (deployDataPlan
     principalType: 'ServicePrincipal'
     additionalTables: nativeTables
     additionalDataFlows: checkedNativeFlows
+    // A new workspace's Microsoft tables are waited for once, before the main rule, for the family rules' streams too:
+    // the family rules come after the data plane.
+    waitForStreams: map(familyNative, vendor => vendor.outputStream)
   }
 }
 
