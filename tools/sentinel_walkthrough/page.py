@@ -1653,10 +1653,15 @@ def assembled(mod: dict, out: Path) -> None:
             p.write_text(json.dumps(m.dcr_template(flows, name), indent=2) + "\n")
 
 
+def final(ctx: Ctx) -> str:
+    """The page as published: rendered, then the customer words applied."""
+    return customer_words(render(ctx))
+
+
 def build(out: Path = OUT, strict: bool = True) -> dict:
     mod = model()
     ctx = Ctx(mod)
-    page = customer_words(render(ctx))
+    page = final(ctx)
     hits = gate(page)
     if hits and strict:
         raise SystemExit("house wording gate:\n  " + "\n  ".join(dict.fromkeys(hits)))

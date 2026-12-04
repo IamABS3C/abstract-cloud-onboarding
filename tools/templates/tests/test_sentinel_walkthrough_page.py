@@ -28,7 +28,7 @@ TEXT = page.visible_text(PAGE)
 
 def test_the_page_is_a_fresh_build_of_the_model():
     ctx = page.Ctx(WT)
-    assert page.render(ctx) == PAGE, "run: python -m tools.sentinel_walkthrough.page"
+    assert page.final(ctx) == PAGE, "run: python -m tools.sentinel_walkthrough.page"
 
 
 def test_the_model_has_the_three_template_opt_ins():
