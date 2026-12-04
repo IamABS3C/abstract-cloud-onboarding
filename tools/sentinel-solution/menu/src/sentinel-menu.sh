@@ -255,13 +255,15 @@ choose_subscription() {
   fi
   ok "Subscription $SUB_NAME ($SUB_ID)"
 }
-choose_resource_group() {
+choose_resource_group() {   # choose_resource_group [existing]: with existing, a missing group is an error, never created
+  local only_existing="${1:-}"
   heading "Resource group"
   explain "The resource group of the Microsoft Sentinel workspace. Everything this installer creates goes in it."
   if [ -z "$RG" ]; then ask "Resource group name" "abstract-sentinel" "^[-A-Za-z0-9._()]{1,90}$" "Use up to 90 letters, digits, - _ . ( )"; RG="$REPLY_VALUE"; fi
   if [ "$(az group exists -n "$RG" 2>>"$LOG")" = "true" ]; then
     LOC="${LOC:-$(az group show -n "$RG" --query location -o tsv)}"; ok "Resource group $RG ($LOC)"; return 0
   fi
+  if [ -n "$only_existing" ]; then fail "Resource group $RG does not exist in this subscription. Check its name: az group list -o table"; return 2; fi
   warn "Resource group $RG does not exist yet."
   if [ -z "$LOC" ]; then ask "Region for it" "eastus" "^[a-z0-9]+$" "Use a region name such as eastus or westeurope."; LOC="$REPLY_VALUE"; fi
   az account list-locations --query "[?name=='$LOC'].name" -o tsv | grep -qx "$LOC" || { fail "'$LOC' is not an Azure region. List them: az account list-locations -o table"; return 1; }
@@ -280,7 +282,7 @@ sentinel_on() {
   az rest --method get --url "https://management.azure.com${WS_ID}/providers/Microsoft.SecurityInsights/onboardingStates/default?api-version=2024-03-01" -o none 2>/dev/null
 }
 choose_workspace() {
-  [ -n "$RG" ] || choose_resource_group || return $?
+  choose_resource_group existing || return $?
   heading "Workspace"
   explain "$(text TT_workspaceMode)"
   local items=() line
@@ -353,7 +355,7 @@ csv_of() { printf '%s' "$1" | tr -d '[]" ' ; }
 full_deploy() {
   local rerun="${1:-0}"
   need_login
-  [ -n "$RG" ] || choose_resource_group || return $?
+  choose_resource_group || return $?
   choose_workspace || return $?
   [ "$rerun" -eq 1 ] && read_previous
   heading "What to set up"
@@ -500,7 +502,7 @@ for f in (o.get("laneDataCollectionRules") or {}).get("value") or []:
 # ---------------------------------------------------------------------------------------------------------------------
 deploy_piece() {
   need_login
-  [ -n "$RG" ] || choose_resource_group || return $?
+  choose_resource_group || return $?
   local id="$PIECE" line
   if [ -z "$id" ]; then
     heading "Deploy one piece"
@@ -562,7 +564,7 @@ pval() { local n="$1" d="$2" kv; shift 2; for kv in "$@"; do [ "${kv%%=*}" = "$n
 # ---------------------------------------------------------------------------------------------------------------------
 print_settings() {
   need_login
-  [ -n "$RG" ] || choose_resource_group || return $?
+  choose_resource_group existing || return $?
   heading "The Abstract settings"
   explain "Every value the Abstract Azure Sentinel Destination needs, one set per Data Collection Rule, with where each one is in the portal. It only reads Azure."
   local script; script="$(mktemp "${TMPDIR:-/tmp}/get-abstract-settings.XXXXXX")"
@@ -596,7 +598,7 @@ la_query() {   # la_query <KQL> -> tsv rows
 }
 check_worked() {
   need_login
-  [ -n "$RG" ] || choose_resource_group || return $?
+  choose_resource_group existing || return $?
   [ -n "$WS" ] || choose_workspace || return $?
   read_workspace
   [ "$WS_EXISTS" -eq 1 ] || { fail "Workspace $WS is not in $RG."; return 2; }
@@ -636,7 +638,7 @@ check_worked() {
 # ---------------------------------------------------------------------------------------------------------------------
 remove_created() {
   need_login
-  [ -n "$RG" ] || choose_resource_group || return $?
+  choose_resource_group existing || return $?
   heading "Remove"
   explain "Removes only what this installer made: the content it installs, Data Collection Rules tagged as Abstract's, the endpoint and resources it tagged, and the workspace or resource group only when this installer created them. It lists everything first."
   local what="$REMOVE_WHAT"

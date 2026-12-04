@@ -641,13 +641,13 @@ CONTENT_IDS=(
   'providers/Microsoft.SecurityInsights/metadata/Workbook-8035733e-31c0-5561-b0b0-121fafff0c54|2023-04-01-preview'
 )
 TEXTS=(
-  'TT_choice|the parts this deployment sets up; tabs and fields the choice does not use are hidden and not deployed. '\''Azure resources + content'\'' for a first install; '\''Azure resources only'\'' for the endpoint, rule and tables alone; '\''Content only'\'' adds content where an earlier run made the endpoint, rule and tables; '\''Custom'\'' to tick parts.'
-  'TT_workspaceMode|the Microsoft Sentinel workspace Abstract writes to. '\''Create new'\'' for a fresh workspace with Sentinel on; '\''Use existing'\'' for one in this resource group that runs Sentinel.'
-  'TT_principalIdManual|the Object ID of the app'\''s service principal (enterprise application), not its client ID. the picker cannot find the app, or Abstract gave you an Object ID.'
-  'TT_nativeVendors|vendors whose own Sentinel table Abstract also fills, so the vendor'\''s Microsoft solution reads Abstract data unchanged. you use that solution and no Microsoft connector already collects the vendor, or events arrive twice.'
-  'TT_laneFamilies|families of vendor tables that get a Data Collection Rule of their own on the same endpoint (each family'\''s vendors are in its description). the main rule nears 20 dataflows, and always for a family-only vendor.'
-  'TT_excludeAsimFromAbstractTable|an event a vendor table or ASim table stores is not also written to AbstractEventLogs_CL, so it is stored and billed once; works with vendor tables, ASIM, or both. on, unless your own report needs a second copy.'
-  'TT_installContentHubSolutions|installs from Content hub each selected vendor'\''s Microsoft solution and the solutions whose rules read its table (listed below). unless already installed.'
+  'TT_choice|The parts this deployment sets up; tabs and fields the choice does not use are hidden and not deployed.'
+  'TT_workspaceMode|The Microsoft Sentinel workspace Abstract writes to.'
+  'TT_principalIdManual|The Object ID of the app'\''s service principal (enterprise application), not its client ID.'
+  'TT_nativeVendors|Vendors whose own Sentinel table Abstract also fills, so the vendor'\''s Microsoft solution reads Abstract data unchanged.'
+  'TT_laneFamilies|Families of vendor tables that get a Data Collection Rule of their own on the same endpoint (each family'\''s vendors are in its description).'
+  'TT_excludeAsimFromAbstractTable|An event a vendor table or ASim table stores is not also written to AbstractEventLogs_CL, so it is stored and billed once; works with vendor tables, ASIM, or both.'
+  'TT_installContentHubSolutions|Installs from Content hub each selected vendor'\''s Microsoft solution and the solutions whose rules read its table (listed below).'
 )
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -888,13 +888,15 @@ choose_subscription() {
   fi
   ok "Subscription $SUB_NAME ($SUB_ID)"
 }
-choose_resource_group() {
+choose_resource_group() {   # choose_resource_group [existing]: with existing, a missing group is an error, never created
+  local only_existing="${1:-}"
   heading "Resource group"
   explain "The resource group of the Microsoft Sentinel workspace. Everything this installer creates goes in it."
   if [ -z "$RG" ]; then ask "Resource group name" "abstract-sentinel" "^[-A-Za-z0-9._()]{1,90}$" "Use up to 90 letters, digits, - _ . ( )"; RG="$REPLY_VALUE"; fi
   if [ "$(az group exists -n "$RG" 2>>"$LOG")" = "true" ]; then
     LOC="${LOC:-$(az group show -n "$RG" --query location -o tsv)}"; ok "Resource group $RG ($LOC)"; return 0
   fi
+  if [ -n "$only_existing" ]; then fail "Resource group $RG does not exist in this subscription. Check its name: az group list -o table"; return 2; fi
   warn "Resource group $RG does not exist yet."
   if [ -z "$LOC" ]; then ask "Region for it" "eastus" "^[a-z0-9]+$" "Use a region name such as eastus or westeurope."; LOC="$REPLY_VALUE"; fi
   az account list-locations --query "[?name=='$LOC'].name" -o tsv | grep -qx "$LOC" || { fail "'$LOC' is not an Azure region. List them: az account list-locations -o table"; return 1; }
@@ -913,7 +915,7 @@ sentinel_on() {
   az rest --method get --url "https://management.azure.com${WS_ID}/providers/Microsoft.SecurityInsights/onboardingStates/default?api-version=2024-03-01" -o none 2>/dev/null
 }
 choose_workspace() {
-  [ -n "$RG" ] || choose_resource_group || return $?
+  choose_resource_group existing || return $?
   heading "Workspace"
   explain "$(text TT_workspaceMode)"
   local items=() line
@@ -986,7 +988,7 @@ csv_of() { printf '%s' "$1" | tr -d '[]" ' ; }
 full_deploy() {
   local rerun="${1:-0}"
   need_login
-  [ -n "$RG" ] || choose_resource_group || return $?
+  choose_resource_group || return $?
   choose_workspace || return $?
   [ "$rerun" -eq 1 ] && read_previous
   heading "What to set up"
@@ -1133,7 +1135,7 @@ for f in (o.get("laneDataCollectionRules") or {}).get("value") or []:
 # ---------------------------------------------------------------------------------------------------------------------
 deploy_piece() {
   need_login
-  [ -n "$RG" ] || choose_resource_group || return $?
+  choose_resource_group || return $?
   local id="$PIECE" line
   if [ -z "$id" ]; then
     heading "Deploy one piece"
@@ -1195,7 +1197,7 @@ pval() { local n="$1" d="$2" kv; shift 2; for kv in "$@"; do [ "${kv%%=*}" = "$n
 # ---------------------------------------------------------------------------------------------------------------------
 print_settings() {
   need_login
-  [ -n "$RG" ] || choose_resource_group || return $?
+  choose_resource_group existing || return $?
   heading "The Abstract settings"
   explain "Every value the Abstract Azure Sentinel Destination needs, one set per Data Collection Rule, with where each one is in the portal. It only reads Azure."
   local script; script="$(mktemp "${TMPDIR:-/tmp}/get-abstract-settings.XXXXXX")"
@@ -1229,7 +1231,7 @@ la_query() {   # la_query <KQL> -> tsv rows
 }
 check_worked() {
   need_login
-  [ -n "$RG" ] || choose_resource_group || return $?
+  choose_resource_group existing || return $?
   [ -n "$WS" ] || choose_workspace || return $?
   read_workspace
   [ "$WS_EXISTS" -eq 1 ] || { fail "Workspace $WS is not in $RG."; return 2; }
@@ -1269,7 +1271,7 @@ check_worked() {
 # ---------------------------------------------------------------------------------------------------------------------
 remove_created() {
   need_login
-  [ -n "$RG" ] || choose_resource_group || return $?
+  choose_resource_group existing || return $?
   heading "Remove"
   explain "Removes only what this installer made: the content it installs, Data Collection Rules tagged as Abstract's, the endpoint and resources it tagged, and the workspace or resource group only when this installer created them. It lists everything first."
   local what="$REMOVE_WHAT"

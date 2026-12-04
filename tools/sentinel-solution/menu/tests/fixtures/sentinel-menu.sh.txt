@@ -1,0 +1,20 @@
+    _    _         _                  _
+   / \  | |__  ___| |_ _ __ __ _  ___| |_
+  / _ \ | '_ \/ __| __| '__/ _` |/ __| __|
+ / ___ \| |_) \__ \ |_| | | (_| | (__| |_
+/_/   \_\_.__/|___/\__|_|  \__,_|\___|\__|
+Abstract Security for Microsoft Sentinel  guided installer 4.1.2
+Log file: <log>
+
+What would you like to do?
+   1. Check prerequisites (sign-in, subscription, permissions, resource providers)
+   2. Choose or create the resource group and workspace
+   3. Full deployment (the same choices as the portal form)
+   4. Deploy one piece (a vendor or family rule, a rule, a hunting query, the workbook, a playbook, Content hub, the Abstract destination)
+   5. Print the Abstract settings
+   6. Check it worked (tables receiving data, rule health, analytics rules)
+   7. Rerun or update the full deployment
+   8. Remove what this installer created
+   9. Run Sentinel Discovery (inventory of a workspace)
+   0. Quit
+Choose [1]:

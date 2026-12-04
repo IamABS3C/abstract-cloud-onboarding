@@ -43,9 +43,9 @@ DISCOVERY_SCRIPT_RAW = "https://raw.githubusercontent.com/IamABS3C/abstract-clou
 def plain(text: str) -> str:
     """The form's tooltip as plain words: What and When, without the labels; one line, no characters the scripts quote."""
     t = text.replace("\n", " ")
-    t = re.sub(r"\s*(Consequence|Find|Portal):.*$", "", t)
-    t = re.sub(r"\b(What|When): ", "", t)
-    return clean(t)
+    t = re.sub(r"\s*(When|Consequence|Find|Portal):.*$", "", t)
+    t = re.sub(r"^\s*What: ", "", t).strip()
+    return clean(t[:1].upper() + t[1:])
 
 
 def clean(text: str) -> str:
