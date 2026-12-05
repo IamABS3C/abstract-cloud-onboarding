@@ -182,3 +182,19 @@ def test_rule_descriptions_are_ascii_and_short():
         if r["type"].endswith("/alertRules"):
             p = r["properties"]
             assert len(p["displayName"]) <= 70 and p["description"].isascii() and len(p["description"]) <= 5000, p["displayName"]
+
+
+def test_defender_portal_compatibility():
+    """Research M1: in the Defender portal an alert-only rule is invisible, SecurityIncident has no Description, and
+    automation rules should match on the analytics rule, not the incident title."""
+    content = json.loads((SOL / "content" / "content.json").read_text())
+    auto = json.loads((SOL / "content" / "playbook-automation.json").read_text())
+    text = json.dumps(content) + json.dumps(auto)
+    for r in walk(content["resources"]):
+        if r["type"].endswith("/alertRules"):
+            assert r["properties"]["incidentConfiguration"]["createIncident"] is True, r["properties"]["displayName"]
+    for r in content["resources"] + auto["resources"]:
+        if r["type"].endswith("/automationRules"):
+            names = [c["conditionProperties"].get("propertyName") for c in r["properties"]["triggeringLogic"].get("conditions", [])]
+            assert "IncidentRelatedAnalyticRuleIds" in names and "IncidentTitle" not in names, r["properties"]["displayName"]
+    assert not re.search(r"SecurityIncident[^\"]{0,400}?\bDescription\b", text)
