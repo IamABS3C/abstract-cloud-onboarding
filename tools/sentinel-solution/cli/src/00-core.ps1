@@ -73,7 +73,7 @@ function Protect-AbsText {
     # Shapes that are secrets whoever registered them: bearer tokens, JWTs, Key Vault secret values in a response.
     $t = [regex]::Replace($t, '(?i)(bearer\s+)[A-Za-z0-9\-\._~\+/=]{16,}', '$1***')
     $t = [regex]::Replace($t, 'eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}', '***')
-    $t = [regex]::Replace($t, '(?i)("(?:value|client_secret|clientSecret|secretText|accessToken|access_token|api_key|apiKey|key)"\s*:\s*")[^"]{6,}(")', '$1***$2')
+    $t = [regex]::Replace($t, '(?i)("(?:value|client_secret|clientSecret|secretText|accessToken|access_token|api_key|apiKey|key|key_value|keyValue)"\s*:\s*")[^"]{6,}(")', '$1***$2')
     return $t
 }
 

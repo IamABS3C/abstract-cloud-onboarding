@@ -219,7 +219,9 @@ function Initialize-AbsRun {
     [void](Import-AbsManifest $base)
     Initialize-AbsOutput
     if ($Command -notmatch '^list') { Start-AbsRunLog }
-    if (-not $s.NoUpdateCheck -and (Test-AbsIsUrl $base)) { $l = Get-AbsLatest $base; if (Test-AbsNewer $l $script:AbsVersion) { $s.UpdateAvailable = $l } }
+    # The manifest read above is the latest at the base: no second download for the update check.
+    if (-not $s.NoUpdateCheck -and (Test-AbsIsUrl $base)) { $l = [string]$s.Manifest.version; if (Test-AbsNewer $l $script:AbsVersion) { $s.UpdateAvailable = $l } }
+
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -645,8 +647,13 @@ function Invoke-AbstractSentinel {
     if ($null -eq $early) { try { Initialize-AbsRun -Flags $p.Flags -Command ((@($cmd, $p.Action) | Where-Object { $_ }) -join ' ') } catch { [Console]::Error.WriteLine("abstract-sentinel: $($_.Exception.Message)"); $early = 2 } }
     if ($null -ne $early) { if ($PassThru) { return $early }; return }
     $code = 0
+    # Any error a step writes stops the run with exit code 1 (it was non-terminating before, so a run could print errors and
+    # exit 0). Steps that expect a failure say so with -ErrorAction SilentlyContinue or try/catch.
+    $ErrorActionPreference = 'Stop'
     try {
         Set-AbsFromFlags -Flags $p.Flags -Params $p.Params
+        # Flags are this run's overrides: only a change the run itself makes (the menu, settings commands) is saved.
+        $script:S.InMemory['settings-at-start'] = ($script:S.Settings | ConvertTo-Json -Depth 20 -Compress)
         if ($cmd -eq 'menu') {
             if ($script:S.NonInteractive) { throw [System.ArgumentException]::new('--non-interactive needs a command. See: abstract-sentinel help') }
             Show-AbsMenu
@@ -667,7 +674,9 @@ function Invoke-AbstractSentinel {
         $code = if ($_.Exception.Message -match '^Not signed in|is not installed') { 4 } else { 1 }
     }
     $script:S.ExitCode = $code
-    if ($script:S.SettingsPath -and $script:S.Settings -and $cmd -notin 'list') {
+    $changed = $script:S.InMemory.ContainsKey('settings-at-start') -and (($script:S.Settings | ConvertTo-Json -Depth 20 -Compress) -ne $script:S.InMemory['settings-at-start'])
+    # Saved only when this run changed a setting, and never by a preview.
+    if ($script:S.SettingsPath -and $script:S.Settings -and $cmd -notin 'list' -and $changed -and -not $script:S.WhatIf) {
         try { Export-AbsSettings -Settings $script:S.Settings -Path $script:S.SettingsPath } catch { Write-AbsLog "settings not saved: $($_.Exception.Message)" }
     }
     $rep = Complete-AbsRun

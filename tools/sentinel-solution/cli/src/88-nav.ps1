@@ -60,7 +60,7 @@ function Show-AbsScreen {
     while ($true) {
         Show-AbsStatusBar
         Write-AbsHeading $Title
-        $shown = @($Choices | Where-Object { -not $filter -or $_.label -like "*$filter*" })
+        $shown = @($Choices | Where-Object { -not $filter -or $_.label -like "*$filter*" -or ([string]$_.value).StartsWith("__") })
         if ($filter) { Write-AbsInfo "Filter '$filter': $($shown.Count) of $($Choices.Count). Type / alone to clear it." }
         if ($script:S.Spectre -and -not $script:S.Input.Count) {
             $nav = @($script:NavLabels.Keys | Where-Object { -not $Root -or $_ -notin 'back', 'main' } | ForEach-Object { [pscustomobject]@{ value = "__$($_)__"; label = "[$($script:NavLabels[$_])]" } })

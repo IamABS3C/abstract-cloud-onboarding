@@ -394,3 +394,17 @@ def test_discovery_scripts_hand_over_to_the_one_tool():
     for f in ("Invoke-AbsDiscoveryDeploy", "Get-AbsDiscoveryReport", "Remove-AbsDiscoveryAzure"):
         assert f"function {f} " in psm1
     assert "--start discovery" in (OUT / "install.sh").read_text() and "-Start discovery" in (OUT / "install.ps1").read_text()
+
+
+def test_bash_start_refuses_http_and_never_runs_text_from_the_address(tmp_path):
+    """ABSTRACT_SENTINEL_BASE must be https or a folder, and reaches PowerShell through the environment: a quote in it is
+    never run as code (both were proven possible before round 6)."""
+    p = pwsh()
+    script = OUT / "install.sh"
+    env = dict(os.environ, ABSTRACT_SENTINEL_PWSH=p, ABSTRACT_SENTINEL_NO_TTY="1", ABSTRACT_SENTINEL_NO_START="1", HOME=str(tmp_path))
+    r = subprocess.run(["bash", str(script)], env=dict(env, ABSTRACT_SENTINEL_BASE="http://example.com/x"), capture_output=True, text=True, timeout=120)
+    assert r.returncode == 2 and "must be https" in r.stderr
+    bad = "https://127.0.0.1:9/'; Write-Output 'INJECTED-CODE-RAN'; #"
+    r = subprocess.run(["bash", str(script)], env=dict(env, ABSTRACT_SENTINEL_BASE=bad), capture_output=True, text=True, timeout=120)
+    assert "INJECTED-CODE-RAN" not in r.stdout + r.stderr
+    assert "set -euo pipefail" in script.read_text() and "umask 077" in script.read_text()

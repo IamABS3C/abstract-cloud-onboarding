@@ -225,7 +225,7 @@ Describe 'navigation: every screen has Back and Main menu, driven by scripted in
     It 'a pick list offers Create new and filters with /text' {
         $r = Invoke-Scripted @('A', '3', '/rg-o', 'B', 'M', 'Q')
         $r.Out | Should -Match '\+ Create new'
-        $r.Out | Should -Match "Filter 'rg-o': 1 of 2"
+        $r.Out | Should -Match "Filter 'rg-o': 2 of 2"
         $r.Out | Should -Match 'rg-one'
     }
 }
@@ -301,6 +301,83 @@ Describe 'Discovery through the same tool' {
         $code | Should -Be 0
         $sw.ToString() | Should -Match "9\. Discovery"
         $sw.ToString() | Should -Match "Main menu $([char]0x203A) 9\. Discovery|Main menu > 9\. Discovery"
+        Remove-Item $dir -Recurse -Force
+    }
+}
+
+Describe 'round 6 review fixes' {
+    BeforeEach { New-TestState }
+    It 'the deployment progress is a flat list of rows, whatever the number of operations, and durations are numbers' {
+        InModuleScope AbstractSentinel {
+            foreach ($n in 0, 1, 2) {
+                $ops = @(for ($i = 0; $i -lt $n; $i++) { [pscustomobject]@{ properties = [pscustomobject]@{ targetResource = [pscustomobject]@{ resourceType = 'Microsoft.Insights/dataCollectionRules'; resourceName = "r$i" }; provisioningState = 'Succeeded'; timestamp = '2026-12-05T12:00:00Z'; duration = 'PT1M2.5S' } } })
+                Mock Get-AbsArm { [pscustomobject]@{ value = $ops } }
+                $rows = @(Get-AbsDeploymentProgress '/x')
+                $rows.Count | Should -Be $n
+                foreach ($r in $rows) { $r | Should -BeOfType [pscustomobject]; $r.state | Should -Be 'Succeeded'; $r.seconds | Should -BeOfType [double]; $r.seconds | Should -Be 62.5 }
+            }
+            'x' -match '(x)' | Out-Null
+            [void](ConvertFrom-AbsDuration 'PT5S')
+            $Matches[1] | Should -Be 'x'   # the caller's $Matches is left alone
+        }
+    }
+    It 'a run whose step writes an error exits 1, not 0' {
+        $dir = Join-Path ([IO.Path]::GetTempPath()) ('abs-err-' + [guid]::NewGuid().ToString('n'))
+        New-Item -ItemType Directory -Path $dir | Out-Null
+        InModuleScope AbstractSentinel {
+            Mock Get-AbsAccount { [pscustomobject]@{ User = 'tester'; SubscriptionId = '0'; SubscriptionName = 'Lab'; TenantId = 't' } }
+            Mock Show-AbsVersions { Write-Error 'a step wrote an error'; return , @() }
+        }
+        $code = Invoke-AbstractSentinel -PassThru -Arguments @('versions', '--non-interactive', '--no-update-check', '--report-dir', $dir, '--base', $script:Base)
+        $code | Should -Be 1
+        Remove-Item $dir -Recurse -Force
+    }
+    It 'redacts a key_value it was never told about' {
+        InModuleScope AbstractSentinel {
+            Protect-AbsText '{"key_value":"FAKE-unregistered-123456"}' | Should -Not -Match 'FAKE-unregistered'
+        }
+    }
+    It 'HTML-encodes the account and the resource group in the run report' {
+        InModuleScope AbstractSentinel {
+            $rec = [ordered]@{ steps = @(); created = @(); removed = @(); timeline = @(); operations = @(); whatIf = $false; exitCode = 0; command = 'x'; engine = 'Azure CLI'; version = '1'
+                started = 's'; ended = 'e'; templatesFrom = 'b'; log = 'l'
+                account = [ordered]@{ user = '<script>alert(1)</script>'; subscription = 'S&P'; subscriptionId = '0' }
+                settings = [pscustomobject]@{ resourceGroup = 'rg<b>'; workspace = [pscustomobject]@{ name = 'ws"x' } } }
+            $h = Get-AbsHtmlReport $rec
+            $h | Should -Not -Match '<script>alert'
+            $h | Should -Match '&lt;script&gt;'
+            $h | Should -Match 'rg&lt;b&gt;'
+        }
+    }
+    It 'creates private files with mode 600 from the start' -Skip:$IsWindows {
+        InModuleScope AbstractSentinel {
+            $f = New-AbsPrivateFile
+            [int](Get-Item -LiteralPath $f).UnixFileMode | Should -Be 384   # 0600
+            Remove-Item -LiteralPath $f
+        }
+    }
+    It 'refuses a group named in ABSTRACT_SENTINEL_PROTECTED_GROUPS, and the shipped module names none' {
+        InModuleScope AbstractSentinel {
+            $env:ABSTRACT_SENTINEL_PROTECTED_GROUPS = 'lab-ro-group'
+            try {
+                Mock Connect-AbsAzure { $null }
+                $script:S.Settings.resourceGroup = 'lab-ro-group'
+                { Initialize-AbsResourceGroup } | Should -Throw '*read-only for this tool*'
+            } finally { $env:ABSTRACT_SENTINEL_PROTECTED_GROUPS = $null }
+        }
+        (Get-Content (Join-Path $script:Base '_cli/abstract-sentinel/AbstractSentinel.psm1') -Raw) | Should -Not -Match 'abstract-sentinel-solution-lab'
+    }
+    It 'saves the settings only when the run changed them, never on a read-only run' {
+        $dir = Join-Path ([IO.Path]::GetTempPath()) ('abs-save-' + [guid]::NewGuid().ToString('n'))
+        New-Item -ItemType Directory -Path $dir | Out-Null
+        $set = Join-Path $dir 's.json'
+        '{"resourceGroup":"rg1","intake":{"fallbackTable":"whenNeeded"}}' | Set-Content $set
+        $before = (Get-Item $set).LastWriteTimeUtc
+        Start-Sleep -Milliseconds 50
+        $code = Invoke-AbstractSentinel -PassThru -Arguments @('list', 'items', '--settings', $set, '--resource-group', 'other', '--no-update-check', '--report-dir', $dir, '--base', $script:Base)
+        $code | Should -Be 0
+        (Get-Item $set).LastWriteTimeUtc | Should -Be $before
+        (Get-Content $set -Raw | ConvertFrom-Json).resourceGroup | Should -Be 'rg1'
         Remove-Item $dir -Recurse -Force
     }
 }

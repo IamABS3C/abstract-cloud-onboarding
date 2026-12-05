@@ -15,7 +15,7 @@
  "files": [
   {
    "path": "AbstractSentinel.psm1",
-   "sha256": "4f7b7d1bc361fd0916e9d4fc1d27da2204941d57fc1fc6b9cf4d0a59e869ce25"
+   "sha256": "66b4c1d8865491e694671290b2d15fcf129fd8629732598960fd88ad60c85e6e"
   },
   {
    "path": "AbstractSentinel.psd1",
@@ -35,7 +35,7 @@
   },
   {
    "path": "install.sh",
-   "sha256": "45032f014554c282143ca62dc9a1afb7e8e6a05510f509e9192c3fee0715c445"
+   "sha256": "ef0bc5a50a4e57f44d780c1a0396cbaaca3cd2662b595b43516175f199559c49"
   }
  ],
  "pins": {

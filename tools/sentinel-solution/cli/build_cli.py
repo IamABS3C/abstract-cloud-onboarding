@@ -442,6 +442,10 @@ def module_text() -> str:
             "param()\n"
             "Set-StrictMode -Version 3.0\n")
     body = body.replace("@@BANNERDATA@@", json.dumps(banner.banner_data(), separators=(",", ":")))
+    logo = (HERE.parent / "brand" / "assets" / "abstract-logo-white.svg").read_text().strip()
+    logo = logo.replace('<svg ', '<svg style="height:40px;width:auto;max-width:100%;display:block" ', 1)
+    assert "'@" not in logo
+    body = body.replace("@@LOGOWHITE@@", logo)
     return head + body.replace("@@RAWHOST@@", RAW_HOST).replace("@@RAWPATH@@", RAW_PATH).replace("@@VERSION@@", VERSION).replace("@@TAGKEY@@", TAG_KEY).replace("@@TAGVALUE@@", TAG_VALUE)
 
 

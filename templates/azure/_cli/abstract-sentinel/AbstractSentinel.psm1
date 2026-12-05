@@ -81,7 +81,7 @@ function Protect-AbsText {
     # Shapes that are secrets whoever registered them: bearer tokens, JWTs, Key Vault secret values in a response.
     $t = [regex]::Replace($t, '(?i)(bearer\s+)[A-Za-z0-9\-\._~\+/=]{16,}', '$1***')
     $t = [regex]::Replace($t, 'eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}', '***')
-    $t = [regex]::Replace($t, '(?i)("(?:value|client_secret|clientSecret|secretText|accessToken|access_token|api_key|apiKey|key)"\s*:\s*")[^"]{6,}(")', '$1***$2')
+    $t = [regex]::Replace($t, '(?i)("(?:value|client_secret|clientSecret|secretText|accessToken|access_token|api_key|apiKey|key|key_value|keyValue)"\s*:\s*")[^"]{6,}(")', '$1***$2')
     return $t
 }
 
@@ -430,15 +430,15 @@ function Invoke-AbsAzCli {
     # Runs az with the arguments given (never a secret: secrets go through private files). Returns exit code, stdout, stderr.
     [CmdletBinding()]
     param([string[]]$Arguments)
-    $err = New-TemporaryFile
+    $err = New-AbsPrivateFile
     try {
         Write-AbsLog ("az {0}" -f ($Arguments -join ' '))
-        $out = & az @Arguments 2> $err.FullName
+        $out = & az @Arguments 2> $err
         $code = $LASTEXITCODE
-        $e = Get-Content -LiteralPath $err.FullName -Raw -ErrorAction SilentlyContinue
+        $e = Get-Content -LiteralPath $err -Raw -ErrorAction SilentlyContinue
         if ($code -ne 0) { Write-AbsLog "az exit $code $e" }
         return [pscustomobject]@{ ExitCode = $code; Out = (($out | Out-String).Trim()); Err = "$e".Trim() }
-    } finally { Remove-Item -LiteralPath $err.FullName -Force -ErrorAction SilentlyContinue }
+    } finally { Remove-Item -LiteralPath $err -Force -ErrorAction SilentlyContinue }
 }
 function Test-AbsCommand([string]$Name) { [bool](Get-Command $Name -ErrorAction SilentlyContinue) }
 
@@ -636,10 +636,21 @@ function New-AbsPrivateFile {
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([string])]
     param()
+    # Private from the moment it exists: mode 600 on Linux and macOS (created under umask 077 by install), an access list
+    # for the current user alone on Windows. The caller deletes it.
     $f = Join-Path ([IO.Path]::GetTempPath()) ('abs-' + [guid]::NewGuid().ToString('n') + '.json')
     if (-not $PSCmdlet.ShouldProcess($f, 'create private file')) { return $f }
-    New-Item -ItemType File -Path $f -Force | Out-Null
-    if (-not $IsWindows) { & chmod 600 $f }
+    if ($IsWindows) {
+        $acl = [System.Security.AccessControl.FileSecurity]::new()
+        $acl.SetAccessRuleProtection($true, $false)
+        $me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+        $acl.AddAccessRule([System.Security.AccessControl.FileSystemAccessRule]::new($me, 'FullControl', 'Allow'))
+        $fs = [System.IO.FileSystemAclExtensions]::Create([System.IO.FileInfo]::new($f), [System.IO.FileMode]::CreateNew, [System.Security.AccessControl.FileSystemRights]::FullControl, [System.IO.FileShare]::None, 4096, [System.IO.FileOptions]::None, $acl)
+        $fs.Dispose()
+    } else {
+        $fs = [System.IO.File]::Open($f, [System.IO.FileStreamOptions]@{ Mode = 'CreateNew'; Access = 'Write'; UnixCreateMode = [System.IO.UnixFileMode]'UserRead, UserWrite' })
+        $fs.Dispose()
+    }
     return $f
 }
 function ConvertTo-AbsParameterFile {
@@ -719,9 +730,11 @@ function Invoke-AbsTemplateDeploy {
     return (Wait-AbsDeployment -ResourceGroup $ResourceGroup -Name $Name -Stack $Stack -Since $started -PreviousDeployment $previous)
 }
 function ConvertFrom-AbsDuration([string]$Iso) {
-    # PT1M2.5S into seconds.
-    if ($Iso -notmatch '^PT(?:(\d+)H)?(?:(\d+)M)?(?:([\d\.]+)S)?$') { return 0 }
-    return [double]([int]$Matches[1] * 3600 + [int]$Matches[2] * 60 + [double]$(if ($Matches[3]) { $Matches[3] } else { 0 }))
+    # PT1M2.5S into seconds. A local match, so the caller's $Matches is never overwritten.
+    $m = [regex]::Match($Iso, '^PT(?:(\d+)H)?(?:(\d+)M)?(?:([\d\.]+)S)?$')
+    if (-not $m.Success) { return [double]0 }
+    $g = { param($i) if ($m.Groups[$i].Success) { [double]$m.Groups[$i].Value } else { [double]0 } }
+    return [double]((& $g 1) * 3600 + (& $g 2) * 60 + (& $g 3))
 }
 function Get-AbsDeploymentProgress {
     # The operations of a deployment so far: how many are done and what is running now.
@@ -801,8 +814,9 @@ function Invoke-AbsLogQuery {
     [CmdletBinding()]
     param([string]$WorkspaceId, [string]$CustomerId, [string]$Query)
     if ($script:S.Engine -ne 'az' -and $CustomerId -and -not $IsWindows) {
-        $ext = Invoke-AbsAzCli @('extension', 'show', '--name', 'log-analytics', '--query', 'version', '-o', 'tsv')
-        if ($ext.ExitCode -eq 0) {
+        # One az process per query: whether the extension is there is asked once a run.
+        if (-not $script:S.InMemory.ContainsKey('la-extension')) { $script:S.InMemory['la-extension'] = (Invoke-AbsAzCli @('extension', 'show', '--name', 'log-analytics', '--query', 'version', '-o', 'tsv')).ExitCode -eq 0 }
+        if ($script:S.InMemory['la-extension']) {
             $r = Invoke-AbsAzCli @('monitor', 'log-analytics', 'query', '--workspace', $CustomerId, '--analytics-query', $Query, '-o', 'json')
             if ($r.ExitCode -eq 0) { return @($r.Out | ConvertFrom-Json -Depth 50 | ForEach-Object { $h = [ordered]@{}; foreach ($p in $_.PSObject.Properties) { if ($p.Name -ne 'TableName') { $h[$p.Name] = $p.Value } }; [pscustomobject]$h }) }
             Write-AbsLog "log-analytics query failed; answering through the ARM query API: $($r.Err)"
@@ -1146,7 +1160,9 @@ function Initialize-AbsResourceGroup {
     if (-not $s.resourceGroup) {
         $s.resourceGroup = Read-AbsValue 'Resource group' 'abstract-sentinel' '^[-\w\._\(\)]{1,90}$' 'Use up to 90 letters, digits, - _ . ( )'
     }
-    if ($s.resourceGroup -eq 'abstract-sentinel-solution-lab') { throw 'abstract-sentinel-solution-lab is read-only for this tool.' }
+    # Groups this tool must never change, named outside the shipped module (the lab sets ABSTRACT_SENTINEL_PROTECTED_GROUPS).
+    $protected = @(([string]$env:ABSTRACT_SENTINEL_PROTECTED_GROUPS) -split '[,;\s]+' | Where-Object { $_ })
+    if ($s.resourceGroup -in $protected) { throw "$($s.resourceGroup) is read-only for this tool (ABSTRACT_SENTINEL_PROTECTED_GROUPS)." }
     $rg = Get-AbsArm "$(Get-AbsRgPath)?api-version=2021-04-01"
     if ($rg) { if (-not $s.location) { $s.location = $rg.location }; return $rg }
     Show-AbsPlan @("Create  resource group $($s.resourceGroup) in $($s.location), tag $($script:TagKey)=$($script:TagValue)")
@@ -3575,6 +3591,40 @@ function Complete-AbsRun {
     Write-AbsLog "end exit=$($script:S.ExitCode) record=$jsonPath report=$htmlPath"
     return [pscustomobject]@{ Json = $jsonPath; Html = $htmlPath; Log = $script:S.LogPath }
 }
+# The official white lockup (brand/assets/abstract-logo-white.svg, unchanged), inlined by build_cli.py so the report needs no
+# file beside it and no network.
+$script:LogoWhite = @'
+<svg style="height:40px;width:auto;max-width:100%;display:block" width="790" height="150" viewBox="0 0 790 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_423_1113)">
+<mask id="mask0_423_1113" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="169" height="150">
+<path d="M168.948 0H0V149.981H168.948V0Z" fill="white"/>
+</mask>
+<g mask="url(#mask0_423_1113)">
+<path d="M153.268 146.625L133.228 109.622C142.25 107.978 152.641 107.864 160.971 112.129C163.164 113.252 165.226 114.717 166.595 116.736C171.065 123.297 168.525 134.367 164.055 140.26C161.68 143.385 158.397 146.201 154.291 148.627C154.06 148.188 153.746 147.569 153.284 146.625H153.268Z" fill="#E8005D"/>
+<path d="M16.4096 118.411C15.5354 118.313 14.6942 118.085 13.9025 117.694C12.0882 116.782 10.7852 115.074 10.01 113.218C7.10698 106.233 9.15228 97.296 11.7748 90.5566C14.2654 84.1754 18.5043 78.3471 22.0176 72.4865C25.4319 65.7471 29.9017 59.3656 33.7943 52.8865C35.9055 49.3539 39.0558 46.6352 42.8825 45.0236C47.1709 43.2166 53.7025 41.084 60.5145 41.084C60.5145 41.084 61.0753 41.084 61.2237 41.084H61.5866H61.7186H62.0485C66.9308 41.2794 71.6151 42.4352 76.0189 44.5189C75.458 44.2585 69.3221 52.2678 68.7781 52.9516C65.4459 57.0703 62.2959 61.3191 59.2775 65.6659C53.785 73.5446 48.8203 81.7661 44.202 90.1822C41.9918 94.2031 39.6497 98.2568 37.6869 102.392C35.7241 106.527 34.4375 110.401 31.0068 113.38C28.5657 115.497 25.4978 116.734 22.3805 117.645C20.4507 118.199 18.3724 118.638 16.4096 118.411Z" fill="#C2004C"/>
+<path d="M108.458 64.661C103.922 57.4981 96.2852 47.6491 85.4487 40.9095L83.0574 39.4769C76.5584 35.635 69.4828 33.5838 62.0275 33.3559C61.5657 33.3396 61.0708 33.3396 60.5925 33.3396C54.2423 33.3396 48.5024 34.6257 43.7852 36.2211L47.2654 30.4419L48.7168 28.0814L50.8446 24.5325L51.8342 22.8884C54.6052 18.265 57.7061 14.2278 61.0214 10.8579L61.3677 10.5161C62.0605 9.84864 62.7365 9.19744 63.4295 8.59515C64.2045 7.91141 65.0295 7.24397 65.8871 6.60908C66.7779 5.9416 67.6518 5.33927 68.5263 4.78577C68.8725 4.55786 69.1529 4.37879 69.4334 4.24856L69.8784 4.02065L69.9611 3.93925C70.1263 3.84158 70.291 3.7439 70.4562 3.64622L70.9176 3.41832C71.6437 3.04389 72.4187 2.66947 73.3752 2.24621L73.5236 2.18109C74.7111 1.70899 75.7997 1.33457 76.8388 1.02526L77.0535 0.976423C77.6307 0.829913 78.1584 0.683396 78.7362 0.585722L80.6987 0.243857C81.8036 0.0973438 82.9091 0.0322266 84.0139 0.0322266C85.0199 0.0322266 86.0922 0.0973439 87.214 0.227578C87.6096 0.276416 88.0221 0.341533 88.4178 0.40665L88.451 0.439209L89.4406 0.602001C89.6385 0.634559 89.8363 0.683396 90.0673 0.732233C90.5455 0.84619 90.9743 0.960146 91.3706 1.09038L91.7662 1.20434C92.0629 1.30201 92.3765 1.38341 92.6733 1.49736L93.3168 1.72527L93.9597 1.96946C94.3559 2.13225 94.7847 2.31132 95.2135 2.50668C96.1043 2.89738 97.0114 3.3532 97.9347 3.89041C98.8255 4.39507 99.7163 4.94857 100.673 5.59974C103.395 7.50443 106.05 9.91373 108.54 12.7138C109.827 14.1626 111.097 15.7906 112.334 17.5324C113.736 19.5023 114.957 21.7976 115.98 24.386C116.408 25.4442 116.721 26.5511 116.92 27.6744C117.332 29.9372 117.612 31.7605 117.711 32.9326C117.744 33.2908 117.777 33.6489 117.777 33.9908V34.1861C117.81 34.4304 117.827 34.6583 117.827 34.9187V35.0815C117.859 35.6838 117.876 36.3024 117.876 36.9536C117.876 42.7816 116.804 48.4143 114.692 53.705L114.627 53.8678C114.577 53.998 114.528 54.112 114.478 54.2259L114.396 54.405L114.33 54.5841L114.264 54.7306L114.214 54.8771C114.214 54.8771 114.148 55.0399 114.115 55.1213C112.647 58.4748 110.751 61.6818 108.441 64.7261L108.458 64.661Z" fill="url(#paint0_linear_423_1113)"/>
+<path d="M28.293 149.977C26.5611 149.977 24.8292 149.83 23.1303 149.505C19.0068 148.723 15.1142 146.949 11.733 144.523C8.35171 142.098 5.3663 138.891 3.28805 135.228C2.80973 134.398 2.39738 133.535 2.01802 132.655C1.42423 131.239 0.962403 129.791 0.632525 128.293C0.550053 127.87 0.467583 127.446 0.385113 127.007L0.302643 126.567C0.236668 126.176 0.187186 125.721 0.137704 125.248C0.0882215 124.744 0.0552337 124.207 0.0387397 123.719V123.328C0.00575178 122.856 -0.0107422 122.465 -0.0107422 122.09C-0.0107422 121.521 0.0882215 119.111 0.137704 118.753C0.137704 118.753 0.220173 117.907 0.269656 117.614L0.418101 116.523C0.418101 116.523 0.583041 115.53 0.583041 115.497C0.583041 115.497 1.22631 112.323 1.30878 112.03C1.82009 115.188 2.79323 117.858 4.21171 119.99C6.35593 123.067 9.48976 125.086 13.1844 125.867C16.3843 126.535 19.7325 126.29 22.9159 125.607C28.9197 124.304 34.1813 121.407 39.6243 118.737C42.4778 117.337 45.2652 115.823 48.0362 114.293C56.0688 109.914 63.9858 105.307 71.8533 100.651C78.6653 96.6295 85.6588 92.7716 92.2568 88.4247L93.1469 87.8712L93.7905 87.4968L93.8236 87.4646C94.1041 87.3016 94.3845 87.1224 94.665 86.9433L95.7204 86.3086L95.803 86.2113C101.576 82.5319 106.573 78.446 110.697 74.0179C115.315 69.0524 118.927 63.583 121.418 57.7385C123.81 52.1873 125.195 46.2779 125.558 40.1406L134.118 55.2804L136.131 58.7479L152.195 87.0084L153.037 88.5065C154.439 90.997 157.985 97.4111 161.185 103.825C159.997 103.37 158.744 102.978 157.391 102.621C156.93 102.474 156.468 102.36 155.99 102.246C155.263 102.083 154.554 101.92 153.795 101.79L152.74 101.595C151.866 101.449 150.926 101.318 149.986 101.204L149.771 101.172H149.557C149.293 101.123 149.012 101.09 148.715 101.074C148.303 101.025 147.891 101.009 147.479 100.976C146.192 100.895 145.021 100.862 143.8 100.862C138.308 100.862 132.42 101.644 126.317 103.174C117.888 105.323 108.916 108.937 99.5965 113.967L99.1345 114.114L98.9367 114.293L98.8704 114.325L98.8209 114.374C94.5986 116.881 90.36 119.388 86.1371 121.895C82.1621 124.255 78.187 126.6 74.212 128.944C70.6 131.077 66.9712 133.226 63.3429 135.358C60.1758 137.23 57.009 139.086 53.8421 140.942C50.3783 142.977 46.9476 145.061 43.2365 146.64C41.3067 147.47 39.3439 148.17 37.3152 148.723C34.3627 149.521 31.2948 149.993 28.227 149.977H28.293Z" fill="#FF216B"/>
+</g>
+<path d="M789.975 128.596H778.419C767.183 128.596 761.167 126.715 755.94 122.484C750.563 118.095 747.552 111.982 747.552 101.481V59.634H735.996V45.5282H747.552V18.8838H766.075V45.5282H789.499V59.634H766.075V93.018C766.075 98.6604 765.599 106.497 770.983 110.885C775.095 114.334 782.063 114.49 785.387 114.49H789.975V128.596Z" fill="white"/>
+<path d="M731.933 128.596H691.569C685.234 128.596 674.154 127.342 666.554 118.408C659.593 110.258 658.961 99.9136 658.961 88.159C658.961 78.2844 659.117 64.022 668.457 54.4615C671.938 51.0134 679.061 45.5278 694.098 45.5278H730.03V59.6337H700.114C687.606 59.6337 681.597 65.7464 679.537 72.7989C678.273 77.1873 678.11 85.9648 678.11 88.472C678.11 93.3309 678.586 101.324 680.802 105.713C684.921 113.706 694.098 114.49 701.854 114.49H731.933V128.596Z" fill="white"/>
+<path d="M577.332 45.5278H624.976C632.1 45.5278 638.591 48.0355 642.391 51.9538C645.871 55.5586 648.563 62.2983 648.563 71.545V114.646C648.563 117.624 648.244 122.326 645.239 125.304C642.228 128.282 637.64 128.596 633.683 128.596H593.635C589.045 128.596 583.188 128.596 578.44 124.52C571.633 118.721 571.158 108.064 571.158 101.951C571.158 94.5848 571.95 87.2187 578.281 81.7326C583.505 77.1873 589.203 76.8743 593.635 76.8743H630.04V71.0751C630.04 68.5673 629.727 65.7464 627.668 63.2386C625.135 60.1039 621.494 59.6337 618.645 59.6337H577.332V45.5278ZM630.04 90.9799H599.176C597.909 90.9799 594.427 91.1367 592.369 93.8014C591.736 94.5848 590.311 96.7791 590.311 102.735C590.311 105.242 590.628 109.631 592.844 111.982C594.11 113.236 596.485 114.49 598.859 114.49H624.66C625.768 114.49 627.511 114.49 628.776 113.549C630.04 112.452 630.04 111.355 630.04 110.101V90.9799Z" fill="white"/>
+<path d="M523.756 128.596V76.8743C523.756 67.7838 525.338 58.85 532.462 52.7374C540.218 45.998 551.14 45.5278 557.629 45.5278H570.134V59.6337H562.378C557.471 59.6337 550.981 60.2606 546.549 65.4328C543.067 69.6644 542.275 75.4636 542.275 81.7326V128.596H523.756Z" fill="white"/>
+<path d="M517.453 128.596H505.898C494.66 128.596 488.645 126.715 483.421 122.484C478.039 118.095 475.032 111.982 475.032 101.481V59.634H463.477V45.5282H475.032V18.8838H493.552V45.5282H516.978V59.634H493.552V93.018C493.552 98.6604 493.077 106.497 498.458 110.885C502.574 114.334 509.539 114.49 512.863 114.49H517.453V128.596Z" fill="white"/>
+<path d="M385.227 128.596V114.49H432.397C434.297 114.49 436.829 114.177 438.57 112.139C440.153 110.415 440.153 108.221 440.153 106.967C440.153 104.772 439.837 102.578 437.779 100.698C436.513 99.6005 434.297 98.5028 422.583 95.3683L406.438 90.9799C397.574 88.6289 391.401 85.4944 388.077 80.9491C384.753 76.4039 384.119 70.9183 384.119 66.8435C384.119 62.7681 384.753 57.2827 388.077 52.7374C392.984 45.998 401.056 45.5278 408.179 45.5278H455.507V59.6337H411.029C408.97 59.6337 406.597 59.6337 404.538 61.201C402.322 62.9249 402.164 64.9623 402.164 67.1565C402.164 69.5076 402.322 71.545 404.855 73.583C407.229 75.4636 413.086 77.1873 415.302 77.8146L433.347 82.8297C443.319 85.6512 450.125 87.8454 454.241 92.2338C458.515 96.7791 459.306 102.892 459.306 107.437C459.306 117.468 455.507 122.64 452.341 125.148C448.068 128.282 442.845 128.596 438.887 128.596H385.227Z" fill="white"/>
+<path d="M298.07 18.8838H316.59V45.5282H341.125C351.255 45.5282 363.285 47.0955 370.408 59.1639C374.998 66.8436 375.948 77.0312 375.948 87.5325C375.948 101.011 373.89 109.318 370.566 114.96C363.76 126.558 351.413 128.596 341.6 128.596H315.165C310.417 128.596 305.668 128.439 301.869 124.991C298.545 121.856 298.07 117.938 298.07 114.647V18.8838ZM316.59 59.634V107.594C316.59 109.318 316.432 111.512 317.857 113.08C319.123 114.333 321.022 114.49 322.921 114.49H336.376C341.283 114.49 349.673 114.177 353.946 106.026C355.054 103.832 356.795 99.287 356.795 88.3159C356.795 75.1507 354.579 69.9781 353.946 68.7242C350.305 61.0446 342.708 59.634 337.009 59.634H316.59Z" fill="white"/>
+<path d="M214.228 45.5278H261.872C268.995 45.5278 275.485 48.0355 279.284 51.9538C282.767 55.5586 285.457 62.2983 285.457 71.545V114.646C285.457 117.624 285.141 122.326 282.133 125.304C279.126 128.282 274.535 128.596 270.578 128.596H230.532C225.941 128.596 220.084 128.596 215.336 124.52C208.529 118.721 208.055 108.064 208.055 101.951C208.055 94.5848 208.846 87.2187 215.177 81.7326C220.401 77.1873 226.099 76.8743 230.532 76.8743H266.938V71.0751C266.938 68.5673 266.621 65.7464 264.563 63.2386C262.031 60.1039 258.39 59.6337 255.541 59.6337H214.228V45.5278ZM266.938 90.9799H236.072C234.805 90.9799 231.323 91.1367 229.265 93.8014C228.632 94.5848 227.207 96.7791 227.207 102.735C227.207 105.242 227.524 109.631 229.74 111.982C231.006 113.236 233.38 114.49 235.755 114.49H261.556C262.664 114.49 264.405 114.49 265.671 113.549C266.938 112.452 266.938 111.355 266.938 110.101V90.9799Z" fill="white"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_423_1113" x1="66.0417" y1="9.0674" x2="112.992" y2="58.4591" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FF216B"/>
+<stop offset="0.671702" stop-color="#E8005D"/>
+</linearGradient>
+<clipPath id="clip0_423_1113">
+<rect width="790" height="150" fill="white"/>
+</clipPath>
+</defs>
+</svg>
+'@
 function Get-AbsHtmlReport {
     [CmdletBinding()]
     [OutputType([string])]
@@ -3598,9 +3648,9 @@ function Get-AbsHtmlReport {
     $failed = @($Record.steps | Where-Object result -EQ 'failed').Count
     $changed = @($Record.steps | Where-Object result -EQ 'changed').Count
     $verdict = if ($failed) { "$failed step(s) failed" } elseif ($Record.whatIf) { 'Preview: nothing changed' } elseif ($changed) { "$changed change(s) made" } else { 'Nothing changed' }
-    $acct = if ($Record.account) { "$($Record.account.user) &middot; $($Record.account.subscription) ($($Record.account.subscriptionId))" } else { 'not signed in' }
+    $acct = if ($Record.account) { "$(ConvertTo-AbsHtml $Record.account.user) &middot; $(ConvertTo-AbsHtml $Record.account.subscription) ($(ConvertTo-AbsHtml $Record.account.subscriptionId))" } else { 'not signed in' }
     $set = $Record.settings
-    $where = if ($set -and $set.resourceGroup) { "$($set.resourceGroup) &middot; workspace $(if ($set.workspace.name) { $set.workspace.name } else { '-' })" } else { '-' }
+    $where = if ($set -and $set.resourceGroup) { "$(ConvertTo-AbsHtml $set.resourceGroup) &middot; workspace $(if ($set.workspace.name) { ConvertTo-AbsHtml $set.workspace.name } else { '-' })" } else { '-' }
     return @"
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -3610,7 +3660,9 @@ function Get-AbsHtmlReport {
 :root{--pink:#FF216B;--mid:#E8005D;--deep:#C2004C;--ink:#060608;--bg:#ffffff;--soft:#f6f6f8;--line:#e6e6ea;--muted:#5b5b66}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Barlow,system-ui,sans-serif}
 header{background:var(--ink);color:#fff;padding:28px 32px;border-bottom:4px solid var(--pink)}
-header .brand{font:700 13px 'Barlow Semi Condensed',sans-serif;letter-spacing:.3em;color:var(--pink)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px}header .logo{display:block;height:40px;width:auto;max-width:100%;flex:0 0 auto}
+header .titles{flex:1 1 320px;min-width:0}header h1{overflow-wrap:anywhere}
+@media (prefers-color-scheme:dark){:root{--bg:#0c0c10;--ink:#060608;--soft:#16161c;--line:#2a2a33;--muted:#a8a8b3}body{color:#ececf1}}
 header h1{font:700 28px 'Barlow Semi Condensed',sans-serif;margin:6px 0 4px}header p{margin:0;color:#c9c9d1}
 main{max-width:1180px;margin:0 auto;padding:24px 32px 48px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:0 0 24px}
@@ -3620,8 +3672,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 th{font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}.id{font:12px 'JetBrains Mono',monospace;word-break:break-all;color:var(--muted)}
 .bar{display:inline-block;height:10px;border-radius:3px;vertical-align:middle}.chip{color:#fff;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}footer{color:var(--muted);font-size:13px;margin-top:32px}
 </style></head><body>
-<header><div class="brand">ABSTRACT</div><h1>Abstract Security for Microsoft Sentinel: run summary</h1>
-<p>$(ConvertTo-AbsHtml $Record.command) &middot; $(ConvertTo-AbsHtml $Record.engine) &middot; abstract-sentinel $(ConvertTo-AbsHtml $Record.version)</p></header>
+<header><span class="logo" role="img" aria-label="Abstract Security">$script:LogoWhite</span><div class="titles"><h1>Abstract Security for Microsoft Sentinel: run summary</h1>
+<p>$(ConvertTo-AbsHtml $Record.command) &middot; $(ConvertTo-AbsHtml $Record.engine) &middot; abstract-sentinel $(ConvertTo-AbsHtml $Record.version)</p></div></header>
 <main>
 <div class="cards">
 <div class="card"><b>$(ConvertTo-AbsHtml $verdict)</b><span>Result (exit code $($Record.exitCode))</span></div>
@@ -3831,7 +3883,7 @@ function Show-AbsScreen {
     while ($true) {
         Show-AbsStatusBar
         Write-AbsHeading $Title
-        $shown = @($Choices | Where-Object { -not $filter -or $_.label -like "*$filter*" })
+        $shown = @($Choices | Where-Object { -not $filter -or $_.label -like "*$filter*" -or ([string]$_.value).StartsWith("__") })
         if ($filter) { Write-AbsInfo "Filter '$filter': $($shown.Count) of $($Choices.Count). Type / alone to clear it." }
         if ($script:S.Spectre -and -not $script:S.Input.Count) {
             $nav = @($script:NavLabels.Keys | Where-Object { -not $Root -or $_ -notin 'back', 'main' } | ForEach-Object { [pscustomobject]@{ value = "__$($_)__"; label = "[$($script:NavLabels[$_])]" } })
@@ -4182,7 +4234,9 @@ function Initialize-AbsRun {
     [void](Import-AbsManifest $base)
     Initialize-AbsOutput
     if ($Command -notmatch '^list') { Start-AbsRunLog }
-    if (-not $s.NoUpdateCheck -and (Test-AbsIsUrl $base)) { $l = Get-AbsLatest $base; if (Test-AbsNewer $l $script:AbsVersion) { $s.UpdateAvailable = $l } }
+    # The manifest read above is the latest at the base: no second download for the update check.
+    if (-not $s.NoUpdateCheck -and (Test-AbsIsUrl $base)) { $l = [string]$s.Manifest.version; if (Test-AbsNewer $l $script:AbsVersion) { $s.UpdateAvailable = $l } }
+
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -4608,8 +4662,13 @@ function Invoke-AbstractSentinel {
     if ($null -eq $early) { try { Initialize-AbsRun -Flags $p.Flags -Command ((@($cmd, $p.Action) | Where-Object { $_ }) -join ' ') } catch { [Console]::Error.WriteLine("abstract-sentinel: $($_.Exception.Message)"); $early = 2 } }
     if ($null -ne $early) { if ($PassThru) { return $early }; return }
     $code = 0
+    # Any error a step writes stops the run with exit code 1 (it was non-terminating before, so a run could print errors and
+    # exit 0). Steps that expect a failure say so with -ErrorAction SilentlyContinue or try/catch.
+    $ErrorActionPreference = 'Stop'
     try {
         Set-AbsFromFlags -Flags $p.Flags -Params $p.Params
+        # Flags are this run's overrides: only a change the run itself makes (the menu, settings commands) is saved.
+        $script:S.InMemory['settings-at-start'] = ($script:S.Settings | ConvertTo-Json -Depth 20 -Compress)
         if ($cmd -eq 'menu') {
             if ($script:S.NonInteractive) { throw [System.ArgumentException]::new('--non-interactive needs a command. See: abstract-sentinel help') }
             Show-AbsMenu
@@ -4630,7 +4689,9 @@ function Invoke-AbstractSentinel {
         $code = if ($_.Exception.Message -match '^Not signed in|is not installed') { 4 } else { 1 }
     }
     $script:S.ExitCode = $code
-    if ($script:S.SettingsPath -and $script:S.Settings -and $cmd -notin 'list') {
+    $changed = $script:S.InMemory.ContainsKey('settings-at-start') -and (($script:S.Settings | ConvertTo-Json -Depth 20 -Compress) -ne $script:S.InMemory['settings-at-start'])
+    # Saved only when this run changed a setting, and never by a preview.
+    if ($script:S.SettingsPath -and $script:S.Settings -and $cmd -notin 'list' -and $changed -and -not $script:S.WhatIf) {
         try { Export-AbsSettings -Settings $script:S.Settings -Path $script:S.SettingsPath } catch { Write-AbsLog "settings not saved: $($_.Exception.Message)" }
     }
     $rep = Complete-AbsRun

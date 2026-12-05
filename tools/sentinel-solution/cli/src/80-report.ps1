@@ -70,6 +70,11 @@ function Complete-AbsRun {
     Write-AbsLog "end exit=$($script:S.ExitCode) record=$jsonPath report=$htmlPath"
     return [pscustomobject]@{ Json = $jsonPath; Html = $htmlPath; Log = $script:S.LogPath }
 }
+# The official white lockup (brand/assets/abstract-logo-white.svg, unchanged), inlined by build_cli.py so the report needs no
+# file beside it and no network.
+$script:LogoWhite = @'
+@@LOGOWHITE@@
+'@
 function Get-AbsHtmlReport {
     [CmdletBinding()]
     [OutputType([string])]
@@ -93,9 +98,9 @@ function Get-AbsHtmlReport {
     $failed = @($Record.steps | Where-Object result -EQ 'failed').Count
     $changed = @($Record.steps | Where-Object result -EQ 'changed').Count
     $verdict = if ($failed) { "$failed step(s) failed" } elseif ($Record.whatIf) { 'Preview: nothing changed' } elseif ($changed) { "$changed change(s) made" } else { 'Nothing changed' }
-    $acct = if ($Record.account) { "$($Record.account.user) &middot; $($Record.account.subscription) ($($Record.account.subscriptionId))" } else { 'not signed in' }
+    $acct = if ($Record.account) { "$(ConvertTo-AbsHtml $Record.account.user) &middot; $(ConvertTo-AbsHtml $Record.account.subscription) ($(ConvertTo-AbsHtml $Record.account.subscriptionId))" } else { 'not signed in' }
     $set = $Record.settings
-    $where = if ($set -and $set.resourceGroup) { "$($set.resourceGroup) &middot; workspace $(if ($set.workspace.name) { $set.workspace.name } else { '-' })" } else { '-' }
+    $where = if ($set -and $set.resourceGroup) { "$(ConvertTo-AbsHtml $set.resourceGroup) &middot; workspace $(if ($set.workspace.name) { ConvertTo-AbsHtml $set.workspace.name } else { '-' })" } else { '-' }
     return @"
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -105,7 +110,9 @@ function Get-AbsHtmlReport {
 :root{--pink:#FF216B;--mid:#E8005D;--deep:#C2004C;--ink:#060608;--bg:#ffffff;--soft:#f6f6f8;--line:#e6e6ea;--muted:#5b5b66}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Barlow,system-ui,sans-serif}
 header{background:var(--ink);color:#fff;padding:28px 32px;border-bottom:4px solid var(--pink)}
-header .brand{font:700 13px 'Barlow Semi Condensed',sans-serif;letter-spacing:.3em;color:var(--pink)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px}header .logo{display:block;height:40px;width:auto;max-width:100%;flex:0 0 auto}
+header .titles{flex:1 1 320px;min-width:0}header h1{overflow-wrap:anywhere}
+@media (prefers-color-scheme:dark){:root{--bg:#0c0c10;--ink:#060608;--soft:#16161c;--line:#2a2a33;--muted:#a8a8b3}body{color:#ececf1}}
 header h1{font:700 28px 'Barlow Semi Condensed',sans-serif;margin:6px 0 4px}header p{margin:0;color:#c9c9d1}
 main{max-width:1180px;margin:0 auto;padding:24px 32px 48px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:0 0 24px}
@@ -115,8 +122,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 th{font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}.id{font:12px 'JetBrains Mono',monospace;word-break:break-all;color:var(--muted)}
 .bar{display:inline-block;height:10px;border-radius:3px;vertical-align:middle}.chip{color:#fff;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}footer{color:var(--muted);font-size:13px;margin-top:32px}
 </style></head><body>
-<header><div class="brand">ABSTRACT</div><h1>Abstract Security for Microsoft Sentinel: run summary</h1>
-<p>$(ConvertTo-AbsHtml $Record.command) &middot; $(ConvertTo-AbsHtml $Record.engine) &middot; abstract-sentinel $(ConvertTo-AbsHtml $Record.version)</p></header>
+<header><span class="logo" role="img" aria-label="Abstract Security">$script:LogoWhite</span><div class="titles"><h1>Abstract Security for Microsoft Sentinel: run summary</h1>
+<p>$(ConvertTo-AbsHtml $Record.command) &middot; $(ConvertTo-AbsHtml $Record.engine) &middot; abstract-sentinel $(ConvertTo-AbsHtml $Record.version)</p></div></header>
 <main>
 <div class="cards">
 <div class="card"><b>$(ConvertTo-AbsHtml $verdict)</b><span>Result (exit code $($Record.exitCode))</span></div>

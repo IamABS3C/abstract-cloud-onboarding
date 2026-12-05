@@ -13,15 +13,15 @@ function Invoke-AbsAzCli {
     # Runs az with the arguments given (never a secret: secrets go through private files). Returns exit code, stdout, stderr.
     [CmdletBinding()]
     param([string[]]$Arguments)
-    $err = New-TemporaryFile
+    $err = New-AbsPrivateFile
     try {
         Write-AbsLog ("az {0}" -f ($Arguments -join ' '))
-        $out = & az @Arguments 2> $err.FullName
+        $out = & az @Arguments 2> $err
         $code = $LASTEXITCODE
-        $e = Get-Content -LiteralPath $err.FullName -Raw -ErrorAction SilentlyContinue
+        $e = Get-Content -LiteralPath $err -Raw -ErrorAction SilentlyContinue
         if ($code -ne 0) { Write-AbsLog "az exit $code $e" }
         return [pscustomobject]@{ ExitCode = $code; Out = (($out | Out-String).Trim()); Err = "$e".Trim() }
-    } finally { Remove-Item -LiteralPath $err.FullName -Force -ErrorAction SilentlyContinue }
+    } finally { Remove-Item -LiteralPath $err -Force -ErrorAction SilentlyContinue }
 }
 function Test-AbsCommand([string]$Name) { [bool](Get-Command $Name -ErrorAction SilentlyContinue) }
 
@@ -219,10 +219,21 @@ function New-AbsPrivateFile {
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([string])]
     param()
+    # Private from the moment it exists: mode 600 on Linux and macOS (created under umask 077 by install), an access list
+    # for the current user alone on Windows. The caller deletes it.
     $f = Join-Path ([IO.Path]::GetTempPath()) ('abs-' + [guid]::NewGuid().ToString('n') + '.json')
     if (-not $PSCmdlet.ShouldProcess($f, 'create private file')) { return $f }
-    New-Item -ItemType File -Path $f -Force | Out-Null
-    if (-not $IsWindows) { & chmod 600 $f }
+    if ($IsWindows) {
+        $acl = [System.Security.AccessControl.FileSecurity]::new()
+        $acl.SetAccessRuleProtection($true, $false)
+        $me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+        $acl.AddAccessRule([System.Security.AccessControl.FileSystemAccessRule]::new($me, 'FullControl', 'Allow'))
+        $fs = [System.IO.FileSystemAclExtensions]::Create([System.IO.FileInfo]::new($f), [System.IO.FileMode]::CreateNew, [System.Security.AccessControl.FileSystemRights]::FullControl, [System.IO.FileShare]::None, 4096, [System.IO.FileOptions]::None, $acl)
+        $fs.Dispose()
+    } else {
+        $fs = [System.IO.File]::Open($f, [System.IO.FileStreamOptions]@{ Mode = 'CreateNew'; Access = 'Write'; UnixCreateMode = [System.IO.UnixFileMode]'UserRead, UserWrite' })
+        $fs.Dispose()
+    }
     return $f
 }
 function ConvertTo-AbsParameterFile {
@@ -302,9 +313,11 @@ function Invoke-AbsTemplateDeploy {
     return (Wait-AbsDeployment -ResourceGroup $ResourceGroup -Name $Name -Stack $Stack -Since $started -PreviousDeployment $previous)
 }
 function ConvertFrom-AbsDuration([string]$Iso) {
-    # PT1M2.5S into seconds.
-    if ($Iso -notmatch '^PT(?:(\d+)H)?(?:(\d+)M)?(?:([\d\.]+)S)?$') { return 0 }
-    return [double]([int]$Matches[1] * 3600 + [int]$Matches[2] * 60 + [double]$(if ($Matches[3]) { $Matches[3] } else { 0 }))
+    # PT1M2.5S into seconds. A local match, so the caller's $Matches is never overwritten.
+    $m = [regex]::Match($Iso, '^PT(?:(\d+)H)?(?:(\d+)M)?(?:([\d\.]+)S)?$')
+    if (-not $m.Success) { return [double]0 }
+    $g = { param($i) if ($m.Groups[$i].Success) { [double]$m.Groups[$i].Value } else { [double]0 } }
+    return [double]((& $g 1) * 3600 + (& $g 2) * 60 + (& $g 3))
 }
 function Get-AbsDeploymentProgress {
     # The operations of a deployment so far: how many are done and what is running now.
@@ -384,8 +397,9 @@ function Invoke-AbsLogQuery {
     [CmdletBinding()]
     param([string]$WorkspaceId, [string]$CustomerId, [string]$Query)
     if ($script:S.Engine -ne 'az' -and $CustomerId -and -not $IsWindows) {
-        $ext = Invoke-AbsAzCli @('extension', 'show', '--name', 'log-analytics', '--query', 'version', '-o', 'tsv')
-        if ($ext.ExitCode -eq 0) {
+        # One az process per query: whether the extension is there is asked once a run.
+        if (-not $script:S.InMemory.ContainsKey('la-extension')) { $script:S.InMemory['la-extension'] = (Invoke-AbsAzCli @('extension', 'show', '--name', 'log-analytics', '--query', 'version', '-o', 'tsv')).ExitCode -eq 0 }
+        if ($script:S.InMemory['la-extension']) {
             $r = Invoke-AbsAzCli @('monitor', 'log-analytics', 'query', '--workspace', $CustomerId, '--analytics-query', $Query, '-o', 'json')
             if ($r.ExitCode -eq 0) { return @($r.Out | ConvertFrom-Json -Depth 50 | ForEach-Object { $h = [ordered]@{}; foreach ($p in $_.PSObject.Properties) { if ($p.Name -ne 'TableName') { $h[$p.Name] = $p.Value } }; [pscustomobject]$h }) }
             Write-AbsLog "log-analytics query failed; answering through the ARM query API: $($r.Err)"

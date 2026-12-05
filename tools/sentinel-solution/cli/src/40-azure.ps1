@@ -27,7 +27,9 @@ function Initialize-AbsResourceGroup {
     if (-not $s.resourceGroup) {
         $s.resourceGroup = Read-AbsValue 'Resource group' 'abstract-sentinel' '^[-\w\._\(\)]{1,90}$' 'Use up to 90 letters, digits, - _ . ( )'
     }
-    if ($s.resourceGroup -eq 'abstract-sentinel-solution-lab') { throw 'abstract-sentinel-solution-lab is read-only for this tool.' }
+    # Groups this tool must never change, named outside the shipped module (the lab sets ABSTRACT_SENTINEL_PROTECTED_GROUPS).
+    $protected = @(([string]$env:ABSTRACT_SENTINEL_PROTECTED_GROUPS) -split '[,;\s]+' | Where-Object { $_ })
+    if ($s.resourceGroup -in $protected) { throw "$($s.resourceGroup) is read-only for this tool (ABSTRACT_SENTINEL_PROTECTED_GROUPS)." }
     $rg = Get-AbsArm "$(Get-AbsRgPath)?api-version=2021-04-01"
     if ($rg) { if (-not $s.location) { $s.location = $rg.location }; return $rg }
     Show-AbsPlan @("Create  resource group $($s.resourceGroup) in $($s.location), tag $($script:TagKey)=$($script:TagValue)")
