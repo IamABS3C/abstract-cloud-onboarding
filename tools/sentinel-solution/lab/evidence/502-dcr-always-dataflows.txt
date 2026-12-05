@@ -1,2 +1,0 @@
-None 490 | extend _lane = ((tostring(vendor) =~ 'okta' and isnotempty(tostring(parse_json(tostring(
-None 4488 | where tostring(vendor) =~ 'okta' and isnotempty(tostring(parse_json(tostring(event.origi

@@ -2182,6 +2182,8 @@ function Get-AbsPlaybookKeyUri {
     if (-not $v.properties.enabledForTemplateDeployment) { Write-AbsCheck "Key Vault $($v.name) has Azure Resource Manager for template deployment off: the playbooks install without the API key. Turn it on (Access configuration), then update the playbooks."; return '' }
     if (-not (Get-AbsArm "$(Get-AbsVaultPath)/secrets/$($s.keyVault.apiKeySecretName)?api-version=2023-07-01")) { Write-AbsCheck "Key Vault $($v.name) has no secret $($s.keyVault.apiKeySecretName): the playbooks install without the API key. Store it (8. Abstract, Abstract API key), then update the playbooks."; return '' }
     return "https://$($s.keyVault.name).vault.azure.net/secrets/$($s.keyVault.apiKeySecretName)"
+}
+
 # ---------------------------------------------------------------------------------------------------------------------
 # Deployment stacks. The two full-template items install as stacks unless --incremental (or install.mode incremental):
 #   abstract-sentinel-data     Data collection (workspace tables, endpoint, rules): detachAll, so removing the stack or an
