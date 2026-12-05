@@ -1,0 +1,227 @@
+{
+ "what": "Both Discovery menus against the scratch workspaces: prerequisites, the inventory run here with PowerShell (one zip), the inventory workbook piece, the inventory run inside Azure (assignSubscriptionReader false, so nothing is written at subscription scope), export of the run's files, and clean up (role assignments, module records, the run's resource group). Run groups abs-r4-disc-1204 and abs-r4-disc-ps-1204, deleted by the menus' clean up.",
+ "commit": "932cee5",
+ "runs": [
+  {
+   "file": "disc-sh-prereqs.out",
+   "exit": 0,
+   "output": [
+    "Sentinel Discovery  guided menu 4.1.2",
+    "Log file: disc-sh-prereqs.log",
+    "",
+    "Prerequisites",
+    "  OK    Signed in as iammrherb@aliensfault.com, subscription AliensFault",
+    "",
+    "Workspace to inventory",
+    "  OK    Workspace abs-r4-sh-ws (resource group abs-r4-menu-sh-1204, eastus)",
+    "  OK    Roles on abs-r4-menu-sh-1204: Owner",
+    "  OK    PowerShell 7 is here: the inventory can run here",
+    "  OK    Prerequisites checked",
+    "exit 0"
+   ]
+  },
+  {
+   "file": "disc-sh-inventory.out",
+   "exit": 0,
+   "output": [
+    "Sentinel Discovery  guided menu 4.1.2",
+    "Log file: disc-sh-inventory.log",
+    "",
+    "Running the inventory here",
+    "Sentinel inventory kit 1.3.1 (2026-11-27) (read-only)",
+    "Workspace: /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r4-menu-sh-1204/providers/Microsoft.OperationalInsights/workspaces/abs-r4-sh-ws",
+    "Output:    /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/lab/disc-here/sentinel-inventory-abs-r4-sh-ws-20261204-234419",
+    "Window:    1 days (per-device breakdowns: 1 day)",
+    "Reading:",
+    "",
+    "Done. Area status:",
+    "",
+    "Send this file to Abstract: /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/lab/disc-here/sentinel-inventory-abs-r4-sh-ws-20261204-234419.zip",
+    "  OK    Inventory done. The zip is in disc-here (Cloud Shell: Manage files, Download).",
+    "exit 0"
+   ]
+  },
+  {
+   "file": "disc-sh-workbook.out",
+   "exit": 0,
+   "output": [
+    "Sentinel Discovery  guided menu 4.1.2",
+    "Log file: disc-sh-workbook.log",
+    "",
+    "Sentinel inventory workbook",
+    "",
+    "About to change Azure: save the workbook in abs-r4-menu-sh-1204",
+    "  OK    Workbook saved: Microsoft Sentinel, Workbooks, My workbooks, Sentinel inventory (abs-r4-sh-ws)",
+    "exit 0"
+   ]
+  },
+  {
+   "file": "disc-sh-azure.out",
+   "exit": 0,
+   "output": [
+    "Sentinel Discovery  guided menu 4.1.2",
+    "Log file: disc-sh-azure.log",
+    "",
+    "Running the inventory inside Azure",
+    "",
+    "About to change Azure: create the resource group abs-r4-disc-1204 in eastus",
+    "",
+    "Preview (what-if)",
+    "",
+    "About to change Azure: run the inventory deployment in abs-r4-disc-1204 (it creates a storage account, an identity with reader roles and a deployment script)",
+    "  OK    Inventory done. Areas read: 52 of 54",
+    "  OK    Export the results with menu item 4.",
+    "exit 0"
+   ]
+  },
+  {
+   "file": "disc-sh-export.out",
+   "exit": 0,
+   "output": [
+    "Sentinel Discovery  guided menu 4.1.2",
+    "Log file: disc-sh-export.log",
+    "",
+    "Export the results",
+    "  OK    Downloaded 58 files to disc-export/discovery-abs-r4-disc-1204",
+    "exit 0"
+   ]
+  },
+  {
+   "file": "disc-sh-cleanup.out",
+   "exit": 0,
+   "output": [
+    "Sentinel Discovery  guided menu 4.1.2",
+    "Log file: disc-sh-cleanup.log",
+    "",
+    "Clean up",
+    "",
+    "About to change Azure: remove those role assignments and delete the resource group abs-r4-disc-1204 with everything in it",
+    "  OK    Deleted abs-r4-disc-1204 and its role assignments",
+    "exit 0"
+   ]
+  },
+  {
+   "file": "disc-ps-prereqs.out",
+   "exit": 0,
+   "output": [
+    "Sentinel Discovery  guided menu 4.1.2",
+    "Log file: disc-ps-prereqs.log",
+    "",
+    "Prerequisites",
+    "  OK    Signed in as iammrherb@aliensfault.com, subscription AliensFault",
+    "",
+    "Workspace to inventory",
+    "  OK    Workspace abs-r4-ps-ws (resource group abs-r4-menu-ps-1204, eastus)",
+    "  OK    Roles on abs-r4-menu-ps-1204: Owner",
+    "  OK    PowerShell 7.6.2: the inventory can run here",
+    "  OK    Prerequisites checked",
+    "exit 0"
+   ]
+  },
+  {
+   "file": "disc-ps-inventory.out",
+   "exit": 0,
+   "output": [
+    "Sentinel Discovery  guided menu 4.1.2",
+    "Log file: disc-ps-inventory.log",
+    "",
+    "Workspace to inventory",
+    "  OK    Workspace abs-r4-ps-ws (resource group abs-r4-menu-ps-1204, eastus)",
+    "",
+    "Running the inventory here",
+    "  OK    Inventory done. The zip is in disc-ps-here (Cloud Shell: Manage files, Download).",
+    "exit 0"
+   ]
+  },
+  {
+   "file": "disc-ps-workbook.out",
+   "exit": 0,
+   "output": [
+    "Sentinel Discovery  guided menu 4.1.2",
+    "Log file: disc-ps-workbook.log",
+    "",
+    "Workspace to inventory",
+    "  OK    Workspace abs-r4-ps-ws (resource group abs-r4-menu-ps-1204, eastus)",
+    "",
+    "Sentinel inventory workbook",
+    "",
+    "About to change Azure: save the workbook in abs-r4-menu-ps-1204",
+    "  OK    Workbook saved: Microsoft Sentinel, Workbooks, My workbooks, Sentinel inventory (abs-r4-ps-ws)",
+    "exit 0"
+   ]
+  },
+  {
+   "file": "attempt2/disc-ps-azure.out",
+   "exit": 1,
+   "output": [
+    "Sentinel Discovery  guided menu 4.1.2",
+    "Log file: disc-ps-azure.log",
+    "",
+    "Workspace to inventory",
+    "  OK    Workspace abs-r4-ps-ws (resource group abs-r4-menu-ps-1204, eastus)",
+    "",
+    "Running the inventory inside Azure",
+    "",
+    "About to change Azure: create the resource group abs-r4-disc-ps-1204 in eastus",
+    "",
+    "Preview (what-if)",
+    "Getting the latest status of all resources...",
+    "",
+    "",
+    "About to change Azure: run the inventory deployment in abs-r4-disc-ps-1204 (it creates a storage account, an identity with reader roles and a deployment script)",
+    "  ERROR The deployment failed: An error occurred while sending the request. In the portal: abs-r4-disc-ps-1204, Deployments, azure-destination-sentinel-discovery.",
+    "exit 1"
+   ]
+  },
+  {
+   "file": "disc-ps-viash-azure.out",
+   "exit": 0,
+   "output": [
+    "Sentinel Discovery  guided menu 4.1.2",
+    "Log file: disc-ps-viash-azure.log",
+    "",
+    "Running the inventory inside Azure",
+    "",
+    "About to change Azure: create the resource group abs-r4-disc-ps-1204 in eastus",
+    "",
+    "Preview (what-if)",
+    "",
+    "About to change Azure: run the inventory deployment in abs-r4-disc-ps-1204 (it creates a storage account, an identity with reader roles and a deployment script)",
+    "  OK    Inventory done. Areas read: 52 of 54",
+    "  OK    Export the results with menu item 4.",
+    "exit 0"
+   ]
+  },
+  {
+   "file": "disc-ps-export.out",
+   "exit": 1,
+   "output": [
+    "Sentinel Discovery  guided menu 4.1.2",
+    "Log file: disc-ps-export.log",
+    "",
+    "Export the results",
+    "  ERROR [AccessTokenAuthenticator] failed to retrieve access token for resource 'https://storage.azure.com/';. Please ensure that you have provided the appropriate access tokens when using access token login.",
+    "exit 1"
+   ]
+  },
+  {
+   "file": "disc-ps-cleanup.out",
+   "exit": 0,
+   "output": [
+    "Sentinel Discovery  guided menu 4.1.2",
+    "Log file: disc-ps-cleanup.log",
+    "",
+    "Clean up",
+    "",
+    "About to change Azure: remove those role assignments and delete the resource group abs-r4-disc-ps-1204 with everything in it",
+    "  OK    Deleted abs-r4-disc-ps-1204 and its role assignments",
+    "exit 0"
+   ]
+  }
+ ],
+ "not_proven": [
+  "PowerShell, inside Azure: New-AzResourceGroupDeployment stopped twice after about 20 minutes with 'An error occurred while sending the request'. In this lab Az PowerShell is signed in with Connect-AzAccount -AccessToken from the Azure CLI, which hands over a token with minutes left (measured 01:04Z, expiring 01:12Z), and such a sign-in cannot renew; the menu now says the deployment may still be running and where to look. The same template run from the Bash menu passed (52 of 54 areas).",
+  "PowerShell export: Get-AzAccessToken for storage is refused under an access-token sign-in (no storage token was given); not run with a normal sign-in."
+ ],
+ "proven_powershell": "prerequisites, the inventory here (one zip), the workbook piece, clean up of a run (role assignments and the group)"
+}

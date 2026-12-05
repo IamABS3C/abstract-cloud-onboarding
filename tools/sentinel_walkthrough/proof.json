@@ -789,6 +789,21 @@
    "status": "passed",
    "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 1 (manual)"
   },
+  "5cbe6f2faf6e87dcd842037b77733770e1e5ea81baa646c50176e044616ea36e": {
+   "errors": [],
+   "id": "steps.menu-get.do.menu-powershell",
+   "read_back": "downloaded abstract-sentinel-menu.ps1; the menu showed What would you like to do? with items 0 to 9",
+   "recorded": "2026-12-05T00:18Z",
+   "replaced": [
+    [
+     "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/",
+     "a local web server serving this checkout at the same paths (the public repository gets the menus when the owner publishes it)"
+    ]
+   ],
+   "source": "tools/sentinel-solution/lab/prove_menu_launch.py",
+   "status": "passed",
+   "where": "this Mac (bash 3.2.57(1)-release, /usr/local/microsoft/powershell/7/pwsh), an empty scratch (temporary) folder per run, menu answered 0; scripts from commit ac709a6"
+  },
   "63c1448ab65b38e5201cedc3d2bd2aa75e0a693d1448416b29c3ea1491e776f6": {
    "also": [],
    "errors": [],
@@ -864,6 +879,21 @@
    "replaced": [],
    "status": "passed",
    "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
+  },
+  "726701fd160f5c320471f82487094e6d9bcffe9932b2fc5d68a9402273fb5a4f": {
+   "errors": [],
+   "id": "steps.menu-get.do.menu-cli",
+   "read_back": "downloaded abstract-sentinel-menu.sh; the menu showed What would you like to do? with items 0 to 9",
+   "recorded": "2026-12-05T00:18Z",
+   "replaced": [
+    [
+     "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/",
+     "a local web server serving this checkout at the same paths (the public repository gets the menus when the owner publishes it)"
+    ]
+   ],
+   "source": "tools/sentinel-solution/lab/prove_menu_launch.py",
+   "status": "passed",
+   "where": "this Mac (bash 3.2.57(1)-release, /usr/local/microsoft/powershell/7/pwsh), an empty scratch (temporary) folder per run, menu answered 0; scripts from commit ac709a6"
   },
   "731a13c7f43714f272a5d7d651e41b93c733805c69c1ff6ce32c61eebc1ac824": {
    "also": [],
@@ -1641,6 +1671,20 @@
   }
  },
  "features": {
+  "Deploy to Azure per piece": {
+   "evidence": [
+    "tools/sentinel-solution/lab/evidence/226-pieces-validate.json",
+    "tools/sentinel-solution/lab/evidence/228-bash-menu-solution.json",
+    "tools/sentinel-solution/lab/evidence/229-powershell-menu-solution.json"
+   ],
+   "not_proven": [
+    "the buttons themselves: they open the public repository, which has the pieces only once the owner publishes it",
+    "Content hub and Abstract destination pieces: validated only (they install solutions or call the Abstract API)"
+   ],
+   "result": "53 of 53 piece templates pass az deployment group validate; deployed: vendor-okta, family-saas, rule-high-or-critical, rule-new-source, hunt-rare-product, hunt-high-risk-identities, hunt-daily-value-summary, parser, workbook (twice), playbook-enrich, playbook-verdict, playbook-tune",
+   "status": "passed",
+   "where": "scratch resource group abs-r4-menu-sh-1204 (validate) and the two menu groups (deploy), deleted"
+  },
   "appMode CreateWithScript": {
    "result": "app registered with one credential, secret URI output, role assigned",
    "status": "passed",
@@ -1686,6 +1730,20 @@
     "status": "passed",
     "where": "scratch resource group abs-pb-hub-1203c (crowdstrike-hosts, aws-cloudtrail, windows-securityevent, zscaler-nss-web, syslog, syslog-appliances; laneFamilies windows, csl, syslog), deleted"
    }
+  },
+  "menu installers (Bash and PowerShell)": {
+   "evidence": [
+    "tools/sentinel-solution/lab/evidence/228-bash-menu-solution.json",
+    "tools/sentinel-solution/lab/evidence/229-powershell-menu-solution.json",
+    "tools/sentinel-solution/lab/evidence/231-check-positive-control-and-remove.json",
+    "tools/sentinel-solution/lab/evidence/227-menu-launch-commands.json"
+   ],
+   "not_proven": [
+    "PowerShell waits longer than a few minutes under the lab's access-token sign-in (see evidence 230 and 231)"
+   ],
+   "result": "prerequisites, full deployment, five pieces each, settings, check it worked (with a one-row positive control), remove content and rules, delete the group",
+   "status": "passed",
+   "where": "scratch resource groups abs-r4-menu-sh-1204, abs-r4-menu-ps-1204, abs-r4-ps-rm-1204, deleted"
   },
   "role Monitoring Metrics Publisher": {
    "command": "az role definition list --name \"Monitoring Metrics Publisher\" --query \"[].permissions\"",

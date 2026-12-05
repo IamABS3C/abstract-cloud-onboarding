@@ -30,6 +30,36 @@
    "status": "passed",
    "where": "scratch resource group abs-disc-cli-1203"
   },
+  "849c62fd32f4ec7e0a95e6afd58ccf03d996975a04b26c8048d1179bded573eb": {
+   "errors": [],
+   "id": "menu-ps-launch",
+   "read_back": "downloaded abstract-discovery-menu.ps1; the menu showed What would you like to do? with items 0 to 5",
+   "recorded": "2026-12-05T00:18Z",
+   "replaced": [
+    [
+     "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/",
+     "a local web server serving this checkout at the same paths (the public repository gets the menus when the owner publishes it)"
+    ]
+   ],
+   "source": "tools/sentinel-solution/lab/prove_menu_launch.py",
+   "status": "passed",
+   "where": "this Mac (bash 3.2.57(1)-release, /usr/local/microsoft/powershell/7/pwsh), an empty scratch (temporary) folder per run, menu answered 0; scripts from commit ac709a6"
+  },
+  "88a5113530fa3882c9ae54b49429aee1eedde99d5ba459f2af0a21516edbc521": {
+   "errors": [],
+   "id": "menu-cli-launch",
+   "read_back": "downloaded abstract-discovery-menu.sh; the menu showed What would you like to do? with items 0 to 5",
+   "recorded": "2026-12-05T00:18Z",
+   "replaced": [
+    [
+     "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/",
+     "a local web server serving this checkout at the same paths (the public repository gets the menus when the owner publishes it)"
+    ]
+   ],
+   "source": "tools/sentinel-solution/lab/prove_menu_launch.py",
+   "status": "passed",
+   "where": "this Mac (bash 3.2.57(1)-release, /usr/local/microsoft/powershell/7/pwsh), an empty scratch (temporary) folder per run, menu answered 0; scripts from commit ac709a6"
+  },
   "9a1830b37a84374a27bad98c74f2c14f797b49a2e7924e12714cdfd0aa4ad9bd": {
    "exit": 0,
    "id": "ps-run",
@@ -151,6 +181,9 @@
    "status": "passed",
    "where": "scratch resource group abs-disc-cli-1203, reading scratch workspace sentinel-example-ws in scratch resource group abs-disc-ws-1203; both deleted after the run"
   }
+ },
+ "notes_round4a": {
+  "discovery menus": "evidence tools/sentinel-solution/lab/evidence/230-discovery-menus.json: both menus' prerequisites, inventory here, workbook piece; Bash inside Azure, export, clean up; PowerShell clean up. PowerShell inside Azure and export not proven under the lab's access-token sign-in."
  },
  "runs": {
   "azure-cli": {

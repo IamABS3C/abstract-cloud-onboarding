@@ -9,7 +9,9 @@
     "bicep",
     "manual-portal",
     "manual-cli",
-    "manual-powershell"
+    "manual-powershell",
+    "menu-cli",
+    "menu-powershell"
   ],
   "method_groups": {
     "manual": [
@@ -22,6 +24,10 @@
       "template-cli",
       "template-powershell",
       "bicep"
+    ],
+    "menu": [
+      "menu-cli",
+      "menu-powershell"
     ]
   },
   "phases": [
@@ -1607,6 +1613,42 @@
           "verified": true,
           "done_when": "<code>(Get-AzContext).Subscription.Name</code> prints your subscription's name.",
           "note": "The settings block of the step-by-step guide; the app step below reads $AppName and $Kv from it."
+        },
+        "menu-cli": {
+          "kind": "portal",
+          "provenance": "Not run",
+          "source": "tools/sentinel-solution/menu (the menu's prerequisites check)",
+          "verified": false,
+          "why_unverified": "Written for the menu installers.",
+          "done_when": "Cloud Shell is open and signed in.",
+          "clicks": [
+            "Open the Azure portal and select <b>Cloud Shell</b> in the top bar. Choose <b>Bash</b>.",
+            "Cloud Shell is signed in as you. On your own machine instead, sign in first with <code>az login</code>.",
+            "Check you hold Owner, or Contributor and User Access Administrator, on the resource group: menu item 1 checks it for you."
+          ],
+          "paths": [
+            [],
+            [],
+            []
+          ]
+        },
+        "menu-powershell": {
+          "kind": "portal",
+          "provenance": "Not run",
+          "source": "tools/sentinel-solution/menu (the menu's prerequisites check)",
+          "verified": false,
+          "why_unverified": "Written for the menu installers.",
+          "done_when": "Cloud Shell is open and signed in.",
+          "clicks": [
+            "Open the Azure portal and select <b>Cloud Shell</b> in the top bar. Choose <b>PowerShell</b>.",
+            "Cloud Shell is signed in as you. On your own machine instead, sign in first with <code>Connect-AzAccount</code>.",
+            "Check you hold Owner, or Contributor and User Access Administrator, on the resource group: menu item 1 checks it for you."
+          ],
+          "paths": [
+            [],
+            [],
+            []
+          ]
         }
       },
       "advanced": "<p>What you will build, all in the resource group of your Sentinel workspace:</p><div class=\"tblwrap\"><table class=\"kv\"><thead><tr><th>Item</th><th>Name in this guide</th><th>What it does</th></tr></thead><tbody><tr><td>Entra app and client secret</td><td><code>abstract-sentinel-destination</code></td><td>Abstract signs in as this app to send events</td></tr><tr><td>Log Analytics workspace with Microsoft Sentinel</td><td>your workspace</td><td>Stores and analyses the events</td></tr><tr><td>Data Collection Endpoint</td><td><code>abstract-dce</code></td><td>The address Abstract sends to</td></tr><tr><td>Custom table</td><td><code>AbstractEventLogs_CL</code></td><td>Holds every Abstract event</td></tr><tr><td>Data Collection Rule</td><td><code>abstract-dcr</code></td><td>Writes Check Point CEF events to <code>CommonSecurityLog</code> and every other event to <code>AbstractEventLogs_CL</code>; each event is stored once</td></tr><tr><td>Error logging</td><td><code>abstract-dcr-errors</code></td><td>Sends rejected rows to <code>DCRLogErrors</code></td></tr><tr><td>Role</td><td>Monitoring Metrics Publisher</td><td>Lets the app send through the rule, and nothing else</td></tr></tbody></table></div><p>The flow: Check Point sends CEF to Abstract; Abstract sends each event to the endpoint as the app; the rule stores a Check Point CEF event in <code>CommonSecurityLog</code>, with the vendor and product strings Microsoft's Check Point content reads, and does not store it again in <code>AbstractEventLogs_CL</code>.</p><p>The screenshots come from a test subscription, so they show test names such as <code>abstract-manual-guide-app</code> and <code>abstract-manual-ws</code> where this guide says <code>abstract-sentinel-destination</code> and your workspace.</p><div class=\"tblwrap\"><table class=\"kv\"><thead><tr><th>Who</th><th>Needs</th></tr></thead><tbody><tr><td>Azure administrator</td><td>Owner, or Contributor plus User Access Administrator, on the workspace's resource group</td></tr><tr><td>Entra administrator</td><td>Rights to register an application (Application Developer or higher)</td></tr><tr><td>Abstract engineer</td><td>Access to Pipelines in the Abstract console</td></tr></tbody></table></div><p>Download this guide's files and keep them in one folder, <code>abstract-manual</code>: <a href=\"files/\">files/</a>. The Azure CLI and PowerShell tabs read them from there. Each tab is labelled <span class=\"tag ok\">Run in the lab</span> when that block ran end to end in a test subscription, or <span class=\"tag src\">From Microsoft Learn</span> when it follows Microsoft Learn's documented commands.</p>",
@@ -1624,7 +1666,74 @@
         "template-portal": "The portal shows your directory at the top right, and your subscription is listed under Subscriptions.",
         "template-cli": "<code>az account show --query name -o tsv</code> prints your subscription's name.",
         "bicep": "<code>az account show --query name -o tsv</code> prints your subscription's name.",
-        "template-powershell": "<code>(Get-AzContext).Subscription.Name</code> prints your subscription's name."
+        "template-powershell": "<code>(Get-AzContext).Subscription.Name</code> prints your subscription's name.",
+        "menu-cli": "Cloud Shell is open and signed in.",
+        "menu-powershell": "Cloud Shell is open and signed in."
+      }
+    },
+    {
+      "id": "menu-get",
+      "title": "Get the menu installer",
+      "phase": "Prepare",
+      "applies_when": {
+        "method": [
+          "menu-cli",
+          "menu-powershell"
+        ]
+      },
+      "needs": [
+        "before"
+      ],
+      "why": "One command downloads the menu installer and starts it. It shows the Abstract Security banner and a numbered menu; every question explains itself and offers a default.",
+      "do": {
+        "menu-cli": {
+          "kind": "cli",
+          "shell": "bash",
+          "code": "curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.sh && bash abstract-sentinel-menu.sh",
+          "provenance": "Not run",
+          "verified": false,
+          "source": "tools/sentinel-solution/menu/build_menus.py",
+          "why_unverified": "Proven by proof.json.",
+          "done_when": "the menu shows <b>What would you like to do?</b> with items 0 to 9."
+        },
+        "menu-powershell": {
+          "kind": "powershell",
+          "shell": "pwsh",
+          "code": "Invoke-WebRequest https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.ps1 -OutFile abstract-sentinel-menu.ps1; ./abstract-sentinel-menu.ps1",
+          "provenance": "Not run",
+          "verified": false,
+          "source": "tools/sentinel-solution/menu/build_menus.py",
+          "why_unverified": "Proven by proof.json.",
+          "done_when": "the menu shows <b>What would you like to do?</b> with items 0 to 9."
+        }
+      },
+      "downloads": [
+        {
+          "file": "abstract-sentinel-menu.sh",
+          "applies_when": {
+            "method": [
+              "menu-cli"
+            ]
+          }
+        },
+        {
+          "file": "abstract-sentinel-menu.ps1",
+          "applies_when": {
+            "method": [
+              "menu-powershell"
+            ]
+          }
+        }
+      ],
+      "advanced": "<p>The menu works from the one file: it reads the templates from the public repository. A clone of the repository, or a downloaded templates folder, works too: run the script from its scripts folder and it uses the templates beside it.</p><p>Every item can also run without questions, for a pipeline: <code>--non-interactive --yes --action deploy</code> with the choices as options (<code>-NonInteractive -Yes -Action deploy</code> in PowerShell). <code>--help</code> lists every option. Each run writes a log file beside you; no secret is written to it.</p>",
+      "sets": [],
+      "screenshots": [],
+      "screenshot": null,
+      "needs_by_method": {},
+      "template_does": null,
+      "done_when": {
+        "menu-cli": "the menu shows <b>What would you like to do?</b> with items 0 to 9.",
+        "menu-powershell": "the menu shows <b>What would you like to do?</b> with items 0 to 9."
       }
     },
     {
@@ -2261,6 +2370,26 @@
           "source": "tools/sentinel_guides/manual.py step app, PowerShell tab",
           "verified": true,
           "done_when": "<code>(Get-AzADAppCredential -ApplicationId $App.AppId).EndDateTime</code> prints a date one year from today, and\n<code>(Get-AzKeyVaultSecret -VaultName $Kv -Name abstract-sentinel-client-secret).Updated</code> prints today's date."
+        },
+        "menu-cli": {
+          "kind": "cli",
+          "shell": "bash",
+          "code": "APP_ID=$(az ad app create --display-name \"$APP_NAME\" --sign-in-audience AzureADMyOrg --query appId -o tsv)\naz ad sp create --id \"$APP_ID\" -o none\n# The secret goes straight into Key Vault through a private temporary file; it is never shown.\nSECRET_FILE=$(mktemp); chmod 600 \"$SECRET_FILE\"\naz ad app credential reset --id \"$APP_ID\" --append --display-name abstract-sentinel-secret --years 1 \\\n  --query password -o tsv | tr -d '\\n' > \"$SECRET_FILE\"\naz keyvault secret set --vault-name \"$KV\" --name abstract-sentinel-client-secret --file \"$SECRET_FILE\" -o none\nrm -f \"$SECRET_FILE\"",
+          "provenance": "Run in the lab",
+          "proof_status": "pass",
+          "source": "tools/sentinel_guides/manual.py step app, Azure CLI tab",
+          "verified": true,
+          "done_when": "<code>az ad app credential list --id \"$APP_ID\" --query \"[].displayName\" -o tsv</code> prints <code>abstract-sentinel-secret</code>, and\n<code>az keyvault secret show --vault-name \"$KV\" -n abstract-sentinel-client-secret --query attributes.enabled</code> prints <code>true</code>."
+        },
+        "menu-powershell": {
+          "kind": "powershell",
+          "shell": "pwsh",
+          "code": "$App = New-AzADApplication -DisplayName $AppName -SignInAudience AzureADMyOrg\nNew-AzADServicePrincipal -ApplicationId $App.AppId | Out-Null\n# The secret goes straight into Key Vault; it is never shown.\n$Cred = New-AzADAppCredential -ApplicationId $App.AppId -StartDate (Get-Date) -EndDate (Get-Date).AddYears(1)\nSet-AzKeyVaultSecret -VaultName $Kv -Name abstract-sentinel-client-secret `\n  -SecretValue (ConvertTo-SecureString $Cred.SecretText -AsPlainText -Force) | Out-Null\nRemove-Variable Cred",
+          "provenance": "Run in the lab",
+          "proof_status": "pass",
+          "source": "tools/sentinel_guides/manual.py step app, PowerShell tab",
+          "verified": true,
+          "done_when": "<code>(Get-AzADAppCredential -ApplicationId $App.AppId).EndDateTime</code> prints a date one year from today, and\n<code>(Get-AzKeyVaultSecret -VaultName $Kv -Name abstract-sentinel-client-secret).Updated</code> prints today's date."
         }
       },
       "screenshots": [
@@ -2302,7 +2431,9 @@
           "template-portal",
           "template-cli",
           "template-powershell",
-          "bicep"
+          "bicep",
+          "menu-cli",
+          "menu-powershell"
         ],
         "text": "For the template routes you also need the service principal's Object ID (principalId): Entra ID › Enterprise applications › the app › Overview › Object ID. It is not the Application (client) ID."
       },
@@ -2397,7 +2528,112 @@
         "template-portal": "Certificates &amp; secrets lists <code>abstract-sentinel-secret</code>, and its value is stored in Key Vault or your password manager.",
         "template-cli": "<code>az ad app credential list --id \"$APP_ID\" --query \"[].displayName\" -o tsv</code> prints <code>abstract-sentinel-secret</code>, and\n<code>az keyvault secret show --vault-name \"$KV\" -n abstract-sentinel-client-secret --query attributes.enabled</code> prints <code>true</code>.",
         "bicep": "<code>az ad app credential list --id \"$APP_ID\" --query \"[].displayName\" -o tsv</code> prints <code>abstract-sentinel-secret</code>, and\n<code>az keyvault secret show --vault-name \"$KV\" -n abstract-sentinel-client-secret --query attributes.enabled</code> prints <code>true</code>.",
-        "template-powershell": "<code>(Get-AzADAppCredential -ApplicationId $App.AppId).EndDateTime</code> prints a date one year from today, and\n<code>(Get-AzKeyVaultSecret -VaultName $Kv -Name abstract-sentinel-client-secret).Updated</code> prints today's date."
+        "template-powershell": "<code>(Get-AzADAppCredential -ApplicationId $App.AppId).EndDateTime</code> prints a date one year from today, and\n<code>(Get-AzKeyVaultSecret -VaultName $Kv -Name abstract-sentinel-client-secret).Updated</code> prints today's date.",
+        "menu-cli": "<code>az ad app credential list --id \"$APP_ID\" --query \"[].displayName\" -o tsv</code> prints <code>abstract-sentinel-secret</code>, and\n<code>az keyvault secret show --vault-name \"$KV\" -n abstract-sentinel-client-secret --query attributes.enabled</code> prints <code>true</code>.",
+        "menu-powershell": "<code>(Get-AzADAppCredential -ApplicationId $App.AppId).EndDateTime</code> prints a date one year from today, and\n<code>(Get-AzKeyVaultSecret -VaultName $Kv -Name abstract-sentinel-client-secret).Updated</code> prints today's date."
+      }
+    },
+    {
+      "id": "menu-deploy",
+      "title": "Run the full deployment from the menu",
+      "phase": "Azure resources",
+      "applies_when": {
+        "method": [
+          "menu-cli",
+          "menu-powershell"
+        ]
+      },
+      "needs": [
+        "menu-get",
+        "app"
+      ],
+      "why": "The menu asks the same questions as the Deploy to Azure form, previews the changes, and deploys the same template.",
+      "do": {
+        "menu-cli": {
+          "kind": "portal",
+          "provenance": "Not run",
+          "source": "tools/sentinel-solution/menu/src",
+          "verified": false,
+          "why_unverified": "Written for the menu installers.",
+          "done_when": "the menu prints Deployment azure-destination-sentinel-solution succeeded.",
+          "clicks": [
+            "Choose <b>1</b>, Check prerequisites: sign-in, the subscription, your roles and the resource providers. It offers to register a provider that is missing.",
+            "Choose <b>3</b>, Full deployment. It asks for the resource group (created if new) and the workspace (an existing one with Microsoft Sentinel, or a new one).",
+            "Answer each question: what to set up, the Abstract app's Object ID, the vendors, the families with their own rule, Store each event once, ASIM, the data lake, the Content hub solutions, the content and the playbooks. Each says what it does and offers a default; press Enter to keep it.",
+            "Read the summary and the preview (what-if): Azure lists what it would create or change. Nothing changes until you answer <b>y</b> to Go ahead.",
+            "The menu deploys and prints the endpoint, the rule ID and the stream. Choose <b>6</b>, Check it worked, once Abstract sends.",
+            "Choose <b>4</b>, Deploy one piece, to add one vendor or family rule, an analytics rule, a hunting query, the workbook, a playbook, Content hub solutions or the Abstract destination later. Choose <b>8</b> to remove what it created."
+          ],
+          "paths": [
+            [],
+            [],
+            [],
+            [],
+            [],
+            []
+          ]
+        },
+        "menu-powershell": {
+          "kind": "portal",
+          "provenance": "Not run",
+          "source": "tools/sentinel-solution/menu/src",
+          "verified": false,
+          "why_unverified": "Written for the menu installers.",
+          "done_when": "the menu prints Deployment azure-destination-sentinel-solution succeeded.",
+          "clicks": [
+            "Choose <b>1</b>, Check prerequisites: sign-in, the subscription, your roles and the resource providers. It offers to register a provider that is missing.",
+            "Choose <b>3</b>, Full deployment. It asks for the resource group (created if new) and the workspace (an existing one with Microsoft Sentinel, or a new one).",
+            "Answer each question: what to set up, the Abstract app's Object ID, the vendors, the families with their own rule, Store each event once, ASIM, the data lake, the Content hub solutions, the content and the playbooks. Each says what it does and offers a default; press Enter to keep it.",
+            "Read the summary and the preview (what-if): Azure lists what it would create or change. Nothing changes until you answer <b>y</b> to Go ahead.",
+            "The menu deploys and prints the endpoint, the rule ID and the stream. Choose <b>6</b>, Check it worked, once Abstract sends.",
+            "Choose <b>4</b>, Deploy one piece, to add one vendor or family rule, an analytics rule, a hunting query, the workbook, a playbook, Content hub solutions or the Abstract destination later. Choose <b>8</b> to remove what it created."
+          ],
+          "paths": [
+            [],
+            [],
+            [],
+            [],
+            [],
+            []
+          ]
+        }
+      },
+      "sets": [
+        "createWorkspace",
+        "customTablePlan",
+        "excludeAsimFromAbstractTable",
+        "enableAsim",
+        "asimSchemas",
+        "excludeNativeVendorsFromAsim",
+        "lakeTableName",
+        "lakeCategories",
+        "nativeVendors",
+        "laneFamilies",
+        "matchLaneKey",
+        "oktaDomain",
+        "deployDataConnectors",
+        "deployParsers",
+        "deployAnalyticsRules",
+        "deployHuntingQueries",
+        "deployWorkbooks",
+        "deployAutomationRules",
+        "enabledAnalyticsRules",
+        "enableAutomationRules",
+        "deployPlaybooks",
+        "keyVaultMode",
+        "appMode",
+        "installContentHubSolutions",
+        "createAbstractDestination"
+      ],
+      "advanced": "<p>The deployment is named <code>azure-destination-sentinel-solution</code>, as with the form, so menu item 7, Rerun or update, reads your last answers back as the defaults. Item 5 writes the Abstract settings file from the rules it finds.</p><p>Scripted, the same deployment is one line, for example <code>bash abstract-sentinel-menu.sh --non-interactive --yes --action deploy --resource-group &lt;resource-group&gt; --workspace &lt;workspace&gt; --vendors okta,csl-cef --store-once</code>.</p>",
+      "downloads": [],
+      "screenshots": [],
+      "screenshot": null,
+      "needs_by_method": {},
+      "template_does": null,
+      "done_when": {
+        "menu-cli": "the menu prints Deployment azure-destination-sentinel-solution succeeded.",
+        "menu-powershell": "the menu prints Deployment azure-destination-sentinel-solution succeeded."
       }
     },
     {
@@ -5843,6 +6079,38 @@
           "source": "tools/sentinel_guides/arm.py s7 code block 2",
           "verified": true,
           "done_when": "the cmdlet prints tenant_id, data_collection_endpoint, data_collection_rule_id and log_stream_name."
+        },
+        "menu-cli": {
+          "kind": "portal",
+          "provenance": "Not run",
+          "source": "tools/sentinel-solution/menu/src",
+          "verified": false,
+          "why_unverified": "Written for the menu installers.",
+          "done_when": "the menu writes abstract-sentinel-settings.csv and .json, one set of six values per rule.",
+          "clicks": [
+            "In the menu, choose <b>5</b>, Print the Abstract settings.",
+            "Give the Abstract app's name or its Application (client) ID when it asks."
+          ],
+          "paths": [
+            [],
+            []
+          ]
+        },
+        "menu-powershell": {
+          "kind": "portal",
+          "provenance": "Not run",
+          "source": "tools/sentinel-solution/menu/src",
+          "verified": false,
+          "why_unverified": "Written for the menu installers.",
+          "done_when": "the menu writes abstract-sentinel-settings.csv and .json, one set of six values per rule.",
+          "clicks": [
+            "In the menu, choose <b>5</b>, Print the Abstract settings.",
+            "Give the Abstract app's name or its Application (client) ID when it asks."
+          ],
+          "paths": [
+            [],
+            []
+          ]
         }
       },
       "downloads": [
@@ -5885,6 +6153,12 @@
         ],
         "bicep": [
           "template-outputs"
+        ],
+        "menu-cli": [
+          "menu-deploy"
+        ],
+        "menu-powershell": [
+          "menu-deploy"
         ]
       },
       "template_does": null,
@@ -5895,7 +6169,9 @@
         "template-portal": "You have the six values and the secret, and Abstract shows the destination under Pipelines › Integrations › Enabled after <b>Validate</b> passes.",
         "template-cli": "the script ends with Wrote ./abstract-sentinel-settings.csv and ./abstract-sentinel-settings.json; with lane families it reports one destination per rule.",
         "bicep": "the script ends with Wrote ./abstract-sentinel-settings.csv and ./abstract-sentinel-settings.json; with lane families it reports one destination per rule.",
-        "template-powershell": "the cmdlet prints tenant_id, data_collection_endpoint, data_collection_rule_id and log_stream_name."
+        "template-powershell": "the cmdlet prints tenant_id, data_collection_endpoint, data_collection_rule_id and log_stream_name.",
+        "menu-cli": "the menu writes abstract-sentinel-settings.csv and .json, one set of six values per rule.",
+        "menu-powershell": "the menu writes abstract-sentinel-settings.csv and .json, one set of six values per rule."
       }
     },
     {
@@ -6607,6 +6883,36 @@
       "shell_placeholders": [],
       "used_by": [
         "rule-main"
+      ]
+    },
+    "abstract-sentinel-menu.ps1": {
+      "category": "script",
+      "what": "The guided menu installer for PowerShell 7 and the Az module, with the same menu as the Bash one.",
+      "where": {
+        "portal": "Azure Cloud Shell (PowerShell): run the one-line command of the step Get the menu installer",
+        "cli": "Invoke-WebRequest https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.ps1 -OutFile abstract-sentinel-menu.ps1; ./abstract-sentinel-menu.ps1"
+      },
+      "generated_from": "templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.ps1, byte for byte",
+      "sha256": "624d463e4f6917184d0cfbcc8c360345c217258ab59765b2e05a4f4656362a9e",
+      "bytes": 174512,
+      "shell_placeholders": [],
+      "used_by": [
+        "menu-get"
+      ]
+    },
+    "abstract-sentinel-menu.sh": {
+      "category": "script",
+      "what": "The guided menu installer for Bash and the Azure CLI: prerequisites, the workspace, the full deployment with the form's choices, one piece at a time, the Abstract settings, Check it worked, rerun, and removing what it created. It previews every change and asks before it.",
+      "where": {
+        "portal": "Azure Cloud Shell (Bash): run the one-line command of the step Get the menu installer",
+        "cli": "curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.sh && bash abstract-sentinel-menu.sh"
+      },
+      "generated_from": "templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.sh, byte for byte",
+      "sha256": "61ebf9d9bd961c6334a3ac151b126b5d0e8b0e1201b9e46807e811c549891c38",
+      "bytes": 135666,
+      "shell_placeholders": [],
+      "used_by": [
+        "menu-get"
       ]
     },
     "abstract-table.columns.txt": {
@@ -9030,7 +9336,9 @@
         "bicep": "parameters file: \"customTablePlan\": {\"value\": ...}",
         "manual-portal": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention.",
         "manual-cli": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention.",
-        "manual-powershell": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention."
+        "manual-powershell": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention.",
+        "menu-cli": "not asked by the menu, which keeps the template default; set it with the form or a parameters file",
+        "menu-powershell": "not asked by the menu, which keeps the template default; set it with the form or a parameters file"
       }
     },
     {
@@ -9049,7 +9357,9 @@
         "bicep": "parameters file: \"customTablePlan\": {\"value\": ...}",
         "manual-portal": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention.",
         "manual-cli": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention.",
-        "manual-powershell": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention."
+        "manual-powershell": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention.",
+        "menu-cli": "not asked by the menu, which keeps the template default; set it with the form or a parameters file",
+        "menu-powershell": "not asked by the menu, which keeps the template default; set it with the form or a parameters file"
       }
     },
     {
@@ -9066,7 +9376,9 @@
         "bicep": "parameters file: \"customTablePlan\": {\"value\": ...}",
         "manual-portal": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention.",
         "manual-cli": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention.",
-        "manual-powershell": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention."
+        "manual-powershell": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention.",
+        "menu-cli": "not asked by the menu, which keeps the template default; set it with the form or a parameters file",
+        "menu-powershell": "not asked by the menu, which keeps the template default; set it with the form or a parameters file"
       }
     },
     {
@@ -9083,7 +9395,9 @@
         "bicep": "parameters file: \"customTablePlan\": {\"value\": ...}",
         "manual-portal": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention.",
         "manual-cli": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention.",
-        "manual-powershell": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention."
+        "manual-powershell": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention.",
+        "menu-cli": "not asked by the menu, which keeps the template default; set it with the form or a parameters file",
+        "menu-powershell": "not asked by the menu, which keeps the template default; set it with the form or a parameters file"
       }
     },
     {
@@ -9104,7 +9418,9 @@
         "bicep": "parameters file: \"customTableRetentionDays\": {\"value\": ...}",
         "manual-portal": "step table: see the step's More detail",
         "manual-cli": "step table: see the step's More detail",
-        "manual-powershell": "step table: see the step's More detail"
+        "manual-powershell": "step table: see the step's More detail",
+        "menu-cli": "not asked by the menu, which keeps the template default; set it with the form or a parameters file",
+        "menu-powershell": "not asked by the menu, which keeps the template default; set it with the form or a parameters file"
       }
     },
     {
@@ -9129,7 +9445,9 @@
         "bicep": "parameters file: \"workspaceRetentionDays\": {\"value\": ...}",
         "manual-portal": "step workspace: see the step's More detail",
         "manual-cli": "step workspace: see the step's More detail",
-        "manual-powershell": "step workspace: see the step's More detail"
+        "manual-powershell": "step workspace: see the step's More detail",
+        "menu-cli": "not asked by the menu, which keeps the template default; set it with the form or a parameters file",
+        "menu-powershell": "not asked by the menu, which keeps the template default; set it with the form or a parameters file"
       }
     },
     {
@@ -9149,7 +9467,9 @@
         "bicep": "parameters file: \"lakeTableName\": {\"value\": ...}",
         "manual-portal": "step lake-table: see the step's More detail",
         "manual-cli": "step lake-table: see the step's More detail",
-        "manual-powershell": "step lake-table: see the step's More detail"
+        "manual-powershell": "step lake-table: see the step's More detail",
+        "menu-cli": "the menu's Data lake question in the full deployment",
+        "menu-powershell": "the menu's Data lake question in the full deployment"
       }
     },
     {
@@ -9167,7 +9487,9 @@
         "bicep": "parameters file: \"lakeCategories\": {\"value\": ...}",
         "manual-portal": "step rule-main: see the step's More detail",
         "manual-cli": "step rule-main: see the step's More detail",
-        "manual-powershell": "step rule-main: see the step's More detail"
+        "manual-powershell": "step rule-main: see the step's More detail",
+        "menu-cli": "the menu's Data lake question in the full deployment",
+        "menu-powershell": "the menu's Data lake question in the full deployment"
       }
     },
     {
@@ -9191,7 +9513,9 @@
         "bicep": "parameters file: \"lakeRetentionDays\": {\"value\": ...}",
         "manual-portal": "step lake-table: see the step's More detail",
         "manual-cli": "step lake-table: see the step's More detail",
-        "manual-powershell": "step lake-table: see the step's More detail"
+        "manual-powershell": "step lake-table: see the step's More detail",
+        "menu-cli": "not asked by the menu, which keeps the template default; set it with the form or a parameters file",
+        "menu-powershell": "not asked by the menu, which keeps the template default; set it with the form or a parameters file"
       }
     }
   ],
@@ -9222,7 +9546,9 @@
         "bicep": "step content-hub (install the solution; leave its connector unconnected)",
         "manual-portal": "step content-hub (install the solution; leave its connector unconnected)",
         "manual-cli": "step content-hub (install the solution; leave its connector unconnected)",
-        "manual-powershell": "step content-hub (install the solution; leave its connector unconnected)"
+        "manual-powershell": "step content-hub (install the solution; leave its connector unconnected)",
+        "menu-cli": "step content-hub (install the solution; leave its connector unconnected)",
+        "menu-powershell": "step content-hub (install the solution; leave its connector unconnected)"
       }
     },
     {
@@ -9235,7 +9561,9 @@
         "bicep": "steps abstract-settings, abstract-destination and abstract-route",
         "manual-portal": "steps abstract-settings, abstract-destination and abstract-route",
         "manual-cli": "steps abstract-settings, abstract-destination and abstract-route",
-        "manual-powershell": "steps abstract-settings, abstract-destination and abstract-route"
+        "manual-powershell": "steps abstract-settings, abstract-destination and abstract-route",
+        "menu-cli": "steps abstract-settings, abstract-destination and abstract-route",
+        "menu-powershell": "steps abstract-settings, abstract-destination and abstract-route"
       }
     }
   ],
@@ -9370,6 +9698,10 @@
     }
   ],
   "unverified": [
+    "steps.before.do.menu-cli",
+    "steps.before.do.menu-powershell",
+    "steps.menu-get.do.menu-cli",
+    "steps.menu-get.do.menu-powershell",
     "steps.get-template.do.template-cli",
     "steps.get-template.do.template-powershell",
     "steps.keyvault.do.manual-cli",
@@ -9377,6 +9709,8 @@
     "steps.keyvault.do.bicep",
     "steps.keyvault.do.manual-powershell",
     "steps.keyvault.do.template-powershell",
+    "steps.menu-deploy.do.menu-cli",
+    "steps.menu-deploy.do.menu-powershell",
     "steps.app-identity.do.template-portal",
     "steps.app-identity.do.template-cli",
     "steps.app-identity.do.bicep",
@@ -9407,6 +9741,8 @@
     "steps.content-connector.do.manual-portal",
     "steps.content-connector.do.manual-cli",
     "steps.content-connector.do.manual-powershell",
+    "steps.abstract-settings.do.menu-cli",
+    "steps.abstract-settings.do.menu-powershell",
     "steps.abstract-route.do.*",
     "steps.verify.queries.AbstractEventLogs_CL",
     "steps.verify.queries.ASimAuditEventLogs+ASimAuthenticationEventLogs+ASimDnsActivityLogs+ASimFileEventLogs+ASimNetworkSessionLogs+ASimProcessEventLogs+ASimRegistryEventLogs+ASimWebSessionLogs+ASimAlertEventLogs+ASimDhcpEventLogs+ASimUserManagementActivityLogs",

@@ -1,0 +1,564 @@
+{
+ "what": "az deployment group validate on every Deploy to Azure piece template",
+ "recorded": "2026-12-05T01:09Z",
+ "resource_group": "abs-r4-validate-1205",
+ "workspace": "abs-r4-val-ws",
+ "region": "eastus",
+ "commit": "033f9fd",
+ "validated": 53,
+ "templates": 53,
+ "results": [
+  {
+   "piece": "vendor-okta",
+   "template": "azure-destination-sentinel-solution/pieces/vendor-okta/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "vendor-csl-cef",
+   "template": "azure-destination-sentinel-solution/pieces/vendor-csl-cef/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "vendor-csl-acs",
+   "template": "azure-destination-sentinel-solution/pieces/vendor-csl-acs/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "vendor-syslog",
+   "template": "azure-destination-sentinel-solution/pieces/vendor-syslog/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "vendor-aws-cloudtrail",
+   "template": "azure-destination-sentinel-solution/pieces/vendor-aws-cloudtrail/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "vendor-crowdstrike-hosts",
+   "template": "azure-destination-sentinel-solution/pieces/vendor-crowdstrike-hosts/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "vendor-asim-alert",
+   "template": "azure-destination-sentinel-solution/pieces/vendor-asim-alert/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "vendor-asim-dhcp",
+   "template": "azure-destination-sentinel-solution/pieces/vendor-asim-dhcp/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "vendor-asim-user-management",
+   "template": "azure-destination-sentinel-solution/pieces/vendor-asim-user-management/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "vendor-windows-securityevent",
+   "template": "azure-destination-sentinel-solution/pieces/vendor-windows-securityevent/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "vendor-crowdstrike-fdr",
+   "template": "azure-destination-sentinel-solution/pieces/vendor-crowdstrike-fdr/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "vendor-aws-vpcflow",
+   "template": "azure-destination-sentinel-solution/pieces/vendor-aws-vpcflow/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "vendor-zscaler-nss-web",
+   "template": "azure-destination-sentinel-solution/pieces/vendor-zscaler-nss-web/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "vendor-syslog-appliances",
+   "template": "azure-destination-sentinel-solution/pieces/vendor-syslog-appliances/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "vendor-cisco-umbrella",
+   "template": "azure-destination-sentinel-solution/pieces/vendor-cisco-umbrella/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "family-csl",
+   "template": "azure-destination-sentinel-solution/pieces/family-csl/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "family-syslog",
+   "template": "azure-destination-sentinel-solution/pieces/family-syslog/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "family-windows",
+   "template": "azure-destination-sentinel-solution/pieces/family-windows/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "family-cloud",
+   "template": "azure-destination-sentinel-solution/pieces/family-cloud/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "family-endpoint",
+   "template": "azure-destination-sentinel-solution/pieces/family-endpoint/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "family-saas",
+   "template": "azure-destination-sentinel-solution/pieces/family-saas/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "parser",
+   "template": "azure-destination-sentinel-solution/pieces/parser/azuredeploy.json",
+   "parameters": {
+    "workspace": "abs-r4-val-ws",
+    "location": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "data-connector",
+   "template": "azure-destination-sentinel-solution/pieces/data-connector/azuredeploy.json",
+   "parameters": {
+    "workspace": "abs-r4-val-ws",
+    "location": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "rule-high-or-critical",
+   "template": "azure-destination-sentinel-solution/pieces/rule-high-or-critical/azuredeploy.json",
+   "parameters": {
+    "workspace": "abs-r4-val-ws",
+    "location": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "rule-repeated-auth-failures",
+   "template": "azure-destination-sentinel-solution/pieces/rule-repeated-auth-failures/azuredeploy.json",
+   "parameters": {
+    "workspace": "abs-r4-val-ws",
+    "location": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "rule-finding",
+   "template": "azure-destination-sentinel-solution/pieces/rule-finding/azuredeploy.json",
+   "parameters": {
+    "workspace": "abs-r4-val-ws",
+    "location": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "rule-data-stopped",
+   "template": "azure-destination-sentinel-solution/pieces/rule-data-stopped/azuredeploy.json",
+   "parameters": {
+    "workspace": "abs-r4-val-ws",
+    "location": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "rule-new-source",
+   "template": "azure-destination-sentinel-solution/pieces/rule-new-source/azuredeploy.json",
+   "parameters": {
+    "workspace": "abs-r4-val-ws",
+    "location": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "rule-ingestion-errors",
+   "template": "azure-destination-sentinel-solution/pieces/rule-ingestion-errors/azuredeploy.json",
+   "parameters": {
+    "workspace": "abs-r4-val-ws",
+    "location": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "hunt-rare-product",
+   "template": "azure-destination-sentinel-solution/pieces/hunt-rare-product/azuredeploy.json",
+   "parameters": {
+    "workspace": "abs-r4-val-ws",
+    "location": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "hunt-high-risk-identities",
+   "template": "azure-destination-sentinel-solution/pieces/hunt-high-risk-identities/azuredeploy.json",
+   "parameters": {
+    "workspace": "abs-r4-val-ws",
+    "location": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "hunt-daily-value-summary",
+   "template": "azure-destination-sentinel-solution/pieces/hunt-daily-value-summary/azuredeploy.json",
+   "parameters": {
+    "workspace": "abs-r4-val-ws",
+    "location": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "hunt-sources-only-in-abstract-table",
+   "template": "azure-destination-sentinel-solution/pieces/hunt-sources-only-in-abstract-table/azuredeploy.json",
+   "parameters": {
+    "workspace": "abs-r4-val-ws",
+    "location": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "workbook",
+   "template": "azure-destination-sentinel-solution/pieces/workbook/azuredeploy.json",
+   "parameters": {
+    "workspace": "abs-r4-val-ws",
+    "location": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "playbook-connector",
+   "template": "azure-destination-sentinel-solution/pieces/playbook-connector/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspace": "abs-r4-val-ws",
+    "workspaceLocation": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "playbook-enrich",
+   "template": "azure-destination-sentinel-solution/pieces/playbook-enrich/azuredeploy.json",
+   "parameters": {
+    "abstractVendorAccountId": "ValidateOnly",
+    "location": "eastus",
+    "workspace": "abs-r4-val-ws",
+    "workspaceLocation": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "playbook-verdict",
+   "template": "azure-destination-sentinel-solution/pieces/playbook-verdict/azuredeploy.json",
+   "parameters": {
+    "abstractVendorAccountId": "ValidateOnly",
+    "location": "eastus",
+    "workspace": "abs-r4-val-ws",
+    "workspaceLocation": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "playbook-tune",
+   "template": "azure-destination-sentinel-solution/pieces/playbook-tune/azuredeploy.json",
+   "parameters": {
+    "abstractVendorAccountId": "ValidateOnly",
+    "location": "eastus",
+    "workspace": "abs-r4-val-ws",
+    "workspaceLocation": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "hub-okta",
+   "template": "azure-destination-sentinel-solution/pieces/hub-okta/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws",
+    "workspaceLocation": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "hub-crowdstrike-hosts",
+   "template": "azure-destination-sentinel-solution/pieces/hub-crowdstrike-hosts/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws",
+    "workspaceLocation": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "hub-csl-cef",
+   "template": "azure-destination-sentinel-solution/pieces/hub-csl-cef/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws",
+    "workspaceLocation": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "hub-csl-acs",
+   "template": "azure-destination-sentinel-solution/pieces/hub-csl-acs/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws",
+    "workspaceLocation": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "hub-syslog",
+   "template": "azure-destination-sentinel-solution/pieces/hub-syslog/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws",
+    "workspaceLocation": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "hub-aws-cloudtrail",
+   "template": "azure-destination-sentinel-solution/pieces/hub-aws-cloudtrail/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws",
+    "workspaceLocation": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "hub-windows-securityevent",
+   "template": "azure-destination-sentinel-solution/pieces/hub-windows-securityevent/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws",
+    "workspaceLocation": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "hub-crowdstrike-fdr",
+   "template": "azure-destination-sentinel-solution/pieces/hub-crowdstrike-fdr/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws",
+    "workspaceLocation": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "hub-aws-vpcflow",
+   "template": "azure-destination-sentinel-solution/pieces/hub-aws-vpcflow/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws",
+    "workspaceLocation": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "hub-zscaler-nss-web",
+   "template": "azure-destination-sentinel-solution/pieces/hub-zscaler-nss-web/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws",
+    "workspaceLocation": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "hub-syslog-appliances",
+   "template": "azure-destination-sentinel-solution/pieces/hub-syslog-appliances/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws",
+    "workspaceLocation": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "hub-cisco-umbrella",
+   "template": "azure-destination-sentinel-solution/pieces/hub-cisco-umbrella/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws",
+    "workspaceLocation": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "abstract-destination",
+   "template": "azure-destination-sentinel-solution/pieces/abstract-destination/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "destinationName": "sentinel-validate-only",
+    "abstractVendorAccountId": "ValidateOnly",
+    "abstractClientId": "00000000-0000-0000-0000-0000000000a1",
+    "apiKeyVaultName": "abs-validate-kv"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "discovery",
+   "template": "azure-destination-sentinel-discovery/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "workspaceName": "abs-r4-val-ws"
+   },
+   "state": "Succeeded",
+   "error": ""
+  },
+  {
+   "piece": "inventory-workbook",
+   "template": "azure-destination-sentinel-discovery/pieces/inventory-workbook/azuredeploy.json",
+   "parameters": {
+    "workspaceName": "abs-r4-val-ws",
+    "location": "eastus"
+   },
+   "state": "Succeeded",
+   "error": ""
+  }
+ ]
+}

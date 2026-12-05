@@ -76,6 +76,10 @@ WAYS = [
      "A browser.", "Delete each resource you created."),
     ("manual-cli", "By hand with the Azure CLI", "Building one resource at a time from a shell.", "Azure CLI 2.60 or later.", "Delete each resource you created."),
     ("manual-powershell", "By hand with Azure PowerShell", "Building one resource at a time from PowerShell.", "The Az module.", "Delete each resource you created."),
+    ("menu-cli", "Menu installer with the Azure CLI", "A guided run in Cloud Shell: numbered menus, every question explained with a default, a preview before each change.",
+     "Azure Cloud Shell (Bash), or Bash with the Azure CLI signed in.", "Menu item 8 removes what the menu created."),
+    ("menu-powershell", "Menu installer with Azure PowerShell", "The same guided menu in PowerShell 7, for teams that run Azure from PowerShell.",
+     "Azure Cloud Shell (PowerShell), or PowerShell 7 with the Az module signed in.", "Menu item 8 removes what the menu created."),
 ]
 RECOMMEND = ("Use the ARM template, through the Deploy to Azure form. It is the complete deployment: one run builds the Azure side, the vendor tables and the content, "
              "counts each rule's dataflows before it changes anything, and can also register the app, install the Content hub solutions and create the Abstract destination. "
@@ -120,6 +124,8 @@ CARDS = [
     ("manual-cli", "by-hand-cli", "By hand with the Azure CLI", _BEST["manual-cli"]),
     ("template-powershell", "powershell", "Azure PowerShell", _BEST["template-powershell"]),
     ("manual-powershell", "by-hand-powershell", "By hand with Azure PowerShell", _BEST["manual-powershell"]),
+    ("menu-cli", "menu-cli", "Menu installer, Azure CLI", _BEST["menu-cli"]),
+    ("menu-powershell", "menu-powershell", "Menu installer, PowerShell", _BEST["menu-powershell"]),
 ]
 # The three template switches under Options: answer key, its On value, the words on the page.
 EXTRAS = [("appMode", "CreateWithScript", "Register the Abstract app"), ("installContentHub", True, "Install the Content hub solutions"),

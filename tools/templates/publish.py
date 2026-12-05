@@ -43,7 +43,7 @@ DENIED = ["*.tfvars", "*.tfstate*", ".terraform", "internal", "backend.tf",
           "*.log", ".npmrc", ".terraformrc", "AGENTS.md", "CLAUDE.md", "GEMINI.md"]
 ALLOWED = ["*.tfvars.example"]
 ROOT_FILES = ["LICENSE", "SECURITY.md"]
-SHARED_DIRS = ["_modules", "_snippets"]
+SHARED_DIRS = ["_modules", "_snippets", "_pieces"]
 
 # The allowlist. A template folder publishes, at its top level, the exact names its cloud's layout
 # lists (spec §1) plus the shared globs; below the top level (terraform/, diagrams/...) only the
@@ -74,7 +74,10 @@ SUBDIR_GLOBS = {"examples": ["*.parameters.json"], "content": ["*.yaml", "*.yml"
                 "payload": ["*.b64", "*.ps1", "manifest.json", "workbook.json"]}
 # sentinel-app-logo.png: the Abstract logo the Sentinel solution's app script sets on the Entra app (loadFileAsBase64).
 SHARED_GLOBS = {"_modules": ["*.bicep", "*.tf", "*.md", "*.sh", "*.kql", "*.json", "sentinel-app-logo.png"],  # azure snippets, gcp modules
-                "_snippets": ["*.yaml", "*.md"]}               # aws CloudFormation fragments
+                "_snippets": ["*.yaml", "*.md"],
+                # One Deploy to Azure template per piece of a template (tools/sentinel-solution/pieces): <template>/<id>/azuredeploy.json
+                # and createUiDefinition.json, and <template>/catalog.json. Outside the template folders, which arm-ttk tests whole.
+                "_pieces": ["azuredeploy.json", "createUiDefinition.json", "catalog.json"]}               # aws CloudFormation fragments
 DOCS_GLOBS = ["*.md", "*.png", "*.svg", "*.drawio"]
 # The customer guides built as static pages (served by GitHub Pages from the mirror's docs/), by exact folder: the page,
 # its WebP screenshots, and the released files it offers for download (tools/templates/tests/test_sentinel_guide.py
