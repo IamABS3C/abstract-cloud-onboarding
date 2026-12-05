@@ -65,7 +65,7 @@
           {
             "name": "ruleOnNow",
             "type": "Microsoft.Common.InfoBox",
-            "visible": "[coalesce(steps('options').ruleNow.properties.enabled, false)]",
+            "visible": "[equals(coalesce(coalesce(steps('options').ruleNow.properties, parse('{\"enabled\":\"\"}')).enabled, bool('false')), true)]",
             "options": {
               "icon": "Info",
               "text": "This rule is on in the workspace now, so it stays on."
@@ -151,7 +151,7 @@
     "outputs": {
       "workspace": "[basics('workspace').name]",
       "location": "[location()]",
-      "enableRule": "[or(steps('options').enableRule, coalesce(steps('options').ruleNow.properties.enabled, false))]",
+      "enableRule": "[or(steps('options').enableRule, equals(coalesce(coalesce(steps('options').ruleNow.properties, parse('{\"enabled\":\"\"}')).enabled, bool('false')), true))]",
       "enabledNativeVendors": "[coalesce(steps('options').vendors, parse('[]'))]"
     }
   }

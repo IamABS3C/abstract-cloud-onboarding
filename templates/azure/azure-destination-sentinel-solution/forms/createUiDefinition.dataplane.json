@@ -741,6 +741,23 @@
                 "visible": "[and(steps('app').on_app.createAbstractDestination, equals(steps('app').on_app.destKeyMode, 'existing'), not(empty(coalesce(steps('app').on_app.destKvExisting, ''))), not(coalesce(coalesce(first(filter(coalesce(steps('app').on_app.destKvListApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower(coalesce(steps('app').on_app.destKvExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"retention\":0,\"properties\":{\"version\":\"\"}}')).properties.enableRbacAuthorization, bool('false'))))]"
               },
               {
+                "name": "destKvTemplateDeploymentBlock",
+                "type": "Microsoft.Common.TextBox",
+                "label": "Key Vault: template deployment is off",
+                "toolTip": "The playbooks' Abstract connections read the key from this vault through a Key Vault reference, which Azure refuses while Azure Resource Manager for template deployment is off. Turn it on under Key vault > Settings > Access configuration and reopen this form, choose 'In a new Key Vault', or clear the playbooks.",
+                "placeholder": "The playbooks' Abstract connections read the key from this vault through a Key Vault reference, which Azure refuses while Azure Resource Manager for template deployment is off. Turn it on under Key vault > Settings > Access configuration and reopen this form, choose 'In a new Key Vault', or clear the playbooks.",
+                "constraints": {
+                  "required": true,
+                  "validations": [
+                    {
+                      "isValid": "[equals(1, 2)]",
+                      "message": "The playbooks' Abstract connections read the key from this vault through a Key Vault reference, which Azure refuses while Azure Resource Manager for template deployment is off. Turn it on under Key vault > Settings > Access configuration and reopen this form, choose 'In a new Key Vault', or clear the playbooks."
+                    }
+                  ]
+                },
+                "visible": "[and(steps('app').on_app.createAbstractDestination, equals(steps('app').on_app.destKeyMode, 'existing'), not(empty(coalesce(steps('app').on_app.destKvExisting, ''))), coalesce(coalesce(first(filter(coalesce(steps('app').on_app.destKvListApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower(coalesce(steps('app').on_app.destKvExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"retention\":0,\"properties\":{\"version\":\"\"}}')).properties.enableRbacAuthorization, bool('false')), not(coalesce(coalesce(first(filter(coalesce(steps('app').on_app.destKvListApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower(coalesce(steps('app').on_app.destKvExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"retention\":0,\"properties\":{\"version\":\"\"}}')).properties.enabledForTemplateDeployment, bool('false'))), coalesce(steps('playbooks').on_playbooks.deployPlaybooks, bool('true')))]"
+              },
+              {
                 "name": "destKeySecretName",
                 "type": "Microsoft.Common.TextBox",
                 "label": "Secret name",
@@ -2370,7 +2387,7 @@
                 "type": "Microsoft.Common.TextBlock",
                 "visible": true,
                 "options": {
-                  "text": "Abstract-Enrich-Incident. When an incident starts it, it searches the Abstract API for events from the last lookbackHours (24 by default) and adds up to 25 of them to the incident as a comment. The search is not filtered by the incident's entities. It uses the Microsoft Sentinel incident trigger, and this solution installs no automation rule for it. Trigger: A Microsoft Sentinel incident: started by an automation rule, or run by hand from the incident (Run playbook). Permissions: Microsoft Sentinel Responder on the workspace (grantPlaybookResponder); Key Vault Secrets User on the API key secret, with keyVaultMode Create or Existing (grantPlaybookSecretsUser)."
+                  "text": "Abstract-Enrich-Incident. When an incident starts it, it searches the Abstract API for events from the last lookbackHours (24 by default) that share one of the incident's IP addresses, accounts or hosts, and adds up to 25 of them to the incident as a comment. An incident with none of those entities is not searched, and the comment says so. It uses the Microsoft Sentinel incident trigger, and this solution installs no automation rule for it. Trigger: A Microsoft Sentinel incident: started by an automation rule, or run by hand from the incident (Run playbook). Permissions: Microsoft Sentinel Responder on the workspace (grantPlaybookResponder); Key Vault Secrets User on the API key secret, with keyVaultMode Create or Existing (grantPlaybookSecretsUser)."
                 }
               },
               {
@@ -2545,7 +2562,7 @@
       "lakeRetentionDays": "[if(equals(basics('depth'), 'all'), coalesce(steps('lake').on_lake.lakeRetentionDays, 365), 365)]",
       "oktaDomain": "[coalesce(steps('vendors').on_vendors.oktaDomain, '')]",
       "matchLaneKey": "[if(or(or(equals('dataplane', 'dataplane'), equals('dataplane', 'dataplane-content'), equals('dataplane', 'everything')), and(equals('dataplane', 'custom'), bool('false'))), steps('vendors').on_vendors.matchLaneKey, bool('false'))]",
-      "automationRuleOrder": "[900]",
+      "keepAbstractConnections": "[bool('false')]",
       "abstractBaseUrl": "[if(equals(basics('depth'), 'all'), if(steps('app').on_app.createAbstractDestination, if(equals(steps('app').on_app.destBaseUrlChoice, 'other'), steps('app').on_app.destBaseUrlOther, coalesce(steps('app').on_app.destBaseUrlChoice, 'https://api.abstractsecurity.app')), 'https://api.abstractsecurity.app'), 'https://api.abstractsecurity.app')]",
       "abstractVendorAccountId": "[if(steps('app').on_app.createAbstractDestination, coalesce(steps('app').on_app.destVendorAccountId, ''), '')]",
       "keyVaultSecretUri": "[if(steps('app').on_app.createAbstractDestination, '', '')]",

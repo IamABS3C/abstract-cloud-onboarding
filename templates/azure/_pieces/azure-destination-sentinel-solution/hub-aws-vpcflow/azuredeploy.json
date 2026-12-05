@@ -71,7 +71,7 @@
         "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('sentinelContributorRoleId'))]",
         "principalId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-content-hub-{0}', uniqueString(resourceGroup().id, parameters('workspaceName')))), '2023-01-31').principalId]",
         "principalType": "ServicePrincipal",
-        "description": "Abstract Sentinel solution: install Content hub solutions for the enabled vendor lanes"
+        "description": "Abstract Sentinel solution: install Content hub solutions for the enabled vendor tables"
       },
       "dependsOn": [
         "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-content-hub-{0}', uniqueString(resourceGroup().id, parameters('workspaceName'))))]"

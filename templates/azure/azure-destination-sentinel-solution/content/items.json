@@ -360,7 +360,7 @@
   "playbooks": [
    {
     "name": "Abstract-Enrich-Incident",
-    "what": "When an incident starts it, it searches the Abstract API for events from the last lookbackHours (24 by default) and adds up to 25 of them to the incident as a comment. The search is not filtered by the incident's entities. It uses the Microsoft Sentinel incident trigger, and this solution installs no automation rule for it.",
+    "what": "When an incident starts it, it searches the Abstract API for events from the last lookbackHours (24 by default) that share one of the incident's IP addresses, accounts or hosts, and adds up to 25 of them to the incident as a comment. An incident with none of those entities is not searched, and the comment says so. It uses the Microsoft Sentinel incident trigger, and this solution installs no automation rule for it.",
     "trigger": "A Microsoft Sentinel incident: started by an automation rule, or run by hand from the incident (Run playbook).",
     "identity": "System-assigned managed identity",
     "permissions": [

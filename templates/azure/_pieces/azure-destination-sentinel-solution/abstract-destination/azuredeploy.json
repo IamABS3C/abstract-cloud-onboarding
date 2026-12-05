@@ -164,7 +164,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.47.16.16243",
-              "templateHash": "5751897664460146101"
+              "templateHash": "12015318704166745280"
             }
           },
           "parameters": {
@@ -203,7 +203,7 @@
               "type": "array",
               "defaultValue": [],
               "metadata": {
-                "description": "The lane family rules' destinations, the same shape."
+                "description": "The family rules' destinations, the same shape."
               }
             },
             "apiKeyVaultName": {

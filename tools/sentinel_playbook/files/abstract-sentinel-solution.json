@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "6503667245787843147"
+      "templateHash": "14056608731445331148"
     }
   },
   "parameters": {
@@ -212,7 +212,7 @@
       "type": "array",
       "defaultValue": [],
       "metadata": {
-        "description": "Gives families of vendor tables a Data Collection Rule of their own, <main rule>-<family>, on the same endpoint: csl, syslog, windows, cloud, endpoint, saas. A family rule holds its vendors' tables, keeps what they select, gets the app role and DCRLogErrors, and needs its own Abstract destination (output laneDataCollectionRules). We recommend a family when the main rule nears 20 dataflows, so it stays within the Azure limit. Family-only vendors always need theirs. An untagged rule of that name is refused rather than replaced. Removing a family later does not delete its rule. Remove it with the installer's remove command, abstract-sentinel remove. You find rules under Monitor > Data Collection Rules. For example ['endpoint', 'cloud']. The default is none."
+        "description": "Gives families of vendor tables a Data Collection Rule of their own, <main rule>-<family>, on the same endpoint: csl, syslog, windows, cloud, endpoint, saas. A family rule holds its vendors' tables, keeps what they select, gets the app role and DCRLogErrors, and needs its own Abstract destination (output laneDataCollectionRules). We recommend a family when the main rule nears 20 dataflows, so it stays within the Azure limit. Vendors that run on their family rule and nowhere else always need theirs. An untagged rule of that name is refused rather than replaced. Removing a family later does not delete its rule. Remove it with the installer's remove command, abstract-sentinel remove. You find rules under Monitor > Data Collection Rules. For example ['endpoint', 'cloud']. The default is none."
       }
     },
     "matchLaneKey": {
@@ -362,6 +362,13 @@
       "defaultValue": false,
       "metadata": {
         "description": "Leaves each playbook's existing Abstract connection, and the API key on it, as it is. Use it on a rerun with keyVaultMode None, when the key was set on the connections by hand, so the rerun does not write the connections again without a key. The portal form turns it on when it finds the connections. With keyVaultMode Create or Existing it is ignored: the deployment writes the key from Key Vault. On a new install, keep it off, because the playbooks need the connections created. The default is false."
+      }
+    },
+    "keepAbstractConnectionsFor": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "Names the playbooks whose existing Abstract connection, and the API key on it, is left as it is: any of Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source. The portal form fills it with the connections it finds, one by one, so a playbook installed earlier keeps its key and one installed now gets a connection. With keyVaultMode Create or Existing it is ignored, because the deployment writes the key from Key Vault. The default is none."
       }
     },
     "abstractBaseUrl": {
@@ -3426,17 +3433,17 @@
         "asim-alert": {
           "solutions": [],
           "contentIds": [],
-          "gap": "no vendor Content hub solution: the lane writes a Microsoft ASim table"
+          "gap": "no vendor Content hub solution: this route writes a Microsoft ASim table"
         },
         "asim-dhcp": {
           "solutions": [],
           "contentIds": [],
-          "gap": "no vendor Content hub solution: the lane writes a Microsoft ASim table"
+          "gap": "no vendor Content hub solution: this route writes a Microsoft ASim table"
         },
         "asim-user-management": {
           "solutions": [],
           "contentIds": [],
-          "gap": "no vendor Content hub solution: the lane writes a Microsoft ASim table"
+          "gap": "no vendor Content hub solution: this route writes a Microsoft ASim table"
         }
       }
     },
@@ -3471,7 +3478,7 @@
     "familyPlan": "[filter(map(variables('laneFamilyOrder'), lambda('f', createObject('family', lambdaVariables('f'), 'lanes', filter(variables('familyNative'), lambda('vendor', equals(lambdaVariables('vendor').family, lambdaVariables('f'))))))), lambda('plan', not(empty(lambdaVariables('plan').lanes))))]",
     "familyFlows": "[map(variables('familyPlan'), lambda('plan', map(range(0, length(lambdaVariables('plan').lanes)), lambda('i', createObject('transformKql', replace(if(parameters('matchLaneKey'), replace(lambdaVariables('plan').lanes[lambdaVariables('i')].transformKql, format('| where {0}\n', lambdaVariables('plan').lanes[lambdaVariables('i')].selectKql), format('| where {0} == ''{1}'' or (not({2} in ({3})) and {4})\n', variables('laneKey'), lambdaVariables('plan').lanes[lambdaVariables('i')].name, variables('laneKey'), join(map(lambdaVariables('plan').lanes, lambda('lane', format('''{0}''', lambdaVariables('lane').name))), ', '), if(equals(lambdaVariables('i'), 0), format('({0})', lambdaVariables('plan').lanes[lambdaVariables('i')].selectKql), format('({0}) and not({1})', lambdaVariables('plan').lanes[lambdaVariables('i')].selectKql, join(map(take(lambdaVariables('plan').lanes, lambdaVariables('i')), lambda('earlier', format('({0})', lambdaVariables('earlier').selectKql))), ' or '))))), if(equals(lambdaVariables('i'), 0), lambdaVariables('plan').lanes[lambdaVariables('i')].transformKql, replace(lambdaVariables('plan').lanes[lambdaVariables('i')].transformKql, format('| where {0}\n', lambdaVariables('plan').lanes[lambdaVariables('i')].selectKql), format('| where ({0}) and not({1})\n', lambdaVariables('plan').lanes[lambdaVariables('i')].selectKql, join(map(take(lambdaVariables('plan').lanes, lambdaVariables('i')), lambda('earlier', format('({0})', lambdaVariables('earlier').selectKql))), ' or '))))), 'DomainName = \"\"', format('DomainName = \"{0}\"', parameters('oktaDomain'))), 'outputStream', lambdaVariables('plan').lanes[lambdaVariables('i')].outputStream)))))]",
     "oversizedFamilies": "[map(filter(range(0, length(variables('familyPlan'))), lambda('k', greater(length(variables('familyFlows')[lambdaVariables('k')]), 20))), lambda('k', format('{0} ({1})', variables('familyPlan')[lambdaVariables('k')].family, length(variables('familyFlows')[lambdaVariables('k')]))))]",
-    "checkedFamilyFlows": "[if(not(empty(variables('oversizedFamilies'))), fail(format('A lane family rule would have more than 20 dataflows: {0}.', string(variables('oversizedFamilies')))), variables('familyFlows'))]",
+    "checkedFamilyFlows": "[if(not(empty(variables('oversizedFamilies'))), fail(format('A family rule would have more than 20 dataflows: {0}.', string(variables('oversizedFamilies')))), variables('familyFlows'))]",
     "streamColumns": "[variables('$fxv#4').streamColumns]",
     "parserReadsAsim": "[and(and(parameters('enableAsim'), parameters('excludeAsimFromAbstractTable')), greater(variables('asimFlowCount'), 0))]",
     "parserNativeVendors": "[union(if(and(parameters('excludeAsimFromAbstractTable'), parameters('excludeNativeVendorsFromAsim')), map(variables('mainNative'), lambda('vendor', lambdaVariables('vendor').name)), createArray()), map(variables('familyNative'), lambda('vendor', lambdaVariables('vendor').name)))]",
@@ -5765,10 +5772,11 @@
           "automationRuleOrder": {
             "value": "[parameters('automationRuleOrder')]"
           },
-          "abstractApiKey": "[if(variables('storeApiKey'), createObject('reference', createObject('keyVault', createObject('id', resourceId('Microsoft.KeyVault/vaults', variables('checkedApiKeyVaultName'))), 'secretName', parameters('keyVaultSecretName'))), createObject('value', ''))]",
+          "abstractApiKey": "[if(and(variables('storeApiKey'), parameters('deployPlaybooks')), createObject('reference', createObject('keyVault', createObject('id', resourceId('Microsoft.KeyVault/vaults', variables('checkedApiKeyVaultName'))), 'secretName', parameters('keyVaultSecretName'))), createObject('value', ''))]",
           "keepAbstractConnections": {
             "value": "[and(not(variables('storeApiKey')), parameters('keepAbstractConnections'))]"
           },
+          "keepAbstractConnectionsFor": "[if(variables('storeApiKey'), createObject('value', createArray()), createObject('value', parameters('keepAbstractConnectionsFor')))]",
           "enableAutomationRules": {
             "value": "[parameters('enableAutomationRules')]"
           },
@@ -5885,6 +5893,10 @@
             "keepAbstractConnections": {
               "type": "bool",
               "defaultValue": false
+            },
+            "keepAbstractConnectionsFor": {
+              "type": "array",
+              "defaultValue": []
             },
             "enableAutomationRules": {
               "type": "bool",
@@ -6726,7 +6738,7 @@
                 "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', 'ffb59bbb-ab7c-5964-8c86-22d7b5df331b')]"
               ],
               "properties": {
-                "description": "Logic App that adds Abstract context to an incident. When an incident starts it, it searches the Abstract API for events from the last lookbackHours (24 by default) and adds up to 25 of them to the incident as a comment. The search is not filtered by the incident's entities. It uses the Microsoft Sentinel incident trigger, and this solution installs no automation rule for it. Run it from an incident or an automation rule of your own. Its managed identity needs Microsoft Sentinel Responder on the workspace. The API key goes on its connection abstractsecurity-Abstract-Enrich-Incident. Without a key it adds a comment saying so and calls nothing.",
+                "description": "Logic App that adds Abstract context to an incident. When an incident starts it, it searches the Abstract API for events from the last lookbackHours (24 by default) that share one of the incident's IP addresses, accounts or hosts, and adds up to 25 of them to the incident as a comment. An incident with none of those entities is not searched, and the comment says so. It uses the Microsoft Sentinel incident trigger, and this solution installs no automation rule for it. Run it from an incident or an automation rule of your own. Its managed identity needs Microsoft Sentinel Responder on the workspace. The API key goes on its connection abstractsecurity-Abstract-Enrich-Incident. Without a key it adds a comment saying so and calls nothing.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
                   "contentVersion": "4.2.0",
@@ -6883,7 +6895,7 @@
                                   "runAfter": {},
                                   "inputs": {
                                     "from": "@coalesce(triggerBody()?['object']?['properties']?['relatedEntities'], createArray())",
-                                    "where": "@equals(toLower(coalesce(item()?['kind'], '')), 'ip')"
+                                    "where": "@and(equals(toLower(coalesce(item()?['kind'], '')), 'ip'), not(empty(coalesce(item()?['properties']?['address'], ''))), not(contains(coalesce(item()?['properties']?['address'], ''), ':')))"
                                   }
                                 },
                                 "Select_IPs": {
@@ -6903,7 +6915,7 @@
                                   "runAfter": {},
                                   "inputs": {
                                     "from": "@coalesce(triggerBody()?['object']?['properties']?['relatedEntities'], createArray())",
-                                    "where": "@equals(toLower(coalesce(item()?['kind'], '')), 'account')"
+                                    "where": "@and(equals(toLower(coalesce(item()?['kind'], '')), 'account'), not(empty(coalesce(item()?['properties']?['accountName'], ''))))"
                                   }
                                 },
                                 "Select_Accounts": {
@@ -6923,7 +6935,7 @@
                                   "runAfter": {},
                                   "inputs": {
                                     "from": "@coalesce(triggerBody()?['object']?['properties']?['relatedEntities'], createArray())",
-                                    "where": "@equals(toLower(coalesce(item()?['kind'], '')), 'host')"
+                                    "where": "@and(equals(toLower(coalesce(item()?['kind'], '')), 'host'), not(empty(coalesce(item()?['properties']?['hostName'], ''))))"
                                   }
                                 },
                                 "Select_Hosts": {
@@ -6951,7 +6963,7 @@
                                       "Succeeded"
                                     ]
                                   },
-                                  "inputs": "@union(if(empty(body('Select_IPs')), json('[]'), createArray(json(concat('{\"field\":\"source_ipv4\",\"field_type\":\"Ipv4\",\"field_operation\":\"IS_IN_LIST\",\"value\":\"', replace(join(body('Select_IPs'), ','), '\"', ''), '\"}')))), if(empty(body('Select_IPs')), json('[]'), createArray(json(concat('{\"field\":\"dest_ipv4\",\"field_type\":\"Ipv4\",\"field_operation\":\"IS_IN_LIST\",\"value\":\"', replace(join(body('Select_IPs'), ','), '\"', ''), '\"}')))), if(empty(body('Select_Accounts')), json('[]'), createArray(json(concat('{\"field\":\"user_name\",\"field_type\":\"String\",\"field_operation\":\"IS_IN_LIST\",\"value\":\"', replace(join(body('Select_Accounts'), ','), '\"', ''), '\"}')))), if(empty(body('Select_Hosts')), json('[]'), createArray(json(concat('{\"field\":\"host_name\",\"field_type\":\"String\",\"field_operation\":\"IS_IN_LIST\",\"value\":\"', replace(join(body('Select_Hosts'), ','), '\"', ''), '\"}')))))"
+                                  "inputs": "@union(if(empty(body('Select_IPs')), json('[]'), createArray(json(concat('{\"field\":\"source_ipv4\",\"field_type\":\"Ipv4\",\"field_operation\":\"IS_IN_LIST\",\"value\":\"', replace(replace(join(body('Select_IPs'), ','), '\\', '\\\\'), '\"', ''), '\"}')))), if(empty(body('Select_IPs')), json('[]'), createArray(json(concat('{\"field\":\"dest_ipv4\",\"field_type\":\"Ipv4\",\"field_operation\":\"IS_IN_LIST\",\"value\":\"', replace(replace(join(body('Select_IPs'), ','), '\\', '\\\\'), '\"', ''), '\"}')))), if(empty(body('Select_Accounts')), json('[]'), createArray(json(concat('{\"field\":\"user_name\",\"field_type\":\"String\",\"field_operation\":\"IS_IN_LIST\",\"value\":\"', replace(replace(join(body('Select_Accounts'), ','), '\\', '\\\\'), '\"', ''), '\"}')))), if(empty(body('Select_Hosts')), json('[]'), createArray(json(concat('{\"field\":\"host_name\",\"field_type\":\"String\",\"field_operation\":\"IS_IN_LIST\",\"value\":\"', replace(replace(join(body('Select_Hosts'), ','), '\\', '\\\\'), '\"', ''), '\"}')))))"
                                 },
                                 "Has_entities": {
                                   "type": "If",
@@ -7046,7 +7058,7 @@
                                             "path": "/Incidents/Comment",
                                             "body": {
                                               "incidentArmId": "@triggerBody()?['object']?['id']",
-                                              "message": "<h3>Abstract Security - Enrich Incident</h3><p>Abstract events from the last @{parameters('lookbackHours')} hours that share an entity with this incident (IP addresses: @{join(body('Select_IPs'), ', ')}; accounts: @{join(body('Select_Accounts'), ', ')}; hosts: @{join(body('Select_Hosts'), ', ')}): <b>@{length(coalesce(body('Search_Abstract_events')?['events'], json('[]')))}</b> returned (at most 25). First matches:</p><pre>@{substring(string(coalesce(body('Search_Abstract_events')?['events'], json('[]'))), 0, min(2800, length(string(coalesce(body('Search_Abstract_events')?['events'], json('[]'))))))}</pre>"
+                                              "message": "<h3>Abstract Security - Enrich Incident</h3><p>Abstract events from the last @{parameters('lookbackHours')} hours that share an entity with this incident (IP addresses: @{join(body('Select_IPs'), ', ')}; accounts: @{join(body('Select_Accounts'), ', ')}; hosts: @{join(body('Select_Hosts'), ', ')}): <b>@{length(coalesce(body('Search_Abstract_events')?['events'], json('[]')))}</b> returned (at most 25). The matches:</p><pre>@{substring(string(coalesce(body('Search_Abstract_events')?['events'], json('[]'))), 0, min(2800, length(string(coalesce(body('Search_Abstract_events')?['events'], json('[]'))))))}</pre>"
                                             },
                                             "retryPolicy": {
                                               "type": "exponential",
@@ -7185,7 +7197,7 @@
                                       "path": "/Incidents/Comment",
                                       "body": {
                                         "incidentArmId": "@triggerBody()?['object']?['id']",
-                                        "message": "<p><b>Abstract Security</b>: Enrich Incident ran, but the Abstract API key is not configured (the playbook's keyVaultSecretUri is empty), so this incident was not enriched with Abstract events.</p><p>To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key, or set keyVaultSecretUri to the Key Vault secret that holds the key (with keyVaultMode None, or in this playbook: Logic app &gt; Parameters); the playbook's managed identity needs Key Vault Secrets User on that secret.</p>"
+                                        "message": "<p><b>Abstract Security</b>: Enrich Incident ran, but the Abstract API key is not configured (the playbook's keyVaultSecretUri is empty), so this incident was not enriched with Abstract events.</p><p>To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key: the deployment sets the key on this playbook's Abstract connection. Or set it yourself on the API connection abstractsecurity-&lt;playbook&gt; (Edit API connection, API key: Bearer and the key) and set keyVaultSecretUri under Logic app &gt; Parameters to the secret that holds it.</p>"
                                       },
                                       "retryPolicy": {
                                         "type": "exponential",
@@ -8151,7 +8163,7 @@
                                       "path": "/Incidents/Comment",
                                       "body": {
                                         "incidentArmId": "@triggerBody()?['object']?['id']",
-                                        "message": "<p><b>Abstract Security</b>: ASTRO Verdict ran, but the Abstract API key is not configured (the playbook's keyVaultSecretUri is empty), so no ASTRO verdict was requested for this incident.</p><p>To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key, or set keyVaultSecretUri to the Key Vault secret that holds the key (with keyVaultMode None, or in this playbook: Logic app &gt; Parameters); the playbook's managed identity needs Key Vault Secrets User on that secret.</p>"
+                                        "message": "<p><b>Abstract Security</b>: ASTRO Verdict ran, but the Abstract API key is not configured (the playbook's keyVaultSecretUri is empty), so no ASTRO verdict was requested for this incident.</p><p>To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key: the deployment sets the key on this playbook's Abstract connection. Or set it yourself on the API connection abstractsecurity-&lt;playbook&gt; (Edit API connection, API key: Bearer and the key) and set keyVaultSecretUri under Logic app &gt; Parameters to the secret that holds it.</p>"
                                       },
                                       "retryPolicy": {
                                         "type": "exponential",
@@ -8921,7 +8933,7 @@
                                           "path": "/Incidents/Comment",
                                           "body": {
                                             "incidentArmId": "@triggerBody()?['object']?['id']",
-                                            "message": "<p><b>Abstract Security</b>: Tune at Source ran, but the Abstract API key is not configured (the playbook's keyVaultSecretUri is empty), so no tuning filter was created in Abstract for this incident (classified <b>@{outputs('Read_classification')}</b>).</p><p>To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key, or set keyVaultSecretUri to the Key Vault secret that holds the key (with keyVaultMode None, or in this playbook: Logic app &gt; Parameters); the playbook's managed identity needs Key Vault Secrets User on that secret.</p>"
+                                            "message": "<p><b>Abstract Security</b>: Tune at Source ran, but the Abstract API key is not configured (the playbook's keyVaultSecretUri is empty), so no tuning filter was created in Abstract for this incident (classified <b>@{outputs('Read_classification')}</b>).</p><p>To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key: the deployment sets the key on this playbook's Abstract connection. Or set it yourself on the API connection abstractsecurity-&lt;playbook&gt; (Edit API connection, API key: Bearer and the key) and set keyVaultSecretUri under Logic app &gt; Parameters to the secret that holds it.</p>"
                                           },
                                           "retryPolicy": {
                                             "type": "exponential",
@@ -9510,7 +9522,7 @@
                               "get": {
                                 "operationId": "ListTuningFilters",
                                 "summary": "List tuning filters",
-                                "description": "Returns the tenant's tuning filters, newest first. Tune at Source reads it to reuse a filter it made before instead of creating a duplicate.",
+                                "description": "Returns the tenant's tuning filters, newest at the top. Tune at Source reads it to reuse a filter it made before instead of creating a duplicate.",
                                 "x-ms-visibility": "important",
                                 "consumes": [
                                   "application/json"
@@ -9582,7 +9594,7 @@
                               "post": {
                                 "operationId": "CreateTuningFilter",
                                 "summary": "Create a tuning filter",
-                                "description": "Defines a tuning filter combination. It suppresses findings only on rules it is attached to; creating it changes no rule.",
+                                "description": "Defines a tuning filter combination. It suppresses findings on the rules it is attached to and no others; creating it changes no rule.",
                                 "x-ms-visibility": "important",
                                 "consumes": [
                                   "application/json"
@@ -9749,7 +9761,7 @@
                         "displayName": "Abstract Security - Finding",
                         "enabled": false,
                         "severity": "Medium",
-                        "description": "Identifies Abstract Security findings that reach ASimAlertEventLogs through the asim-alert vendor table, and Abstract insights that the Abstract API connector's alert flow writes there. It runs every hour over the last hour and raises one alert per finding or insight, with its own name, description and severity. AbstractInsightId, RuleName and AttackTechniques are custom details. The ASTRO Verdict playbook reads AbstractInsightId, and asks for a verdict when it is an insight id, which the connector's alerts carry and findings do not. With both sources on, an insight and each of its findings raise separate alerts, so use one. Account, host and IP are mapped as entities, and alerts for the same account and host within 5 hours join one incident. It needs asim-alert in nativeVendors, or it never fires. We recommend it whenever findings reach Sentinel, because each Abstract finding then becomes an alert. With High or Critical event on as well, one finding can raise two incidents. It is installed off. Each deployment of the solution, an identical rerun included, sets it on or off from enabledAnalyticsRules, so a change made in Microsoft Sentinel > Analytics is reset on the next run.",
+                        "description": "Identifies Abstract Security findings that reach ASimAlertEventLogs through the asim-alert vendor table, and Abstract insights that the Abstract API connector's alert flow writes there. It runs every hour over the last hour and raises one alert per finding or insight, with its own name, description and severity. AbstractInsightId, RuleName and AttackTechniques are custom details. The ASTRO Verdict playbook reads AbstractInsightId, and asks for a verdict when it is an insight id, which the connector's alerts carry and findings do not. With both sources on, an insight and each of its findings raise separate alerts, so use one. Account, host and IP are mapped as entities, and alerts for the same account and host within 5 hours join one incident. It needs asim-alert in nativeVendors, or the Abstract API connector's alert flow, to have anything to read. We recommend it whenever findings reach Sentinel, because each Abstract finding then becomes an alert. With High or Critical event on as well, one finding can raise two incidents. It is installed off. Each deployment of the solution, an identical rerun included, sets it on or off from enabledAnalyticsRules, so a change made in Microsoft Sentinel > Analytics is reset on the next run.",
                         "query": "[replace(variables('ruleFinding'), '__ABSTRACT_NATIVE_VENDORS__', string(parameters('parserNativeVendors')))]",
                         "queryFrequency": "PT1H",
                         "queryPeriod": "PT1H",
@@ -11196,7 +11208,7 @@
                                   "runAfter": {},
                                   "inputs": {
                                     "from": "@coalesce(triggerBody()?['object']?['properties']?['relatedEntities'], createArray())",
-                                    "where": "@equals(toLower(coalesce(item()?['kind'], '')), 'ip')"
+                                    "where": "@and(equals(toLower(coalesce(item()?['kind'], '')), 'ip'), not(empty(coalesce(item()?['properties']?['address'], ''))), not(contains(coalesce(item()?['properties']?['address'], ''), ':')))"
                                   }
                                 },
                                 "Select_IPs": {
@@ -11216,7 +11228,7 @@
                                   "runAfter": {},
                                   "inputs": {
                                     "from": "@coalesce(triggerBody()?['object']?['properties']?['relatedEntities'], createArray())",
-                                    "where": "@equals(toLower(coalesce(item()?['kind'], '')), 'account')"
+                                    "where": "@and(equals(toLower(coalesce(item()?['kind'], '')), 'account'), not(empty(coalesce(item()?['properties']?['accountName'], ''))))"
                                   }
                                 },
                                 "Select_Accounts": {
@@ -11236,7 +11248,7 @@
                                   "runAfter": {},
                                   "inputs": {
                                     "from": "@coalesce(triggerBody()?['object']?['properties']?['relatedEntities'], createArray())",
-                                    "where": "@equals(toLower(coalesce(item()?['kind'], '')), 'host')"
+                                    "where": "@and(equals(toLower(coalesce(item()?['kind'], '')), 'host'), not(empty(coalesce(item()?['properties']?['hostName'], ''))))"
                                   }
                                 },
                                 "Select_Hosts": {
@@ -11264,7 +11276,7 @@
                                       "Succeeded"
                                     ]
                                   },
-                                  "inputs": "@union(if(empty(body('Select_IPs')), json('[]'), createArray(json(concat('{\"field\":\"source_ipv4\",\"field_type\":\"Ipv4\",\"field_operation\":\"IS_IN_LIST\",\"value\":\"', replace(join(body('Select_IPs'), ','), '\"', ''), '\"}')))), if(empty(body('Select_IPs')), json('[]'), createArray(json(concat('{\"field\":\"dest_ipv4\",\"field_type\":\"Ipv4\",\"field_operation\":\"IS_IN_LIST\",\"value\":\"', replace(join(body('Select_IPs'), ','), '\"', ''), '\"}')))), if(empty(body('Select_Accounts')), json('[]'), createArray(json(concat('{\"field\":\"user_name\",\"field_type\":\"String\",\"field_operation\":\"IS_IN_LIST\",\"value\":\"', replace(join(body('Select_Accounts'), ','), '\"', ''), '\"}')))), if(empty(body('Select_Hosts')), json('[]'), createArray(json(concat('{\"field\":\"host_name\",\"field_type\":\"String\",\"field_operation\":\"IS_IN_LIST\",\"value\":\"', replace(join(body('Select_Hosts'), ','), '\"', ''), '\"}')))))"
+                                  "inputs": "@union(if(empty(body('Select_IPs')), json('[]'), createArray(json(concat('{\"field\":\"source_ipv4\",\"field_type\":\"Ipv4\",\"field_operation\":\"IS_IN_LIST\",\"value\":\"', replace(replace(join(body('Select_IPs'), ','), '\\', '\\\\'), '\"', ''), '\"}')))), if(empty(body('Select_IPs')), json('[]'), createArray(json(concat('{\"field\":\"dest_ipv4\",\"field_type\":\"Ipv4\",\"field_operation\":\"IS_IN_LIST\",\"value\":\"', replace(replace(join(body('Select_IPs'), ','), '\\', '\\\\'), '\"', ''), '\"}')))), if(empty(body('Select_Accounts')), json('[]'), createArray(json(concat('{\"field\":\"user_name\",\"field_type\":\"String\",\"field_operation\":\"IS_IN_LIST\",\"value\":\"', replace(replace(join(body('Select_Accounts'), ','), '\\', '\\\\'), '\"', ''), '\"}')))), if(empty(body('Select_Hosts')), json('[]'), createArray(json(concat('{\"field\":\"host_name\",\"field_type\":\"String\",\"field_operation\":\"IS_IN_LIST\",\"value\":\"', replace(replace(join(body('Select_Hosts'), ','), '\\', '\\\\'), '\"', ''), '\"}')))))"
                                 },
                                 "Has_entities": {
                                   "type": "If",
@@ -11359,7 +11371,7 @@
                                             "path": "/Incidents/Comment",
                                             "body": {
                                               "incidentArmId": "@triggerBody()?['object']?['id']",
-                                              "message": "<h3>Abstract Security - Enrich Incident</h3><p>Abstract events from the last @{parameters('lookbackHours')} hours that share an entity with this incident (IP addresses: @{join(body('Select_IPs'), ', ')}; accounts: @{join(body('Select_Accounts'), ', ')}; hosts: @{join(body('Select_Hosts'), ', ')}): <b>@{length(coalesce(body('Search_Abstract_events')?['events'], json('[]')))}</b> returned (at most 25). First matches:</p><pre>@{substring(string(coalesce(body('Search_Abstract_events')?['events'], json('[]'))), 0, min(2800, length(string(coalesce(body('Search_Abstract_events')?['events'], json('[]'))))))}</pre>"
+                                              "message": "<h3>Abstract Security - Enrich Incident</h3><p>Abstract events from the last @{parameters('lookbackHours')} hours that share an entity with this incident (IP addresses: @{join(body('Select_IPs'), ', ')}; accounts: @{join(body('Select_Accounts'), ', ')}; hosts: @{join(body('Select_Hosts'), ', ')}): <b>@{length(coalesce(body('Search_Abstract_events')?['events'], json('[]')))}</b> returned (at most 25). The matches:</p><pre>@{substring(string(coalesce(body('Search_Abstract_events')?['events'], json('[]'))), 0, min(2800, length(string(coalesce(body('Search_Abstract_events')?['events'], json('[]'))))))}</pre>"
                                             },
                                             "retryPolicy": {
                                               "type": "exponential",
@@ -11498,7 +11510,7 @@
                                       "path": "/Incidents/Comment",
                                       "body": {
                                         "incidentArmId": "@triggerBody()?['object']?['id']",
-                                        "message": "<p><b>Abstract Security</b>: Enrich Incident ran, but the Abstract API key is not configured (the playbook's keyVaultSecretUri is empty), so this incident was not enriched with Abstract events.</p><p>To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key, or set keyVaultSecretUri to the Key Vault secret that holds the key (with keyVaultMode None, or in this playbook: Logic app &gt; Parameters); the playbook's managed identity needs Key Vault Secrets User on that secret.</p>"
+                                        "message": "<p><b>Abstract Security</b>: Enrich Incident ran, but the Abstract API key is not configured (the playbook's keyVaultSecretUri is empty), so this incident was not enriched with Abstract events.</p><p>To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key: the deployment sets the key on this playbook's Abstract connection. Or set it yourself on the API connection abstractsecurity-&lt;playbook&gt; (Edit API connection, API key: Bearer and the key) and set keyVaultSecretUri under Logic app &gt; Parameters to the secret that holds it.</p>"
                                       },
                                       "retryPolicy": {
                                         "type": "exponential",
@@ -11576,7 +11588,7 @@
                     "value": "[parameters('abstractApiKey')]"
                   },
                   "keepAbstractConnection": {
-                    "value": "[parameters('keepAbstractConnections')]"
+                    "value": "[or(parameters('keepAbstractConnections'), contains(parameters('keepAbstractConnectionsFor'), 'Abstract-Enrich-Incident'))]"
                   }
                 }
               },
@@ -12450,7 +12462,7 @@
                                       "path": "/Incidents/Comment",
                                       "body": {
                                         "incidentArmId": "@triggerBody()?['object']?['id']",
-                                        "message": "<p><b>Abstract Security</b>: ASTRO Verdict ran, but the Abstract API key is not configured (the playbook's keyVaultSecretUri is empty), so no ASTRO verdict was requested for this incident.</p><p>To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key, or set keyVaultSecretUri to the Key Vault secret that holds the key (with keyVaultMode None, or in this playbook: Logic app &gt; Parameters); the playbook's managed identity needs Key Vault Secrets User on that secret.</p>"
+                                        "message": "<p><b>Abstract Security</b>: ASTRO Verdict ran, but the Abstract API key is not configured (the playbook's keyVaultSecretUri is empty), so no ASTRO verdict was requested for this incident.</p><p>To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key: the deployment sets the key on this playbook's Abstract connection. Or set it yourself on the API connection abstractsecurity-&lt;playbook&gt; (Edit API connection, API key: Bearer and the key) and set keyVaultSecretUri under Logic app &gt; Parameters to the secret that holds it.</p>"
                                       },
                                       "retryPolicy": {
                                         "type": "exponential",
@@ -12534,7 +12546,7 @@
                     "value": "[parameters('abstractApiKey')]"
                   },
                   "keepAbstractConnection": {
-                    "value": "[parameters('keepAbstractConnections')]"
+                    "value": "[or(parameters('keepAbstractConnections'), contains(parameters('keepAbstractConnectionsFor'), 'Abstract-Verdict'))]"
                   }
                 }
               },
@@ -13208,7 +13220,7 @@
                                           "path": "/Incidents/Comment",
                                           "body": {
                                             "incidentArmId": "@triggerBody()?['object']?['id']",
-                                            "message": "<p><b>Abstract Security</b>: Tune at Source ran, but the Abstract API key is not configured (the playbook's keyVaultSecretUri is empty), so no tuning filter was created in Abstract for this incident (classified <b>@{outputs('Read_classification')}</b>).</p><p>To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key, or set keyVaultSecretUri to the Key Vault secret that holds the key (with keyVaultMode None, or in this playbook: Logic app &gt; Parameters); the playbook's managed identity needs Key Vault Secrets User on that secret.</p>"
+                                            "message": "<p><b>Abstract Security</b>: Tune at Source ran, but the Abstract API key is not configured (the playbook's keyVaultSecretUri is empty), so no tuning filter was created in Abstract for this incident (classified <b>@{outputs('Read_classification')}</b>).</p><p>To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key: the deployment sets the key on this playbook's Abstract connection. Or set it yourself on the API connection abstractsecurity-&lt;playbook&gt; (Edit API connection, API key: Bearer and the key) and set keyVaultSecretUri under Logic app &gt; Parameters to the secret that holds it.</p>"
                                           },
                                           "retryPolicy": {
                                             "type": "exponential",
@@ -13285,7 +13297,7 @@
                     "value": "[parameters('abstractApiKey')]"
                   },
                   "keepAbstractConnection": {
-                    "value": "[parameters('keepAbstractConnections')]"
+                    "value": "[or(parameters('keepAbstractConnections'), contains(parameters('keepAbstractConnectionsFor'), 'Abstract-Tune-At-Source'))]"
                   }
                 }
               },
@@ -13930,7 +13942,7 @@
                               "get": {
                                 "operationId": "ListTuningFilters",
                                 "summary": "List tuning filters",
-                                "description": "Returns the tenant's tuning filters, newest first. Tune at Source reads it to reuse a filter it made before instead of creating a duplicate.",
+                                "description": "Returns the tenant's tuning filters, newest at the top. Tune at Source reads it to reuse a filter it made before instead of creating a duplicate.",
                                 "x-ms-visibility": "important",
                                 "consumes": [
                                   "application/json"
@@ -14002,7 +14014,7 @@
                               "post": {
                                 "operationId": "CreateTuningFilter",
                                 "summary": "Create a tuning filter",
-                                "description": "Defines a tuning filter combination. It suppresses findings only on rules it is attached to; creating it changes no rule.",
+                                "description": "Defines a tuning filter combination. It suppresses findings on the rules it is attached to and no others; creating it changes no rule.",
                                 "x-ms-visibility": "important",
                                 "consumes": [
                                   "application/json"
@@ -14161,7 +14173,7 @@
                 "displayName": "Abstract Security - Finding",
                 "enabled": "[contains(parameters('enabledAnalyticsRules'), 'finding')]",
                 "severity": "Medium",
-                "description": "Identifies Abstract Security findings that reach ASimAlertEventLogs through the asim-alert vendor table, and Abstract insights that the Abstract API connector's alert flow writes there. It runs every hour over the last hour and raises one alert per finding or insight, with its own name, description and severity. AbstractInsightId, RuleName and AttackTechniques are custom details. The ASTRO Verdict playbook reads AbstractInsightId, and asks for a verdict when it is an insight id, which the connector's alerts carry and findings do not. With both sources on, an insight and each of its findings raise separate alerts, so use one. Account, host and IP are mapped as entities, and alerts for the same account and host within 5 hours join one incident. It needs asim-alert in nativeVendors, or it never fires. We recommend it whenever findings reach Sentinel, because each Abstract finding then becomes an alert. With High or Critical event on as well, one finding can raise two incidents. It is installed off. Each deployment of the solution, an identical rerun included, sets it on or off from enabledAnalyticsRules, so a change made in Microsoft Sentinel > Analytics is reset on the next run.",
+                "description": "Identifies Abstract Security findings that reach ASimAlertEventLogs through the asim-alert vendor table, and Abstract insights that the Abstract API connector's alert flow writes there. It runs every hour over the last hour and raises one alert per finding or insight, with its own name, description and severity. AbstractInsightId, RuleName and AttackTechniques are custom details. The ASTRO Verdict playbook reads AbstractInsightId, and asks for a verdict when it is an insight id, which the connector's alerts carry and findings do not. With both sources on, an insight and each of its findings raise separate alerts, so use one. Account, host and IP are mapped as entities, and alerts for the same account and host within 5 hours join one incident. It needs asim-alert in nativeVendors, or the Abstract API connector's alert flow, to have anything to read. We recommend it whenever findings reach Sentinel, because each Abstract finding then becomes an alert. With High or Critical event on as well, one finding can raise two incidents. It is installed off. Each deployment of the solution, an identical rerun included, sets it on or off from enabledAnalyticsRules, so a change made in Microsoft Sentinel > Analytics is reset on the next run.",
                 "query": "[replace(variables('ruleFinding'), '__ABSTRACT_NATIVE_VENDORS__', string(parameters('parserNativeVendors')))]",
                 "queryFrequency": "PT1H",
                 "queryPeriod": "PT1H",
@@ -14920,7 +14932,7 @@
                                     "customs": [
                                       {
                                         "name": "Abstract API key",
-                                        "description": "An Abstract API key and the vendor account id it belongs to. The key only reads: insights, rules and metrics."
+                                        "description": "An Abstract API key and the vendor account id it belongs to. The connector uses it to read insights, rules and metrics, and nothing else."
                                       }
                                     ]
                                   },
@@ -15728,7 +15740,7 @@
                             "customs": [
                               {
                                 "name": "Abstract API key",
-                                "description": "An Abstract API key and the vendor account id it belongs to. The key only reads: insights, rules and metrics."
+                                "description": "An Abstract API key and the vendor account id it belongs to. The connector uses it to read insights, rules and metrics, and nothing else."
                               }
                             ]
                           },
@@ -16637,7 +16649,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.47.16.16243",
-              "templateHash": "3044740894355194004"
+              "templateHash": "1641595923722703994"
             }
           },
           "parameters": {
@@ -16692,7 +16704,7 @@
                 "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('sentinelContributorRoleId'))]",
                 "principalId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-content-hub-{0}', uniqueString(resourceGroup().id, parameters('workspaceName')))), '2023-01-31').principalId]",
                 "principalType": "ServicePrincipal",
-                "description": "Abstract Sentinel solution: install Content hub solutions for the enabled vendor lanes"
+                "description": "Abstract Sentinel solution: install Content hub solutions for the enabled vendor tables"
               },
               "dependsOn": [
                 "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('abstract-content-hub-{0}', uniqueString(resourceGroup().id, parameters('workspaceName'))))]"
@@ -16851,7 +16863,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.47.16.16243",
-              "templateHash": "5751897664460146101"
+              "templateHash": "12015318704166745280"
             }
           },
           "parameters": {
@@ -16890,7 +16902,7 @@
               "type": "array",
               "defaultValue": [],
               "metadata": {
-                "description": "The lane family rules' destinations, the same shape."
+                "description": "The family rules' destinations, the same shape."
               }
             },
             "apiKeyVaultName": {
@@ -17143,7 +17155,7 @@
       "value": {
         "getAbstractSettings": "[format('./scripts/get-abstract-settings.sh --resource-group {0} --deployment {1} {2}', resourceGroup().name, deployment().name, if(variables('createApp'), format('--client-id {0}', if(variables('createApp'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app'), '2025-04-01').outputs.clientId.value, '')), if(not(empty(parameters('abstractClientId'))), format('--client-id {0}', parameters('abstractClientId')), if(empty(parameters('principalId')), '--app-name YOUR_ABSTRACT_APP_NAME', format('--client-id \"$(az ad sp show --id {0} --query appId -o tsv)\"', parameters('principalId'))))))]",
         "connectAbstract": "[format('./scripts/connect-abstract.sh --resource-group {0} --deployment {1} --name \"{2}\" --vendor-account {3} --api {4} {5}{6}{7}', resourceGroup().name, deployment().name, if(empty(parameters('abstractDestinationName')), format('sentinel-{0}', if(variables('noWorkspaceTarget'), fail('deployDataPlane false needs createWorkspace false and workspaceName set to an existing workspace in this resource group.'), if(parameters('deployDataPlane'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.workspaceName.value, parameters('workspaceName')))), parameters('abstractDestinationName')), if(empty(parameters('abstractVendorAccountId')), 'YOUR_VENDOR_ACCOUNT_ID', parameters('abstractVendorAccountId')), parameters('abstractBaseUrl'), if(variables('createApp'), format('--client-id {0}', if(variables('createApp'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app'), '2025-04-01').outputs.clientId.value, '')), if(not(empty(parameters('abstractClientId'))), format('--client-id {0}', parameters('abstractClientId')), if(empty(parameters('principalId')), '--app-name YOUR_ABSTRACT_APP_NAME', format('--client-id \"$(az ad sp show --id {0} --query appId -o tsv)\"', parameters('principalId'))))), if(not(empty(if(variables('createApp'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app'), '2025-04-01').outputs.clientSecretKeyVaultUri.value, ''))), format(' --client-secret-uri {0}', if(variables('createApp'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app'), '2025-04-01').outputs.clientSecretKeyVaultUri.value, '')), if(not(empty(parameters('abstractClientSecretUri'))), format(' --client-secret-uri {0}', parameters('abstractClientSecretUri')), '')), variables('commandApiKey'))]",
-        "connectAbstractNote": "[format('{0}{1}{2}connect-abstract.sh covers the main rule only; createAbstractDestination covers every rule.', if(empty(if(not(empty(if(variables('createApp'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app'), '2025-04-01').outputs.clientSecretKeyVaultUri.value, ''))), format(' --client-secret-uri {0}', if(variables('createApp'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app'), '2025-04-01').outputs.clientSecretKeyVaultUri.value, '')), if(not(empty(parameters('abstractClientSecretUri'))), format(' --client-secret-uri {0}', parameters('abstractClientSecretUri')), ''))), 'Set AZURE_CLIENT_SECRET in the shell first (the client secret is in no Key Vault this deployment knows). ', ''), if(empty(variables('commandApiKey')), 'Set ABSTRACT_API_KEY in the shell first (this deployment stored no Abstract API key). ', ''), if(empty(parameters('abstractVendorAccountId')), 'Replace YOUR_VENDOR_ACCOUNT_ID with your Abstract vendor account ID. ', ''))]"
+        "connectAbstractNote": "[format('{0}{1}{2}connect-abstract.sh covers the main rule and no family rule; createAbstractDestination covers every rule.', if(empty(if(not(empty(if(variables('createApp'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app'), '2025-04-01').outputs.clientSecretKeyVaultUri.value, ''))), format(' --client-secret-uri {0}', if(variables('createApp'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-app'), '2025-04-01').outputs.clientSecretKeyVaultUri.value, '')), if(not(empty(parameters('abstractClientSecretUri'))), format(' --client-secret-uri {0}', parameters('abstractClientSecretUri')), ''))), 'Before you run it, set AZURE_CLIENT_SECRET in the shell (the client secret is in no Key Vault this deployment knows). ', ''), if(empty(variables('commandApiKey')), 'Before you run it, set ABSTRACT_API_KEY in the shell (this deployment stored no Abstract API key). ', ''), if(empty(parameters('abstractVendorAccountId')), 'Replace YOUR_VENDOR_ACCOUNT_ID with your Abstract vendor account ID. ', ''))]"
       }
     }
   }

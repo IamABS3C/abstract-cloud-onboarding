@@ -441,7 +441,7 @@
    "what": "The full template with the choices in your settings: Azure resources, content and playbooks, the same as the portal form.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "111c67f9f2d317785bd839f5a0abe5e59f04c1bcac5e9a4acb8e0b605cb08857",
+   "sha256": "8c1fcd3b0905b1119b30e9b0d456db197e6daef4abb5fab17faf7fbebe2f8638",
    "deployment": "azure-destination-sentinel-solution",
    "inputs": [],
    "own": [
@@ -824,6 +824,13 @@
      "description": ""
     },
     {
+     "name": "keepAbstractConnectionsFor",
+     "type": "array",
+     "default": [],
+     "required": false,
+     "description": ""
+    },
+    {
      "name": "abstractBaseUrl",
      "type": "string",
      "default": "https://api.abstractsecurity.app",
@@ -981,7 +988,7 @@
    "what": "The Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule with its transformations, and the vendor, ASIM and lake routes in your settings.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "111c67f9f2d317785bd839f5a0abe5e59f04c1bcac5e9a4acb8e0b605cb08857",
+   "sha256": "8c1fcd3b0905b1119b30e9b0d456db197e6daef4abb5fab17faf7fbebe2f8638",
    "deployment": "abstract-sentinel-intake",
    "inputs": [],
    "own": [
@@ -1329,6 +1336,13 @@
      "description": ""
     },
     {
+     "name": "keepAbstractConnectionsFor",
+     "type": "array",
+     "default": [],
+     "required": false,
+     "description": ""
+    },
+    {
      "name": "abstractBaseUrl",
      "type": "string",
      "default": "https://api.abstractsecurity.app",
@@ -1486,7 +1500,7 @@
    "what": "The data connector page, the ASim_AbstractEvent parser, analytics rules (installed off), hunting queries, the workbook and the incident-labelling automation rule.",
    "needs": "Contributor on the resource group, and the Data collection item installed.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "111c67f9f2d317785bd839f5a0abe5e59f04c1bcac5e9a4acb8e0b605cb08857",
+   "sha256": "8c1fcd3b0905b1119b30e9b0d456db197e6daef4abb5fab17faf7fbebe2f8638",
    "deployment": "abstract-sentinel-content",
    "inputs": [],
    "own": [
@@ -1857,6 +1871,13 @@
      "name": "keepAbstractConnections",
      "type": "bool",
      "default": false,
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "keepAbstractConnectionsFor",
+     "type": "array",
+     "default": [],
      "required": false,
      "description": ""
     },
@@ -4062,10 +4083,10 @@
    "kind": "template",
    "group": "rule",
    "label": "Abstract Security - Finding",
-   "what": "Identifies Abstract Security findings that reach ASimAlertEventLogs through the asim-alert vendor table, and Abstract insights that the Abstract API connector's alert flow writes there. It runs every hour over the last hour and raises one alert per finding or insight, with its own name, description and severity. AbstractInsightId, RuleName and AttackTechniques are custom details. The ASTRO Verdict playbook reads AbstractInsightId, and asks for a verdict when it is an insight id, which the connector's alerts carry and findings do not. With both sources on, an insight and each of its findings raise separate alerts, so use one. Account, host and IP are mapped as entities, and alerts for the same account and host within 5 hours join one incident. It needs asim-alert in nativeVendors, or it never fires. We recommend it whenever findings reach Sentinel, because each Abstract finding then becomes an alert. With High or Critical event on as well, one finding can raise two incidents. Severity Medium. MITRE: none (an operational or pass-through rule). Runs every 1h, reads ASimAlertEventLogs, AbstractEventLogs_CL. This template installs it on or off from enableRule. Its portal form keeps a rule that is on in the workspace turned on. Called directly, a rerun sets the enabled state from enableRule, so pass true to keep it on.",
+   "what": "Identifies Abstract Security findings that reach ASimAlertEventLogs through the asim-alert vendor table, and Abstract insights that the Abstract API connector's alert flow writes there. It runs every hour over the last hour and raises one alert per finding or insight, with its own name, description and severity. AbstractInsightId, RuleName and AttackTechniques are custom details. The ASTRO Verdict playbook reads AbstractInsightId, and asks for a verdict when it is an insight id, which the connector's alerts carry and findings do not. With both sources on, an insight and each of its findings raise separate alerts, so use one. Account, host and IP are mapped as entities, and alerts for the same account and host within 5 hours join one incident. It needs asim-alert in nativeVendors, or the Abstract API connector's alert flow, to have anything to read. We recommend it whenever findings reach Sentinel, because each Abstract finding then becomes an alert. With High or Critical event on as well, one finding can raise two incidents. Severity Medium. MITRE: none (an operational or pass-through rule). Runs every 1h, reads ASimAlertEventLogs, AbstractEventLogs_CL. This template installs it on or off from enableRule. Its portal form keeps a rule that is on in the workspace turned on. Called directly, a rerun sets the enabled state from enableRule, so pass true to keep it on.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/rule-finding/azuredeploy.json",
-   "sha256": "62d5a9ea01a730e901c9c72cb6139b9f1bf694cb0fb6b641f16121c437a5f401",
+   "sha256": "1a371fb479fd1864ef4c661fb2b753c21fe6615afc4f6b0292188fc437947b8e",
    "deployment": "abstract-piece-rule-finding",
    "inputs": [
     "workspace",
@@ -4773,7 +4794,7 @@
    "what": "Installs the codeless connector that polls the Abstract API into AbstractInsights_CL, AbstractRules_CL, AbstractVolume_CL and AbstractMttx_CL. Microsoft runs the poller, so there is nothing to host. After it installs, open Data connectors, pick Abstract Security (API connector) and add your Abstract vendor account and API key.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/api-connector/azuredeploy.json",
-   "sha256": "44084f2041095a3b667156caef96dc11bbc6ffff74126feb1a5fbba8697daa4d",
+   "sha256": "c6aa8eff9396e742b36f090819556181f3e61211c8dec4bc352d93682f1d4a58",
    "deployment": "abstract-piece-api-connector",
    "inputs": [
     "workspace"
@@ -4817,7 +4838,7 @@
    "what": "Installs the Abstract Security API custom connector, which the three playbooks call Abstract through. It holds no key: each playbook's connection carries it.",
    "needs": "A resource group. It needs no workspace.",
    "template": "_pieces/azure-destination-sentinel-solution/playbook-connector/azuredeploy.json",
-   "sha256": "2c1c813bb2c9b550e246c3ba0a0e6922bfb906478c3ff2f42946cc811022324c",
+   "sha256": "a079a20790207f28e74a077a15492c773aa3668cda3281636d55904d39e1cd4c",
    "deployment": "abstract-piece-playbook-connector",
    "inputs": [
     "location",
@@ -4872,10 +4893,10 @@
    "kind": "template",
    "group": "playbook",
    "label": "Playbook Abstract-Enrich-Incident",
-   "what": "Installs the Logic App Abstract-Enrich-Incident with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. When an incident starts it, it searches the Abstract API for events from the last lookbackHours (24 by default) and adds up to 25 of them to the incident as a comment. The search is not filtered by the incident's entities. It uses the Microsoft Sentinel incident trigger, and this solution installs no automation rule for it. Run it from an incident or an automation rule of your own. Its managed identity gets Microsoft Sentinel Responder on the workspace (grantPlaybookRoles). With the Key Vault secret URI of the Abstract API key (a vault in this resource group), the deployment sets the key on its Abstract connection, abstractsecurity-Abstract-Enrich-Incident, and gives the identity Key Vault Secrets User on that secret; abstractApiKey sets a key directly instead. On a rerun the portal form keeps the installed playbook's values when its boxes are empty; called directly, an empty keyVaultSecretUri replaces the one the playbook has.",
+   "what": "Installs the Logic App Abstract-Enrich-Incident with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. When an incident starts it, it searches the Abstract API for events from the last lookbackHours (24 by default) that share one of the incident's IP addresses, accounts or hosts, and adds up to 25 of them to the incident as a comment. An incident with none of those entities is not searched, and the comment says so. It uses the Microsoft Sentinel incident trigger, and this solution installs no automation rule for it. Run it from an incident or an automation rule of your own. Its managed identity gets Microsoft Sentinel Responder on the workspace (grantPlaybookRoles). With the Key Vault secret URI of the Abstract API key (a vault in this resource group), the deployment sets the key on its Abstract connection, abstractsecurity-Abstract-Enrich-Incident, and gives the identity Key Vault Secrets User on that secret; abstractApiKey sets a key directly instead. On a rerun the portal form keeps the installed playbook's values when its boxes are empty; called directly, an empty keyVaultSecretUri replaces the one the playbook has.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group for the role grants.",
    "template": "_pieces/azure-destination-sentinel-solution/playbook-enrich/azuredeploy.json",
-   "sha256": "be61c25ea0a66bf0eca032e38e0bf977c0097fb83bfff79e0f52d741faa64fb3",
+   "sha256": "b4ab9c8f321195cfc806f599874d05a7298a8beda90ee816ebe2802688707344",
    "deployment": "abstract-piece-playbook-enrich",
    "inputs": [
     "workspace",
@@ -4933,6 +4954,13 @@
      "description": ""
     },
     {
+     "name": "keepAbstractConnectionsFor",
+     "type": "array",
+     "default": [],
+     "required": false,
+     "description": ""
+    },
+    {
      "name": "keyVaultSecretUri",
      "type": "string",
      "default": "",
@@ -4985,7 +5013,7 @@
    "what": "Installs the Logic App Abstract-Verdict with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. It reads AbstractInsightId from the incident's alert custom details, requests the verdict, and adds the verdict, confidence, summary and recommended actions as a comment. At or above verdictConfidenceThreshold (80 by default) it labels the incident. It raises severity to High on a malicious verdict. With verdictCloseBenign, it closes a benign or false positive one. Below it, it labels the incident below threshold and changes nothing else. The automation rule Run ASTRO Verdict on Abstract incidents starts it on new incidents from this solution's rules. Its managed identity gets Microsoft Sentinel Responder on the workspace (grantPlaybookRoles). With the Key Vault secret URI of the Abstract API key (a vault in this resource group), the deployment sets the key on its Abstract connection, abstractsecurity-Abstract-Verdict, and gives the identity Key Vault Secrets User on that secret; abstractApiKey sets a key directly instead. On a rerun the portal form keeps the installed playbook's values when its boxes are empty; called directly, an empty keyVaultSecretUri replaces the one the playbook has.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group for the role grants.",
    "template": "_pieces/azure-destination-sentinel-solution/playbook-verdict/azuredeploy.json",
-   "sha256": "6e06d52591d32d51e73560d8df4b7a6248f8e0b546704e581c3aade441760cf8",
+   "sha256": "065c65e209f6cc082195f547aa74ddad11eff5ee5410c8cbdbb7094470e8d22f",
    "deployment": "abstract-piece-playbook-verdict",
    "inputs": [
     "workspace",
@@ -5039,6 +5067,13 @@
      "name": "keepAbstractConnections",
      "type": "bool",
      "default": false,
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "keepAbstractConnectionsFor",
+     "type": "array",
+     "default": [],
      "required": false,
      "description": ""
     },
@@ -5102,7 +5137,7 @@
    "what": "Installs the Logic App Abstract-Tune-At-Source with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. When an incident is closed as a false positive or benign positive, it reads SrcIpAddr from the incident's alert custom details and creates a rule tuning filter in Abstract for that address, or reuses the one it made before. It comments the result and labels the incident. Attached to a rule in Abstract, the filter stops that rule alerting on the address and keeps every other alert. Other classifications do nothing. The automation rule Tune at source on closed Abstract incidents starts it. Its managed identity gets Microsoft Sentinel Responder on the workspace (grantPlaybookRoles). With the Key Vault secret URI of the Abstract API key (a vault in this resource group), the deployment sets the key on its Abstract connection, abstractsecurity-Abstract-Tune-At-Source, and gives the identity Key Vault Secrets User on that secret; abstractApiKey sets a key directly instead. On a rerun the portal form keeps the installed playbook's values when its boxes are empty; called directly, an empty keyVaultSecretUri replaces the one the playbook has.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group for the role grants.",
    "template": "_pieces/azure-destination-sentinel-solution/playbook-tune/azuredeploy.json",
-   "sha256": "b50b357219cf481e4513d31154adacc0db9fdadf7b51017321cfa586d28db956",
+   "sha256": "91b05db85edc0c5ba00f7cb90cd680a0aa053e6224c411a63bc100c3f2efaade",
    "deployment": "abstract-piece-playbook-tune",
    "inputs": [
     "workspace",
@@ -5160,6 +5195,13 @@
      "description": ""
     },
     {
+     "name": "keepAbstractConnectionsFor",
+     "type": "array",
+     "default": [],
+     "required": false,
+     "description": ""
+    },
+    {
      "name": "keyVaultSecretUri",
      "type": "string",
      "default": "",
@@ -5205,7 +5247,7 @@
    "what": "Installs the Microsoft Content hub solutions whose content reads Okta data. They are Okta Single Sign-On. They add connector pages, rule templates, hunting queries, workbooks and parsers, but no rule, table or polling connector, so Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hub-okta/azuredeploy.json",
-   "sha256": "a55e9ffb89e0cc074794a69440f2122cdaac8686903a53a32fb98eab764a498c",
+   "sha256": "a6a1cbcc0acda228d52e13dfdf38c0d7866757eb5fffbcf30291f50d65ce3c17",
    "deployment": "abstract-piece-hub-okta",
    "inputs": [
     "workspaceName"
@@ -5279,7 +5321,7 @@
    "what": "Installs the Microsoft Content hub solutions whose content reads CrowdStrike Falcon hosts data. They are CrowdStrike Falcon Endpoint Protection. They add connector pages, rule templates, hunting queries, workbooks and parsers, but no rule, table or polling connector, so Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hub-crowdstrike-hosts/azuredeploy.json",
-   "sha256": "54edb2c17544e25841dda49ff675a12220259a9ab26a76f6a2f51f542f56b9a5",
+   "sha256": "ccf790037280cbc44d354021c58e3b872031d31a59e6182c560255abcd37da2a",
    "deployment": "abstract-piece-hub-crowdstrike-hosts",
    "inputs": [
     "workspaceName"
@@ -5353,7 +5395,7 @@
    "what": "Installs the Microsoft Content hub solutions whose content reads CEF sources data. They are Common Event Format, Palo Alto PAN-OS, Cisco ASA, DNS Essentials, Network Session Essentials, Web Session Essentials, Threat Intelligence (NEW). They add connector pages, rule templates, hunting queries, workbooks and parsers, but no rule, table or polling connector, so Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hub-csl-cef/azuredeploy.json",
-   "sha256": "d731e92c6909652c238a148ea8d83c2a3385f895758e01497f5fe8e810df32d6",
+   "sha256": "55536b763796030f492431070e3504576c214871ca0a0effb180f17a1365b473",
    "deployment": "abstract-piece-hub-csl-cef",
    "inputs": [
     "workspaceName"
@@ -5427,7 +5469,7 @@
    "what": "Installs the Microsoft Content hub solutions whose content reads Cisco ASA, FortiGate and F5 ASM data. They are Common Event Format, Cisco ASA, DNS Essentials, Network Session Essentials, Web Session Essentials, Threat Intelligence (NEW). They add connector pages, rule templates, hunting queries, workbooks and parsers, but no rule, table or polling connector, so Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hub-csl-acs/azuredeploy.json",
-   "sha256": "cde5b3b1fedbc6da078281c04e247c60932d9f2ae32f4863a526da13b6d25e1f",
+   "sha256": "af72266fad6706d664f6e18deb68db398ce25254bb984b1ef4993ee590c4e136",
    "deployment": "abstract-piece-hub-csl-acs",
    "inputs": [
     "workspaceName"
@@ -5501,7 +5543,7 @@
    "what": "Installs the Microsoft Content hub solutions whose content reads Syslog (Linux, Nutanix, Infoblox) data. They are Syslog, Network Session Essentials, Malware Protection Essentials, DNS Essentials. They add connector pages, rule templates, hunting queries, workbooks and parsers, but no rule, table or polling connector, so Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hub-syslog/azuredeploy.json",
-   "sha256": "0fe6d253f059904cc75edd98c7c231984dae47872de7ccb40ce1615e17662a2a",
+   "sha256": "6e7ee0ad76da0ee56e1a294677b3b46d83b1cfacb380d01b41494d36ee3da715",
    "deployment": "abstract-piece-hub-syslog",
    "inputs": [
     "workspaceName"
@@ -5575,7 +5617,7 @@
    "what": "Installs the Microsoft Content hub solutions whose content reads AWS CloudTrail data. They are Amazon Web Services, Multi Cloud Attack Coverage Essentials - Resource Abuse, Cloud Identity Threat Protection Essentials, Threat Intelligence (NEW). They add connector pages, rule templates, hunting queries, workbooks and parsers, but no rule, table or polling connector, so Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hub-aws-cloudtrail/azuredeploy.json",
-   "sha256": "ac73f24992434e51393c0079c4faf5a2357e66cefb89ae654a5158172cee981a",
+   "sha256": "54ec1c507685a4fa4ab612437a6b2b0f85af71b3f60dc4135758cb2920128070",
    "deployment": "abstract-piece-hub-aws-cloudtrail",
    "inputs": [
     "workspaceName"
@@ -5649,7 +5691,7 @@
    "what": "Installs the Microsoft Content hub solutions whose content reads Windows Security events data. They are Windows Security Events, Microsoft Active Directory Tier Model, Endpoint Threat Protection Essentials, Malware Protection Essentials, Network Session Essentials, Threat Intelligence (NEW). They add connector pages, rule templates, hunting queries, workbooks and parsers, but no rule, table or polling connector, so Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hub-windows-securityevent/azuredeploy.json",
-   "sha256": "1d5fc88b230471a0f155146d630b26b05161ac20aec21c9ced715018daf54525",
+   "sha256": "4960f08a84d66b3a7540f10a79f986cd3e597d1cc0c5b3d5603ff4d1feaa32b9",
    "deployment": "abstract-piece-hub-windows-securityevent",
    "inputs": [
     "workspaceName"
@@ -5723,7 +5765,7 @@
    "what": "Installs the Microsoft Content hub solutions whose content reads CrowdStrike FDR (8 ASim tables) data. They are CrowdStrike Falcon Endpoint Protection, Network Session Essentials, DNS Essentials, Malware Protection Essentials, Threat Intelligence (NEW). They add connector pages, rule templates, hunting queries, workbooks and parsers, but no rule, table or polling connector, so Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hub-crowdstrike-fdr/azuredeploy.json",
-   "sha256": "6b72c96eb402c9d8816c67c90e78cd997e0b15bf78d8bc55c09c00a9bc1ec1eb",
+   "sha256": "27e18c2179d6d760db50f47e94e2fec277a01e34135238c65586cbdc0a5c62f6",
    "deployment": "abstract-piece-hub-crowdstrike-fdr",
    "inputs": [
     "workspaceName"
@@ -5797,7 +5839,7 @@
    "what": "Installs the Microsoft Content hub solutions whose content reads AWS VPC Flow Logs data. They are Network Session Essentials, Threat Intelligence (NEW). They add connector pages, rule templates, hunting queries, workbooks and parsers, but no rule, table or polling connector, so Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hub-aws-vpcflow/azuredeploy.json",
-   "sha256": "73bf5ec14381399ecfa41709c03acbb28c243a5900bc180b536b5836643593a4",
+   "sha256": "7ffa031d6f1a4441470464161fb3a45e97afb81144c2015b0a15f5908c353baa",
    "deployment": "abstract-piece-hub-aws-vpcflow",
    "inputs": [
     "workspaceName"
@@ -5871,7 +5913,7 @@
    "what": "Installs the Microsoft Content hub solutions whose content reads Zscaler NSS web logs data. They are Zscaler Internet Access, Web Session Essentials, Threat Intelligence (NEW). They add connector pages, rule templates, hunting queries, workbooks and parsers, but no rule, table or polling connector, so Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hub-zscaler-nss-web/azuredeploy.json",
-   "sha256": "8a5266ff690d4fbbe346ab733ae05e3067ba8065efcc0b83d52df05249e5f353",
+   "sha256": "83385edf368911ca639da2e4e0efab511dfd6951729bdf2882d4a3cb76bad91c",
    "deployment": "abstract-piece-hub-zscaler-nss-web",
    "inputs": [
     "workspaceName"
@@ -5945,7 +5987,7 @@
    "what": "Installs the Microsoft Content hub solutions whose content reads Syslog (ISC BIND, Sophos XG, Veeam) data. They are ISC Bind, Sophos XG Firewall, Veeam App. They add connector pages, rule templates, hunting queries, workbooks and parsers, but no rule, table or polling connector, so Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hub-syslog-appliances/azuredeploy.json",
-   "sha256": "45affc6d5b891141f4986bc52df45ea353cd20d98409ecbb41c50de3af45290b",
+   "sha256": "70b196134dcc406e5ce029824776a1e4312f7b6ff039749cf2c830e9287a76c7",
    "deployment": "abstract-piece-hub-syslog-appliances",
    "inputs": [
     "workspaceName"
@@ -6019,7 +6061,7 @@
    "what": "Installs the Microsoft Content hub solutions whose content reads Cisco Umbrella (web, DNS, firewall) data. They are CiscoUmbrella. They add connector pages, rule templates, hunting queries, workbooks and parsers, but no rule, table or polling connector, so Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hub-cisco-umbrella/azuredeploy.json",
-   "sha256": "7ded5a0b1dbef26e6e723ec29e5cbcb03b2e8d12b4d4702e83e128d646ec6116",
+   "sha256": "dd8ce2a6d385caab6cd8b3a32310eef809bcc2366d7a897279b33e7413fa11eb",
    "deployment": "abstract-piece-hub-cisco-umbrella",
    "inputs": [
     "workspaceName"
@@ -6093,7 +6135,7 @@
    "what": "Creates the Azure Sentinel Destination in Abstract for one Data Collection Rule, through the Abstract API, with no routes. Run it once for each rule Abstract sends to. A destination of the same name is updated in place and keeps its active state.",
    "needs": "The Data Collection Rule and endpoint, with Monitoring Metrics Publisher on the rule for the app Abstract signs in as (Abstract checks the connection before it saves, so allow the grant time to take effect), the Abstract API key in a Key Vault in this resource group (Azure RBAC), and Owner or User Access Administrator on the resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/abstract-destination/azuredeploy.json",
-   "sha256": "277db638dcbc917146db6b430d83ec72c8b5d51b9ea7c288af67d49339fe26c5",
+   "sha256": "5a3d9fdc777447aa9ca685e47480c620f42e6544a46664110833885f9dda6b00",
    "deployment": "abstract-piece-abstract-destination",
    "inputs": [
     "dataCollectionRuleName",
@@ -6496,10 +6538,10 @@
    "kind": "template",
    "group": "discovery",
    "label": "Sentinel inventory workbook",
-   "what": "Saves the Sentinel inventory workbook, pointed at one workspace. It reads the workspace.",
+   "what": "Saves the Sentinel inventory workbook, pointed at one workspace. It reads the workspace and changes nothing in it.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel.",
    "template": "_pieces/azure-destination-sentinel-discovery/inventory-workbook/azuredeploy.json",
-   "sha256": "b2f7f85fbedad9d78d16e9f1ca48771257155fe5f8eb600e8ad96b0dfca4f144",
+   "sha256": "82f6efb063c0e1d1c215edcdaaef4b23ec2e55528509e2c84de273e0a6884f0e",
    "deployment": "abstract-piece-inventory-workbook",
    "inputs": [
     "workspaceName"

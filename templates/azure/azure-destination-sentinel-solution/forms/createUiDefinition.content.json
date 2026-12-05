@@ -269,7 +269,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "ASim_AbstractEvent parser",
                 "defaultValue": true,
-                "toolTip": "Installs ASim_AbstractEvent, a workspace function that presents Abstract events in ASIM shape. It adds a function under Log Analytics workspace > Logs > Functions. Keep it on, because the hunting queries and the Abstract workbook read it. Without it, three of the four hunting queries and the Abstract workbook fail.",
+                "toolTip": "Installs ASim_AbstractEvent, a workspace function that presents Abstract events in ASIM shape. It adds a function under Log Analytics workspace > Logs > Functions. Keep it on, because three hunting queries and the Operations and Detection & Response workbooks read it. Without it, three of the four hunting queries and those two workbooks fail.",
                 "visible": "[equals(basics('depth'), 'all')]"
               },
               {
@@ -403,7 +403,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Workbooks: Abstract Security for Microsoft Sentinel (four)",
                 "defaultValue": true,
-                "toolTip": "Installs one workbook with eight tabs. They cover the case, sources and coverage, data health, security activity, detections and response, cost and volume, comparing workspaces, and how to use it. It appears under Microsoft Sentinel > Workbooks > My workbooks. Keep it on, because it queries data when opened and costs nothing otherwise. It reads the ASim_AbstractEvent parser, so it fails without it.",
+                "toolTip": "Installs four workbooks, linked to each other: Operations, Detection & Response, Cost & Value, and Discovery & Assessment. The What gets installed tab lists their tabs. They appear under Microsoft Sentinel > Workbooks > My workbooks. Keep it on, because a workbook queries data when opened and costs nothing otherwise. Operations and Detection & Response read the ASim_AbstractEvent parser, so they need it.",
                 "visible": "[equals(basics('depth'), 'all')]"
               },
               {
@@ -649,7 +649,7 @@
                 "name": "ctLaneFamilies",
                 "type": "Microsoft.Common.DropDown",
                 "label": "Family rules it created",
-                "toolTip": "Lists the families that deployment gave a family rule (Vendor tables tab). It changes nothing in Azure. A family rule keeps its vendors' events in their own tables, so the parser reads them whatever the store-once settings. We recommend checking Monitor > Data Collection Rules for rules named <main rule>-<family>, so the list is exact. A family left out makes the parser miss its tables. Each family-only vendor above needs its family.",
+                "toolTip": "Lists the families that deployment gave a family rule (Vendor tables tab). It changes nothing in Azure. A family rule keeps its vendors' events in their own tables, so the parser reads them whatever the store-once settings. We recommend checking Monitor > Data Collection Rules for rules named <main rule>-<family>, so the list is exact. A family left out makes the parser miss its tables. A vendor that runs on its family rule and nowhere else needs its family here.",
                 "multiLine": true,
                 "constraints": {
                   "allowedValues": [
@@ -775,13 +775,13 @@
                 "name": "abstractVendorAccountId",
                 "type": "Microsoft.Common.TextBox",
                 "label": "Abstract vendor account ID",
-                "toolTip": "Takes your Abstract tenant's vendor account ID. The playbooks send it as x-as-vendor-account-id. It sets a parameter on each playbook, under Logic app > Parameters. We recommend filling it in now, so the playbooks work from the start. Leave it empty to set it later. The Abstract API refuses calls without it, so the playbooks fail until it is set.",
+                "toolTip": "Takes your Abstract tenant's vendor account ID. The playbooks send it as x-as-vendor-account-id. It sets a parameter on each playbook, under Logic app > Parameters. We recommend filling it in on a new install, so the playbooks work from the start. On a rerun, an empty box keeps the value the installed playbooks have. The Abstract API refuses calls without it, so the playbooks fail until it is set.",
                 "constraints": {
                   "required": false,
                   "validations": []
                 },
                 "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false'))))]",
-                "placeholder": "Leave empty to set it later"
+                "placeholder": "Leave empty to keep the installed value, or to set it later"
               },
               {
                 "name": "pbUseDest",
@@ -942,7 +942,7 @@
                 "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), not(empty(coalesce(steps('playbooks').on_playbooks.kvExisting, ''))), not(coalesce(coalesce(first(filter(coalesce(steps('playbooks').on_playbooks.kvListApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower(coalesce(steps('playbooks').on_playbooks.kvExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"retention\":0,\"properties\":{\"version\":\"\"}}')).properties.enableRbacAuthorization, bool('false'))))]",
                 "options": {
                   "icon": "Warning",
-                  "text": "This vault uses access policies, not Azure RBAC, so the Key Vault Secrets User grant has no effect there. After the deployment, add an access policy with the Get secret permission for each playbook (Key vaults > the vault > Access policies). Or pick a vault that uses Azure role-based access control."
+                  "text": "This vault uses access policies, not Azure RBAC, so the Key Vault Secrets User grant has no effect there. The playbooks do not need it to run: their key sits on their Abstract connections. Pick a vault that uses Azure role-based access control to have the grant applied."
                 }
               },
               {
@@ -1034,7 +1034,7 @@
                 "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))), equals(steps('playbooks').on_playbooks.apiKeyMode, 'later'), not(empty(coalesce(coalesce(coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.properties, parse('{\"parameters\":{\"keyVaultSecretUri\":{\"value\":\"\"}}}')).parameters, parse('{\"keyVaultSecretUri\":{\"value\":\"\"}}')).keyVaultSecretUri, parse('{\"value\":\"\"}')).value, ''))))]",
                 "options": {
                   "icon": "Info",
-                  "text": "[concat('The installed playbooks read the Abstract API key from ', coalesce(coalesce(coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.properties, parse('{\"parameters\":{\"keyVaultSecretUri\":{\"value\":\"\"}}}')).parameters, parse('{\"keyVaultSecretUri\":{\"value\":\"\"}}')).keyVaultSecretUri, parse('{\"value\":\"\"}')).value, ''), '. Later keeps that secret. This deployment gives the same URI to the playbooks it installs again.')]"
+                  "text": "[concat('The installed playbooks are set up with the Abstract API key secret ', coalesce(coalesce(coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.properties, parse('{\"parameters\":{\"keyVaultSecretUri\":{\"value\":\"\"}}}')).parameters, parse('{\"keyVaultSecretUri\":{\"value\":\"\"}}')).keyVaultSecretUri, parse('{\"value\":\"\"}')).value, ''), '. Later keeps that secret URI, and the key on their Abstract connections stays as it is.')]"
                 }
               },
               {
@@ -1042,7 +1042,7 @@
                 "type": "Microsoft.Common.OptionsGroup",
                 "label": "Your Abstract API key secret",
                 "defaultValue": "Pick a secret",
-                "toolTip": "Chooses how to find the secret you made yourself. The key itself never enters this deployment. It changes nothing in the vault. The playbooks get the secret's URI. We recommend Pick a secret, so the URI is copied exactly. Enter the URI suits a vault you cannot list. A wrong secret fails each playbook when it calls Abstract.",
+                "toolTip": "Chooses how to find the secret you made yourself. The key itself never enters this deployment. It changes nothing in the vault. The playbooks get the secret's URI, which tells them a key is set. The key itself sits on each playbook's Abstract connection. We recommend Pick a secret, so the URI is copied exactly. Enter the URI suits a vault you cannot list. The deployment cannot read a secret you made, so set the key on each abstractsecurity-<playbook> connection yourself, or the playbooks get HTTP 401.",
                 "constraints": {
                   "allowedValues": [
                     {
@@ -1095,7 +1095,7 @@
                 "name": "kvUriManual",
                 "type": "Microsoft.Common.TextBox",
                 "label": "Secret URI",
-                "toolTip": "Takes the secret's URI with the Key Vault API version, as the playbooks call it. The playbooks read the key from this URI. We recommend copying the Secret Identifier from Key vault > Objects > Secrets > the secret, then adding ?api-version=7.4, so the format is exact. A wrong URI fails each playbook when it calls Abstract.",
+                "toolTip": "Takes the secret's URI with the Key Vault API version. The playbooks get this URI, which tells them a key is set. They never read the secret: the key sits on each playbook's Abstract connection. We recommend copying the Secret Identifier from Key vault > Objects > Secrets > the secret, then adding ?api-version=7.4, so the format is exact. Set the key on each abstractsecurity-<playbook> connection yourself, or the playbooks get HTTP 401.",
                 "constraints": {
                   "required": true,
                   "validations": [
@@ -1114,7 +1114,7 @@
                 "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))), equals(steps('playbooks').on_playbooks.apiKeyMode, 'secret'))]",
                 "options": {
                   "icon": "Info",
-                  "text": "After the deployment, give each playbook's managed identity Key Vault Secrets User on your secret (Key vault > Objects > Secrets > the secret > Access control (IAM)). The deployment grants that role on a key it stores, and not on yours. It grants Microsoft Sentinel Responder on the workspace itself."
+                  "text": "The deployment cannot read a secret you made, so it cannot put the key on the playbooks. After it, set the key on each abstractsecurity-<playbook> connection (Bearer and the key). It grants Microsoft Sentinel Responder on the workspace itself."
                 }
               },
               {
@@ -1123,17 +1123,21 @@
                 "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, or(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))), not(steps('playbooks').on_playbooks.grantPlaybookRoles))]",
                 "options": {
                   "icon": "Info",
-                  "text": "Grant the playbooks their roles is cleared. After the deployment, give each playbook's managed identity Key Vault Secrets User on the secret and Microsoft Sentinel Responder on the workspace yourself, or the playbooks fail."
+                  "text": "Grant the playbooks their roles is cleared. After the deployment, give each playbook's managed identity Microsoft Sentinel Responder on the workspace yourself, or the playbooks cannot comment on or update incidents."
                 }
               },
               {
                 "name": "lookbackHours",
                 "type": "Microsoft.Common.DropDown",
                 "label": "Enrich-incident lookback",
-                "toolTip": "Sets how far back the Enrich-incident playbook searches Abstract for related events. It sets a parameter on the playbook, under Logic app > Parameters. Keep the default, 24 hours, because it suits most SOCs. A longer window finds more context and takes longer to run.",
+                "toolTip": "Sets how far back the Enrich-incident playbook searches Abstract for events that share the incident's IP addresses, accounts or hosts. It sets a parameter on the playbook, under Logic app > Parameters. Keep what is installed leaves the value there as it is, or sets 24 hours on a new install. Keep what is installed, so a value tuned in the playbook survives a rerun. 24 hours suits most SOCs. A longer window finds more context and takes longer to run.",
                 "multiLine": true,
                 "constraints": {
                   "allowedValues": [
+                    {
+                      "label": "Keep what is installed (24 hours on a new install)",
+                      "value": 0
+                    },
                     {
                       "label": "1 hour",
                       "value": 1
@@ -1166,16 +1170,20 @@
                   "required": true
                 },
                 "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(basics('depth'), 'all'))]",
-                "defaultValue": "24 hours"
+                "defaultValue": "Keep what is installed (24 hours on a new install)"
               },
               {
                 "name": "verdictConfidenceThreshold",
                 "type": "Microsoft.Common.DropDown",
                 "label": "ASTRO Verdict: least confidence to act on",
-                "toolTip": "Sets the ASTRO confidence at or above which the Verdict playbook records the verdict on the incident and acts on it. It sets a parameter on Logic app Abstract-Verdict. Below it the playbook comments and changes nothing. A confidence of 0 is never acted on. Keep the default, 80, until you have reviewed ASTRO's verdicts for a while, so that weak verdicts change nothing. A lower value acts on weaker verdicts.",
+                "toolTip": "Sets the ASTRO confidence at or above which the Verdict playbook records the verdict on the incident and acts on it. It sets a parameter on Logic app Abstract-Verdict. Below it the playbook comments and changes nothing. A confidence of 0 is never acted on. Keep what is installed, so a tuned value survives a rerun. On a new install, 80 until you have reviewed ASTRO's verdicts for a while, so that weak verdicts change nothing. A lower value acts on weaker verdicts.",
                 "multiLine": true,
                 "constraints": {
                   "allowedValues": [
+                    {
+                      "label": "Keep what is installed (80% on a new install)",
+                      "value": 0
+                    },
                     {
                       "label": "50%",
                       "value": 50
@@ -1208,15 +1216,33 @@
                   "required": true
                 },
                 "visible": "[steps('playbooks').on_playbooks.deployPlaybooks]",
-                "defaultValue": "80%"
+                "defaultValue": "Keep what is installed (80% on a new install)"
               },
               {
                 "name": "verdictCloseBenign",
-                "type": "Microsoft.Common.CheckBox",
+                "type": "Microsoft.Common.DropDown",
                 "label": "ASTRO Verdict: close benign and false-positive incidents",
-                "defaultValue": false,
-                "toolTip": "Lets the Verdict playbook close an incident whose verdict is benign or a false positive at or above the confidence above. It sets a parameter on Logic app Abstract-Verdict. The playbook closes with the matching classification. Leave it off until you trust ASTRO's benign verdicts at this confidence, so that no real incident is closed by mistake. Turned on, incidents close with no analyst looking at them. Off, the playbook comments instead.",
-                "visible": "[steps('playbooks').on_playbooks.deployPlaybooks]"
+                "toolTip": "Lets the Verdict playbook close an incident whose verdict is benign or a false positive at or above the confidence above. It sets a parameter on Logic app Abstract-Verdict. The playbook closes with the matching classification. Keep what is installed, so a rerun changes nothing. Turn it on once you trust ASTRO's benign verdicts at this confidence, so that no real incident is closed by mistake. Turned on, incidents close with no analyst looking at them. Off, the playbook comments instead.",
+                "multiLine": true,
+                "constraints": {
+                  "allowedValues": [
+                    {
+                      "label": "Keep what is installed (off on a new install)",
+                      "value": "keep"
+                    },
+                    {
+                      "label": "On",
+                      "value": "on"
+                    },
+                    {
+                      "label": "Off",
+                      "value": "off"
+                    }
+                  ],
+                  "required": true
+                },
+                "visible": "[steps('playbooks').on_playbooks.deployPlaybooks]",
+                "defaultValue": "Keep what is installed (off on a new install)"
               },
               {
                 "name": "kvSecretConnectionKey",
@@ -1257,7 +1283,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Automation rules that run Verdict and Tune at source",
                 "defaultValue": false,
-                "toolTip": "Installs two automation rules that run Verdict and Tune at source on new incidents. They deploy after the playbooks, so a problem with them never stops the playbooks or their keys. Turn it on with the role grant below, so Verdict and Tune at source run on their own. Sentinel needs Microsoft Sentinel Automation Contributor here to run them. Without the role or the grant, the form skips these two rules and says so.",
+                "toolTip": "Installs two automation rules: one runs Verdict on new incidents, one runs Tune at source on closed ones. They deploy after the playbooks, so a problem with them never stops the playbooks or their keys. Turn it on with the role grant below, so Verdict and Tune at source run on their own. Sentinel needs Microsoft Sentinel Automation Contributor here to run them. Without the role or the grant, the form skips these two rules and says so.",
                 "visible": "[steps('playbooks').on_playbooks.deployPlaybooks]"
               },
               {
@@ -1330,11 +1356,27 @@
                 "placeholder": "00000000-0000-0000-0000-000000000000"
               },
               {
-                "name": "abstractConnApi",
+                "name": "abstractConnApi_enrich",
                 "type": "Microsoft.Solutions.ArmApiControl",
                 "request": {
                   "method": "GET",
                   "path": "[concat(concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name), '/providers/Microsoft.Web/connections/abstractsecurity-Abstract-Enrich-Incident?api-version=2016-06-01')]"
+                }
+              },
+              {
+                "name": "abstractConnApi_verdict",
+                "type": "Microsoft.Solutions.ArmApiControl",
+                "request": {
+                  "method": "GET",
+                  "path": "[concat(concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name), '/providers/Microsoft.Web/connections/abstractsecurity-Abstract-Verdict?api-version=2016-06-01')]"
+                }
+              },
+              {
+                "name": "abstractConnApi_tune",
+                "type": "Microsoft.Solutions.ArmApiControl",
+                "request": {
+                  "method": "GET",
+                  "path": "[concat(concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name), '/providers/Microsoft.Web/connections/abstractsecurity-Abstract-Tune-At-Source?api-version=2016-06-01')]"
                 }
               }
             ],
@@ -1517,7 +1559,7 @@
                 "type": "Microsoft.Common.TextBlock",
                 "visible": true,
                 "options": {
-                  "text": "Abstract-Enrich-Incident. When an incident starts it, it searches the Abstract API for events from the last lookbackHours (24 by default) and adds up to 25 of them to the incident as a comment. The search is not filtered by the incident's entities. It uses the Microsoft Sentinel incident trigger, and this solution installs no automation rule for it. Trigger: A Microsoft Sentinel incident: started by an automation rule, or run by hand from the incident (Run playbook). Permissions: Microsoft Sentinel Responder on the workspace (grantPlaybookResponder); Key Vault Secrets User on the API key secret, with keyVaultMode Create or Existing (grantPlaybookSecretsUser)."
+                  "text": "Abstract-Enrich-Incident. When an incident starts it, it searches the Abstract API for events from the last lookbackHours (24 by default) that share one of the incident's IP addresses, accounts or hosts, and adds up to 25 of them to the incident as a comment. An incident with none of those entities is not searched, and the comment says so. It uses the Microsoft Sentinel incident trigger, and this solution installs no automation rule for it. Trigger: A Microsoft Sentinel incident: started by an automation rule, or run by hand from the incident (Run playbook). Permissions: Microsoft Sentinel Responder on the workspace (grantPlaybookResponder); Key Vault Secrets User on the API key secret, with keyVaultMode Create or Existing (grantPlaybookSecretsUser)."
                 }
               },
               {
@@ -1687,14 +1729,15 @@
       "deployPlaybookAutomationRules": "[and(steps('playbooks').on_playbooks.deployPlaybooks, steps('playbooks').on_playbooks.deployPlaybookAutomationRules, or(not(empty(filter(coalesce(steps('playbooks').on_playbooks.raApi.value, parse('[]')), (a) => contains(toLower(a.properties.roleDefinitionId), 'f4c81013-99ee-4d62-a7ee-b3f1f648599a')))), coalesce(steps('playbooks').on_playbooks.grantSentinelAutomationRole, false)))]",
       "grantSentinelAutomationRole": "[and(steps('playbooks').on_playbooks.deployPlaybooks, steps('playbooks').on_playbooks.deployPlaybookAutomationRules, not(not(empty(filter(coalesce(steps('playbooks').on_playbooks.raApi.value, parse('[]')), (a) => contains(toLower(a.properties.roleDefinitionId), 'f4c81013-99ee-4d62-a7ee-b3f1f648599a'))))), coalesce(steps('playbooks').on_playbooks.grantSentinelAutomationRole, false))]",
       "sentinelAutomationPrincipalId": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, steps('playbooks').on_playbooks.deployPlaybookAutomationRules, not(not(empty(filter(coalesce(steps('playbooks').on_playbooks.raApi.value, parse('[]')), (a) => contains(toLower(a.properties.roleDefinitionId), 'f4c81013-99ee-4d62-a7ee-b3f1f648599a'))))), coalesce(steps('playbooks').on_playbooks.grantSentinelAutomationRole, false)), if(empty(coalesce(coalesce(first(coalesce(steps('playbooks').on_playbooks.sentinelSpApi.value, parse('[]'))), parse('{\"id\":\"\"}')).id, '')), coalesce(steps('playbooks').on_playbooks.sentinelSpManual, ''), coalesce(coalesce(first(coalesce(steps('playbooks').on_playbooks.sentinelSpApi.value, parse('[]'))), parse('{\"id\":\"\"}')).id, '')), '')]",
-      "automationRuleOrder": "[900]",
-      "keepAbstractConnections": "[not(empty(coalesce(steps('playbooks').on_playbooks.abstractConnApi.name, '')))]",
+      "automationRuleOrder": "[coalesce(coalesce(first(filter(coalesce(steps('content').on_content.autoNowApi.value, parse('[]')), (r) => equals(r.name, 'd3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f'))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"retention\":0,\"properties\":{\"version\":\"\"}}')).properties.order, 900)]",
+      "keepAbstractConnections": "[bool('false')]",
+      "keepAbstractConnectionsFor": "[filter(parse('[\"Abstract-Enrich-Incident\", \"Abstract-Verdict\", \"Abstract-Tune-At-Source\"]'), (n) => or(and(equals(n, 'Abstract-Enrich-Incident'), not(empty(coalesce(steps('playbooks').on_playbooks.abstractConnApi_enrich.name, '')))), and(equals(n, 'Abstract-Verdict'), not(empty(coalesce(steps('playbooks').on_playbooks.abstractConnApi_verdict.name, '')))), and(equals(n, 'Abstract-Tune-At-Source'), not(empty(coalesce(steps('playbooks').on_playbooks.abstractConnApi_tune.name, ''))))))]",
       "abstractBaseUrl": "[if(equals(basics('depth'), 'all'), if(equals(steps('playbooks').on_playbooks.baseUrlChoice, 'other'), steps('playbooks').on_playbooks.baseUrlOther, coalesce(steps('playbooks').on_playbooks.baseUrlChoice, 'https://api.abstractsecurity.app')), 'https://api.abstractsecurity.app')]",
-      "abstractVendorAccountId": "[coalesce(steps('playbooks').on_playbooks.abstractVendorAccountId, '')]",
+      "abstractVendorAccountId": "[if(empty(coalesce(steps('playbooks').on_playbooks.abstractVendorAccountId, '')), if(empty(string(coalesce(coalesce(coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.properties, parse('{\"parameters\":{\"abstractVendorAccountId\":{\"value\":\"\"}}}')).parameters, parse('{\"abstractVendorAccountId\":{\"value\":\"\"}}')).abstractVendorAccountId, parse('{\"value\":\"\"}')).value, ''))), if(empty(string(coalesce(coalesce(coalesce(coalesce(steps('playbooks').on_playbooks.pb_verdict.properties, parse('{\"parameters\":{\"abstractVendorAccountId\":{\"value\":\"\"}}}')).parameters, parse('{\"abstractVendorAccountId\":{\"value\":\"\"}}')).abstractVendorAccountId, parse('{\"value\":\"\"}')).value, ''))), if(empty(string(coalesce(coalesce(coalesce(coalesce(steps('playbooks').on_playbooks.pb_tune.properties, parse('{\"parameters\":{\"abstractVendorAccountId\":{\"value\":\"\"}}}')).parameters, parse('{\"abstractVendorAccountId\":{\"value\":\"\"}}')).abstractVendorAccountId, parse('{\"value\":\"\"}')).value, ''))), '', coalesce(coalesce(coalesce(coalesce(steps('playbooks').on_playbooks.pb_tune.properties, parse('{\"parameters\":{\"abstractVendorAccountId\":{\"value\":\"\"}}}')).parameters, parse('{\"abstractVendorAccountId\":{\"value\":\"\"}}')).abstractVendorAccountId, parse('{\"value\":\"\"}')).value, '')), coalesce(coalesce(coalesce(coalesce(steps('playbooks').on_playbooks.pb_verdict.properties, parse('{\"parameters\":{\"abstractVendorAccountId\":{\"value\":\"\"}}}')).parameters, parse('{\"abstractVendorAccountId\":{\"value\":\"\"}}')).abstractVendorAccountId, parse('{\"value\":\"\"}')).value, '')), coalesce(coalesce(coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.properties, parse('{\"parameters\":{\"abstractVendorAccountId\":{\"value\":\"\"}}}')).parameters, parse('{\"abstractVendorAccountId\":{\"value\":\"\"}}')).abstractVendorAccountId, parse('{\"value\":\"\"}')).value, '')), steps('playbooks').on_playbooks.abstractVendorAccountId)]",
       "keyVaultSecretUri": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'later')), coalesce(coalesce(coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.properties, parse('{\"parameters\":{\"keyVaultSecretUri\":{\"value\":\"\"}}}')).parameters, parse('{\"keyVaultSecretUri\":{\"value\":\"\"}}')).keyVaultSecretUri, parse('{\"value\":\"\"}')).value, ''), if(not(and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'secret'))), '', if(equals(steps('playbooks').on_playbooks.kvMode, 'pick'), if(empty(coalesce(steps('playbooks').on_playbooks.kvSecret, '')), '', concat(steps('playbooks').on_playbooks.kvSecret, '?api-version=7.4')), if(equals(steps('playbooks').on_playbooks.kvMode, 'manual'), steps('playbooks').on_playbooks.kvUriManual, ''))))]",
-      "lookbackHours": "[if(equals(basics('depth'), 'all'), coalesce(steps('playbooks').on_playbooks.lookbackHours, 24), 24)]",
-      "verdictConfidenceThreshold": "[coalesce(steps('playbooks').on_playbooks.verdictConfidenceThreshold, 80)]",
-      "verdictCloseBenign": "[coalesce(steps('playbooks').on_playbooks.verdictCloseBenign, false)]",
+      "lookbackHours": "[if(equals(coalesce(steps('playbooks').on_playbooks.lookbackHours, 0), 0), if(empty(string(coalesce(coalesce(coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.properties, parse('{\"parameters\":{\"lookbackHours\":{\"value\":\"\"}}}')).parameters, parse('{\"lookbackHours\":{\"value\":\"\"}}')).lookbackHours, parse('{\"value\":\"\"}')).value, ''))), 24, coalesce(coalesce(coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.properties, parse('{\"parameters\":{\"lookbackHours\":{\"value\":\"\"}}}')).parameters, parse('{\"lookbackHours\":{\"value\":\"\"}}')).lookbackHours, parse('{\"value\":\"\"}')).value, '')), steps('playbooks').on_playbooks.lookbackHours)]",
+      "verdictConfidenceThreshold": "[if(equals(coalesce(steps('playbooks').on_playbooks.verdictConfidenceThreshold, 0), 0), if(empty(string(coalesce(coalesce(coalesce(coalesce(steps('playbooks').on_playbooks.pb_verdict.properties, parse('{\"parameters\":{\"verdictConfidenceThreshold\":{\"value\":\"\"}}}')).parameters, parse('{\"verdictConfidenceThreshold\":{\"value\":\"\"}}')).verdictConfidenceThreshold, parse('{\"value\":\"\"}')).value, ''))), 80, coalesce(coalesce(coalesce(coalesce(steps('playbooks').on_playbooks.pb_verdict.properties, parse('{\"parameters\":{\"verdictConfidenceThreshold\":{\"value\":\"\"}}}')).parameters, parse('{\"verdictConfidenceThreshold\":{\"value\":\"\"}}')).verdictConfidenceThreshold, parse('{\"value\":\"\"}')).value, '')), steps('playbooks').on_playbooks.verdictConfidenceThreshold)]",
+      "verdictCloseBenign": "[if(equals(coalesce(steps('playbooks').on_playbooks.verdictCloseBenign, 'keep'), 'keep'), if(empty(string(coalesce(coalesce(coalesce(coalesce(steps('playbooks').on_playbooks.pb_verdict.properties, parse('{\"parameters\":{\"verdictCloseBenign\":{\"value\":\"\"}}}')).parameters, parse('{\"verdictCloseBenign\":{\"value\":\"\"}}')).verdictCloseBenign, parse('{\"value\":\"\"}')).value, ''))), bool('false'), coalesce(coalesce(coalesce(coalesce(steps('playbooks').on_playbooks.pb_verdict.properties, parse('{\"parameters\":{\"verdictCloseBenign\":{\"value\":\"\"}}}')).parameters, parse('{\"verdictCloseBenign\":{\"value\":\"\"}}')).verdictCloseBenign, parse('{\"value\":\"\"}')).value, '')), equals(steps('playbooks').on_playbooks.verdictCloseBenign, 'on'))]",
       "keyVaultMode": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'create')), 'Create', if(and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')), 'Existing', 'None'))]",
       "abstractApiKey": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))), steps('playbooks').on_playbooks.apiKey, '')]",
       "keyVaultName": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'create')), coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), if(and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')), coalesce(steps('playbooks').on_playbooks.kvExisting, ''), ''))]",

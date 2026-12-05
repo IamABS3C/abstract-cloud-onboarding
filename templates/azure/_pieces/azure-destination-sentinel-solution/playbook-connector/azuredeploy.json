@@ -417,7 +417,7 @@
                       "get": {
                         "operationId": "ListTuningFilters",
                         "summary": "List tuning filters",
-                        "description": "Returns the tenant's tuning filters, newest first. Tune at Source reads it to reuse a filter it made before instead of creating a duplicate.",
+                        "description": "Returns the tenant's tuning filters, newest at the top. Tune at Source reads it to reuse a filter it made before instead of creating a duplicate.",
                         "x-ms-visibility": "important",
                         "consumes": [
                           "application/json"
@@ -489,7 +489,7 @@
                       "post": {
                         "operationId": "CreateTuningFilter",
                         "summary": "Create a tuning filter",
-                        "description": "Defines a tuning filter combination. It suppresses findings only on rules it is attached to; creating it changes no rule.",
+                        "description": "Defines a tuning filter combination. It suppresses findings on the rules it is attached to and no others; creating it changes no rule.",
                         "x-ms-visibility": "important",
                         "consumes": [
                           "application/json"

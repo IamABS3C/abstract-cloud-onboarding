@@ -16,7 +16,7 @@
         "visible": true,
         "options": {
           "icon": "Info",
-          "text": "Saves the Sentinel inventory workbook in this resource group, pointed at the workspace you pick. It only reads the workspace."
+          "text": "Saves the Sentinel inventory workbook in this resource group, pointed at the workspace you pick. It reads the workspace and changes nothing in it."
         }
       },
       {
