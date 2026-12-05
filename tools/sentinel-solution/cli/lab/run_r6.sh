@@ -107,6 +107,42 @@ poller)
     "intake status --items api-connector" \
     "diagnose"
   ;;
+m-read)
+  # Option matrix, batch 1: every command that reads or reports (no change in Azure or Abstract).
+  cmds=("setup status" "setup install --yes" "settings show" "settings save" "settings export-arm --out $RUNS/exported.parameters.json"
+        "settings import-arm --file $RUNS/exported.parameters.json --yes" "identity status" "workspace status" "intake status" "content status"
+        "playbooks status" "KEY:abstract status" "KEY:abstract fields" "discovery status" "versions" "routing" "diagnose --defender" "bundle"
+        "reports" "update --check" "list items" "list sections" "list vendors" "list families" "version" "help" "status --items intake,content"
+        "diagnose --verbose" "diagnose --debug" "diagnose --transcript" "versions --banner compact" "versions --banner full" "intake install --items intake --what-if")
+  for k in tenant subscription resource-group workspace sentinel dce dcr keyvault app service-principal managed-identity logic-app api-connection event-hub; do
+    cmds+=("browse $k")
+  done
+  step "$(n 0)" matrix-read -- "${cmds[@]}"
+  ;;
+m-items)
+  # Option matrix, batch 2: install (or re-install) every item over the kept workspace; nothing is removed.
+  V="vendor-okta,vendor-csl-cef,vendor-csl-acs,vendor-syslog,vendor-aws-cloudtrail,vendor-crowdstrike-hosts,vendor-asim-alert,vendor-asim-dhcp,vendor-asim-user-management,vendor-windows-securityevent,vendor-crowdstrike-fdr,vendor-aws-vpcflow,vendor-zscaler-nss-web,vendor-syslog-appliances,vendor-cisco-umbrella"
+  F="family-csl,family-syslog,family-windows,family-cloud,family-endpoint,family-saas"
+  R="rule-high-or-critical,rule-repeated-auth-failures,rule-finding,rule-data-stopped,rule-new-source,rule-ingestion-errors"
+  H="hunt-rare-product,hunt-high-risk-identities,hunt-daily-value-summary,hunt-sources-only-in-abstract-table"
+  W="workbook,workbook-operations,workbook-detection-response,workbook-cost-value,workbook-assessment"
+  HUB="hub-okta,hub-crowdstrike-hosts,hub-csl-cef,hub-csl-acs,hub-syslog,hub-aws-cloudtrail,hub-windows-securityevent,hub-crowdstrike-fdr,hub-aws-vpcflow,hub-zscaler-nss-web,hub-syslog-appliances,hub-cisco-umbrella"
+  step "$(n 0)" matrix-items -- \
+    "workspace install --items resource-group,workspace,sentinel --yes" \
+    "identity install --items app,managed-identity --yes" \
+    "intake install --items intake,$V --yes" \
+    "intake install --items $F,data-connector,api-connector --yes" \
+    "content install --items parser,$R,$H --yes" \
+    "content install --items $W --yes" \
+    "content install --items $HUB --yes" \
+    "content install --items content --yes" \
+    "playbooks install --items keyvault,playbook-connector,playbook-enrich,playbook-verdict,playbook-tune,automation-grant,automation-rules --yes" \
+    "intake update --yes" "content update --yes" "playbooks update --yes" \
+    "KEY:abstract install --items abstract-key,destination --yes" \
+    "discovery inventory --yes" "discovery assessment --yes" "discovery compare --yes" "discovery export --yes" \
+    "discovery install --items inventory-workbook --yes" \
+    "versions" "diagnose"
+  ;;
 remove)
   step "$(n 5)" remove -- \
     "KEY:abstract remove --items destination --yes" \

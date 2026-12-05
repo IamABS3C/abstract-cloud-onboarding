@@ -1380,7 +1380,8 @@ function Show-AbsRows([object[]]$Rows) {
 }
 function Invoke-AbsSetup {
     [CmdletBinding()]
-    param([ValidateSet('status', 'install', 'update')][string]$Action = 'status', [string[]]$Only = @())
+    param([ValidateSet('status', 'install', 'update')][string]$Action = 'status', [AllowNull()][string[]]$Only = @())
+    $Only = @($Only | Where-Object { $_ })   # the command line passes $null for no --items (an empty list unrolls to $null)
     Write-AbsHeading '1. Setup checks'
     $rows = Get-AbsSetupStatus
     Show-AbsRows $rows

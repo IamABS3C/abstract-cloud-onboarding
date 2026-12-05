@@ -20,7 +20,7 @@
  "files": [
   {
    "path": "AbstractSentinel.psm1",
-   "sha256": "fcc1916b7d96932eca27283e1e0942991d68b369c56f176e8d32e6e14fdd0825"
+   "sha256": "d592f4cba4648f7f5fbdcb25188c5abf18c208ac5da3d043acbec75daeb2290b"
   },
   {
    "path": "AbstractSentinel.psd1",
