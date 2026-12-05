@@ -2851,6 +2851,23 @@ function Invoke-AbsPlaybookTest {
         }
         if (-not $inc) { Write-AbsFail 'No incident in time.'; Add-AbsStep 'playbooks' 'playbook-test' 'run' 'failed' 'no incident'; return $false }
         Write-AbsOk "Incident $($inc.properties.incidentNumber): $($inc.properties.title)"
+        # The playbooks read the insight id and the address from the incident's alert; an incident can be listed a moment
+        # before its alert is attached (run 523: the first Verdict run found no insight id), so wait for the alert.
+        $alertDeadline = (Get-Date).AddMinutes(3)
+        do {
+            $al = Invoke-AbsRest -Method POST -Path "$ws/providers/Microsoft.SecurityInsights/incidents/$($inc.name)/alerts?api-version=$script:SI"
+            $alerts = @(Get-AbsList $al.Json)
+            if (-not $alerts.Count) { Start-Sleep -Seconds 15 }
+        } while (-not $alerts.Count -and (Get-Date) -lt $alertDeadline)
+        Write-AbsLog "test incident alerts: $($alerts.Count)"
+        if ($Playbook -eq 'Abstract-Tune-At-Source') {
+            # Tune at Source acts on an incident closed as a false positive (its automation rule runs on closed incidents),
+            # so the test closes it that way first.
+            $ip = Get-AbsArm "$ws/providers/Microsoft.SecurityInsights/incidents/$($inc.name)?api-version=$script:SI"
+            $cb = @{ etag = $ip.etag; properties = @{ title = $ip.properties.title; severity = $ip.properties.severity; status = 'Closed'; classification = 'FalsePositive'; classificationReason = 'IncorrectAlertLogic'; classificationComment = 'abstract-sentinel playbook test: closed as a false positive for Tune at Source' } }
+            $c = Invoke-AbsRest -Method PUT -Path "$ws/providers/Microsoft.SecurityInsights/incidents/$($inc.name)?api-version=$script:SI" -Body $cb
+            if ($c.Status -lt 300) { Write-AbsOk "Closed incident $($inc.properties.incidentNumber) as a false positive (what Tune at Source acts on)"; $script:S.InMemory['test-closed'] = $true }
+        }
         $before = Get-AbsArm "$wf/runs?api-version=2019-05-01&`$top=5"
         $prev = @(@(Get-AbsList $before) | ForEach-Object name)
         $run = Invoke-AbsRest -Method POST -Path "$ws/providers/Microsoft.SecurityInsights/incidents/$($inc.name)/runPlaybook?api-version=2024-04-01-preview" -Body @{ logicAppsResourceId = $wf; tenantId = $script:S.Account.TenantId }
@@ -2874,7 +2891,7 @@ function Invoke-AbsPlaybookTest {
         $script:S.InMemory['playbook-test'] = [pscustomobject]@{ playbook = $Playbook; run = $done.name; status = $done.properties.status; incident = $inc.properties.incidentNumber
             actions = @(@(Get-AbsList $acts) | Sort-Object name | ForEach-Object { [pscustomobject]@{ action = $_.name; status = $_.properties.status } }) }
     } finally {
-        if ($inc) {
+        if ($inc -and -not $script:S.InMemory['test-closed']) {
             $ip = Get-AbsArm "$ws/providers/Microsoft.SecurityInsights/incidents/$($inc.name)?api-version=$script:SI"
             if ($ip) {
                 $cb = @{ etag = $ip.etag; properties = @{ title = $ip.properties.title; severity = $ip.properties.severity; status = 'Closed'; classification = 'Undetermined'; classificationComment = 'abstract-sentinel playbook test' } }
@@ -3495,6 +3512,14 @@ function Invoke-AbsDiagnose {
         $streams = @($r.properties.dataFlows | ForEach-Object { @($_.outputStream) } | Where-Object { $_ } | Sort-Object -Unique)
         if ($r.properties.provisioningState -eq 'Succeeded') { Write-AbsOk "$($r.name): writes $($streams -join ', ')" } else { Write-AbsCheck "$($r.name): $($r.properties.provisioningState)" }
         foreach ($st in $streams) { $t = $st -replace '^(Custom|Microsoft)-', ''; if (-not $tables.Contains($t)) { $tables.Add($t) } }
+    }
+    # The API connector's poller writes its own tables (it polls the Abstract API, no Data Collection Rule of this group):
+    # read from its template, so a new table is checked without a change here.
+    $api = Get-AbsItem -Id 'api-connector'
+    if ($api -and (Get-AbsTemplateStatus $api).State -ne 'not installed') {
+        $apiTables = @([regex]::Matches((Get-Content -LiteralPath (Get-AbsTemplateFile $api) -Raw), '"(Abstract[A-Za-z]+_CL)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+        Write-AbsOk "API connector installed: polls the Abstract API into $($apiTables -join ', ')"
+        foreach ($t in $apiTables) { if (-not $tables.Contains($t)) { $tables.Add($t) } }
     }
     Write-AbsHeading 'Data flowing (last 24 hours)'
     Write-AbsInfo 'A table with no rows is checked twice. No rows is not proof nothing was sent: new data takes minutes to show, and Abstract sends the sources routed to this destination, no others.'

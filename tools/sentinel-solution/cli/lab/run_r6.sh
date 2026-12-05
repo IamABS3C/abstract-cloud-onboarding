@@ -94,6 +94,13 @@ tests)
   first="${INSIGHTS%% *}"
   if [ -n "$first" ]; then step "$(n 3)" playbook-tests -- "playbooks test --playbook Abstract-Tune-At-Source --insight $first --src-ip 203.0.113.10 --yes"; fi
   ;;
+retest)
+  # After the test fixes of 2026-12-05: Verdict on the first insight again, and Tune at Source on a false positive.
+  first="${INSIGHTS%% *}"
+  [ -n "$first" ] && step "$(n 3)" playbook-tests -- \
+    "playbooks test --playbook Abstract-Verdict --insight $first --yes" \
+    "playbooks test --playbook Abstract-Tune-At-Source --insight $first --src-ip 203.0.113.10 --yes"
+  ;;
 poller)
   step "$(n 4)" poller-and-diagnose -- \
     "intake install --items api-connector --yes" \
