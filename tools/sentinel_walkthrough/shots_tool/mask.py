@@ -20,23 +20,30 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = Path(__file__).resolve().parent
 FONT = "/System/Library/Fonts/Menlo.ttc"
 KILL_LINE = re.compile(r"^(Account|Subscription|Log file)\b(?!.*\|)|ABSTRACT_SENTINEL_(BASE|ARGS)|urce-group|r6\.json|abs6|no-update-check|ARGS=|templates/azure/_c", re.I)
-SWAPS = [
-    (re.compile(r"\S*aliens(fault|guilt)\.\S*", re.I), "user@contoso.com"),
-    (re.compile(r"^aliens\w*", re.I), "Contoso"),
-    (re.compile(r"abs-r\d+-[\w-]*ws\b", re.I), "sentinel-ws"),
+# Lines removed outright (their rows are cut from the picture): the banner's account block, the status bar that names the
+# account, subscription and workspace, and the shell prompt that started the tool in the lab.
+CUT_LINE = re.compile(r"^(Version|Account|Workspace|Subscription|Log ?file)\b|Account\b.*\b(Subscription|Workspace)|Subscription\b.*\|"
+                      r"|^PS ?/|^P\S? ?/h|^(m|rn|n)att \[|^user \[|@\S+\s*\|", re.I)
+SWAPS = [   # Vision misreads small terminal text (m as rn or n, o as 0), so the patterns allow for it
+    (re.compile(r"\S*@\S*(fault|guilt)\S*|\S*a[l1]iens(fault|guilt)\.\S*|ia[mn]+r?herb\S*", re.I), "user@contoso.com"),
+    (re.compile(r"^a[l1]iens\w*", re.I), "Contoso"),
+    (re.compile(r"abs-r\d+-[\w-]*[wk]s\b", re.I), "sentinel-ws"),
     (re.compile(r"abs-r\d+-[\w-]+", re.I), "sentinel-rg"),
-    (re.compile(r"/home/matt", re.I), "/home/user"),
-    (re.compile(r"^matt\b", re.I), "user"),
-    (re.compile(r"iammrherb\S*|herbert\S*", re.I), "user"),
+    (re.compile(r"/?h[o0][mnr]+e/(m|rn|n)att", re.I), "/home/user"),
+    (re.compile(r"^(m|rn|n)att\b", re.I), "user"),
+    (re.compile(r"herbert\S*", re.I), "user"),
     (re.compile(r"[0-9a-z]{8}-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{12}", re.I), "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"),
-    (re.compile(r"abstract-sentinel-(?!reports)[a-z0-9]{10,}", re.I), "sentinel-ws"),
-    (re.compile(r"rdkarswaom\w*|z2jneaoqp2alu\w*", re.I), "sentinelws"),
+    (re.compile(r"abstract-sentinel-rdkarswaom\w*|rdkarswaom\w*|z2jneaoqp2alu\w*", re.I), "sentinel-ws"),
 ]
 
 
-def boxes(path: Path) -> list[dict]:
-    out = subprocess.run(["swift", str(HERE / "ocr_boxes.swift"), str(path)], capture_output=True, text=True, check=True).stdout
-    return json.loads(out)
+def boxes(path: Path, scale: int = 2) -> list[dict]:
+    out = json.loads(subprocess.run(["swift", str(HERE / "ocr_boxes.swift"), str(path)], capture_output=True, text=True, check=True).stdout)
+    for line in out:
+        line["box"] = [v // scale for v in line["box"]]
+        for wd in line["words"]:
+            wd["box"] = [v // scale for v in wd["box"]]
+    return out
 
 
 def colours(img: Image.Image, box: list[int]) -> tuple[tuple, tuple]:
@@ -46,14 +53,12 @@ def colours(img: Image.Image, box: list[int]) -> tuple[tuple, tuple]:
     for xx in range(max(0, x), min(img.width, x + w)):
         for yy in range(max(0, y), min(img.height, y + h)):
             counts[px[xx, yy]] = counts.get(px[xx, yy], 0) + 1
-    bg = max(counts, key=counts.get)   # the background covers most of a word's box
+    bg = max(counts, key=counts.get) if counts else px[max(0, x), max(0, y)]   # the background covers most of a word's box
     fg, best = bg, -1
-    for xx in range(max(0, x), min(img.width, x + w)):
-        for yy in range(max(0, y), min(img.height, y + h)):
-            p = px[xx, yy]
-            d = sum(abs(a - b) for a, b in zip(p[:3], bg[:3]))
-            if d > best:
-                fg, best = p, d
+    for p in counts:
+        d = sum(abs(a - b) for a, b in zip(p[:3], bg[:3]))
+        if d > best:
+            fg, best = p, d
     return bg, fg
 
 
@@ -63,12 +68,11 @@ def paint(img: Image.Image, box: list[int], text: str | None, old: str = "") -> 
     d = ImageDraw.Draw(img)
     d.rectangle([x - 1, y - 1, x + w + 1, y + h + 1], fill=bg)
     if text:
-        cell = w / max(1, len(old))   # a terminal is monospace: match the old word's character width
+        cell = w / max(1, len(old))   # a terminal is monospace: match the old characters' width
         size = 6
-        while ImageFont.truetype(FONT, size + 1).getlength("M") <= cell:
+        while ImageFont.truetype(FONT, size + 1).getlength("M") <= cell and size < 40:
             size += 1
-        font = ImageFont.truetype(FONT, size)
-        d.text((x, y + h / 2), text, fill=fg, font=font, anchor="lm")
+        d.text((x, y + h / 2), text, fill=fg, font=ImageFont.truetype(FONT, size), anchor="lm")
 
 
 def mask(src: Path, passes: int = 3) -> tuple[Image.Image, list[str]]:
@@ -77,28 +81,33 @@ def mask(src: Path, passes: int = 3) -> tuple[Image.Image, list[str]]:
     done: list[str] = []
     tmp = src.parent / f".mask-{src.stem}.png"
     for _ in range(passes):
-        img.save(tmp)
         n = len(done)
-        _mask_once(img, tmp, done)
+        for scale in (1, 2):   # Vision misses some small terminal text at 1x and reads other text only at 1x
+            img.resize((img.width * scale, img.height * scale), Image.LANCZOS).save(tmp)
+            _mask_once(img, tmp, done, scale)
         if len(done) == n:
             break
     tmp.unlink(missing_ok=True)
     return img, done
 
 
-def _mask_once(img: Image.Image, src: Path, done: list[str]) -> None:
-    for line in boxes(src):
+def _mask_once(img: Image.Image, src: Path, done: list[str], scale: int) -> None:
+    for line in boxes(src, scale):
         if KILL_LINE.search(line["text"]):
             paint(img, line["box"], None)
             done.append("line: " + line["text"][:60])
             continue
         for wd in line["words"]:
-            new = wd["t"]
-            for rx, to in SWAPS:
-                new = rx.sub(to, new)
-            if new != wd["t"]:
-                paint(img, wd["box"], new, wd["t"])
-                done.append(f"{wd['t']} -> {new}")
+            t = wd["t"]
+            x, y, w, h = wd["box"]
+            for rx, to in SWAPS:   # paint over the matched characters only (a terminal is monospace), never the whole word
+                for mt in rx.finditer(t):
+                    i, j = mt.span()
+                    if mt.group(0) == to:
+                        continue
+                    sub = [x + round(w * i / len(t)), y, max(1, round(w * (j - i) / len(t))), h]
+                    paint(img, sub, to, mt.group(0))
+                    done.append(f"{mt.group(0)} -> {to}")
 
 
 def main() -> None:
@@ -108,13 +117,32 @@ def main() -> None:
     ap.add_argument("--crop", help="x,y,w,h after masking")
     ap.add_argument("--width", type=int, default=0)
     ap.add_argument("--blank", action="append", default=[], help="x,y,w,h in the source: paint over with the colour at its top-left (repeatable)")
+    ap.add_argument("--keep-identity", action="store_true", help="keep the banner account block, status bar and prompt rows")
     ap.add_argument("--squash", help="y1,y2: remove the empty rows between y1 and y2 (an empty terminal area)")
     a = ap.parse_args()
+    rows: set[int] = set()
+    if not a.keep_identity:
+        src_img = Image.open(a.src).convert("RGB")
+        tmp = a.src.parent / f".cut-{a.src.stem}.png"
+        for scale in (1, 2):
+            src_img.resize((src_img.width * scale, src_img.height * scale), Image.LANCZOS).save(tmp)
+            for line in boxes(tmp, scale):
+                if CUT_LINE.search(line["text"].strip()) and line["box"][1] > 85:
+                    x, y, w, h = line["box"]
+                    rows.update(range(max(86, y - 2), min(src_img.height, y + h + 3)))
+        tmp.unlink(missing_ok=True)
     img, done = mask(a.src)
     for b in a.blank:
         x, y, w, h = (int(v) for v in b.split(","))
         ImageDraw.Draw(img).rectangle([x, y, x + w, y + h], fill=img.getpixel((max(0, x - 1), max(0, y - 1))))
         done.append(f"blank {b}")
+    if rows:
+        keep = [yy for yy in range(img.height) if yy not in rows]
+        out = Image.new("RGB", (img.width, len(keep)))
+        for i, yy in enumerate(keep):
+            out.paste(img.crop((0, yy, img.width, yy + 1)), (0, i))
+        img = out
+        done.append(f"cut {len(rows)} rows")
     if not a.squash:   # the longest run of plain rows below the Cloud Shell toolbar, kept at 16 rows
         px, run, best = img.load(), None, (0, 0)
         for yy in range(90, img.height):
