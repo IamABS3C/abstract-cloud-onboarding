@@ -1,0 +1,34 @@
+#!/usr/bin/expect -f
+# Interactive mode in a real pseudo-terminal (not --input-file): open the menu, open 1. Setup checks, run Check, go Back,
+# open the Azure resources browser, Back, then Quit. Usage: interactive_pty.exp SETTINGS REPORTDIR
+set timeout 240
+set settings [lindex $argv 0]
+set rdir [lindex $argv 1]
+set env(TERM) xterm-256color
+stty columns 140 rows 45
+spawn /usr/local/microsoft/powershell/7/pwsh -NoProfile -File as.ps1 --settings $settings --report-dir $rdir --no-update-check --engine cli
+expect {
+  -re "Q Quit" {}
+  timeout { puts "\nTIMEOUT waiting for the main menu"; exit 3 }
+}
+send "1"
+expect {
+  -re "Check" {}
+  timeout { puts "\nTIMEOUT waiting for the Setup screen"; exit 3 }
+}
+send "\r"
+expect {
+  -re "Resource provider" {}
+  timeout { puts "\nTIMEOUT waiting for setup results"; exit 3 }
+}
+sleep 2
+send "b"
+sleep 2
+send "q"
+expect {
+  eof {}
+  timeout { puts "\nTIMEOUT waiting to quit"; exit 3 }
+}
+catch wait result
+puts "\nEXIT [lindex $result 3]"
+exit [lindex $result 3]

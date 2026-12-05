@@ -1,0 +1,3618 @@
+# abstract-sentinel round 6, engine cli, tenant acme (k5ZkaL1zrx), 2026-12-05T20:12:05Z
+# resource group abs-r6-cli-acme-12051704 (scratch), workspace abs-r6-cli-acme-ws
+
+$ abstract-sentinel setup status
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201207Z.log
+
+1. Setup checks
+  OK     PowerShell                                       want 7.2 or later (7.4 for the full-screen menu) have 7.6.2
+  OK     Azure CLI                                        want any (the default engine) have 2.87.0
+  OK     Az.Accounts                                      want 5.5.5        have 5.5.5
+  OK     Az.Resources                                     want 10.2.3       have 10.2.3
+  OK     PwshSpectreConsole                               want 2.6.3        have 2.6.3
+  CHECK  other-version  Microsoft.Graph.Authentication                   want 2.41.2       have 2.37.0
+  optional Microsoft.Graph.Security want 2.41.2 have -
+  OK     Microsoft.PowerShell.SecretManagement            want 1.1.2        have 1.1.2
+  optional Microsoft.PowerShell.SecretStore want 1.0.6 have -
+  CHECK  missing  az extension log-analytics                       want 1.0.0b3      have -
+  OK     Resource provider Microsoft.OperationalInsights  want Registered   have Registered
+  OK     Resource provider Microsoft.Insights             want Registered   have Registered
+  OK     Resource provider Microsoft.SecurityInsights     want Registered   have Registered
+  OK     Resource provider Microsoft.OperationsManagement want Registered   have Registered
+  OK     Resource provider Microsoft.Logic                want Registered   have Registered
+  OK     Resource provider Microsoft.Web                  want Registered   have Registered
+  OK     Resource provider Microsoft.KeyVault             want Registered   have Registered
+  OK     Resource provider Microsoft.ContainerInstance    want Registered   have Registered
+  OK     Resource provider Microsoft.Storage              want Registered   have Registered
+  OK     Resource provider Microsoft.ManagedIdentity      want Registered   have Registered
+  OK     Your roles on /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704 want Owner, or Contributor and User Access Administrator have Key Vault Secrets User, Owner
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201207Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T201207Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "setup status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:12:26.5564920Z",
+   "section": "setup",
+   "item": "checks",
+   "action": "status",
+   "result": "warning",
+   "detail": "21 checks"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel setup install --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201229Z.log
+
+1. Setup checks
+  OK     PowerShell                                       want 7.2 or later (7.4 for the full-screen menu) have 7.6.2
+  OK     Azure CLI                                        want any (the default engine) have 2.87.0
+  OK     Az.Accounts                                      want 5.5.5        have 5.5.5
+  OK     Az.Resources                                     want 10.2.3       have 10.2.3
+  OK     PwshSpectreConsole                               want 2.6.3        have 2.6.3
+  CHECK  other-version  Microsoft.Graph.Authentication                   want 2.41.2       have 2.37.0
+  optional Microsoft.Graph.Security want 2.41.2 have -
+  OK     Microsoft.PowerShell.SecretManagement            want 1.1.2        have 1.1.2
+  optional Microsoft.PowerShell.SecretStore want 1.0.6 have -
+  CHECK  missing  az extension log-analytics                       want 1.0.0b3      have -
+  OK     Resource provider Microsoft.OperationalInsights  want Registered   have Registered
+  OK     Resource provider Microsoft.Insights             want Registered   have Registered
+  OK     Resource provider Microsoft.SecurityInsights     want Registered   have Registered
+  OK     Resource provider Microsoft.OperationsManagement want Registered   have Registered
+  OK     Resource provider Microsoft.Logic                want Registered   have Registered
+  OK     Resource provider Microsoft.Web                  want Registered   have Registered
+  OK     Resource provider Microsoft.KeyVault             want Registered   have Registered
+  OK     Resource provider Microsoft.ContainerInstance    want Registered   have Registered
+  OK     Resource provider Microsoft.Storage              want Registered   have Registered
+  OK     Resource provider Microsoft.ManagedIdentity      want Registered   have Registered
+  OK     Your roles on /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704 want Owner, or Contributor and User Access Administrator have Key Vault Secrets User, Owner
+  ERROR  The property 'Count' cannot be found on this object. Verify that the property exists.
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201229Z.html
+# exit code 1
+# run record abstract-sentinel-20261205T201229Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "setup install",
+ "exitCode": 1,
+ "steps": [
+  {
+   "time": "2026-12-05T20:12:43.1416520Z",
+   "section": "setup",
+   "item": "checks",
+   "action": "status",
+   "result": "warning",
+   "detail": "21 checks"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel settings show
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201245Z.log
+{
+  "schema": "abstract-sentinel-settings/1",
+  "engine": "cli",
+  "subscriptionId": "507fb9e4-adf6-4813-aee4-793198e23390",
+  "resourceGroup": "abs-r6-cli-acme-12051704",
+  "location": "eastus",
+  "workspace": {
+    "name": "abs-r6-cli-acme-ws",
+    "create": false,
+    "retentionDays": 90
+  },
+  "identity": {
+    "appName": "abs-r6-cli-acme-app",
+    "clientId": "4e61a4ed-9d9e-4473-a1c8-5071ddb9bac5",
+    "objectId": "",
+    "createdByTool": false,
+    "managedIdentityName": "abstract-sentinel-identity"
+  },
+  "keyVault": {
+    "name": "abs6cli6985d6",
+    "apiKeySecretName": "abstract-api-key",
+    "clientSecretName": "abstract-sentinel-client-secret"
+  },
+  "intake": {
+    "dataCollectionEndpointName": "abstract-dce",
+    "dataCollectionRuleName": "abstract-dcr",
+    "vendors": "okta",
+    "families": [],
+    "storeOnce": true,
+    "fallbackTable": "whenNeeded",
+    "asim": [],
+    "lakeTable": "",
+    "lakeCategories": [],
+    "contentHub": false
+  },
+  "content": {
+    "choice": "dataplane-content",
+    "parts": [
+      "connector",
+      "parsers",
+      "analytics-rules",
+      "hunting-queries",
+      "workbooks",
+      "automation-rules"
+    ],
+    "enableRules": false
+  },
+  "playbooks": {
+    "install": true,
+    "lookbackHours": 24,
+    "grantSentinelAutomationRole": true
+  },
+  "abstract": {
+    "baseUrl": "https://api.abstractsecurity.app",
+    "vendorAccountId": "k5ZkaL1zrx",
+    "destinationName": "abstract-sentinel-r6-cli-abs-r6-cli-acme-12051704",
+    "integrationId": "default.azure_sentinel_destination.0_1_1",
+    "active": false,
+    "apiKeyDays": 90,
+    "destinationId": "",
+    "createdKeyId": ""
+  },
+  "discovery": {
+    "days": 30,
+    "outputFolder": "abstract-sentinel-discovery",
+    "subscriptionReader": true,
+    "workspaceResourceGroup": ""
+  },
+  "pieceParameters": {},
+  "install": {
+    "mode": "stacks",
+    "keptByStack": {}
+  }
+}
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201245Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T201245Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "settings show",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:12:46.7931810Z",
+   "section": "settings",
+   "item": "file",
+   "action": "show",
+   "result": "ok",
+   "detail": "/Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/settings.json"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel settings save
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201249Z.log
+  OK     Saved /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/settings.json (no secrets)
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201249Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T201249Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "settings save",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:12:50.5283190Z",
+   "section": "settings",
+   "item": "file",
+   "action": "save",
+   "result": "changed",
+   "detail": "/Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/settings.json"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel settings export-arm --out /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/exported.parameters.json
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201252Z.log
+  OK     Wrote ARM parameters /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/exported.parameters.json (secure parameters left out)
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201252Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T201252Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "settings export-arm",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:12:54.0456740Z",
+   "section": "settings",
+   "item": "arm",
+   "action": "export",
+   "result": "changed",
+   "detail": "/Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/exported.parameters.json"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel settings import-arm --file /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/exported.parameters.json --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201256Z.log
+  OK     Imported /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/exported.parameters.json into /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/exported.parameters.json
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201256Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T201256Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "settings import-arm",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:12:58.0154120Z",
+   "section": "settings",
+   "item": "arm",
+   "action": "import",
+   "result": "changed",
+   "detail": "/Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/exported.parameters.json -> /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/exported.parameters.json"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel identity status
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201300Z.log
+
+3. Identity: status
+  OK     app                                installed         abs-r6-cli-acme-app, client ID 4e61a4ed-9d9e-4473-a1c8-5071ddb9bac5, service principal 0d25c94e-8cd1-49b7-8f6f-b31ed9442e0d, created by this tool
+  managed-identity not installed no managed identity abstract-sentinel-identity
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201300Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T201300Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "identity status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:13:03.9872790Z",
+   "section": "identity",
+   "item": "app",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: abs-r6-cli-acme-app, client ID 4e61a4ed-9d9e-4473-a1c8-5071ddb9bac5, service principal 0d25c94e-8cd1-49b7-8f6f-b31ed9442e0d, created by this tool"
+  },
+  {
+   "time": "2026-12-05T20:13:05.1390640Z",
+   "section": "identity",
+   "item": "managed-identity",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no managed identity abstract-sentinel-identity"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel workspace status
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201307Z.log
+
+4. Workspace: status
+  OK     resource-group                     installed         abs-r6-cli-acme-12051704 in eastus, created by this tool
+  OK     workspace                          installed         abs-r6-cli-acme-ws in eastus, retention 90 days, created by this tool
+  OK     sentinel                           installed         Microsoft Sentinel is on for abs-r6-cli-acme-ws
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201307Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T201307Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "workspace status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:13:10.7635930Z",
+   "section": "workspace",
+   "item": "resource-group",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: abs-r6-cli-acme-12051704 in eastus, created by this tool"
+  },
+  {
+   "time": "2026-12-05T20:13:11.3906870Z",
+   "section": "workspace",
+   "item": "workspace",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: abs-r6-cli-acme-ws in eastus, retention 90 days, created by this tool"
+  },
+  {
+   "time": "2026-12-05T20:13:12.9152320Z",
+   "section": "workspace",
+   "item": "sentinel",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: Microsoft Sentinel is on for abs-r6-cli-acme-ws"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel intake status
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201315Z.log
+
+5. Data intake: status
+  solution not installed no deployment record
+  OK     intake                             installed         deployed 12/05/2026 17:07:24 (stack abstract-sentinel-data), same template as the catalog
+  OK     vendor-okta                        installed         4 resource(s) in a deployment stack
+  OK     vendor-csl-cef                     installed         3 resource(s) in a deployment stack
+  OK     vendor-csl-acs                     installed         3 resource(s) in a deployment stack
+  OK     vendor-syslog                      installed         3 resource(s) in a deployment stack
+  OK     vendor-aws-cloudtrail              installed         3 resource(s) in a deployment stack
+  OK     vendor-crowdstrike-hosts           installed         3 resource(s) in a deployment stack
+  OK     vendor-asim-alert                  installed         3 resource(s) in a deployment stack
+  OK     vendor-asim-dhcp                   installed         3 resource(s) in a deployment stack
+  OK     vendor-asim-user-management        installed         3 resource(s) in a deployment stack
+  OK     vendor-windows-securityevent       installed         3 resource(s) in a deployment stack
+  OK     vendor-crowdstrike-fdr             installed         3 resource(s) in a deployment stack
+  OK     vendor-aws-vpcflow                 installed         3 resource(s) in a deployment stack
+  OK     vendor-zscaler-nss-web             installed         3 resource(s) in a deployment stack
+  OK     vendor-syslog-appliances           installed         3 resource(s) in a deployment stack
+  OK     vendor-cisco-umbrella              installed         3 resource(s) in a deployment stack
+  OK     family-csl                         installed         3 resource(s) in a deployment stack
+  OK     family-syslog                      installed         3 resource(s) in a deployment stack
+  OK     family-windows                     installed         3 resource(s) in a deployment stack
+  OK     family-cloud                       installed         3 resource(s) in a deployment stack
+  OK     family-endpoint                    installed         3 resource(s) in a deployment stack
+  OK     family-saas                        installed         4 resource(s) in a deployment stack
+  data-connector not installed no deployment record
+  OK     api-connector                      installed         deployed 12/05/2026 19:52:15, same template as the catalog
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201315Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T201315Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "intake status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:13:18.9218310Z",
+   "section": "intake",
+   "item": "solution",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:13:24.3487850Z",
+   "section": "intake",
+   "item": "intake",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/05/2026 17:07:24 (stack abstract-sentinel-data), same template as the catalog"
+  },
+  {
+   "time": "2026-12-05T20:13:26.5086850Z",
+   "section": "intake",
+   "item": "vendor-okta",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 4 resource(s) in a deployment stack"
+  },
+  {
+   "time": "2026-12-05T20:13:28.0740380Z",
+   "section": "intake",
+   "item": "vendor-csl-cef",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 3 resource(s) in a deployment stack"
+  },
+  {
+   "time": "2026-12-05T20:13:28.6553220Z",
+   "section": "intake",
+   "item": "vendor-csl-acs",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 3 resource(s) in a deployment stack"
+  },
+  {
+   "time": "2026-12-05T20:13:29.4200370Z",
+   "section": "intake",
+   "item": "vendor-syslog",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 3 resource(s) in a deployment stack"
+  },
+  {
+   "time": "2026-12-05T20:13:29.8837400Z",
+   "section": "intake",
+   "item": "vendor-aws-cloudtrail",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 3 resource(s) in a deployment stack"
+  },
+  {
+   "time": "2026-12-05T20:13:30.5633650Z",
+   "section": "intake",
+   "item": "vendor-crowdstrike-hosts",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 3 resource(s) in a deployment stack"
+  },
+  {
+   "time": "2026-12-05T20:13:31.9943880Z",
+   "section": "intake",
+   "item": "vendor-asim-alert",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 3 resource(s) in a deployment stack"
+  },
+  {
+   "time": "2026-12-05T20:13:32.4465270Z",
+   "section": "intake",
+   "item": "vendor-asim-dhcp",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 3 resource(s) in a deployment stack"
+  },
+  {
+   "time": "2026-12-05T20:13:32.9235370Z",
+   "section": "intake",
+   "item": "vendor-asim-user-management",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 3 resource(s) in a deployment stack"
+  },
+  {
+   "time": "2026-12-05T20:13:33.4047280Z",
+   "section": "intake",
+   "item": "vendor-windows-securityevent",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 3 resource(s) in a deployment stack"
+  },
+  {
+   "time": "2026-12-05T20:13:35.2663630Z",
+   "section": "intake",
+   "item": "vendor-crowdstrike-fdr",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 3 resource(s) in a deployment stack"
+  },
+  {
+   "time": "2026-12-05T20:13:35.9315640Z",
+   "section": "intake",
+   "item": "vendor-aws-vpcflow",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 3 resource(s) in a deployment stack"
+  },
+  {
+   "time": "2026-12-05T20:13:36.3392390Z",
+   "section": "intake",
+   "item": "vendor-zscaler-nss-web",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 3 resource(s) in a deployment stack"
+  },
+  {
+   "time": "2026-12-05T20:13:37.8353320Z",
+   "section": "intake",
+   "item": "vendor-syslog-appliances",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 3 resource(s) in a deployment stack"
+  },
+  {
+   "time": "2026-12-05T20:13:38.4947380Z",
+   "section": "intake",
+   "item": "vendor-cisco-umbrella",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 3 resource(s) in a deployment stack"
+  },
+  {
+   "time": "2026-12-05T20:13:39.2639700Z",
+   "section": "intake",
+   "item": "family-csl",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 3 resource(s) in a deployment stack"
+  },
+  {
+   "time": "2026-12-05T20:13:39.6567960Z",
+   "section": "intake",
+   "item": "family-syslog",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 3 resource(s) in a deployment stack"
+  },
+  {
+   "time": "2026-12-05T20:13:40.1891300Z",
+   "section": "intake",
+   "item": "family-windows",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 3 resource(s) in a deployment stack"
+  },
+  {
+   "time": "2026-12-05T20:13:40.7590980Z",
+   "section": "intake",
+   "item": "family-cloud",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 3 resource(s) in a deployment stack"
+  },
+  {
+   "time": "2026-12-05T20:13:41.3959650Z",
+   "section": "intake",
+   "item": "family-endpoint",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 3 resource(s) in a deployment stack"
+  },
+  {
+   "time": "2026-12-05T20:13:41.8690400Z",
+   "section": "intake",
+   "item": "family-saas",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 4 resource(s) in a deployment stack"
+  },
+  {
+   "time": "2026-12-05T20:13:42.8989370Z",
+   "section": "intake",
+   "item": "data-connector",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:13:44.3401250Z",
+   "section": "intake",
+   "item": "api-connector",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/05/2026 19:52:15, same template as the catalog"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel content status
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201347Z.log
+
+6. Content: status
+  content not installed no deployment record
+  OK     parser                             installed         deployed 12/05/2026 17:08:14, same template as the catalog
+  rule-high-or-critical not installed no deployment record
+  rule-repeated-auth-failures not installed no deployment record
+  OK     rule-finding                       installed         deployed 12/05/2026 17:08:40, same template as the catalog
+  rule-data-stopped not installed no deployment record
+  rule-new-source not installed no deployment record
+  rule-ingestion-errors not installed no deployment record
+  hunt-rare-product not installed no deployment record
+  hunt-high-risk-identities not installed no deployment record
+  hunt-daily-value-summary not installed no deployment record
+  hunt-sources-only-in-abstract-table not installed no deployment record
+  workbook not installed no deployment record
+  workbook-operations not installed no deployment record
+  workbook-detection-response not installed no deployment record
+  workbook-cost-value not installed no deployment record
+  workbook-assessment not installed no deployment record
+  hub-okta not installed no deployment record
+  hub-crowdstrike-hosts not installed no deployment record
+  hub-csl-cef not installed no deployment record
+  hub-csl-acs not installed no deployment record
+  hub-syslog not installed no deployment record
+  hub-aws-cloudtrail not installed no deployment record
+  hub-windows-securityevent not installed no deployment record
+  hub-crowdstrike-fdr not installed no deployment record
+  hub-aws-vpcflow not installed no deployment record
+  hub-zscaler-nss-web not installed no deployment record
+  hub-syslog-appliances not installed no deployment record
+  hub-cisco-umbrella not installed no deployment record
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201347Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T201347Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "content status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:13:52.4888330Z",
+   "section": "content",
+   "item": "content",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:13:53.5826770Z",
+   "section": "content",
+   "item": "parser",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/05/2026 17:08:14, same template as the catalog"
+  },
+  {
+   "time": "2026-12-05T20:13:55.4172900Z",
+   "section": "content",
+   "item": "rule-high-or-critical",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:13:55.9215590Z",
+   "section": "content",
+   "item": "rule-repeated-auth-failures",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:13:56.9706980Z",
+   "section": "content",
+   "item": "rule-finding",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/05/2026 17:08:40, same template as the catalog"
+  },
+  {
+   "time": "2026-12-05T20:13:57.6437290Z",
+   "section": "content",
+   "item": "rule-data-stopped",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:13:58.2110320Z",
+   "section": "content",
+   "item": "rule-new-source",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:13:58.8089730Z",
+   "section": "content",
+   "item": "rule-ingestion-errors",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:13:59.1252510Z",
+   "section": "content",
+   "item": "hunt-rare-product",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:13:59.8143410Z",
+   "section": "content",
+   "item": "hunt-high-risk-identities",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:14:00.5125500Z",
+   "section": "content",
+   "item": "hunt-daily-value-summary",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:14:01.0413500Z",
+   "section": "content",
+   "item": "hunt-sources-only-in-abstract-table",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:14:01.8439770Z",
+   "section": "content",
+   "item": "workbook",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:14:02.3498080Z",
+   "section": "content",
+   "item": "workbook-operations",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:14:02.7246940Z",
+   "section": "content",
+   "item": "workbook-detection-response",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:14:03.0736010Z",
+   "section": "content",
+   "item": "workbook-cost-value",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:14:03.5344630Z",
+   "section": "content",
+   "item": "workbook-assessment",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:14:04.3722470Z",
+   "section": "content",
+   "item": "hub-okta",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:14:04.9290620Z",
+   "section": "content",
+   "item": "hub-crowdstrike-hosts",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:14:05.7765130Z",
+   "section": "content",
+   "item": "hub-csl-cef",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:14:06.2436900Z",
+   "section": "content",
+   "item": "hub-csl-acs",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:14:06.8013010Z",
+   "section": "content",
+   "item": "hub-syslog",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:14:07.2722960Z",
+   "section": "content",
+   "item": "hub-aws-cloudtrail",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:14:07.7446150Z",
+   "section": "content",
+   "item": "hub-windows-securityevent",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:14:08.1922710Z",
+   "section": "content",
+   "item": "hub-crowdstrike-fdr",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:14:08.6286330Z",
+   "section": "content",
+   "item": "hub-aws-vpcflow",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:14:09.6237810Z",
+   "section": "content",
+   "item": "hub-zscaler-nss-web",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:14:10.2502680Z",
+   "section": "content",
+   "item": "hub-syslog-appliances",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:14:10.9306520Z",
+   "section": "content",
+   "item": "hub-cisco-umbrella",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel playbooks status
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201413Z.log
+
+7. Playbooks: status
+  OK     playbook-connector                 installed         deployed 12/05/2026 19:11:11, same template as the catalog
+  OK     playbook-enrich                    installed         deployed 12/05/2026 19:12:07, same template as the catalog
+  OK     playbook-verdict                   installed         deployed 12/05/2026 19:13:07, same template as the catalog
+  OK     playbook-tune                      installed         deployed 12/05/2026 19:14:14, same template as the catalog
+  OK     keyvault                           installed         abs6cli6985d6, secrets: abstract-api-key, abstract-sentinel-client-secret, created by this tool
+  OK     automation-rules                   installed         2 of 2: Abstract Security - Run ASTRO Verdict on Abstract incidents (off); Abstract Security - Tune at source on closed Abstract incidents (off)
+  OK     automation-grant                   installed         Microsoft Sentinel Automation Contributor for Azure Security Insights on abs-r6-cli-acme-12051704
+  playbook-test action runs on request
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201413Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T201413Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "playbooks status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:14:17.5545730Z",
+   "section": "playbooks",
+   "item": "playbook-connector",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/05/2026 19:11:11, same template as the catalog"
+  },
+  {
+   "time": "2026-12-05T20:14:19.6705880Z",
+   "section": "playbooks",
+   "item": "playbook-enrich",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/05/2026 19:12:07, same template as the catalog"
+  },
+  {
+   "time": "2026-12-05T20:14:21.1070930Z",
+   "section": "playbooks",
+   "item": "playbook-verdict",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/05/2026 19:13:07, same template as the catalog"
+  },
+  {
+   "time": "2026-12-05T20:14:22.5330080Z",
+   "section": "playbooks",
+   "item": "playbook-tune",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/05/2026 19:14:14, same template as the catalog"
+  },
+  {
+   "time": "2026-12-05T20:14:23.5873090Z",
+   "section": "playbooks",
+   "item": "keyvault",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: abs6cli6985d6, secrets: abstract-api-key, abstract-sentinel-client-secret, created by this tool"
+  },
+  {
+   "time": "2026-12-05T20:14:24.8303870Z",
+   "section": "playbooks",
+   "item": "automation-rules",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 2 of 2: Abstract Security - Run ASTRO Verdict on Abstract incidents (off); Abstract Security - Tune at source on closed Abstract incidents (off)"
+  },
+  {
+   "time": "2026-12-05T20:14:27.2405870Z",
+   "section": "playbooks",
+   "item": "automation-grant",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: Microsoft Sentinel Automation Contributor for Azure Security Insights on abs-r6-cli-acme-12051704"
+  },
+  {
+   "time": "2026-12-05T20:14:27.2715430Z",
+   "section": "playbooks",
+   "item": "playbook-test",
+   "action": "status",
+   "result": "ok",
+   "detail": "action: runs on request"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel KEY:abstract status
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201430Z.log
+
+8. Abstract: status
+  abstract-destination not installed no deployment record
+  OK     abstract-key                       installed         secret abstract-api-key in abs6cli6985d6, updated 1796490550
+  abstract-key-new not installed this tool has not made a key for this setup
+  OK     destination                        installed         abstract-sentinel-r6-cli-abs-r6-cli-acme-12051704 (TXUDaFWj4hkeOSfT8LEU2), made outside this tool
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201430Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T201430Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "abstract status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:14:35.2989400Z",
+   "section": "abstract",
+   "item": "abstract-destination",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:14:40.2195130Z",
+   "section": "abstract",
+   "item": "abstract-key",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: secret abstract-api-key in abs6cli6985d6, updated 1796490550"
+  },
+  {
+   "time": "2026-12-05T20:14:40.2386440Z",
+   "section": "abstract",
+   "item": "abstract-key-new",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: this tool has not made a key for this setup"
+  },
+  {
+   "time": "2026-12-05T20:14:43.2313490Z",
+   "section": "abstract",
+   "item": "destination",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: abstract-sentinel-r6-cli-abs-r6-cli-acme-12051704 (TXUDaFWj4hkeOSfT8LEU2), made outside this tool"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel KEY:abstract fields
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201445Z.log
+Destination 1: rule abstract-dcr
+  tenant_id                  35939e4f-8ad1-41ce-a965-5e49941737bb
+  client_id                  4e61a4ed-9d9e-4473-a1c8-5071ddb9bac5
+  data_collection_endpoint   https://abstract-dce-9bex.eastus-1.ingest.monitor.azure.com
+  data_collection_rule_id    dcr-cf088bb0a0ed42479867dbdbb00dee10
+  log_stream_name            Custom-AbstractEventLogs_CL
+  client_secret              (not written: Key Vault abs6cli6985d6 secret abstract-sentinel-client-secret)
+  OK     Wrote /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-destination-fields.csv and .json: 1 destination(s), one per Data Collection Rule
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201445Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T201445Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "abstract fields",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:14:50.8418450Z",
+   "section": "abstract",
+   "item": "fields",
+   "action": "run",
+   "result": "ok",
+   "detail": "1 destination(s), /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-destination-fields.csv"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel discovery status
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201453Z.log
+
+9. Discovery: status
+  discovery-azure not installed no deployment record
+  inventory-workbook not installed no deployment record
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201453Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T201453Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "discovery status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:14:58.2093760Z",
+   "section": "discovery",
+   "item": "discovery-azure",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T20:14:58.8934950Z",
+   "section": "discovery",
+   "item": "inventory-workbook",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel versions
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201501Z.log
+
+Installed versus the latest
+  item           intake
+  installed      template 8d9f2167
+  latest         template 8d9f2167
+  state          installed
+
+  item           vendor-okta
+  installed      template dd7107a2
+  latest         template dd7107a2
+  state          installed
+
+  item           vendor-csl-cef
+  installed      template 35048352
+  latest         template 35048352
+  state          installed
+
+  item           vendor-csl-acs
+  installed      template c49a1d1b
+  latest         template c49a1d1b
+  state          installed
+
+  item           vendor-syslog
+  installed      template e4e3dd0d
+  latest         template e4e3dd0d
+  state          installed
+
+  item           vendor-aws-cloudtrail
+  installed      template 8e065a2a
+  latest         template 8e065a2a
+  state          installed
+
+  item           vendor-crowdstrike-hosts
+  installed      template 2c1266ef
+  latest         template 2c1266ef
+  state          installed
+
+  item           vendor-asim-alert
+  installed      template 3746afe4
+  latest         template 3746afe4
+  state          installed
+
+  item           vendor-asim-dhcp
+  installed      template 9d331ff3
+  latest         template 9d331ff3
+  state          installed
+
+  item           vendor-asim-user-management
+  installed      template 79706d07
+  latest         template 79706d07
+  state          installed
+
+  item           vendor-windows-securityevent
+  installed      template a0219a24
+  latest         template a0219a24
+  state          installed
+
+  item           vendor-crowdstrike-fdr
+  installed      template a353f038
+  latest         template a353f038
+  state          installed
+
+  item           vendor-aws-vpcflow
+  installed      template 3be89f4e
+  latest         template 3be89f4e
+  state          installed
+
+  item           vendor-zscaler-nss-web
+  installed      template d97ff9fc
+  latest         template d97ff9fc
+  state          installed
+
+  item           vendor-syslog-appliances
+  installed      template 30e88043
+  latest         template 30e88043
+  state          installed
+
+  item           vendor-cisco-umbrella
+  installed      template 707fc9cb
+  latest         template 707fc9cb
+  state          installed
+
+  item           family-csl
+  installed      template ff4ffa53
+  latest         template ff4ffa53
+  state          installed
+
+  item           family-syslog
+  installed      template d32573ec
+  latest         template d32573ec
+  state          installed
+
+  item           family-windows
+  installed      template 3389b6c0
+  latest         template 3389b6c0
+  state          installed
+
+  item           family-cloud
+  installed      template 9c4fef56
+  latest         template 9c4fef56
+  state          installed
+
+  item           family-endpoint
+  installed      template c228b1f8
+  latest         template c228b1f8
+  state          installed
+
+  item           family-saas
+  installed      template d2894c17
+  latest         template d2894c17
+  state          installed
+
+  item           parser
+  installed      template f23f5f60
+  latest         template f23f5f60
+  state          installed
+
+  item           rule-finding
+  installed      template f12bd4e2
+  latest         template f12bd4e2
+  state          installed
+
+  item           api-connector
+  installed      template a62432e4
+  latest         template a62432e4
+  state          installed
+
+  item           playbook-connector
+  installed      template ea78cf73
+  latest         template ea78cf73
+  state          installed
+
+  item           playbook-enrich
+  installed      template 79fa43db
+  latest         template 79fa43db
+  state          installed
+
+  item           playbook-verdict
+  installed      template 6fd79505
+  latest         template 6fd79505
+  state          installed
+
+  item           playbook-tune
+  installed      template 51c6a08e
+  latest         template 51c6a08e
+  state          installed
+
+  item           content package
+  installed      1.0.0
+  latest         4.1.2
+  state          update available
+
+  OK     Every installed item is the latest.
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201501Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T201501Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "versions",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:15:58.7837350Z",
+   "section": "diagnose",
+   "item": "versions",
+   "action": "status",
+   "result": "ok",
+   "detail": "30 installed, 0 with an update"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel routing
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201600Z.log
+
+Where events go (fallback table: When no other table takes the event (recommended))
+  source         Okta
+  rule           abstract-dcr
+  goesTo         OktaV2_CL
+  fallback table what its tables leave out: Okta records that are not System Log events (user objects, Access Gateway)
+
+  source         Every other source you send
+  rule           abstract-dcr
+  goesTo         AbstractEventLogs_CL
+  fallback table AbstractEventLogs_CL
+
+  Measured over the last 7 days of AbstractEventLogs_CL: 1 rows, 0.00 GB a day.
+  When no other table takes the event: about 0.00 GB a day (0 rows) of what the table holds today
+  would go to the selected vendor tables and leave it (measured with their selection, ASIM not
+  counted).
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201600Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T201600Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "routing",
+ "exitCode": 0,
+ "steps": [],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel diagnose --defender
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201610Z.log
+
+D. Diagnose (reads Azure, changes nothing)
+
+Installed versus the latest
+  item           intake
+  installed      template 8d9f2167
+  latest         template 8d9f2167
+  state          installed
+
+  item           vendor-okta
+  installed      template dd7107a2
+  latest         template dd7107a2
+  state          installed
+
+  item           vendor-csl-cef
+  installed      template 35048352
+  latest         template 35048352
+  state          installed
+
+  item           vendor-csl-acs
+  installed      template c49a1d1b
+  latest         template c49a1d1b
+  state          installed
+
+  item           vendor-syslog
+  installed      template e4e3dd0d
+  latest         template e4e3dd0d
+  state          installed
+
+  item           vendor-aws-cloudtrail
+  installed      template 8e065a2a
+  latest         template 8e065a2a
+  state          installed
+
+  item           vendor-crowdstrike-hosts
+  installed      template 2c1266ef
+  latest         template 2c1266ef
+  state          installed
+
+  item           vendor-asim-alert
+  installed      template 3746afe4
+  latest         template 3746afe4
+  state          installed
+
+  item           vendor-asim-dhcp
+  installed      template 9d331ff3
+  latest         template 9d331ff3
+  state          installed
+
+  item           vendor-asim-user-management
+  installed      template 79706d07
+  latest         template 79706d07
+  state          installed
+
+  item           vendor-windows-securityevent
+  installed      template a0219a24
+  latest         template a0219a24
+  state          installed
+
+  item           vendor-crowdstrike-fdr
+  installed      template a353f038
+  latest         template a353f038
+  state          installed
+
+  item           vendor-aws-vpcflow
+  installed      template 3be89f4e
+  latest         template 3be89f4e
+  state          installed
+
+  item           vendor-zscaler-nss-web
+  installed      template d97ff9fc
+  latest         template d97ff9fc
+  state          installed
+
+  item           vendor-syslog-appliances
+  installed      template 30e88043
+  latest         template 30e88043
+  state          installed
+
+  item           vendor-cisco-umbrella
+  installed      template 707fc9cb
+  latest         template 707fc9cb
+  state          installed
+
+  item           family-csl
+  installed      template ff4ffa53
+  latest         template ff4ffa53
+  state          installed
+
+  item           family-syslog
+  installed      template d32573ec
+  latest         template d32573ec
+  state          installed
+
+  item           family-windows
+  installed      template 3389b6c0
+  latest         template 3389b6c0
+  state          installed
+
+  item           family-cloud
+  installed      template 9c4fef56
+  latest         template 9c4fef56
+  state          installed
+
+  item           family-endpoint
+  installed      template c228b1f8
+  latest         template c228b1f8
+  state          installed
+
+  item           family-saas
+  installed      template d2894c17
+  latest         template d2894c17
+  state          installed
+
+  item           parser
+  installed      template f23f5f60
+  latest         template f23f5f60
+  state          installed
+
+  item           rule-finding
+  installed      template f12bd4e2
+  latest         template f12bd4e2
+  state          installed
+
+  item           api-connector
+  installed      template a62432e4
+  latest         template a62432e4
+  state          installed
+
+  item           playbook-connector
+  installed      template ea78cf73
+  latest         template ea78cf73
+  state          installed
+
+  item           playbook-enrich
+  installed      template 79fa43db
+  latest         template 79fa43db
+  state          installed
+
+  item           playbook-verdict
+  installed      template 6fd79505
+  latest         template 6fd79505
+  state          installed
+
+  item           playbook-tune
+  installed      template 51c6a08e
+  latest         template 51c6a08e
+  state          installed
+
+  item           content package
+  installed      1.0.0
+  latest         4.1.2
+  state          update available
+
+  OK     Every installed item is the latest.
+
+Workbooks
+  CHECK  No Abstract workbook in this resource group.
+
+Data Collection Rules
+  OK     abstract-dcr: writes Custom-AbstractEventLogs_CL, Custom-OktaV2_CL
+  OK     Abstract-Api-DCR: writes Custom-AbstractInsights_CL, Custom-AbstractMttx_CL, Custom-AbstractRules_CL, Custom-AbstractVolume_CL, Microsoft-ASimAlertEventLogs
+  OK     API connector installed: polls the Abstract API into AbstractInsights_CL, AbstractMttx_CL, AbstractRules_CL, AbstractVolume_CL
+
+Data flowing (last 24 hours)
+  A table with no rows is checked twice. No rows is not proof nothing was sent: new data takes minutes
+  to show, and Abstract sends the sources routed to this destination, no others.
+  OK     AbstractEventLogs_CL: 1 rows, last 12/5/2026 5:18:19 PM
+  CHECK  OktaV2_CL: no rows in 24 hours
+  OK     AbstractInsights_CL: 1353 rows, last 12/5/2026 8:16:14 PM
+  OK     AbstractMttx_CL: 3 rows, last 12/5/2026 8:16:11 PM
+  OK     AbstractRules_CL: 3000 rows, last 12/5/2026 8:16:13 PM
+  OK     AbstractVolume_CL: 216 rows, last 12/5/2026 8:16:12 PM
+  CHECK  ASimAlertEventLogs: no rows in 24 hours
+  A 204 from the Data Collection Endpoint means the request was accepted, not that the rows were
+  stored: a transformation can drop them, and a field the table does not have is dropped without an
+  error. Arrival is proven by the table itself, with a query such as:
+    AbstractEventLogs_CL | where TimeGenerated > ago(1h) | summarize count() by vendor, product
+    DCRLogErrors | where TimeGenerated > ago(1h) | project TimeGenerated, InputStreamId, OperationName, Message
+
+Ingestion errors (DCRLogErrors)
+  OK     No rows in DCRLogErrors in 24 hours
+
+Analytics rules
+  Abstract Security - Finding: installed off
+  SentinelHealth has no rule runs for Abstract rules in 24 hours (health monitoring may be off, or the
+  rules are off).
+
+Permission to run playbooks
+  OK     Microsoft Sentinel Automation Contributor for Azure Security Insights on abs-r6-cli-acme-12051704
+
+Playbook runs
+  OK     Abstract-Enrich-Incident: Succeeded 12/05/2026 19:34:54; Succeeded 12/05/2026 19:17:28; Succeeded 12/05/2026 17:27:48
+  OK     Abstract-Verdict: Succeeded 12/05/2026 19:44:16; Succeeded 12/05/2026 19:42:55; Succeeded 12/05/2026 19:40:43; Succeeded 12/05/2026 19:38:13; Succeeded 12/05/2026 19:36:52
+  OK     Abstract-Tune-At-Source: Succeeded 12/05/2026 19:48:13; Succeeded 12/05/2026 19:46:52; Succeeded 12/05/2026 19:27:50; Succeeded 12/05/2026 17:46:36; Succeeded 12/05/2026 17:37:46
+
+Microsoft Defender XDR incidents (read-only)
+  Microsoft.Graph.Authentication 2.41.2 is needed for this and is not installed.
+
+About to change: install PowerShell module Microsoft.Graph.Authentication 2.41.2 for this user from PSGallery
+  ERROR  Stopped before the change: add --yes to allow it.
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201610Z.html
+# exit code 5
+# run record abstract-sentinel-20261205T201610Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "diagnose",
+ "exitCode": 5,
+ "steps": [
+  {
+   "time": "2026-12-05T20:17:10.1284760Z",
+   "section": "diagnose",
+   "item": "versions",
+   "action": "status",
+   "result": "ok",
+   "detail": "30 installed, 0 with an update"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel bundle
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201753Z.log
+  OK     Diagnostic bundle: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-diagnostics-20261205T201754Z.zip
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201753Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T201753Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "bundle",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:18:16.4957390Z",
+   "section": "diagnose",
+   "item": "bundle",
+   "action": "run",
+   "result": "changed",
+   "detail": "/Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-diagnostics-20261205T201754Z.zip"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel reports
+
+R. Reports in /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme
+  2026-12-05T20:17:53  bundle                       Azure CLI      1 steps
+  2026-12-05T20:16:10  diagnose                     Azure CLI      1 steps
+  2026-12-05T20:16:00  routing                      Azure CLI      0 steps
+  2026-12-05T20:15:01  versions                     Azure CLI      1 steps
+  2026-12-05T20:14:53  discovery status             Azure CLI      2 steps
+  2026-12-05T20:14:45  abstract fields              Azure CLI      1 steps
+  2026-12-05T20:14:30  abstract status              Azure CLI      4 steps
+  2026-12-05T20:14:13  playbooks status             Azure CLI      8 steps
+  2026-12-05T20:13:47  content status               Azure CLI      29 steps
+  2026-12-05T20:13:15  intake status                Azure CLI      25 steps
+  2026-12-05T20:13:07  workspace status             Azure CLI      3 steps
+  2026-12-05T20:13:00  identity status              Azure CLI      2 steps
+  2026-12-05T20:12:56  settings import-arm          Azure CLI      1 steps
+  2026-12-05T20:12:52  settings export-arm          Azure CLI      1 steps
+  2026-12-05T20:12:49  settings save                Azure CLI      1 steps
+  Open the .html file beside each record in a browser; the .log beside it holds every call (secrets
+  removed).
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201820Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T201820Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "reports",
+ "exitCode": 0,
+ "steps": [],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel update --check
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201824Z.log
+
+U. Update
+  Running 1.1.0. Templates and updates from
+  /Users/mherbert/Documents/GitHub/aco-round6/templates/azure.
+  CHECK  Could not read the manifest to check for an update.
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201824Z.html
+# exit code 1
+# run record abstract-sentinel-20261205T201824Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "update",
+ "exitCode": 1,
+ "steps": [
+  {
+   "time": "2026-12-05T20:18:25.7600750Z",
+   "section": "update",
+   "item": "tool",
+   "action": "status",
+   "result": "warning",
+   "detail": "manifest not reachable"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel list items
+identity   app                                    rest      Entra app registration for Abstract
+identity   managed-identity                       rest      Managed identity
+workspace  resource-group                         rest      Resource group
+workspace  workspace                              rest      Log Analytics workspace
+workspace  sentinel                               rest      Microsoft Sentinel on the workspace
+intake     solution                               template  Everything in one deployment
+intake     intake                                 template  Data collection (endpoint, rule, tables, routes)
+content    content                                template  All Abstract content
+intake     vendor-okta                            template  Okta
+intake     vendor-csl-cef                         template  CEF sources
+intake     vendor-csl-acs                         template  Cisco ASA, FortiGate and F5 ASM
+intake     vendor-syslog                          template  Syslog (Linux, Nutanix, Infoblox)
+intake     vendor-aws-cloudtrail                  template  AWS CloudTrail
+intake     vendor-crowdstrike-hosts               template  CrowdStrike Falcon hosts
+intake     vendor-asim-alert                      template  ASIM Alert (Abstract findings)
+intake     vendor-asim-dhcp                       template  ASIM DHCP
+intake     vendor-asim-user-management            template  ASIM User Management
+intake     vendor-windows-securityevent           template  Windows Security events
+intake     vendor-crowdstrike-fdr                 template  CrowdStrike FDR (8 ASim tables)
+intake     vendor-aws-vpcflow                     template  AWS VPC Flow Logs
+intake     vendor-zscaler-nss-web                 template  Zscaler NSS web logs
+intake     vendor-syslog-appliances               template  Syslog (ISC BIND, Sophos XG, Veeam)
+intake     vendor-cisco-umbrella                  template  Cisco Umbrella (web, DNS, firewall)
+intake     family-csl                             template  Family rule csl: CEF and other CommonSecurityLog sources
+intake     family-syslog                          template  Family rule syslog: Syslog sources
+intake     family-windows                         template  Family rule windows: Windows Security events
+intake     family-cloud                           template  Family rule cloud: AWS CloudTrail and VPC Flow Logs
+intake     family-endpoint                        template  Family rule endpoint: CrowdStrike Falcon
+intake     family-saas                            template  Family rule saas: Okta and Cisco Umbrella
+content    parser                                 template  Parser ASim_AbstractEvent
+intake     data-connector                         template  Data connector page Abstract Security
+content    rule-high-or-critical                  template  Abstract Security - High or Critical event
+content    rule-repeated-auth-failures            template  Abstract Security - Repeated auth failures followed by success
+content    rule-finding                           template  Abstract Security - Finding
+content    rule-data-stopped                      template  Abstract Security - Data stopped arriving
+content    rule-new-source                        template  Abstract Security - New source seen
+content    rule-ingestion-errors                  template  Abstract Security - Ingestion errors
+content    hunt-rare-product                      template  Abstract Security - Rare or newly-seen product activity
+content    hunt-high-risk-identities              template  Abstract Security - High cumulative-risk identities
+content    hunt-daily-value-summary               template  Abstract Security - Daily volume and aggregation summary
+content    hunt-sources-only-in-abstract-table    template  Abstract Security - Sources stored only in the Abstract table
+content    workbook                               template  Workbooks Abstract Security for Microsoft Sentinel (all four)
+content    workbook-operations                    template  Workbook Operations
+content    workbook-detection-response            template  Workbook Detection & Response
+content    workbook-cost-value                    template  Workbook Cost & Value
+content    workbook-assessment                    template  Workbook Discovery & Assessment
+intake     api-connector                          template  Data connector Abstract Security (API connector)
+playbooks  playbook-connector                     template  Abstract Security API connector
+playbooks  playbook-enrich                        template  Playbook Abstract-Enrich-Incident
+playbooks  playbook-verdict                       template  Playbook Abstract-Verdict
+playbooks  playbook-tune                          template  Playbook Abstract-Tune-At-Source
+content    hub-okta                               template  Content hub solutions for Okta
+content    hub-crowdstrike-hosts                  template  Content hub solutions for CrowdStrike Falcon hosts
+content    hub-csl-cef                            template  Content hub solutions for CEF sources
+content    hub-csl-acs                            template  Content hub solutions for Cisco ASA, FortiGate and F5 ASM
+content    hub-syslog                             template  Content hub solutions for Syslog (Linux, Nutanix, Infoblox)
+content    hub-aws-cloudtrail                     template  Content hub solutions for AWS CloudTrail
+content    hub-windows-securityevent              template  Content hub solutions for Windows Security events
+content    hub-crowdstrike-fdr                    template  Content hub solutions for CrowdStrike FDR (8 ASim tables)
+content    hub-aws-vpcflow                        template  Content hub solutions for AWS VPC Flow Logs
+content    hub-zscaler-nss-web                    template  Content hub solutions for Zscaler NSS web logs
+content    hub-syslog-appliances                  template  Content hub solutions for Syslog (ISC BIND, Sophos XG, Veeam)
+content    hub-cisco-umbrella                     template  Content hub solutions for Cisco Umbrella (web, DNS, firewall)
+abstract   abstract-destination                   template  Abstract destination (Azure Sentinel Destination)
+playbooks  keyvault                               rest      Key Vault for the Abstract API key
+playbooks  automation-rules                       rest      Automation rules that run the playbooks
+playbooks  automation-grant                       rest      Grant Sentinel permission to run playbooks
+playbooks  playbook-test                          action    Test a playbook on a test incident
+abstract   abstract-key                           rest      Abstract API key in Key Vault
+abstract   abstract-key-new                       rest      New Abstract API key, made for this setup
+abstract   destination                            rest      Microsoft Sentinel destination in Abstract
+discovery  inventory                              action    Run the inventory here
+discovery  assessment                             action    Run the SOC assessment queries
+discovery  compare                                action    Assessment and comparison report (HTML and JSON)
+discovery  export                                 action    Export the Discovery results
+discovery  discovery-azure                        template  Run the inventory inside Azure
+discovery  inventory-workbook                     template  Sentinel inventory workbook
+# exit code 0
+
+$ abstract-sentinel list sections
+1  setup      Setup checks
+2  settings   Settings
+3  identity   Identity
+4  workspace  Workspace
+5  intake     Data intake
+6  content    Content
+7  playbooks  Playbooks
+8  abstract   Abstract
+9  discovery  Discovery
+# exit code 0
+
+$ abstract-sentinel list vendors
+okta                     Okta                                     family saas
+csl-cef                  CEF sources                              family csl
+csl-acs                  Cisco ASA, FortiGate and F5 ASM          family csl
+syslog                   Syslog (Linux, Nutanix, Infoblox)        family syslog
+aws-cloudtrail           AWS CloudTrail                           family cloud
+crowdstrike-hosts        CrowdStrike Falcon hosts                 family endpoint
+asim-alert               ASIM Alert (Abstract findings)           family main
+asim-dhcp                ASIM DHCP                                family main
+asim-user-management     ASIM User Management                     family main
+windows-securityevent    Windows Security events                  family windows
+crowdstrike-fdr          CrowdStrike FDR (8 ASim tables)          family endpoint
+aws-vpcflow              AWS VPC Flow Logs                        family cloud
+zscaler-nss-web          Zscaler NSS web logs                     family csl
+syslog-appliances        Syslog (ISC BIND, Sophos XG, Veeam)      family syslog
+cisco-umbrella           Cisco Umbrella (web, DNS, firewall)      family saas
+# exit code 0
+
+$ abstract-sentinel list families
+csl        CEF and other CommonSecurityLog sources
+syslog     Syslog sources
+windows    Windows Security events
+cloud      AWS CloudTrail and VPC Flow Logs
+endpoint   CrowdStrike Falcon
+saas       Okta and Cisco Umbrella
+# exit code 0
+
+$ abstract-sentinel version
+abstract-sentinel 1.1.0
+# exit code 0
+
+$ abstract-sentinel help
+abstract-sentinel: Abstract Security for Microsoft Sentinel, from one menu or one command.
+
+  abstract-sentinel                                  the menu
+  abstract-sentinel <section> <action> [--items a,b] [options]
+  abstract-sentinel deploy|remove|status --items a,b [options]
+
+Sections and actions
+  setup      status | install [--items name,...]       PowerShell modules, az extensions, resource providers, your roles
+  settings   new | show | save | export-arm | import-arm [--file F] [--out F]
+  identity   status | install | remove [--items app,managed-identity]
+  workspace  status | install | remove [--items resource-group,workspace,sentinel]
+  intake     status | install | update | remove [--items intake,vendor-okta,family-csl,data-connector,solution,...]
+  content    status | install | update | remove [--items content,parser,workbook,rules,hunting,hub,...]
+  playbooks  status | install | update | remove | test [--items keyvault,playbook-connector,playbooks,automation-rules,automation-grant] [--playbook NAME]
+             test [--insight ID] [--src-ip IP]: a real Abstract insight id and address on the test incident
+  abstract   status | install | remove | fields [--items abstract-key,abstract-key-new,destination]
+  discovery  status | inventory | assessment | compare | export | deploy | report | remove | install [--items ...]
+             deploy: runs the inventory inside Azure (the Discovery template; what-if, then asks). report: downloads the
+             run's report.html, inventory.zip and log. remove: deletes the run, its role assignments and records outside
+             the group, then the group (the old teardown.sh). remove --items discovery-azure,inventory-workbook: one item
+  diagnose   reads every part and reports what is installed, data flowing, errors, rule health and playbook runs
+             [--defender] also the Defender XDR incidents and alerts that name Abstract
+  bundle     zips the logs, the settings (no secrets), every call's correlation id and the deployments' operations
+  routing    which events go to which table under the fallback table choice, and the measured volume effect
+  versions   what is installed against the latest, per item
+  browse     KIND    pick lists of what exists in Azure, with Create new, View, Update and Delete. KIND: tenant,
+             subscription, resource-group, workspace, sentinel, dce, dcr, keyvault, app, service-principal,
+             managed-identity, logic-app, api-connection, event-hub
+  remove     --items a,b   deletes those items, after a preview of what goes and a warning that edits to them are lost.
+             A re-run never removes anything: an item turned off stays in Azure and is listed as kept.
+  uninstall  [--tables]  deletes the content stack; the data stack's workspace, tables, endpoint and rules stay.
+             --tables then offers to drop each table, by typing its name
+  reports    lists the run records in the report folder
+  update     [--check]                                 checks the manifest and offers the new version
+  list       items | sections | vendors | families     what can be installed
+  version | help
+
+Options
+  --settings FILE          the settings file (JSON, no secrets). Default ./abstract-sentinel.settings.json when it exists
+  --engine cli|az          Azure CLI (default) or Az PowerShell; both deploy the same templates
+  --yes                    confirm every change (after its preview)
+  --what-if                preview only: run Azure what-if and stop before any change
+  --non-interactive        never ask; take defaults; a change without --yes stops with exit code 5
+  --no-color               plain text (also NO_COLOR) --no-update-check   do not check for a new version
+  --verbose | --debug      say more; --debug shows every Azure call and its correlation id (stderr, and the log)
+  --transcript             also write a transcript of the session (secrets removed) beside the log
+  --banner compact|default|full   the banner layout (default: by terminal width)
+  --start SECTION          open the menu at a section, for example --start discovery (the Discovery one-line start)
+  --input-file FILE        answer the menu's questions from FILE, one answer per line (for scripted runs)
+  --fallback-table whenNeeded|always|off   which events also go to AbstractEventLogs_CL (default for a new setup:
+                           whenNeeded). off stores nothing that no vendor, family, ASim or lake table takes
+  --grant-automation-role  allow the one role grant this tool makes: Microsoft Sentinel Automation Contributor for Azure
+                           Security Insights on the resource group, so automation rules can run the playbooks (off by default)
+  --incremental            install the full template as plain deployments, not as the two deployment stacks
+                           (both stacks let go of what is turned off; nothing is deleted by an install)
+  --report-dir DIR         where the log, JSON record and HTML summary go (default ./abstract-sentinel-reports)
+  --base URL|DIR           where the manifest and templates come from (default: where this tool was installed from)
+  --subscription ID  --resource-group NAME  --workspace NAME  --location REGION  --create-workspace
+  --choice dataplane|content|dataplane-content|everything   --vendors a,b  --families a,b  --asim all|a,b
+  --store-once             the same as --fallback-table whenNeeded
+  --lake-table NAME_CL  --lake-categories a,b  --content-hub  --vendor-account ID  --destination-name NAME  --inactive
+  --app-name NAME  --client-id GUID  --principal-id GUID  --key-vault NAME  --playbook NAME  --days N  --key-days N
+  --param ITEM.NAME=VALUE  a template parameter for one item (repeatable)
+
+Examples
+  abstract-sentinel deploy --items rules,workbook --settings ./x.json --yes
+  abstract-sentinel intake install --items intake --what-if
+  abstract-sentinel playbooks test --playbook Abstract-Enrich-Incident --yes
+  abstract-sentinel diagnose --non-interactive
+# exit code 0
+
+$ abstract-sentinel status --items intake,content
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201846Z.log
+  OK     intake                             installed         deployed 12/05/2026 17:07:24 (stack abstract-sentinel-data), same template as the catalog
+  content not installed no deployment record
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201846Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T201846Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:18:53.7935240Z",
+   "section": "intake",
+   "item": "intake",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/05/2026 17:07:24 (stack abstract-sentinel-data), same template as the catalog"
+  },
+  {
+   "time": "2026-12-05T20:18:55.1423690Z",
+   "section": "content",
+   "item": "content",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel diagnose --verbose
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201857Z.log
+
+D. Diagnose (reads Azure, changes nothing)
+
+Installed versus the latest
+[verbose] busy: Reading what is installed
+  item           intake
+  installed      template 8d9f2167
+  latest         template 8d9f2167
+  state          installed
+
+  item           vendor-okta
+  installed      template dd7107a2
+  latest         template dd7107a2
+  state          installed
+
+  item           vendor-csl-cef
+  installed      template 35048352
+  latest         template 35048352
+  state          installed
+
+  item           vendor-csl-acs
+  installed      template c49a1d1b
+  latest         template c49a1d1b
+  state          installed
+
+  item           vendor-syslog
+  installed      template e4e3dd0d
+  latest         template e4e3dd0d
+  state          installed
+
+  item           vendor-aws-cloudtrail
+  installed      template 8e065a2a
+  latest         template 8e065a2a
+  state          installed
+
+  item           vendor-crowdstrike-hosts
+  installed      template 2c1266ef
+  latest         template 2c1266ef
+  state          installed
+
+  item           vendor-asim-alert
+  installed      template 3746afe4
+  latest         template 3746afe4
+  state          installed
+
+  item           vendor-asim-dhcp
+  installed      template 9d331ff3
+  latest         template 9d331ff3
+  state          installed
+
+  item           vendor-asim-user-management
+  installed      template 79706d07
+  latest         template 79706d07
+  state          installed
+
+  item           vendor-windows-securityevent
+  installed      template a0219a24
+  latest         template a0219a24
+  state          installed
+
+  item           vendor-crowdstrike-fdr
+  installed      template a353f038
+  latest         template a353f038
+  state          installed
+
+  item           vendor-aws-vpcflow
+  installed      template 3be89f4e
+  latest         template 3be89f4e
+  state          installed
+
+  item           vendor-zscaler-nss-web
+  installed      template d97ff9fc
+  latest         template d97ff9fc
+  state          installed
+
+  item           vendor-syslog-appliances
+  installed      template 30e88043
+  latest         template 30e88043
+  state          installed
+
+  item           vendor-cisco-umbrella
+  installed      template 707fc9cb
+  latest         template 707fc9cb
+  state          installed
+
+  item           family-csl
+  installed      template ff4ffa53
+  latest         template ff4ffa53
+  state          installed
+
+  item           family-syslog
+  installed      template d32573ec
+  latest         template d32573ec
+  state          installed
+
+  item           family-windows
+  installed      template 3389b6c0
+  latest         template 3389b6c0
+  state          installed
+
+  item           family-cloud
+  installed      template 9c4fef56
+  latest         template 9c4fef56
+  state          installed
+
+  item           family-endpoint
+  installed      template c228b1f8
+  latest         template c228b1f8
+  state          installed
+
+  item           family-saas
+  installed      template d2894c17
+  latest         template d2894c17
+  state          installed
+
+  item           parser
+  installed      template f23f5f60
+  latest         template f23f5f60
+  state          installed
+
+  item           rule-finding
+  installed      template f12bd4e2
+  latest         template f12bd4e2
+  state          installed
+
+  item           api-connector
+  installed      template a62432e4
+  latest         template a62432e4
+  state          installed
+
+  item           playbook-connector
+  installed      template ea78cf73
+  latest         template ea78cf73
+  state          installed
+
+  item           playbook-enrich
+  installed      template 79fa43db
+  latest         template 79fa43db
+  state          installed
+
+  item           playbook-verdict
+  installed      template 6fd79505
+  latest         template 6fd79505
+  state          installed
+
+  item           playbook-tune
+  installed      template 51c6a08e
+  latest         template 51c6a08e
+  state          installed
+
+  item           content package
+  installed      1.0.0
+  latest         4.1.2
+  state          update available
+
+  OK     Every installed item is the latest.
+
+Workbooks
+  CHECK  No Abstract workbook in this resource group.
+
+Data Collection Rules
+  OK     abstract-dcr: writes Custom-AbstractEventLogs_CL, Custom-OktaV2_CL
+  OK     Abstract-Api-DCR: writes Custom-AbstractInsights_CL, Custom-AbstractMttx_CL, Custom-AbstractRules_CL, Custom-AbstractVolume_CL, Microsoft-ASimAlertEventLogs
+  OK     API connector installed: polls the Abstract API into AbstractInsights_CL, AbstractMttx_CL, AbstractRules_CL, AbstractVolume_CL
+
+Data flowing (last 24 hours)
+  A table with no rows is checked twice. No rows is not proof nothing was sent: new data takes minutes
+  to show, and Abstract sends the sources routed to this destination, no others.
+  OK     AbstractEventLogs_CL: 1 rows, last 12/5/2026 5:18:19 PM
+  CHECK  OktaV2_CL: no rows in 24 hours
+  OK     AbstractInsights_CL: 1353 rows, last 12/5/2026 8:16:14 PM
+  OK     AbstractMttx_CL: 3 rows, last 12/5/2026 8:16:11 PM
+  OK     AbstractRules_CL: 3000 rows, last 12/5/2026 8:16:13 PM
+  OK     AbstractVolume_CL: 216 rows, last 12/5/2026 8:16:12 PM
+  CHECK  ASimAlertEventLogs: no rows in 24 hours
+  A 204 from the Data Collection Endpoint means the request was accepted, not that the rows were
+  stored: a transformation can drop them, and a field the table does not have is dropped without an
+  error. Arrival is proven by the table itself, with a query such as:
+    AbstractEventLogs_CL | where TimeGenerated > ago(1h) | summarize count() by vendor, product
+    DCRLogErrors | where TimeGenerated > ago(1h) | project TimeGenerated, InputStreamId, OperationName, Message
+
+Ingestion errors (DCRLogErrors)
+  OK     No rows in DCRLogErrors in 24 hours
+
+Analytics rules
+  Abstract Security - Finding: installed off
+  SentinelHealth has no rule runs for Abstract rules in 24 hours (health monitoring may be off, or the
+  rules are off).
+
+Permission to run playbooks
+  OK     Microsoft Sentinel Automation Contributor for Azure Security Insights on abs-r6-cli-acme-12051704
+
+Playbook runs
+  OK     Abstract-Enrich-Incident: Succeeded 12/05/2026 19:34:54; Succeeded 12/05/2026 19:17:28; Succeeded 12/05/2026 17:27:48
+  OK     Abstract-Verdict: Succeeded 12/05/2026 19:44:16; Succeeded 12/05/2026 19:42:55; Succeeded 12/05/2026 19:40:43; Succeeded 12/05/2026 19:38:13; Succeeded 12/05/2026 19:36:52
+  OK     Abstract-Tune-At-Source: Succeeded 12/05/2026 19:48:13; Succeeded 12/05/2026 19:46:52; Succeeded 12/05/2026 19:27:50; Succeeded 12/05/2026 17:46:36; Succeeded 12/05/2026 17:37:46
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T201857Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T201857Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "diagnose",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:19:52.0438170Z",
+   "section": "diagnose",
+   "item": "versions",
+   "action": "status",
+   "result": "ok",
+   "detail": "30 installed, 0 with an update"
+  },
+  {
+   "time": "2026-12-05T20:20:30.7450410Z",
+   "section": "diagnose",
+   "item": "all",
+   "action": "status",
+   "result": "ok",
+   "detail": "7 tables, 5 with rows; 0 DCR error groups"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel diagnose --debug
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202033Z.log
+
+D. Diagnose (reads Azure, changes nothing)
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme-ws -> 200 correlation cc1bbc2c-89ae-4357-81fa-d506cbdb251a
+
+Installed versus the latest
+[verbose] busy: Reading what is installed
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/azure-destination-sentinel-solution -> 404 correlation 3f376ae0-e14b-4788-80a4-50e9959ec7fc
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-sentinel-intake -> 404 correlation 810f2cc3-c420-478a-896a-bb63e4b6a237
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deploymentStacks/abstract-sentinel-data -> 200 correlation aba17749-587c-452c-9f08-39f13fc3e23d
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-sentinel-data-2612051723j4i -> 200 correlation 233f1321-4b8f-4e00-8929-c382b603ad57
+[debug] POST https://management.azure.com/providers/Microsoft.Resources/calculateTemplateHash -> 200 correlation 2abcf0a8-521f-4bba-aa74-435977709433
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-sentinel-content -> 404 correlation 5b96abb8-d9fd-4243-b80b-842296b85110
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deploymentStacks/abstract-sentinel-content-stack -> 404 correlation ce7256c5-6c78-4984-91a0-1e6cc08a99fc
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-vendor-okta -> 404 correlation e042e3c2-4020-4f38-8652-dd6a2e65c32c
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deploymentStacks/abstract-sentinel-content-stack -> 404 correlation 689d8dcf-0bac-4bcf-9d3a-27e6cee6a536
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deploymentStacks/abstract-sentinel-data -> 200 correlation b330cda1-4e70-4771-90b4-7fc65957625a
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Authorization/roleAssignments/bd1a3c37-22da-5e90-9b93-9b244581b79c -> 200 correlation 546608a6-8c11-41de-9651-7e48c6c7e468
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-vendor-csl-cef -> 404 correlation 7cf00e89-80dd-4a6e-abb3-6cf9e8402b55
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-vendor-csl-acs -> 404 correlation c2ee1045-260c-422b-9478-610f99a6987a
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-vendor-syslog -> 404 correlation 8dc6c4b6-5f3e-4b68-9624-330ab3978ba7
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-vendor-aws-cloudtrail -> 404 correlation ce299d48-defe-4998-b8bd-bff3d1c37171
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-vendor-crowdstrike-hosts -> 404 correlation 548d0cea-615c-45bb-a428-0be454499d45
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-vendor-asim-alert -> 404 correlation 7f6dbaf9-910f-41f6-b83c-8278be45a567
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-vendor-asim-dhcp -> 404 correlation 4569e78d-e63c-4394-a7ad-65f2e4bd2bc0
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-vendor-asim-user-management -> 404 correlation c0dea20d-406c-4a82-b89e-1470aa1fc141
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-vendor-windows-securityevent -> 404 correlation c88de9c7-2234-417e-9d30-3d31cf9c0ca4
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-vendor-crowdstrike-fdr -> 404 correlation 924545f6-d989-4052-8c2e-5a8c013e9050
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-vendor-aws-vpcflow -> 404 correlation 15254077-166a-458c-a11f-46e513c32a9f
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-vendor-zscaler-nss-web -> 404 correlation 1cee3b1a-c64c-4c32-bcaf-451a53ead5dd
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-vendor-syslog-appliances -> 404 correlation 31d357f6-afef-4cca-8c37-0c6a7f8570ec
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-vendor-cisco-umbrella -> 404 correlation 4b8682e1-fe46-4111-94ac-45069247f131
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-family-csl -> 404 correlation d92d3a99-798d-42a4-893c-96152b29cbba
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-family-syslog -> 404 correlation 1cfeb2e1-38cf-43ea-aaec-2d741fadb3c3
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-family-windows -> 404 correlation e407b5a1-d771-48e9-8bcb-55ea4426e13e
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-family-cloud -> 404 correlation 2c610b28-01b0-4902-8108-a5471843778b
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-family-endpoint -> 404 correlation 4d77ba03-6d03-4f3c-aeaf-afbfd0825e08
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-family-saas -> 404 correlation 30d04ecd-9ac1-4c79-b21a-87698280e18e
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-parser -> 200 correlation 1d0fddf5-cb47-4d03-bedd-e2eac5f18039
+[debug] POST https://management.azure.com/providers/Microsoft.Resources/calculateTemplateHash -> 200 correlation 56e90d61-b47a-4ed8-af8d-8f4091eb186e
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-data-connector -> 404 correlation 089aa793-f29e-4883-ac70-56ea7b737271
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-rule-high-or-critical -> 404 correlation cc5f9616-208f-4c87-9b84-7b8ffc7f457c
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-rule-repeated-auth-failures -> 404 correlation 4c2d1b18-be73-4a09-8722-85f5f3acf370
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-rule-finding -> 200 correlation 884f1702-8d81-4e7f-a879-0a9f0bb6db12
+[debug] POST https://management.azure.com/providers/Microsoft.Resources/calculateTemplateHash -> 200 correlation 5c362c32-2e47-416b-a072-cbdc9adc2b43
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-rule-data-stopped -> 404 correlation 704d36cd-56b3-4d2c-9752-4e401942408e
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-rule-new-source -> 404 correlation 01cb8bb8-c4ba-4c93-b312-822b2a23e375
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-rule-ingestion-errors -> 404 correlation 27e5e257-55c0-4cc9-8ecd-37309645d52e
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-hunt-rare-product -> 404 correlation 1681f1d4-0fab-43ee-923c-3cea7c1349ce
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-hunt-high-risk-identities -> 404 correlation ac3789a9-d23e-4693-b5c3-0bbb3fc9150c
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-hunt-daily-value-summary -> 404 correlation c43ecd46-03c9-4e07-95c6-58721f64d52a
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-hunt-sources-only-in-abstract-table -> 404 correlation 1caf4516-0478-4a7c-a9c9-70a883a653a9
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-workbook -> 404 correlation e5ad48f8-b14d-422e-a7db-7f204771fe2d
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-workbook-operations -> 404 correlation 05dc98da-edfb-4e56-b796-4119d4575225
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-workbook-detection-response -> 404 correlation 56ba7681-614d-4f09-b576-f57727d50246
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-workbook-cost-value -> 404 correlation 87571a70-37d1-4a7c-b656-9387065c8f2d
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-workbook-assessment -> 404 correlation 2ac35033-c641-4006-bc46-728b8c03a886
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-api-connector -> 200 correlation d2588dba-38c2-4a72-8493-0b4890ebda6c
+[debug] POST https://management.azure.com/providers/Microsoft.Resources/calculateTemplateHash -> 200 correlation d8377119-8870-423b-8281-28d635533f89
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-playbook-connector -> 200 correlation 10dbd616-ab33-446f-9323-1910ce13ec32
+[debug] POST https://management.azure.com/providers/Microsoft.Resources/calculateTemplateHash -> 200 correlation 5eb3364d-a049-41d5-9637-0f79380f49bf
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-playbook-enrich -> 200 correlation 45cfb6f4-7e38-469b-b78e-6d9108a9685b
+[debug] POST https://management.azure.com/providers/Microsoft.Resources/calculateTemplateHash -> 200 correlation 2d7efd7e-51c6-4454-8eea-7027ff7da984
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-playbook-verdict -> 200 correlation 6682c75b-f503-4295-b115-8047befca7af
+[debug] POST https://management.azure.com/providers/Microsoft.Resources/calculateTemplateHash -> 200 correlation a7ca8dcc-6fc0-48b5-b58d-066753fa37c5
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-playbook-tune -> 200 correlation ed2c8285-742e-4d06-aae3-e6601ef3c26b
+[debug] POST https://management.azure.com/providers/Microsoft.Resources/calculateTemplateHash -> 200 correlation 4fd179e3-8ae9-4f28-8060-16bec03e8a20
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-hub-okta -> 404 correlation 8bbd933f-0fd2-4651-b0e3-04d11bba2feb
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-hub-crowdstrike-hosts -> 404 correlation cbf83ba1-a68b-4aa5-bcf3-5283e639ae89
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-hub-csl-cef -> 404 correlation d6a18d9d-ff13-441d-bc5f-991a18d9d960
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-hub-csl-acs -> 404 correlation 1424a6c7-5bec-415e-a649-1757a3478af8
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-hub-syslog -> 404 correlation ced17516-eca3-426f-9702-dffcf7a5cc9e
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-hub-aws-cloudtrail -> 404 correlation 072a5968-c208-4864-bdfe-6e012007415d
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-hub-windows-securityevent -> 404 correlation 228d154b-987c-4b49-a53f-49885590a9d2
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-hub-crowdstrike-fdr -> 404 correlation a152b616-2924-4919-8aee-dd10d9a9e11d
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-hub-aws-vpcflow -> 404 correlation 1d42ff06-021d-48b9-823a-e2abf792e54c
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-hub-zscaler-nss-web -> 404 correlation a2272602-7f0f-4bea-bafb-898add384c3e
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-hub-syslog-appliances -> 404 correlation 413a02a6-a9a3-4717-bc1e-acf55d1c33f6
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-hub-cisco-umbrella -> 404 correlation 89d1d656-1fbc-4964-8861-a3314dc589a9
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme-ws -> 200 correlation f84e6772-5af2-488b-a47c-ae2cb8181c9a
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme-ws/providers/Microsoft.SecurityInsights/contentPackages -> 200 correlation cc3b31e2-1892-46ca-9402-9d8433fa0381
+  item           intake
+  installed      template 8d9f2167
+  latest         template 8d9f2167
+  state          installed
+
+  item           vendor-okta
+  installed      template dd7107a2
+  latest         template dd7107a2
+  state          installed
+
+  item           vendor-csl-cef
+  installed      template 35048352
+  latest         template 35048352
+  state          installed
+
+  item           vendor-csl-acs
+  installed      template c49a1d1b
+  latest         template c49a1d1b
+  state          installed
+
+  item           vendor-syslog
+  installed      template e4e3dd0d
+  latest         template e4e3dd0d
+  state          installed
+
+  item           vendor-aws-cloudtrail
+  installed      template 8e065a2a
+  latest         template 8e065a2a
+  state          installed
+
+  item           vendor-crowdstrike-hosts
+  installed      template 2c1266ef
+  latest         template 2c1266ef
+  state          installed
+
+  item           vendor-asim-alert
+  installed      template 3746afe4
+  latest         template 3746afe4
+  state          installed
+
+  item           vendor-asim-dhcp
+  installed      template 9d331ff3
+  latest         template 9d331ff3
+  state          installed
+
+  item           vendor-asim-user-management
+  installed      template 79706d07
+  latest         template 79706d07
+  state          installed
+
+  item           vendor-windows-securityevent
+  installed      template a0219a24
+  latest         template a0219a24
+  state          installed
+
+  item           vendor-crowdstrike-fdr
+  installed      template a353f038
+  latest         template a353f038
+  state          installed
+
+  item           vendor-aws-vpcflow
+  installed      template 3be89f4e
+  latest         template 3be89f4e
+  state          installed
+
+  item           vendor-zscaler-nss-web
+  installed      template d97ff9fc
+  latest         template d97ff9fc
+  state          installed
+
+  item           vendor-syslog-appliances
+  installed      template 30e88043
+  latest         template 30e88043
+  state          installed
+
+  item           vendor-cisco-umbrella
+  installed      template 707fc9cb
+  latest         template 707fc9cb
+  state          installed
+
+  item           family-csl
+  installed      template ff4ffa53
+  latest         template ff4ffa53
+  state          installed
+
+  item           family-syslog
+  installed      template d32573ec
+  latest         template d32573ec
+  state          installed
+
+  item           family-windows
+  installed      template 3389b6c0
+  latest         template 3389b6c0
+  state          installed
+
+  item           family-cloud
+  installed      template 9c4fef56
+  latest         template 9c4fef56
+  state          installed
+
+  item           family-endpoint
+  installed      template c228b1f8
+  latest         template c228b1f8
+  state          installed
+
+  item           family-saas
+  installed      template d2894c17
+  latest         template d2894c17
+  state          installed
+
+  item           parser
+  installed      template f23f5f60
+  latest         template f23f5f60
+  state          installed
+
+  item           rule-finding
+  installed      template f12bd4e2
+  latest         template f12bd4e2
+  state          installed
+
+  item           api-connector
+  installed      template a62432e4
+  latest         template a62432e4
+  state          installed
+
+  item           playbook-connector
+  installed      template ea78cf73
+  latest         template ea78cf73
+  state          installed
+
+  item           playbook-enrich
+  installed      template 79fa43db
+  latest         template 79fa43db
+  state          installed
+
+  item           playbook-verdict
+  installed      template 6fd79505
+  latest         template 6fd79505
+  state          installed
+
+  item           playbook-tune
+  installed      template 51c6a08e
+  latest         template 51c6a08e
+  state          installed
+
+  item           content package
+  installed      1.0.0
+  latest         4.1.2
+  state          update available
+
+  OK     Every installed item is the latest.
+
+Workbooks
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Insights/workbooks -> 200 correlation 4bd3471e-9ed5-4f1e-8595-286bed44a4c9
+  CHECK  No Abstract workbook in this resource group.
+
+Data Collection Rules
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Insights/dataCollectionRules -> 200 correlation 1e7a1f10-7b9c-4c00-89f7-674a9cc15043
+  OK     abstract-dcr: writes Custom-AbstractEventLogs_CL, Custom-OktaV2_CL
+  OK     Abstract-Api-DCR: writes Custom-AbstractInsights_CL, Custom-AbstractMttx_CL, Custom-AbstractRules_CL, Custom-AbstractVolume_CL, Microsoft-ASimAlertEventLogs
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Resources/deployments/abstract-piece-api-connector -> 200 correlation c4c7a132-51ed-448c-a9c8-793696c11a07
+  OK     API connector installed: polls the Abstract API into AbstractInsights_CL, AbstractMttx_CL, AbstractRules_CL, AbstractVolume_CL
+
+Data flowing (last 24 hours)
+  A table with no rows is checked twice. No rows is not proof nothing was sent: new data takes minutes
+  to show, and Abstract sends the sources routed to this destination, no others.
+  OK     AbstractEventLogs_CL: 1 rows, last 12/5/2026 5:18:19 PM
+  CHECK  OktaV2_CL: no rows in 24 hours
+  OK     AbstractInsights_CL: 1353 rows, last 12/5/2026 8:16:14 PM
+  OK     AbstractMttx_CL: 3 rows, last 12/5/2026 8:16:11 PM
+  OK     AbstractRules_CL: 3000 rows, last 12/5/2026 8:16:13 PM
+  OK     AbstractVolume_CL: 216 rows, last 12/5/2026 8:16:12 PM
+  CHECK  ASimAlertEventLogs: no rows in 24 hours
+  A 204 from the Data Collection Endpoint means the request was accepted, not that the rows were
+  stored: a transformation can drop them, and a field the table does not have is dropped without an
+  error. Arrival is proven by the table itself, with a query such as:
+    AbstractEventLogs_CL | where TimeGenerated > ago(1h) | summarize count() by vendor, product
+    DCRLogErrors | where TimeGenerated > ago(1h) | project TimeGenerated, InputStreamId, OperationName, Message
+
+Ingestion errors (DCRLogErrors)
+  OK     No rows in DCRLogErrors in 24 hours
+
+Analytics rules
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme-ws/providers/Microsoft.SecurityInsights/alertRules -> 200 correlation 0d5e5282-4e33-469c-a8ed-f304263815cf
+  Abstract Security - Finding: installed off
+  SentinelHealth has no rule runs for Abstract rules in 24 hours (health monitoring may be off, or the
+  rules are off).
+
+Permission to run playbooks
+[debug] GET https://graph.microsoft.com/v1.0/servicePrincipals(appId='98785600-1bb7-4fb9-b9fa-19afe2c8a360') -> 200 correlation 109da1f0-91d8-4121-a0f5-cbd012506559
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Authorization/roleAssignments -> 200 correlation 3d7007da-2e88-4e50-b06b-2aa568ccc705
+[debug] GET https://graph.microsoft.com/v1.0/servicePrincipals(appId='98785600-1bb7-4fb9-b9fa-19afe2c8a360') -> 200 correlation 276dd4ef-85b1-488a-85f7-5427864a61e5
+  OK     Microsoft Sentinel Automation Contributor for Azure Security Insights on abs-r6-cli-acme-12051704
+
+Playbook runs
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Logic/workflows/Abstract-Enrich-Incident/runs -> 200 correlation 4b4b8c68-0995-4406-8944-8eb660a9dffc
+  OK     Abstract-Enrich-Incident: Succeeded 12/05/2026 19:34:54; Succeeded 12/05/2026 19:17:28; Succeeded 12/05/2026 17:27:48
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Logic/workflows/Abstract-Verdict/runs -> 200 correlation f8ea0785-9f94-454e-b388-cf49a2b4aa2c
+  OK     Abstract-Verdict: Succeeded 12/05/2026 19:44:16; Succeeded 12/05/2026 19:42:55; Succeeded 12/05/2026 19:40:43; Succeeded 12/05/2026 19:38:13; Succeeded 12/05/2026 19:36:52
+[debug] GET https://management.azure.com/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Logic/workflows/Abstract-Tune-At-Source/runs -> 200 correlation 1fd3e243-cf0e-4948-bd10-e13d6954771d
+  OK     Abstract-Tune-At-Source: Succeeded 12/05/2026 19:48:13; Succeeded 12/05/2026 19:46:52; Succeeded 12/05/2026 19:27:50; Succeeded 12/05/2026 17:46:36; Succeeded 12/05/2026 17:37:46
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202033Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T202033Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "diagnose",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:21:45.1635450Z",
+   "section": "diagnose",
+   "item": "versions",
+   "action": "status",
+   "result": "ok",
+   "detail": "30 installed, 0 with an update"
+  },
+  {
+   "time": "2026-12-05T20:22:20.1542740Z",
+   "section": "diagnose",
+   "item": "all",
+   "action": "status",
+   "result": "ok",
+   "detail": "7 tables, 5 with rows; 0 DCR error groups"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel diagnose --transcript
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202222Z.log
+
+D. Diagnose (reads Azure, changes nothing)
+
+Installed versus the latest
+  item           intake
+  installed      template 8d9f2167
+  latest         template 8d9f2167
+  state          installed
+
+  item           vendor-okta
+  installed      template dd7107a2
+  latest         template dd7107a2
+  state          installed
+
+  item           vendor-csl-cef
+  installed      template 35048352
+  latest         template 35048352
+  state          installed
+
+  item           vendor-csl-acs
+  installed      template c49a1d1b
+  latest         template c49a1d1b
+  state          installed
+
+  item           vendor-syslog
+  installed      template e4e3dd0d
+  latest         template e4e3dd0d
+  state          installed
+
+  item           vendor-aws-cloudtrail
+  installed      template 8e065a2a
+  latest         template 8e065a2a
+  state          installed
+
+  item           vendor-crowdstrike-hosts
+  installed      template 2c1266ef
+  latest         template 2c1266ef
+  state          installed
+
+  item           vendor-asim-alert
+  installed      template 3746afe4
+  latest         template 3746afe4
+  state          installed
+
+  item           vendor-asim-dhcp
+  installed      template 9d331ff3
+  latest         template 9d331ff3
+  state          installed
+
+  item           vendor-asim-user-management
+  installed      template 79706d07
+  latest         template 79706d07
+  state          installed
+
+  item           vendor-windows-securityevent
+  installed      template a0219a24
+  latest         template a0219a24
+  state          installed
+
+  item           vendor-crowdstrike-fdr
+  installed      template a353f038
+  latest         template a353f038
+  state          installed
+
+  item           vendor-aws-vpcflow
+  installed      template 3be89f4e
+  latest         template 3be89f4e
+  state          installed
+
+  item           vendor-zscaler-nss-web
+  installed      template d97ff9fc
+  latest         template d97ff9fc
+  state          installed
+
+  item           vendor-syslog-appliances
+  installed      template 30e88043
+  latest         template 30e88043
+  state          installed
+
+  item           vendor-cisco-umbrella
+  installed      template 707fc9cb
+  latest         template 707fc9cb
+  state          installed
+
+  item           family-csl
+  installed      template ff4ffa53
+  latest         template ff4ffa53
+  state          installed
+
+  item           family-syslog
+  installed      template d32573ec
+  latest         template d32573ec
+  state          installed
+
+  item           family-windows
+  installed      template 3389b6c0
+  latest         template 3389b6c0
+  state          installed
+
+  item           family-cloud
+  installed      template 9c4fef56
+  latest         template 9c4fef56
+  state          installed
+
+  item           family-endpoint
+  installed      template c228b1f8
+  latest         template c228b1f8
+  state          installed
+
+  item           family-saas
+  installed      template d2894c17
+  latest         template d2894c17
+  state          installed
+
+  item           parser
+  installed      template f23f5f60
+  latest         template f23f5f60
+  state          installed
+
+  item           rule-finding
+  installed      template f12bd4e2
+  latest         template f12bd4e2
+  state          installed
+
+  item           api-connector
+  installed      template a62432e4
+  latest         template a62432e4
+  state          installed
+
+  item           playbook-connector
+  installed      template ea78cf73
+  latest         template ea78cf73
+  state          installed
+
+  item           playbook-enrich
+  installed      template 79fa43db
+  latest         template 79fa43db
+  state          installed
+
+  item           playbook-verdict
+  installed      template 6fd79505
+  latest         template 6fd79505
+  state          installed
+
+  item           playbook-tune
+  installed      template 51c6a08e
+  latest         template 51c6a08e
+  state          installed
+
+  item           content package
+  installed      1.0.0
+  latest         4.1.2
+  state          update available
+
+  OK     Every installed item is the latest.
+
+Workbooks
+  CHECK  No Abstract workbook in this resource group.
+
+Data Collection Rules
+  OK     abstract-dcr: writes Custom-AbstractEventLogs_CL, Custom-OktaV2_CL
+  OK     Abstract-Api-DCR: writes Custom-AbstractInsights_CL, Custom-AbstractMttx_CL, Custom-AbstractRules_CL, Custom-AbstractVolume_CL, Microsoft-ASimAlertEventLogs
+  OK     API connector installed: polls the Abstract API into AbstractInsights_CL, AbstractMttx_CL, AbstractRules_CL, AbstractVolume_CL
+
+Data flowing (last 24 hours)
+  A table with no rows is checked twice. No rows is not proof nothing was sent: new data takes minutes
+  to show, and Abstract sends the sources routed to this destination, no others.
+  OK     AbstractEventLogs_CL: 5 rows, last 12/5/2026 8:22:30 PM
+  CHECK  OktaV2_CL: no rows in 24 hours
+  OK     AbstractInsights_CL: 1804 rows, last 12/5/2026 8:21:02 PM
+  OK     AbstractMttx_CL: 4 rows, last 12/5/2026 8:21:03 PM
+  OK     AbstractRules_CL: 4000 rows, last 12/5/2026 8:21:05 PM
+  OK     AbstractVolume_CL: 288 rows, last 12/5/2026 8:21:02 PM
+  CHECK  ASimAlertEventLogs: no rows in 24 hours
+  A 204 from the Data Collection Endpoint means the request was accepted, not that the rows were
+  stored: a transformation can drop them, and a field the table does not have is dropped without an
+  error. Arrival is proven by the table itself, with a query such as:
+    AbstractEventLogs_CL | where TimeGenerated > ago(1h) | summarize count() by vendor, product
+    DCRLogErrors | where TimeGenerated > ago(1h) | project TimeGenerated, InputStreamId, OperationName, Message
+
+Ingestion errors (DCRLogErrors)
+  OK     No rows in DCRLogErrors in 24 hours
+
+Analytics rules
+  Abstract Security - Finding: installed off
+  SentinelHealth has no rule runs for Abstract rules in 24 hours (health monitoring may be off, or the
+  rules are off).
+
+Permission to run playbooks
+  OK     Microsoft Sentinel Automation Contributor for Azure Security Insights on abs-r6-cli-acme-12051704
+
+Playbook runs
+  OK     Abstract-Enrich-Incident: Succeeded 12/05/2026 19:34:54; Succeeded 12/05/2026 19:17:28; Succeeded 12/05/2026 17:27:48
+  OK     Abstract-Verdict: Succeeded 12/05/2026 19:44:16; Succeeded 12/05/2026 19:42:55; Succeeded 12/05/2026 19:40:43; Succeeded 12/05/2026 19:38:13; Succeeded 12/05/2026 19:36:52
+  OK     Abstract-Tune-At-Source: Succeeded 12/05/2026 19:48:13; Succeeded 12/05/2026 19:46:52; Succeeded 12/05/2026 19:27:50; Succeeded 12/05/2026 17:46:36; Succeeded 12/05/2026 17:37:46
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202222Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T202222Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "diagnose",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:23:07.3200660Z",
+   "section": "diagnose",
+   "item": "versions",
+   "action": "status",
+   "result": "ok",
+   "detail": "30 installed, 0 with an update"
+  },
+  {
+   "time": "2026-12-05T20:23:32.7281270Z",
+   "section": "diagnose",
+   "item": "all",
+   "action": "status",
+   "result": "ok",
+   "detail": "7 tables, 5 with rows; 0 DCR error groups"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel versions --banner compact
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202335Z.log
+
+Installed versus the latest
+  item           intake
+  installed      template 8d9f2167
+  latest         template 8d9f2167
+  state          installed
+
+  item           vendor-okta
+  installed      template dd7107a2
+  latest         template dd7107a2
+  state          installed
+
+  item           vendor-csl-cef
+  installed      template 35048352
+  latest         template 35048352
+  state          installed
+
+  item           vendor-csl-acs
+  installed      template c49a1d1b
+  latest         template c49a1d1b
+  state          installed
+
+  item           vendor-syslog
+  installed      template e4e3dd0d
+  latest         template e4e3dd0d
+  state          installed
+
+  item           vendor-aws-cloudtrail
+  installed      template 8e065a2a
+  latest         template 8e065a2a
+  state          installed
+
+  item           vendor-crowdstrike-hosts
+  installed      template 2c1266ef
+  latest         template 2c1266ef
+  state          installed
+
+  item           vendor-asim-alert
+  installed      template 3746afe4
+  latest         template 3746afe4
+  state          installed
+
+  item           vendor-asim-dhcp
+  installed      template 9d331ff3
+  latest         template 9d331ff3
+  state          installed
+
+  item           vendor-asim-user-management
+  installed      template 79706d07
+  latest         template 79706d07
+  state          installed
+
+  item           vendor-windows-securityevent
+  installed      template a0219a24
+  latest         template a0219a24
+  state          installed
+
+  item           vendor-crowdstrike-fdr
+  installed      template a353f038
+  latest         template a353f038
+  state          installed
+
+  item           vendor-aws-vpcflow
+  installed      template 3be89f4e
+  latest         template 3be89f4e
+  state          installed
+
+  item           vendor-zscaler-nss-web
+  installed      template d97ff9fc
+  latest         template d97ff9fc
+  state          installed
+
+  item           vendor-syslog-appliances
+  installed      template 30e88043
+  latest         template 30e88043
+  state          installed
+
+  item           vendor-cisco-umbrella
+  installed      template 707fc9cb
+  latest         template 707fc9cb
+  state          installed
+
+  item           family-csl
+  installed      template ff4ffa53
+  latest         template ff4ffa53
+  state          installed
+
+  item           family-syslog
+  installed      template d32573ec
+  latest         template d32573ec
+  state          installed
+
+  item           family-windows
+  installed      template 3389b6c0
+  latest         template 3389b6c0
+  state          installed
+
+  item           family-cloud
+  installed      template 9c4fef56
+  latest         template 9c4fef56
+  state          installed
+
+  item           family-endpoint
+  installed      template c228b1f8
+  latest         template c228b1f8
+  state          installed
+
+  item           family-saas
+  installed      template d2894c17
+  latest         template d2894c17
+  state          installed
+
+  item           parser
+  installed      template f23f5f60
+  latest         template f23f5f60
+  state          installed
+
+  item           rule-finding
+  installed      template f12bd4e2
+  latest         template f12bd4e2
+  state          installed
+
+  item           api-connector
+  installed      template a62432e4
+  latest         template a62432e4
+  state          installed
+
+  item           playbook-connector
+  installed      template ea78cf73
+  latest         template ea78cf73
+  state          installed
+
+  item           playbook-enrich
+  installed      template 79fa43db
+  latest         template 79fa43db
+  state          installed
+
+  item           playbook-verdict
+  installed      template 6fd79505
+  latest         template 6fd79505
+  state          installed
+
+  item           playbook-tune
+  installed      template 51c6a08e
+  latest         template 51c6a08e
+  state          installed
+
+  item           content package
+  installed      1.0.0
+  latest         4.1.2
+  state          update available
+
+  OK     Every installed item is the latest.
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202335Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T202335Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "versions",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:24:46.5097980Z",
+   "section": "diagnose",
+   "item": "versions",
+   "action": "status",
+   "result": "ok",
+   "detail": "30 installed, 0 with an update"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel versions --banner full
+        o%###o
+      _########_                       %%/                    \%%                                 \%%
+      *%%^^%###[                       %#[                    ]##                                 ]##
+    o####"  "\#"/o          %#######o  %#######o_  o######## ####### _o#### ########o   o#######*#######
+   o###^      \o##o                ##[ %#[    ^##_]##         ]##    ##/"         "##[ ##/"       ]##
+  /###^     _o#####[        o########[ %#[     ##[ ^###ooo_   ]##    ##[   _o########[]##[        ]##
+ ]###"   _o######%%%\      ]##"""""##[ %#[     ##[    ""^^##_ ]##    ##[   ]##"""""##[]##[        ]##
+_^#%"_oo####%^"  "%%oo     ]##ooooo##[ %#\oooo###  ooooooo##\ "##ooo ##[   ]##ooooo##[ %##oooooo_ "##ooo
+#ooo#####^^       "###\     "^^^^^^^^" "^^^^^^^"  "^^^^^^^^"    ^^^^ ^^"    ^^^^^^^^^   "^^^^^^^"  "^^^^
+"^###%^"           "%^
+
+SECURITY FOR MICROSOFT SENTINEL
+Version       1.1.0, engine Azure CLI
+Account       iammrherb@aliensfault.com
+Workspace     abs-r6-cli-acme-ws
+Subscription  AliensFault
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202448Z.log
+
+Installed versus the latest
+  item           intake
+  installed      template 8d9f2167
+  latest         template 8d9f2167
+  state          installed
+
+  item           vendor-okta
+  installed      template dd7107a2
+  latest         template dd7107a2
+  state          installed
+
+  item           vendor-csl-cef
+  installed      template 35048352
+  latest         template 35048352
+  state          installed
+
+  item           vendor-csl-acs
+  installed      template c49a1d1b
+  latest         template c49a1d1b
+  state          installed
+
+  item           vendor-syslog
+  installed      template e4e3dd0d
+  latest         template e4e3dd0d
+  state          installed
+
+  item           vendor-aws-cloudtrail
+  installed      template 8e065a2a
+  latest         template 8e065a2a
+  state          installed
+
+  item           vendor-crowdstrike-hosts
+  installed      template 2c1266ef
+  latest         template 2c1266ef
+  state          installed
+
+  item           vendor-asim-alert
+  installed      template 3746afe4
+  latest         template 3746afe4
+  state          installed
+
+  item           vendor-asim-dhcp
+  installed      template 9d331ff3
+  latest         template 9d331ff3
+  state          installed
+
+  item           vendor-asim-user-management
+  installed      template 79706d07
+  latest         template 79706d07
+  state          installed
+
+  item           vendor-windows-securityevent
+  installed      template a0219a24
+  latest         template a0219a24
+  state          installed
+
+  item           vendor-crowdstrike-fdr
+  installed      template a353f038
+  latest         template a353f038
+  state          installed
+
+  item           vendor-aws-vpcflow
+  installed      template 3be89f4e
+  latest         template 3be89f4e
+  state          installed
+
+  item           vendor-zscaler-nss-web
+  installed      template d97ff9fc
+  latest         template d97ff9fc
+  state          installed
+
+  item           vendor-syslog-appliances
+  installed      template 30e88043
+  latest         template 30e88043
+  state          installed
+
+  item           vendor-cisco-umbrella
+  installed      template 707fc9cb
+  latest         template 707fc9cb
+  state          installed
+
+  item           family-csl
+  installed      template ff4ffa53
+  latest         template ff4ffa53
+  state          installed
+
+  item           family-syslog
+  installed      template d32573ec
+  latest         template d32573ec
+  state          installed
+
+  item           family-windows
+  installed      template 3389b6c0
+  latest         template 3389b6c0
+  state          installed
+
+  item           family-cloud
+  installed      template 9c4fef56
+  latest         template 9c4fef56
+  state          installed
+
+  item           family-endpoint
+  installed      template c228b1f8
+  latest         template c228b1f8
+  state          installed
+
+  item           family-saas
+  installed      template d2894c17
+  latest         template d2894c17
+  state          installed
+
+  item           parser
+  installed      template f23f5f60
+  latest         template f23f5f60
+  state          installed
+
+  item           rule-finding
+  installed      template f12bd4e2
+  latest         template f12bd4e2
+  state          installed
+
+  item           api-connector
+  installed      template a62432e4
+  latest         template a62432e4
+  state          installed
+
+  item           playbook-connector
+  installed      template ea78cf73
+  latest         template ea78cf73
+  state          installed
+
+  item           playbook-enrich
+  installed      template 79fa43db
+  latest         template 79fa43db
+  state          installed
+
+  item           playbook-verdict
+  installed      template 6fd79505
+  latest         template 6fd79505
+  state          installed
+
+  item           playbook-tune
+  installed      template 51c6a08e
+  latest         template 51c6a08e
+  state          installed
+
+  item           content package
+  installed      1.0.0
+  latest         4.1.2
+  state          update available
+
+  OK     Every installed item is the latest.
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202448Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T202448Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "versions",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:26:07.2086910Z",
+   "section": "diagnose",
+   "item": "versions",
+   "action": "status",
+   "result": "ok",
+   "detail": "30 installed, 0 with an update"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel intake install --items intake --what-if
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202609Z.log
+
+5. Data intake: install
+
+Where events go (fallback table: When no other table takes the event (recommended))
+  source         Okta
+  rule           abstract-dcr
+  goesTo         OktaV2_CL
+  fallback table what its tables leave out: Okta records that are not System Log events (user objects, Access Gateway)
+
+  source         Every other source you send
+  rule           abstract-dcr
+  goesTo         AbstractEventLogs_CL
+  fallback table AbstractEventLogs_CL
+
+  Measured over the last 7 days of AbstractEventLogs_CL: 5 rows, 0.00 GB a day.
+  When no other table takes the event: about 0.00 GB a day (0 rows) of what the table holds today
+  would go to the selected vendor tables and leave it (measured with their selection, ASIM not
+  counted).
+
+Data collection (endpoint, rule, tables, routes)
+  The Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule with its
+  transformations, and the vendor, ASIM and lake routes in your settings.
+  Needs: Contributor and User Access Administrator (or Owner) on the resource group.
+  Template azure-destination-sentinel-solution/azuredeploy.json (sha256 8d9f21675d67...), deployment
+  abstract-sentinel-intake, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Ignore     15
+  Modify     4
+  NoChange   1
+    Modify  Microsoft.Insights/dataCollectionEndpoints/abstract-dce
+    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors
+    Modify  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme-ws/tables/AbstractEventLogs_CL
+    Modify  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme-ws/tables/OktaV2_CL
+
+Deployed but no longer selected: 1 item(s) kept; use Remove to delete them
+  Kept   Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Authorization/roleAssignments/bd1a3c37-22da-5e90-9b93-9b244581b79c
+  CHECK  Preview (--what-if): nothing changed.
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202609Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T202609Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "intake install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:26:37.9667550Z",
+   "section": "intake",
+   "item": "intake",
+   "action": "install",
+   "result": "preview",
+   "detail": "Ignore 15, Modify 4, NoChange 1"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel browse tenant
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202640Z.log
+  name     resourceGroup  location  id                                  
+  AZFault                           35939e4f-8ad1-41ce-a965-5e49941737bb
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202640Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T202640Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "browse tenant",
+ "exitCode": 0,
+ "steps": [],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel browse subscription
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202645Z.log
+  name         resourceGroup  location  id                                  
+  AliensFault                           507fb9e4-adf6-4813-aee4-793198e23390
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202645Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T202645Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "browse subscription",
+ "exitCode": 0,
+ "steps": [],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel browse resource-group
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202649Z.log
+  name           DefaultResourceGroup-CUS DefaultResourceGroup-EUS NetworkWatcherRG abs-kit-test abs-onb-test-graph abs-onb-test-mi abs-onb-test-script abs-onb-test-std abs-r4-shots-1205 abs-r6-az-qa1-12051751 abs-r6-cli-acme-12051704 abs-r6-wif2-1205 abstract-labs abstract-sentinel-destplus-lab abstract-sentinel-qa1-e2e abstract-sentinel-qa1-e2e-v2 abstract-sentinel-solution-lab abstract-wizards-lab asm-val-a-direct-20261205 asm-val-b-rg cloud-shell-storage-eastus rg-abstract-eh-eastus rg-aspl-e2e rg-aspl-v023-test rg-splunk-migrate-lab splunk-migrate-lab
+  resourceGroup  defaultresourcegroup-cus defaultresourcegroup-eus networkwatcherrg abs-kit-test abs-onb-test-graph abs-onb-test-mi abs-onb-test-script abs-onb-test-std abs-r4-shots-1205 abs-r6-az-qa1-12051751 abs-r6-cli-acme-12051704 abs-r6-wif2-1205 abstract-labs abstract-sentinel-destplus-lab abstract-sentinel-qa1-e2e abstract-sentinel-qa1-e2e-v2 abstract-sentinel-solution-lab abstract-wizards-lab asm-val-a-direct-20261205 asm-val-b-rg cloud-shell-storage-eastus rg-abstract-eh-eastus rg-aspl-e2e rg-aspl-v023-test rg-splunk-migrate-lab splunk-migrate-lab
+  location       centralus eastus southcentralus eastus eastus eastus eastus eastus eastus eastus eastus eastus centralus eastus eastus eastus eastus eastus eastus eastus eastus eastus eastus eastus eastus eastus
+  id             /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/DefaultResourceGroup-CUS /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/DefaultResourceGroup-EUS /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/NetworkWatcherRG /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-kit-test /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-graph /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-mi /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-script /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-std /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r4-shots-1205 /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-az-qa1-12051751 /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704 /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-wif2-1205 /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-labs /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-destplus-lab /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-qa1-e2e /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-qa1-e2e-v2 /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-wizards-lab /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/asm-val-a-direct-20261205 /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/asm-val-b-rg /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/cloud-shell-storage-eastus /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-abstract-eh-eastus /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aspl-e2e /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aspl-v023-test /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-splunk-migrate-lab /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/splunk-migrate-lab
+
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202649Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T202649Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "browse resource-group",
+ "exitCode": 0,
+ "steps": [],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel browse workspace
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202654Z.log
+  name           DefaultWorkspace-507fb9e4-adf6-4813-aee4-793198e23390-EUS abs-kit-ws abs-r6-az-qa1-ws abs-r6-cli-acme-ws abstract-pipeline abstract-sentinel-2tojpjmtaebxm abstract-sentinel-kjtihlwyfsaz2 abstract-sentinel-pcqs2jloy2b7q abstract-sentinel-rdkarswaom2d2 abstract-sentinel-rmqzt4fsvj32y abstract-sentinel-yr4evyzpwalha abstractor-e2e-law abswizlab aspl-e2e-law asplv023-law
+  resourceGroup  defaultresourcegroup-eus abs-kit-test abs-r6-az-qa1-12051751 abs-r6-cli-acme-12051704 abstract-labs abs-onb-test-script abs-onb-test-std abstract-sentinel-destplus-lab abstract-sentinel-solution-lab abs-onb-test-graph abstract-sentinel-qa1-e2e rg-splunk-migrate-lab abstract-wizards-lab rg-aspl-e2e rg-aspl-v023-test
+  location       eastus eastus eastus eastus centralus eastus eastus eastus eastus eastus eastus eastus eastus eastus eastus
+  id             /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/DefaultResourceGroup-EUS/providers/Microsoft.OperationalInsights/workspaces/DefaultWorkspace-507fb9e4-adf6-4813-aee4-793198e23390-EUS /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-kit-test/providers/Microsoft.OperationalInsights/workspaces/abs-kit-ws /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-az-qa1-12051751/providers/Microsoft.OperationalInsights/workspaces/abs-r6-az-qa1-ws /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme-ws /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-labs/providers/Microsoft.OperationalInsights/workspaces/abstract-pipeline /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-script/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-2tojpjmtaebxm /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-std/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-kjtihlwyfsaz2 /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-destplus-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-pcqs2jloy2b7q /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2 /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-graph/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rmqzt4fsvj32y /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-qa1-e2e/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-yr4evyzpwalha /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-splunk-migrate-lab/providers/Microsoft.OperationalInsights/workspaces/abstractor-e2e-law /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-wizards-lab/providers/Microsoft.OperationalInsights/workspaces/abswizlab /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aspl-e2e/providers/Microsoft.OperationalInsights/workspaces/aspl-e2e-law /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aspl-v023-test/providers/Microsoft.OperationalInsights/workspaces/asplv023-law
+
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202654Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T202654Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "browse workspace",
+ "exitCode": 0,
+ "steps": [],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel browse sentinel
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202700Z.log
+  name           SecurityInsights(abs-kit-ws) SecurityInsights(abs-r6-az-qa1-ws) SecurityInsights(abs-r6-cli-acme-ws) SecurityInsights(abstract-pipeline) SecurityInsights(abstract-sentinel-2tojpjmtaebxm) SecurityInsights(abstract-sentinel-kjtihlwyfsaz2) SecurityInsights(abstract-sentinel-pcqs2jloy2b7q) SecurityInsights(abstract-sentinel-rdkarswaom2d2) SecurityInsights(abstract-sentinel-rmqzt4fsvj32y) SecurityInsights(abstract-sentinel-yr4evyzpwalha) SecurityInsights(abswizlab)
+  resourceGroup  abs-kit-test abs-r6-az-qa1-12051751 abs-r6-cli-acme-12051704 abstract-labs abs-onb-test-script abs-onb-test-std abstract-sentinel-destplus-lab abstract-sentinel-solution-lab abs-onb-test-graph abstract-sentinel-qa1-e2e abstract-wizards-lab
+  location       eastus eastus eastus centralus eastus eastus eastus eastus eastus eastus eastus
+  id             /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-kit-test/providers/Microsoft.OperationsManagement/solutions/SecurityInsights(abs-kit-ws) /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-az-qa1-12051751/providers/Microsoft.OperationsManagement/solutions/SecurityInsights(abs-r6-az-qa1-ws) /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.OperationsManagement/solutions/SecurityInsights(abs-r6-cli-acme-ws) /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-labs/providers/Microsoft.OperationsManagement/solutions/SecurityInsights(abstract-pipeline) /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-script/providers/Microsoft.OperationsManagement/solutions/SecurityInsights(abstract-sentinel-2tojpjmtaebxm) /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-std/providers/Microsoft.OperationsManagement/solutions/SecurityInsights(abstract-sentinel-kjtihlwyfsaz2) /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-destplus-lab/providers/Microsoft.OperationsManagement/solutions/SecurityInsights(abstract-sentinel-pcqs2jloy2b7q) /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationsManagement/solutions/SecurityInsights(abstract-sentinel-rdkarswaom2d2) /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-graph/providers/Microsoft.OperationsManagement/solutions/SecurityInsights(abstract-sentinel-rmqzt4fsvj32y) /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-qa1-e2e/providers/Microsoft.OperationsManagement/solutions/SecurityInsights(abstract-sentinel-yr4evyzpwalha) /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-wizards-lab/providers/Microsoft.OperationsManagement/solutions/SecurityInsights(abswizlab)
+
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202700Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T202700Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "browse sentinel",
+ "exitCode": 0,
+ "steps": [],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel browse dce
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202706Z.log
+  name           abs-kit-dce abs-onb-dce-existing abstract-api-dce abstract-dce abstract-dce abstract-dce abstract-dce abstract-dce abstract-dce abstract-dce abstract-dce abstract-dce abstract-dce abstract-dce-123
+  resourceGroup  abs-kit-test abs-onb-test-std abs-r6-cli-acme-12051704 abs-onb-test-graph abs-onb-test-script abs-onb-test-std abs-r6-az-qa1-12051751 abs-r6-cli-acme-12051704 abstract-labs abstract-sentinel-destplus-lab abstract-sentinel-qa1-e2e abstract-sentinel-solution-lab abstract-wizards-lab abs-kit-test
+  location       eastus eastus eastus eastus eastus eastus eastus eastus centralus eastus eastus eastus eastus eastus
+  id             /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-kit-test/providers/Microsoft.Insights/dataCollectionEndpoints/abs-kit-dce /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-std/providers/Microsoft.Insights/dataCollectionEndpoints/abs-onb-dce-existing /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Insights/dataCollectionEndpoints/abstract-api-dce /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-graph/providers/Microsoft.Insights/dataCollectionEndpoints/abstract-dce /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-script/providers/Microsoft.Insights/dataCollectionEndpoints/abstract-dce /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-std/providers/Microsoft.Insights/dataCollectionEndpoints/abstract-dce /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-az-qa1-12051751/providers/Microsoft.Insights/dataCollectionEndpoints/abstract-dce /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Insights/dataCollectionEndpoints/abstract-dce /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-labs/providers/Microsoft.Insights/dataCollectionEndpoints/abstract-dce /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-destplus-lab/providers/Microsoft.Insights/dataCollectionEndpoints/abstract-dce /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-qa1-e2e/providers/Microsoft.Insights/dataCollectionEndpoints/abstract-dce /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Insights/dataCollectionEndpoints/abstract-dce /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-wizards-lab/providers/Microsoft.Insights/dataCollectionEndpoints/abstract-dce /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-kit-test/providers/Microsoft.Insights/dataCollectionEndpoints/abstract-dce-123
+
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202706Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T202706Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "browse dce",
+ "exitCode": 0,
+ "steps": [],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel browse dcr
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202711Z.log
+  name           Abstract-Api-DCR abs-kit-dcr-ama abs-kit-dcr-backfill abs-kit-dcr-seed abs-lab-insights-dcr abs-onb-dcr-existing abstract-dcr abstract-dcr abstract-dcr abstract-dcr abstract-dcr abstract-dcr abstract-dcr abstract-dcr abstract-dcr abstract-dcr abstract-dcr-123 abstract-dcr-cloud abstract-dcr-csl abstract-dcr-endpoint abstract-dcr-probe abstract-dcr-routed abstract-dcr-saas abstract-dcr-syslog abstract-dcr-windows
+  resourceGroup  abs-r6-cli-acme-12051704 abs-kit-test abs-kit-test abs-kit-test abs-onb-test-std abs-onb-test-std abs-onb-test-graph abs-onb-test-script abs-onb-test-std abs-r6-az-qa1-12051751 abs-r6-cli-acme-12051704 abstract-labs abstract-sentinel-destplus-lab abstract-sentinel-qa1-e2e abstract-sentinel-solution-lab abstract-wizards-lab abs-kit-test abstract-sentinel-solution-lab abstract-sentinel-solution-lab abstract-sentinel-solution-lab abstract-sentinel-destplus-lab abstract-sentinel-destplus-lab abstract-sentinel-solution-lab abstract-sentinel-solution-lab abstract-sentinel-solution-lab
+  location       eastus eastus eastus eastus eastus eastus eastus eastus eastus eastus eastus centralus eastus eastus eastus eastus eastus eastus eastus eastus eastus eastus eastus eastus eastus
+  id             /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Insights/dataCollectionRules/Abstract-Api-DCR /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-kit-test/providers/Microsoft.Insights/dataCollectionRules/abs-kit-dcr-ama /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-kit-test/providers/Microsoft.Insights/dataCollectionRules/abs-kit-dcr-backfill /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-kit-test/providers/Microsoft.Insights/dataCollectionRules/abs-kit-dcr-seed /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-std/providers/Microsoft.Insights/dataCollectionRules/abs-lab-insights-dcr /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-std/providers/Microsoft.Insights/dataCollectionRules/abs-onb-dcr-existing /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-graph/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-script/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-std/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-az-qa1-12051751/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-labs/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-destplus-lab/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-qa1-e2e/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-wizards-lab/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-kit-test/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr-123 /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr-cloud /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr-csl /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr-endpoint /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-destplus-lab/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr-probe /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-destplus-lab/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr-routed /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr-saas /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr-syslog /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr-windows
+
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202711Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T202711Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "browse dcr",
+ "exitCode": 0,
+ "steps": [],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel browse keyvault
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202720Z.log
+  name           abs6azf3511c abs6cli6985d6 abskv-2tojpjmtaebxm abskv-lvjvcsx63kssu abskvs-xvisdgi5xlgbg absonbscriptkv1025 absonbstdkv1025 abssentqa5991 abssentv20425 abstractore2ekvcz35776ea asple2ekvjyrad7fkzansq asplv023kv5pmvoayfitpgq kv-abs-507fb9e4
+  resourceGroup  abs-r6-az-qa1-12051751 abs-r6-cli-acme-12051704 abs-onb-test-script abs-onb-test-graph abstract-wizards-lab abs-onb-test-script abs-onb-test-std abstract-sentinel-qa1-e2e abstract-sentinel-qa1-e2e-v2 rg-splunk-migrate-lab rg-aspl-e2e rg-aspl-v023-test abstract-labs
+  location       eastus eastus eastus eastus eastus eastus eastus eastus eastus eastus eastus eastus centralus
+  id             /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-az-qa1-12051751/providers/Microsoft.KeyVault/vaults/abs6azf3511c /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.KeyVault/vaults/abs6cli6985d6 /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-script/providers/Microsoft.KeyVault/vaults/abskv-2tojpjmtaebxm /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-graph/providers/Microsoft.KeyVault/vaults/abskv-lvjvcsx63kssu /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-wizards-lab/providers/Microsoft.KeyVault/vaults/abskvs-xvisdgi5xlgbg /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-script/providers/Microsoft.KeyVault/vaults/absonbscriptkv1025 /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-std/providers/Microsoft.KeyVault/vaults/absonbstdkv1025 /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-qa1-e2e/providers/Microsoft.KeyVault/vaults/abssentqa5991 /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-qa1-e2e-v2/providers/Microsoft.KeyVault/vaults/abssentv20425 /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-splunk-migrate-lab/providers/Microsoft.KeyVault/vaults/abstractore2ekvcz35776ea /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aspl-e2e/providers/Microsoft.KeyVault/vaults/asple2ekvjyrad7fkzansq /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aspl-v023-test/providers/Microsoft.KeyVault/vaults/asplv023kv5pmvoayfitpgq /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-labs/providers/Microsoft.KeyVault/vaults/kv-abs-507fb9e4
+
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202720Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T202720Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "browse keyvault",
+ "exitCode": 0,
+ "steps": [],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel browse app
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202725Z.log
+  name           AlienLabs Production GSA-Privateaccesstrafficforwardingprofile abstractor-bucket-reader-lab adrthgrh M3652 Portnox CLEAR Intune [d34004fb-97a1-400d-a81b-4bd53cf39df3] Entra EAM Portnox P2P Server abs-r6-cli-acme-app abs-r6-az-qa1-app GSA-Internettrafficforwardingprofile Portnox CLEAR SCEP Validation [d34004fb-97a1-400d-a81b-4bd53cf39df3] abstract-sentinel-form-test-4 portnox-containerlab-sp Portnox CLEAR SCEP Validation [ed7ef1ba-9a27-4e56-9ca9-3977094cc5c2] Abstract-Sentinel-QA1-e2e-v2 CAA EMA Test Portnox CLEAR Intune [ed7ef1ba-9a27-4e56-9ca9-3977094cc5c2] Abstract-Sentinel-QA1-E2E-20260928 365 Shell Test Abstract-M365-App Purview Proxy Portnox CLEAR Web App [d34004fb-97a1-400d-a81b-4bd53cf39df3] PortnoxCAA EAM VPN Server Purview End-Users abstract-graph-ca-permission-test EAM AFAULT ALL Graph2 Portals-Site 1 test Maas456 splunk-migrate-lab-sp Absec Graph API Portnox CLEAR Web App [ed7ef1ba-9a27-4e56-9ca9-3977094cc5c2] Site 1 bot (Microsoft Copilot Studio) abs-onb-test-graph-app SalesforceTest Portnox CLEAR Native App [d34004fb-97a1-400d-a81b-4bd53cf39df3] Portnox CAA Extended Auth  Connect Me abs-onb-test-std-app UAC CAA Portnox CLEAR Native App [ed7ef1ba-9a27-4e56-9ca9-3977094cc5c2] Abstract-GraphAPI-App Abstract Security Sentinel Push Connector Agent (Microsoft Copilot Studio) SOphos Central GSA-Microsoft365trafficforwardingprofile
+  resourceGroup                                                   
+  location                                                        
+  id             20b36171-cf87-45c8-ae15-0001b3a9bec8 7a21a8a7-5c47-4000-8ce0-cde23a4cb379 2c4626b9-baff-4a00-883b-331c1a18905b b333afee-59dc-4acf-a896-5beb90734de0 eead5f2f-d5e2-45b0-9199-c8225d505ba6 17193b76-3ffe-4e1f-8374-19b990f80d12 71084152-84f6-47f0-be6d-b841e142a95d 92eb099e-1aea-4205-81fb-671c3ca12575 4e61a4ed-9d9e-4473-a1c8-5071ddb9bac5 cc9186cf-9386-4d8b-875b-f3bf2c4caa83 186c62a0-c442-4253-a3ec-6c09d0b20af9 5f328943-2abd-4759-afb1-afa7a16e4143 df388fca-7165-4693-805d-737f9afd6532 a49032c2-449a-4d04-af66-f60f6df3c76b 2a6f3889-e4e4-4405-a014-2467132fca26 a10c8499-b4ec-4a78-b683-6336c3ff572a 514d3440-2fb9-4e52-bc03-a4a590a44baa b0b1d8d8-c74a-43bd-8096-e5186e33cfce 8056ec69-1f6f-40cf-a12e-ea61cac981d7 9b256f68-6fd3-4aba-8d87-b3b704cba17e 8e22a247-09dd-4f3e-877c-ebda93793297 133ec599-ed47-4ea1-a5e2-8590dfce7e98 fc259a6a-d7bf-4456-865f-a3bae0d8ff88 9c3d283d-fc0e-4dab-9404-04d47720afdd bfe3d5e2-5be9-4ad5-8a04-e8edee79a7f3 0b906961-a99a-4e51-87ea-7f7034207409 db9f147a-6931-4231-a372-580388f546e3 9cc17240-c54b-4a7e-bce4-e2ff958ca800 123a5b88-598b-4298-b8c7-02935cbe072d 0270663e-8bc3-4e0b-853e-4c480d1254cd 721b6f84-bc2e-446d-9561-0ab63f37ce90 6f2423a0-aa87-46be-bb91-63affc3459f0 041e72cc-7cd5-4db4-8787-c0284114aa03 c7f0e69c-9385-4d30-a118-4a0b7868a034 8844e1bd-ac5b-4f93-8b1c-438971d59cef 228bd95b-954a-45a2-9e96-1dea23f78d7f 5b891aae-7bf4-4e25-a315-04f7bac6f0ea b9f510bf-6abe-4c33-8c2b-14a6bfb9e540 b9198bf2-6123-48d4-9d9e-b8cb2297b890 9df72d6d-55fc-44be-9c89-0c4727963a86 b3aed6e0-fbc9-4bef-b451-c67a91feb69e 2cb425bc-7741-4c99-a502-c7abfbbf4767 9c7a9896-b0a6-4c49-abdb-1dae1107dad0 7c338838-b9b8-42a3-9ed9-61ea484b8d4d 63115ef4-de56-4b51-a93f-a33e15893da7 094fa4df-c587-4eb5-ac46-097b0a7e28c3 5910dd79-fd92-4b4d-91c3-0d3158351917 11afef14-b8b0-4434-a897-330d27c33436 416921c8-95c6-48c9-869a-984495758b06 c51ad18b-4b94-42d9-a5c2-46a06694334e
+
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202725Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T202725Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "browse app",
+ "exitCode": 0,
+ "steps": [],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel browse service-principal
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202730Z.log
+  name           Jarvis Transaction Service Centralized Deployment Billing AAD Request Verification Service - PROD AzureSupportCenter Microsoft To-Do Microsoft Teams Wiki Images Migration Microsoft Teams Task Service Federated Profile Service Discovery Service Microsoft Mobile Application Management Microsoft Intune Advanced Threat Protection Integration Demeter.WorkerRole Skype Business Voice Directory SharePoint Online Client Extensibility SharePoint Online Client Yggdrasil Power Query Online Cortana at Work Service Cortana at Work Bing Services Cortana Experience with O365 Azure Classic Portal Microsoft.SMIT Office 365 Configure Azure Resource Manager Microsoft.SupportTicketSubmission Azure ESTS Service Microsoft Flow Service Office 365 YammerOnOls OfficeGraph Exchange Office Graph Client for AAD - Interactive Exchange Office Graph Client for AAD - Noninteractive Connectors DevilFish Microsoft AppPlat EMA PowerApps Service Policy Administration Service Common Data Service Azure Portal OfficeDelve IDML Graph Resolver Service and CAD Azure AD Identity Protection Protection Center Office 365 Reports CIWebService Skype Business Voice Fraud Detection and Prevention Office Delve Office 365 Import Service Weve Microsoft Office Licensing Service Agents Windows Azure Active Directory Microsoft Substrate Management Teams and Skype for Business Administration AAD App Management IAM Supportability Microsoft Graph ViewPoint Microsoft Azure AD Identity Protection AADReporting Microsoft Azure Signup Portal Azure Resource Graph SubscriptionRP CABProvisioning aciapi Microsoft.Azure.ActiveDirectoryIUX Microsoft.Azure.SyncFabric Domain Controller Services Microsoft Modern Contact Master NetworkTrafficAnalyticsService Azure DNS NFV Resource Provider Network Watcher GatewayRP Azure Traffic Manager and DNS Azure DNS Managed Resolver AzureDnsFrontendApp Azure Support - Network Watcher Networking-MNC Azure Bastion Windows Azure Application Insights Azure Multi-Factor Auth Connector Office 365 Information Protection Data Classification Service Substrate Instant Revocation Pipeline Office 365 Client Admin MileIQ Admin Center Cortana Runtime Service M365DataAtRestEncryption Branch Connect Web Service DirectoryLookupService Audit GraphAPI Application M365 Pillar Diagnostics Service Outlook Web App Widgets Office365DirectorySynchronizationService Microsoft Graph Connectors Core Microsoft Threat Protection App Protection MAPG console-m365d Azure Multi-Factor Auth Client
+  resourceGroup                                                                                                     
+  location                                                                                                          
+  id             7a02a713-cf11-435e-b09d-df011834c252 6ae13f71-99b4-47f0-b2bd-0f806fb1fb7e dc87c30b-4445-46a6-9a2d-bd1e80f1c52b 160b858d-040b-40e0-83a7-810703f80af6 39c0ef0d-7f71-4b09-b500-e4541c2084f6 cc745b5b-0f61-48b2-823e-d032a555b5c5 a496dc24-5a81-4d5a-9ba9-9d4b58401ce7 79f0ba76-f5be-4b84-ad9b-06a6eed28814 5f9d0b53-c0f0-4672-aeb8-72564615e441 f31596c3-a364-4a6e-8dc1-f6a2dc96b142 c018a7d4-af3a-468d-9ff7-6214937cc771 e9733e98-55b5-49ab-8722-88a3262c99b5 db01af1f-aae8-4cd8-9dd1-dd84c628f9d5 7e8cfbbc-b67c-4feb-a51e-a2ef6c3c4477 3de900e4-16b0-4c6a-9408-002166f505d8 2d0f5ccd-7348-49d9-82a0-0781e74ec8f2 1c167817-6b12-4f72-a8af-c40698ac3287 02f953be-0fa2-44a4-b732-1b91625b0d2c 1df5651d-c31a-46d8-a472-29fd3633ec02 eaacafbf-f897-42dc-b06a-e1a0d76bf2e0 c61ced94-576c-4337-9c68-bf5f1b705e6a c5af33f2-8726-44fd-8840-b2bd5c749e8c e2d5f42f-f94e-4c19-a233-9e98c7acce1b f27245b9-95a6-42cc-a472-8fb60c21c53e 3cea63cb-4ff1-47b6-adf2-f2496aec12b0 39e7115e-6193-41f4-9d45-ad9dd7f024ae 9ce00d6d-8a71-4f69-b274-c13061e223ac 35cdbf50-df27-4820-aa8b-cd78be35aaa2 aed1434e-84b3-4fdc-b396-18d4757b857e 48e0999c-9ba8-47f1-8027-b060f6ec178b 5b9e94f3-e1f2-4a6c-9a0a-aebd3c892662 9037413d-5065-4b15-b732-9b752c9b1c69 5cd823b3-cd9b-43ea-8407-3c0b21a8789a 38f040ba-0936-4a00-a2f1-f58b554c1035 e4b63326-a027-4d37-a603-8cbee9e7b835 05d251df-8a0f-40ef-854d-a72e76dbca1e dcef650b-d6ca-4271-978e-117084296648 9db8996c-e655-4156-8b43-5d90e22c11dd 089bff99-17e8-4420-86ce-cb1b7a317ae2 3cbd9551-e341-4c0e-8e97-db34c550ca5c 855bc956-e3d7-426c-be17-9c80b741df3e a12cd87e-2968-45d9-9348-7126afe9de22 3de202de-208b-493a-b6c7-1186adb47564 9ba8a464-a823-41e1-a9e5-10ac3d970778 1ad79df3-40cb-44b3-9971-8719387e655c fb9f8838-2507-4dd1-b87c-404c8e249a86 96bb4b64-8e94-4605-888f-7fdbfa18e4d3 625f6d63-c466-4013-b871-e4443e133911 de294504-5e22-4de3-8657-664224f86fa3 4d76ee65-b115-4fc1-bfe1-b5e98b603482 18bbc92b-596b-46a0-87c4-a1caa39ff694 b618fdbe-7b40-4a0b-93e8-27ae5b4bf0f7 62699f4f-17c8-4280-9dd1-c4dfca3210f5 cc91f312-ee45-4cfd-a1f7-70513989a816 0e83db4c-9eb5-4367-b95a-aec9ec2cadc6 b11f10f3-40b3-4a9f-9c8b-b4c736c3f96b be96db48-14dd-4b04-b5d0-2ab1dd6ec338 c9d2280f-c254-4c17-b3f7-96f4babf240d 2fc6d486-4617-4b3c-901d-ff901a5029b6 7d57488d-0b7a-4dd2-8a1c-d3e3fd170457 758017f3-5374-4b1f-9aee-ae9c4bb18887 c881dd0d-3131-4ced-b268-d130f3bb84ef abca90a6-b73f-4320-84d5-eae66f73e754 afaf8e84-d399-492b-8b28-092f32ed55ad 92042eb0-aaf5-4267-a430-e12d7f639b5b 5878546c-8bec-4523-a4c0-39ea9af74840 fae75e44-6483-484e-b35c-914decccbb1e d1d1df4c-d0f8-412a-9f26-d5e5d54fab60 1864e673-6c9a-4dbb-89ae-6cb1205b9c96 aa52851e-9c08-4b0b-9da3-acf1c86a50df 1ff30a6a-4ee9-49c5-94c4-aef509bb5c89 1b7fff71-1661-433f-be4e-72e7c0b8639d 81b9fef7-d880-45b6-87d8-b56961f59180 56d719b8-b266-4411-8dcc-16fdfe7624b4 c626203b-af81-4395-800c-98b7878912c6 fad003d7-cdcd-4390-929d-a16d859a712a eabda074-3998-4f85-8634-b6480826bef1 fd1eda35-6868-46a0-b828-1b1d1cbdad79 804d98c3-6dd9-4293-b34d-b5acc850d3ec f045ce05-26f7-4d72-b752-984fd3cdc4b0 f875d607-1098-4247-a20d-1641a986aecf bcdbfa4c-2421-4ebc-86a5-df6b4d0f7ba1 984c8f9f-6744-4da4-bde1-d79d26d59204 8e5b3b5a-eec4-4156-9b36-f9d3abbdf9c0 62095d09-4f1f-4043-8fdb-ec8b6ea98322 3bbc34f9-0d0e-4730-9b09-6208abd24e9d f3bcc229-e177-41ad-9000-69feeffedf2b 1062776d-9aeb-43ff-b1cb-fdc5f6a0c997 8d27c6f6-d0c4-4f4c-9b45-963af3e7bdc5 89e2d406-e753-44c2-9b36-9d7331cefaf1 f2a8d289-32ce-4231-9de6-5adc32ecabcd a594d5c7-13c1-4d53-bdb4-f236118d2d6f a245c5d9-416a-4a0a-9fd6-1ab7d71e10b5 d44afa82-5285-4bde-bdae-d3e25915c304 99cd997a-6628-4413-a8cf-31d376eb678a 30fd3dd5-b306-4d94-9a1e-6e24e6ebe2e2 45fd1772-8d1d-4b9d-b1e0-726abff9ddb4 b7f799b9-9598-4088-890d-e160f8e4ed61 4586d6f8-717b-4863-864b-a94e3c0ccebd 359363ad-60ba-41f2-af14-6e743d21d025
+
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202730Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T202730Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "browse service-principal",
+ "exitCode": 0,
+ "steps": [],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel browse managed-identity
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202736Z.log
+  name           abs-onb-test-provisioner abstract-sentinel-discovery-5i3abwucdwlku abstract-sentinel-discovery-dd7lpzsmnbnsu abstract-sentinel-discovery-fdxvuuomclwvu abstract-sentinel-discovery-winuyyoq7mq2u abstract-sentinel-secret-writer abstractor-e2e-id aspl-e2e-id asplv023-id smws-id splunk-lab-az-id
+  resourceGroup  abs-onb-test-mi abstract-wizards-lab abstract-sentinel-solution-lab abs-kit-test abstract-labs abs-onb-test-graph rg-splunk-migrate-lab rg-aspl-e2e rg-aspl-v023-test rg-splunk-migrate-lab rg-splunk-migrate-lab
+  location       eastus eastus eastus eastus centralus eastus eastus eastus eastus eastus eastus
+  id             /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-mi/providers/Microsoft.ManagedIdentity/userAssignedIdentities/abs-onb-test-provisioner /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-wizards-lab/providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-sentinel-discovery-5i3abwucdwlku /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-sentinel-discovery-dd7lpzsmnbnsu /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-kit-test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-sentinel-discovery-fdxvuuomclwvu /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-labs/providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-sentinel-discovery-winuyyoq7mq2u /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-graph/providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-sentinel-secret-writer /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-splunk-migrate-lab/providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstractor-e2e-id /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aspl-e2e/providers/Microsoft.ManagedIdentity/userAssignedIdentities/aspl-e2e-id /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aspl-v023-test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/asplv023-id /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-splunk-migrate-lab/providers/Microsoft.ManagedIdentity/userAssignedIdentities/smws-id /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-splunk-migrate-lab/providers/Microsoft.ManagedIdentity/userAssignedIdentities/splunk-lab-az-id
+
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202736Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T202736Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "browse managed-identity",
+ "exitCode": 0,
+ "steps": [],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel browse logic-app
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202742Z.log
+  name           Abstract-API-Sync Abstract-Enrich-Incident Abstract-Enrich-Incident Abstract-Enrich-Incident Abstract-Enrich-Incident Abstract-Enrich-Incident Abstract-Enrich-Incident Abstract-Tune-At-Source Abstract-Tune-At-Source Abstract-Tune-At-Source Abstract-Tune-At-Source Abstract-Tune-At-Source Abstract-Tune-At-Source Abstract-Verdict Abstract-Verdict Abstract-Verdict Abstract-Verdict Abstract-Verdict Abstract-Verdict
+  resourceGroup  abstract-labs abs-kit-test abs-onb-test-std abs-r6-cli-acme-12051704 abstract-labs abstract-sentinel-solution-lab abstract-wizards-lab abs-kit-test abs-onb-test-std abs-r6-cli-acme-12051704 abstract-labs abstract-sentinel-solution-lab abstract-wizards-lab abs-kit-test abs-onb-test-std abs-r6-cli-acme-12051704 abstract-labs abstract-sentinel-solution-lab abstract-wizards-lab
+  location       centralus eastus eastus eastus centralus eastus eastus eastus eastus eastus centralus eastus eastus eastus eastus eastus centralus eastus eastus
+  id             /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-labs/providers/Microsoft.Logic/workflows/Abstract-API-Sync /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-kit-test/providers/Microsoft.Logic/workflows/Abstract-Enrich-Incident /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-std/providers/Microsoft.Logic/workflows/Abstract-Enrich-Incident /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Logic/workflows/Abstract-Enrich-Incident /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-labs/providers/Microsoft.Logic/workflows/Abstract-Enrich-Incident /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Logic/workflows/Abstract-Enrich-Incident /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-wizards-lab/providers/Microsoft.Logic/workflows/Abstract-Enrich-Incident /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-kit-test/providers/Microsoft.Logic/workflows/Abstract-Tune-At-Source /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-std/providers/Microsoft.Logic/workflows/Abstract-Tune-At-Source /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Logic/workflows/Abstract-Tune-At-Source /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-labs/providers/Microsoft.Logic/workflows/Abstract-Tune-At-Source /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Logic/workflows/Abstract-Tune-At-Source /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-wizards-lab/providers/Microsoft.Logic/workflows/Abstract-Tune-At-Source /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-kit-test/providers/Microsoft.Logic/workflows/Abstract-Verdict /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-std/providers/Microsoft.Logic/workflows/Abstract-Verdict /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Logic/workflows/Abstract-Verdict /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-labs/providers/Microsoft.Logic/workflows/Abstract-Verdict /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Logic/workflows/Abstract-Verdict /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-wizards-lab/providers/Microsoft.Logic/workflows/Abstract-Verdict
+
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202742Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T202742Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "browse logic-app",
+ "exitCode": 0,
+ "steps": [],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel browse api-connection
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202749Z.log
+  name           abstractsecurity-Abstract-Enrich-Incident abstractsecurity-Abstract-Tune-At-Source abstractsecurity-Abstract-Verdict azureloganalyticsdatacollector-Abstract-API-Sync azuresentinel-Abstract-Enrich-Incident azuresentinel-Abstract-Enrich-Incident azuresentinel-Abstract-Enrich-Incident azuresentinel-Abstract-Enrich-Incident azuresentinel-Abstract-Enrich-Incident azuresentinel-Abstract-Enrich-Incident azuresentinel-Abstract-Tune-At-Source azuresentinel-Abstract-Tune-At-Source azuresentinel-Abstract-Tune-At-Source azuresentinel-Abstract-Tune-At-Source azuresentinel-Abstract-Tune-At-Source azuresentinel-Abstract-Tune-At-Source azuresentinel-Abstract-Verdict azuresentinel-Abstract-Verdict azuresentinel-Abstract-Verdict azuresentinel-Abstract-Verdict azuresentinel-Abstract-Verdict azuresentinel-Abstract-Verdict
+  resourceGroup  abs-r6-cli-acme-12051704 abs-r6-cli-acme-12051704 abs-r6-cli-acme-12051704 abstract-labs abs-kit-test abs-onb-test-std abs-r6-cli-acme-12051704 abstract-labs abstract-sentinel-solution-lab abstract-wizards-lab abs-kit-test abs-onb-test-std abs-r6-cli-acme-12051704 abstract-labs abstract-sentinel-solution-lab abstract-wizards-lab abs-kit-test abs-onb-test-std abs-r6-cli-acme-12051704 abstract-labs abstract-sentinel-solution-lab abstract-wizards-lab
+  location       eastus eastus eastus centralus eastus eastus eastus centralus eastus eastus eastus eastus eastus centralus eastus eastus eastus eastus eastus centralus eastus eastus
+  id             /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Web/connections/abstractsecurity-Abstract-Enrich-Incident /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Web/connections/abstractsecurity-Abstract-Tune-At-Source /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Web/connections/abstractsecurity-Abstract-Verdict /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-labs/providers/Microsoft.Web/connections/azureloganalyticsdatacollector-Abstract-API-Sync /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-kit-test/providers/Microsoft.Web/connections/azuresentinel-Abstract-Enrich-Incident /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-std/providers/Microsoft.Web/connections/azuresentinel-Abstract-Enrich-Incident /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Web/connections/azuresentinel-Abstract-Enrich-Incident /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-labs/providers/Microsoft.Web/connections/azuresentinel-Abstract-Enrich-Incident /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Web/connections/azuresentinel-Abstract-Enrich-Incident /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-wizards-lab/providers/Microsoft.Web/connections/azuresentinel-Abstract-Enrich-Incident /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-kit-test/providers/Microsoft.Web/connections/azuresentinel-Abstract-Tune-At-Source /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-std/providers/Microsoft.Web/connections/azuresentinel-Abstract-Tune-At-Source /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Web/connections/azuresentinel-Abstract-Tune-At-Source /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-labs/providers/Microsoft.Web/connections/azuresentinel-Abstract-Tune-At-Source /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Web/connections/azuresentinel-Abstract-Tune-At-Source /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-wizards-lab/providers/Microsoft.Web/connections/azuresentinel-Abstract-Tune-At-Source /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-kit-test/providers/Microsoft.Web/connections/azuresentinel-Abstract-Verdict /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-std/providers/Microsoft.Web/connections/azuresentinel-Abstract-Verdict /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.Web/connections/azuresentinel-Abstract-Verdict /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-labs/providers/Microsoft.Web/connections/azuresentinel-Abstract-Verdict /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Web/connections/azuresentinel-Abstract-Verdict /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-wizards-lab/providers/Microsoft.Web/connections/azuresentinel-Abstract-Verdict
+
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202749Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T202749Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "browse api-connection",
+ "exitCode": 0,
+ "steps": [],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel browse event-hub
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202756Z.log
+  name           absfault-eastus-97452e absfault-logs
+  resourceGroup  rg-abstract-eh-eastus abstract-labs
+  location       eastus centralus
+  id             /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-abstract-eh-eastus/providers/Microsoft.EventHub/namespaces/absfault-eastus-97452e /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-labs/providers/Microsoft.EventHub/namespaces/absfault-logs
+
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202756Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T202756Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "browse event-hub",
+ "exitCode": 0,
+ "steps": [],
+ "created": [],
+ "removed": []
+}
