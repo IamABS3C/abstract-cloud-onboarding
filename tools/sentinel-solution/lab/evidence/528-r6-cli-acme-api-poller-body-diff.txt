@@ -1,0 +1,6 @@
+# 2026-12-05T20:09:31Z diff_poller_bodies.py: the four live poller connections (ARM GET) against the RestApiPoller resources in the shipped api-connector piece. Ignored: queryWindowInMin (lab 5 min), the key, vendor account, base URL, DCE and DCR id the portal fills in, and ARM's read normalisation (first-letter casing, null/false/{} defaults).
+Insights identical
+Rules identical
+Volume identical
+Mttx identical
+# exit code 0
