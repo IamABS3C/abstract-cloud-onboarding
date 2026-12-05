@@ -8,14 +8,14 @@
     "workspace": {
       "type": "string",
       "metadata": {
-        "description": "Name of the Microsoft Sentinel workspace, in this resource group."
+        "description": "Names the Microsoft Sentinel workspace, in this resource group, that the item is installed into. We recommend the workspace Abstract sends to, so that the item reads Abstract's tables."
       }
     },
     "location": {
       "type": "string",
       "defaultValue": "[resourceGroup().location]",
       "metadata": {
-        "description": "Region of the workspace. Default: the resource group's region."
+        "description": "Sets the region of what this template creates. Keep the workspace's region, so that the item sits with its workspace. The default is the resource group's region."
       }
     }
   },

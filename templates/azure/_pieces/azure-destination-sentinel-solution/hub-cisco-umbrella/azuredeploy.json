@@ -7,32 +7,44 @@
   "parameters": {
     "location": {
       "type": "string",
-      "defaultValue": "[resourceGroup().location]"
+      "defaultValue": "[resourceGroup().location]",
+      "metadata": {
+        "description": "Sets the region of the deployment script and its identity. Keep the default, the resource group's region, so that the script runs beside the workspace."
+      }
     },
     "tags": {
       "type": "object",
-      "defaultValue": {}
+      "defaultValue": {},
+      "metadata": {
+        "description": "Adds tags to the identity and the deployment script this template creates. We recommend the tags your policy requires, so that Azure Policy does not deny the deployment."
+      }
     },
     "workspaceName": {
       "type": "string",
       "metadata": {
-        "description": "Name of the Microsoft Sentinel workspace, in this resource group."
+        "description": "Names the Microsoft Sentinel workspace, in this resource group, that the solutions are installed into. We recommend the workspace Abstract fills, so that the solutions read Abstract's tables."
       }
     },
     "workspaceLocation": {
       "type": "string",
-      "defaultValue": "[resourceGroup().location]"
+      "defaultValue": "[resourceGroup().location]",
+      "metadata": {
+        "description": "Gives the workspace's region. Keep it equal to the workspace's real region, because each solution package is deployed there. The default is the resource group's region."
+      }
     },
     "rbacWaitMinutes": {
       "type": "int",
       "defaultValue": 15,
       "metadata": {
-        "description": "How long the script retries while its role assignment propagates; it must leave time for the work inside the 30-minute timeout."
+        "description": "Sets how many minutes the script retries while its new role assignment propagates. Keep the default, 15, because it must leave time for the install inside the 30-minute script timeout."
       }
     },
     "azCliVersion": {
       "type": "string",
-      "defaultValue": "2.75.0"
+      "defaultValue": "2.75.0",
+      "metadata": {
+        "description": "Sets the Azure CLI image the deployment script runs on. Keep the default, so that every rerun installs with the same tooling."
+      }
     }
   },
   "variables": {

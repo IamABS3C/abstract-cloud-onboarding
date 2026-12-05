@@ -9,48 +9,48 @@
       "type": "string",
       "defaultValue": "https://api.abstractsecurity.app",
       "metadata": {
-        "description": "Abstract API base URL (used by the playbooks)."
+        "description": "Sets the Abstract API base URL the playbooks and the Abstract Security API connector call. Keep the default, https://api.abstractsecurity.app, unless Abstract gives you another environment, so the calls reach your tenant."
       }
     },
     "abstractVendorAccountId": {
       "type": "string",
       "defaultValue": "",
       "metadata": {
-        "description": "Abstract vendor account id for the playbooks (x-as-vendor-account-id). Leave blank to configure later."
+        "description": "Takes your Abstract vendor account ID, which the playbooks send as x-as-vendor-account-id to select your tenant. We recommend filling it in now, so that the playbooks work from the start. Left empty, set it later under Logic app > Parameters; until then the playbooks' Abstract calls fail."
       }
     },
     "keyVaultSecretUri": {
       "type": "string",
       "defaultValue": "",
       "metadata": {
-        "description": "Key Vault secret URI for the Abstract API key, with ?api-version, for example https://<vault>.vault.azure.net/secrets/abstract-api-key?api-version=7.4. Used only when keyVaultMode is None, the default: playbooks fetch it at runtime through their managed identity (grant each 'Key Vault Secrets User'). With keyVaultMode Create or Existing the template points the playbooks at the secret it stored. The key is never stored in the template. Leave empty to install the playbooks without it; they fail until it is set."
+        "description": "Takes the URI of the Key Vault secret that holds the Abstract API key, with ?api-version, for example https://<vault>.vault.azure.net/secrets/abstract-api-key?api-version=7.4. The playbooks call Abstract when it is set and never read the secret themselves: the key goes on each playbook's connection abstractsecurity-<playbook> as Bearer <key>. A deployment with keyVaultMode Create or Existing sets that connection from the secret it stored. Empty, each run adds an incident comment that the key is not configured and calls nothing. We recommend setting it together with the key on the connection, so that the playbook calls Abstract."
       }
     },
     "location": {
       "type": "string",
       "defaultValue": "[resourceGroup().location]",
       "metadata": {
-        "description": "Region of the workspace. Default: the resource group's region."
+        "description": "Sets the region of what this template creates. Keep the workspace's region, so that the item sits with its workspace. The default is the resource group's region."
       }
     },
     "lookbackHours": {
       "type": "int",
       "defaultValue": 24,
       "metadata": {
-        "description": "Enrich-incident playbook lookback window (hours)."
+        "description": "Sets how many hours of Abstract events the Enrich Incident playbook searches. Keep the default, 24, because a longer window makes each run slower."
       }
     },
     "workspace": {
       "type": "string",
       "metadata": {
-        "description": "Name of the Microsoft Sentinel workspace, in this resource group."
+        "description": "Names the Microsoft Sentinel workspace, in this resource group, that the item is installed into. We recommend the workspace Abstract sends to, so that the item reads Abstract's tables."
       }
     },
     "workspaceLocation": {
       "type": "string",
       "defaultValue": "[resourceGroup().location]",
       "metadata": {
-        "description": "Region of the workspace. Default: the resource group's region."
+        "description": "Sets the region of what this template creates. Keep the workspace's region, so that the item sits with its workspace. The default is the resource group's region."
       }
     }
   },
@@ -91,7 +91,7 @@
               "location": "[parameters('location')]",
               "properties": {
                 "displayName": "Abstract Security",
-                "description": "Abstract Security API: search events, ASTRO verdicts and tuning filters, for the Abstract Security playbooks.",
+                "description": "Abstract Security API: event search, ASTRO verdicts and rule tuning filters, for the Abstract Security playbooks. Each connection carries the API key as Bearer <key>.",
                 "iconUri": "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/abstract-logo-black.svg",
                 "brandColor": "#FF216B",
                 "apiType": "Rest",
@@ -680,7 +680,7 @@
             "keyVaultSecretUri": {
               "type": "string",
               "metadata": {
-                "description": "Key Vault secret URI of the Abstract API key (with ?api-version). Read at run time with the playbook's managed identity."
+                "description": "Takes the URI of the Key Vault secret that holds the Abstract API key, with ?api-version, for example https://<vault>.vault.azure.net/secrets/abstract-api-key?api-version=7.4. The playbooks call Abstract when it is set and never read the secret themselves: the key goes on each playbook's connection abstractsecurity-<playbook> as Bearer <key>. A deployment with keyVaultMode Create or Existing sets that connection from the secret it stored. Empty, each run adds an incident comment that the key is not configured and calls nothing. We recommend setting it together with the key on the connection, so that the playbook calls Abstract."
               }
             },
             "lookbackHours": {
@@ -694,7 +694,7 @@
             "location": {
               "type": "string",
               "metadata": {
-                "description": "Region of the playbook's Logic App and API connections."
+                "description": "Sets the region of the playbook's Logic App and its two API connections. Keep the workspace's region, so that the playbook sits with the workspace it serves."
               }
             }
           },

@@ -9,27 +9,27 @@
       "type": "array",
       "defaultValue": [],
       "metadata": {
-        "description": "The vendor tables Abstract fills in this workspace, by option name, so the query reads them too, for example [\"okta\",\"csl-cef\"]. Default: none."
+        "description": "Lists the vendor tables Abstract fills in this workspace, by option name, for example [\"okta\",\"csl-cef\"]. The query then reads them too. We recommend the same list as the Abstract deployment's nativeVendors, because a vendor left out is missed. The default is none."
       }
     },
     "parserReadsAsim": {
       "type": "bool",
       "defaultValue": false,
       "metadata": {
-        "description": "True when Abstract also writes Microsoft's ASim tables in this workspace, so the parser reads them too."
+        "description": "Says whether Abstract also writes Microsoft's ASim tables in this workspace. We recommend matching the Abstract deployment's enableAsim, so that the parser reads exactly the tables it fills. The default is false."
       }
     },
     "workspace": {
       "type": "string",
       "metadata": {
-        "description": "Name of the Microsoft Sentinel workspace, in this resource group."
+        "description": "Names the Microsoft Sentinel workspace, in this resource group, that the item is installed into. We recommend the workspace Abstract sends to, so that the item reads Abstract's tables."
       }
     },
     "location": {
       "type": "string",
       "defaultValue": "[resourceGroup().location]",
       "metadata": {
-        "description": "Region of the workspace. Default: the resource group's region."
+        "description": "Sets the region of what this template creates. Keep the workspace's region, so that the item sits with its workspace. The default is the resource group's region."
       }
     }
   },
@@ -97,7 +97,7 @@
         "tags": [
           {
             "name": "description",
-            "value": "Identifies identities whose summed Abstract risk score over 7 days is above 100 and whose events come from at least two products."
+            "value": "Identifies identities whose summed Abstract risk score over 7 days is above 100 and whose events come from at least two products. It reads the ASim_AbstractEvent parser. Use it to pick identities for a closer look; the threshold of 100 is in the query, so raise it if the list is long."
           },
           {
             "name": "tactics",

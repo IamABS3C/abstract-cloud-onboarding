@@ -13,9 +13,9 @@ param location string
 param tags object = {}
 param workspaceName string
 param workspaceLocation string
-@description('Content hub solution ids (contentId) to install, without duplicates.')
+@description('Lists the Content hub solution ids (contentId) to install, without duplicates. A solution already installed at the catalog\'s version is left alone.')
 param contentIds array
-@description('How long the script retries while its role assignment propagates; it must leave time for the work inside the 30-minute timeout.')
+@description('Sets how many minutes the script retries while its new role assignment propagates. Keep the default, 15, because it must leave time for the install inside the 30-minute script timeout.')
 param rbacWaitMinutes int = 15
 param azCliVersion string = '2.75.0'
 

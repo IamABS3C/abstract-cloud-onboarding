@@ -245,8 +245,10 @@ def apply_arm(ctx, doc, file, root=False):
             apply_content_package(ctx, p, file)
         elif t.endswith("/contentTemplates"):
             kind = p.get("contentKind")
-            if kind in b["byAsset"]:
-                p["description"] = b["byAsset"][kind]     # the item's name is shown beside it; never repeat it
+            # A generator's own per-item description is kept; the generic "<name> (<kind>) from <solution> <version>" one is
+            # replaced by the kind's text. The item's name is shown beside it; never repeat it.
+            if kind in b["byAsset"] and (not p.get("description") or f"({kind}) from " in p["description"]):
+                p["description"] = b["byAsset"][kind]
                 ctx.hit("content.description", file)
             mt = p.get("mainTemplate")
             if isinstance(mt, dict):
