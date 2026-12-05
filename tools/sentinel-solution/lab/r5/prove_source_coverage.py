@@ -6,6 +6,9 @@
                                                 the solution template against it (createWorkspace false); deploy one more copy of the
                                                 workbook whose Workspace defaults to the READ-ONLY lab workspace, for the screenshots;
                                                 read every deployed workbook back
+  prove_source_coverage.py classic  RG OUT.json positive control for the classic-table tile: post one record through the HTTP Data
+                                                Collector API into the scratch workspace (never the lab), wait for its classic table,
+                                                then run the a-cov-classic catalog entry and the gate against the scratch workspace
   prove_source_coverage.py teardown RG
 
 The lab workspace (abstract-sentinel-solution-lab) is only read: the screenshot copy is a workbook resource in the scratch group
@@ -104,6 +107,39 @@ def deploy(rg, out):
     print(json.dumps(res, indent=1)[:3000])
 
 
+def classic(rg, out):
+    """One record through the HTTP Data Collector API (SharedKey), into the scratch workspace only. The key is read in this
+    process and never printed or written."""
+    import base64, hashlib, hmac, time, urllib.request
+    ws = az("monitor", "log-analytics", "workspace", "show", "-g", rg, "-n", f"{rg}-ws")
+    key = az("monitor", "log-analytics", "workspace", "get-shared-keys", "-g", rg, "-n", f"{rg}-ws")["primarySharedKey"]
+    body = json.dumps([{"probe": "source-coverage classic-table control", "at": now()}]).encode()
+    date = dt.datetime.now(dt.timezone.utc).strftime("%a, %d %b %Y %H:%M:%S GMT")
+    sig = base64.b64encode(hmac.new(base64.b64decode(key), f"POST\n{len(body)}\napplication/json\nx-ms-date:{date}\n/api/logs".encode(),
+                                    hashlib.sha256).digest()).decode()
+    req = urllib.request.Request(f"https://{ws['customerId']}.ods.opinsights.azure.com/api/logs?api-version=2016-04-01", data=body, method="POST",
+                                 headers={"Content-Type": "application/json", "Log-Type": "AbsCovProbe", "x-ms-date": date,
+                                          "Authorization": f"SharedKey {ws['customerId']}:{sig}"})
+    code = urllib.request.urlopen(req, timeout=60).status
+    log(f"in {rg}: classic table AbsCovProbe_CL in {rg}-ws, one record through the HTTP Data Collector API", "created (goes with the group)")
+    res = {"what": "Positive control for a-cov-classic: a classic custom table made through the HTTP Data Collector API in the scratch workspace",
+           "post_status": code, "posted_utc": now(), "polls": []}
+    for _ in range(40):
+        tabs = az("rest", "--method", "get", "--url", f"https://management.azure.com{ws['id']}/tables?api-version=2022-10-01")["value"]
+        hit = [x for x in tabs if x["name"] == "AbsCovProbe_CL"]
+        res["polls"].append({"at": now(), "found": bool(hit)})
+        if hit:
+            res["table"] = {"name": hit[0]["name"], "tableType": hit[0]["properties"]["schema"].get("tableType"),
+                            "tableSubType": hit[0]["properties"]["schema"].get("tableSubType")}
+            break
+        time.sleep(30)
+    g = subprocess.run([sys.executable, str(REPO / "tools/sentinel-solution/content/workbooks/suite_gate.py"), "--workspace", ws["customerId"],
+                        "--workspace-resource", ws["id"], "--only", "a-cov-classic", "--days", "1"], capture_output=True, text=True)
+    res["gate_a_cov_classic"] = g.stdout.strip().splitlines()
+    Path(out).write_text(json.dumps(res, indent=1) + "\n")
+    print(json.dumps(res, indent=1))
+
+
 def teardown(rg):
     az("group", "delete", "-n", rg, "--yes")
     exists = az("group", "exists", "-n", rg)
@@ -113,4 +149,5 @@ def teardown(rg):
 
 if __name__ == "__main__":
     cmd, rg = sys.argv[1], sys.argv[2]
-    {"setup": lambda: setup(rg), "deploy": lambda: deploy(rg, sys.argv[3]), "teardown": lambda: teardown(rg)}[cmd]()
+    {"setup": lambda: setup(rg), "deploy": lambda: deploy(rg, sys.argv[3]), "classic": lambda: classic(rg, sys.argv[3]),
+     "teardown": lambda: teardown(rg)}[cmd]()

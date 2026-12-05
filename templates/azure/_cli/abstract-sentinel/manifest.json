@@ -15,7 +15,7 @@
  "files": [
   {
    "path": "AbstractSentinel.psm1",
-   "sha256": "449b70953a0d15f8266810e4e20ae97743643b4e595306416ec94aa0fe327733"
+   "sha256": "b8231e9e66c6b4f729310bb5de2525fa80d8683f04e6525497a03d31c56a3d86"
   },
   {
    "path": "AbstractSentinel.psd1",
@@ -23,7 +23,7 @@
   },
   {
    "path": "assessment.json",
-   "sha256": "75267479bd43515ef6d78b0dac8e5f8b7ea4743b1e5103b8de6a15109ca4df8c"
+   "sha256": "15283a44a87bb9c07bb1936e509cf7cd87124acde30c764995b0a1de6852bec2"
   },
   {
    "path": "Get-SentinelInventory.ps1",
@@ -441,7 +441,7 @@
    "what": "The full template with the choices in your settings: Azure resources, content and playbooks, the same as the portal form.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "95f5ba2cc4ae845916acf5eb314c9b9da34a974ccee67523eba8a9bdaef6b8e8",
+   "sha256": "d0508c3ecf67cb740f5939172029f650d4e87ef81afe12a35719655ad7409ed9",
    "deployment": "azure-destination-sentinel-solution",
    "inputs": [],
    "own": [
@@ -946,7 +946,7 @@
    "what": "The Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule with its transformations, and the vendor, ASIM and lake routes in your settings.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "95f5ba2cc4ae845916acf5eb314c9b9da34a974ccee67523eba8a9bdaef6b8e8",
+   "sha256": "d0508c3ecf67cb740f5939172029f650d4e87ef81afe12a35719655ad7409ed9",
    "deployment": "abstract-sentinel-intake",
    "inputs": [],
    "own": [
@@ -1416,7 +1416,7 @@
    "what": "The data connector page, the ASim_AbstractEvent parser, analytics rules (installed off), hunting queries, the workbook and the incident-labelling automation rule.",
    "needs": "Contributor on the resource group, and the Data collection item installed.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "95f5ba2cc4ae845916acf5eb314c9b9da34a974ccee67523eba8a9bdaef6b8e8",
+   "sha256": "d0508c3ecf67cb740f5939172029f650d4e87ef81afe12a35719655ad7409ed9",
    "deployment": "abstract-sentinel-content",
    "inputs": [],
    "own": [
@@ -4421,7 +4421,7 @@
    "what": "The four Abstract workbooks, linked to each other: Operations, Detection & Response, Cost & Value, and Discovery & Assessment. Installs the parser the beforehand two call.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/workbook/azuredeploy.json",
-   "sha256": "5448aa9d480d1a3527bae2b2e811420e3aa1ec9c2d3220c5b365463c04ce141a",
+   "sha256": "a351ed43c2fe969da5728d0cc00b2e2a5a1de917acfbf13c20d69d9997995e94",
    "deployment": "abstract-piece-workbook",
    "inputs": [
     "workspace"
@@ -4627,7 +4627,7 @@
    "what": "The Abstract Discovery & Assessment workbook on its own. Links to the other three open once they are installed too.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/workbook-discovery-assessment/azuredeploy.json",
-   "sha256": "73e53d15c7f09c1f4bf90d504e6363f3e1c8217b9adcdb4a8177c1281841a07d",
+   "sha256": "9903df071a368606684f9d01432ed07bf5d8b9b547e338febe1d40396446fab4",
    "deployment": "abstract-piece-workbook-discovery-assessment",
    "inputs": [
     "workspace"

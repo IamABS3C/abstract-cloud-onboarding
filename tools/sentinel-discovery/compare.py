@@ -90,6 +90,7 @@ def assess(rid, days, overrides):
     autos, a_err = arm_list(rid, "/providers/Microsoft.SecurityInsights/automationRules", "2024-03-01")
     installed, i_err = arm_list(rid, "/providers/Microsoft.SecurityInsights/contentPackages", "2024-03-01")
     hub_catalog, h_err = arm_list(rid, "/providers/Microsoft.SecurityInsights/contentProductPackages", "2024-03-01")
+    tables, t_err = arm_list(rid, "/tables", "2022-10-01")
     tables_with_data = {r["Table"] for r in res.get("o-tables", {}).get("rows", [])} | {r["Table"] for r in res.get("c-vol-tables", {}).get("rows", [])}
     usage = {r["Table"]: num(r.get("Billable GB a day")) or 0.0 for r in res.get("c-vol-tables", {}).get("rows", [])}
 
@@ -159,7 +160,7 @@ def assess(rid, days, overrides):
     dup = {"exact_copies": [r for r in res.get("c-dup-within", {}).get("rows", []) if (num(r.get("Extra copies")) or 0) > 0],
            "pairs": res.get("c-dup-pairs", {}).get("rows", []), "alerts": res.get("c-dup-alerts", {}).get("rows", []),
            "portal": res.get("c-dup-portal", {}).get("rows", []), "label": "Measured"}
-    coverage = source_coverage(ws, rid, days, res, rules, searches, installed, hub_catalog)
+    coverage = source_coverage(ws, rid, days, res, rules, searches, installed, hub_catalog, tables)
     return {
         "workspace": rid, "days": days, "generated_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "parameters": {k: {"value": v, "label": "Modelled", "source": src} for (k, v), src in zip(CATALOG["defaults"].items(),
@@ -171,11 +172,12 @@ def assess(rid, days, overrides):
         "microsoft_facts": FACTS["microsoft_facts"],
         "errors": {k: v["error"] for k, v in res.items() if v["error"]} | ({"alertRules": rules_err} if rules_err else {})
                   | ({"savedSearches": s_err} if s_err else {}) | ({"automationRules": a_err} if a_err else {})
-                  | ({"contentPackages": i_err} if i_err else {}) | ({"contentProductPackages": h_err} if h_err else {}),
+                  | ({"contentPackages": i_err} if i_err else {}) | ({"contentProductPackages": h_err} if h_err else {})
+                  | ({"tables": t_err} if t_err else {}),
     }
 
 
-def source_coverage(ws, rid, days, res, rules, searches, installed, hub_catalog):
+def source_coverage(ws, rid, days, res, rules, searches, installed, hub_catalog, tables=()):
     """The Source coverage section: the tab's per-source rows joined with rules, hunting queries, parsers and Content hub."""
     rows = lambda i: res.get(i, {}).get("rows", [])  # noqa: E731
     cov = sc.assess(rows("a-cov-data"), rules, searches, installed, hub_catalog, rows("a-cov-identity"), rows("a-cov-blast"),
@@ -195,6 +197,14 @@ def source_coverage(ws, rid, days, res, rules, searches, installed, hub_catalog)
                             "silent_hosts": [{"host": r["Host"], "seen_in": r["Seen in"], "next_step": r["Next step"], "label": "Measured"}
                                              for r in rows("a-cov-silent")]},
         "empty_controls": controls,
+        # Custom tables still fed by the retired HTTP Data Collector API (or the legacy agent): Tables API subtype Classic.
+        "classic_tables": {"tables": [{"table": x.get("name"), "plan": (x.get("properties") or {}).get("plan"),
+                                       "retention_days": (x.get("properties") or {}).get("retentionInDays")}
+                                      for x in tables if ((x.get("properties") or {}).get("schema") or {}).get("tableSubType") == "Classic"],
+                           "custom_tables_checked": {"value": sum(1 for x in tables if ((x.get("properties") or {}).get("schema") or {}).get("tableType") == "CustomLog"),
+                                                     "label": "Measured"},
+                           "label": "Measured (Tables API)", "microsoft_sources": sc.CLASSIC_SOURCES},
+        "see_also": sc.SOC_OPTIMIZATION,
         "method": {"unparsed": "CEF: user, action and outcome all empty. Syslog: every field is in the message text. Custom tables: "
                                "rows with a RawData value. Forwarded Windows events: parsed by the agent.",
                    "value_score": "35 for volume (against the largest source), 35 for the unparsed share, 30 for users and hosts touched "
@@ -239,12 +249,22 @@ def coverage_html(c, e, v):
                 + (f"<h4>Collection gap</h4><p>{e(gap['gap'])}: {e(gap['next_step'])}</p>" if gap else "")
                 + f"<p class='abs'>{e(s['abstract'])}</p></div>")
 
+    cl = c.get("classic_tables") or {"tables": [], "microsoft_sources": sc.CLASSIC_SOURCES, "custom_tables_checked": {"value": None}}
+    classic = ("<h3>Custom tables on the retired HTTP Data Collector API</h3><p>A classic custom table (table subtype Classic) is fed by "
+               "the HTTP Data Collector API or the legacy agent, not through a data collection rule. Microsoft's sources conflict on what "
+               "happens to these tables after 2026-09-14:</p><ul>" +
+               "".join(f"<li><a href='{e(s['url'])}'>{e(s['who'])}</a> (page dated {e(s['page_date'])}, read {e(s['retrieved'])}) says "
+                       f"{e(s['says'])}.</li>" for s in cl["microsoft_sources"]) + "</ul>" +
+               (table(["Table", "Plan", "Retention (days)"], [[e(str(x["table"])), e(str(x["plan"])), e(str(x["retention_days"]))] for x in cl["tables"]])
+                if cl["tables"] else f"<p>No classic custom table: all {cl['custom_tables_checked']['value']} custom tables here are fed through a "
+                                     "data collection rule. <span class='lab measured'>Measured</span></p>"))
     ctl = "".join(f"<li>{e(k)}: control returned {e(str(x['result']))}" + (" (the data it reads is absent, so the empty result is real)" if x["result"] == 0 else "")
                   + "</li>" for k, x in c.get("empty_controls", {}).items())
     return [
         "<h2>Source coverage</h2>",
         "<p>Sources on generic ingestion (CEF, Syslog, forwarded Windows events, custom tables), ranked by value. "
         + e(c["method"]["value_score"]) + " Unparsed: " + e(c["method"]["unparsed"]) + "</p>",
+        f"<p>{e(sc.SOC_OPTIMIZATION)} Data stored twice is in the Duplicate data section above.</p>",
         "<p>" + " · ".join(f"{e(k['metric'])}: " + (f"{sc.gb(k['value'])} <span class='lab measured'>Measured</span>" if k["metric"].startswith("GB") else v(k))
                            for k in c.get("kpi", [])) + "</p>",
         "<h3>Recommended next steps</h3><ol>" + "".join(f"<li><strong>{e(r['source'])}</strong>: {e(r['do'])}. <small>{e(r['why'])} "
@@ -257,6 +277,7 @@ def coverage_html(c, e, v):
         "<h3>Collection gaps: hosts that send no logs</h3>",
         table(["Host", "Seen in", "Next step"], [[e(h["host"]), e(h["seen_in"]), e(h["next_step"])] for h in c["collection_gaps"]["silent_hosts"]])
         if c["collection_gaps"]["silent_hosts"] else "<p>No host in Heartbeat, DeviceInfo or sign-in data is missing from the logs.</p>",
+        classic,
         ("<p class='small'>Empty results and their controls:</p><ul class='small'>" + ctl + "</ul>") if ctl else "",
     ]
 

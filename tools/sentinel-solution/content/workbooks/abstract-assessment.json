@@ -635,7 +635,7 @@
           {
             "type": 1,
             "content": {
-              "json": "**Source coverage.** Every source that reaches this workspace through generic ingestion: CEF (`CommonSecurityLog`), `Syslog`, forwarded Windows events (`WindowsEvent`) and custom tables (`_CL`). Each is named by the vendor and product its own rows carry. For each: its volume, how much of it arrives unparsed (user, action and outcome all empty; for Syslog, every field is in the message text), which key fields are empty, the users and hosts it touches, and whether they match the identity and asset data here. The value score ranks the sources: 35 for volume, 35 for the unparsed share, 30 for users and hosts touched. Every number is Measured from this workspace. The comparison report that the Abstract installer writes (compare.py, run from a repository checkout) adds the analytics rules and hunting queries that read each source and the content each Content hub solution ships."
+              "json": "**Source coverage.** What this tab adds to SOC optimization: sources that reach this workspace through generic ingestion with no vendor connector (CEF in `CommonSecurityLog`, `Syslog`, forwarded Windows events in `WindowsEvent` and custom `_CL` tables), collection gaps (hosts that send no logs, sources missing whole classes of events), whether each source's users and hosts join your identity and asset data, and custom tables still on the retired HTTP Data Collector API. For unused tables and MITRE gaps, see SOC optimization in the Defender portal. Data stored twice is on the Cost & Value workbook's Duplicate data tab.\n\nEach source is named by the vendor and product its own rows carry. Unparsed means user, action and outcome are all empty (for Syslog, every field is in the message text). The value score ranks the sources: 35 for volume, 35 for the unparsed share, 30 for users and hosts touched. Every number is Measured from this workspace. The comparison report that the Abstract installer writes (compare.py, run from a repository checkout) adds the analytics rules and hunting queries that read each source and the content each Content hub solution ships."
             },
             "name": "coverage-intro"
           },
@@ -904,6 +904,28 @@
               "visualization": "table"
             },
             "name": "a-cov-silent",
+            "customWidth": "50"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "**Custom tables still on the retired HTTP Data Collector API.** A classic custom table (table subtype *Classic*) is fed by the HTTP Data Collector API or the legacy agent, not through a data collection rule. Microsoft's sources conflict on what happens to these tables after 2026-09-14. [Microsoft Learn](https://learn.microsoft.com/en-us/azure/azure-monitor/logs/custom-logs-migrate) (page dated 2026-11-03, read 2026-12-05) says support ended on September 14, 2026, \"although ingestion continues to function\". [Microsoft Tech Community](https://techcommunity.microsoft.com/t5/microsoft-security-community/action-required-transition-from-http-data-collector-api-in/ba-p/4499777) (page dated 2026-03-17, read 2026-12-05) says affected sources are \"no longer eligible for incident support\" and \"may experience ingestion issues\", and the rules, hunting queries, workbooks, playbooks and parsers that read the old tables need migrating. Moving a table to a data collection rule can change its name and schema, so list what reads it first."
+            },
+            "name": "coverage-classic-text"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "{\"version\": \"ARMEndpoint/1.0\", \"data\": null, \"headers\": [], \"method\": \"GET\", \"path\": \"{Workspace}/tables\", \"urlParams\": [{\"key\": \"api-version\", \"value\": \"2022-10-01\"}], \"batchDisabled\": false, \"transformers\": [{\"type\": \"jsonpath\", \"settings\": {\"tablePath\": \"$.value[?(@.properties.schema.tableSubType == 'Classic')]\", \"columns\": [{\"path\": \"$.name\", \"columnid\": \"Table\"}, {\"path\": \"$.properties.schema.tableType\", \"columnid\": \"Type\"}, {\"path\": \"$.properties.schema.tableSubType\", \"columnid\": \"Subtype\"}, {\"path\": \"$.properties.plan\", \"columnid\": \"Plan\"}, {\"path\": \"$.properties.retentionInDays\", \"columnid\": \"Retention (days)\"}]}}]}",
+              "size": 0,
+              "title": "Custom tables on the retired HTTP Data Collector API (Azure Resource Manager)",
+              "noDataMessage": "No classic custom table: every custom table here is fed through a data collection rule.",
+              "noDataMessageStyle": 3,
+              "queryType": 12,
+              "visualization": "table"
+            },
+            "name": "a-cov-classic",
             "customWidth": "50"
           },
           {

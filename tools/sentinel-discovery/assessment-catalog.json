@@ -1841,6 +1841,64 @@
    "cost": "Not charged: Analytics-plan tables only."
   },
   {
+   "id": "a-cov-classic",
+   "workbook": "assessment",
+   "tab": "coverage",
+   "title": "Custom tables on the retired HTTP Data Collector API (Azure Resource Manager)",
+   "engine": "arm",
+   "query": {
+    "version": "ARMEndpoint/1.0",
+    "data": null,
+    "headers": [],
+    "method": "GET",
+    "path": "{Workspace}/tables",
+    "urlParams": [
+     {
+      "key": "api-version",
+      "value": "2022-10-01"
+     }
+    ],
+    "batchDisabled": false,
+    "transformers": [
+     {
+      "type": "jsonpath",
+      "settings": {
+       "tablePath": "$.value[?(@.properties.schema.tableSubType == 'Classic')]",
+       "columns": [
+        {
+         "path": "$.name",
+         "columnid": "Table"
+        },
+        {
+         "path": "$.properties.schema.tableType",
+         "columnid": "Type"
+        },
+        {
+         "path": "$.properties.schema.tableSubType",
+         "columnid": "Subtype"
+        },
+        {
+         "path": "$.properties.plan",
+         "columnid": "Plan"
+        },
+        {
+         "path": "$.properties.retentionInDays",
+         "columnid": "Retention (days)"
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "visualization": "table",
+   "next_step": "Move each to a data collection rule; first list the rules, hunting queries, workbooks, playbooks and parsers that read it.",
+   "empty_means": "No classic custom table: every custom table here is fed through a data collection rule.",
+   "control": null,
+   "expect_empty": null,
+   "role": "Microsoft Sentinel Reader on the workspace",
+   "cost": "Not charged: a management read."
+  },
+  {
    "id": "a-cov-parsers",
    "workbook": "assessment",
    "tab": "coverage",

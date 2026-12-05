@@ -179,3 +179,31 @@ def test_page_renders_the_cards():
     assert "<h2>Source coverage</h2>" in page and page.count("class='card'") == len(C["sources"])
     for h in ("Parsed into these fields", "Joins your identity and asset data", "Detections and correlations this enables", "Blast radius"):
         assert page.count(h) >= len(C["sources"]), h
+
+
+def test_classic_table_item_cites_both_conflicting_microsoft_sources_and_points_to_soc_optimization():
+    sys.path.insert(0, str(REPO / "tools" / "sentinel-solution" / "content" / "workbooks"))
+    import suite
+    wb = json.dumps(suite.built()["assessment"])
+    for s in sc.CLASSIC_SOURCES:
+        assert s["url"] in wb and s["page_date"] in wb
+    assert "learn.microsoft.com" in sc.CLASSIC_SOURCES[0]["url"] and "techcommunity.microsoft.com" in sc.CLASSIC_SOURCES[1]["url"]
+    assert "conflict" in sc.CLASSIC_TEXT and "2026-09-14" in sc.CLASSIC_TEXT
+    assert sc.SOC_OPTIMIZATION in wb
+    entry = next(e for e in json.loads(suite.CATALOG.read_text())["entries"] if e["id"] == "a-cov-classic")
+    assert entry["query"]["transformers"][0]["settings"]["tablePath"] == sc.CLASSIC_PATH
+
+
+def test_gate_applies_an_equality_filter(monkeypatch):
+    """The gate and the installer keep only the rows whose field equals the text; any other row is dropped."""
+    sys.path.insert(0, str(REPO / "tools" / "sentinel-solution" / "content" / "workbooks"))
+    import subprocess as sp
+    import suite_gate
+    body = {"value": [{"name": "A_CL", "properties": {"schema": {"tableSubType": "Classic"}}},
+                      {"name": "B_CL", "properties": {"schema": {"tableSubType": "DataCollectionRuleBased"}}},
+                      {"name": "C", "properties": {"schema": {"tableSubType": "Any"}}}]}
+    monkeypatch.setattr(suite_gate.subprocess, "run", lambda *a, **k: sp.CompletedProcess(a, 0, json.dumps(body), ""))
+    spec = {"path": "/x/tables", "urlParams": [{"key": "api-version", "value": "2022-10-01"}],
+            "transformers": [{"settings": {"tablePath": sc.CLASSIC_PATH, "columns": [{"path": "$.name", "columnid": "Table"}]}}]}
+    rows, err = suite_gate.arm("/x", spec)
+    assert err is None and rows == [{"Table": "A_CL"}]
