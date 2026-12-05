@@ -592,9 +592,9 @@ union withsource = _Tbl *
 | summarize Copies = count(), Bytes = sum(estimate_data_size(Row)) by Table, H = hash_sha256(tostring(Row))
 | summarize Rows = sum(Copies), ['Extra copies'] = sumif(Copies - 1, Copies > 1), ['Extra bytes'] = sumif(Bytes * (Copies - 1) / Copies, Copies > 1) by Table"""
 DUP_PAIRS = f"""let window = 1d;
-let se = union isfuzzy=true (SecurityEvent | where TimeGenerated > ago(window) | project Host = tolower(Computer), Id = tostring(EventID), T = bin(TimeGenerated, 1s)), (datatable(Host:string, Id:string, T:datetime)[]);
-let we = union isfuzzy=true (WindowsEvent | where TimeGenerated > ago(window) | project Host = tolower(Computer), Id = tostring(EventID), T = bin(TimeGenerated, 1s)), (datatable(Host:string, Id:string, T:datetime)[]);
-let asimauth = union isfuzzy=true (ASimAuthenticationEventLogs | where TimeGenerated > ago(window) | project Host = tolower(DvcHostname), Id = tostring(EventOriginalType), T = bin(TimeGenerated, 1s)), (datatable(Host:string, Id:string, T:datetime)[]);
+let se = union isfuzzy=true (SecurityEvent | where TimeGenerated > ago(window) | project Host = tolower(tostring(split(Computer, '.')[0])), Id = tostring(EventID), T = bin(TimeGenerated, 1s)), (datatable(Host:string, Id:string, T:datetime)[]);
+let we = union isfuzzy=true (WindowsEvent | where TimeGenerated > ago(window) | project Host = tolower(tostring(split(Computer, '.')[0])), Id = tostring(EventID), T = bin(TimeGenerated, 1s)), (datatable(Host:string, Id:string, T:datetime)[]);
+let asimauth = union isfuzzy=true (ASimAuthenticationEventLogs | where TimeGenerated > ago(window) | project Host = tolower(tostring(split(DvcHostname, '.')[0])), Id = tostring(EventOriginalType), T = bin(TimeGenerated, 1s)), (datatable(Host:string, Id:string, T:datetime)[]);
 let csl = union isfuzzy=true (CommonSecurityLog | where TimeGenerated > ago(window) | project K = strcat(DeviceVendor, '|', DeviceProduct, '|', Activity, '|', SourceIP, '|', DestinationIP), T = bin(TimeGenerated, 1s)), (datatable(K:string, T:datetime)[]);
 let sys_cef = union isfuzzy=true (Syslog | where TimeGenerated > ago(window) and SyslogMessage has 'CEF:' | project T = bin(TimeGenerated, 1s), Host = tolower(Computer)), (datatable(T:datetime, Host:string)[]);
 let dev = union isfuzzy=true (DeviceProcessEvents | where TimeGenerated > ago(window) | distinct Host = tolower(tostring(split(DeviceName, '.')[0]))), (datatable(Host:string)[]);
@@ -792,11 +792,11 @@ let sentinelRules = toscalar(SecurityAlert | where TimeGenerated {{TimeRange}} a
 let inc = SecurityIncident | where TimeGenerated {{TimeRange}} | summarize arg_max(TimeGenerated, *) by IncidentNumber;
 let mttr = toscalar(inc | where Status == 'Closed' | summarize percentile((ClosedTime - CreatedTime) / 1h, 50));
 let mttd = toscalar(inc | where isnotnull(FirstActivityTime) | summarize percentile((CreatedTime - FirstActivityTime) / 1m, 50));
-let absRules = toscalar({ABS("AbstractRules_CL")} | summarize arg_max(TimeGenerated, *) by RuleId_s | summarize countif(Enabled_b));
+let absRules = toscalar({ABS("AbstractRules_CL")} | summarize arg_max(TimeGenerated, *) by RuleId_s | summarize iff(count() > 0, countif(Enabled_b), long(null)));
 let absM = {ABS("AbstractMttx_CL")} | summarize arg_max(TimeGenerated, *);
 let absMttd = toscalar(absM | project MttdSeconds_d / 60);
 let absMttr = toscalar(absM | project MttrSeconds_d / 3600);
-let absVol = toscalar({ABS("AbstractVolume_CL")} | where Metric_s == 'Data Volume' | summarize arg_max(TimeGenerated, Value_d) by Hour_t | summarize sum(Value_d) / 1e9);
+let absVol = toscalar({ABS("AbstractVolume_CL")} | where Metric_s == 'Data Volume' | summarize arg_max(TimeGenerated, Value_d) by Hour_t | summarize iff(count() > 0, sum(Value_d) / 1e9, real(null)));
 datatable(Order:int, Role:string, Measure:string)[
  1, 'Data pipeline', 'GB a day reaching Sentinel',
  2, 'Data pipeline', 'GB in Abstract pipelines, last day',
@@ -811,7 +811,7 @@ datatable(Order:int, Role:string, Measure:string)[
 | extend Value = case(Order == 1, round(gb, 2), Order == 2, round(absVol, 2), Order == 3, round(gb * todouble('{{PricePerGB}}') * 30.4, 0),
                       Order == 4, todouble(sentinelRules), Order == 5, todouble(sentinelAlerts), Order == 6, todouble(absRules),
                       Order == 7, round(mttd, 1), Order == 8, round(absMttd, 2), Order == 9, round(mttr, 2), Order == 10, round(absMttr, 2), real(null))
-| extend Label = case(Order == 3, 'Modelled', isnull(Value), 'No source: connect the Abstract API connector', 'Measured')
+| extend Label = case(Order == 3, 'Modelled', isnull(Value) and Order == 7, 'No data: no Sentinel incidents with activity time', isnull(Value) and Order == 9, 'No data: no closed Sentinel incidents', isnull(Value), 'No source: connect the Abstract API connector', 'Measured')
 | project Role, Measure, Value, Label
 | order by Role asc""", "table", "Nothing to compare in this range.", "Connect the Abstract API connector to fill the Abstract rows.",
       extra=grid([text_col("Measure", "35%")]), control="Usage | take 1 | count"),
@@ -871,16 +871,19 @@ DISC_SCORE = group("tab-scorecard", "scorecard", [
               "date) to its own scorecard.", "g-score", "scorecard"),
     T(DISC, "scorecard", "a-score", "Scorecard (Measured)", f"""{DAYS}
 let u = Usage | where TimeGenerated {{TimeRange}};
+let uN = toscalar(u | count);
 let health = toscalar({SENTINEL_HEALTH} | where TimeGenerated {{TimeRange}} | count);
-let connFail = toscalar({SENTINEL_HEALTH} | where TimeGenerated {{TimeRange}} and SentinelResourceType == 'Data connector' | summarize arg_max(TimeGenerated, Status) by SentinelResourceName | summarize countif(Status != 'Success'));
-let ruleFail = toscalar({SENTINEL_HEALTH} | where TimeGenerated {{TimeRange}} and SentinelResourceType == 'Analytics Rule' | summarize dcountif(SentinelResourceName, Status == 'Failure'));
-let silent = toscalar(u | summarize Last = max(EndTime) by DataType | summarize countif(Last < ago(24h)));
+let connFail = iff(health > 0, toscalar({SENTINEL_HEALTH} | where TimeGenerated {{TimeRange}} and SentinelResourceType == 'Data connector' | summarize arg_max(TimeGenerated, Status) by SentinelResourceName | summarize countif(Status != 'Success')), long(null));
+let ruleFail = iff(health > 0, toscalar({SENTINEL_HEALTH} | where TimeGenerated {{TimeRange}} and SentinelResourceType == 'Analytics Rule' | summarize dcountif(SentinelResourceName, Status == 'Failure')), long(null));
+let silent = toscalar(u | summarize Last = max(EndTime) by DataType | summarize iff(count() > 0, countif(Last < ago(24h)), long(null)));
 let inc = SecurityIncident | where TimeGenerated {{TimeRange}} | summarize arg_max(TimeGenerated, *) by IncidentNumber;
 let incN = toscalar(inc | count);
 let open = toscalar(inc | summarize countif(Status != 'Closed'));
-let fp = toscalar(inc | where Status == 'Closed' | summarize 100.0 * countif(Classification in ('FalsePositive', 'BenignPositive')) / max_of(count(), 1));
-let notactic = toscalar(SecurityAlert | where TimeGenerated {{TimeRange}} | summarize arg_max(TimeGenerated, *) by SystemAlertId | summarize 100.0 * countif(isempty(Tactics)) / max_of(count(), 1));
-let dcrErr = toscalar(union isfuzzy=true DCRLogErrors, (datatable(TimeGenerated:datetime)[]) | where TimeGenerated {{TimeRange}} | count);
+let fp = toscalar(inc | where Status == 'Closed' | summarize iff(count() > 0, 100.0 * countif(Classification in ('FalsePositive', 'BenignPositive')) / count(), real(null)));
+let notactic = toscalar(SecurityAlert | where TimeGenerated {{TimeRange}} | summarize arg_max(TimeGenerated, *) by SystemAlertId | summarize iff(count() > 0, 100.0 * countif(isempty(Tactics)) / count(), real(null)));
+let dcrN = toscalar(union isfuzzy=true DCRLogErrors, (datatable(TimeGenerated:datetime)[]) | where TimeGenerated {{TimeRange}} | count);
+let dcrHas = toscalar(union isfuzzy=true (DCRLogErrors | take 1), (datatable(TimeGenerated:datetime)[]) | count);
+let dcrErr = iff(dcrN > 0 or (uN > 0 and dcrHas > 0), dcrN, long(null));
 let asim = toscalar(u | where DataType startswith 'ASim' | summarize dcount(DataType));
 let auto = toscalar({SENTINEL_HEALTH} | where TimeGenerated {{TimeRange}} and SentinelResourceType == 'Automation rule' | summarize dcount(tostring(parse_json(tostring(ExtendedProperties)).IncidentNumber)));
 datatable(Order:int, Check:string)[1, 'Health monitoring on', 2, 'Data connectors healthy', 3, 'Analytics rules run without failure', 4, 'No silent table', 5, 'No ingestion errors',
@@ -889,8 +892,8 @@ datatable(Order:int, Check:string)[1, 'Health monitoring on', 2, 'Data connector
                       Order == 6, iff(incN > 0, round(100.0 * open / incN, 1), real(null)), Order == 7, round(fp, 1), Order == 8, round(100 - notactic, 1), Order == 9, todouble(asim),
                       Order == 10, iff(incN > 0, round(100.0 * auto / incN, 1), real(null)), real(null))
 | extend Unit = case(Order == 1, 'health records', Order in (2, 3, 4), 'failing or silent', Order == 5, 'error records', Order == 6, '% still open', Order == 7, '% of closures', Order == 8, '% of alerts', Order == 9, 'ASIM tables with data', '% of incidents')
-| extend Score = case(Order == 1, iff(Value > 0, 'Pass', 'Fail'), Order in (2, 3, 4, 5), iff(Value == 0, 'Pass', iff(Value < 3, 'Watch', 'Fail')),
-                      isnull(Value), 'No data', Order == 6, iff(Value < 25, 'Pass', iff(Value < 60, 'Watch', 'Fail')), Order == 7, iff(Value < 30, 'Pass', iff(Value < 60, 'Watch', 'Fail')),
+| extend Score = case(isnull(Value), 'No data', Order == 1, iff(Value > 0, 'Pass', 'Fail'), Order in (2, 3, 4, 5), iff(Value == 0, 'Pass', iff(Value < 3, 'Watch', 'Fail')),
+                      Order == 6, iff(Value < 25, 'Pass', iff(Value < 60, 'Watch', 'Fail')), Order == 7, iff(Value < 30, 'Pass', iff(Value < 60, 'Watch', 'Fail')),
                       Order == 8, iff(Value >= 90, 'Pass', iff(Value >= 60, 'Watch', 'Fail')), Order == 9, iff(Value > 0, 'Pass', 'Watch'), iff(Value >= 50, 'Pass', iff(Value >= 20, 'Watch', 'Fail')))
 | extend ['Next step'] = case(Score == 'Pass', 'Keep',
                               Order == 1, 'Turn on Auditing and health monitoring in Sentinel settings', Order == 2, 'Fix the failing connectors (Operations, Connectors & automation)',

@@ -16,8 +16,10 @@ Measured facts the design rests on (2026-12-05, evidence 350-353):
   insight history every poll). One call takes the newest 1000 by created_at (1000 is the API's maximum page size).
   It sorts by -created_at, not -updated_at: insights never updated have a null updated_at, which sorts first with no
   tie-breaker and reshuffles between calls (API-RESEARCH.md, measured on QA1 2026-12-05). Each poll re-sends that
-  page, so the workbooks read the latest row per insight (arg_max). The ASIM alert flow keeps only insights updated in
-  the last 20 minutes, so it does not repeat a page.
+  page, so the workbooks read the latest row per insight (arg_max). The ASIM alert flow keeps insights updated in the
+  last 20 minutes on a 15-minute poll; the 5-minute overlap protects against late polls, so insights updated in the
+  5 minutes before a poll land twice. Readers that need one row per insight should use
+  `arg_max(TimeGenerated, *) by EventOriginalUid`.
 - /v3/rules/ is walked with CountBasedPaging, 500 a page, page numbers from 1 (zeroBasedIndexing false; the API answers
   page_number=0 with 422) and sorted by created_at ascending. Never by name: names repeat and the sort has no
   tie-breaker, so a page boundary repeats one rule and misses another (API-RESEARCH.md). No totalResultsJsonPath or
@@ -104,7 +106,9 @@ INSIGHTS_KQL = "\n".join([
     "  Tags_s = strcat_array(tags, ','),",
     "  Raw = bag_pack('id', ['id'], 'nanoid', nanoid, 'status', status, 'severity', severity, 'resolution', resolution, 'verdict', verdict, 'tags', tags)",
 ])
-# ASIM AlertEvent (schema 0.1). Only insights updated in the last 20 minutes, so a page polled again does not repeat.
+# ASIM AlertEvent (schema 0.1). Keeps insights updated in the last 20 minutes on a 15-minute poll: the 5-minute overlap
+# protects against late polls and repeats updates from the last 5 minutes before a poll. Readers that need one row per
+# insight should use `arg_max(TimeGenerated, *) by EventOriginalUid`.
 ALERT_KQL = "\n".join([
     "source",
     "| where todatetime(updated_at) > now() - 20m",
