@@ -2479,6 +2479,38 @@
               }
             ],
             "visible": true
+          },
+          {
+            "name": "listHelpers",
+            "type": "Microsoft.Common.Section",
+            "label": "Helper identities that stay after the deployment",
+            "elements": [
+              {
+                "name": "listHelpers0",
+                "type": "Microsoft.Common.TextBlock",
+                "visible": true,
+                "options": {
+                  "text": "abstract-table-wait-<hash>: creates and deletes a throwaway Data Collection Rule to learn when a new workspace's Microsoft tables accept one. It holds Monitoring Contributor; kept for the next deployment, which runs the same wait; resource group scope, because the probe rule is created there."
+                }
+              },
+              {
+                "name": "listHelpers1",
+                "type": "Microsoft.Common.TextBlock",
+                "visible": true,
+                "options": {
+                  "text": "abstract-content-hub-<hash>: installs Microsoft Content hub solutions into the workspace, as the portal does. It holds Microsoft Sentinel Contributor; kept for the next deployment; resource group scope, because each solution installs as a deployment in the group."
+                }
+              },
+              {
+                "name": "listHelpers2",
+                "type": "Microsoft.Common.TextBlock",
+                "visible": true,
+                "options": {
+                  "text": "abstract-destination-<hash>: reads the Abstract API key and client secret to create the Abstract destinations. It holds Key Vault Secrets User; kept for the next deployment; scoped to the two secrets."
+                }
+              }
+            ],
+            "visible": true
           }
         ]
       }

@@ -1713,6 +1713,8 @@ def contents_step() -> dict:
              "the chosen vendors (CommonSecurityLog, Syslog, SecurityEvent, AWSCloudTrail, AWSVPCFlow and others).",
              "Every event arrives on one stream, Custom-AbstractEventLogs_CL, on the Data Collection Rule. A family rule "
              "takes the same stream."])
+    section("listHelpers", "Helper identities that stay after the deployment",
+            [f"{h['identity']}: {h['does']}. It holds {', '.join(h['roles'])}; {h['keeps']}." for h in cat["helperIdentities"]])
     return {"name": "contents", "label": "What gets installed", "elements": els}
 
 

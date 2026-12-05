@@ -9,7 +9,8 @@
   "parser": 1,
   "dataConnectors": 1,
   "tables": 36,
-  "dataCollectionRules": 2
+  "dataCollectionRules": 2,
+  "helperIdentities": 3
  },
  "items": {
   "analyticsRules": [
@@ -827,6 +828,62 @@
      "type": "Microsoft.Insights/dataCollectionRules",
      "tag": "abstract-lane-family"
     }
+   }
+  ],
+  "helperIdentities": [
+   {
+    "identity": "abstract-table-wait-<hash>",
+    "does": "creates and deletes a throwaway Data Collection Rule to learn when a new workspace's Microsoft tables accept one",
+    "keeps": "kept for the next deployment, which runs the same wait; resource group scope, because the probe rule is created there",
+    "roles": [
+     "Monitoring Contributor"
+    ],
+    "leftover": [
+     {
+      "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+      "namePrefix": "abstract-table-wait-"
+     },
+     {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "principal": "that identity"
+     }
+    ]
+   },
+   {
+    "identity": "abstract-content-hub-<hash>",
+    "does": "installs Microsoft Content hub solutions into the workspace, as the portal does",
+    "keeps": "kept for the next deployment; resource group scope, because each solution installs as a deployment in the group",
+    "roles": [
+     "Microsoft Sentinel Contributor"
+    ],
+    "leftover": [
+     {
+      "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+      "namePrefix": "abstract-content-hub-"
+     },
+     {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "principal": "that identity"
+     }
+    ]
+   },
+   {
+    "identity": "abstract-destination-<hash>",
+    "does": "reads the Abstract API key and client secret to create the Abstract destinations",
+    "keeps": "kept for the next deployment; scoped to the two secrets",
+    "roles": [
+     "Key Vault Secrets User"
+    ],
+    "leftover": [
+     {
+      "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+      "namePrefix": "abstract-destination-"
+     },
+     {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "principal": "that identity"
+     }
+    ]
    }
   ]
  }
