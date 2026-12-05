@@ -49,9 +49,9 @@ PUBLIC_SITE = homes.guide_site("sentinel-walkthrough")  # tools/templates/homes.
 ALLOWED_HOSTS = {"learn.microsoft.com", "portal.azure.com"}
 FOLDER = "abstract-manual"   # the one folder the zip unpacks to; every command reads its files from it
 EXPOSED = {"method", "sources", "options.workspace", "options.appMode", "options.installContentHub", "options.createDestination"}
-METHOD_TAB = {"template-portal": "Form", "template-cli": "Azure CLI", "template-powershell": "PowerShell", "bicep": "Bicep",
-              "manual-portal": "Portal", "manual-cli": "Azure CLI", "manual-powershell": "PowerShell", "menu-cli": "Menu, Azure CLI",
-              "menu-powershell": "Menu, PowerShell"}
+METHOD_TAB = {"template-portal": "Form", "template-cli": "Azure CLI", "template-powershell": "Azure PowerShell", "bicep": "Bicep",
+              "manual-portal": "Portal", "manual-cli": "Azure CLI", "manual-powershell": "Azure PowerShell", "menu-cli": "Bash",
+              "menu-powershell": "PowerShell"}
 FALLBACK = {"template-powershell": "template-cli", "manual-powershell": "manual-cli", "bicep": "template-cli", "menu-powershell": "menu-cli"}
 # wording the house rules keep off a customer page (checked on the visible text, outside code blocks)
 BANNED = re.compile(
@@ -461,7 +461,7 @@ def _title(step: dict) -> str:
 CARD_METHODS = [c[0] for c in T.CARDS]
 CARD_HASH = {c[0]: c[1] for c in T.CARDS}
 # a card that runs from a shell shows the PowerShell block beside the Azure CLI block wherever one has proof
-GROUP = {"template-cli": ["template-cli", "template-powershell"], "manual-cli": ["manual-cli", "manual-powershell"]}
+GROUP = {"template-cli": ["template-cli", "template-powershell"], "menu-cli": ["menu-powershell", "menu-cli"]}
 TEMPLATE_CARDS = [x for x in CARD_METHODS if x in m.TEMPLATED]
 MANUAL_CARDS = [x for x in CARD_METHODS if x in m.MANUAL]
 
@@ -1284,8 +1284,10 @@ def overview_parts(ctx: Ctx) -> dict[str, Part]:
     dia = ('<figure class="diagram"><button class="zoom" type="button" data-src="shots/architecture.png" aria-label="How the deployment fits together">'
            '<img src="shots/architecture.png" alt="How the deployment fits together" loading="lazy"></button></figure>')
     need = table(["Party", "What it needs", "Who provides it"], [[f"<b>{E(a)}</b>", E(b), E(c)] for a, b, c in T.NEED])
-    roles = ("<p><b>Every role and permission</b></p>" + table(["Role", "On", "Who holds it, and why"], [[f"<b>{E(a)}</b>", E(b), et(c)] for a, b, c in T.ROLES])
-             + "<p><b>When something stops</b></p>" + table(["What you see", "Why, and what to do"], [[f"<b>{E(a)}</b>", et(b)] for a, b in T.TROUBLESHOOT]))
+    roles = "<p><b>Every role and permission</b></p>" + table(["Role", "On", "Who holds it, and why"], [[f"<b>{E(a)}</b>", E(b), et(c)] for a, b, c in T.ROLES])
+    trouble = table(["What you see", "Why, and what to do"], [[f"<b>{E(a)}</b>", et(b)] for a, b in T.TROUBLESHOOT])
+    old = ("<p>" + E(T.OLD_NAMES_LEAD) + "</p>" + table(["Earlier name", "What it does now"], [[f"<code>{E(a)}</code>", E(b)] for a, b in T.OLD_NAMES])
+           + "<p>" + E(T.OLD_LINKS) + "</p>")
     tiles = "".join(f'<div><span class="big">{E(n)}</span><span>{E(t)}</span></div>' for n, t in T.COUNTS)
     cols = ('<div class="qcols"><div class="qcol add"><p class="vh">Added</p><ul>' + "".join(f"<li>{E(x)}</li>" for x in T.ADDED) + "</ul></div>"
             '<div class="qcol keep"><p class="vh">Stays exactly as it is</p><ul>' + "".join(f"<li>{E(x)}</li>" for x in T.KEPT) + "</ul></div></div>")
@@ -1301,7 +1303,9 @@ def overview_parts(ctx: Ctx) -> dict[str, Part]:
     return {"q-what": ("What this does", E(T.WHAT_SHORT), f'<div class="qflow">{flow}</div>{dia}'),
             "q-need": ("What you need", "", need + roles),
             "q-changes": ("What changes", "", f'<div class="facts big6">{tiles}</div>{cols}'),
-            "q-deploy": ("How to deploy", "", note(f"<b>Recommended.</b> {E(T.RECOMMEND)}", "info") + table(["Way", "Best for", "What you need", "How to undo"], rows)),
+            "q-deploy": ("How to deploy", "", note(f"<b>Recommended.</b> {E(T.RECOMMEND)}", "info") + table(["Way", "What it is for", "What you need", "How to undo"], rows)),
+            "q-trouble": ("When something stops", "", trouble),
+            "q-old": ("Earlier menus and links", "", old),
             "q-docs": ("Microsoft's documentation, and how this differs", "",
                        note(f"<b>The rule.</b> {E(T.ONE_PATH)}", "warn") + table(["Vendor", "Microsoft's own path", "This guide"], drows) + pages)}
 
@@ -1528,7 +1532,7 @@ def all_parts(ctx: Ctx) -> dict[str, Part]:
 
 
 STEP_PARTS = {   # step id -> [(part id, the cards it shows for)]
-    "before": [("q-what", True), ("arm-before", {"method": TEMPLATE_CARDS}), ("hand-shell", {"method": ["manual-cli"]})],
+    "before": [("q-what", True), ("arm-before", {"method": TEMPLATE_CARDS})],
     "get-template": [("arm-commands", True)],
     "template-deploy": [("q-changes", True), ("arm-form", {"method": ["template-portal"]}), ("arm-first", True), ("arm-creates", True)],
     "template-outputs": [("arm-outputs", True)],
@@ -1537,7 +1541,8 @@ STEP_PARTS = {   # step id -> [(part id, the cards it shows for)]
     "abstract-route": [("connect-routes", True), ("q-docs", True)],
 }
 REF_GROUPS = [   # id, title, one line, the parts inside
-    ("r-methods", "The setup methods", "Every way to build it, what each is best for, what it needs and how to undo it.", ["q-deploy"]),
+    ("r-methods", "The setup methods", "The four ways to build it, what each is for, what it needs and how to undo it.", ["q-deploy", "q-old"]),
+    ("r-trouble", "When something stops", "What you see, why, and what to do.", ["q-trouble"]),
     ("r-changes", "What changes", "What the deployment adds, and what stays exactly as it is.", ["q-changes@all"]),
     ("r-template", "What the template can do for you", "The three template switches, each off until you choose it.", ["arm-optins"]),
     ("r-vendors", "Every vendor and table", "Each vendor option, the table it fills and the Microsoft solution that reads it.", ["sources-all", "sources-detail", "sources-hub"]),
@@ -1628,7 +1633,7 @@ def render(ctx: Ctx) -> str:
     flow, ids = render_flow(ctx)
     data = {"param_map": ctx.mod["param_map"], "default": ctx.default, "labels": {c["value"]: c["label"] for qq in ctx.mod["questions"] for c in qq.get("choices", [])},
             "steps": [{"id": s["id"], "when": step_core(ctx.mod, s), "title": plain(_title(s))} for s in ctx.mod["steps"] if s["id"] != "verify" and s["id"] not in PAGE_HIDDEN_STEPS],
-            "cards": {meth: h for meth, h, _t, _l in T.CARDS}, "old": {},
+            "cards": {meth: h for meth, h, _t, _l in T.CARDS}, "old": T.OLD_METHODS, "oldHash": T.OLD_HASHES,
             "srcLabels": {c["value"]: c["label"] for c in ctx.mod["questions"][1]["choices"]},
             "extras": [[k, on, name] for k, on, name in T.EXTRAS], "templated": m.TEMPLATED, "catchall": m.CATCH_ALL,
             "identity": m.APP_IDENTITY, "vendor": m.VENDOR_ACCOUNT, "client": m.APP_CLIENT, "app": arm.APP, "sep": m._SEP, "folder": FOLDER,

@@ -77,6 +77,18 @@ WAYS = [
     ("manual-portal", "By hand in the portal", "Teams that must click through each resource, or where template deployments are not allowed.",
      "A browser.", "Delete each resource you created."),
 ]
+# The earlier menu scripts are hand-offs to abstract-sentinel now; named once, in the Reference, for people with old links.
+OLD_NAMES_LEAD = ("The earlier menu scripts still work for anyone with an old link or a saved command: each one installs abstract-sentinel when it is "
+                  "missing and hands every option it took over to it.")
+OLD_NAMES = [
+    ("abstract-sentinel-menu.sh", "Starts abstract-sentinel from Bash."),
+    ("abstract-sentinel-menu.ps1", "Starts abstract-sentinel from PowerShell."),
+    ("abstract-discovery-menu.sh", "Starts abstract-sentinel from Bash, at Discovery."),
+    ("abstract-discovery-menu.ps1", "Starts abstract-sentinel from PowerShell, at Discovery."),
+]
+OLD_LINKS = ("A link to the earlier Azure CLI, Azure PowerShell or Bicep sections opens Infrastructure as code; a link to the by-hand Azure CLI "
+             "or Azure PowerShell sections opens By hand in the portal; a link to either menu opens the Guided installer.")
+
 RECOMMEND = ("Use the ARM template, through the Deploy to Azure form. It is the complete deployment: one run builds the Azure side, the vendor tables and the content, "
              "counts each rule's dataflows before it changes anything, and can also register the app, install the Content hub solutions and create the Abstract destination. "
              "Running it again with other choices is how you change anything later.")

@@ -23,7 +23,7 @@ KILL_LINE = re.compile(r"^(Account|Subscription|Log file)\b(?!.*\|)|ABSTRACT_SEN
 # Lines removed outright (their rows are cut from the picture): the banner's account block, the status bar that names the
 # account, subscription and workspace, and the shell prompt that started the tool in the lab.
 CUT_LINE = re.compile(r"^(Version|Account|Workspace|Subscription|Log ?file)\b|Account\b.*\b(Subscription|Workspace)|Subscription\b.*\|"
-                      r"|^PS ?/|^P\S? ?/h|^(m|rn|n)att \[|^user \[|@\S+\s*\|", re.I)
+                      r"|PS ?/h|^P\S? ?/h|^(m|rn|n)att \[|^user \[|@\S+\s*\||\bas (--start|discovery|diagnose|intake)\b", re.I)
 SWAPS = [   # Vision misreads small terminal text (m as rn or n, o as 0), so the patterns allow for it
     (re.compile(r"\S*@\S*(fault|guilt)\S*|\S*a[l1]iens(fault|guilt)\.\S*|ia[mn]+r?herb\S*", re.I), "user@contoso.com"),
     (re.compile(r"^a[l1]iens\w*", re.I), "Contoso"),
@@ -129,7 +129,7 @@ def main() -> None:
             for line in boxes(tmp, scale):
                 if CUT_LINE.search(line["text"].strip()) and line["box"][1] > 85:
                     x, y, w, h = line["box"]
-                    rows.update(range(max(86, y - 2), min(src_img.height, y + h + 3)))
+                    rows.update(range(max(86, y - 1), min(src_img.height, y + h + 1)))
         tmp.unlink(missing_ok=True)
     img, done = mask(a.src)
     for b in a.blank:
