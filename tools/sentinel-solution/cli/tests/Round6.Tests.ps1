@@ -656,6 +656,7 @@ Describe 'live option matrix on the ACME test bed: each defect it found has a te
             Mock Read-SpectreSelection -RemoveParameterType Color { foreach ($c in $Choices) { $script:seen.Add([string]$c) }; return $Choices[0] }
             Mock Show-AbsStatusBar { }
             Mock Write-AbsHeading { }
+            Mock Test-AbsNoTerminal { $false }
             [void](Show-AbsScreen -Title 'T' -Choices @([pscustomobject]@{ value = 'a'; label = 'Setup checks' }, [pscustomobject]@{ value = 'b'; label = 'A name with [brackets]' }))
             [void](Select-AbsOne -Question 'Q' -Choices @([pscustomobject]@{ value = 'a'; label = 'x [y]' }))
             $script:seen.Count | Should -BeGreaterThan 3
@@ -797,6 +798,21 @@ Describe 'the help names everything the command line accepts (round 7 review)' {
             foreach ($sec in 'setup', 'identity', 'workspace', 'abstract', 'discovery') {
                 ($script:Help -split "`n" | Where-Object { $_ -match "^\s+$sec\s" } | Select-Object -First 1) | Should -Match '\bupdate\b' -Because "$sec takes update"
             }
+        }
+    }
+}
+
+Describe 'the menu with no terminal stops once, in words, instead of asking again for ever (round 6: a 22 MB log)' {
+    BeforeEach { New-TestState }
+    It 'the main menu ends on the first no-terminal question' {
+        InModuleScope AbstractSentinel {
+            $script:calls = 0
+            Mock Test-AbsNoTerminal { $true }
+            Mock Connect-AbsAzure { }
+            Mock Show-AbsHeader { }
+            Mock Show-AbsScreen { $script:calls++; if ($script:calls -gt 3) { throw [System.OperationCanceledException]::new('test guard: the menu asked again') }; Assert-AbsCanPrompt 'Main menu' }
+            { Show-AbsMenu } | Should -Throw '*input is not a terminal*'
+            $script:calls | Should -Be 1
         }
     }
 }

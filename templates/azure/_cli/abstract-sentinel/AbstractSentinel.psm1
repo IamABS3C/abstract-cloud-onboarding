@@ -316,7 +316,7 @@ function Read-AbsValue {
         $a = if ($script:S.Input.Count) {
             # Scripted answers (tests, and a run driven by --input-file): taken in order, shown as if typed.
             $x = $script:S.Input.Dequeue(); [Console]::Out.WriteLine("$Question$(if ($Default) { " [$Default]" }): $x"); $x
-        } elseif ($script:S.Spectre) { Read-SpectreText -Message (Get-SpectreEscapedText $Question) -DefaultAnswer $Default -AllowEmpty } else { Assert-AbsCanPrompt $Question; Read-Host -Prompt ($(if ($Default) { "$Question [$Default]" } else { $Question })) }
+        } elseif ($script:S.Spectre) { Assert-AbsCanPrompt $Question; Read-SpectreText -Message (Get-SpectreEscapedText $Question) -DefaultAnswer $Default -AllowEmpty } else { Assert-AbsCanPrompt $Question; Read-Host -Prompt ($(if ($Default) { "$Question [$Default]" } else { $Question })) }
         if (-not $a) { $a = $Default }
         if (-not $Pattern -or $a -match $Pattern) { Write-AbsLog "answer: $Question = $a"; return $a }
         Write-AbsFail "$Message Try again."
@@ -363,6 +363,7 @@ function Select-AbsOne {
     if ($script:S.NonInteractive) { return $Choices[$Default - 1].value }
     $back = if ($BackValue) { $BackValue } else { $Choices[$Default - 1].value }
     if ($script:S.Spectre -and -not $script:S.Input.Count) {
+        Assert-AbsCanPrompt $Question
         $labels = @($Choices | ForEach-Object { ConvertTo-AbsSearchLabel $_.label }) + @('(Back)', '(Main menu)')
         $pick = Read-SpectreSelection -Message (Get-SpectreEscapedText $Question) -Choices $labels -PageSize 20 -Color '#FF216B' -EnableSearch
         $i = [array]::IndexOf($labels, $pick)
@@ -450,12 +451,27 @@ function Get-AbsList {
     if ($p -and $null -ne $p.Value) { return $p.Value }
 }
 
+function Test-AbsNoTerminal {
+    # No terminal to answer from: input redirected or closed, and no scripted answers left.
+    [OutputType([bool])]
+    param()
+    return ([Console]::IsInputRedirected -and -not $script:S.Input.Count)
+}
 function Assert-AbsCanPrompt([string]$Question) {
     # Read-Host on a closed or redirected input ends PowerShell at once with exit code 0, without a finally block or a run
     # record (measured on 7.6). So a question with no terminal to answer it stops the run here, in words, with exit code 2.
-    if ([Console]::IsInputRedirected -and -not $script:S.Input.Count) {
-        throw [System.ArgumentException]::new("abstract-sentinel needs an answer to '$Question', and its input is not a terminal. Run it in a terminal, or give the answer as a flag or setting and add --non-interactive.")
+    # The error is marked: a menu that reports an error and asks again would otherwise ask for ever (round 6, a 22 MB log).
+    if (Test-AbsNoTerminal) {
+        $e = [System.ArgumentException]::new("abstract-sentinel needs an answer to '$Question', and its input is not a terminal. Run it in a terminal, or give the answer as a flag or setting and add --non-interactive.")
+        $e.Data['abs-no-terminal'] = $true
+        throw $e
     }
+}
+function Test-AbsNoTerminalError([object]$ErrorRecord) {
+    # True for the no-terminal stop above, which every menu passes on instead of asking again.
+    $x = if ($ErrorRecord -is [System.Management.Automation.ErrorRecord]) { $ErrorRecord.Exception } else { $ErrorRecord }
+    while ($x) { if ($x.Data -and $x.Data['abs-no-terminal']) { return $true }; $x = $x.InnerException }
+    return $false
 }
 
 
@@ -4816,7 +4832,7 @@ function Show-AbsSectionMenu {
             try {
                 if ($pick -eq '__status__') { Connect-AbsAzure | Out-Null; [void](Invoke-AbsItems -Items $items -Action 'status'); continue }
                 Show-AbsItemMenu -Item (Get-AbsItem -Id $pick)
-            } catch { if (Test-AbsNav $_) { throw }; if ($_.Exception -is [System.OperationCanceledException]) { throw }; Write-AbsFail $_.Exception.Message; Add-AbsStep $Section $pick 'menu' 'failed' $_.Exception.Message }
+            } catch { if (Test-AbsNav $_) { throw }; if ($_.Exception -is [System.OperationCanceledException] -or (Test-AbsNoTerminalError $_)) { throw }; Write-AbsFail $_.Exception.Message; Add-AbsStep $Section $pick 'menu' 'failed' $_.Exception.Message }
         }
     } finally { Exit-AbsScreen }
 }
@@ -4914,7 +4930,7 @@ function Show-AbsSettingsMenu {
                     'import-arm' { $p = Read-AbsValue 'ARM parameters file to import' 'abstract-sentinel.parameters.json'; $r = Import-AbsArmParameters -Settings $s -Path $p; if ($r.IgnoredSecrets) { Write-AbsCheck "Ignored secret parameter(s): $($r.IgnoredSecrets -join ', ')" }; Write-AbsOk "Imported $p (W saves it)" }
                     'show' { Write-AbsOut ($s | ConvertTo-Json -Depth 20) }
                 }
-            } catch { if (Test-AbsNav $_) { throw }; Write-AbsFail $_.Exception.Message }
+            } catch { if (Test-AbsNav $_) { throw }; if (Test-AbsNoTerminalError $_) { throw }; Write-AbsFail $_.Exception.Message }
         }
     } finally { Exit-AbsScreen }
 }
@@ -4945,7 +4961,7 @@ function Show-AbsMenu {
     if ($start) {
         $script:S.InMemory['flag:start'] = ''
         if (-not $script:Sections.Contains($start)) { Write-AbsCheck "--start takes a section: $(@($script:Sections.Keys) -join ', ')." }
-        else { try { Show-AbsSectionMenu $start } catch { if (Test-AbsNav $_ 'quit') { return }; if (-not (Test-AbsNav $_)) { Write-AbsFail $_.Exception.Message } } }
+        else { try { Show-AbsSectionMenu $start } catch { if (Test-AbsNav $_ 'quit') { return }; if (Test-AbsNoTerminalError $_) { throw }; if (-not (Test-AbsNav $_)) { Write-AbsFail $_.Exception.Message } } }
     }
     while ($true) {
         $entries = @(foreach ($k in $script:Sections.Keys) { if ($k -ne 'settings') { [pscustomobject]@{ value = $k; key = $script:Sections[$k].key; label = $script:Sections[$k].label } } })
@@ -4988,7 +5004,7 @@ function Show-AbsMenu {
         } catch {
             if (Test-AbsNav $_ 'quit') { return }
             if (Test-AbsNav $_ 'main') { $script:S.Nav.Clear(); $script:S.Nav.Add('Main menu'); continue }
-            if ($_.Exception -is [System.OperationCanceledException]) { throw }
+            if ($_.Exception -is [System.OperationCanceledException] -or (Test-AbsNoTerminalError $_)) { throw }
             Write-AbsFail $_.Exception.Message; Add-AbsStep 'menu' 'main' 'menu' 'failed' $_.Exception.Message
         }
     }

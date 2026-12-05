@@ -481,7 +481,7 @@ function Show-AbsSectionMenu {
             try {
                 if ($pick -eq '__status__') { Connect-AbsAzure | Out-Null; [void](Invoke-AbsItems -Items $items -Action 'status'); continue }
                 Show-AbsItemMenu -Item (Get-AbsItem -Id $pick)
-            } catch { if (Test-AbsNav $_) { throw }; if ($_.Exception -is [System.OperationCanceledException]) { throw }; Write-AbsFail $_.Exception.Message; Add-AbsStep $Section $pick 'menu' 'failed' $_.Exception.Message }
+            } catch { if (Test-AbsNav $_) { throw }; if ($_.Exception -is [System.OperationCanceledException] -or (Test-AbsNoTerminalError $_)) { throw }; Write-AbsFail $_.Exception.Message; Add-AbsStep $Section $pick 'menu' 'failed' $_.Exception.Message }
         }
     } finally { Exit-AbsScreen }
 }
@@ -579,7 +579,7 @@ function Show-AbsSettingsMenu {
                     'import-arm' { $p = Read-AbsValue 'ARM parameters file to import' 'abstract-sentinel.parameters.json'; $r = Import-AbsArmParameters -Settings $s -Path $p; if ($r.IgnoredSecrets) { Write-AbsCheck "Ignored secret parameter(s): $($r.IgnoredSecrets -join ', ')" }; Write-AbsOk "Imported $p (W saves it)" }
                     'show' { Write-AbsOut ($s | ConvertTo-Json -Depth 20) }
                 }
-            } catch { if (Test-AbsNav $_) { throw }; Write-AbsFail $_.Exception.Message }
+            } catch { if (Test-AbsNav $_) { throw }; if (Test-AbsNoTerminalError $_) { throw }; Write-AbsFail $_.Exception.Message }
         }
     } finally { Exit-AbsScreen }
 }
@@ -610,7 +610,7 @@ function Show-AbsMenu {
     if ($start) {
         $script:S.InMemory['flag:start'] = ''
         if (-not $script:Sections.Contains($start)) { Write-AbsCheck "--start takes a section: $(@($script:Sections.Keys) -join ', ')." }
-        else { try { Show-AbsSectionMenu $start } catch { if (Test-AbsNav $_ 'quit') { return }; if (-not (Test-AbsNav $_)) { Write-AbsFail $_.Exception.Message } } }
+        else { try { Show-AbsSectionMenu $start } catch { if (Test-AbsNav $_ 'quit') { return }; if (Test-AbsNoTerminalError $_) { throw }; if (-not (Test-AbsNav $_)) { Write-AbsFail $_.Exception.Message } } }
     }
     while ($true) {
         $entries = @(foreach ($k in $script:Sections.Keys) { if ($k -ne 'settings') { [pscustomobject]@{ value = $k; key = $script:Sections[$k].key; label = $script:Sections[$k].label } } })
@@ -653,7 +653,7 @@ function Show-AbsMenu {
         } catch {
             if (Test-AbsNav $_ 'quit') { return }
             if (Test-AbsNav $_ 'main') { $script:S.Nav.Clear(); $script:S.Nav.Add('Main menu'); continue }
-            if ($_.Exception -is [System.OperationCanceledException]) { throw }
+            if ($_.Exception -is [System.OperationCanceledException] -or (Test-AbsNoTerminalError $_)) { throw }
             Write-AbsFail $_.Exception.Message; Add-AbsStep 'menu' 'main' 'menu' 'failed' $_.Exception.Message
         }
     }
