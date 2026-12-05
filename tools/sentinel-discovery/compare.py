@@ -32,7 +32,9 @@ import suite_gate as gate  # noqa: E402  (the same query runners the workbook ga
 CATALOG = json.loads((HERE / "assessment-catalog.json").read_text())
 FACTS = json.loads((WB / "facts" / "assessment-facts.json").read_text())
 BRAND = json.loads((REPO / "tools" / "sentinel-solution" / "brand" / "brand.json").read_text())
-LOGO = BRAND["hosting"]["rawBase"] + "azure-destination-sentinel-solution/" + BRAND["hosting"]["formLogoFile"]
+sys.path.insert(0, str(REPO))
+from tools.templates import homes  # noqa: E402  the solution's public home (tools/templates/homes.json)
+LOGO = homes.raw_file("templates/azure/azure-destination-sentinel-solution/" + BRAND["hosting"]["formLogoFile"])
 ASSETS = REPO / "tools" / "sentinel-solution" / "brand" / "assets"
 
 
@@ -43,6 +45,8 @@ def logo_svgs() -> str:
         svg = (ASSETS / name).read_text().strip()
         out += svg.replace("<svg ", f'<svg class="{cls}" role="img" aria-label="Abstract Security" ', 1)
     return out
+
+
 FAMILY_OF = [  # the same families as the workbooks (suite.FAMILY_CASE), for rule-to-table attribution
     ("Windows and endpoint", lambda t: t in ("SecurityEvent", "WindowsEvent", "Event", "WindowsFirewall", "SysmonEvent") or t.startswith(("ASimProcess", "ASimRegistry", "ASimFile"))),
     ("Defender and Microsoft 365", lambda t: t.startswith(("Device", "Email", "Identity")) or t in ("CloudAppEvents", "AlertInfo", "AlertEvidence", "UrlClickEvents", "OfficeActivity")),

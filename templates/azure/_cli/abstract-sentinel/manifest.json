@@ -6,12 +6,12 @@
  "minimumPowerShell": "7.2",
  "raw": {
   "host": "https://raw.githubusercontent.com",
-  "path": "/IamABS3C/abstract-cloud-templates/abstract-sentinel-v1.1.0/templates/azure"
+  "path": "/IamABS3C/absec-destinations/abstract-sentinel-v1.1.0/destinations/microsoft-sentinel/templates"
  },
  "release": {
   "tag": "abstract-sentinel-v1.1.0",
-  "mirror": "IamABS3C/abstract-cloud-templates",
-  "checksum": "https://github.com/IamABS3C/abstract-cloud-templates/releases/download/abstract-sentinel-v1.1.0/manifest.json.sha256"
+  "mirror": "IamABS3C/absec-destinations",
+  "checksum": "https://github.com/IamABS3C/absec-destinations/releases/download/abstract-sentinel-v1.1.0/manifest.json.sha256"
  },
  "tag": {
   "key": "abstract-created-by",
@@ -20,7 +20,7 @@
  "files": [
   {
    "path": "AbstractSentinel.psm1",
-   "sha256": "d592f4cba4648f7f5fbdcb25188c5abf18c208ac5da3d043acbec75daeb2290b"
+   "sha256": "18e708005bfb3da6004ab8d3dea19f2050ce8b166540d04390bcf3943d935e59"
   },
   {
    "path": "AbstractSentinel.psd1",
@@ -28,7 +28,7 @@
   },
   {
    "path": "assessment.json",
-   "sha256": "05b8dbbe08a8ec7ad8dc57c8a4060c51e5f2a960f8c8985e15874a96cd84460b"
+   "sha256": "6a31e700a1e06410965c06d811fa7a95beb048a2afcf59c9a82fb8ec2c8199f9"
   },
   {
    "path": "Get-SentinelInventory.ps1",
@@ -36,11 +36,11 @@
   },
   {
    "path": "install.ps1",
-   "sha256": "2e9486006967bbb0f96f9669a38e2724d35040c1dc9b50d29e6553c62072f602"
+   "sha256": "164b8e0c21a83cee6623a0ffcd77b53a33de443a1b72b20947c9483fdaf6dc44"
   },
   {
    "path": "install.sh",
-   "sha256": "5207f34b88bd9b692f6d051b9514d0a3c989018652c1827c79944894540693e7"
+   "sha256": "962ee4deab66ca686becdc8445fd6e5778699e94aec476f6cfef9a62394ab9ec"
   }
  ],
  "pins": {
@@ -508,7 +508,7 @@
    "what": "The full template with the choices in your settings: Azure resources, content and playbooks, the same as the portal form.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "8d9f21675d67d53112e871a494d04a85f088681360eeea30cd97887f40ab4b17",
+   "sha256": "c620e03d4dc3e08c159060c16479dad8b73fccf3a3a9236f44a6d78f2b6d77fa",
    "deployment": "azure-destination-sentinel-solution",
    "inputs": [],
    "own": [
@@ -1020,7 +1020,7 @@
    "what": "The Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule with its transformations, and the vendor, ASIM and lake routes in your settings.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "8d9f21675d67d53112e871a494d04a85f088681360eeea30cd97887f40ab4b17",
+   "sha256": "c620e03d4dc3e08c159060c16479dad8b73fccf3a3a9236f44a6d78f2b6d77fa",
    "deployment": "abstract-sentinel-intake",
    "inputs": [],
    "own": [
@@ -1497,7 +1497,7 @@
    "what": "The data connector page, the ASim_AbstractEvent parser, analytics rules (installed off), hunting queries, the workbook and the incident-labelling automation rule.",
    "needs": "Contributor on the resource group, and the Data collection item installed.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "8d9f21675d67d53112e871a494d04a85f088681360eeea30cd97887f40ab4b17",
+   "sha256": "c620e03d4dc3e08c159060c16479dad8b73fccf3a3a9236f44a6d78f2b6d77fa",
    "deployment": "abstract-sentinel-content",
    "inputs": [],
    "own": [
@@ -3975,7 +3975,7 @@
    "what": "A workspace function that reads Abstract's events in the ASIM shape. The hunting queries and the workbook that call it install it with them.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/parser/azuredeploy.json",
-   "sha256": "f23f5f6001c5114e6752ae3dac39ecc59ab1686ec5fb7b3ef3342bec0f9b127c",
+   "sha256": "b188419d0fd697cb5eddd9b40d5d2fb2a14e60294177965efafc5b7838a2140e",
    "deployment": "abstract-piece-parser",
    "inputs": [
     "workspace"
@@ -4079,7 +4079,7 @@
    "what": "Identifies Abstract Security events of High or Critical severity. One alert per event, with AbstractInsightId as a custom detail for the Verdict playbook.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/rule-high-or-critical/azuredeploy.json",
-   "sha256": "906e9c7207718901b95e6ca568e9ddced186705c8d68b6e0c9def6cb58f8fcf2",
+   "sha256": "1998ebb1bb9e5dfceb85289aeca20ec239a95e1766578027688e666cf78d373a",
    "deployment": "abstract-piece-rule-high-or-critical",
    "inputs": [
     "workspace",
@@ -4137,7 +4137,7 @@
    "what": "Identifies a likely successful brute force or password spray: many failed authentication events followed by a success from the same source IP within a short window, in Abstract authentication events (ASim_AbstractEvent). Tune the EventResult terms to your products.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/rule-repeated-auth-failures/azuredeploy.json",
-   "sha256": "7ce2a7dcf9e0a520ed8b4de81ea9ddc1caa9fd2f0b305d5e2334abf25fbc3f41",
+   "sha256": "4e0e0b5b3c30993bad3541cb097d145fda6446aeadbdcc1918943fb65a679b82",
    "deployment": "abstract-piece-rule-repeated-auth-failures",
    "inputs": [
     "workspace",
@@ -4195,7 +4195,7 @@
    "what": "Identifies Abstract Security findings delivered to ASimAlertEventLogs. One alert per finding, with the finding's own name and severity and AbstractInsightId as a custom detail for the Verdict playbook.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/rule-finding/azuredeploy.json",
-   "sha256": "f12bd4e27c7f6c6def4c15cfa0d593f7feb43faa9fcb1cd6543953f7c5509a25",
+   "sha256": "29c54f73a0ae26df8ba69050ee03bf8e2fff87cf68aee0858ff2ec163a40112f",
    "deployment": "abstract-piece-rule-finding",
    "inputs": [
     "workspace",
@@ -4253,7 +4253,7 @@
    "what": "Identifies sources (vendor and product) that sent at least 20 events to a table in the last two days and have been quiet there for 3 to 4 hours. One alert per source and table, so each silence alerts once. Microsoft's SentinelHealth table covers connectors that poll, not data that Abstract sends.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/rule-data-stopped/azuredeploy.json",
-   "sha256": "dd0ec6872e193c3e5a44c2a39526ee317c52ced62c9cdcddf4288e3802913074",
+   "sha256": "c453a5467eeeb11227bc6db149c0b20ad3ee0f65216b36f31391ef7b2798e564",
    "deployment": "abstract-piece-rule-data-stopped",
    "inputs": [
     "workspace",
@@ -4311,7 +4311,7 @@
    "what": "Identifies sources (vendor and product) whose beforehand Abstract event in 14 days arrived in the last hour: a new integration, a changed route or a newly enabled product. One alert per source; on a new workspace every source is new once.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/rule-new-source/azuredeploy.json",
-   "sha256": "d1f235c5177157f287847f3b590537a3ef63337c8bc3d7e4eb11fd097827a98e",
+   "sha256": "81ba1fa76a927e962c4b1b9f4952c556baddc412eda8817fe974844da20baf92",
    "deployment": "abstract-piece-rule-new-source",
    "inputs": [
     "workspace",
@@ -4369,7 +4369,7 @@
    "what": "Identifies events Azure refused on the Abstract stream in the last hour because of their schema, size or transformation (DCRLogErrors). One alert per data collection rule, stream and operation.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/rule-ingestion-errors/azuredeploy.json",
-   "sha256": "b391dd4296214a1dc9cc34eb3e43dc6607f06e7176b93dd7ddf4cca6a1e18c07",
+   "sha256": "8ab98ddd90d8f68e549ca5d260588bc508a29938e4d81d7a39c63ffcf55450dc",
    "deployment": "abstract-piece-rule-ingestion-errors",
    "inputs": [
     "workspace",
@@ -4427,7 +4427,7 @@
    "what": "A hunting query, saved in the workspace under Hunting. Installs the parser it calls with it.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hunt-rare-product/azuredeploy.json",
-   "sha256": "9af36885a4fecef32be7045300fa19184061064512589fc7dd7d32b5fab1f9d4",
+   "sha256": "74e92d3105f5981543992e56fa5ba5d1cfbf0aefaaadcb61cba0204a94626926",
    "deployment": "abstract-piece-hunt-rare-product",
    "inputs": [
     "workspace"
@@ -4486,7 +4486,7 @@
    "what": "A hunting query, saved in the workspace under Hunting. Installs the parser it calls with it.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hunt-high-risk-identities/azuredeploy.json",
-   "sha256": "fae15fccc0c5a509fd3639fa3a22f6a4f92bbdee5c6e10e9a03b6703b11d6aef",
+   "sha256": "b9586f63e606c8b7173f7e4915eb4167787e09c8bc0a45e60391d246a74cc7f9",
    "deployment": "abstract-piece-hunt-high-risk-identities",
    "inputs": [
     "workspace"
@@ -4545,7 +4545,7 @@
    "what": "A hunting query, saved in the workspace under Hunting. Installs the parser it calls with it.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hunt-daily-value-summary/azuredeploy.json",
-   "sha256": "f3748f2514e4fcaf660b6ce929ca3ffbfe62ca3886700023fbe3f5136e1bf58b",
+   "sha256": "224e09cc8cec9b64d2ec4ad12de42a2e63cabdd76e8cfe01c5ac4d92dcc717f2",
    "deployment": "abstract-piece-hunt-daily-value-summary",
    "inputs": [
     "workspace"
@@ -4604,7 +4604,7 @@
    "what": "A hunting query, saved in the workspace under Hunting.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hunt-sources-only-in-abstract-table/azuredeploy.json",
-   "sha256": "964adf9a65fca98093c3eb424c25b9eac38af235edb5568bee75bc5a1d5abcd1",
+   "sha256": "3a5736a0bc4c2ed84464dd7c80746b61b2b702a8f671419408b2d7e75489ecc8",
    "deployment": "abstract-piece-hunt-sources-only-in-abstract-table",
    "inputs": [
     "workspace"
@@ -4656,7 +4656,7 @@
    "what": "The four Abstract workbooks, linked to each other: Operations, Detection & Response, Cost & Value, and Discovery & Assessment. Installs the parser the beforehand two call.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/workbook/azuredeploy.json",
-   "sha256": "73f104a6c232d6765f958969f533c5b2fec180a9c73f35ee164e1f83fac559d0",
+   "sha256": "c5c98bc4d8922b090b73c3124f319c509bf7e98ee9b4ff34a16a4be2175808be",
    "deployment": "abstract-piece-workbook",
    "inputs": [
     "workspace"
@@ -4711,7 +4711,7 @@
    "what": "The Abstract Operations workbook on its own. Links to the other three open once they are installed too.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/workbook-operations/azuredeploy.json",
-   "sha256": "20825dc8a66be332d8e0c6abdeb439f860f189e6a81fac48ce7863e255c96b6c",
+   "sha256": "f2eeddbf31b00234e219a377f77c7575a8b047d1b7895fcc4d1a895b1340228c",
    "deployment": "abstract-piece-workbook-operations",
    "inputs": [
     "workspace"
@@ -4766,7 +4766,7 @@
    "what": "The Abstract Detection & Response workbook on its own. Links to the other three open once they are installed too.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/workbook-detection-response/azuredeploy.json",
-   "sha256": "dfc108a07b2f6c65d460279078c8e1eeabad792b06e83a226331a02b34732dd8",
+   "sha256": "29e3bf01b3463907eaf9e8357f3dd02b7ee8e5b0599bc8d6ff0213a4b2b12ea6",
    "deployment": "abstract-piece-workbook-detection-response",
    "inputs": [
     "workspace"
@@ -4821,7 +4821,7 @@
    "what": "The Abstract Cost & Value workbook on its own. Links to the other three open once they are installed too.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/workbook-cost-value/azuredeploy.json",
-   "sha256": "6752482cc05869cf97a454c145c69b991e5f599c92a1ec296af34fe1db6c4497",
+   "sha256": "7c231803855d4efa1e80a63ec369ba640329cbc380ca75c514209150e83c8608",
    "deployment": "abstract-piece-workbook-cost-value",
    "inputs": [
     "workspace"
@@ -4862,7 +4862,7 @@
    "what": "The Abstract Discovery & Assessment workbook on its own. Links to the other three open once they are installed too.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/workbook-assessment/azuredeploy.json",
-   "sha256": "2d504058123824d20603b7e5769978aa997ee3d277732ba0692a4a39ef33ad10",
+   "sha256": "80589d6802c5f92d7bd1b736548f386ff708c42a271c5865b649107cb6be44de",
    "deployment": "abstract-piece-workbook-assessment",
    "inputs": [
     "workspace"
@@ -4947,7 +4947,7 @@
    "what": "The Logic Apps custom connector the three playbooks call the Abstract API through.",
    "needs": "A resource group. No workspace needed.",
    "template": "_pieces/azure-destination-sentinel-solution/playbook-connector/azuredeploy.json",
-   "sha256": "ea78cf73f3a64952cddbeb540fe709f9a188b76c4c7d70ed1805effd15a7b68f",
+   "sha256": "65f0be259112008c8c8c726094b369159e1c1f5bb00e28b85922ca010ae72b23",
    "deployment": "abstract-piece-playbook-connector",
    "inputs": [
     "location",
@@ -5005,7 +5005,7 @@
    "what": "The Logic App Abstract-Enrich-Incident with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. Its managed identity gets Microsoft Sentinel Responder on the workspace. With the Key Vault secret URI of the Abstract API key (a vault in this resource group), the deployment also sets the key on its Abstract connection, abstractsecurity-Abstract-Enrich-Incident, and gives the identity Key Vault Secrets User on that secret.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group. Owner, or User Access Administrator, on the resource group for the role grants.",
    "template": "_pieces/azure-destination-sentinel-solution/playbook-enrich/azuredeploy.json",
-   "sha256": "79fa43db468fffc62387d92e5dff932b83c20f4a82d753e3ab31e029887d6949",
+   "sha256": "053aa2bb64a6af4da82ea7d8d7c62b78853751674975a6bcdc8b9be816e018bc",
    "deployment": "abstract-piece-playbook-enrich",
    "inputs": [
     "workspace",
@@ -5099,7 +5099,7 @@
    "what": "The Logic App Abstract-Verdict with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. Its managed identity gets Microsoft Sentinel Responder on the workspace. With the Key Vault secret URI of the Abstract API key (a vault in this resource group), the deployment also sets the key on its Abstract connection, abstractsecurity-Abstract-Verdict, and gives the identity Key Vault Secrets User on that secret.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group. Owner, or User Access Administrator, on the resource group for the role grants.",
    "template": "_pieces/azure-destination-sentinel-solution/playbook-verdict/azuredeploy.json",
-   "sha256": "6fd7950505d7d81c2582593466a70acb69aacba97f641c19eb8a3c3b574906e4",
+   "sha256": "4daac478f2289ee9c49e8537c61cada60c3218c4fc343aedba8873ce4fe890da",
    "deployment": "abstract-piece-playbook-verdict",
    "inputs": [
     "workspace",
@@ -5200,7 +5200,7 @@
    "what": "The Logic App Abstract-Tune-At-Source with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. Its managed identity gets Microsoft Sentinel Responder on the workspace. With the Key Vault secret URI of the Abstract API key (a vault in this resource group), the deployment also sets the key on its Abstract connection, abstractsecurity-Abstract-Tune-At-Source, and gives the identity Key Vault Secrets User on that secret.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group. Owner, or User Access Administrator, on the resource group for the role grants.",
    "template": "_pieces/azure-destination-sentinel-solution/playbook-tune/azuredeploy.json",
-   "sha256": "51c6a08eec86517412ca379a71738e4319d097e981a7c14f35a0c9819e6caa8f",
+   "sha256": "20972c10a7f7f8fe5e9d78ae4e33013c2907583cf69dc0563c754f13ac78b55e",
    "deployment": "abstract-piece-playbook-tune",
    "inputs": [
     "workspace",
@@ -6426,7 +6426,7 @@
    "what": "Runs the read-only Sentinel inventory inside Azure and writes the report to a storage account in this resource group.",
    "needs": "Reader roles on the workspace and its subscription; Owner or User Access Administrator on this resource group.",
    "template": "azure-destination-sentinel-discovery/azuredeploy.json",
-   "sha256": "68c4022a549c737a6fad51e20ff5812ebd078ca09eab3d2cd9ab20b8c8dda230",
+   "sha256": "09a1a5c366384e122a7956981ee1ef97a673baaeda08c68a231dd47f8ba52791",
    "deployment": "azure-destination-sentinel-discovery",
    "inputs": [
     "workspaceName"
@@ -6591,7 +6591,7 @@
    "what": "Saves the Sentinel inventory workbook, pointed at one workspace. It reads the workspace.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel.",
    "template": "_pieces/azure-destination-sentinel-discovery/inventory-workbook/azuredeploy.json",
-   "sha256": "b2f7f85fbedad9d78d16e9f1ca48771257155fe5f8eb600e8ad96b0dfca4f144",
+   "sha256": "40b5adb7e1c567b49ba2e3e1f0f9ec978e9c3faa46876091c29be2662c60d6ff",
    "deployment": "abstract-piece-inventory-workbook",
    "inputs": [
     "workspaceName"

@@ -23,7 +23,7 @@ param([string]$Start = $env:ABSTRACT_SENTINEL_START)
         Write-Error "abstract-sentinel needs PowerShell 7.2 or later; this is $($PSVersionTable.PSVersion). In Azure Cloud Shell choose PowerShell, or install PowerShell 7: https://aka.ms/powershell"
         return
     }
-    $base = if ($env:ABSTRACT_SENTINEL_BASE) { $env:ABSTRACT_SENTINEL_BASE.TrimEnd('/') } else { 'https://raw.githubusercontent.com' + '/IamABS3C/abstract-cloud-templates/abstract-sentinel-v1.1.0/templates/azure' }
+    $base = if ($env:ABSTRACT_SENTINEL_BASE) { $env:ABSTRACT_SENTINEL_BASE.TrimEnd('/') } else { 'https://raw.githubusercontent.com' + '/IamABS3C/absec-destinations/abstract-sentinel-v1.1.0/destinations/microsoft-sentinel/templates' }
     $isUrl = $base -match '^https?://'
     if ($isUrl -and $base -notmatch '^https://' -and $base -notmatch '^http://(127\.0\.0\.1|localhost)[:/]') { Write-Error "ABSTRACT_SENTINEL_BASE must be https:// (got $base)."; return }
     function Get-SourceFile([string]$Rel, [string]$To) {
@@ -36,7 +36,7 @@ param([string]$Start = $env:ABSTRACT_SENTINEL_START)
         # The manifest of a release is checked against manifest.json.sha256, an asset of that GitHub release (published apart
         # from these files); ABSTRACT_SENTINEL_CHECKSUM_URL names another. A folder or another address has nothing published
         # to check against: it is said so, and only the per-file check below applies.
-        $sumUrl = if ($env:ABSTRACT_SENTINEL_CHECKSUM_URL) { $env:ABSTRACT_SENTINEL_CHECKSUM_URL } elseif ($base -match '/(abstract-sentinel-v[0-9][0-9A-Za-z\.\-]*)/templates/azure$') { "https://github.com/IamABS3C/abstract-cloud-templates/releases/download/$($Matches[1])/manifest.json.sha256" } else { '' }
+        $sumUrl = if ($env:ABSTRACT_SENTINEL_CHECKSUM_URL) { $env:ABSTRACT_SENTINEL_CHECKSUM_URL } elseif ($base -match '/(abstract-sentinel-v[0-9][0-9A-Za-z\.\-]*)/') { "https://github.com/IamABS3C/absec-destinations/releases/download/$($Matches[1])/manifest.json.sha256" } else { '' }
         $mHash = (Get-FileHash -LiteralPath (Join-Path $stage 'manifest.json') -Algorithm SHA256).Hash.ToLowerInvariant()
         if ($sumUrl) {
             $want = ''

@@ -2,7 +2,7 @@
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/docs/brand/abstract-logo-white.svg"><img src="https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/docs/brand/abstract-logo-black.svg" alt="Abstract Security" height="40"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/shared/brand/abstract-logo-white.svg"><img src="https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/shared/brand/abstract-logo-black.svg" alt="Abstract Security" height="40"></picture>
 
 One Azure deployment sets up everything Abstract needs to deliver data into Microsoft Sentinel, and the Abstract content that uses it. The Azure side is the Azure Sentinel Destination template, reused as a module: a new or existing workspace with Microsoft Sentinel, a Data Collection Endpoint, the AbstractEventLogs_CL table, a Data Collection Rule with Monitoring Metrics Publisher for the Abstract app on that rule only, and DCR error logging. On the same rule it adds the routes you choose: Microsoft's ASim tables, a store-once option, a lower-cost Auxiliary-plan lake table, and vendor-native tables filled with Microsoft's own connector transformation (Okta into OktaV2_CL). The Sentinel content package Abstract Security for Microsoft Sentinel (not a Content hub listing) is installed with it: a data connector tile, the ASim_AbstractEvent parser, six analytics rules (disabled), four hunting queries, one workbook (Abstract Security for Microsoft Sentinel, with eight tabs), three playbooks and their automation rules. Every content item has its own switch.
 
@@ -20,11 +20,11 @@ A customer receiving Abstract data in Microsoft Sentinel who wants the Azure sid
 
 Not sure this is the right one, or what to deploy before it? Answer a few questions in [the setup guide](https://github.com/IamABS3C/abstract-cloud-templates/blob/main/docs/azure/GUIDE.md).
 
-**Step by step, with a screenshot of every screen:** [the setup guide for this template](https://iamabs3c.github.io/abstract-cloud-templates/sentinel-walkthrough/).
+**Step by step, with a screenshot of every screen:** [the setup guide for this template](https://iamabs3c.github.io/absec-destinations/sentinel-walkthrough/).
 
 ## Deploy
 
-[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2Fazure-destination-sentinel-solution%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2Fazure-destination-sentinel-solution%2FcreateUiDefinition.json)
+[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2Fazure-destination-sentinel-solution%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2Fazure-destination-sentinel-solution%2FcreateUiDefinition.json)
 
 Or from a shell, in this folder:
 
@@ -43,8 +43,8 @@ Install-AbstractSentinel.ps1 deploys this template step by step. It checks the A
 In Azure Cloud Shell (PowerShell), or in PowerShell 7.2 or later with the Azure CLI signed in:
 
 ```powershell
-git clone https://github.com/IamABS3C/abstract-cloud-templates
-cd abstract-cloud-templates/templates/azure/azure-destination-sentinel-solution/scripts
+git clone https://github.com/IamABS3C/absec-destinations
+cd absec-destinations/destinations/microsoft-sentinel/templates/azure-destination-sentinel-solution/scripts
 ./Install-AbstractSentinel.ps1
 ```
 

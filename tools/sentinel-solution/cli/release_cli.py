@@ -23,7 +23,7 @@ def main(argv):
     asset = bc.RELEASE_DIR / "manifest.json.sha256"
     want = asset.read_text().split()[0]
     url = f"{bc.RAW_HOST}{bc.RAW_PATH}/_cli/abstract-sentinel/manifest.json"
-    print(f"release {bc.RELEASE_TAG} on {bc.links.MIRROR}: asset manifest.json.sha256 = {want}")
+    print(f"release {bc.RELEASE_TAG} on {bc.MIRROR}: asset manifest.json.sha256 = {want}")
     try:
         served = hashlib.sha256(urllib.request.urlopen(url, timeout=30).read()).hexdigest()
     except Exception as e:  # noqa: BLE001
@@ -32,12 +32,12 @@ def main(argv):
     if served != want:
         print(f"the manifest served at the tag ({served}) is not this build's ({want}); nothing published")
         return 1
-    cmd = ["gh", "release", "create", bc.RELEASE_TAG, str(asset), "--repo", bc.links.MIRROR, "--title", bc.RELEASE_TAG,
+    cmd = ["gh", "release", "create", bc.RELEASE_TAG, str(asset), "--repo", bc.MIRROR, "--title", bc.RELEASE_TAG,
            "--notes", f"abstract-sentinel {bc.VERSION}. The installer checks its manifest against manifest.json.sha256."]
     if "--publish" not in argv:
         print("would run: " + " ".join(cmd))
         return 0
-    if input(f"Create release {bc.RELEASE_TAG} on {bc.links.MIRROR}? Type the tag to confirm: ").strip() != bc.RELEASE_TAG:
+    if input(f"Create release {bc.RELEASE_TAG} on {bc.MIRROR}? Type the tag to confirm: ").strip() != bc.RELEASE_TAG:
         print("not published")
         return 1
     return subprocess.run(cmd).returncode

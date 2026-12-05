@@ -66,7 +66,9 @@ def tgz(files):
 
 # The one GitHub URL a deployable file may carry: the official mark published in a template folder of the public mirror
 # (brand.json hosting), loaded by workbook headers where a data URI shows broken. Every other GitHub mention still fails.
-HOSTED_LOGO = re.compile(rb'https://raw\.githubusercontent\.com/IamABS3C/abstract-cloud-templates/main/templates/azure/[a-z0-9-]+/abstract-logo-(?:white|black)\.svg')
+sys.path.insert(0, str(REPO))
+from tools.templates import homes  # noqa: E402  the public homes (tools/templates/homes.json)
+HOSTED_LOGO = re.compile(homes.hosted_logo_pattern().encode())
 
 
 def _brand(doc):

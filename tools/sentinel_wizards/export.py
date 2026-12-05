@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from urllib.parse import quote
 
-from tools.templates import links
+from tools.templates import homes, links
 
 from . import fields as F
 from . import model
@@ -27,10 +27,17 @@ PUSH_TEMPLATE = "docs/sentinel-guide/files/abstract-sentinel-push-connector.json
 PUSH_FORM = "docs/sentinel-guide/files/abstract-sentinel-push-connector.form.json"
 
 
+def raw(mirror_path: str) -> str:
+    """The public raw URL of a file named by its path in the onboarding mirror (templates/..., docs/...): in the
+    destinations repository when tools/templates/homes.json publishes it there, otherwise in the mirror."""
+    source = "docs/public/" + mirror_path[len("docs/"):] if mirror_path.startswith("docs/") else mirror_path
+    return homes.raw_file(source)
+
+
 def _portal(template_path: str, form_path: str | None) -> str:
-    url = PORTAL + quote(RAW + template_path, safe="")
+    url = PORTAL + quote(raw(template_path), safe="")
     if form_path:
-        url += "/createUIDefinitionUri/" + quote(RAW + form_path, safe="")
+        url += "/createUIDefinitionUri/" + quote(raw(form_path), safe="")
     return url
 
 
@@ -38,10 +45,10 @@ def template_uri(route: model.Route) -> str | None:
     if route.kind == "steps" or route.template is None:
         return None
     if route.template == F.PUSH:
-        return RAW + PUSH_TEMPLATE
+        return raw(PUSH_TEMPLATE)
     if route.kind == "cli":
-        return RAW + f"templates/azure/{route.template}/main.bicep"
-    return RAW + f"templates/azure/{route.template}/azuredeploy.json"
+        return raw(f"templates/azure/{route.template}/main.bicep")
+    return raw(f"templates/azure/{route.template}/azuredeploy.json")
 
 
 def portal_url(route: model.Route) -> str | None:

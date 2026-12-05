@@ -26,15 +26,16 @@ import yaml
 
 from tools.sentinel_discovery_page import blocks as B, files as F
 from tools.sentinel_walkthrough import page as W
+from tools.templates import homes
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 OUT = F.OUT
 SHOTS = HERE / "shots"   # captured for this page
 E = html.escape
-PUBLIC_SITE = "https://iamabs3c.github.io/abstract-cloud-templates/sentinel-discovery/"
+PUBLIC_SITE = homes.guide_site("sentinel-discovery")  # tools/templates/homes.json
 ALLOWED_HOSTS = W.ALLOWED_HOSTS
-MIRROR = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-discovery/"
+MIRROR = "".join(homes.raw_folder_parts("templates/azure/azure-destination-sentinel-discovery"))
 DEPLOY_BUTTON = ("https://portal.azure.com/#create/Microsoft.Template/uri/" + quote(MIRROR + "azuredeploy.json", safe="")
                  + "/createUIDefinitionUri/" + quote(MIRROR + "createUiDefinition.json", safe=""))
 TITLE = "Sentinel Discovery"

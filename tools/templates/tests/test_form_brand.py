@@ -9,6 +9,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from tools.templates import homes
+
 REPO = Path(__file__).resolve().parents[3]
 AZURE = REPO / "templates" / "azure"
 BRAND_DIR = REPO / "tools" / "sentinel-solution" / "brand"
@@ -40,7 +42,7 @@ def test_form_carries_logo_title_paragraph_and_support(form):
     desc, elements, view_title = _basics(json.loads(form.read_text(encoding="utf-8")))
     h = BRAND["hosting"]
     folder = entry.get("logoFolder", template)
-    logo = h["rawBase"] + folder + "/" + h["formLogoFile"]
+    logo = homes.raw_file(f"templates/azure/{folder}/{h['formLogoFile']}")  # the folder's public home (homes.json)
     assert h["formLogoFile"] == "abstract-logo-black.svg" and h["formPlateStyle"].startswith("background:#FFFFFF"), \
         "forms: the lockup for light backgrounds on a white plate (Matt, 2026-11-12)"
     assert h["formLogoHeight"] > 36, "larger than the 36 px workbook wordmark"

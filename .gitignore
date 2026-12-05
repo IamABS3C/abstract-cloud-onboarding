@@ -10,6 +10,8 @@ __pycache__/
 
 # Restricted-name list for the public export gate — never committed.
 export/.public-deny-names
+# The Abstract tenant ids the destinations publish gate refuses (scripts/publish-destinations.sh); never committed.
+export/.public-deny-tenants
 
 # Onboarding app
 node_modules/
