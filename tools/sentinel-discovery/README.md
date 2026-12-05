@@ -164,3 +164,26 @@ Two runners use it and show how:
 python3 compare.py --workspace-resource /subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.OperationalInsights/workspaces/<name> \
     --days 7 --out-dir ./assessment [--price-per-gb 4.3 --reduction-pct 30 --keep-pct 20]
 ```
+
+## Source coverage
+
+The Discovery & Assessment workbook's **Source coverage** tab, the `source_coverage` section of `assessment.json` and the
+Source coverage cards in `assessment.html` show every source that reaches the workspace through generic ingestion: CEF
+(`CommonSecurityLog`), `Syslog`, forwarded Windows events (`WindowsEvent`) and custom tables (`_CL`, Abstract's own tables
+left out). For each source: GB a day (`_BilledSize`), the share unparsed, which of user, host, IP, action and outcome are
+empty, the users and hosts it touches, whether they match the identity and asset data in the workspace (IdentityInfo,
+SigninLogs, AADSignInEventsBeta, Heartbeat, DeviceInfo, watchlists), and two collection gaps: hosts in the asset and sign-in
+data that send no logs, and sources sending only part of their events (read from the parsed action; a source whose action is
+not parsed is reported as "event types unknown", never as "allow only"). Every number is Measured.
+
+- `source_coverage.py` holds the KQL (suite.py builds the tiles from it, so the installer runs the same queries through the
+  catalog) and the report-side join: the analytics rules and hunting queries that read each source, parsers in the workspace,
+  whether the Content hub solution is installed and what it ships (from `contentProductPackages`).
+- `source-coverage.json` is the recognition table: vendor and product strings measured in a real workspace, the Content hub
+  solution and parser for each, and the Abstract integration from `INTEGRATION-INDEX.md`. A card says "Abstract has an
+  integration for this source" only when that name is in the committed snapshot of the index and is not a generic collector;
+  every other source says "Abstract builds this integration on request." Refresh the snapshot with
+  `python3 source_coverage.py --refresh-index <path>/INTEGRATION-INDEX.md`, then run suite.py.
+- The value score ranks sources: 35 for volume, 35 for the unparsed share, 30 for users and hosts touched. Rule coverage is
+  listed beside it in the report and is not in the score, because Log Analytics cannot read rule queries and the workbook and
+  the report must rank the same way.
