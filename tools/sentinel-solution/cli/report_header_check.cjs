@@ -1,13 +1,15 @@
 // Lab: render each HTML report the installer writes at 1024, 1280 and 1440 px, light and dark, screenshot its top, and
 // fail when the header or the logo is clipped, overflows its parent or the page, or overlaps the title.
 //   PWC=<playwright-core> node report_header_check.cjs <out-dir> <report.html>...
-// With CDP=<port> it drives a new tab of a running browser (closed afterwards); otherwise it launches headless Chromium.
+// With CDP=<port> it drives a new tab of a running browser (closed afterwards); otherwise it launches a headless browser:
+// CHROME=<path to Chrome, Edge or Chromium>, or Playwright's own. test_report_header.py runs it in the test suite.
 const { chromium } = require(process.env.PWC || 'playwright-core');
 const fs = require('fs'); const path = require('path');
 (async () => {
   const [out, ...files] = process.argv.slice(2);
   fs.mkdirSync(out, { recursive: true });
-  const b = process.env.CDP ? await chromium.connectOverCDP('http://127.0.0.1:' + process.env.CDP) : await chromium.launch();
+  const b = process.env.CDP ? await chromium.connectOverCDP('http://127.0.0.1:' + process.env.CDP)
+    : await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME, headless: true } : {});
   const ctx = process.env.CDP ? b.contexts()[0] : await b.newContext();
   const page = await ctx.newPage();
   const results = []; let failed = 0;
