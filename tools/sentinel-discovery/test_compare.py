@@ -1,4 +1,4 @@
-"""compare.py: the assessment page and JSON, checked on the real lab output (lab/evidence/358, captured from the lab workspace)."""
+"""compare.py: the assessment page and JSON, checked on the real lab output (lab/evidence/404, captured from the lab workspace after the claim rulings of 2026-12-05)."""
 import json
 import re
 import sys
@@ -8,7 +8,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import compare  # noqa: E402
 
-LAB = HERE.parents[0] / "sentinel-solution" / "lab" / "evidence" / "358-assessment-lab-workspace" / "assessment.json"
+LAB = HERE.parents[0] / "sentinel-solution" / "lab" / "evidence" / "404-assessment-lab-workspace" / "assessment.json"
 A = json.loads(LAB.read_text())
 
 

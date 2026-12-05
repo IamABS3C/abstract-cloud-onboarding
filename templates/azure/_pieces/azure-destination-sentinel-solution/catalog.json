@@ -1088,7 +1088,7 @@
    "kind": "workbook"
   },
   {
-   "id": "workbook-discovery-assessment",
+   "id": "workbook-assessment",
    "group": "content",
    "label": "Workbook Discovery & Assessment",
    "what": "The Abstract Discovery & Assessment workbook on its own. Links to the other three open only once they are installed too.",
@@ -1096,10 +1096,10 @@
    "inputs": [
     "workspace"
    ],
-   "template": "_pieces/azure-destination-sentinel-solution/workbook-discovery-assessment/azuredeploy.json",
-   "form": "_pieces/azure-destination-sentinel-solution/workbook-discovery-assessment/createUiDefinition.json",
-   "deployment": "abstract-piece-workbook-discovery-assessment",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fworkbook-discovery-assessment%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fworkbook-discovery-assessment%2FcreateUiDefinition.json",
+   "template": "_pieces/azure-destination-sentinel-solution/workbook-assessment/azuredeploy.json",
+   "form": "_pieces/azure-destination-sentinel-solution/workbook-assessment/createUiDefinition.json",
+   "deployment": "abstract-piece-workbook-assessment",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fworkbook-assessment%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fworkbook-assessment%2FcreateUiDefinition.json",
    "kind": "workbook"
   },
   {

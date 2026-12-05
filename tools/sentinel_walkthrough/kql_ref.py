@@ -141,7 +141,7 @@ def parser() -> list[dict]:
 
 # The four workbooks: (content.json variable, short name, piece id), in the order the suite links them.
 SUITE = [("wbOperations", "Operations", "workbook-operations"), ("wbDetection", "Detection & Response", "workbook-detection-response"),
-         ("wbCost", "Cost & Value", "workbook-cost-value"), ("wbAssessment", "Discovery & Assessment", "workbook-discovery-assessment")]
+         ("wbCost", "Cost & Value", "workbook-cost-value"), ("wbAssessment", "Discovery & Assessment", "workbook-assessment")]
 
 
 def suite() -> list[tuple[str, str, dict]]:

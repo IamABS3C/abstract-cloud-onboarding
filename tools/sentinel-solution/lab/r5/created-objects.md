@@ -19,3 +19,4 @@
 | 2026-12-05 08:12 | Azure lab subscription | scratch group abs-pb-r5wb-0808 | deleted (az group exists: false) |
 | 2026-12-05 08:32 | Azure lab subscription | scratch group abs-pb-r5wb2-0905 (rerun of the manual workspace and four-workbook blocks after the Discovery & Assessment file was renamed workbook-assessment) | created |
 | 2026-12-05 08:36 | Azure lab subscription | scratch group abs-pb-r5wb2-0905 | deleted (az group exists: false) |
+| 2026-12-05 08:56 | Azure lab subscription | scratch group abs-r5-page-1205 | deleted (az group exists: false) |

@@ -654,7 +654,10 @@ def build() -> tuple[dict[Path, str], dict, dict]:
         title = r["properties"]["displayName"]
         short = title.split(": ", 1)[-1]
         one = content_template(with_parser([(r, meta)]), title)
-        add("workbook-" + re.sub(r"[^a-z0-9]+", "-", short.lower()).strip("-"), "content", f"Workbook {short}",
+        # The piece id is in public addresses; the solution names no Discovery feature (test_sentinel_no_discovery.py), so the
+        # Discovery & Assessment workbook's piece is workbook-assessment, as suite.py names it inside.
+        wid = re.sub(r"[^a-z0-9]+", "-", short.lower()).strip("-").replace("discovery-assessment", "assessment")
+        add("workbook-" + wid, "content", f"Workbook {short}",
             f"The Abstract {short} workbook on its own. Links to the other three open only once they are installed too.",
             one, content_form(one, title), ws_needs, ["workspace"], kind="workbook")
     api = find(pairs, lambda r: r["type"] == "Microsoft.Resources/deployments" and r["name"] == "abstract-api-connector")
