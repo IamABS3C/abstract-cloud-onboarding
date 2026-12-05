@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Abstract Security for Microsoft Sentinel: the Bash start for abstract-sentinel @@VERSION@@.
 #
-#   curl -sL <base>/_cli/abstract-sentinel/install.sh | bash                          the menu
-#   curl -sL <base>/_cli/abstract-sentinel/install.sh | bash -s -- --start discovery  the same tool, at Discovery
+#   curl -fsSL <base>/_cli/abstract-sentinel/install.sh | bash                          the menu
+#   curl -fsSL <base>/_cli/abstract-sentinel/install.sh | bash -s -- --start discovery  the same tool, at Discovery
 #
 # It checks for PowerShell 7.2 or later. When there is none, it installs PowerShell 7.6.2 for this user only (no sudo):
 # the release archive from the PowerShell project on GitHub, checked against its sha256, unpacked into

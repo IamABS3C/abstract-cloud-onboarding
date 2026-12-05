@@ -408,3 +408,11 @@ def test_bash_start_refuses_http_and_never_runs_text_from_the_address(tmp_path):
     r = subprocess.run(["bash", str(script)], env=dict(env, ABSTRACT_SENTINEL_BASE=bad), capture_output=True, text=True, timeout=120)
     assert "INJECTED-CODE-RAN" not in r.stdout + r.stderr
     assert "set -euo pipefail" in script.read_text() and "umask 077" in script.read_text()
+
+
+def test_lab_scripts_protect_the_read_only_lab_group():
+    """The lab's read-only group is named in the lab scripts, not in the shipped module, and every lab launcher sets it."""
+    lab = HERE / "cli" / "lab"
+    for name in ("run_lab.sh", "run_steps.sh", "run_menu.sh", "run_final.sh", "as.ps1"):
+        assert "ABSTRACT_SENTINEL_PROTECTED_GROUPS" in (lab / name).read_text() and "abstract-sentinel-solution-lab" in (lab / name).read_text(), name
+    assert "abstract-sentinel-solution-lab" not in PSM1.read_text()

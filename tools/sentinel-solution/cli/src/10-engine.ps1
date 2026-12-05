@@ -230,9 +230,14 @@ function New-AbsPrivateFile {
         $acl.AddAccessRule([System.Security.AccessControl.FileSystemAccessRule]::new($me, 'FullControl', 'Allow'))
         $fs = [System.IO.FileSystemAclExtensions]::Create([System.IO.FileInfo]::new($f), [System.IO.FileMode]::CreateNew, [System.Security.AccessControl.FileSystemRights]::FullControl, [System.IO.FileShare]::None, 4096, [System.IO.FileOptions]::None, $acl)
         $fs.Dispose()
-    } else {
+    } elseif ([System.IO.FileStreamOptions].GetProperty('UnixCreateMode')) {
+        # PowerShell 7.3 and later (.NET 7): created with mode 600, never readable by others for a moment.
         $fs = [System.IO.File]::Open($f, [System.IO.FileStreamOptions]@{ Mode = 'CreateNew'; Access = 'Write'; UnixCreateMode = [System.IO.UnixFileMode]'UserRead, UserWrite' })
         $fs.Dispose()
+    } else {
+        # PowerShell 7.2: create, then 600 before anything is written to it.
+        New-Item -ItemType File -Path $f -Force | Out-Null
+        & chmod 600 $f
     }
     return $f
 }

@@ -148,7 +148,7 @@ Since round 6 `teardown.sh` and `deploy.sh` hand over to the one tool, abstract-
 `abstract-sentinel discovery remove --resource-group <discovery-resource-group>` (add `--what-if` to preview),
 `abstract-sentinel discovery deploy --resource-group <group> --piece discovery-azure --param workspaceName=<name>`, and
 `abstract-sentinel discovery report` downloads the run's report.html, inventory.zip and log. The same installer opens straight
-at Discovery: `curl -sL <base>/_cli/abstract-sentinel/install.sh | bash -s -- --start discovery`, or in PowerShell
+at Discovery: `curl -fsSL <base>/_cli/abstract-sentinel/install.sh | bash -s -- --start discovery`, or in PowerShell
 `& ([scriptblock]::Create((irm <base>/_cli/abstract-sentinel/install.ps1))) -Start discovery`. `scripts/build-report.sh` and
 `payload/run-inventory.ps1` stay: they are what the template runs inside Azure, and the inventory script they carry is the same
 file the local `discovery inventory` runs (test_cli.py checks the bytes).

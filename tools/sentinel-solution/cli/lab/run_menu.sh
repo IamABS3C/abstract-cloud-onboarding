@@ -4,6 +4,8 @@
 #   bash tools/sentinel-solution/cli/lab/run_menu.sh <cli|az> <evidence number>
 # shellcheck disable=SC1090,SC2059  # the state file is written by run_lab.sh; KEYS is a fixed format
 set -uo pipefail
+# The lab's read-only group: the tool refuses to change it (the name stays out of the shipped module).
+export ABSTRACT_SENTINEL_PROTECTED_GROUPS="${ABSTRACT_SENTINEL_PROTECTED_GROUPS:-abstract-sentinel-solution-lab}"
 ENGINE="$1"; NUM="$2"
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../../../.." && pwd)"
 . "$HERE/state-$ENGINE.env"

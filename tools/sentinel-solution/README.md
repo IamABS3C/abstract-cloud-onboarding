@@ -224,7 +224,7 @@ One PowerShell 7 tool for everything above, from a menu or one command. It repla
 (`abstract-sentinel-menu.sh` / `.ps1`, `abstract-discovery-menu.sh` / `.ps1`); those file names still exist and hand every old
 option over to it.
 
-- Start: `irm <base>/_cli/abstract-sentinel/install.ps1 | iex`, or `curl -sL <base>/_cli/abstract-sentinel/install.sh | bash`
+- Start: `irm <base>/_cli/abstract-sentinel/install.ps1 | iex`, or `curl -fsSL <base>/_cli/abstract-sentinel/install.sh | bash`
   (the Bash start installs PowerShell 7 for the user first when it is missing). `<base>` is the public templates address, built
   from `tools/templates/links.py`.
 - Commands: `abstract-sentinel help`. Every menu choice has a command, for example

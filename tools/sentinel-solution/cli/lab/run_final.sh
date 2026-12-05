@@ -5,6 +5,8 @@
 #   bash run_final.sh <scratch dir>
 # shellcheck disable=SC2012  # run records are named by this tool
 set -uo pipefail
+# The lab's read-only group: the tool refuses to change it (the name stays out of the shipped module).
+export ABSTRACT_SENTINEL_PROTECTED_GROUPS="${ABSTRACT_SENTINEL_PROTECTED_GROUPS:-abstract-sentinel-solution-lab}"
 W="$1"; HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../../../.." && pwd)"; EV="$REPO/tools/sentinel-solution/lab/evidence"
 RG="abs-cli5-final-$(date -u +%m%d%H%M)"; WS="abs-cli5-final-ws"
 export AZURE_CONFIG_DIR="$HOME/.azure" HOME="$W/home" NO_COLOR=1 ABSTRACT_SENTINEL_NO_TTY=1
