@@ -183,6 +183,36 @@ m-flags)
     "settings new --subscription $SUB --resource-group $RG --workspace $WS --location eastus --create-workspace --choice everything --vendors okta --families endpoint,cloud --asim all --lake-table AbstractLake_CL --lake-categories audit --content-hub --content parser --playbooks playbook-enrich --vendor-account $VA --destination-name abs-r6-flags-only --inactive --app-name abs-r6-cli-acme-app --client-id 4e61a4ed-9d9e-4473-a1c8-5071ddb9bac5 --principal-id 0d25c94e-8cd1-49b7-8f6f-b31ed9442e0d --key-vault $KV --days 7 --key-days 1 --store-once --output-folder $F2/discovery --subscription-reader no --workspace-group $RG --yes" \
     "settings show"
   ;;
+q1-abstract)
+  # QA1 row 1 (the coordinator's plan, 2026-12-05): one new key with the shortest expiry, stored only in the scratch vault,
+  # and one inactive destination made with it. The tenant key is used once, to mint the new one, and is not stored.
+  step "$(n 0)" qa1-abstract -- \
+    "KEY:abstract install --items abstract-key-new --key-days 1 --yes" \
+    "abstract install --items destination --yes" \
+    "abstract status"
+  ;;
+q1-dest)
+  # The destination step of q1-abstract again: Key Vault refused this account a read of the new key (403; the tool never
+  # grants itself Key Vault Secrets User), so the tenant key is given for this one run, as the tool's own error offers.
+  step "$(n 0)" qa1-abstract -- "KEY:abstract install --items destination --yes" "abstract status"
+  ;;
+q1-remove)
+  # QA1 row 1: every remove command and flag of the option matrix, run by the tool over what q1-abstract and build made.
+  # The order keeps each command meaningful: the Abstract objects first, then content, intake, then identity and group.
+  step "$(n 0)" qa1-remove -- \
+    "KEY:abstract remove --items destination --yes" \
+    "KEY:abstract remove --items abstract-key-new --yes" \
+    "abstract status" \
+    "content remove --items parser,rule-finding --yes" \
+    "uninstall --tables --yes" \
+    "--action remove --remove rules --yes" \
+    "intake remove --items intake --yes" \
+    "discovery remove --yes" \
+    "playbooks remove --items automation-rules --yes" \
+    "remove --items keyvault --yes" \
+    "identity remove --items app --yes" \
+    "workspace remove --items resource-group --yes"
+  ;;
 remove)
   step "$(n 5)" remove -- \
     "KEY:abstract remove --items destination --yes" \

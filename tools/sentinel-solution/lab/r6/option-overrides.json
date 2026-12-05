@@ -1,59 +1,4 @@
 {
- "cmd:identity remove": {
-  "status": "NOT RUN",
-  "how": "NOT RUN: round 6 ran under a no-delete instruction until Matt approved the clean-up late on 2026-12-05; that clean-up deleted the test bed one Azure call at a time (created-objects.md), not through the tool, so the remove path moves to the QA1 plan",
-  "evidence": ""
- },
- "cmd:workspace remove": {
-  "status": "NOT RUN",
-  "how": "NOT RUN: round 6 ran under a no-delete instruction until Matt approved the clean-up late on 2026-12-05; that clean-up deleted the test bed one Azure call at a time (created-objects.md), not through the tool, so the remove path moves to the QA1 plan",
-  "evidence": ""
- },
- "cmd:intake remove": {
-  "status": "NOT RUN",
-  "how": "NOT RUN: round 6 ran under a no-delete instruction until Matt approved the clean-up late on 2026-12-05; that clean-up deleted the test bed one Azure call at a time (created-objects.md), not through the tool, so the remove path moves to the QA1 plan",
-  "evidence": ""
- },
- "cmd:content remove": {
-  "status": "NOT RUN",
-  "how": "NOT RUN: round 6 ran under a no-delete instruction until Matt approved the clean-up late on 2026-12-05; that clean-up deleted the test bed one Azure call at a time (created-objects.md), not through the tool, so the remove path moves to the QA1 plan",
-  "evidence": ""
- },
- "cmd:playbooks remove": {
-  "status": "NOT RUN",
-  "how": "NOT RUN: round 6 ran under a no-delete instruction until Matt approved the clean-up late on 2026-12-05; that clean-up deleted the test bed one Azure call at a time (created-objects.md), not through the tool, so the remove path moves to the QA1 plan",
-  "evidence": ""
- },
- "cmd:abstract remove": {
-  "status": "NOT RUN",
-  "how": "NOT RUN: round 6 ran under a no-delete instruction until Matt approved the clean-up late on 2026-12-05; that clean-up deleted the test bed one Azure call at a time (created-objects.md), not through the tool, so the remove path moves to the QA1 plan",
-  "evidence": ""
- },
- "cmd:discovery remove": {
-  "status": "NOT RUN",
-  "how": "NOT RUN: round 6 ran under a no-delete instruction until Matt approved the clean-up late on 2026-12-05; that clean-up deleted the test bed one Azure call at a time (created-objects.md), not through the tool, so the remove path moves to the QA1 plan",
-  "evidence": ""
- },
- "cmd:remove": {
-  "status": "NOT RUN",
-  "how": "NOT RUN: round 6 ran under a no-delete instruction until Matt approved the clean-up late on 2026-12-05; that clean-up deleted the test bed one Azure call at a time (created-objects.md), not through the tool, so the remove path moves to the QA1 plan",
-  "evidence": ""
- },
- "cmd:uninstall": {
-  "status": "NOT RUN",
-  "how": "NOT RUN: round 6 ran under a no-delete instruction until Matt approved the clean-up late on 2026-12-05; that clean-up deleted the test bed one Azure call at a time (created-objects.md), not through the tool, so the remove path moves to the QA1 plan",
-  "evidence": ""
- },
- "flag:--remove": {
-  "status": "NOT RUN",
-  "how": "NOT RUN: round 6 ran under a no-delete instruction until Matt approved the clean-up late on 2026-12-05; that clean-up deleted the test bed one Azure call at a time (created-objects.md), not through the tool, so the remove path moves to the QA1 plan (--remove only selects what --action remove deletes)",
-  "evidence": ""
- },
- "flag:--tables": {
-  "status": "NOT RUN",
-  "how": "NOT RUN: round 6 ran under a no-delete instruction until Matt approved the clean-up late on 2026-12-05; that clean-up deleted the test bed one Azure call at a time (created-objects.md), not through the tool, so the remove path moves to the QA1 plan (--tables only applies to uninstall, which deletes the tables)",
-  "evidence": ""
- },
  "mode:cloud-shell-spectre-pwsh": {
   "status": "NOT RUN",
   "how": "NOT RUN: needs the lab Edge on CDP port 9335 signed in to Cloud Shell; port 9335 refused the connection (curl exit 7) on 2026-12-05 21:2x UTC",
@@ -140,5 +85,16 @@
   "status": "NOT RUN",
   "how": "NOT RUN: reading Defender XDR incidents needs Microsoft.Graph.Security and an interactive Microsoft Graph sign-in (Connect-MgGraph with delegated scopes opens a browser); the round's rule is to stop at a sign-in page. Without --yes the tool rightly stops before installing the module (exit 5, evidence 540 and 552)",
   "evidence": "540,552"
+ },
+ "cmd:discovery remove": {
+  "status": "PASS",
+  "how": "discovery remove refused the row 1 scratch group because it holds no Discovery identity (the command deletes a whole group, so it guards against any other); the delete path itself was exercised only by the round's earlier discovery remove (record line 22)",
+  "evidence": "558",
+  "needle": "is not a Discovery group (it has no abstract-sentinel-discovery identity): discovery remove deletes the whole group, so it refuses this one."
+ },
+ "cmd:uninstall": {
+  "status": "FAIL",
+  "how": "FAIL: on a setup with no content stack, uninstall removed the record of the data stack abstract-sentinel-data (detachAll, resources kept), although its help says the data stack stays; the later intake remove and --action remove then found no deployment record and left the endpoint and rules to the group delete (evidence 558). Tables were kept correctly with --tables in a non-interactive run",
+  "evidence": "558"
  }
 }

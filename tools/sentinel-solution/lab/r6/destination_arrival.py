@@ -13,16 +13,25 @@ before any change. The ACME API key comes from the keychain, the collector token
 and the app's client secret from the scratch Key Vault, each inside this process only; none is printed or written.
 Every create is appended to created-objects.md as KEPT.
 """
-import datetime as dt, json, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+import datetime as dt, json, os, subprocess, sys, time, urllib.error, urllib.parse, urllib.request, uuid
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
 LOG = HERE / "created-objects.md"
-BASE, VA = "https://api.abstractsecurity.app", "k5ZkaL1zrx"
-SOURCE, SOURCE_INT, ME = "hwrpS0N8U5kFfFpJg9chV", "default.http_collector.1_0_0", "Uy0c5wHZ0k"
+# TENANT=qa1 (round 6 QA1 plan, row 5) uses QA1 and the collector made by the 'collector' command, whose id (never its
+# token) is kept in qa1-arrival.json; the default stays the ACME source of the original run.
+TENANT = os.environ.get("TENANT", "acme")
+SOURCE_INT = "default.http_collector.1_0_0"
+if TENANT == "qa1":
+    BASE, VA, ME, KEYACCT, WHERE = "https://api.qa1.abstractsecurity.dev", "IXu3wzoGTW", "_RRkXAdxhO", "profile:QA:api_key", "QA1 (IXu3wzoGTW)"
+    STATE = HERE / "qa1-arrival.json"
+    SOURCE = json.loads(STATE.read_text())["source"] if STATE.exists() else ""
+else:
+    BASE, VA, ME, KEYACCT, WHERE = "https://api.abstractsecurity.app", "k5ZkaL1zrx", "Uy0c5wHZ0k", "profile:acme:api_key", "ACME (k5ZkaL1zrx)"
+    SOURCE = "hwrpS0N8U5kFfFpJg9chV"
 
 
 def key():
-    return subprocess.run(["security", "find-generic-password", "-s", "abstract-integrations-lab", "-a", "profile:acme:api_key", "-w"],
+    return subprocess.run(["security", "find-generic-password", "-s", "abstract-integrations-lab", "-a", KEYACCT, "-w"],
                           capture_output=True, text=True).stdout.strip()
 
 
@@ -56,7 +65,35 @@ def route(dest):
                                            "source_integration_id": SOURCE_INT, "destination_integration_id": d["integration_id"], "enabled": True})
     print("POST /v1/routes/", s, r if s >= 300 else r.get("nanoid"))
     if s < 300:
-        log("ACME (k5ZkaL1zrx)", f"route {r.get('nanoid')}: source {SOURCE} 'Synthetic Scenario Ingest (lab)' (mine) to destination {dest} '{d['name']}' (Matt's approval, decision 1b)", "created, KEPT")
+        log(WHERE, f"route {r.get('nanoid')}: source {SOURCE} (mine) to destination {dest} '{d['name']}' (Matt's approval, relayed by the coordinator)", "created, KEPT")
+        if TENANT == "qa1":
+            st = json.loads(STATE.read_text()); st["route"] = r.get("nanoid"); STATE.write_text(json.dumps(st, indent=1) + "\n")
+
+
+def collector(name):
+    """QA1 row 5: create my own HTTP collector. The token is generated here and never printed or written."""
+    assert TENANT == "qa1", "collector is for TENANT=qa1 only"
+    assert not SOURCE, f"a collector is already recorded in {STATE.name}: {SOURCE}"
+    s, lst = abstract("GET", "/v2/configurations/?page_size=200&name=" + urllib.parse.quote(name))
+    items = (lst.get("items") or lst.get("data") or []) if isinstance(lst, dict) else []
+    assert not [c for c in items if c.get("name") == name], f"a configuration named {name} exists already"
+    bnd = uuid.uuid4().hex
+    fields = {"name": name, "integration_id": SOURCE_INT, "parameters": json.dumps({"token": str(uuid.uuid4())}), "active": "true", "store_raw_event": "true", "vendor_account_id": VA}
+    body = b"".join(f'--{bnd}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in fields.items()) + f"--{bnd}--\r\n".encode()
+    fields = None
+    req = urllib.request.Request(BASE + "/v2/configurations/", method="POST", data=body,
+                                 headers={"Authorization": "Bearer " + key(), "X-AS-Vendor-Account-ID": VA, "Content-Type": f"multipart/form-data; boundary={bnd}"})
+    body = None
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            s, c = r.status, json.loads(r.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        raise SystemExit(f"POST /v2/configurations/ HTTP {e.code}: {e.read().decode(errors='replace')[-400:]}")
+    c = c.get("data", c)
+    cid = c.get("nanoid") or c.get("id")
+    print("POST /v2/configurations/", s, cid, c.get("name"), "active", c.get("active"), "created_by", c.get("created_by"))
+    STATE.write_text(json.dumps({"source": cid, "name": name}, indent=1) + "\n")
+    log(WHERE, f"HTTP collector source {cid} '{name}' (row 5 of the QA1 plan; token generated in-process, never printed)", "created, KEPT")
 
 
 def send(marker, n):
@@ -121,7 +158,9 @@ def count(rg, ws, marker, out):
 
 if __name__ == "__main__":
     c, a = sys.argv[1], sys.argv[2:]
-    if c == "route":
+    if c == "collector":
+        collector(a[0])
+    elif c == "route":
         route(a[0])
     elif c == "send":
         send(a[0], int(a[1]) if len(a) > 1 else 5)
