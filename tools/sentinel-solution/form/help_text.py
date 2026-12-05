@@ -593,12 +593,12 @@ HELP: dict[str, dict[str, str]] = {
         "watch": "The Abstract API refuses calls without it, so the playbooks fail until it is set.",
     },
     "apiKeyMode": {
-        "does": "Chooses where the playbooks read the Abstract API key.",
-        "creates": "The two Key Vault options store the key here and give each playbook Key Vault Secrets User on it. "
-                   "I already have a secret points at your own. Later stores nothing.",
+        "does": "Chooses where the playbooks' Abstract API key is kept.",
+        "creates": "The two Key Vault options store the key here, and the deployment writes it onto each playbook's "
+                   "Abstract connection. I already have a secret points at your own. Later stores nothing.",
         "recommend": "We recommend a Key Vault option if you have the key, so the playbooks work at once.",
-        "watch": "With no key the playbooks comment that it is missing. Responder is granted in every mode. On a rerun, "
-                 "Later keeps the current secret.",
+        "watch": "With no key the playbooks comment that it is missing. After a key rotation, deploy again. On a "
+                 "rerun, Later keeps the current secret.",
     },
     "apiKey": {
         "does": "Takes the Abstract API key the playbooks send to Abstract.",
@@ -638,8 +638,9 @@ HELP: dict[str, dict[str, str]] = {
                 "workspace.",
         "creates": "It adds role assignments on the secret and the workspace.",
         "recommend": "Keep it on unless another process grants roles, so the playbooks work once installed.",
-        "watch": "It needs Owner or User Access Administrator here. Cleared, the playbooks fail until both roles are "
-                 "granted. A role held from an outside assignment is skipped for all three (RoleAssignmentExists).",
+        "watch": "It needs Owner or User Access Administrator here. Cleared, the playbooks cannot update incidents "
+                 "until Responder is granted. A role held from an outside assignment is skipped for all three "
+                 "(RoleAssignmentExists).",
     },
     "kvMode": {
         "does": "Chooses how to find the secret you made yourself. The key itself never enters this deployment.",
@@ -656,9 +657,9 @@ HELP: dict[str, dict[str, str]] = {
     },
     "kvSecret": {
         "does": "Lists the vault's secrets through Azure Resource Manager: names and URIs, never values.",
-        "creates": "The playbooks get this secret's URI and read its latest version on every run.",
-        "recommend": "We recommend the secret that holds the Abstract API key, so the playbooks pick up a rotated key "
-                     "with no redeploy.",
+        "creates": "The playbooks get this secret's URI. The deployment cannot read a secret you made yourself, so set "
+                   "the key on each playbook's Abstract connection too.",
+        "recommend": "We recommend the secret that holds the Abstract API key, so the playbooks know a key is configured.",
         "watch": "The list is empty when you lack permission to list secrets.",
     },
     "kvUriManual": {

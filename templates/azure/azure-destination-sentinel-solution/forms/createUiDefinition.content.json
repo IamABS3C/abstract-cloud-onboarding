@@ -797,7 +797,7 @@
                 "type": "Microsoft.Common.OptionsGroup",
                 "label": "Store my Abstract API key now",
                 "defaultValue": "Later",
-                "toolTip": "Chooses where the playbooks read the Abstract API key. The two Key Vault options store the key here and give each playbook Key Vault Secrets User on it. I already have a secret points at your own. Later stores nothing. We recommend a Key Vault option if you have the key, so the playbooks work at once. With no key the playbooks comment that it is missing. Responder is granted in every mode. On a rerun, Later keeps the current secret.",
+                "toolTip": "Chooses where the playbooks' Abstract API key is kept. The two Key Vault options store the key here, and the deployment writes it onto each playbook's Abstract connection. I already have a secret points at your own. Later stores nothing. We recommend a Key Vault option if you have the key, so the playbooks work at once. With no key the playbooks comment that it is missing. After a key rotation, deploy again. On a rerun, Later keeps the current secret.",
                 "constraints": {
                   "allowedValues": [
                     {
@@ -967,7 +967,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Grant the playbooks their roles",
                 "defaultValue": true,
-                "toolTip": "Gives each playbook Key Vault Secrets User on this secret and Microsoft Sentinel Responder on the workspace. It adds role assignments on the secret and the workspace. Keep it on unless another process grants roles, so the playbooks work once installed. It needs Owner or User Access Administrator here. Cleared, the playbooks fail until both roles are granted. A role held from an outside assignment is skipped for all three (RoleAssignmentExists).",
+                "toolTip": "Gives each playbook Key Vault Secrets User on this secret and Microsoft Sentinel Responder on the workspace. It adds role assignments on the secret and the workspace. Keep it on unless another process grants roles, so the playbooks work once installed. It needs Owner or User Access Administrator here. Cleared, the playbooks cannot update incidents until Responder is granted. A role held from an outside assignment is skipped for all three (RoleAssignmentExists).",
                 "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, or(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))))]"
               },
               {
@@ -1083,7 +1083,7 @@
                 "name": "kvSecret",
                 "type": "Microsoft.Common.DropDown",
                 "label": "Secret holding the Abstract API key",
-                "toolTip": "Lists the vault's secrets through Azure Resource Manager: names and URIs, never values. The playbooks get this secret's URI and read its latest version on every run. We recommend the secret that holds the Abstract API key, so the playbooks pick up a rotated key with no redeploy. The list is empty when you lack permission to list secrets.",
+                "toolTip": "Lists the vault's secrets through Azure Resource Manager: names and URIs, never values. The playbooks get this secret's URI. The deployment cannot read a secret you made yourself, so set the key on each playbook's Abstract connection too. We recommend the secret that holds the Abstract API key, so the playbooks know a key is configured. The list is empty when you lack permission to list secrets.",
                 "multiLine": true,
                 "constraints": {
                   "allowedValues": "[if(empty(coalesce(steps('playbooks').on_playbooks.secretsApi.value, parse('[]'))), parse('[{\"label\":\"No secrets in this vault (or no permission to list them)\",\"value\":\"\"}]'), map(coalesce(steps('playbooks').on_playbooks.secretsApi.value, parse('[]')), (s) => parse(concat('{\"label\":\"', s.name, '\",\"description\":\"', s.properties.secretUri, '\",\"value\":\"', s.properties.secretUri, '\"}'))))]",
