@@ -5,7 +5,8 @@ missing, under 24 px, outside the viewport or its header, or overlaps the title,
 A negative control (a report with no logo) must fail the same check.
 
 Needs node, playwright-core (PWC, or the repository's node_modules) and a browser (CHROME, or Chrome, Edge or Chromium in
-the usual places). Skipped when any is missing; the dev container has none of them.
+the usual places). Skipped when any is missing, since the dev container has none of them; REQUIRE_BROWSER=1 turns that skip
+into a failure, and the "report headers" job in .github/workflows/templates.yml sets it.
 """
 import json
 import os
@@ -30,12 +31,15 @@ def _tools():
     chrome = os.environ.get("CHROME") or next((b for b in BROWSERS if Path(b).exists()), "")
     pwsh = next((c for c in (os.environ.get("PWSH"), "/usr/local/microsoft/powershell/7/pwsh", shutil.which("pwsh")) if c and Path(c).exists()), "")
     if not (node and pwc and chrome and pwsh):
-        pytest.skip("needs node, playwright-core (PWC), a browser (CHROME) and pwsh")
+        msg = "needs node, playwright-core (PWC), a browser (CHROME) and pwsh"
+        if os.environ.get("REQUIRE_BROWSER") == "1":
+            pytest.fail(msg + f": node={bool(node)} pwc={bool(pwc)} chrome={bool(chrome)} pwsh={bool(pwsh)}")
+        pytest.skip(msg)
     return node, pwc, chrome, pwsh
 
 
 def _run_report(pwsh, out: Path, logo: bool = True) -> Path:
-    script = (f"Import-Module '{PSD1}' -Force; InModuleScope AbstractSentinel {{ $script:S = New-AbsState; "
+    script = (f"Import-Module Pester -MinimumVersion 5.0; Import-Module '{PSD1}' -Force; InModuleScope AbstractSentinel {{ $script:S = New-AbsState; "
               "$rec = [ordered]@{ steps = @([pscustomobject]@{ time = '2026-12-05T12:00:00Z'; section = 'intake'; item = 'intake'; action = 'install'; result = 'changed'; detail = 'x' }); "
               "created = @(); removed = @(); timeline = @(); operations = @(); whatIf = $false; exitCode = 0; command = 'intake install'; engine = 'Azure CLI'; version = '1'; "
               "started = '2026-12-05T12:00:00Z'; ended = '2026-12-05T12:01:00Z'; templatesFrom = 'https://example.com'; log = 'x.log'; "
