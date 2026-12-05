@@ -74,6 +74,46 @@
             "visible": true
           },
           {
+            "name": "pbNow",
+            "type": "Microsoft.Solutions.ArmApiControl",
+            "request": {
+              "method": "GET",
+              "path": "[concat(resourceGroup().id, '/providers/Microsoft.Logic/workflows/Abstract-Tune-At-Source?api-version=2019-05-01')]"
+            }
+          },
+          {
+            "name": "connNow",
+            "type": "Microsoft.Solutions.ArmApiControl",
+            "request": {
+              "method": "GET",
+              "path": "[concat(resourceGroup().id, '/providers/Microsoft.Web/connections/abstractsecurity-Abstract-Tune-At-Source?api-version=2016-06-01')]"
+            }
+          },
+          {
+            "name": "apiKey",
+            "type": "Microsoft.Common.PasswordBox",
+            "label": {
+              "password": "Abstract API key (optional)",
+              "confirmPassword": "Confirm the key"
+            },
+            "toolTip": "Sets the key on the playbook's Abstract connection in the same write that creates it. Leave it empty to keep the key an existing connection has, or to set it later on the connection.",
+            "constraints": {
+              "required": false
+            },
+            "options": {
+              "hideConfirmation": true
+            }
+          },
+          {
+            "name": "pbKept",
+            "type": "Microsoft.Common.InfoBox",
+            "visible": "[not(empty(coalesce(steps('options').pbNow.name, '')))]",
+            "options": {
+              "icon": "Info",
+              "text": "This playbook is installed already. Empty boxes keep its vendor account ID, its secret URI and its connection's key."
+            }
+          },
+          {
             "name": "baseUrl",
             "type": "Microsoft.Common.TextBox",
             "label": "Abstract API address",
@@ -93,8 +133,10 @@
       "workspace": "[basics('workspace').name]",
       "workspaceLocation": "[basics('workspace').location]",
       "location": "[location()]",
-      "abstractVendorAccountId": "[steps('options').vendorAccount]",
-      "keyVaultSecretUri": "[steps('options').secretUri]",
+      "abstractVendorAccountId": "[if(empty(coalesce(steps('options').vendorAccount, '')), coalesce(steps('options').pbNow.properties.parameters.abstractVendorAccountId.value, ''), steps('options').vendorAccount)]",
+      "keyVaultSecretUri": "[if(empty(coalesce(steps('options').secretUri, '')), coalesce(steps('options').pbNow.properties.parameters.keyVaultSecretUri.value, ''), steps('options').secretUri)]",
+      "abstractApiKey": "[coalesce(steps('options').apiKey, '')]",
+      "keepAbstractConnections": "[and(empty(coalesce(steps('options').apiKey, '')), not(empty(coalesce(steps('options').connNow.name, ''))))]",
       "abstractBaseUrl": "[steps('options').baseUrl]"
     }
   }

@@ -51,8 +51,25 @@
             "name": "enableRule",
             "type": "Microsoft.Common.CheckBox",
             "label": "Turn the rule on now",
-            "toolTip": "Turns the rule on as it installs. Leave it off to review the rule, then enable it under Microsoft Sentinel > Analytics. A rerun of this template resets the rule to this box.",
+            "toolTip": "Turns the rule on as it installs. Leave it off to review the rule, then enable it under Microsoft Sentinel > Analytics. A rule that is on in the workspace now stays on: this form never turns a rule off.",
             "defaultValue": false
+          },
+          {
+            "name": "ruleNow",
+            "type": "Microsoft.Solutions.ArmApiControl",
+            "request": {
+              "method": "GET",
+              "path": "[concat(basics('workspace').id, '/providers/Microsoft.SecurityInsights/alertRules/c0543ccb-b53d-5e56-917f-9210def2c413?api-version=2024-09-01')]"
+            }
+          },
+          {
+            "name": "ruleOnNow",
+            "type": "Microsoft.Common.InfoBox",
+            "visible": "[coalesce(steps('options').ruleNow.properties.enabled, false)]",
+            "options": {
+              "icon": "Info",
+              "text": "This rule is on in the workspace now, so it stays on."
+            }
           },
           {
             "name": "vendors",
@@ -134,7 +151,7 @@
     "outputs": {
       "workspace": "[basics('workspace').name]",
       "location": "[location()]",
-      "enableRule": "[steps('options').enableRule]",
+      "enableRule": "[or(steps('options').enableRule, coalesce(steps('options').ruleNow.properties.enabled, false))]",
       "parserNativeVendors": "[coalesce(steps('options').vendors, parse('[]'))]"
     }
   }

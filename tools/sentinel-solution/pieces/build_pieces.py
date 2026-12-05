@@ -385,7 +385,7 @@ def content_template(resources: list[dict], title: str, enable_rule: str | None 
     return t
 
 
-def content_form(t: dict, title: str) -> dict:
+def content_form(t: dict, title: str, rule_name: str | None = None, playbook: str | None = None) -> dict:
     p = t["parameters"]
     basics = [WS_NOTE, WS_PICK]
     out = {"workspace": "[basics('workspace').name]"}
@@ -398,9 +398,17 @@ def content_form(t: dict, title: str) -> dict:
     els = []
     if "enableRule" in p:
         els.append(check_box("enableRule", "Turn the rule on now", "Turns the rule on as it installs. Leave it off to review the "
-                             "rule, then enable it under Microsoft Sentinel > Analytics. A rerun of this template resets "
-                             "the rule to this box.", False))
-        out["enableRule"] = "[steps('options').enableRule]"
+                             "rule, then enable it under Microsoft Sentinel > Analytics. A rule that is on in the workspace "
+                             "now stays on: this form never turns a rule off.", False))
+        # Round 7 (lab evidence 570-b9): the piece turned off a rule the full deployment had turned on. The form reads the
+        # rule and keeps it on; turning a rule off is done in Sentinel.
+        rule_id = rule_name or ""
+        els.append({"name": "ruleNow", "type": "Microsoft.Solutions.ArmApiControl",
+                    "request": {"method": "GET", "path": f"[concat(basics('workspace').id, '/providers/Microsoft.SecurityInsights/alertRules/{rule_id}?api-version=2024-09-01')]"}})
+        els.append({"name": "ruleOnNow", "type": "Microsoft.Common.InfoBox",
+                    "visible": "[coalesce(steps('options').ruleNow.properties.enabled, false)]",
+                    "options": {"icon": "Info", "text": "This rule is on in the workspace now, so it stays on."}})
+        out["enableRule"] = "[or(steps('options').enableRule, coalesce(steps('options').ruleNow.properties.enabled, false))]"
     if "parserNativeVendors" in p or "enabledNativeVendors" in p:
         els.append({"name": "vendors", "type": "Microsoft.Common.DropDown", "label": "Vendor tables Abstract fills here",
                     "toolTip": "Lists the vendor tables Abstract fills in this workspace, so the query reads them too. Pick the same "
@@ -426,8 +434,32 @@ def content_form(t: dict, title: str) -> dict:
                          "when it is set, but never reads the secret: put the key on its Abstract connection too. Empty, a "
                          "run adds a comment that no key is set.", "", False,
                          "^$|^https://.+/secrets/.+$", "Paste the secret's URI, or leave it empty.")]
-        out["abstractVendorAccountId"] = "[steps('options').vendorAccount]"
-        out["keyVaultSecretUri"] = "[steps('options').secretUri]"
+        # Round 7 (lab evidence 570-b11): the piece wrote an empty secret URI over the one the playbook had. Empty boxes
+        # now keep what the installed playbook has, and an existing Abstract connection keeps its key.
+        wf = f"concat(resourceGroup().id, '/providers/Microsoft.Logic/workflows/{playbook}?api-version=2019-05-01')"
+        conn = f"concat(resourceGroup().id, '/providers/Microsoft.Web/connections/abstractsecurity-{playbook}?api-version=2016-06-01')"
+        els += [{"name": "pbNow", "type": "Microsoft.Solutions.ArmApiControl", "request": {"method": "GET", "path": f"[{wf}]"}},
+                {"name": "connNow", "type": "Microsoft.Solutions.ArmApiControl", "request": {"method": "GET", "path": f"[{conn}]"}},
+                {"name": "apiKey", "type": "Microsoft.Common.PasswordBox", "label": {"password": "Abstract API key (optional)",
+                                                                                    "confirmPassword": "Confirm the key"},
+                 "toolTip": "Sets the key on the playbook's Abstract connection in the same write that creates it. Leave it "
+                            "empty to keep the key an existing connection has, or to set it later on the connection.",
+                 "constraints": {"required": False}, "options": {"hideConfirmation": True}},
+                {"name": "pbKept", "type": "Microsoft.Common.InfoBox",
+                 "visible": "[not(empty(coalesce(steps('options').pbNow.name, '')))]",
+                 "options": {"icon": "Info", "text": "This playbook is installed already. Empty boxes keep its vendor account ID, "
+                                                     "its secret URI and its connection's key."}}]
+        cur = "steps('options').pbNow.properties.parameters"
+        out["abstractVendorAccountId"] = (f"[if(empty(coalesce(steps('options').vendorAccount, '')), "
+                                          f"coalesce({cur}.abstractVendorAccountId.value, ''), steps('options').vendorAccount)]")
+        out["keyVaultSecretUri"] = (f"[if(empty(coalesce(steps('options').secretUri, '')), "
+                                    f"coalesce({cur}.keyVaultSecretUri.value, ''), steps('options').secretUri)]")
+        out["abstractApiKey"] = "[coalesce(steps('options').apiKey, '')]"
+        for k, dflt in (("verdictConfidenceThreshold", "80"), ("verdictCloseBenign", "false"), ("lookbackHours", "24")):
+            if k in p:   # not asked in this form: keep the installed playbook's value, or the template default
+                out[k] = f"[coalesce({cur}.{k}.value, {dflt})]"
+        out["keepAbstractConnections"] = ("[and(empty(coalesce(steps('options').apiKey, '')), "
+                                         "not(empty(coalesce(steps('options').connNow.name, ''))))]")
     if "abstractBaseUrl" in p:
         els.append(text_box("baseUrl", "Abstract API address", "Sets the Abstract API address the connector calls. Keep the "
                             "default unless Abstract gives you another environment, so the calls reach your tenant.",
@@ -654,7 +686,7 @@ def build() -> tuple[dict[Path, str], dict, dict]:
         rid = re.search(r"'([a-z-]+)'\)\]$", r["properties"]["enabled"]).group(1)
         name = r["properties"]["displayName"]
         tpl = content_template(flat([(r, meta)]), name, enable_rule=rid)
-        add(f"rule-{rid}", "rule", name, f"{ct.RULES[rid]} {ct.RULE_PIECE}", tpl, content_form(tpl, name), ws_needs, ["workspace", "enableRule"],
+        add(f"rule-{rid}", "rule", name, f"{ct.RULES[rid]} {ct.RULE_PIECE}", tpl, content_form(tpl, name, rule_name=r["name"].split("/")[-1].rstrip("')]")), ws_needs, ["workspace", "enableRule"],
             kind="analytics-rule", ruleId=rid, ruleName=r["name"].split("/")[-1].rstrip("')]"))
     for r, meta in find(pairs, lambda r: r["type"].endswith("savedSearches") and "/Abstract_" in r["name"]):
         sname = re.search(r"/(Abstract_[A-Za-z]+)'\)\]$", r["name"]).group(1)
@@ -695,10 +727,13 @@ def build() -> tuple[dict[Path, str], dict, dict]:
         add(f"playbook-{key}", "playbook", f"Playbook {pname}",
             f"Installs the Logic App {pname} with its Microsoft Sentinel and Abstract connections, and the Abstract API connector "
             "it needs. " + ct.TEMPLATES["playbook:" + pname].split(". ", 1)[1].split(" Its managed identity")[0] + " "
-            "This template grants no role and sets no key. Afterwards, set the key on its Abstract connection as Bearer <key> "
-            "(API connections > abstractsecurity-" + pname + " > Edit API connection), give keyVaultSecretUri so the playbook "
-            "calls Abstract, and grant its managed identity Microsoft Sentinel Responder on the workspace.",
-            tpl, content_form(tpl, pname), ws_needs, ["workspace", "abstractVendorAccountId", "keyVaultSecretUri"], kind="playbook", playbook=pname)
+            "This template grants no role. Give abstractApiKey and it sets the key on the playbook's Abstract connection; "
+            "otherwise set it afterwards as Bearer <key> (API connections > abstractsecurity-" + pname + " > Edit API "
+            "connection). Give keyVaultSecretUri so the playbook calls Abstract, and grant its managed identity Microsoft "
+            "Sentinel Responder on the workspace. On a rerun, the portal form keeps the installed playbook's values when its "
+            "boxes are empty; called directly, an empty keyVaultSecretUri replaces the one the playbook has.",
+            tpl, content_form(tpl, pname, playbook=pname), ws_needs,
+            ["workspace", "abstractVendorAccountId", "keyVaultSecretUri", "abstractApiKey", "keepAbstractConnections"], kind="playbook", playbook=pname)
     # Content hub sets
     for opt, entry in HUB.items():
         ids = entry.get("contentIds") or []
