@@ -527,7 +527,7 @@
       ],
       "form": [
         "Content › It stores each event once (keeps events a vendor table or ASim table stores out of AbstractEventLogs_CL)",
-        "Data collection › Store each event once (keep events a vendor table or ASim table stores out of AbstractEventLogs_CL)"
+        "Data collection › Fallback table (AbstractEventLogs_CL)"
       ]
     },
     {
@@ -1217,7 +1217,7 @@
       "op": "copy",
       "from": "options.storeOnce",
       "form": [
-        "Data collection › Store each event once (keep events a vendor table or ASim table stores out of AbstractEventLogs_CL)",
+        "Data collection › Fallback table (AbstractEventLogs_CL)",
         "Content › It stores each event once (keeps events a vendor table or ASim table stores out of AbstractEventLogs_CL)"
       ],
       "form_shown_when": [
@@ -6850,8 +6850,8 @@
         "cli": "./Install-AbstractSentinel.ps1  |  ./Install-AbstractSentinel.ps1 -Level Advanced"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/scripts/Install-AbstractSentinel.ps1, byte for byte",
-      "sha256": "d446c230f98082ddda43fb8d8a92fc509896c89227eff3300335e2f2426068ce",
-      "bytes": 98057,
+      "sha256": "2d3b228e2840fee22daa3fc6e07900da00793c1947cd68620c8624f6934a1bb9",
+      "bytes": 98074,
       "shell_placeholders": [],
       "used_by": [
         "template-deploy"
@@ -7330,8 +7330,8 @@
         "cli": "az deployment group create --template-file azuredeploy.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json, byte for byte (built from main.bicep)",
-      "sha256": "6ee752685103abb00c4054041af1abeb770cf32311d86b4e01a52565af5c0c8b",
-      "bytes": 1475354,
+      "sha256": "d2c1142626fa66339ad9ea9fbb838337046f689f58bd0a187c9026efee77f4c4",
+      "bytes": 1494307,
       "shell_placeholders": [],
       "used_by": [
         "get-template"
@@ -7360,8 +7360,8 @@
         "cli": "Not used by the command line."
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/createUiDefinition.json, byte for byte",
-      "sha256": "fdd78630e35837e22ce75f2980d1eb4c50128d487831bd1f62bd39baad358a92",
-      "bytes": 366764,
+      "sha256": "0a7c468126c623800e76b4b8aa7f2a29804a7fb4f0c5ee53e67919eda368396f",
+      "bytes": 374391,
       "shell_placeholders": [],
       "used_by": [
         "template-deploy"
@@ -7723,8 +7723,8 @@
         "cli": "az deployment group create ... --parameters @parameters.example.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/parameters.example.json, byte for byte",
-      "sha256": "644e6d3bd380254d86fa729f6bdf2a1b44f3d0ec79018c580163332086b2abd9",
-      "bytes": 4152,
+      "sha256": "1a1d5882fee8908cae4218f8bde903a87817defdf8d9f49e794114f744cd8084",
+      "bytes": 4210,
       "shell_placeholders": [],
       "used_by": [
         "template-parameters"

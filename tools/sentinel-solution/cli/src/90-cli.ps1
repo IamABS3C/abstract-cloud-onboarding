@@ -29,6 +29,8 @@ Sections and actions
   browse     KIND    pick lists of what exists in Azure, with Create new, View, Update and Delete. KIND: tenant,
              subscription, resource-group, workspace, sentinel, dce, dcr, keyvault, app, service-principal,
              managed-identity, logic-app, api-connection, event-hub
+  remove     --items a,b   deletes those items, after a preview of what goes and a warning that edits to them are lost.
+             A re-run never removes anything: an item turned off stays in Azure and is listed as kept.
   uninstall  [--tables]  deletes the content stack; the data stack's workspace, tables, endpoint and rules stay.
              --tables then offers to drop each table, by typing its name
   reports    lists the run records in the report folder
@@ -50,6 +52,7 @@ Options
   --fallback-table whenNeeded|always|off   which events also go to AbstractEventLogs_CL (default for a new setup:
                            whenNeeded). off stores nothing that no vendor, family, ASim or lake table takes
   --incremental            install the full template as plain deployments, not as the two deployment stacks
+                           (both stacks let go of what is turned off; nothing is deleted by an install)
   --report-dir DIR         where the log, JSON record and HTML summary go (default ./abstract-sentinel-reports)
   --base URL|DIR           where the manifest and templates come from (default: where this tool was installed from)
   --subscription ID  --resource-group NAME  --workspace NAME  --location REGION  --create-workspace
@@ -550,6 +553,7 @@ function Show-AbsMenu {
         $entries += [pscustomobject]@{ value = 'browse'; key = 'A'; label = 'Azure resources (pick lists, create, view, update, delete)' }
         $entries += [pscustomobject]@{ value = 'routing'; key = 'F'; label = 'Where events go (fallback table) and the volume effect' }
         $entries += [pscustomobject]@{ value = 'versions'; key = 'V'; label = 'Installed versus the latest, and update these items' }
+        $entries += [pscustomobject]@{ value = 'remove-items'; key = 'Z'; label = 'Remove items (a re-run never removes anything; this does, after a preview)' }
         $entries += [pscustomobject]@{ value = 'diagnose'; key = 'D'; label = 'Diagnose (read-only)' }
         $entries += [pscustomobject]@{ value = 'bundle'; key = 'X'; label = 'Copy a diagnostic bundle (zip for support)' }
         $entries += [pscustomobject]@{ value = 'reports'; key = 'R'; label = 'Reports' }
@@ -570,6 +574,14 @@ function Show-AbsMenu {
                     if ($old.Count -and (Read-AbsYesNo "Update these items now ($(@($old.item) -join ', '))" $false)) { [void](Invoke-AbsItems -Items @($old | ForEach-Object { Get-AbsItem -Id $_.item }) -Action 'update') }
                 }
                 'browse' { Show-AbsBrowseMenu }
+                'remove-items' {
+                    Connect-AbsAzure | Out-Null
+                    $inst = @(Get-AbsVersions | Where-Object { $_.item -ne 'content package' })
+                    if (-not $inst.Count) { Write-AbsInfo 'Nothing of this solution is installed in this resource group.'; continue }
+                    Write-AbsInfo 'A re-run of the installer never removes an item you turned off: it stays, with your edits and tuning. Pick the items to delete now; each shows what goes, and asks.'
+                    $pickIds = @(Select-AbsMany 'Items to remove' @($inst | ForEach-Object { [pscustomobject]@{ value = $_.item; label = "$($_.item) ($($_.installed))" } }) @())
+                    if ($pickIds.Count) { [void](Invoke-AbsItems -Items @($pickIds | ForEach-Object { Get-AbsItem -Id $_ }) -Action 'remove') }
+                }
                 'reports' { Show-AbsReports }
                 'update' { [void](Update-AbsSentinelTool) }
                 default { Show-AbsSectionMenu $pick }

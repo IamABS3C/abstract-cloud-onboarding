@@ -2144,8 +2144,9 @@ function Remove-AbsTemplateItem {
     param([object]$Item)
     Connect-AbsAzure | Out-Null
     $st = Get-AbsTemplateStatus $Item
-    if ($st.State -eq 'not installed') { Write-AbsOk "$($Item.label): no deployment record, nothing to remove."; Add-AbsStep $Item.section $Item.id 'remove' 'ok' 'not installed'; return $true }
-    $ids = Get-AbsOutputResource $st.Deployment
+    $ids = if ($st.Deployment) { Get-AbsOutputResource $st.Deployment } else { @() }
+    if (-not $ids.Count) { $ids = @(Get-AbsStackHeld $Item) }
+    if ($st.State -eq 'not installed' -and -not $ids.Count) { Write-AbsOk "$($Item.label): no deployment record, nothing to remove."; Add-AbsStep $Item.section $Item.id 'remove' 'ok' 'not installed'; return $true }
     $own = Select-AbsOwned $Item $ids
     $present = @($own | Where-Object { Get-AbsArm "$_`?api-version=$(Get-AbsApiVersion (Get-AbsResourceType $_))" })
     $shared = @($ids | Where-Object { $_ -notin $own -and (Get-AbsResourceType $_) -ne 'Microsoft.Resources/deployments' })
@@ -2153,6 +2154,7 @@ function Remove-AbsTemplateItem {
     $lines += "Delete  the deployment record $($Item.deployment) (the history entry, not a resource)"
     if ($shared) { $lines += @($shared | ForEach-Object { 'Keep    ' + ($_ -replace '^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/', '') + '  (shared, or data)' }) }
     Show-AbsPlan $lines "Preview: removing $($Item.label)"
+    if ($present.Count) { Write-AbsCheck 'Any change made to these items in Azure (an edited query, tuning, a renamed workbook) is lost with them.' }
     if (-not (Confirm-AbsChange "delete $($present.Count) resource(s) of $($Item.label)")) { Add-AbsStep $Item.section $Item.id 'remove' 'skipped' 'not confirmed'; return $false }
     $failed = 0
     foreach ($id in $present) {
@@ -2188,11 +2190,14 @@ function Get-AbsPlaybookKeyUri {
 # Deployment stacks. The two full-template items install as stacks unless --incremental (or install.mode incremental):
 #   abstract-sentinel-data     Data collection (workspace tables, endpoint, rules): detachAll, so removing the stack or an
 #                              item from it never deletes a table or its data.
-#   abstract-sentinel-content  Content (rules, workbooks, playbooks, automation rules): deleteResources, so a part turned
-#                              off in the settings is removed on the next install.
-# Pieces stay plain incremental deployments. Uninstall deletes the content stack; tables go only by a separate, typed step.
+#   abstract-sentinel-content  Content (rules, workbooks, playbooks, automation rules): detachAll too. A re-run never undoes
+#                              what the customer changed: a part turned off stays in Azure, with its edits and tuning, and
+#                              is listed as kept. Removal is explicit only (Remove items, or remove --items), after a
+#                              preview of what goes and a warning that edits to it are lost.
+# Pieces stay plain incremental deployments. Uninstall deletes the content stack's resources after the same preview; tables
+# go only by a separate, typed step.
 # ---------------------------------------------------------------------------------------------------------------------
-$script:Stacks = @{ intake = @{ Name = 'abstract-sentinel-data'; Unmanage = 'detachAll' }; content = @{ Name = 'abstract-sentinel-content'; Unmanage = 'deleteResources' } }
+$script:Stacks = @{ intake = @{ Name = 'abstract-sentinel-data'; Unmanage = 'detachAll' }; content = @{ Name = 'abstract-sentinel-content'; Unmanage = 'detachAll' } }
 function Get-AbsStackPlan {
     [CmdletBinding()]
     param([object]$Item)
@@ -2211,9 +2216,8 @@ function Show-AbsStackDiff {
     $keep = @($Changes | ForEach-Object { ([string]$_.ResourceId).ToLowerInvariant() })
     $held = if ($cur.properties.PSObject.Properties['resources']) { @($cur.properties.resources) } else { @() }
     $gone = @($held | Where-Object { $_.id -and ($_.id.ToLowerInvariant() -notin $keep) } | ForEach-Object id)
-    $verb = if ($Stack.Unmanage -eq 'deleteResources') { 'Delete ' } else { 'Detach ' }
-    if (-not $gone.Count) { Write-AbsOk "Stack $($Stack.Name): nothing it holds is removed."; return }
-    Show-AbsPlan @($gone | ForEach-Object { $verb + ($_ -replace '^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/', '') }) "Stack $($Stack.Name): $($gone.Count) resource(s) leave the stack ($($Stack.Unmanage))"
+    if (-not $gone.Count) { Write-AbsOk "Stack $($Stack.Name): every item it holds is still selected."; return }
+    Show-AbsPlan @($gone | ForEach-Object { 'Kept   ' + ($_ -replace '^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/', '') }) "Deployed but no longer selected: $($gone.Count) item(s) kept; use Remove to delete them"
     $script:S.InMemory["stack-diff:$($Stack.Name)"] = $gone
 }
 function Remove-AbsStacks {
@@ -2227,6 +2231,7 @@ function Remove-AbsStacks {
     if ($data) { $lines += "Keep    every resource of stack abstract-sentinel-data (the stack record is removed, the workspace, tables, endpoint and rules stay)" }
     if (-not $content -and -not $data) { Write-AbsOk 'No Abstract deployment stack in this resource group.'; return $true }
     Show-AbsPlan $lines 'Preview: uninstall (content stack)'
+    Write-AbsCheck 'Any change made to these items in Azure (an edited query, tuning, a renamed workbook) is lost with them.'
     if (-not (Confirm-AbsChange 'delete the content stack and its resources')) { return $false }
     if (-not $PSCmdlet.ShouldProcess('abstract-sentinel-content', 'delete stack')) { return $false }
     $ok = $true
@@ -2327,6 +2332,23 @@ function Test-AbsDeletedVault {
         'rename' { $s.keyVault.name = Read-AbsValue 'New Key Vault name' ("abskv-" + ([guid]::NewGuid().ToString('n').Substring(0, 8))) '^[A-Za-z][A-Za-z0-9-]{1,22}[A-Za-z0-9]$' 'Use 3 to 24 letters, digits and hyphens.'; return $true }
         default { return $false }
     }
+}
+
+function Get-AbsStackHeld {
+    # An item installed through the content stack has no deployment record of its own: its resources are the ones the stack
+    # holds (or let go) whose name appears in the item's own template.
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param([object]$Item)
+    if (-not $Item.PSObject.Properties['template'] -or -not $Item.template) { return @() }
+    $stk = Get-AbsStack 'abstract-sentinel-content'
+    $held = @()
+    if ($stk) {
+        foreach ($k in 'resources', 'detachedResources') { if ($stk.properties.PSObject.Properties[$k]) { $held += @($stk.properties.$k | ForEach-Object id) } }
+    }
+    if (-not $held.Count) { return @() }
+    $text = Get-Content -LiteralPath (Get-AbsTemplateFile $Item) -Raw
+    return @($held | Where-Object { $_ -and $text.Contains(($_ -split '/')[-1]) } | Select-Object -Unique)
 }
 
 # =====================================================================================================================
@@ -3777,6 +3799,8 @@ Sections and actions
   browse     KIND    pick lists of what exists in Azure, with Create new, View, Update and Delete. KIND: tenant,
              subscription, resource-group, workspace, sentinel, dce, dcr, keyvault, app, service-principal,
              managed-identity, logic-app, api-connection, event-hub
+  remove     --items a,b   deletes those items, after a preview of what goes and a warning that edits to them are lost.
+             A re-run never removes anything: an item turned off stays in Azure and is listed as kept.
   uninstall  [--tables]  deletes the content stack; the data stack's workspace, tables, endpoint and rules stay.
              --tables then offers to drop each table, by typing its name
   reports    lists the run records in the report folder
@@ -3798,6 +3822,7 @@ Options
   --fallback-table whenNeeded|always|off   which events also go to AbstractEventLogs_CL (default for a new setup:
                            whenNeeded). off stores nothing that no vendor, family, ASim or lake table takes
   --incremental            install the full template as plain deployments, not as the two deployment stacks
+                           (both stacks let go of what is turned off; nothing is deleted by an install)
   --report-dir DIR         where the log, JSON record and HTML summary go (default ./abstract-sentinel-reports)
   --base URL|DIR           where the manifest and templates come from (default: where this tool was installed from)
   --subscription ID  --resource-group NAME  --workspace NAME  --location REGION  --create-workspace
@@ -4298,6 +4323,7 @@ function Show-AbsMenu {
         $entries += [pscustomobject]@{ value = 'browse'; key = 'A'; label = 'Azure resources (pick lists, create, view, update, delete)' }
         $entries += [pscustomobject]@{ value = 'routing'; key = 'F'; label = 'Where events go (fallback table) and the volume effect' }
         $entries += [pscustomobject]@{ value = 'versions'; key = 'V'; label = 'Installed versus the latest, and update these items' }
+        $entries += [pscustomobject]@{ value = 'remove-items'; key = 'Z'; label = 'Remove items (a re-run never removes anything; this does, after a preview)' }
         $entries += [pscustomobject]@{ value = 'diagnose'; key = 'D'; label = 'Diagnose (read-only)' }
         $entries += [pscustomobject]@{ value = 'bundle'; key = 'X'; label = 'Copy a diagnostic bundle (zip for support)' }
         $entries += [pscustomobject]@{ value = 'reports'; key = 'R'; label = 'Reports' }
@@ -4318,6 +4344,14 @@ function Show-AbsMenu {
                     if ($old.Count -and (Read-AbsYesNo "Update these items now ($(@($old.item) -join ', '))" $false)) { [void](Invoke-AbsItems -Items @($old | ForEach-Object { Get-AbsItem -Id $_.item }) -Action 'update') }
                 }
                 'browse' { Show-AbsBrowseMenu }
+                'remove-items' {
+                    Connect-AbsAzure | Out-Null
+                    $inst = @(Get-AbsVersions | Where-Object { $_.item -ne 'content package' })
+                    if (-not $inst.Count) { Write-AbsInfo 'Nothing of this solution is installed in this resource group.'; continue }
+                    Write-AbsInfo 'A re-run of the installer never removes an item you turned off: it stays, with your edits and tuning. Pick the items to delete now; each shows what goes, and asks.'
+                    $pickIds = @(Select-AbsMany 'Items to remove' @($inst | ForEach-Object { [pscustomobject]@{ value = $_.item; label = "$($_.item) ($($_.installed))" } }) @())
+                    if ($pickIds.Count) { [void](Invoke-AbsItems -Items @($pickIds | ForEach-Object { Get-AbsItem -Id $_ }) -Action 'remove') }
+                }
                 'reports' { Show-AbsReports }
                 'update' { [void](Update-AbsSentinelTool) }
                 default { Show-AbsSectionMenu $pick }

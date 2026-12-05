@@ -52,6 +52,9 @@
     "excludeAsimFromAbstractTable": {
       "value": true
     },
+    "fallbackTable": {
+      "value": "whenNeeded"
+    },
     "lakeTableName": {
       "value": "AbstractLake_CL"
     },

@@ -13,7 +13,7 @@
  "steps": 33,
  "files": 99,
  "fields": 87,
- "settings": 63,
+ "settings": 64,
  "shots": [
   "analytics-active-rules.webp",
   "analytics-rule-detail.webp",
@@ -103,5 +103,5 @@
   "steps.content-playbooks.do.manual-powershell"
  ],
  "gate": [],
- "bytes": 2178660
+ "bytes": 2234914
 }

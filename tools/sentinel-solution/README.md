@@ -288,13 +288,19 @@ family piece, the installer's menu, its `--fallback-table` flag and the settings
 ### Deployment stacks (round 6)
 
 The full template installs as two Azure deployment stacks unless `--incremental` (settings `install.mode`):
-`abstract-sentinel-data` (Data collection: workspace tables, endpoint and rules; `detachAll`, so nothing it held is ever
-deleted with it) and `abstract-sentinel-content` (Content: rules, workbooks, playbooks, automation rules; `deleteResources`, so a
-content part turned off in the settings is removed on the next install). Before a stack runs the tool shows what would leave
-it. `abstract-sentinel uninstall` deletes the content stack and lets the data stack go; `--tables` then offers to drop each
-table by typing its name, because a vendor table such as `OktaV2_CL` may also be written by Microsoft's own connector. The
-Data Collection Rules sit in the data stack, because the template creates them with the tables; a deselected vendor's
-dataflow goes when the rule is redeployed, and its table stays. The per-item pieces and the portal form stay additive.
+`abstract-sentinel-data` (Data collection: workspace tables, endpoint and rules) and `abstract-sentinel-content` (Content:
+rules, workbooks, playbooks, automation rules). Both use `detachAll`: a re-run never undoes what the customer changed. A part
+turned off in the settings stays in Azure, with its edits and tuning, is no longer tracked, and every re-run lists it as
+"kept; use Remove to delete them".
+
+- Removal is explicit: the menu's Remove items, or `abstract-sentinel remove --items rule-finding,workbook-...`. It shows
+  exactly what will be deleted, warns that edits to those items are lost, asks, then deletes each resource directly (an item
+  installed through the content stack is found among the stack's resources by the names in its own template).
+- `abstract-sentinel uninstall` deletes the content stack's resources after the same preview and confirmation, and lets the
+  data stack go; `--tables` then offers to drop each table by typing its name, because a vendor table such as `OktaV2_CL` may
+  also be written by Microsoft's own connector.
+- The Data Collection Rules sit in the data stack, because the template creates them with the tables; a deselected vendor's
+  dataflow goes when the rule is redeployed, and its table stays. The per-item pieces and the portal form stay additive.
 
 ### PowerShell modules (installed when a feature needs them, pinned)
 
