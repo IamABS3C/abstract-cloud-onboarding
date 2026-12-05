@@ -274,11 +274,20 @@
    "start": "2026-12-05T23:22:39.4556293Z",
    "end": "2026-12-05T23:22:39.4561265Z",
    "repetitions": null
+  },
+  "Wait_for_alerts": {
+   "status": "Succeeded",
+   "start": "2026-12-05T23:20:31.3024699Z",
+   "end": "2026-12-05T23:22:39.1401023Z",
+   "repetitions": null
   }
  },
  "trigger": {
   "incident": "r7fb-manual-0001",
   "alerts": 0,
-  "relatedEntities": 0
+  "relatedEntities": 0,
+  "alertAdditionalDataKeys": [],
+  "alertCustomDetails": [],
+  "entityKinds": []
  }
 }

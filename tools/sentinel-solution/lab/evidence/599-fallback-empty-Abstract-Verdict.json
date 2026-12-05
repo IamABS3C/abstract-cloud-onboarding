@@ -273,11 +273,38 @@
    "start": "2026-12-05T23:22:35.5181679Z",
    "end": "2026-12-05T23:22:35.518667Z",
    "repetitions": null
+  },
+  "Try": {
+   "status": "Skipped",
+   "start": "2026-12-05T23:22:36.0370702Z",
+   "end": "2026-12-05T23:22:36.0374442Z",
+   "repetitions": null
+  },
+  "Update_incident_severity": {
+   "status": "Skipped",
+   "start": "2026-12-05T23:22:35.7992912Z",
+   "end": "2026-12-05T23:22:35.7998112Z",
+   "repetitions": null
+  },
+  "Verdict_ready": {
+   "status": "Skipped",
+   "start": "2026-12-05T23:22:36.0143295Z",
+   "end": "2026-12-05T23:22:36.0146433Z",
+   "repetitions": null
+  },
+  "Wait_for_alerts": {
+   "status": "Succeeded",
+   "start": "2026-12-05T23:20:29.4706716Z",
+   "end": "2026-12-05T23:22:35.3562221Z",
+   "repetitions": null
   }
  },
  "trigger": {
   "incident": "r7fb-manual-0001",
   "alerts": 0,
-  "relatedEntities": 0
+  "relatedEntities": 0,
+  "alertAdditionalDataKeys": [],
+  "alertCustomDetails": [],
+  "entityKinds": []
  }
 }

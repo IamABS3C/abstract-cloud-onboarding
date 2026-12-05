@@ -19,17 +19,21 @@ def link(c):
         return json.loads(r.read())
 
 
-run = sys.argv[4] if len(sys.argv) > 4 else get(f"{base}/runs?{V}&$top=1")["value"][0]["name"]
+run = sys.argv[4] if len(sys.argv) > 4 and sys.argv[4] else get(f"{base}/runs?{V}&$top=1")["value"][0]["name"]
 r = get(f"{base}/runs/{run}?{V}")
 trig = get(f"{base}/runs/{run}/triggers/Microsoft_Sentinel_incident?{V}") if False else None
-acts = get(f"{base}/runs/{run}/actions?{V}")["value"]
+acts, url = [], f"{base}/runs/{run}/actions?{V}"
+while url:
+    page = get(url)
+    acts += page["value"]
+    url = page.get("nextLink")
 rec = {"workflow": wf, "run": run, "status": r["properties"]["status"], "start": r["properties"]["startTime"],
        "end": r["properties"].get("endTime"), "actions": {}}
 # The trigger output: counts only.
 th = r["properties"]["trigger"]
 if th.get("outputsLink"):
     body = link(th["outputsLink"]).get("body", {})
-    p = body.get("object", {}).get("properties", {})
+    p = {k[0].upper() + k[1:] if k.lower() == "alerts" else k: v for k, v in body.get("object", {}).get("properties", {}).items()}
     rec["trigger"] = {"incident": body.get("object", {}).get("name"), "alerts": len(p.get("Alerts") or []),
                       "relatedEntities": len(p.get("relatedEntities") or []),
                       "alertAdditionalDataKeys": [sorted(((x.get("properties") or {}).get("additionalData") or {}).keys()) for x in (p.get("Alerts") or [])],
@@ -39,12 +43,16 @@ for a in acts:
     pa = a["properties"]
     rec["actions"][a["name"]] = {"status": pa["status"], "start": pa.get("startTime"), "end": pa.get("endTime"),
                                  "repetitions": pa.get("repetitionCount")}
-    if a["name"] in ("List_incident_alerts", "List_incident_entities", "Set_alerts", "Delay_before_read") or a["name"].startswith("Read_alerts"):
-        reps = get(f"{base}/runs/{run}/actions/{a['name']}/repetitions?{V}").get("value", []) if a["name"] in ("List_incident_alerts", "Set_alerts") else []
+    if a["name"] in ("List_incident_alerts", "List_incident_entities", "Set_alerts", "Delay_before_read", "Get_alert_entity") or a["name"].startswith("Read_alerts"):
+        reps = get(f"{base}/runs/{run}/actions/{a['name']}/repetitions?{V}").get("value", []) if a["name"] in ("List_incident_alerts", "Set_alerts", "Get_alert_entity") and pa["status"] != "Skipped" else []
         rows = []
         for rp in reps:
             q = rp["properties"]
             row = {"index": rp["name"], "status": q["status"], "code": q.get("code"), "start": q.get("startTime")}
+            if a["name"] == "Get_alert_entity" and q.get("outputsLink"):
+                o = link(q["outputsLink"])
+                row["httpStatus"] = o.get("statusCode")
+                row["customDetails"] = (((o.get("body") or {}).get("properties") or {}).get("additionalData") or {}).get("Custom Details")
             if a["name"] == "List_incident_alerts" and q.get("outputsLink"):
                 o = link(q["outputsLink"])
                 row["httpStatus"] = o.get("statusCode")
