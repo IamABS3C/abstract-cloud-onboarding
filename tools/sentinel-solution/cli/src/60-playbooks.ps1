@@ -139,18 +139,32 @@ function Invoke-AbsPlaybookTest {
             $c = Invoke-AbsRest -Method PUT -Path "$ws/providers/Microsoft.SecurityInsights/incidents/$($inc.name)?api-version=$script:SI" -Body $cb
             if ($c.Status -lt 300) { Write-AbsOk "Closed incident $($inc.properties.incidentNumber) as a false positive (what Tune at Source acts on)"; $script:S.InMemory['test-closed'] = $true }
         }
-        $before = Get-AbsArm "$wf/runs?api-version=2019-05-01&`$top=5"
-        $prev = @(@(Get-AbsList $before) | ForEach-Object name)
-        $run = Invoke-AbsRest -Method POST -Path "$ws/providers/Microsoft.SecurityInsights/incidents/$($inc.name)/runPlaybook?api-version=2024-04-01-preview" -Body @{ logicAppsResourceId = $wf; tenantId = $script:S.Account.TenantId }
-        if ($run.Status -ge 300) { Write-AbsFail "runPlaybook refused ($($run.Status)): $($run.Text)"; Add-AbsStep 'playbooks' 'playbook-test' 'run' 'failed' "runPlaybook $($run.Status)"; return $false }
-        $done = $null; $deadline = (Get-Date).AddMinutes(10)
-        while (-not $done -and (Get-Date) -lt $deadline) {
-            Start-Sleep -Seconds 15
-            $l = Get-AbsArm "$wf/runs?api-version=2019-05-01&`$top=5"
-            $new = @(@(Get-AbsList $l) | Where-Object { $_.name -notin $prev })
-            if ($new -and $new[0].properties.status -notin 'Running', 'Waiting') { $done = $new[0] }
+        # runPlaybook can hand the playbook the incident before Sentinel attaches its alert to the payload (measured on
+        # 2026-12-05: 2 of 3 runs had alerts = [] in the trigger body while the incident API listed 1 alert), and the
+        # playbook then reads no insight id or address. The test reads its own run's trigger body and runs it again, up to
+        # three times, until the payload carries the alert.
+        for ($attempt = 1; $attempt -le 3; $attempt++) {
+            $before = Get-AbsArm "$wf/runs?api-version=2019-05-01&`$top=5"
+            $prev = @(@(Get-AbsList $before) | ForEach-Object name)
+            $run = Invoke-AbsRest -Method POST -Path "$ws/providers/Microsoft.SecurityInsights/incidents/$($inc.name)/runPlaybook?api-version=2024-04-01-preview" -Body @{ logicAppsResourceId = $wf; tenantId = $script:S.Account.TenantId }
+            if ($run.Status -ge 300) { Write-AbsFail "runPlaybook refused ($($run.Status)): $($run.Text)"; Add-AbsStep 'playbooks' 'playbook-test' 'run' 'failed' "runPlaybook $($run.Status)"; return $false }
+            $done = $null; $deadline = (Get-Date).AddMinutes(10)
+            while (-not $done -and (Get-Date) -lt $deadline) {
+                Start-Sleep -Seconds 15
+                $l = Get-AbsArm "$wf/runs?api-version=2019-05-01&`$top=5"
+                $new = @(@(Get-AbsList $l) | Where-Object { $_.name -notin $prev })
+                if ($new -and $new[0].properties.status -notin 'Running', 'Waiting') { $done = $new[0] }
+            }
+            if (-not $done) { Write-AbsFail 'The run did not finish in time.'; Add-AbsStep 'playbooks' 'playbook-test' 'run' 'failed' 'run timeout'; return $false }
+            $trig = Get-AbsArm "$wf/runs/$($done.name)?api-version=2019-05-01"
+            $tl = if ($trig -and $trig.properties.PSObject.Properties['trigger'] -and $trig.properties.trigger.PSObject.Properties['outputsLink']) { [string]$trig.properties.trigger.outputsLink.uri } else { '' }
+            $n = -1
+            if ($tl) { try { $tb = Invoke-RestMethod -Uri $tl -TimeoutSec 60; $n = @($tb.body.object.properties.alerts).Count } catch { Write-AbsLog "trigger body not read: $($_.Exception.Message)" } }
+            Write-AbsLog "playbook test run $($done.name): alerts in the trigger body $n"
+            if ($n -ne 0 -or $attempt -eq 3) { break }
+            Write-AbsInfo "Run $($done.name) got the incident without its alert (a Sentinel timing); running the playbook again in 60 s."
+            Start-Sleep -Seconds 60
         }
-        if (-not $done) { Write-AbsFail 'The run did not finish in time.'; Add-AbsStep 'playbooks' 'playbook-test' 'run' 'failed' 'run timeout'; return $false }
         Write-AbsHeading "Run history: $Playbook run $($done.name)"
         Write-AbsOut ("  status {0}, started {1}, ended {2}" -f $done.properties.status, $done.properties.startTime, $done.properties.endTime)
         $acts = Get-AbsArm "$wf/runs/$($done.name)/actions?api-version=2019-05-01"

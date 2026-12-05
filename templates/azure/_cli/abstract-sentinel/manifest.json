@@ -20,7 +20,7 @@
  "files": [
   {
    "path": "AbstractSentinel.psm1",
-   "sha256": "d49b6c44757ad2400569938c9f5f001a6ba1cb2a0c21ffa77ed984471873e18b"
+   "sha256": "dd30ea4d680097cb0f51291bf493562339a72f6a4ae870b2b3361decb36c9cca"
   },
   {
    "path": "AbstractSentinel.psd1",
@@ -508,7 +508,7 @@
    "what": "The full template with the choices in your settings: Azure resources, content and playbooks, the same as the portal form.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "48b67f4b4b3f3a0bc277ed68a82ae53556cba748a27e9839d315508488390ea0",
+   "sha256": "c620e03d4dc3e08c159060c16479dad8b73fccf3a3a9236f44a6d78f2b6d77fa",
    "deployment": "azure-destination-sentinel-solution",
    "inputs": [],
    "own": [
@@ -1020,7 +1020,7 @@
    "what": "The Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule with its transformations, and the vendor, ASIM and lake routes in your settings.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "48b67f4b4b3f3a0bc277ed68a82ae53556cba748a27e9839d315508488390ea0",
+   "sha256": "c620e03d4dc3e08c159060c16479dad8b73fccf3a3a9236f44a6d78f2b6d77fa",
    "deployment": "abstract-sentinel-intake",
    "inputs": [],
    "own": [
@@ -1497,7 +1497,7 @@
    "what": "The data connector page, the ASim_AbstractEvent parser, analytics rules (installed off), hunting queries, the workbook and the incident-labelling automation rule.",
    "needs": "Contributor on the resource group, and the Data collection item installed.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "48b67f4b4b3f3a0bc277ed68a82ae53556cba748a27e9839d315508488390ea0",
+   "sha256": "c620e03d4dc3e08c159060c16479dad8b73fccf3a3a9236f44a6d78f2b6d77fa",
    "deployment": "abstract-sentinel-content",
    "inputs": [],
    "own": [
