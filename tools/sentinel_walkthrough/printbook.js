@@ -90,6 +90,13 @@
       all("[id]", sec).forEach(function (e) { e.id = "pb-" + id + "-" + e.id; });
       book.appendChild(sec);
     });
+    // links in the book point at the published guide, whatever copy is printed (a local copy would put its own file
+    // paths in the PDF); a link within the page has no target in the book, so it keeps its text and loses the link
+    all("a[href]", book).forEach(function (a) {
+      var h = a.getAttribute("href");
+      if (h.charAt(0) === "#") { a.removeAttribute("href"); return; }
+      try { a.setAttribute("href", new URL(h, C.site).href); } catch (e) { a.removeAttribute("href"); }
+    });
     document.documentElement.setAttribute("data-pb-methods", ms.join(","));
     document.documentElement.setAttribute("data-pb-sections", ss.join(","));
     return Promise.all(all("img", book).map(function (i) {

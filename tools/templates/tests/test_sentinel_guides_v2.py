@@ -129,3 +129,18 @@ def test_each_ready_made_pdf_holds_exactly_its_methods(which):
         assert _chapters(text) == [(i + 1, len(ms), label[m].upper()) for i, m in enumerate(ms)], (name, _chapters(text))
         for other in set(label) - set(ms):
             assert label[other].upper() not in [c for _a, _b, c in _chapters(text)], (name, other)
+
+
+@pytest.mark.parametrize("folder", [P.OUT, D.OUT])
+def test_the_pdfs_link_only_to_public_addresses(folder):
+    """A PDF printed from a local copy must not carry that copy's file paths: every link is https, none is file:."""
+    from pypdf import PdfReader
+
+    for f in sorted((folder / "pdf").glob("*.pdf")):
+        raw = f.read_bytes()
+        assert b"/Users/" not in raw and b"file:" not in raw and b"/home/" not in raw, f.name
+        for pg in PdfReader(str(f)).pages:
+            for a in pg.get("/Annots") or []:
+                act = a.get_object().get("/A") or {}
+                uri = act.get("/URI")
+                assert uri is None or str(uri).startswith("https://"), (f.name, uri)
