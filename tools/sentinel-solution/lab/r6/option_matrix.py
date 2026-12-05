@@ -130,6 +130,10 @@ def exercised(opts):
             # Invoke-AbsItem on that item; playbooks test calls Invoke-AbsPlaybookTest, the playbook-test item's handler).
             if w[0] == "discovery" and len(w) > 1 and w[1] in ("inventory", "assessment", "compare", "export"):
                 ids.add(f"item:{w[1]}")
+            # discovery deploy is Invoke-AbsDiscoveryDeploy, which is Invoke-AbsItem discovery-azure install
+            # (src/76-discovery-azure.ps1).
+            if w[:2] == ["discovery", "deploy"]:
+                ids.add("item:discovery-azure")
             if w[:2] == ["playbooks", "test"]:
                 ids.add("item:playbook-test")
             if w[0] == "browse" and len(w) > 1:

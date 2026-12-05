@@ -291,7 +291,7 @@
  },
  "cmd:abstract remove": {
   "status": "NOT RUN",
-  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "how": "NOT RUN: round 6 ran under a no-delete instruction until Matt approved the clean-up late on 2026-12-05; that clean-up deleted the test bed one Azure call at a time (created-objects.md), not through the tool, so the remove path moves to the QA1 plan",
   "evidence": ""
  },
  "cmd:abstract status": {
@@ -316,7 +316,7 @@
  },
  "cmd:content remove": {
   "status": "NOT RUN",
-  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "how": "NOT RUN: round 6 ran under a no-delete instruction until Matt approved the clean-up late on 2026-12-05; that clean-up deleted the test bed one Azure call at a time (created-objects.md), not through the tool, so the remove path moves to the QA1 plan",
   "evidence": ""
  },
  "cmd:content status": {
@@ -344,6 +344,11 @@
   "how": "discovery compare --yes",
   "evidence": "541"
  },
+ "cmd:discovery deploy": {
+  "status": "PASS",
+  "how": "discovery deploy --subscription-reader no --yes",
+  "evidence": "554"
+ },
  "cmd:discovery export": {
   "status": "PASS",
   "how": "discovery export --yes",
@@ -361,8 +366,13 @@
  },
  "cmd:discovery remove": {
   "status": "NOT RUN",
-  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "how": "NOT RUN: round 6 ran under a no-delete instruction until Matt approved the clean-up late on 2026-12-05; that clean-up deleted the test bed one Azure call at a time (created-objects.md), not through the tool, so the remove path moves to the QA1 plan",
   "evidence": ""
+ },
+ "cmd:discovery report": {
+  "status": "PASS",
+  "how": "discovery report",
+  "evidence": "554"
  },
  "cmd:discovery status": {
   "status": "PASS",
@@ -376,7 +386,7 @@
  },
  "cmd:identity remove": {
   "status": "NOT RUN",
-  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "how": "NOT RUN: round 6 ran under a no-delete instruction until Matt approved the clean-up late on 2026-12-05; that clean-up deleted the test bed one Azure call at a time (created-objects.md), not through the tool, so the remove path moves to the QA1 plan",
   "evidence": ""
  },
  "cmd:identity status": {
@@ -391,7 +401,7 @@
  },
  "cmd:intake remove": {
   "status": "NOT RUN",
-  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "how": "NOT RUN: round 6 ran under a no-delete instruction until Matt approved the clean-up late on 2026-12-05; that clean-up deleted the test bed one Azure call at a time (created-objects.md), not through the tool, so the remove path moves to the QA1 plan",
   "evidence": ""
  },
  "cmd:intake status": {
@@ -436,7 +446,7 @@
  },
  "cmd:playbooks remove": {
   "status": "NOT RUN",
-  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "how": "NOT RUN: round 6 ran under a no-delete instruction until Matt approved the clean-up late on 2026-12-05; that clean-up deleted the test bed one Azure call at a time (created-objects.md), not through the tool, so the remove path moves to the QA1 plan",
   "evidence": ""
  },
  "cmd:playbooks status": {
@@ -456,7 +466,7 @@
  },
  "cmd:remove": {
   "status": "NOT RUN",
-  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "how": "NOT RUN: round 6 ran under a no-delete instruction until Matt approved the clean-up late on 2026-12-05; that clean-up deleted the test bed one Azure call at a time (created-objects.md), not through the tool, so the remove path moves to the QA1 plan",
   "evidence": ""
  },
  "cmd:reports": {
@@ -506,7 +516,7 @@
  },
  "cmd:uninstall": {
   "status": "NOT RUN",
-  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "how": "NOT RUN: round 6 ran under a no-delete instruction until Matt approved the clean-up late on 2026-12-05; that clean-up deleted the test bed one Azure call at a time (created-objects.md), not through the tool, so the remove path moves to the QA1 plan",
   "evidence": ""
  },
  "cmd:update": {
@@ -526,7 +536,7 @@
  },
  "cmd:workspace remove": {
   "status": "NOT RUN",
-  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "how": "NOT RUN: round 6 ran under a no-delete instruction until Matt approved the clean-up late on 2026-12-05; that clean-up deleted the test bed one Azure call at a time (created-objects.md), not through the tool, so the remove path moves to the QA1 plan",
   "evidence": ""
  },
  "cmd:workspace status": {
@@ -567,12 +577,12 @@
  "engine:cli": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,540,541,552,553"
+  "evidence": "520,521,522,523,524,540,541,552,553,554"
  },
  "flag:--action": {
   "status": "PASS",
   "how": "--action prereqs --what-if-only",
-  "evidence": "552"
+  "evidence": "552,554"
  },
  "flag:--app-name": {
   "status": "PASS",
@@ -609,6 +619,11 @@
   "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
   "evidence": "552"
  },
+ "flag:--content": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: batch m-legacy (--action deploy --what-if-only --content parser,analytics-rules --playbooks no) was stopped by the clean-up order before it started and its scratch group is gone; outside --action the flag is read after Convert-AbsLegacy returns (src/90-cli.ps1), so it is ignored there, which is recorded as a round 7 fix",
+  "evidence": ""
+ },
  "flag:--content-hub": {
   "status": "PASS",
   "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
@@ -642,7 +657,7 @@
  "flag:--engine": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554"
  },
  "flag:--fallback-table": {
   "status": "PASS",
@@ -729,6 +744,11 @@
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
   "evidence": "520,530,552"
  },
+ "flag:--log": {
+  "status": "PASS",
+  "how": "--action check --log /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme-flags/legacy-log.log",
+  "evidence": "554"
+ },
  "flag:--log-file": {
   "status": "PASS",
   "how": "--action check --log-file /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme-flags/legacy-check.log",
@@ -737,17 +757,17 @@
  "flag:--no-color": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554"
  },
  "flag:--no-update-check": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554"
  },
  "flag:--non-interactive": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554"
  },
  "flag:--out": {
   "status": "PASS",
@@ -784,6 +804,11 @@
   "how": "playbooks test --playbook Abstract-Enrich-Incident --yes",
   "evidence": "523,553"
  },
+ "flag:--playbooks": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: batch m-legacy (--action deploy --what-if-only --content parser,analytics-rules --playbooks no) was stopped by the clean-up order before it started and its scratch group is gone; outside --action the flag is read after Convert-AbsLegacy returns (src/90-cli.ps1), so it is ignored there, which is recorded as a round 7 fix",
+  "evidence": ""
+ },
  "flag:--principal-id": {
   "status": "PASS",
   "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
@@ -791,13 +816,13 @@
  },
  "flag:--remove": {
   "status": "NOT RUN",
-  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05) (--remove only selects what --action remove deletes)",
+  "how": "NOT RUN: round 6 ran under a no-delete instruction until Matt approved the clean-up late on 2026-12-05; that clean-up deleted the test bed one Azure call at a time (created-objects.md), not through the tool, so the remove path moves to the QA1 plan (--remove only selects what --action remove deletes)",
   "evidence": ""
  },
  "flag:--report-dir": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554"
  },
  "flag:--resource-group": {
   "status": "PASS",
@@ -812,7 +837,7 @@
  "flag:--settings": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554"
  },
  "flag:--src-ip": {
   "status": "PASS",
@@ -837,11 +862,11 @@
  "flag:--subscription-reader": {
   "status": "PASS",
   "how": "--legacy-menu discovery --action inventory --run-in local --workspace-group abs-r6-cli-acme-12051704 --subscription-reader no --output-folder /Users/mherbert/Do",
-  "evidence": "552"
+  "evidence": "552,554"
  },
  "flag:--tables": {
   "status": "NOT RUN",
-  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05) (--tables only applies to uninstall, which deletes the tables)",
+  "how": "NOT RUN: round 6 ran under a no-delete instruction until Matt approved the clean-up late on 2026-12-05; that clean-up deleted the test bed one Azure call at a time (created-objects.md), not through the tool, so the remove path moves to the QA1 plan (--tables only applies to uninstall, which deletes the tables)",
   "evidence": ""
  },
  "flag:--template-base": {
@@ -897,7 +922,7 @@
  "flag:--yes": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,543,546,549,550,552,553"
+  "evidence": "520,521,522,523,524,530,540,541,543,546,549,550,552,553,554"
  },
  "item:abstract-destination": {
   "status": "PENDING DECISION",
@@ -958,6 +983,11 @@
   "status": "PASS",
   "how": "abstract install --items destination --yes",
   "evidence": "521,541,543,549"
+ },
+ "item:discovery-azure": {
+  "status": "PASS",
+  "how": "discovery deploy --subscription-reader no --yes",
+  "evidence": "554"
  },
  "item:export": {
   "status": "PASS",
@@ -1302,6 +1332,6 @@
  "mode:non-interactive": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554"
  }
 }
