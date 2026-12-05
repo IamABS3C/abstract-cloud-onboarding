@@ -1,0 +1,8 @@
+{
+ "azure": {
+  "created": ["scratch group abs-r5-cov-1205 (workspace abs-r5-cov-1205-ws, Sentinel, the Discovery & Assessment workbook piece and its metadata, one 'Source coverage lab view' workbook whose Workspace parameter defaults to the lab workspace)"],
+  "deleted": ["abs-r5-cov-1205, 2026-12-05 10:45 UTC, az group exists: false"],
+  "read_only": "abstract-sentinel-solution-lab was only queried (evidence 450, 451, 452) and opened in the portal through the lab view workbook; nothing was written there"
+ },
+ "log": "tools/sentinel-solution/lab/r5/created-objects.md, section 'Source coverage'"
+}

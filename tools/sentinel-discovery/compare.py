@@ -245,7 +245,8 @@ def coverage_html(c, e, v):
         "<h2>Source coverage</h2>",
         "<p>Sources on generic ingestion (CEF, Syslog, forwarded Windows events, custom tables), ranked by value. "
         + e(c["method"]["value_score"]) + " Unparsed: " + e(c["method"]["unparsed"]) + "</p>",
-        "<p>" + " · ".join(f"{e(k['metric'])}: {v(k)}" for k in c.get("kpi", [])) + "</p>",
+        "<p>" + " · ".join(f"{e(k['metric'])}: " + (f"{sc.gb(k['value'])} <span class='lab measured'>Measured</span>" if k["metric"].startswith("GB") else v(k))
+                           for k in c.get("kpi", [])) + "</p>",
         "<h3>Recommended next steps</h3><ol>" + "".join(f"<li><strong>{e(r['source'])}</strong>: {e(r['do'])}. <small>{e(r['why'])} "
                                                        "<span class='lab measured'>Measured</span></small></li>" for r in c["recommended_next_steps"]) + "</ol>",
         "<div class='cards'>" + "".join(card(s) for s in c["sources"]) + "</div>",
