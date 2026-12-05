@@ -140,15 +140,5 @@
   "status": "NOT RUN",
   "how": "NOT RUN: reading Defender XDR incidents needs Microsoft.Graph.Security and an interactive Microsoft Graph sign-in (Connect-MgGraph with delegated scopes opens a browser); the round's rule is to stop at a sign-in page. Without --yes the tool rightly stops before installing the module (exit 5, evidence 540 and 552)",
   "evidence": "540,552"
- },
- "flag:--content": {
-  "status": "NOT RUN",
-  "how": "NOT RUN: batch m-legacy (--action deploy --what-if-only --content parser,analytics-rules --playbooks no) was stopped by the clean-up order before it started and its scratch group is gone; outside --action the flag is read after Convert-AbsLegacy returns (src/90-cli.ps1), so it is ignored there, which is recorded as a round 7 fix",
-  "evidence": ""
- },
- "flag:--playbooks": {
-  "status": "NOT RUN",
-  "how": "NOT RUN: batch m-legacy (--action deploy --what-if-only --content parser,analytics-rules --playbooks no) was stopped by the clean-up order before it started and its scratch group is gone; outside --action the flag is read after Convert-AbsLegacy returns (src/90-cli.ps1), so it is ignored there, which is recorded as a round 7 fix",
-  "evidence": ""
  }
 }

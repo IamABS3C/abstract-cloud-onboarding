@@ -572,7 +572,7 @@
  "engine:az": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-az-qa1-12051751 --workspace abs-r6-az-qa1-ws --location eastus --key-vault abs6azf3511c --vendors okta --vendor-account IXu",
-  "evidence": "530,549,550"
+  "evidence": "530,549,550,555"
  },
  "engine:cli": {
   "status": "PASS",
@@ -582,7 +582,7 @@
  "flag:--action": {
   "status": "PASS",
   "how": "--action prereqs --what-if-only",
-  "evidence": "552,554"
+  "evidence": "552,554,555"
  },
  "flag:--app-name": {
   "status": "PASS",
@@ -620,9 +620,9 @@
   "evidence": "552"
  },
  "flag:--content": {
-  "status": "NOT RUN",
-  "how": "NOT RUN: batch m-legacy (--action deploy --what-if-only --content parser,analytics-rules --playbooks no) was stopped by the clean-up order before it started and its scratch group is gone; outside --action the flag is read after Convert-AbsLegacy returns (src/90-cli.ps1), so it is ignored there, which is recorded as a round 7 fix",
-  "evidence": ""
+  "status": "PASS",
+  "how": "--action deploy --what-if-only --content parser,analytics-rules --playbooks no",
+  "evidence": "555"
  },
  "flag:--content-hub": {
   "status": "PASS",
@@ -657,7 +657,7 @@
  "flag:--engine": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555"
  },
  "flag:--fallback-table": {
   "status": "PASS",
@@ -757,17 +757,17 @@
  "flag:--no-color": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555"
  },
  "flag:--no-update-check": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555"
  },
  "flag:--non-interactive": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555"
  },
  "flag:--out": {
   "status": "PASS",
@@ -805,9 +805,9 @@
   "evidence": "523,553"
  },
  "flag:--playbooks": {
-  "status": "NOT RUN",
-  "how": "NOT RUN: batch m-legacy (--action deploy --what-if-only --content parser,analytics-rules --playbooks no) was stopped by the clean-up order before it started and its scratch group is gone; outside --action the flag is read after Convert-AbsLegacy returns (src/90-cli.ps1), so it is ignored there, which is recorded as a round 7 fix",
-  "evidence": ""
+  "status": "PASS",
+  "how": "--action deploy --what-if-only --content parser,analytics-rules --playbooks no",
+  "evidence": "555"
  },
  "flag:--principal-id": {
   "status": "PASS",
@@ -822,7 +822,7 @@
  "flag:--report-dir": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555"
  },
  "flag:--resource-group": {
   "status": "PASS",
@@ -837,7 +837,7 @@
  "flag:--settings": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555"
  },
  "flag:--src-ip": {
   "status": "PASS",
@@ -902,7 +902,7 @@
  "flag:--what-if-only": {
   "status": "PASS",
   "how": "--action prereqs --what-if-only",
-  "evidence": "552"
+  "evidence": "552,555"
  },
  "flag:--width": {
   "status": "PASS",
@@ -1332,6 +1332,6 @@
  "mode:non-interactive": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555"
  }
 }
