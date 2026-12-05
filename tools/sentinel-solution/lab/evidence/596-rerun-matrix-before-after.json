@@ -396,6 +396,34 @@
   "u2_first_attempt": "Failed on two upgrade defects found here and fixed in 92e7581: saved-search tag values over 256 characters, and alertRuleTemplateName refused on rules an earlier version created.",
   "u5": "the contract rerun kept the admin's edits (High or Critical on, Label on); enableAutomationRules is one switch for all three automation rules, so Verdict and Tune were turned on with Label.",
   "u6": "requested changes only; keyVaultSecretUri became empty because this step did not pass the current value as the contract says (the form's Later option and the installer do); the Abstract connections stayed Connected with keepAbstractConnections; orphans are what incremental mode leaves (items.json leftover).",
-  "u8": "final commit e9dd540 over the group after the live proofs: Succeeded; against u7 only verdictCloseBenign differs, which the proof had set to true by hand and the rerun passed as true (pass current)."
+  "u8": "final commit e9dd540 over the group after the live proofs: Succeeded; against u7 only verdictCloseBenign differs, which the proof had set to true by hand and the rerun passed as true (pass current).",
+  "postmerge": "575 (m1-m4) ran at f2e5f738 (rewritten d8588df4), after the merge with the latest round 5: universal with the real key, the Verdict piece over it with the vault's secret URI (Key Vault reference) and with the key given directly (plain value), and the universal again: all Succeeded, the Abstract connection Connected throughout; the one change each, keyVaultSecretUri, was asked for."
+ },
+ "commit_map": {
+  "what": "The branch's commit messages were rewritten on 2026-12-05 to drop a trailer; trees are unchanged. Evidence files name the commit hashes from before the rewrite; this maps each to the rewritten commit with the identical tree.",
+  "map": {
+   "86f3a4cd": "2ba1f7e5",
+   "f2e5f738": "d8588df4",
+   "562cb90b": "e6cfcd63",
+   "7f0a73ab": "503b3ee8",
+   "e9dd5409": "ed923699",
+   "b7fae92d": "56900787",
+   "92e75819": "fa17ebb0",
+   "b1127971": "27246168",
+   "bca8cf4a": "017f2414",
+   "8f91415c": "f0366b9f",
+   "c6f00732": "1ca75083",
+   "5c392a9d": "ebd33d08",
+   "dcbe143a": "fb815ec1",
+   "d87fd454": "3a9e38db",
+   "1ce4df17": "521b2fe3",
+   "801778c0": "a1e1acd0",
+   "273286f3": "8e73ead1",
+   "8019cbea": "31347661",
+   "a7f08ffe": "242cc639",
+   "bf560e14": "37d4199c",
+   "fe61734a": "1867b4f5",
+   "d8423ba1": "cc22d390"
+  }
  }
 }
