@@ -1504,6 +1504,7 @@ def pieces_parts(ctx: Ctx) -> dict[str, Part]:
         rows.setdefault(p["group"], []).append([f"<b>{E(p['label'])}</b>", et(p["what"]), et(p["needs"]), deploy_btn(p["id"])])
     body = ('<p>Each item of the solution is also a small template of its own, built from the same files as the full template. Its button opens the '
             "Azure portal with a short form: pick the workspace, check the values, Review + create. abstract-sentinel deploys the same templates, from sections 5 to 8 or with <code>abstract-sentinel deploy --items &lt;id&gt;</code>.</p>"
+            + fig(ctx, {"path": W + "deploy-piece-form.webp", "caption": "The form a Deploy to Azure button opens, here for the Okta Data Collection Rule: the resource group and region, the Microsoft Sentinel workspace, and the item's own values with their defaults."})
             + "".join(expander(f"<span>{E(groups[g])}</span>", table(["Item", "What it deploys", "What it needs first", ""], r, cls="stack wrapcode"),
                                meta=f"{len(r)} buttons") for g, r in rows.items()))
     return {"pieces-all": ("Deploy one item", f"{len(PIECES['pieces'])} Deploy to Azure buttons, one for each item.", body)}
