@@ -80,7 +80,10 @@
       var li = document.getElementById(t.getAttribute("data-tick")); if (li) li.classList.toggle("ticked", t.checked);
     });
   });
-  window.addEventListener("beforeprint", function () { all("details").forEach(function (d) { d.open = true; }); });
+  window.PrintbookAdapter = {   // Export PDF: an element belongs to a method when its data-m names it
+    visible: function (el, m) { return has(el, m); },
+    current: function () { var c = cards.filter(function (x) { return x.checked; })[0] || cards[0]; return c.getAttribute("data-hash"); }
+  };
   window.addEventListener("hashchange", show);
   apply();
   show();

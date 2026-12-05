@@ -95,19 +95,11 @@
   "table-sample.webp",
   "table-transform.webp",
   "template-editor.webp",
-  "workbook-abstract-compare-workspaces.webp",
-  "workbook-abstract-data-health.webp",
-  "workbook-abstract-detections-response.webp",
-  "workbook-abstract-security-activity.webp",
-  "workbook-abstract-sources-coverage.webp",
-  "workbook-abstract-the-case.webp",
-  "workbook-checkpoint.webp",
-  "workbooks-azure-list.webp",
   "ws-create.webp",
   "ws-done.webp",
   "ws-review.webp"
  ],
  "removed": [],
  "gate": [],
- "bytes": 2113864
+ "bytes": 2126705
 }

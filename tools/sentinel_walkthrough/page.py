@@ -1641,8 +1641,9 @@ def render(ctx: Ctx) -> str:
             "extras": [[k, on, name] for k, on, name in T.EXTRAS], "templated": m.TEMPLATED, "catchall": m.CATCH_ALL,
             "identity": m.APP_IDENTITY, "vendor": m.VENDOR_ACCOUNT, "client": m.APP_CLIENT, "app": arm.APP, "sep": m._SEP, "folder": FOLDER,
             "moved": OLD_ANCHORS}
-    css = kit_css() + (HERE / "page.css").read_text()
-    js = (HERE / "applies.js").read_text() + (HERE / "page.js").read_text()
+    css = kit_css() + (HERE / "page.css").read_text() + (HERE / "printbook.css").read_text()
+    js = (HERE / "applies.js").read_text() + (HERE / "page.js").read_text() + (HERE / "printbook.js").read_text()
+    pb_btn, pb_panel = printbook(printbook_cfg())
     head = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f"<title>{E(T.TITLE)}: setup playbook</title>"
             '<meta name="description" content="Set up Abstract Security for Microsoft Sentinel: pick how you set it up, then follow the numbered steps for that method. Every file and setting is in the Reference.">'
@@ -1650,7 +1651,7 @@ def render(ctx: Ctx) -> str:
     top = ('<body><div class="ann">Setup playbook · <b>Pick a method, then follow its steps</b> · <a href="#steps">Go to the steps</a></div>'
            f'<header class="top"><div class="wrap topin"><a class="brand" href="#top" aria-label="Back to the top">{_logo("white")}</a>'
            '<span class="for">Microsoft Sentinel</span><div class="topact">'
-           '<a class="btn ghost" href="#reference">Reference</a><a class="btn ghost" href="abstract-sentinel-playbook.pdf">PDF edition</a>'
+           f'<a class="btn ghost" href="#reference">Reference</a>{pb_btn}'
            "</div></div></header><main id=\"top\">")
     hero = ('<section class="hero onehero"><div class="wrap"><p class="eyebrow">Setup playbook · Microsoft Sentinel</p>'
             '<h2>Abstract Security for <span class="bar">Microsoft Sentinel</span></h2>'
@@ -1658,9 +1659,68 @@ def render(ctx: Ctx) -> str:
     pick = f'<div class="wrap pickwrap">{quick_terms(chooser(ctx))}</div>'
     foot = ('</main><dialog id="lightbox"><button class="close" type="button">Close</button><img alt=""></dialog>'
             '<footer class="foot"><div class="wrap">Abstract Security · Abstract Security for Microsoft Sentinel · setup playbook</div></footer>'
+            + pb_panel +
             f'<script type="application/json" id="wt-data">{json.dumps(data, separators=(",", ":")).replace("</", "<\\/")}</script><script>{js}</script></body></html>')
     del ids
     return head + top + hero + pick + flow + foot
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Export PDF (printbook.js, printbook.css), shared with the Sentinel Discovery page
+# ---------------------------------------------------------------------------------------------------------------------
+def printbook(cfg: dict) -> tuple[str, str]:
+    """The header button, and the panel, the book's container and its data. cfg: title, eyebrow, lede, site, methods
+    [{id, key, label, line}], sections [{id, label, line, ids}], pdfs [(label, href)], flow, check, marker."""
+    ms = "".join(f'<label class="pbopt"><input type="checkbox" name="pbm" value="{E(x["id"])}"{" checked" if i == 0 else ""}>'
+                 f'<div><b>{E(x["label"])}</b><span>{E(x["line"])}</span></div></label>' for i, x in enumerate(cfg["methods"]))
+    ss = "".join(f'<label class="pbopt"><input type="checkbox" name="pbs" value="{E(x["id"])}">'
+                 f'<div><b>{E(x["label"])}</b><span>{E(x["line"])}</span></div></label>' for x in cfg["sections"])
+    ready = "".join(f'<li><a href="{E(h)}" download>{E(t)}</a></li>' for t, h in cfg["pdfs"])
+    data = {k: cfg[k] for k in ("title", "eyebrow", "lede", "site", "methods", "sections", "flow", "check", "marker")}
+    data["sectionKicker"] = "Reference"
+    panel = ('<dialog id="pbpanel" aria-label="Export PDF"><div class="pbin"><button type="button" class="pbclose">Close</button>'
+             '<h2>Export PDF</h2><p class="pblead">Tick what goes in the PDF. The page then shows exactly that, and Save as PDF prints it '
+             '(in the print window, choose Save as PDF as the destination).</p>'
+             f'<fieldset><legend>Methods</legend>{ms}</fieldset>'
+             + (f'<fieldset><legend>Also include</legend>{ss}</fieldset>' if ss else "")
+             + '<div class="pbacts"><button type="button" class="btn" data-pb-go="print">Save as PDF</button>'
+             '<button type="button" class="btn ghost" data-pb-go="preview">Show it on the page</button><span id="pbcount"></span></div>'
+             + (f'<div class="pbready"><p>Ready-made PDFs</p><ul>{ready}</ul></div>' if ready else "")
+             + "</div></dialog>"
+             '<div class="pbbar"><span>The PDF, as it will print</span><button type="button" class="btn" data-pb-print>Save as PDF</button>'
+             '<button type="button" class="btn ghost" data-pb-open>Change what is in it</button><button type="button" class="btn ghost" data-pb-back>Back to the guide</button></div>'
+             '<div id="printbook"></div>'
+             f'<script type="application/json" id="pb-data">{json.dumps(data, separators=(",", ":")).replace("</", "<\\/")}</script>')
+    return '<button type="button" class="btn ghost" data-pb-open>Export PDF</button>', panel
+
+
+PRINT_SECTIONS = [   # the walkthrough's optional sections: id, title, one line, the Reference groups they print
+    ("trouble", "When something stops", "What you see, why, and what to do.", ["r-trouble"]),
+    ("ref", "Reference", "Every file, every setting, every vendor and table, and the rest of the Reference.",
+     [g[0] for g in REF_GROUPS if g[0] != "r-trouble"]),
+    ("one", "Deploy one item", "A Deploy to Azure button for every item, with what it deploys and needs.", ["r-pieces"]),
+    ("kql", "Every query, in full", "Each analytics rule, hunting query, parser, workbook query and transformation. Long.", ["r-kql"]),
+]
+PDF_DIR = "pdf"
+PDF_ALL = "abstract-sentinel-all-methods.pdf"
+
+
+def pdf_name(h: str) -> str:
+    return f"abstract-sentinel-{h}.pdf"
+
+
+def ready_pdfs() -> list[tuple[str, str, list[str], list[str]]]:
+    """The ready-made PDFs: file name, label, the methods and the sections each holds."""
+    out = [(pdf_name(h), t, [h], ["trouble"]) for _m, h, t, _l in T.CARDS]
+    return out + [(PDF_ALL, "All four methods", [c[1] for c in T.CARDS], ["trouble"])]
+
+
+def printbook_cfg() -> dict:
+    return {"title": "Abstract Security for Microsoft Sentinel", "eyebrow": "Setup playbook · Microsoft Sentinel", "lede": T.WHAT,
+            "site": PUBLIC_SITE, "methods": [{"id": h, "key": meth, "label": t, "line": line} for meth, h, t, line in T.CARDS],
+            "sections": [{"id": i, "label": t, "line": line, "ids": ids} for i, t, line, ids in PRINT_SECTIONS],
+            "pdfs": [(lab, f"{PDF_DIR}/{f}") for f, lab, _m, _s in ready_pdfs()],
+            "flow": "#steps .flow", "check": "#check", "marker": "[data-when]"}
 
 
 # where the anchors of the old chapter views and quick start parts now live, so an old link still lands
@@ -1692,6 +1752,37 @@ CUSTOMER_WORDS = [
     (r"\bthe data plane\b", "the Azure resources"), (r"\bdata plane\b", "Azure resources"),
 ]
 INTERNAL_WORDS = re.compile(r"\blanes?\b|catch-all|data plane", re.I)
+# House wording: never "only", "first" or "best" in what a reader sees. Plain swaps, most specific first, applied to visible
+# text after CUSTOMER_WORDS. Names of content the solution deploys, and the form's own option labels, keep their wording:
+# they are what the portal shows.
+DEPLOYED_NAMES = ["Sources stored only in the Abstract table", "Azure resources only", "Content only"]
+PLAIN_WORDS = [
+    (r"\b([Aa]) first (install|deployment)\b", r"\1 new \2"), (r"\b(on|for) a first deployment\b", r"\1 a new deployment"),
+    (r"\b([Tt])he first two\b", r"\1he top two"), (r"\b([Tt])he first (rows?|grid)\b", r"\1he top \2"),
+    (r"\bThe first shows\b", "The opening one shows"), (r"\bas in the first\.", "as in the earlier one."),
+    (r"\bthe first in the order\b", "the earliest in the order"), (r"\bwhose first\b", "whose earliest"),
+    (r"\bfirst (seen|activity)\b", r"earliest \1"), (r"\b(severity|rarest) first\b", r"\1 at the top"), (r"\btile first\b", "tile at the top"),
+    (r"\bto move first\b", "to move early"), (r"\bneeds first\b", "needs beforehand"),
+    (r"([:,]) first (\w+)", r"\1 to begin, \2"), (r"\bfirst(?=[:.,;)]| (?:and|then|with)\b)", "beforehand"),
+    (r"\b(the|its|their|a) first\b", r"\1 initial"), (r"\bFirst\b", "Initial"), (r"\bfirst\b", "initial"),
+    (r"\bBest practice\b", "Guidance"), (r"\bbest practice\b", "guidance"), (r"\bbest\b", "strongest"), (r"\bBest\b", "Strongest"),
+    (r"\bnot only\b", "not just"), (r"\bOnly (when|if|with|for|after|before)\b", lambda mt: mt.group(1).capitalize()), (r"\bonly (when|if)\b", r"\1"),
+    (r"\bonly once\b", "once"), (r"\b(\w+) only(?=[:;.,)'\"&]|$)", r"\1 alone"), (r"\bOnly\b", "Just"), (r"\bonly\b", "just"),
+]
+PLAIN_GATE = re.compile(r"\b(only|first|best)\b", re.I)
+
+
+def _protect(text: str, fn) -> str:
+    """fn on the text with the deployed names held out of it."""
+    keep = {}
+    for i, n in enumerate(DEPLOYED_NAMES):
+        if n in text:
+            keep[f"\x00{i}\x00"] = n
+            text = text.replace(n, f"\x00{i}\x00")
+    text = fn(text)
+    for k, n in keep.items():
+        text = text.replace(k, n)
+    return text
 
 
 def customer_words(page: str) -> str:
@@ -1709,14 +1800,22 @@ def customer_words(page: str) -> str:
 def _words(text: str) -> str:
     for rx, to in CUSTOMER_WORDS:
         text = re.sub(rx, to, text)
+    return _protect(text, _plain)
+
+
+def _plain(text: str) -> str:
+    for rx, to in PLAIN_WORDS:
+        text = re.sub(rx, to, text)
     return text
 
 
 def gate(page: str) -> list[str]:
     hits = []
-    for rx in (BANNED, INTERNAL_WORDS):
-        for mt in rx.finditer(visible_text(page)):
-            s = visible_text(page)
+    s = visible_text(page)
+    for n in DEPLOYED_NAMES:
+        s = s.replace(n, " ")
+    for rx in (BANNED, INTERNAL_WORDS, PLAIN_GATE):
+        for mt in rx.finditer(s):
             hits.append(s[max(0, mt.start() - 60):mt.end() + 40].replace("\n", " "))
     return hits
 

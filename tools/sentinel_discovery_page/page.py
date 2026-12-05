@@ -535,21 +535,43 @@ def render(ctx: Ctx) -> str:
              '<p class="muted">On a workspace created in the last day, most areas are empty until its first complete day. That is not an error.</p></section>')
     flow = (f'<div class="wrap flowgrid" id="steps"><nav class="rail" aria-label="Your steps"><p class="railh">Your steps</p><ol>{"".join(rail)}</ol></nav>'
             f'<div class="fmain"><ol class="flow">{"".join(lis)}</ol>{check}{reference(ctx)}</div></div>')
-    css = W.kit_css() + (W.HERE / "page.css").read_text() + (HERE / "page.css").read_text()
+    css = W.kit_css() + (W.HERE / "page.css").read_text() + (HERE / "page.css").read_text() + (W.HERE / "printbook.css").read_text()
+    pb_btn, pb_panel = W.printbook(printbook_cfg(ctx))
     head = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f"<title>{E(TITLE)}</title>"
             f'<meta name="description" content="{E(LEDE)}">'
             f'<style>{css}</style></head>')
     top = ('<body><div class="ann">Sentinel Discovery · <b>Pick how you run it, then follow its steps</b> · <a href="#steps">Go to the steps</a></div>'
            f'<header class="top"><div class="wrap topin"><a class="brand" href="#top" aria-label="Back to the top">{W._logo("white")}</a>'
-           '<span class="for">Microsoft Sentinel</span><div class="topact"><a class="btn ghost" href="#reference">Reference</a></div></div></header><main id="top">')
+           '<span class="for">Microsoft Sentinel</span><div class="topact"><a class="btn ghost" href="#reference">Reference</a>' + pb_btn + '</div></div></header><main id="top">')
     hero = ('<section class="hero onehero"><div class="wrap"><p class="eyebrow">Read-only inventory · Microsoft Sentinel</p>'
             f'<h2>Sentinel <span class="bar">Discovery</span></h2><p class="lede">{E(LEDE)}</p></div></section>')
     foot = ('</main><dialog id="lightbox"><button class="close" type="button">Close</button><img alt=""></dialog>'
             '<footer class="foot"><div class="wrap">Abstract Security · Sentinel Discovery</div></footer>'
+            + pb_panel +
             f'<script type="application/json" id="old-hashes">{json.dumps(OLD_HASHES)}</script>'
-            f'<script>{(HERE / "page.js").read_text()}</script></body></html>')
-    return filter_hidden(head + top + hero + f'<div class="wrap pickwrap">{chooser}</div>' + flow + foot, ctx)
+            f'<script>{(HERE / "page.js").read_text()}{(W.HERE / "printbook.js").read_text()}</script></body></html>')
+    return W.customer_words(filter_hidden(head + top + hero + f'<div class="wrap pickwrap">{chooser}</div>' + flow + foot, ctx))
+
+
+PDF_DIR = "pdf"
+PDF_ALL = "sentinel-discovery-both-methods.pdf"
+PRINT_SECTIONS = [("ref", "Reference", "Every parameter, output and permission, cost, cleanup and every file.",
+                   ["r-reads", "r-parameters", "r-outputs", "r-permissions", "r-creates", "r-leaves", "r-output", "r-cost", "r-cleanup", "r-files", "r-earlier"]),
+                  ("one", "Deploy one item", "The Deploy to Azure buttons: Discovery itself, and the inventory workbook on its own.", ["r-deploy"])]
+
+
+def ready_pdfs(ctx: Ctx) -> list[tuple[str, str, list[str], list[str]]]:
+    out = [(f"sentinel-discovery-{h}.pdf", t, [h], []) for _v, h, t, _l in ctx.methods]
+    return out + ([(PDF_ALL, "Both methods", [h for _v, h, _t, _l in ctx.methods], [])] if len(ctx.methods) > 1 else [])
+
+
+def printbook_cfg(ctx: Ctx) -> dict:
+    return {"title": TITLE, "eyebrow": "Read-only inventory · Microsoft Sentinel", "lede": LEDE, "site": PUBLIC_SITE,
+            "methods": [{"id": h, "key": v, "label": t, "line": line} for v, h, t, line in ctx.methods],
+            "sections": [{"id": i, "label": t, "line": line, "ids": ids} for i, t, line, ids in PRINT_SECTIONS],
+            "pdfs": [(lab, f"{PDF_DIR}/{f}") for f, lab, _m, _s in ready_pdfs(ctx)],
+            "flow": "#steps .flow", "check": "#check", "marker": "[data-m]"}
 
 
 def gate(page: str) -> list[str]:
