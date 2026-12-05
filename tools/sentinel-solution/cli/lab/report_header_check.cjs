@@ -1,6 +1,6 @@
 // Lab: render each HTML report the installer writes at 1024, 1280 and 1440 px, light and dark, screenshot its top, and
 // fail when the header or the logo is clipped, overflows its parent or the page, or overlaps the title.
-//   PWC=<playwright-core> node report_header_check.js <out-dir> <report.html>...
+//   PWC=<playwright-core> node report_header_check.cjs <out-dir> <report.html>...
 // With CDP=<port> it drives a new tab of a running browser (closed afterwards); otherwise it launches headless Chromium.
 const { chromium } = require(process.env.PWC || 'playwright-core');
 const fs = require('fs'); const path = require('path');
