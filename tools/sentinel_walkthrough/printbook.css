@@ -51,10 +51,10 @@ body.pbmode .pbbar{display:flex;position:sticky;top:0;z-index:20;gap:12px;align-
 @media print{
   @page{size:Letter;margin:15mm 14mm 16mm}
   @page:first{margin:0}
-  html,body{background:#fff!important}
+  html,body{background:#fff!important;margin:0!important;padding:0!important}
   body>*:not(#printbook){display:none!important}
-  #printbook{display:block!important;max-width:none;margin:0;padding:0}
-  .pbcover{-webkit-print-color-adjust:exact;print-color-adjust:exact;height:279mm;min-height:0;box-sizing:border-box;padding:22mm 20mm;break-after:page}
+  body #printbook,body.pbmode #printbook{display:block!important;max-width:none!important;margin:0!important;padding:0!important}
+  .pbcover{-webkit-print-color-adjust:exact;print-color-adjust:exact;width:215.9mm;height:279.4mm;min-height:0;box-sizing:border-box;padding:22mm 20mm;margin:0;break-after:page;overflow:hidden}
   .pbch,.pbsec{break-before:page;padding-top:0}
   .pbch:first-of-type{break-before:auto}
   #printbook .fstep{break-inside:auto}

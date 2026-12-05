@@ -83,8 +83,6 @@ OLD_NAMES_LEAD = ("The earlier menu scripts still work for anyone with an old li
 OLD_NAMES = [
     ("abstract-sentinel-menu.sh", "Starts abstract-sentinel from Bash."),
     ("abstract-sentinel-menu.ps1", "Starts abstract-sentinel from PowerShell."),
-    ("abstract-discovery-menu.sh", "Starts abstract-sentinel from Bash, at Discovery."),
-    ("abstract-discovery-menu.ps1", "Starts abstract-sentinel from PowerShell, at Discovery."),
 ]
 OLD_LINKS = ("A link to the earlier Azure CLI, Azure PowerShell or Bicep sections opens Infrastructure as code; a link to the by-hand Azure CLI "
              "or Azure PowerShell sections opens By hand in the portal; a link to either menu opens the Guided installer.")

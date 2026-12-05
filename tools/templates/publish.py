@@ -109,14 +109,15 @@ DOCS_SITE_GLOBS = {"sentinel-guide": ["index.html", "shots/*.webp",
                                             "files/tables/*.json", "files/tables/*.columns.txt", "files/rules/*.template.json",
                                             "files/parameters/*.json",
                                             # the setup playbook rendered from that model (tools/sentinel_walkthrough/page.py),
-                                            # its PDF edition, its pictures, the per-vendor files and the zip of every file
-                                            "index.html", "abstract-sentinel-playbook.pdf", "shots/*.webp", "shots/*.png",
+                                            # its ready-made PDFs (one per method and one with all), its pictures, the
+                                            # per-vendor files and the zip of every file
+                                            "index.html", "pdf/abstract-sentinel-*.pdf", "shots/*.webp", "shots/*.png",
                                             "files/abstract-sentinel-files.zip", "files/assembled/*/*.json", "files/assembled/*/*.kql",
                                             "files/assembled/*/rules/family/*.json",
                                             "fonts/*.woff2", "fonts/OFL-JetBrainsMono.txt", "fonts/OFL-Barlow.txt", "fonts/OFL-BarlowSemiCondensed.txt"],
                    # Sentinel Discovery, a package of its own (tools/sentinel_discovery_page): the page, its pictures and fonts,
                    # and its downloads (byte copies of the template and the script kit, and one zip of them).
-                   "sentinel-discovery": ["index.html", "shots/*.webp", "files/*.json", "files/*.ps1", "files/*.kql", "files/*.sh",
+                   "sentinel-discovery": ["index.html", "pdf/sentinel-discovery-*.pdf", "shots/*.webp", "files/*.json", "files/*.ps1", "files/*.kql", "files/*.sh",
                                           "files/sentinel-discovery.zip", "fonts/*.woff2", "fonts/OFL-JetBrainsMono.txt",
                                           "fonts/OFL-Barlow.txt", "fonts/OFL-BarlowSemiCondensed.txt"]}
 # The one dotfile a template may publish: a Terraform root's committed provider lockfile, at the

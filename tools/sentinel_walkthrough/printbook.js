@@ -1,4 +1,4 @@
-// Export PDF, shared by the setup playbook and the Sentinel Discovery page. The reader ticks one or more methods and the
+// Export PDF, shared by the two Sentinel guides. The reader ticks one or more methods and the
 // optional sections; the page then builds a print book from the live page: a dark cover, one chapter per method (the
 // method's steps, filtered and numbered as the page would show them, and Check it worked), then the chosen sections.
 // "Save as PDF" prints it; the print stylesheet shows the book and nothing else. ?print=<method,...>&with=<section,...>

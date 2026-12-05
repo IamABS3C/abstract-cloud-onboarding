@@ -39,8 +39,8 @@ MIRROR = "".join(homes.raw_folder_parts("templates/azure/azure-destination-senti
 DEPLOY_BUTTON = ("https://portal.azure.com/#create/Microsoft.Template/uri/" + quote(MIRROR + "azuredeploy.json", safe="")
                  + "/createUIDefinitionUri/" + quote(MIRROR + "createUiDefinition.json", safe=""))
 TITLE = "Sentinel Discovery"
-LEDE = ("A read-only inventory of one Microsoft Sentinel workspace: its tables and volumes, connectors, collection rules, "
-        "agents, detections and settings, written to files you keep.")
+LEDE = ("An inventory of one Microsoft Sentinel workspace, its tables and volumes, connectors, collection rules, agents, detections and settings, "
+        "written to files you keep. It reads, and changes nothing.")
 # Words this page must not use, beyond the playbook's own gate: internal names and other pipeline vendors.
 INTERNAL = re.compile(r"\blanes?\b|catch-all|data plane|\bproof\b|\bpassed\b|\bscratch\b|Edge Delta|Tenzir|Observo|Calyptia|"
                       r"Fluent ?Bit|Fluentd|Vector\.dev|Logstash|Kafka|Splunk|Sumo Logic|Datadog", re.I)
@@ -544,7 +544,7 @@ def render(ctx: Ctx) -> str:
     top = ('<body><div class="ann">Sentinel Discovery · <b>Pick how you run it, then follow its steps</b> · <a href="#steps">Go to the steps</a></div>'
            f'<header class="top"><div class="wrap topin"><a class="brand" href="#top" aria-label="Back to the top">{W._logo("white")}</a>'
            '<span class="for">Microsoft Sentinel</span><div class="topact"><a class="btn ghost" href="#reference">Reference</a>' + pb_btn + '</div></div></header><main id="top">')
-    hero = ('<section class="hero onehero"><div class="wrap"><p class="eyebrow">Read-only inventory · Microsoft Sentinel</p>'
+    hero = ('<section class="hero onehero"><div class="wrap"><p class="eyebrow">Inventory · Microsoft Sentinel</p>'
             f'<h2>Sentinel <span class="bar">Discovery</span></h2><p class="lede">{E(LEDE)}</p></div></section>')
     foot = ('</main><dialog id="lightbox"><button class="close" type="button">Close</button><img alt=""></dialog>'
             '<footer class="foot"><div class="wrap">Abstract Security · Sentinel Discovery</div></footer>'
@@ -567,7 +567,7 @@ def ready_pdfs(ctx: Ctx) -> list[tuple[str, str, list[str], list[str]]]:
 
 
 def printbook_cfg(ctx: Ctx) -> dict:
-    return {"title": TITLE, "eyebrow": "Read-only inventory · Microsoft Sentinel", "lede": LEDE, "site": PUBLIC_SITE,
+    return {"title": TITLE, "eyebrow": "Inventory · Microsoft Sentinel", "lede": LEDE, "site": PUBLIC_SITE,
             "methods": [{"id": h, "key": v, "label": t, "line": line} for v, h, t, line in ctx.methods],
             "sections": [{"id": i, "label": t, "line": line, "ids": ids} for i, t, line, ids in PRINT_SECTIONS],
             "pdfs": [(lab, f"{PDF_DIR}/{f}") for f, lab, _m, _s in ready_pdfs(ctx)],

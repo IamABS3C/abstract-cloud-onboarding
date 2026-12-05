@@ -88,7 +88,15 @@ def test_the_committed_tree_is_a_fresh_build(tmp_path):
 
 def test_every_file_is_reachable_from_a_step_and_described():
     step_ids = {s["id"] for s in WT["steps"]}
+    # 2026-12-05 guides v2: the earlier menu scripts are hand-offs to abstract-sentinel, named once in the Reference
+    # (Earlier menus and links) and offered by no step; every other file is offered by a step.
+    from tools.sentinel_walkthrough import page_text as T
+    handoffs = {n for n, _ in T.OLD_NAMES}
+    assert handoffs == {"abstract-sentinel-menu.sh", "abstract-sentinel-menu.ps1"}
     for fid, f in WT["files"].items():
+        if fid in handoffs:
+            assert f["used_by"] == [], fid
+            continue
         assert f["used_by"], f"{fid} is offered by no step"
         assert set(f["used_by"]) <= step_ids
         assert f["category"] and f["what"] and f["where"]["portal"] and f["where"]["cli"], fid

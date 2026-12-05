@@ -1676,6 +1676,7 @@ def printbook(cfg: dict) -> tuple[str, str]:
     ss = "".join(f'<label class="pbopt"><input type="checkbox" name="pbs" value="{E(x["id"])}">'
                  f'<div><b>{E(x["label"])}</b><span>{E(x["line"])}</span></div></label>' for x in cfg["sections"])
     ready = "".join(f'<li><a href="{E(h)}" download>{E(t)}</a></li>' for t, h in cfg["pdfs"])
+    cfg = json.loads(_words(json.dumps(cfg)))   # the book's own words follow the house wording too
     data = {k: cfg[k] for k in ("title", "eyebrow", "lede", "site", "methods", "sections", "flow", "check", "marker")}
     data["sectionKicker"] = "Reference"
     panel = ('<dialog id="pbpanel" aria-label="Export PDF"><div class="pbin"><button type="button" class="pbclose">Close</button>'
@@ -1766,6 +1767,7 @@ PLAIN_WORDS = [
     (r"([:,]) first (\w+)", r"\1 to begin, \2"), (r"\bfirst(?=[:.,;)]| (?:and|then|with)\b)", "beforehand"),
     (r"\b(the|its|their|a) first\b", r"\1 initial"), (r"\bFirst\b", "Initial"), (r"\bfirst\b", "initial"),
     (r"\bBest practice\b", "Guidance"), (r"\bbest practice\b", "guidance"), (r"\bbest\b", "strongest"), (r"\bBest\b", "Strongest"),
+    (r"\bread-only\b", "read-access"), (r"\bRead-only\b", "Read-access"),
     (r"\bnot only\b", "not just"), (r"\bOnly (when|if|with|for|after|before)\b", lambda mt: mt.group(1).capitalize()), (r"\bonly (when|if)\b", r"\1"),
     (r"\bonly once\b", "once"), (r"\b(\w+) only(?=[:;.,)'\"&]|$)", r"\1 alone"), (r"\bOnly\b", "Just"), (r"\bonly\b", "just"),
 ]
