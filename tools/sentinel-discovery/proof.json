@@ -132,6 +132,21 @@
    "status": "passed",
    "where": "scratch resource group abs-disc-cli-1203, reading scratch workspace sentinel-example-ws in scratch resource group abs-disc-ws-1203; both deleted after the run"
   },
+  "b77110f7842d9373811073e9b11bb7acc90cf6f4235ba050798ae11836dca3a7": {
+   "errors": [],
+   "id": "menu-cli-launch",
+   "read_back": "the Discovery menu handed over to abstract-sentinel, which installed and started; its menu showed items 1 to 9, D, R, U and Q (Quit) and wrote its report",
+   "recorded": "2026-12-05T15:40Z",
+   "replaced": [
+    [
+     "https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/",
+     "a local web server serving this checkout at the same paths (the public repository gets abstract-sentinel when the owner publishes it); ABSTRACT_SENTINEL_BASE set to the same server, so the installer reads its files there too"
+    ]
+   ],
+   "source": "tools/sentinel-solution/lab/prove_menu_launch.py",
+   "status": "passed",
+   "where": "this Mac (bash 3.2.57(1)-release, /usr/local/bin/pwsh), a fresh empty scratch (temporary) HOME per run, the menu answered Q (Quit); files from the working tree on ed08d13 (the destinations-home change before its commit)"
+  },
   "c13f05b2a9844cd88049386fe62778eba5c0fa5afffeb8576f7a6f10c750c51a": {
    "exit": 0,
    "id": "cleanup",
@@ -146,6 +161,21 @@
    "seconds": 21,
    "status": "passed",
    "where": "scratch resource group abs-disc-cli-1203"
+  },
+  "c8e80fba742232fb65a4081e2d90ec47c841d16fd23e4248f29e78e80aeb252a": {
+   "errors": [],
+   "id": "menu-ps-launch",
+   "read_back": "the Discovery menu handed over to abstract-sentinel, which installed and started; its menu showed items 1 to 9, D, R, U and Q (Quit) and wrote its report",
+   "recorded": "2026-12-05T15:41Z",
+   "replaced": [
+    [
+     "https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/",
+     "a local web server serving this checkout at the same paths (the public repository gets abstract-sentinel when the owner publishes it); ABSTRACT_SENTINEL_BASE set to the same server, so the installer reads its files there too"
+    ]
+   ],
+   "source": "tools/sentinel-solution/lab/prove_menu_launch.py",
+   "status": "passed",
+   "where": "this Mac (bash 3.2.57(1)-release, /usr/local/bin/pwsh), a fresh empty scratch (temporary) HOME per run, the menu answered Q (Quit); files from the working tree on ed08d13 (the destinations-home change before its commit)"
   },
   "d9519ff234614fb61a847f56de68ce308333d8e830def6f2daf09f8158d514c9": {
    "exit": 0,

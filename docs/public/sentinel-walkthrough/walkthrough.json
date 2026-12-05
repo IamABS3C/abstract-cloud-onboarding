@@ -1689,7 +1689,7 @@
         "menu-cli": {
           "kind": "cli",
           "shell": "bash",
-          "code": "curl -sL https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/_cli/abstract-sentinel/install.sh | bash",
+          "code": "curl -sL https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates/_cli/abstract-sentinel/install.sh | bash",
           "provenance": "Not run",
           "verified": false,
           "source": "tools/sentinel-solution/cli/build_cli.py (the two starts) and tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands)",
@@ -1699,7 +1699,7 @@
         "menu-powershell": {
           "kind": "powershell",
           "shell": "pwsh",
-          "code": "irm https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/_cli/abstract-sentinel/install.ps1 | iex",
+          "code": "irm https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates/_cli/abstract-sentinel/install.ps1 | iex",
           "provenance": "Not run",
           "verified": false,
           "source": "tools/sentinel-solution/cli/build_cli.py (the two starts) and tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands)",
@@ -1798,7 +1798,7 @@
           }
         }
       ],
-      "advanced": "<p>The published copy the --template-uri commands use:</p><pre><code>https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/azuredeploy.json</code></pre><p>The published mirror (abstract-cloud-templates main) still holds the template from before PR #87, so the Deploy to Azure button and --template-uri routes deploy the older rule until the mirror is published again; the guide&#x27;s file download is the current template.</p><p>Compare the Bicep build with the file:</p><pre><code>diff &lt;(az bicep build --file main.bicep --stdout | jq -S .) &lt;(jq -S . azuredeploy.json) &amp;&amp; echo same</code></pre>",
+      "advanced": "<p>The published copy the --template-uri commands use:</p><pre><code>https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates/azure-destination-sentinel-solution/azuredeploy.json</code></pre><p>The published mirror (abstract-cloud-templates main) still holds the template from before PR #87, so the Deploy to Azure button and --template-uri routes deploy the older rule until the mirror is published again; the guide&#x27;s file download is the current template.</p><p>Compare the Bicep build with the file:</p><pre><code>diff &lt;(az bicep build --file main.bicep --stdout | jq -S .) &lt;(jq -S . azuredeploy.json) &amp;&amp; echo same</code></pre>",
       "needs": [],
       "sets": [],
       "screenshots": [],
@@ -3047,7 +3047,7 @@
           "note": "This block runs the what-if and then the deployment; stop after the what-if to preview only. Replace checkpoint.parameters.json with abstract.parameters.json."
         }
       },
-      "advanced": "<p>From the published file instead (see the mirror note in Get the template):</p><pre><code>az deployment group what-if \\\n  --resource-group &lt;resource-group&gt; \\\n  --name azure-destination-sentinel-solution \\\n  --template-uri https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/azuredeploy.json \\\n  --parameters @checkpoint.parameters.json</code></pre>",
+      "advanced": "<p>From the published file instead (see the mirror note in Get the template):</p><pre><code>az deployment group what-if \\\n  --resource-group &lt;resource-group&gt; \\\n  --name azure-destination-sentinel-solution \\\n  --template-uri https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates/azure-destination-sentinel-solution/azuredeploy.json \\\n  --parameters @checkpoint.parameters.json</code></pre>",
       "downloads": [],
       "sets": [],
       "screenshots": [],
@@ -3199,8 +3199,8 @@
         "installContentHubSolutions",
         "createAbstractDestination"
       ],
-      "deploy_button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2Fazure-destination-sentinel-solution%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2Fazure-destination-sentinel-solution%2FcreateUiDefinition.json",
-      "advanced": "<p>The template guide's worked example, Check Point, on the form:</p><ol><li><b>Basics</b>: choose the <b>Subscription</b> and the <b>Resource group</b> that holds your Sentinel workspace. <b>What do you want to set up?</b>: Azure resources + content (recommended). <b>How much to show</b>: Recommended settings. <b>Log Analytics workspace</b>: Use existing, then pick it in <b>Existing Microsoft Sentinel workspace</b>.</li><li><b>Abstract app</b>: <b>How to identify the Abstract app</b>: Enter the Object ID, then paste it in <b>Service principal Object ID</b>. (Pick or register lets you choose the app from a list instead.)</li><li><b>Data collection</b>: on a first deployment leave <b>Create new</b> with <code>abstract-dce</code> and <code>abstract-dcr</code>. <b>Record ingestion errors in DCRLogErrors</b> appears only under Show every setting and is ticked by default; leave it so. Tick <b>Store each event once (keep events a vendor table or ASim table stores out of AbstractEventLogs_CL)</b>: it starts unticked, and it is what keeps Check Point out of AbstractEventLogs_CL (step 3).</li><li><b>ASIM</b>: leave <b>Write mapped events into Microsoft's ASIM tables</b> unticked.</li><li><b>Data lake</b>: leave <b>Send chosen categories to a data-lake table</b> unticked.</li><li><b>Vendor tables</b>: in <b>Vendor tables</b>, select <b>CEF sources: CommonSecurityLog</b>. Leave <b>Family rules</b> empty. Leave <b>Route by the name Abstract stamps (ext.abstract_lane)</b> unticked. (<b>Store each vendor event once</b> appears only under Show every setting; it is ticked by default, which is what Check Point needs.)</li><li><b>Content</b>: leave the items ticked. In <b>Turn these rules on</b>, select <b>Health: a source stopped sending for 3 hours</b> and <b>Health: Azure refused Abstract events</b>. Leave <b>Turn the automation rules on</b> unticked.</li><li><b>Playbooks</b>: untick <b>Install the playbooks (Enrich incident, Verdict, Tune at source)</b>.</li><li><b>Review + create</b>: wait for validation to pass, read the summary, then select <b>Create</b>.</li></ol><p>The published mirror (abstract-cloud-templates main) still holds the template from before PR #87, so the Deploy to Azure button and --template-uri routes deploy the older rule until the mirror is published again; the guide&#x27;s file download is the current template.</p><p>Deploy in the portal from the file instead (5b): In the Azure portal search box, type <b>Deploy a custom template</b> and open it. Select <b>Build your own template in the editor</b>. Select <b>Load file</b> and choose <code>azuredeploy.json</code>. Wait until the editor shows the file and its parameter list on the left. Select <b>Save</b>. The page shows one box per parameter. Select <b>Edit parameters</b>, then <b>Load file</b>, choose <code>checkpoint.parameters.json</code>, and select <b>Save</b>. The boxes now hold the Check Point values. Under <b>Project details</b>, choose the <b>Subscription</b> and the <b>Resource group</b> that holds your workspace. Leave <b>Region</b> and <b>Location</b> as they are unless step 3 told you otherwise. Check that <b>Principal Id</b> holds the Object ID and <b>Native Vendors</b> holds <code>[\"csl-cef\"]</code>. Select <b>Review + create</b>, wait for validation to pass, then select <b>Create</b>.</p><p>Bicep with Azure PowerShell:</p><pre><code>cd abstract-cloud-templates/templates/azure/azure-destination-sentinel-solution\n\nNew-AzResourceGroupDeployment `\n  -ResourceGroupName &quot;&lt;resource-group&gt;&quot; `\n  -Name &quot;azure-destination-sentinel-solution&quot; `\n  -Mode Incremental `\n  -TemplateFile ./main.bicep `\n  -TemplateParameterFile ./checkpoint.parameters.json</code></pre><p>Without downloading the template:</p><pre><code>  --template-uri https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/azuredeploy.json</code></pre><p>The Abstract API key, written as a Key Vault secret when keyVaultMode is Create or Existing, and required then. A secure parameter: it never appears in the deployment&#x27;s inputs, outputs or history. A rerun with Create or Existing needs the key again and writes it as a new version of the secret. Find it: the API key Abstract issued for your tenant, or ask Abstract. Default: empty.</p>",
+      "deploy_button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2Fazure-destination-sentinel-solution%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2Fazure-destination-sentinel-solution%2FcreateUiDefinition.json",
+      "advanced": "<p>The template guide's worked example, Check Point, on the form:</p><ol><li><b>Basics</b>: choose the <b>Subscription</b> and the <b>Resource group</b> that holds your Sentinel workspace. <b>What do you want to set up?</b>: Azure resources + content (recommended). <b>How much to show</b>: Recommended settings. <b>Log Analytics workspace</b>: Use existing, then pick it in <b>Existing Microsoft Sentinel workspace</b>.</li><li><b>Abstract app</b>: <b>How to identify the Abstract app</b>: Enter the Object ID, then paste it in <b>Service principal Object ID</b>. (Pick or register lets you choose the app from a list instead.)</li><li><b>Data collection</b>: on a first deployment leave <b>Create new</b> with <code>abstract-dce</code> and <code>abstract-dcr</code>. <b>Record ingestion errors in DCRLogErrors</b> appears only under Show every setting and is ticked by default; leave it so. Tick <b>Store each event once (keep events a vendor table or ASim table stores out of AbstractEventLogs_CL)</b>: it starts unticked, and it is what keeps Check Point out of AbstractEventLogs_CL (step 3).</li><li><b>ASIM</b>: leave <b>Write mapped events into Microsoft's ASIM tables</b> unticked.</li><li><b>Data lake</b>: leave <b>Send chosen categories to a data-lake table</b> unticked.</li><li><b>Vendor tables</b>: in <b>Vendor tables</b>, select <b>CEF sources: CommonSecurityLog</b>. Leave <b>Family rules</b> empty. Leave <b>Route by the name Abstract stamps (ext.abstract_lane)</b> unticked. (<b>Store each vendor event once</b> appears only under Show every setting; it is ticked by default, which is what Check Point needs.)</li><li><b>Content</b>: leave the items ticked. In <b>Turn these rules on</b>, select <b>Health: a source stopped sending for 3 hours</b> and <b>Health: Azure refused Abstract events</b>. Leave <b>Turn the automation rules on</b> unticked.</li><li><b>Playbooks</b>: untick <b>Install the playbooks (Enrich incident, Verdict, Tune at source)</b>.</li><li><b>Review + create</b>: wait for validation to pass, read the summary, then select <b>Create</b>.</li></ol><p>The published mirror (abstract-cloud-templates main) still holds the template from before PR #87, so the Deploy to Azure button and --template-uri routes deploy the older rule until the mirror is published again; the guide&#x27;s file download is the current template.</p><p>Deploy in the portal from the file instead (5b): In the Azure portal search box, type <b>Deploy a custom template</b> and open it. Select <b>Build your own template in the editor</b>. Select <b>Load file</b> and choose <code>azuredeploy.json</code>. Wait until the editor shows the file and its parameter list on the left. Select <b>Save</b>. The page shows one box per parameter. Select <b>Edit parameters</b>, then <b>Load file</b>, choose <code>checkpoint.parameters.json</code>, and select <b>Save</b>. The boxes now hold the Check Point values. Under <b>Project details</b>, choose the <b>Subscription</b> and the <b>Resource group</b> that holds your workspace. Leave <b>Region</b> and <b>Location</b> as they are unless step 3 told you otherwise. Check that <b>Principal Id</b> holds the Object ID and <b>Native Vendors</b> holds <code>[\"csl-cef\"]</code>. Select <b>Review + create</b>, wait for validation to pass, then select <b>Create</b>.</p><p>Bicep with Azure PowerShell:</p><pre><code>cd abstract-cloud-templates/templates/azure/azure-destination-sentinel-solution\n\nNew-AzResourceGroupDeployment `\n  -ResourceGroupName &quot;&lt;resource-group&gt;&quot; `\n  -Name &quot;azure-destination-sentinel-solution&quot; `\n  -Mode Incremental `\n  -TemplateFile ./main.bicep `\n  -TemplateParameterFile ./checkpoint.parameters.json</code></pre><p>Without downloading the template:</p><pre><code>  --template-uri https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates/azure-destination-sentinel-solution/azuredeploy.json</code></pre><p>The Abstract API key, written as a Key Vault secret when keyVaultMode is Create or Existing, and required then. A secure parameter: it never appears in the deployment&#x27;s inputs, outputs or history. A rerun with Create or Existing needs the key again and writes it as a new version of the secret. Find it: the API key Abstract issued for your tenant, or ask Abstract. Default: empty.</p>",
       "screenshot": {
         "path": "sentinel-arm/shots/form-basics.webp",
         "caption": "The template's form, Basics tab: Data plane + content, Recommended settings and Use existing, with the workspace picked (name blurred). These form pictures come from this template's own form loaded as a Template Spec in a test subscription; the Deploy to Azure button opens the same form."
@@ -6948,11 +6948,11 @@
       "what": "The earlier PowerShell menu's name, kept as a hand-off: it installs abstract-sentinel when it is missing and passes every parameter it took over to it.",
       "where": {
         "portal": "Not needed for a new setup: the step Start abstract-sentinel starts the installer in one line.",
-        "cli": "irm https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/_cli/abstract-sentinel/install.ps1 | iex"
+        "cli": "irm https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates/_cli/abstract-sentinel/install.ps1 | iex"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.ps1, byte for byte",
-      "sha256": "ed0011922e6fb9c100856f64f7f3d00dec52ca7b4ae3821924051f429a9cbb80",
-      "bytes": 1921,
+      "sha256": "68ef01e5ba7fc500e348c57e3a49f60be066b866d0858e02da5448b0bee02f90",
+      "bytes": 1941,
       "shell_placeholders": [],
       "used_by": [
         "menu-get"
@@ -6963,11 +6963,11 @@
       "what": "The earlier Bash menu's name, kept as a hand-off: it installs abstract-sentinel when it is missing and passes every option it took over to it.",
       "where": {
         "portal": "Not needed for a new setup: the step Start abstract-sentinel starts the installer in one line.",
-        "cli": "curl -sL https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/_cli/abstract-sentinel/install.sh | bash"
+        "cli": "curl -sL https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates/_cli/abstract-sentinel/install.sh | bash"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.sh, byte for byte",
-      "sha256": "dd8ad84b16d711a55872665ecf5240840f94f852decac524f879470d049bd85d",
-      "bytes": 2040,
+      "sha256": "ec03738ba50173cc856afc846b8e1f71e84b47c6d961286376a50a3c48c6b80a",
+      "bytes": 2060,
       "shell_placeholders": [],
       "used_by": [
         "menu-get"
@@ -7354,8 +7354,8 @@
         "cli": "az deployment group create --template-file azuredeploy.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json, byte for byte (built from main.bicep)",
-      "sha256": "e30a8faa401b133bf2de961e49f88cebe353cc45402c41588105e12c5c026343",
-      "bytes": 1476105,
+      "sha256": "0eca06a76d749301485ce1541b0a1cbba291fd56a85502d4e643aef7be6b3ea6",
+      "bytes": 1476224,
       "shell_placeholders": [],
       "used_by": [
         "get-template"
@@ -7384,8 +7384,8 @@
         "cli": "Not used by the command line."
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/createUiDefinition.json, byte for byte",
-      "sha256": "fdd78630e35837e22ce75f2980d1eb4c50128d487831bd1f62bd39baad358a92",
-      "bytes": 366764,
+      "sha256": "a1fa54f08aadf4f8f6225e7f7831b43956432d941fc3deb26fe14eb406eaf8d7",
+      "bytes": 366784,
       "shell_placeholders": [],
       "used_by": [
         "template-deploy"
@@ -7879,8 +7879,8 @@
         "cli": "az rest --method put --url \"$RGP/Microsoft.Web/customApis/Abstract-Security-API?api-version=2016-06-01\" --body @\"$(fill playbook-connector.json)\""
       },
       "generated_from": "build_downloads()",
-      "sha256": "cbcbe1e0cca8821c2fb001575c3fe1e78bf4c9c0c630bb21c085c5ea329b6c42",
-      "bytes": 16777,
+      "sha256": "ac0e839744d0a0012b283e2cd76434f64c4b6a84f7133f6c1f3e8fe9b9ceb6d2",
+      "bytes": 16797,
       "shell_placeholders": [
         "__ABSTRACT_BASE_URL__",
         "__ABSTRACT_HOST__",
@@ -8456,8 +8456,8 @@
         "cli": "az monitor app-insights workbook create -n \"$(jq -r .name workbook-assessment.meta.json)\" ... --serialized-data @\"$(fill workbook-assessment.json)\""
       },
       "generated_from": "manual_files.build() (build_downloads)",
-      "sha256": "fa192077946342d2df541fc190aad94ebfe4a543fd365c81c7367560b644ffc3",
-      "bytes": 28027,
+      "sha256": "5c918f023c076f95a6e8f65f89a1349744c159f6a285df77dd3272a491f8faad",
+      "bytes": 28047,
       "shell_placeholders": [
         "__RESOURCE_GROUP__",
         "__SUBSCRIPTION_ID__",
@@ -8490,8 +8490,8 @@
         "cli": "az monitor app-insights workbook create -n \"$(jq -r .name workbook-cost-value.meta.json)\" ... --serialized-data @\"$(fill workbook-cost-value.json)\""
       },
       "generated_from": "manual_files.build() (build_downloads)",
-      "sha256": "7de89d1a2c8295c5bdfb42de19da311b449b1a410c3a76806abb3f2d8f0b351e",
-      "bytes": 50579,
+      "sha256": "66dab0c1fa4211e69a575288a8c62a5a4069252f3b4206f3b8427d73a5703dc7",
+      "bytes": 50599,
       "shell_placeholders": [
         "__RESOURCE_GROUP__",
         "__SUBSCRIPTION_ID__",
@@ -8524,8 +8524,8 @@
         "cli": "az monitor app-insights workbook create -n \"$(jq -r .name workbook-detection-response.meta.json)\" ... --serialized-data @\"$(fill workbook-detection-response.json)\""
       },
       "generated_from": "manual_files.build() (build_downloads)",
-      "sha256": "c5305ec71382886509da9237dbb76a3364e992388ea9d44f8747a929adeed7d0",
-      "bytes": 75445,
+      "sha256": "bc7a38134c9a02025fa04d71a1fd2a8618cccb0d89d1652b34ad5630b78c76d6",
+      "bytes": 75465,
       "shell_placeholders": [
         "__RESOURCE_GROUP__",
         "__SUBSCRIPTION_ID__",
@@ -8558,8 +8558,8 @@
         "cli": "az monitor app-insights workbook create -n \"$(jq -r .name workbook-operations.meta.json)\" ... --serialized-data @\"$(fill workbook-operations.json)\""
       },
       "generated_from": "manual_files.build() (build_downloads)",
-      "sha256": "a507b68b4ff71e5cded532a9b3237c1c96c95be711d0c0b329a0aa59c2ec0150",
-      "bytes": 93614,
+      "sha256": "c50d2339ec2253c5a7d3094f46923db2f676f639742986d170ce004a4c2afc47",
+      "bytes": 93634,
       "shell_placeholders": [
         "__RESOURCE_GROUP__",
         "__SUBSCRIPTION_ID__",

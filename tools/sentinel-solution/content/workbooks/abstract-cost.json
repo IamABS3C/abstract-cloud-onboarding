@@ -7,7 +7,7 @@
     {
       "type": 1,
       "content": {
-        "json": "<img src=\"https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/abstract-logo-black.svg\" height=\"64\" alt=\"Abstract Security\" style=\"background:#FFFFFF;padding:10px 16px;border-radius:6px\">\n\n## Abstract Security for Microsoft Sentinel: Cost & Value\nWhat the workspace costs, what is stored twice, and what each routing choice would cost and give up. Every number is labelled Measured or Modelled."
+        "json": "<img src=\"https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates/azure-destination-sentinel-solution/abstract-logo-black.svg\" height=\"64\" alt=\"Abstract Security\" style=\"background:#FFFFFF;padding:10px 16px;border-radius:6px\">\n\n## Abstract Security for Microsoft Sentinel: Cost & Value\nWhat the workspace costs, what is stored twice, and what each routing choice would cost and give up. Every number is labelled Measured or Modelled."
       },
       "name": "header"
     },

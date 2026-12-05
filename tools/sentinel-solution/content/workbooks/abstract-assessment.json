@@ -7,7 +7,7 @@
     {
       "type": 1,
       "content": {
-        "json": "<img src=\"https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/abstract-logo-black.svg\" height=\"64\" alt=\"Abstract Security\" style=\"background:#FFFFFF;padding:10px 16px;border-radius:6px\">\n\n## Abstract Security for Microsoft Sentinel: Discovery & Assessment\nWhat is in this workspace, how the SOC scores, and what depends on Microsoft-only features. Works on any Sentinel workspace, with or without Abstract."
+        "json": "<img src=\"https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates/azure-destination-sentinel-solution/abstract-logo-black.svg\" height=\"64\" alt=\"Abstract Security\" style=\"background:#FFFFFF;padding:10px 16px;border-radius:6px\">\n\n## Abstract Security for Microsoft Sentinel: Discovery & Assessment\nWhat is in this workspace, how the SOC scores, and what depends on Microsoft-only features. Works on any Sentinel workspace, with or without Abstract."
       },
       "name": "header"
     },

@@ -8,7 +8,7 @@
         {
           "name": "basics",
           "label": "Basics",
-          "description": "![Abstract Security](https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/abstract-logo-black.svg)\n\n**Abstract Security for Microsoft Sentinel: one-deploy solution**\n\nAbstract Security: a security data pipeline and agentic SIEM in one platform. One Azure deployment that creates the Data Collection Endpoint, Data Collection Rule and tables that Abstract Security sends events to through the Logs Ingestion API, and installs Microsoft Sentinel content for that data.\n\nChoose the resource group that holds your Sentinel workspace, or a new one. Every field below explains what it sets, when to change it and what follows.",
+          "description": "![Abstract Security](https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates/azure-destination-sentinel-solution/abstract-logo-black.svg)\n\n**Abstract Security for Microsoft Sentinel: one-deploy solution**\n\nAbstract Security: a security data pipeline and agentic SIEM in one platform. One Azure deployment that creates the Data Collection Endpoint, Data Collection Rule and tables that Abstract Security sends events to through the Logs Ingestion API, and installs Microsoft Sentinel content for that data.\n\nChoose the resource group that holds your Sentinel workspace, or a new one. Every field below explains what it sets, when to change it and what follows.",
           "elements": [
             {
               "name": "resourceScope",

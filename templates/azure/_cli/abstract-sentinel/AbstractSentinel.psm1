@@ -810,7 +810,7 @@ function Get-AbsDefaultBase {
     if (Test-Path -LiteralPath $src) { $b = (Get-Content -LiteralPath $src -Raw).Trim(); if ($b) { return $b.TrimEnd('/') } }
     $local = Join-Path $PSScriptRoot '../..'
     if (Test-Path -LiteralPath (Join-Path $local '_cli/abstract-sentinel/manifest.json')) { return (Resolve-Path -LiteralPath $local).Path }
-    return 'https://raw.githubusercontent.com' + '/IamABS3C/abstract-cloud-templates/main/templates/azure'   # from tools/templates/links.py at build time
+    return 'https://raw.githubusercontent.com' + '/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates'   # from tools/templates/links.py at build time
 }
 function Test-AbsIsUrl([string]$Base) { return $Base -match '^https?://' }
 function Get-AbsCacheDir {

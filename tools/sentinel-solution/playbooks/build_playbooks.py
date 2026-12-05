@@ -39,6 +39,16 @@ How the playbooks are built:
 """
 import copy
 import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from tools.templates import homes  # noqa: E402  the public homes (tools/templates/homes.json)
+
+
+def _icon_uri():
+    """The custom connector's icon: the lockup published in the solution's folder, in its public home."""
+    return homes.raw_file("templates/azure/azure-destination-sentinel-solution/abstract-logo-black.svg")
 
 # --------------------------------------------------------------------------------------------- constants
 CONNECTOR_NAME = "Abstract-Security-API"
@@ -165,7 +175,7 @@ def connector_template():
             "properties": {
                 "displayName": "Abstract Security",
                 "description": "Abstract Security API: search events, ASTRO verdicts and tuning filters, for the Abstract Security playbooks.",
-                "iconUri": "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/abstract-logo-black.svg",
+                "iconUri": _icon_uri(),
                 "brandColor": "#FF216B",
                 "apiType": "Rest",
                 "backendService": {"serviceUrl": "[parameters('abstractBaseUrl')]"},

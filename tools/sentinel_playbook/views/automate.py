@@ -19,16 +19,29 @@ from ._html import beside, code, section, shot, steps
 from .build import CONNECT_CMD
 
 SNIPPETS = Path(__file__).resolve().parent.parent / "snippets"
-RAW = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/"
 PUSH_FILE = "abstract-sentinel-push-connector.json"
 # The push connector package, served by the public mirror next to the guide (docs/sentinel-guide/files/), opened in the portal
 # with its generated form (tools/sentinel_wizards/forms.py): a live list of the Sentinel workspaces, region read from the pick.
+# Its address comes from tools/templates/homes.json through the wizard export, as the Builder tab builds it.
 PUSH_FORM = "abstract-sentinel-push-connector.form.json"
-DEPLOY_PUSH = ("https://portal.azure.com/#create/Microsoft.Template/uri/" + quote(RAW + "docs/sentinel-guide/files/" + PUSH_FILE, safe="")
-               + "/createUIDefinitionUri/" + quote(RAW + "docs/sentinel-guide/files/" + PUSH_FORM, safe=""))
-# The data-plane-only template (endpoint, rule, table, role), exactly as its README generates the link.
-DEPLOY_DATA_PLANE = ("https://portal.azure.com/#create/Microsoft.Template/uri/" + quote(RAW + "templates/azure/azure-destination-sentinel/azuredeploy.json", safe="")
-                     + "/createUIDefinitionUri/" + quote(RAW + "templates/azure/azure-destination-sentinel/createUiDefinition.json", safe=""))
+
+
+def _push_link() -> str:
+    from tools.sentinel_wizards.export import raw
+    return ("https://portal.azure.com/#create/Microsoft.Template/uri/" + quote(raw("docs/sentinel-guide/files/" + PUSH_FILE), safe="")
+            + "/createUIDefinitionUri/" + quote(raw("docs/sentinel-guide/files/" + PUSH_FORM), safe=""))
+
+
+def _data_plane_link() -> str:
+    """The data-plane-only template (endpoint, rule, table, role), exactly as its README generates the link (tools/templates/links.py,
+    at the template's public home in tools/templates/homes.json)."""
+    from tools.templates import links
+    from tools.templates.model import load_template
+    return links.deploy_to_azure(load_template(Path(__file__).resolve().parents[3] / "templates/azure/azure-destination-sentinel"))
+
+
+DEPLOY_PUSH = _push_link()
+DEPLOY_DATA_PLANE = _data_plane_link()
 INGEST_URL = "POST {dataCollectionEndpointUrl}/dataCollectionRules/{dataCollectionRuleImmutableId}/streams/Custom-AbstractEventLogs_CL?api-version=2023-01-01"
 TUTORIAL = "https://learn.microsoft.com/azure/azure-monitor/logs/tutorial-logs-ingestion-code#troubleshooting"
 

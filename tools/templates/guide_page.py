@@ -79,12 +79,13 @@ def installer_block(t: Template) -> list[str]:
     if not (t.path / g["script"]).is_file():
         raise ValueError(f"{t.cloud}/{t.id}: guided_installer script {g['script']!r} is not in the template folder")
     folder, name = g["script"].rsplit("/", 1)
-    repo = links.MIRROR.split("/")[1]
+    home = links.home_repo(t)
+    repo = home.split("/")[1]
     return [" ".join(g["text"].split()), "",
             "In Azure Cloud Shell (PowerShell), or in PowerShell 7.2 or later with the Azure CLI signed in:", "",
             "```powershell",
-            f"git clone https://github.com/{links.MIRROR}",
-            f"cd {repo}/{links.repo_path(t, folder)}",
+            f"git clone https://github.com/{home}",
+            f"cd {repo}/{links.home_path(t, folder)}",
             f"./{name}",
             "```", "",
             "To run it again with the same choices, without prompts:", "",

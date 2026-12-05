@@ -19,7 +19,7 @@
         Write-Error "abstract-sentinel needs PowerShell 7.2 or later; this is $($PSVersionTable.PSVersion). In Azure Cloud Shell choose PowerShell, or install PowerShell 7: https://aka.ms/powershell"
         return
     }
-    $base = if ($env:ABSTRACT_SENTINEL_BASE) { $env:ABSTRACT_SENTINEL_BASE.TrimEnd('/') } else { 'https://raw.githubusercontent.com' + '/IamABS3C/abstract-cloud-templates/main/templates/azure' }
+    $base = if ($env:ABSTRACT_SENTINEL_BASE) { $env:ABSTRACT_SENTINEL_BASE.TrimEnd('/') } else { 'https://raw.githubusercontent.com' + '/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates' }
     $isUrl = $base -match '^https?://'
     if ($isUrl -and $base -notmatch '^https://' -and $base -notmatch '^http://(127\.0\.0\.1|localhost)[:/]') { Write-Error "ABSTRACT_SENTINEL_BASE must be https:// (got $base)."; return }
     function Get-SourceFile([string]$Rel, [string]$To) {

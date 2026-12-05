@@ -413,7 +413,8 @@ def test_every_link_is_relative_or_on_an_allowed_public_host():
     css_page = re.sub(r"<pre>.*?</pre>", "", PAGE, flags=re.S)   # parse_url( in a query is KQL, not a CSS url()
     refs = re.findall(r'(?:href|src)="([^"]+)"', PAGE) + re.findall(r"url\(([^)]+)\)", css_page)
     assert len(refs) > 500
-    mirror = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/"
+    from tools.templates import homes
+    mirror = f"{homes.RAW_HOST}/{homes.DESTINATIONS}/{homes.BRANCH}/"   # the solution's public home (homes.json)
     for r in refs:
         r = html.unescape(r)
         if r.startswith("#"):

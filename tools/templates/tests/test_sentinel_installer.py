@@ -517,7 +517,9 @@ def test_readme_and_setup_guide_carry_the_guided_installer_section():
     guide = (ROOT / "docs" / "public" / "azure" / "GUIDE.md").read_text()
     for page in (readme, guide):
         section = page[page.index("## Guided installer"):]
-        assert "cd abstract-cloud-templates/templates/azure/azure-destination-sentinel-solution/scripts" in section
+        from tools.templates import links, model as tmodel
+        t = tmodel.load_template(TEMPLATE)
+        assert f"cd {links.home_repo(t).split('/')[1]}/{links.home_path(t, 'scripts')}" in section
         assert "./Install-AbstractSentinel.ps1 -AnswersFile <output-folder>/abstract-sentinel-answers.json -NonInteractive -Yes" in section
     assert "For [Abstract Security for Microsoft Sentinel: one-deploy solution]" in guide
 

@@ -16,7 +16,7 @@ set -euo pipefail
 
 PS_VERSION="7.6.2"
 RAW_HOST="https://raw.githubusercontent.com"
-RAW_PATH="/IamABS3C/abstract-cloud-templates/main/templates/azure"
+RAW_PATH="/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates"
 BASE="${ABSTRACT_SENTINEL_BASE:-$RAW_HOST$RAW_PATH}"
 BASE="${BASE%/}"
 

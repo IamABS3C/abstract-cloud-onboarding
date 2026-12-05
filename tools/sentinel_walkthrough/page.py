@@ -25,6 +25,7 @@ import zipfile
 from pathlib import Path
 
 from tools.sentinel_guides import arm
+from tools.templates import homes
 from tools.sentinel_playbook import settings_ref
 from tools.sentinel_walkthrough import blocks, kql_ref, model as m, page_text as T, vendor_content as vc
 
@@ -44,7 +45,7 @@ BARLOW_FILES = {("Barlow", 400): "Barlow-Regular.woff2", ("Barlow", 500): "Barlo
                 ("Barlow Semi Condensed", 700): "BarlowSemiCondensed-Bold.woff2", ("Barlow Semi Condensed", 800): "BarlowSemiCondensed-ExtraBold.woff2"}
 FONT_LICENCES = ["OFL-JetBrainsMono.txt", "OFL-Barlow.txt", "OFL-BarlowSemiCondensed.txt"]
 # Everything the page links is beside it on the public site, or on one of these public hosts.
-PUBLIC_SITE = "https://iamabs3c.github.io/abstract-cloud-templates/sentinel-walkthrough/"
+PUBLIC_SITE = homes.guide_site("sentinel-walkthrough")  # tools/templates/homes.json
 ALLOWED_HOSTS = {"learn.microsoft.com", "portal.azure.com"}
 FOLDER = "abstract-manual"   # the one folder the zip unpacks to; every command reads its files from it
 EXPOSED = {"method", "sources", "options.workspace", "options.appMode", "options.installContentHub", "options.createDestination"}

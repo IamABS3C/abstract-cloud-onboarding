@@ -51,16 +51,16 @@ from tools.sentinel_playbook import catalog as pb_catalog  # noqa: E402
 from tools.sentinel_playbook import families  # noqa: E402
 from tools.sentinel_playbook import manual_steps as ms  # noqa: E402
 from tools.sentinel_playbook import settings_ref  # noqa: E402
+from tools.templates import homes  # noqa: E402
 
 METHODS = ["template-portal", "template-cli", "template-powershell", "bicep", "manual-portal", "manual-cli", "manual-powershell", "menu-cli", "menu-powershell"]
 MENU = ["menu-cli", "menu-powershell"]   # the installer abstract-sentinel (tools/sentinel-solution/cli), started from Bash or PowerShell
-RAW_SCRIPTS = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/scripts/"
-# The installer's public address, built as tools/sentinel-solution/cli/build_cli.py builds it (tools/templates/links.py).
-from tools.templates import links as _links  # noqa: E402
-CLI_BASE = f"https://raw.githubusercontent.com/{_links.MIRROR}/{_links.BRANCH}/templates/azure"
+# The installer's one-line starts, from tools/templates/homes.json (the destinations repository), as
+# tools/sentinel-solution/cli/build_cli.py publishes them.
+CLI_START = "templates/azure/_cli/abstract-sentinel/"
 MENU_LAUNCH = {
-    "menu-cli": f"curl -sL {CLI_BASE}/_cli/abstract-sentinel/install.sh | bash",
-    "menu-powershell": f"irm {CLI_BASE}/_cli/abstract-sentinel/install.ps1 | iex",
+    "menu-cli": f"curl -sL {homes.raw_file(CLI_START + 'install.sh')} | bash",
+    "menu-powershell": f"irm {homes.raw_file(CLI_START + 'install.ps1')} | iex",
 }
 CLI_SOURCE = "tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands)"
 CLI_SECTIONS = [("1", "Setup checks", "the PowerShell modules, az extensions and resource providers it needs, and your roles; it offers to install what is missing"),
