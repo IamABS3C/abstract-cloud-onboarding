@@ -46,7 +46,22 @@ function Get-AbsItemParameters {
     if ($Item.group -eq 'full') {
         $choice = switch ($Item.id) { 'intake' { 'dataplane' } 'content' { 'content' } default { '' } }
         $P = ConvertTo-AbsSolutionParameters -Settings $s -Choice $choice -WorkspaceRegion $region
-        if ($Item.id -eq 'content') { $P.deployPlaybooks = $false }
+        # --param / --parameters-file values for the full template: solution.NAME applies to both stacks, intake.NAME or
+        # content.NAME to one. Typed from the template, and a name the template does not have is refused, never dropped.
+        $types = @{}; foreach ($prm in $Item.params) { $types[$prm.name] = $prm.type }
+        foreach ($key in @('solution', $Item.id)) {
+            if (-not ($s.pieceParameters -and $s.pieceParameters.Contains($key))) { continue }
+            foreach ($k in @($s.pieceParameters[$key].Keys)) {
+                if (-not $types.ContainsKey($k)) { throw [System.ArgumentException]::new("$key.$k is not a parameter of the full template. List them: abstract-sentinel list items, or the template's parameters.") }
+                $v = $s.pieceParameters[$key][$k]
+                if ($v -is [string]) { switch ($types[$k]) { 'bool' { $v = $v -eq 'true' } 'int' { $v = [int]$v } } }
+                $P[$k] = $v
+            }
+        }
+        # The two stacks stay what they are: the data stack never carries content, the content stack never the data plane,
+        # and the playbooks stay their own item.
+        if ($Item.id -eq 'intake') { $P.deployContent = $false }
+        if ($Item.id -eq 'content') { $P.deployDataPlane = $false; $P.deployPlaybooks = $false }
         if ($Item.id -ne 'content' -and -not $region -and -not $s.workspace.create) { throw "Workspace $($s.workspace.name) does not exist. Install it before this (4. Workspace), or set workspace.create in the settings." }
         return $P
     }

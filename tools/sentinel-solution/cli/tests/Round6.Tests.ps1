@@ -617,6 +617,26 @@ Describe 'live option matrix on the ACME test bed: each defect it found has a te
             { Invoke-AbsSetup -Action install -Only $only } | Should -Not -Throw
         }
     }
+    It '--param solution.NAME=VALUE and intake/content.NAME=VALUE reach the full template, typed, and an unknown name is refused (ARM what-if, evidence 547)' {
+        InModuleScope AbstractSentinel {
+            $script:S.NonInteractive = $true
+            Mock Get-AbsWorkspaceRegion { 'eastus' }
+            $s = $script:S.Settings
+            $s.pieceParameters = [ordered]@{ solution = [ordered]@{ enableAsim = 'true'; customTablePlan = 'Basic'; deployContent = 'false' }; content = [ordered]@{ verdictCloseBenign = 'true' } }
+            $i = Get-AbsItemParameters -Item (Get-AbsItem -Id 'intake')
+            $i.enableAsim | Should -BeOfType [bool]
+            $i.enableAsim | Should -BeTrue
+            $i.customTablePlan | Should -Be 'Basic'
+            $c = Get-AbsItemParameters -Item (Get-AbsItem -Id 'content')
+            $c.enableAsim | Should -BeTrue
+            $c.verdictCloseBenign | Should -BeTrue
+            $c.deployContent | Should -BeFalse          # the person's choice: the content stack deploys no content
+            $c.deployPlaybooks | Should -BeFalse        # playbooks stay their own item
+            $i.deployDataPlane | Should -BeTrue         # the data stack is still the data stack
+            $s.pieceParameters = [ordered]@{ solution = [ordered]@{ notAParameter = 'x' } }
+            { Get-AbsItemParameters -Item (Get-AbsItem -Id 'intake') } | Should -Throw '*notAParameter*'
+        }
+    }
     It 'every label in a searchable Spectre list survives Spectre''s own search highlight, whatever is typed (interactive pty, evidence 545)' {
         if (-not (Get-Module -ListAvailable PwshSpectreConsole)) { Set-ItResult -Skipped -Because 'PwshSpectreConsole is not installed'; return }
         Import-Module PwshSpectreConsole -ErrorAction Stop

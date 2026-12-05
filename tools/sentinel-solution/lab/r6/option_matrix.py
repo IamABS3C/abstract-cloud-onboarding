@@ -95,9 +95,15 @@ def exercised(opts):
         lines = f.read_text(errors="replace").splitlines()
         harness = any(l.startswith("# abstract-sentinel round 6, engine") for l in lines[:3])
         for i, line in enumerate(lines):
-            m = re.match(r"^arm:(\S+)\texit (\d+)\tcreate \d+\tmodify \d+\tdelete (\d+)", line)
+            m = re.match(r"^arm:([^=\t]+)=([^\t]*)\texit (\d+)\tcreate \d+\tmodify \d+\tdelete (\d+)\tignore \d+\tsent ([^\t]*)", line)
             if m:
-                rc = int(m.group(2)) or (1 if int(m.group(3)) else 0)
+                # PASS needs exit 0, no Delete, and the requested value sent to every stack (the first batch 3 run, before
+                # the --param fix, has no "sent" column and so never counts).
+                want = m.group(2)
+                sent = [x.strip('"') for x in m.group(5).split(",")] if m.group(5) != "none" else []
+                ok = int(m.group(3)) == 0 and int(m.group(4)) == 0 and len(sent) == 2 and all(x == want for x in sent)
+                rc = 0 if ok else (int(m.group(3)) or 1)
+                m = re.match(r"^arm:(\S+)", line)
                 hits.setdefault("arm:" + m.group(1), []).append((eid, rc, "intake install --items solution --param solution." + m.group(1) + " --what-if"))
                 for o in ("cmd:intake install", "item:solution", "flag:--param", "flag:--what-if", "flag:--items"):
                     hits.setdefault(o, []).append((eid, int(m.group(2)), "batch 3 what-if"))
