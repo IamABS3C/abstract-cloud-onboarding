@@ -207,3 +207,10 @@ def test_saved_search_tags_fit_azure():
         if r["type"].endswith("/savedSearches"):
             for t in r["properties"].get("tags", []):
                 assert len(t["value"]) <= 256, (r["name"], len(t["value"]))
+
+
+def test_template_spec_installer_fits():
+    """A Template Spec holds about 2 MB (Microsoft Learn, template-specs known issues); the installer carries the template
+    and the form as text, so it must stay below 1.9 MB as the item lists and help text grow."""
+    size = (SOL / "content" / "template-spec" / "templateSpec.installer.json").stat().st_size
+    assert size < 1_900_000, size

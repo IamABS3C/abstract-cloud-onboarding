@@ -1,0 +1,60 @@
+{
+ "steps": [
+  {
+   "do": "identity",
+   "id": "m0-identity",
+   "name": "abs-r7-app-standin"
+  },
+  {
+   "do": "deploy",
+   "id": "m1-universal",
+   "template": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
+   "params": "tools/sentinel-solution/lab/r7/params-after.json",
+   "secrets": {
+    "abstractApiKey": "@keychain:profile:acme:api_key"
+   },
+   "what": "merged HEAD: universal with the real key, the grant and the playbook automation rules"
+  },
+  {
+   "do": "deploy",
+   "id": "m2-piece-verdict-kv",
+   "template": "templates/azure/_pieces/azure-destination-sentinel-solution/playbook-verdict/azuredeploy.json",
+   "set": {
+    "workspace": "@workspace",
+    "workspaceName": "@workspace",
+    "principalId": "@principal",
+    "abstractVendorAccountId": "k5ZkaL1zrx",
+    "keyVaultSecretUri": "@pbsecret",
+    "grantPlaybookRoles": false
+   },
+   "what": "Verdict piece over it with the vault's secret URI (Key Vault reference branch)"
+  },
+  {
+   "do": "deploy",
+   "id": "m3-piece-verdict-plain",
+   "template": "templates/azure/_pieces/azure-destination-sentinel-solution/playbook-verdict/azuredeploy.json",
+   "set": {
+    "workspace": "@workspace",
+    "workspaceName": "@workspace",
+    "principalId": "@principal",
+    "abstractVendorAccountId": "k5ZkaL1zrx",
+    "keyVaultSecretUri": "@pbsecret",
+    "grantPlaybookRoles": false
+   },
+   "secrets": {
+    "abstractApiKey": "@keychain:profile:acme:api_key"
+   },
+   "what": "Verdict piece with the key given directly (plain-value branch is used when the URI is empty; here the URI is kept and the key given)"
+  },
+  {
+   "do": "deploy",
+   "id": "m4-universal-again",
+   "template": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
+   "params": "tools/sentinel-solution/lab/r7/params-after.json",
+   "secrets": {
+    "abstractApiKey": "@keychain:profile:acme:api_key"
+   },
+   "what": "universal again, identical inputs"
+  }
+ ]
+}
