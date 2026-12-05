@@ -6,7 +6,7 @@
     "config": {
       "isWizard": false,
       "basics": {
-        "description": "![Abstract Security](https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/abstract-logo-black.svg)\n\n**Abstract Security for Microsoft Sentinel: content only**\n\nAbstract Security: a security data pipeline and agentic SIEM in one platform. Installs the Microsoft Sentinel content for Abstract Security events into a workspace whose endpoint, rule and tables an earlier deployment created. It builds no Azure resources.\n\nChoose the resource group that holds your Sentinel workspace, or a new one. Every field below explains what it sets, when to change it and what follows.",
+        "description": "![Abstract Security](https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/abstract-logo-black.svg)\n\n**Abstract Security for Microsoft Sentinel: content only**\n\nAbstract Security: a security data pipeline and agentic SIEM in one platform. Installs the Microsoft Sentinel content for Abstract Security events into a workspace whose endpoint, rule and tables an earlier deployment created. It builds no Azure resources.\n\nChoose the resource group that holds your Sentinel workspace, or a new one. Each field's help says what it does, what it creates, what we recommend and why, and what to watch for.",
         "subscription": {
           "resourceProviders": [
             "Microsoft.OperationalInsights",
@@ -26,7 +26,7 @@
         },
         "location": {
           "label": "Region",
-          "toolTip": "What: the region of a new workspace and of the Data Collection Endpoint and Rule. With an existing workspace, the endpoint and rule follow the workspace's region whatever is chosen here.",
+          "toolTip": "Sets the region of a new workspace and of the Data Collection Endpoint and Rule. With an existing workspace, the endpoint and rule follow the workspace's region whatever you choose here. Keep the resource group's region unless the data must live elsewhere, because moving it later means a new workspace. Azure refuses an endpoint or rule in a different region from its workspace.",
           "resourceTypes": [
             "Microsoft.OperationalInsights/workspaces"
           ]
@@ -39,7 +39,7 @@
         "type": "Microsoft.Common.TextBlock",
         "visible": true,
         "options": {
-          "text": "Pick what to set up below, and the form shows only the tabs and fields that choice needs. The full set is the Log Analytics workspace (new or yours), the Data Collection Endpoint and Rule Abstract sends to, the AbstractEventLogs_CL table, optional routes into the Microsoft ASIM tables, a data-lake table and vendor tables, the Abstract content (data connector page, parser, analytics rules, hunting queries, workbooks, playbooks and automation rules). Have ready: Contributor and User Access Administrator (or Owner) on the resource group, and the Abstract app registration if Abstract has already given you one."
+          "text": "Pick what to set up below, and the form shows the tabs and fields that choice needs. The full set is the Log Analytics workspace (new or yours), the Data Collection Endpoint and Rule Abstract sends to, and the AbstractEventLogs_CL table. Optional routes reach the Microsoft ASIM tables, a data-lake table and vendor tables. The Abstract content adds a connector page, parser, analytics rules, hunting queries, workbooks, playbooks and automation rules. You need Contributor and User Access Administrator (or Owner) on the resource group. Have the Abstract app registration ready if Abstract has already given you one."
         }
       },
       {
@@ -48,7 +48,7 @@
         "visible": true,
         "options": {
           "icon": "Info",
-          "text": "This wizard sets up: Content only. Installs the Abstract content into a workspace whose Azure resources (endpoint, rule, tables) an earlier deployment created: the data connector page, the ASim_AbstractEvent parser, analytics rules (installed disabled), hunting queries, workbooks, playbooks and automation rules."
+          "text": "This wizard sets up: Content only. Installs the Abstract content into a workspace where an earlier deployment made the Azure resources (endpoint, rule, tables). That is the data connector page, the ASim_AbstractEvent parser, analytics rules (installed disabled), hunting queries, workbooks, playbooks and automation rules."
         }
       },
       {
@@ -56,7 +56,7 @@
         "type": "Microsoft.Common.OptionsGroup",
         "label": "How much to show",
         "defaultValue": "Recommended settings",
-        "toolTip": "What: 'Recommended settings' shows what a first install needs and uses Abstract's defaults; 'Show every setting' adds retention, table plans, and the individual content switches. When: keep recommended unless you need to tune. Consequence: a hidden setting always sends its default, so switching back never deploys a value set by mistake. Portal: the template's README describes every setting.",
+        "toolTip": "Recommended settings shows what a new install needs. Show every setting adds retention, table plans and the individual content switches. It creates nothing. A hidden setting always sends Abstract's default. Keep Recommended settings unless you need to tune, so a value set by mistake is never deployed. A value you typed in an extra field is not deployed once you switch back. The template's README describes every setting.",
         "constraints": {
           "allowedValues": [
             {
@@ -94,7 +94,7 @@
         "type": "Microsoft.Common.OptionsGroup",
         "label": "Log Analytics workspace",
         "defaultValue": "Create new",
-        "toolTip": "What: the Microsoft Sentinel workspace Abstract writes to. When: 'Create new' for a fresh workspace with Sentinel on; 'Use existing' for one in this resource group that runs Sentinel. Consequence: Abstract's tables and content are added, selected vendor tables (OktaV2_CL, CrowdStrikeHostsV2_CL, Cisco Umbrella) get the template's columns even if present; retention, tier and other tables stay. Portal: Microsoft Sentinel > the workspace > Overview > Resource group.",
+        "toolTip": "Chooses the Log Analytics workspace that receives Abstract's events. It must run Microsoft Sentinel. Create new makes one here with Sentinel on. Use existing adds Abstract's tables and content and leaves retention, pricing tier and other tables alone. We recommend Use existing if your SOC already works in Sentinel, so the analysts see Abstract data next to the rest. A vendor table you select, such as OktaV2_CL, gets this template's columns even if it exists.",
         "constraints": {
           "allowedValues": [
             {
@@ -114,7 +114,7 @@
         "name": "workspaceNameNew",
         "type": "Microsoft.Common.TextBox",
         "label": "New workspace name",
-        "toolTip": "What: the name of the new Log Analytics workspace. When: leave empty and the deployment names it abstract-sentinel-<unique suffix>. Consequence: the name cannot be changed later. 4 to 63 letters, digits and hyphens. The form checks it against the workspaces already in this resource group. Portal: Log Analytics workspaces lists the names in use.",
+        "toolTip": "Names the new Log Analytics workspace. The deployment creates the workspace in this resource group with Microsoft Sentinel on. With the box empty, it names it abstract-sentinel-<unique suffix>. We recommend a name from your naming standard, because a workspace name cannot be changed later. Use 4 to 63 letters, digits and hyphens. The form refuses a name a workspace here already uses.",
         "constraints": {
           "required": false,
           "validations": [
@@ -124,7 +124,7 @@
             },
             {
               "isValid": "[or(empty(basics('workspaceNameNew')), empty(filter(coalesce(basics('wsApi').data, parse('[]')), (w) => equals(toLower(w.name), toLower(basics('workspaceNameNew'))))))]",
-              "message": "A workspace with this name is already in this resource group. Choose 'Use existing' instead, or pick another name: creating it again would update that workspace."
+              "message": "A workspace with this name is already in this resource group, and creating it again would update it. Choose Use existing, or pick another name."
             }
           ]
         },
@@ -141,14 +141,14 @@
         "step": 1,
         "defaultValue": 90,
         "showStepMarkers": false,
-        "toolTip": "What: how long the new workspace keeps data in its interactive (Analytics) tier. When: 90 days is included in the Microsoft Sentinel price; longer costs per GB per month. Consequence: applies to the new workspace only. Portal: change it later in Log Analytics workspace > Usage and estimated costs > Data retention.",
+        "toolTip": "Sets how long the new workspace keeps data in its interactive (Analytics) tier. It changes the new workspace and never an existing one. Keep the default, 90 days, unless policy needs more, because Microsoft Sentinel includes 90 days in its price. Each day above 90 is billed per GB. You can change it later under Log Analytics workspace > Usage and estimated costs > Data retention.",
         "visible": "[and(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), equals(basics('workspaceMode'), 'new')), equals(basics('depth'), 'all'))]"
       },
       {
         "name": "workspaceExisting",
         "type": "Microsoft.Common.DropDown",
         "label": "Existing Microsoft Sentinel workspace",
-        "toolTip": "What: workspaces in this resource group that run Microsoft Sentinel, read live. When: pick the one your SOC uses. Consequence: the endpoint and rule are made in its region; Abstract's tables and content are added; selected vendor tables get the template's columns; nothing else changes. Not listed? It is in another resource group, or Sentinel is off (Microsoft Sentinel > Create > the workspace > Add). Portal: Microsoft Sentinel lists them.",
+        "toolTip": "Lists the workspaces in this resource group that run Microsoft Sentinel, read live. The endpoint and rule go in this workspace's region. Abstract's tables and content are added, and nothing else changes. We recommend the workspace your SOC uses, so the Abstract data sits next to your other sources. Selected vendor tables get the template's columns. Not listed? It is in another resource group, or Sentinel is off: Microsoft Sentinel > Create > the workspace > Add.",
         "multiLine": true,
         "constraints": {
           "allowedValues": "[if(empty(filter(coalesce(basics('wsApi').data, parse('[]')), (w) => equals(w.sentinel, 'yes'))), parse('[{\"label\":\"No workspace in this resource group runs Microsoft Sentinel\",\"value\":\"\"}]'), map(filter(coalesce(basics('wsApi').data, parse('[]')), (w) => equals(w.sentinel, 'yes')), (w) => parse(concat('{\"label\":\"', w.name, '\",\"description\":\"', w.location, ', retention ', string(w.retention), ' days, ', w.sku, ' pricing, Microsoft Sentinel on\",\"value\":\"', w.name, '\"}'))))]",
@@ -190,7 +190,7 @@
         "visible": "[and(not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), equals(basics('workspaceMode'), 'new'))), not(empty(basics('workspaceExisting'))))]",
         "options": {
           "icon": "Info",
-          "text": "[concat('Region of ', coalesce(basics('workspaceExisting'), ''), ': ', coalesce(coalesce(first(filter(coalesce(basics('wsApi').data, parse('[]')), (w) => equals(toLower(w.name), toLower(coalesce(basics('workspaceExisting'), ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).location, 'unknown'), '. The Data Collection Endpoint and Rule are created in this region (Azure requires them to match the workspace), whatever region is selected above.')]"
+          "text": "[concat('Region of ', coalesce(basics('workspaceExisting'), ''), ': ', coalesce(coalesce(first(filter(coalesce(basics('wsApi').data, parse('[]')), (w) => equals(toLower(w.name), toLower(coalesce(basics('workspaceExisting'), ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).location, 'unknown'), '. Azure requires the Data Collection Endpoint and Rule to match the workspace region, so they are created there whatever region you chose above.')]"
         }
       },
       {
@@ -198,7 +198,7 @@
         "type": "Microsoft.Common.TextBlock",
         "visible": "[equals(basics('depth'), 'all')]",
         "options": {
-          "text": "Tags: enter them under Data collection rules, the one type the tag picker lists. The deployment puts the same tags on every resource it creates that supports tags, not only the rules."
+          "text": "Enter tags under Data collection rules, the one type the tag picker lists. The deployment puts the same tags on every resource it creates that supports tags, rules and all the rest."
         }
       },
       {
@@ -207,7 +207,7 @@
         "resources": [
           "Microsoft.Insights/dataCollectionRules"
         ],
-        "toolTip": "What: tags (name and value) for the resources this deployment creates. The picker lists one type, Data collection rules: tags entered there go on every resource it creates that supports tags (workspace, endpoint, rules, playbooks, connections and the rest). When: your cost or ownership policy needs tags. Consequence: an existing workspace keeps its own tags. Portal: each created resource > Tags.",
+        "toolTip": "Adds tags, as name and value, to the resources this deployment creates. The picker lists one type, Data collection rules. Tags entered there go on every resource the deployment creates that supports tags: workspace, endpoint, rules, playbooks and connections. We recommend the tags your policy requires, so that Azure Policy does not deny the deployment. An existing workspace keeps its own tags. Each resource shows them under Tags.",
         "visible": "[equals(basics('depth'), 'all')]"
       },
       {
@@ -244,7 +244,7 @@
                 "type": "Microsoft.Common.TextBlock",
                 "visible": true,
                 "options": {
-                  "text": "The deployment always registers the Abstract package and its content templates, so Content hub lists them under 'Abstract Security for Microsoft Sentinel'. Choose which items to install now, and which analytics and automation rules to turn on. Choose them here: every deployment, including the ones that add a route later, sets each rule on or off from this form."
+                  "text": "The deployment always registers the Abstract package and its content templates, so Content hub lists them under Abstract Security for Microsoft Sentinel. Choose which items to install now, and which analytics and automation rules to turn on. Choose them here, because every deployment sets each rule on or off from this form, including one that adds a route later."
                 }
               },
               {
@@ -253,7 +253,7 @@
                 "visible": "[not(empty(coalesce(first(filter(coalesce(steps('content').on_content.pkgApi.value, parse('[]')), (p) => equals(p.properties.displayName, 'Abstract Security for Microsoft Sentinel'))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).properties.version))]",
                 "options": {
                   "icon": "Info",
-                  "text": "[concat('This workspace already has the Abstract package, version ', coalesce(coalesce(first(filter(coalesce(steps('content').on_content.pkgApi.value, parse('[]')), (p) => equals(p.properties.displayName, 'Abstract Security for Microsoft Sentinel'))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).properties.version, ''), '. Deploying updates it in place; your own rules, workbooks and playbooks are not touched.')]"
+                  "text": "[concat('This workspace already has the Abstract package, version ', coalesce(coalesce(first(filter(coalesce(steps('content').on_content.pkgApi.value, parse('[]')), (p) => equals(p.properties.displayName, 'Abstract Security for Microsoft Sentinel'))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).properties.version, ''), '. Deploying updates it in place and leaves your own rules, workbooks and playbooks alone.')]"
                 }
               },
               {
@@ -261,7 +261,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Data connector tile",
                 "defaultValue": true,
-                "toolTip": "What: the 'Abstract Security' tile in Microsoft Sentinel > Data connectors. Its status reads AbstractEventLogs_CL and Abstract rows in the ASim tables. Consequence: none on data; it only shows whether data is arriving. Portal: Microsoft Sentinel > Data connectors. When: keep on unless you do not want the tile.",
+                "toolTip": "Installs the Abstract Security tile in Microsoft Sentinel > Data connectors. It adds a data connector page whose status reads AbstractEventLogs_CL and Abstract rows in the ASim tables. Keep it on, so the analysts can see at a glance whether data is arriving. It has no effect on data and no ingestion cost.",
                 "visible": "[equals(basics('depth'), 'all')]"
               },
               {
@@ -269,7 +269,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "ASim_AbstractEvent parser",
                 "defaultValue": true,
-                "toolTip": "What: a workspace function that presents AbstractEventLogs_CL in ASIM shape. The hunting queries use it. Consequence: without it three of the four hunting queries and the Abstract workbook fail. Portal: Log Analytics workspace > Logs > Functions. When: keep on if you use the hunting queries.",
+                "toolTip": "Installs ASim_AbstractEvent, a workspace function that presents Abstract events in ASIM shape. It adds a function under Log Analytics workspace > Logs > Functions. Keep it on, because the hunting queries and the Abstract workbook read it. Without it, three of the four hunting queries and the Abstract workbook fail.",
                 "visible": "[equals(basics('depth'), 'all')]"
               },
               {
@@ -277,14 +277,14 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Analytics rules (6)",
                 "defaultValue": true,
-                "toolTip": "What: 'Abstract Security - High or Critical event', 'Abstract Security - Repeated auth failures followed by success' and 'Abstract Security - Finding' (Abstract findings in ASimAlertEventLogs), and three health rules: 'Data stopped arriving', 'New source seen' and 'Ingestion errors'. They read AbstractEventLogs_CL and the ASim tables directly. Consequence: none until you turn one on below. When: keep on. Portal: Microsoft Sentinel > Analytics.",
+                "toolTip": "Installs six rules: Abstract Security - Finding (findings in ASimAlertEventLogs), - High or Critical event, - Repeated auth failures followed by success, and the health rules Data stopped arriving, New source seen and Ingestion errors. The rules stay off until you turn them on below. They read AbstractEventLogs_CL and the ASim tables directly. Keep it on, so the rules are ready under Microsoft Sentinel > Analytics. Nothing runs until you turn a rule on.",
                 "visible": true
               },
               {
                 "name": "enabledAnalyticsRules",
                 "type": "Microsoft.Common.DropDown",
                 "label": "Turn these rules on",
-                "toolTip": "What: the analytics rules that run. Each runs every hour and can create incidents. When: choose Abstract finding if Abstract findings reach Sentinel (ASIM Alert on the Vendor tables tab), and the High or critical rule only if findings do not, or the same event raises two incidents. Consequence: a rule left out is installed but off. Portal: Microsoft Sentinel > Analytics.",
+                "toolTip": "Chooses the analytics rules that run. Each runs every hour and can create incidents. The chosen rules are switched on. A rule left out is installed but off. We recommend Abstract finding if findings reach Sentinel (ASIM Alert on the Vendor tables tab), so that each finding raises one incident. Choose High or critical when findings do not reach Sentinel. With both, one event raises two incidents.",
                 "multiLine": true,
                 "constraints": {
                   "allowedValues": [
@@ -325,7 +325,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Hunting queries (4)",
                 "defaultValue": true,
-                "toolTip": "What: 'Rare or newly-seen product', 'High cumulative-risk identities', 'Daily volume and aggregation summary' and 'Sources stored only in the Abstract table'. Portal: Microsoft Sentinel > Hunting > Queries. When: keep on. Consequence: none on data; queries run only when someone opens them.",
+                "toolTip": "Installs four hunting queries: Rare or newly-seen product, High cumulative-risk identities, Daily volume and aggregation summary, and Sources stored only in the Abstract table. They appear under Microsoft Sentinel > Hunting > Queries. Keep it on, because a query costs nothing until someone runs it. Three of them read the ASim_AbstractEvent parser, so they fail without it.",
                 "visible": "[equals(basics('depth'), 'all')]"
               },
               {
@@ -333,7 +333,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Workbook: Abstract Security for Microsoft Sentinel",
                 "defaultValue": true,
-                "toolTip": "What: one workbook with eight tabs: the case, sources and coverage, data health, security activity, detections and response, cost and volume, compare workspaces, and how to use. Portal: Microsoft Sentinel > Workbooks > My workbooks. When: keep on. Consequence: none on data; opened on demand.",
+                "toolTip": "Installs one workbook with eight tabs. They cover the case, sources and coverage, data health, security activity, detections and response, cost and volume, comparing workspaces, and how to use it. It appears under Microsoft Sentinel > Workbooks > My workbooks. Keep it on, because it queries data when opened and costs nothing otherwise. It reads the ASim_AbstractEvent parser, so it fails without it.",
                 "visible": "[equals(basics('depth'), 'all')]"
               },
               {
@@ -341,7 +341,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Automation rule: label Abstract incidents",
                 "defaultValue": true,
-                "toolTip": "What: labels incidents raised by this solution's rules. Consequence: none until it is turned on below. When: keep on. Portal: Microsoft Sentinel > Automation.",
+                "toolTip": "Installs an automation rule that labels incidents raised by this solution's rules. It adds the rule Abstract Security - Label Abstract incidents, off until you turn it on below. Keep it on, so the rule is ready under Microsoft Sentinel > Automation. It does nothing until you tick Turn the automation rules on.",
                 "visible": "[equals(basics('depth'), 'all')]"
               },
               {
@@ -349,7 +349,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Turn the automation rules on",
                 "defaultValue": false,
-                "toolTip": "What: turns on the labelling rule and, when the Playbooks tab installs them, the rules that run Verdict and Tune at source. Consequence: they act on new incidents from this solution's rules. When: turn on once you have read what each rule does. Portal: Microsoft Sentinel > Automation.",
+                "toolTip": "Turns on the labelling rule and, when the Playbooks tab installs them, the rules that run Verdict and Tune at source. The rules then act on new incidents from this solution's rules. We recommend it once you have read what each rule does, so that nothing acts on incidents by surprise. Every deployment sets them from this box. Change it here, not in Microsoft Sentinel > Automation, or the next run turns them off.",
                 "visible": true
               }
             ],
@@ -366,7 +366,7 @@
                 "visible": true,
                 "options": {
                   "icon": "Info",
-                  "text": "This deployment installs the content without the Azure resources (endpoint, rule, tables). The ASim_AbstractEvent parser it installs reads exactly the tables an earlier deployment stores events in, so it needs four settings of that deployment: Write mapped events into Microsoft's ASIM tables, Store each event once, Vendor tables and Store each vendor event once. Pick that deployment's Data Collection Rule and the form reads them from it. Nothing in those resources changes."
+                  "text": "This deployment installs the content without the Azure resources (endpoint, rule, tables). The ASim_AbstractEvent parser it installs reads exactly the tables an earlier deployment stores events in. So it needs four settings of that deployment: Write mapped events into Microsoft's ASIM tables, Store each event once, Vendor tables and Store each vendor event once. Pick that deployment's Data Collection Rule and the form reads them from it. Nothing in those resources changes."
                 }
               },
               {
@@ -390,7 +390,7 @@
                 "name": "dpRule",
                 "type": "Microsoft.Common.DropDown",
                 "label": "Data Collection Rule of the earlier deployment",
-                "toolTip": "What: the Abstract Data Collection Rules in this resource group (they declare Custom-AbstractEventLogs_CL), read live. When: pick the one the earlier deployment made (abstract-dcr unless renamed), or the last entry to answer the questions yourself. Consequence: the form reads its dataflows and sends the matching ASIM, store-once and vendor settings, so the parser reads the same tables. Portal: Monitor > Settings > Data Collection Rules.",
+                "toolTip": "Lists the Abstract Data Collection Rules in this resource group, read live. Each declares Custom-AbstractEventLogs_CL. It changes nothing. The form reads the rule's dataflows and sends the matching ASIM, store-once and vendor settings. We recommend the rule the earlier deployment made, abstract-dcr unless renamed, so the parser reads the same tables. Pick the last entry to answer the questions yourself. Rules are under Monitor > Settings > Data Collection Rules.",
                 "multiLine": true,
                 "constraints": {
                   "allowedValues": "[parse(if(empty(coalesce(steps('content').on_existingDataPlane.dpListApi.data, parse('[]'))), '[{\"label\":\"None of these, or not readable: answer the questions below\",\"value\":\"manual\"}]', replace(concat(string(map(coalesce(steps('content').on_existingDataPlane.dpListApi.data, parse('[]')), (r) => parse(concat('{\"label\":\"', r.name, '\",\"description\":\"', r.location, ', an Abstract rule in this resource group\",\"value\":\"', r.name, '\"}')))), '[{\"label\":\"None of these, or not readable: answer the questions below\",\"value\":\"manual\"}]'), '][', ',')))]",
@@ -440,7 +440,7 @@
                 "visible": "[and(and(not(empty(coalesce(steps('content').on_existingDataPlane.dpRule, ''))), not(equals(coalesce(steps('content').on_existingDataPlane.dpRule, ''), 'manual'))), not(and(and(not(empty(coalesce(steps('content').on_existingDataPlane.dpRule, ''))), not(equals(coalesce(steps('content').on_existingDataPlane.dpRule, ''), 'manual'))), not(empty(if(and(not(empty(coalesce(steps('content').on_existingDataPlane.dpRule, ''))), not(equals(coalesce(steps('content').on_existingDataPlane.dpRule, ''), 'manual'))), coalesce(coalesce(steps('content').on_existingDataPlane.dpRuleApi.properties, parse('{\"dataFlows\":[]}')).dataFlows, parse('[]')), parse('[]')))))))]",
                 "options": {
                   "icon": "Warning",
-                  "text": "The rule's dataflows could not be read (no permission, or it has none). Answer the questions below with what the earlier deployment set."
+                  "text": "The rule's dataflows could not be read: no permission, or it has none. Answer the questions below with what the earlier deployment set."
                 }
               },
               {
@@ -448,14 +448,14 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "The earlier deployment writes Microsoft's ASIM tables",
                 "defaultValue": false,
-                "toolTip": "What: whether the deployment that created the Azure resources turned on Write mapped events into Microsoft's ASIM tables (ASIM tab). It must describe what that deployment set: the parser reads exactly the tables these answers name. When: answer it when the form could not read the rule. Consequence: a wrong answer makes the parser miss, or count twice, the events in the ASim tables. Portal: Log Analytics workspace > Tables, the ASim tables.",
+                "toolTip": "Says whether the deployment that made the Azure resources wrote Microsoft's ASIM tables (ASIM tab). It changes nothing in Azure. The parser reads exactly the tables these answers name. We recommend checking for ASim tables under Log Analytics workspace > Tables, so the answer can describe what that deployment set. A wrong answer makes the parser miss, or count twice, the events in the ASim tables.",
                 "visible": "[not(and(and(not(empty(coalesce(steps('content').on_existingDataPlane.dpRule, ''))), not(equals(coalesce(steps('content').on_existingDataPlane.dpRule, ''), 'manual'))), not(empty(if(and(not(empty(coalesce(steps('content').on_existingDataPlane.dpRule, ''))), not(equals(coalesce(steps('content').on_existingDataPlane.dpRule, ''), 'manual'))), coalesce(coalesce(steps('content').on_existingDataPlane.dpRuleApi.properties, parse('{\"dataFlows\":[]}')).dataFlows, parse('[]')), parse('[]'))))))]"
               },
               {
                 "name": "ctNativeVendors",
                 "type": "Microsoft.Common.DropDown",
                 "label": "Vendor tables it writes",
-                "toolTip": "What: the vendor tables that deployment fills (Vendor tables tab). It must describe what that deployment set: the parser reads exactly these tables. When: answer it when the form could not read the rule. Consequence: a vendor left out makes the parser miss its events; one that is not there changes nothing. Portal: Log Analytics workspace > Tables, the vendor tables.",
+                "toolTip": "Lists the vendor tables that deployment fills (Vendor tables tab). It changes nothing in Azure. The parser reads exactly these tables. We recommend checking the vendor tables under Log Analytics workspace > Tables, so the list can describe what that deployment set. A vendor left out makes the parser miss its events. A vendor that is not there changes nothing.",
                 "multiLine": true,
                 "constraints": {
                   "allowedValues": [
@@ -487,7 +487,7 @@
                     {
                       "label": "CrowdStrike Falcon hosts: CrowdStrikeHostsV2_CL",
                       "value": "crowdstrike-hosts",
-                      "description": "Fills CrowdStrikeHostsV2_CL, the table Microsoft's CrowdStrike Falcon Endpoint Protection solution reads, with Microsoft's own connector transformation. Family endpoint: moves to that family rule when endpoint is ticked under Family rules. Not a default: pick it only if you use its table."
+                      "description": "Fills CrowdStrikeHostsV2_CL, the table Microsoft's CrowdStrike Falcon Endpoint Protection solution reads, with Microsoft's own connector transformation. Family endpoint: moves to that family rule when endpoint is ticked under Family rules. Not a default: pick it if you use its table."
                     },
                     {
                       "label": "ASIM Alert (Abstract findings): ASimAlertEventLogs",
@@ -507,32 +507,32 @@
                     {
                       "label": "Windows Security events: SecurityEvent",
                       "value": "windows-securityevent",
-                      "description": "Fills SecurityEvent, the table Microsoft's Windows Security Events solution reads. Runs only on the windows family rule: tick windows under Family rules too. Opt-in: SecurityEvent rows are billed as Analytics data and feed the Windows Security Events rules, which can raise new incidents; the Defender for Servers Plan 2 allowance of 500 MB a day per server is documented for data the Azure Monitor Agent collects, so Abstract-delivered rows should be assumed to count in full. Not a default: pick it only if you use its table."
+                      "description": "Fills SecurityEvent, the table Microsoft's Windows Security Events solution reads. Runs on the windows family rule and no other: tick windows under Family rules too. Opt-in: SecurityEvent rows are billed as Analytics data and feed the Windows Security Events rules, which can raise new incidents; the Defender for Servers Plan 2 allowance of 500 MB a day per server is documented for data the Azure Monitor Agent collects, so Abstract-delivered rows should be assumed to count in full. Not a default: pick it if you use its table."
                     },
                     {
                       "label": "CrowdStrike FDR (8 ASim tables): ASimAuthenticationEventLogs, ASimProcessEventLogs and 6 more ASim tables",
                       "value": "crowdstrike-fdr",
-                      "description": "Fills ASimAuthenticationEventLogs, ASimProcessEventLogs and 6 more ASim tables, the table Microsoft's CrowdStrike Falcon Endpoint Protection solution reads, with Microsoft's own connector transformation. Runs only on the endpoint family rule: tick endpoint under Family rules too."
+                      "description": "Fills ASimAuthenticationEventLogs, ASimProcessEventLogs and 6 more ASim tables, the table Microsoft's CrowdStrike Falcon Endpoint Protection solution reads, with Microsoft's own connector transformation. Runs on the endpoint family rule and no other: tick endpoint under Family rules too."
                     },
                     {
                       "label": "AWS VPC Flow Logs: AWSVPCFlow",
                       "value": "aws-vpcflow",
-                      "description": "Fills AWSVPCFlow, the table Microsoft's AWS VPC Flow Logs solution reads, with Microsoft's own connector transformation. Runs only on the cloud family rule: tick cloud under Family rules too."
+                      "description": "Fills AWSVPCFlow, the table Microsoft's AWS VPC Flow Logs solution reads, with Microsoft's own connector transformation. Runs on the cloud family rule and no other: tick cloud under Family rules too."
                     },
                     {
                       "label": "Zscaler NSS web logs: CommonSecurityLog",
                       "value": "zscaler-nss-web",
-                      "description": "Fills CommonSecurityLog, the table Microsoft's Zscaler Internet Access solution reads. Runs only on the csl family rule: tick csl under Family rules too."
+                      "description": "Fills CommonSecurityLog, the table Microsoft's Zscaler Internet Access solution reads. Runs on the csl family rule and no other: tick csl under Family rules too."
                     },
                     {
                       "label": "Syslog (ISC BIND, Sophos XG, Veeam): Syslog",
                       "value": "syslog-appliances",
-                      "description": "Fills Syslog, the table Microsoft's ISC Bind, Sophos XG Firewall, Veeam App solution reads. Runs only on the syslog family rule: tick syslog under Family rules too."
+                      "description": "Fills Syslog, the table Microsoft's ISC Bind, Sophos XG Firewall, Veeam App solution reads. Runs on the syslog family rule and no other: tick syslog under Family rules too."
                     },
                     {
                       "label": "Cisco Umbrella (web, DNS, firewall): CiscoUmbrellaWebTraffic_CL, CiscoUmbrellaDNS_CL, CiscoUmbrellaCloudFirewall_CL",
                       "value": "cisco-umbrella",
-                      "description": "Fills CiscoUmbrellaWebTraffic_CL, CiscoUmbrellaDNS_CL, CiscoUmbrellaCloudFirewall_CL, the table Microsoft's CiscoUmbrella solution reads, with Microsoft's own connector transformation. Runs only on the saas family rule: tick saas under Family rules too."
+                      "description": "Fills CiscoUmbrellaWebTraffic_CL, CiscoUmbrellaDNS_CL, CiscoUmbrellaCloudFirewall_CL, the table Microsoft's CiscoUmbrella solution reads, with Microsoft's own connector transformation. Runs on the saas family rule and no other: tick saas under Family rules too."
                     }
                   ],
                   "required": false
@@ -547,7 +547,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "It stores each event once (keeps events a vendor table or ASim table stores out of AbstractEventLogs_CL)",
                 "defaultValue": false,
-                "toolTip": "What: whether that deployment had Store each event once on (Data collection tab). It must describe what that deployment set: the parser reads the ASim tables and the main rule's vendor tables only with it on. When: the form could not read the rule. Consequence: a wrong answer makes the parser miss those events or count them twice. Portal: Log Analytics workspace > Logs, query AbstractEventLogs_CL.",
+                "toolTip": "Says whether that deployment had Store each event once on (Data collection tab). It changes nothing in Azure. With it on, the parser reads the ASim tables and the main rule's vendor tables. We recommend querying AbstractEventLogs_CL in Log Analytics workspace > Logs, so the answer can describe what that deployment set. A wrong answer makes the parser miss those events or count them twice.",
                 "visible": "[and(not(and(and(not(empty(coalesce(steps('content').on_existingDataPlane.dpRule, ''))), not(equals(coalesce(steps('content').on_existingDataPlane.dpRule, ''), 'manual'))), not(empty(if(and(not(empty(coalesce(steps('content').on_existingDataPlane.dpRule, ''))), not(equals(coalesce(steps('content').on_existingDataPlane.dpRule, ''), 'manual'))), coalesce(coalesce(steps('content').on_existingDataPlane.dpRuleApi.properties, parse('{\"dataFlows\":[]}')).dataFlows, parse('[]')), parse('[]')))))), or(steps('content').on_existingDataPlane.ctEnableAsim, not(empty(coalesce(steps('content').on_existingDataPlane.ctNativeVendors, parse('[]'))))))]"
               },
               {
@@ -555,14 +555,14 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "It keeps vendor events out of the ASIM tables",
                 "defaultValue": true,
-                "toolTip": "What: whether that deployment had Store each vendor event once on (Vendor tables tab). It must describe what that deployment set: the parser reads the vendor tables only when it is on. When: answer it when the form could not read the rule; keep on unless that deployment turned it off. Consequence: a wrong answer makes the parser miss vendor events or count them twice. Portal: Log Analytics workspace > Tables.",
+                "toolTip": "Says whether that deployment had Store each vendor event once on (Vendor tables tab). It changes nothing in Azure. With it on, the parser reads the vendor tables. Keep it ticked unless that deployment turned it off, because on is the default. The answer must describe what that deployment set. A wrong answer makes the parser miss vendor events or count them twice.",
                 "visible": "[not(and(and(not(empty(coalesce(steps('content').on_existingDataPlane.dpRule, ''))), not(equals(coalesce(steps('content').on_existingDataPlane.dpRule, ''), 'manual'))), not(empty(if(and(not(empty(coalesce(steps('content').on_existingDataPlane.dpRule, ''))), not(equals(coalesce(steps('content').on_existingDataPlane.dpRule, ''), 'manual'))), coalesce(coalesce(steps('content').on_existingDataPlane.dpRuleApi.properties, parse('{\"dataFlows\":[]}')).dataFlows, parse('[]')), parse('[]'))))))]"
               },
               {
                 "name": "ctLaneFamilies",
                 "type": "Microsoft.Common.DropDown",
                 "label": "Family rules it created",
-                "toolTip": "What: the families that deployment gave a family rule (Vendor tables tab). A family rule keeps its vendors' events only in their tables, so the parser reads them whatever the store-once settings. When: the form could not read the rule; each family-only vendor above needs its family here. Consequence: a family left out makes the parser miss its tables. Portal: Monitor > Data Collection Rules, rules named <main rule>-<family>.",
+                "toolTip": "Lists the families that deployment gave a family rule (Vendor tables tab). It changes nothing in Azure. A family rule keeps its vendors' events in their own tables, so the parser reads them whatever the store-once settings. We recommend checking Monitor > Data Collection Rules for rules named <main rule>-<family>, so the list is exact. A family left out makes the parser miss its tables. Each family-only vendor above needs its family.",
                 "multiLine": true,
                 "constraints": {
                   "allowedValues": [
@@ -602,14 +602,14 @@
                 "name": "ctFamilyOnlyBlock",
                 "type": "Microsoft.Common.TextBox",
                 "label": "Family rule needed",
-                "toolTip": "A vendor table above runs only on its family rule, so the earlier deployment must have created that family: tick it under Family rules it created, or clear the vendor (the template refuses the deployment otherwise).",
-                "placeholder": "Tick the family of each vendor that runs only on its family rule.",
+                "toolTip": "A vendor table above runs on its family rule and nowhere else, so the earlier deployment must have created that family. Tick it under Family rules it created, or clear the vendor, or the template refuses the deployment.",
+                "placeholder": "Tick the family of each vendor that runs on its family rule alone.",
                 "constraints": {
                   "required": true,
                   "validations": [
                     {
                       "isValid": "[equals(1, 2)]",
-                      "message": "A vendor table above runs only on its family rule, so the earlier deployment must have created that family: tick it under Family rules it created, or clear the vendor (the template refuses the deployment otherwise)."
+                      "message": "A vendor table above runs on its family rule and nowhere else, so the earlier deployment must have created that family. Tick it under Family rules it created, or clear the vendor, or the template refuses the deployment."
                     }
                   ]
                 },
@@ -642,14 +642,14 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Install the playbooks (Enrich incident, Verdict, Tune at source)",
                 "defaultValue": true,
-                "toolTip": "What: three Logic Apps that call the Abstract API from an incident: add Abstract context, ask for a verdict, and tune noisy sources at the pipeline. Each has a managed identity and a Microsoft Sentinel API connection. Consequence: they do nothing until run from an incident or an automation rule. Portal: Microsoft Sentinel > Automation > Active playbooks. When: keep on if you plan to use them; clear to install only the package and content.",
+                "toolTip": "Installs three Logic Apps that call the Abstract API from an incident: add context, ask for a verdict, and tune a noisy source at the pipeline. Each playbook gets a managed identity and a Microsoft Sentinel API connection. Keep it on if you plan to use them, so the playbooks are ready under Microsoft Sentinel > Automation > Active playbooks. They do nothing until run from an incident or an automation rule. Logic Apps bill per action.",
                 "visible": true
               },
               {
                 "name": "baseUrlChoice",
                 "type": "Microsoft.Common.DropDown",
                 "label": "Abstract environment",
-                "toolTip": "What: which Abstract API the playbooks call. When: Abstract tells you if your tenant is elsewhere. Consequence: a wrong URL makes every playbook call fail. Portal: the URL you sign in to Abstract with.",
+                "toolTip": "Chooses which Abstract API the playbooks call. It sets a parameter on each playbook. Keep the default, production, unless Abstract tells you your tenant is elsewhere, so the calls reach your tenant. A wrong URL makes every playbook call fail. It is the address you sign in to Abstract with.",
                 "multiLine": true,
                 "constraints": {
                   "allowedValues": [
@@ -671,7 +671,7 @@
                 "name": "baseUrlOther",
                 "type": "Microsoft.Common.TextBox",
                 "label": "Abstract API base URL",
-                "toolTip": "What: the HTTPS base URL of the Abstract API the playbooks call, as Abstract gave it to you, without a trailing slash. When: only if Abstract gave you another environment. Consequence: every playbook call goes to this URL. Portal: Logic app > Parameters.",
+                "toolTip": "Takes the HTTPS base URL of the Abstract API the playbooks call, as Abstract gave it to you. It sets a parameter on each playbook, under Logic app > Parameters. Leave the URL as Abstract gave it, without a trailing slash, so the calls resolve. Every playbook call goes to this URL. Use it for another Abstract environment and nothing else.",
                 "constraints": {
                   "required": true,
                   "validations": [
@@ -688,7 +688,7 @@
                 "name": "abstractVendorAccountId",
                 "type": "Microsoft.Common.TextBox",
                 "label": "Abstract vendor account ID",
-                "toolTip": "What: your Abstract tenant's vendor account ID, sent as x-as-vendor-account-id. When: leave empty to set it later on each playbook (Logic app > Parameters). Portal: in Abstract, your account settings. Consequence: the Abstract API refuses calls without it, so the playbooks fail until it is set.",
+                "toolTip": "Takes your Abstract tenant's vendor account ID. The playbooks send it as x-as-vendor-account-id. It sets a parameter on each playbook, under Logic app > Parameters. We recommend filling it in now, so the playbooks work from the start. Leave it empty to set it later. The Abstract API refuses calls without it, so the playbooks fail until it is set.",
                 "constraints": {
                   "required": false,
                   "validations": []
@@ -702,7 +702,7 @@
                 "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))]",
                 "options": {
                   "icon": "Info",
-                  "text": "The playbooks use the vendor account ID, the Abstract API key and the Abstract environment you gave for the Abstract destinations on the Abstract app tab, so this tab does not ask for them."
+                  "text": "The playbooks use the vendor account ID, the Abstract API key and the Abstract environment you gave for the Abstract destinations on the Abstract app tab. This tab does not ask for them again."
                 }
               },
               {
@@ -710,7 +710,7 @@
                 "type": "Microsoft.Common.OptionsGroup",
                 "label": "Store my Abstract API key now",
                 "defaultValue": "Later",
-                "toolTip": "What: where the playbooks read the Abstract API key: stored now in a new or existing vault here, a secret you made, or 'Later'. When: the first two if you have the key. Consequence: a stored key is a secure parameter only, and each playbook gets Key Vault Secrets User on it; Responder is granted in every mode; with no key the playbooks only comment that it is missing; on a rerun Later keeps the current secret. Portal: Key vaults > the vault > Objects > Secrets.",
+                "toolTip": "Chooses where the playbooks read the Abstract API key. The two Key Vault options store the key here and give each playbook Key Vault Secrets User on it. I already have a secret points at your own. Later stores nothing. We recommend a Key Vault option if you have the key, so the playbooks work at once. With no key the playbooks comment that it is missing. Responder is granted in every mode. On a rerun, Later keeps the current secret.",
                 "constraints": {
                   "allowedValues": [
                     {
@@ -741,7 +741,7 @@
                   "password": "Abstract API key",
                   "confirmPassword": "Confirm the Abstract API key"
                 },
-                "toolTip": "What: the Abstract API key the playbooks send to Abstract. It is written as a Key Vault secret and sent to the template as a secure parameter only. When: have the key Abstract issued for your tenant to hand; choose 'Later' if you do not. Consequence: anyone who can read the secret can call the Abstract API as your tenant; a later run that stores the key again writes a new version. Portal: Key vaults > the vault > Objects > Secrets > the secret.",
+                "toolTip": "Takes the Abstract API key the playbooks send to Abstract. The deployment writes it as a Key Vault secret. The key reaches the template as a secure parameter and nowhere else. We recommend the key Abstract issued for your tenant. Choose Later if it is not to hand, so the deployment can go ahead. Anyone who can read the secret can call the Abstract API as your tenant. A rerun that stores the key writes a new version.",
                 "constraints": {
                   "required": true,
                   "regex": "^\\S+$",
@@ -756,7 +756,7 @@
                 "name": "kvNameNew",
                 "type": "Microsoft.Common.TextBox",
                 "label": "New Key Vault name",
-                "toolTip": "What: the vault this deployment creates, with Azure RBAC, soft delete and purge protection. When: a first install; follow your naming standard. Consequence: unique across Azure and fixed; a deleted vault keeps its name 7 days; a vault already here is refused (recreating resets its network settings). The form checks the name with Azure and the deleted vaults as you type. Portal: Key vaults, and Key vaults > Manage deleted vaults.",
+                "toolTip": "Names the vault this deployment creates, with Azure RBAC, soft delete and purge protection. The deployment creates the vault in this resource group. The form checks the name with Azure and the deleted vaults as you type. We recommend a name from your naming standard, because a vault name is unique across Azure and fixed. A deleted vault keeps its name for 7 days. A vault already here is refused, because recreating it resets its network settings.",
                 "constraints": {
                   "required": true,
                   "validations": [
@@ -766,15 +766,15 @@
                     },
                     {
                       "isValid": "[empty(filter(coalesce(steps('playbooks').on_playbooks.kvListApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower(coalesce(steps('playbooks').on_playbooks.kvNameNew, '')))))]",
-                      "message": "A Key Vault with this name is already in this resource group. Choose 'In an existing Key Vault' and pick it: creating it again would reset its network settings to public access."
+                      "message": "A Key Vault with this name is already in this resource group. Choose In an existing Key Vault and pick it, because creating it again would reset its network settings to public access."
                     },
                     {
                       "isValid": "[empty(filter(coalesce(steps('playbooks').on_playbooks.kvDeletedApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower(coalesce(steps('playbooks').on_playbooks.kvNameNew, '')))))]",
-                      "message": "A deleted Key Vault with this name is still held under purge protection (up to 7 days after it was deleted), so Azure refuses the name. Pick another name, or recover that vault and choose 'In an existing Key Vault'."
+                      "message": "A deleted Key Vault with this name is still held under purge protection, for up to 7 days after the delete, so Azure refuses the name. Pick another name, or recover that vault and choose In an existing Key Vault."
                     },
                     {
                       "isValid": "[or(empty(coalesce(steps('playbooks').on_playbooks.kvNameNew, '')), coalesce(steps('playbooks').on_playbooks.kvNameApi.nameAvailable, bool('true')))]",
-                      "message": "Azure says this Key Vault name is taken (a vault anywhere in Azure, possibly one an earlier run created here). Pick another name, or choose 'In an existing Key Vault' to reuse a vault in this resource group."
+                      "message": "Azure says this Key Vault name is taken by a vault somewhere in Azure, possibly one an earlier run created here. Pick another name, or choose In an existing Key Vault to reuse a vault in this resource group."
                     }
                   ]
                 },
@@ -787,7 +787,7 @@
                 "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))), equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), not(empty(filter(coalesce(steps('playbooks').on_playbooks.kvListApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower(coalesce(steps('playbooks').on_playbooks.kvNameNew, '')))))))]",
                 "options": {
                   "icon": "Warning",
-                  "text": "[concat('Key Vault ', coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), ' is already in this resource group. Choose In an existing Key Vault and pick it: Create new would apply the new-vault settings to it again and reopen a vault you locked down.')]"
+                  "text": "[concat('Key Vault ', coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), ' is already in this resource group. Choose In an existing Key Vault and pick it. Creating it again would re-apply the new-vault settings and reopen a vault you locked down.')]"
                 }
               },
               {
@@ -822,7 +822,7 @@
                 "name": "kvExisting",
                 "type": "Microsoft.Common.DropDown",
                 "label": "Existing Key Vault in this resource group",
-                "toolTip": "What: the Key Vaults in this resource group, read live, each marked with its permission model. When: pick the vault your team keeps integration secrets in. Consequence: the key is written into it as a new secret (or a new version of it); nothing else in the vault changes. Portal: Key vaults, filtered to this resource group.",
+                "toolTip": "Lists the Key Vaults in this resource group, read live, each marked with its permission model. The key is written as a new secret, or a new version. Nothing else in the vault changes. We recommend the vault your team keeps integration secrets in, so the key sits with the others. An access-policy vault ignores the role grant. The vault must allow Azure Resource Manager for template deployment.",
                 "multiLine": true,
                 "constraints": {
                   "allowedValues": "[if(empty(coalesce(steps('playbooks').on_playbooks.kvListApi.value, parse('[]'))), parse('[{\"label\":\"No Key Vault in this resource group\",\"value\":\"\"}]'), map(coalesce(steps('playbooks').on_playbooks.kvListApi.value, parse('[]')), (v) => parse(concat('{\"label\":\"', v.name, '\",\"description\":\"', v.location, ', ', if(coalesce(v.properties.enableRbacAuthorization, bool('false')), 'Azure RBAC permissions', 'access policies: the role grant does not apply'), '\",\"value\":\"', v.name, '\"}'))))]",
@@ -855,14 +855,14 @@
                 "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), not(empty(coalesce(steps('playbooks').on_playbooks.kvExisting, ''))), not(coalesce(coalesce(first(filter(coalesce(steps('playbooks').on_playbooks.kvListApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower(coalesce(steps('playbooks').on_playbooks.kvExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).properties.enableRbacAuthorization, bool('false'))))]",
                 "options": {
                   "icon": "Warning",
-                  "text": "This vault uses access policies, not Azure RBAC, so the Key Vault Secrets User grant has no effect there. After the deployment, add an access policy with the Get secret permission for each playbook (Key vaults > the vault > Access policies), or pick a vault that uses Azure role-based access control."
+                  "text": "This vault uses access policies, not Azure RBAC, so the Key Vault Secrets User grant has no effect there. After the deployment, add an access policy with the Get secret permission for each playbook (Key vaults > the vault > Access policies). Or pick a vault that uses Azure role-based access control."
                 }
               },
               {
                 "name": "apiKeySecretName",
                 "type": "Microsoft.Common.TextBox",
                 "label": "Secret name",
-                "toolTip": "What: the name of the secret that holds the key. When: keep abstract-api-key unless your naming standard says otherwise. Consequence: a secret of that name already in the vault gets a new version, and the playbooks read the latest version. Portal: Key vaults > the vault > Objects > Secrets.",
+                "toolTip": "Names the secret that holds the key. The deployment writes a secret of that name, or a new version of one already in the vault. Keep the default, abstract-api-key, unless your naming standard says otherwise, so it matches the destinations' default. A secret of that name already in the vault gets a new version, and the playbooks read it from then on.",
                 "constraints": {
                   "required": true,
                   "validations": [
@@ -880,7 +880,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Grant the playbooks their roles",
                 "defaultValue": true,
-                "toolTip": "What: gives each playbook Key Vault Secrets User on this secret only and Microsoft Sentinel Responder on the workspace. When: keep on unless another process grants roles. Consequence: needs Owner or User Access Administrator here; cleared, the playbooks fail until both are granted. A role already held from an outside assignment is skipped for all three (RoleAssignmentExists). Portal: the secret, and the workspace > Access control (IAM).",
+                "toolTip": "Gives each playbook Key Vault Secrets User on this secret and Microsoft Sentinel Responder on the workspace. It adds role assignments on the secret and the workspace. Keep it on unless another process grants roles, so the playbooks work once installed. It needs Owner or User Access Administrator here. Cleared, the playbooks fail until both roles are granted. A role held from an outside assignment is skipped for all three (RoleAssignmentExists).",
                 "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, or(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))))]"
               },
               {
@@ -929,7 +929,7 @@
                 "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, if(and(steps('playbooks').on_playbooks.deployPlaybooks, or(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')))), steps('playbooks').on_playbooks.grantPlaybookRoles, bool('true')), not(empty(filter(if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), equals(basics('workspaceMode'), 'new')), parse('[]'), coalesce(steps('playbooks').on_playbooks.raWsApi.value, parse('[]'))), (a) => and(contains(toLower(coalesce(a.properties.roleDefinitionId, '')), '3e150937-b8fe-4cfb-8069-0eaf05ecd056'), equals(toLower(coalesce(a.properties.scope, '')), toLower(concat(concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name), '/providers/Microsoft.OperationalInsights/workspaces/', coalesce(basics('workspaceExisting'), 'none')))), not(startsWith(coalesce(a.properties.description, ''), 'Abstract playbook ')), or(equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_verdict.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_tune.identity, parse('{\"principalId\":\"\"}')).principalId, ''))))))))]",
                 "options": {
                   "icon": "Info",
-                  "text": "[concat('Microsoft Sentinel Responder on this workspace is already assigned to ', string(length(filter(if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), equals(basics('workspaceMode'), 'new')), parse('[]'), coalesce(steps('playbooks').on_playbooks.raWsApi.value, parse('[]'))), (a) => and(contains(toLower(coalesce(a.properties.roleDefinitionId, '')), '3e150937-b8fe-4cfb-8069-0eaf05ecd056'), equals(toLower(coalesce(a.properties.scope, '')), toLower(concat(concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name), '/providers/Microsoft.OperationalInsights/workspaces/', coalesce(basics('workspaceExisting'), 'none')))), not(startsWith(coalesce(a.properties.description, ''), 'Abstract playbook ')), or(equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_verdict.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_tune.identity, parse('{\"principalId\":\"\"}')).principalId, ''))))))), ' of the three Abstract playbooks by an assignment made outside this deployment, so the deployment does not grant it: a second assignment fails with RoleAssignmentExists. Grant it yourself to any playbook that lacks it: the workspace > Access control (IAM).')]"
+                  "text": "[concat('Microsoft Sentinel Responder on this workspace is already assigned to ', string(length(filter(if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), equals(basics('workspaceMode'), 'new')), parse('[]'), coalesce(steps('playbooks').on_playbooks.raWsApi.value, parse('[]'))), (a) => and(contains(toLower(coalesce(a.properties.roleDefinitionId, '')), '3e150937-b8fe-4cfb-8069-0eaf05ecd056'), equals(toLower(coalesce(a.properties.scope, '')), toLower(concat(concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name), '/providers/Microsoft.OperationalInsights/workspaces/', coalesce(basics('workspaceExisting'), 'none')))), not(startsWith(coalesce(a.properties.description, ''), 'Abstract playbook ')), or(equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_verdict.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_tune.identity, parse('{\"principalId\":\"\"}')).principalId, ''))))))), ' of the three Abstract playbooks by an assignment made outside this deployment. The deployment does not grant it, because a second assignment fails with RoleAssignmentExists. Grant it yourself to any playbook that lacks it, under the workspace > Access control (IAM).')]"
                 }
               },
               {
@@ -938,7 +938,7 @@
                 "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, or(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))), if(and(steps('playbooks').on_playbooks.deployPlaybooks, or(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')))), steps('playbooks').on_playbooks.grantPlaybookRoles, bool('true')), not(empty(filter(if(or(not(or(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')))), empty(if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), '', if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), coalesce(steps('playbooks').on_playbooks.kvExisting, ''), ''))))), parse('[]'), coalesce(steps('playbooks').on_playbooks.raSecretApi.value, parse('[]'))), (a) => and(contains(toLower(coalesce(a.properties.roleDefinitionId, '')), '4633458b-17de-408a-b874-0445c86b69e6'), equals(toLower(coalesce(a.properties.scope, '')), toLower(concat(concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name), '/providers/Microsoft.KeyVault/vaults/', if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), '', if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), coalesce(steps('playbooks').on_playbooks.kvExisting, ''), ''))), '/secrets/', if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), 'abstract-api-key', coalesce(steps('playbooks').on_playbooks.apiKeySecretName, 'abstract-api-key'))))), not(startsWith(coalesce(a.properties.description, ''), 'Abstract playbook ')), or(equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_verdict.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_tune.identity, parse('{\"principalId\":\"\"}')).principalId, ''))))))))]",
                 "options": {
                   "icon": "Info",
-                  "text": "[concat('Key Vault Secrets User on the secret is already assigned to ', string(length(filter(if(or(not(or(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')))), empty(if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), '', if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), coalesce(steps('playbooks').on_playbooks.kvExisting, ''), ''))))), parse('[]'), coalesce(steps('playbooks').on_playbooks.raSecretApi.value, parse('[]'))), (a) => and(contains(toLower(coalesce(a.properties.roleDefinitionId, '')), '4633458b-17de-408a-b874-0445c86b69e6'), equals(toLower(coalesce(a.properties.scope, '')), toLower(concat(concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name), '/providers/Microsoft.KeyVault/vaults/', if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), '', if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), coalesce(steps('playbooks').on_playbooks.kvExisting, ''), ''))), '/secrets/', if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), 'abstract-api-key', coalesce(steps('playbooks').on_playbooks.apiKeySecretName, 'abstract-api-key'))))), not(startsWith(coalesce(a.properties.description, ''), 'Abstract playbook ')), or(equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_verdict.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_tune.identity, parse('{\"principalId\":\"\"}')).principalId, ''))))))), ' of the three Abstract playbooks by an assignment made outside this deployment, so the deployment does not grant it: a second assignment fails with RoleAssignmentExists. Grant it yourself to any playbook that lacks it: the secret > Access control (IAM).')]"
+                  "text": "[concat('Key Vault Secrets User on the secret is already assigned to ', string(length(filter(if(or(not(or(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')))), empty(if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), '', if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), coalesce(steps('playbooks').on_playbooks.kvExisting, ''), ''))))), parse('[]'), coalesce(steps('playbooks').on_playbooks.raSecretApi.value, parse('[]'))), (a) => and(contains(toLower(coalesce(a.properties.roleDefinitionId, '')), '4633458b-17de-408a-b874-0445c86b69e6'), equals(toLower(coalesce(a.properties.scope, '')), toLower(concat(concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name), '/providers/Microsoft.KeyVault/vaults/', if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), '', if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), if(equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), coalesce(steps('playbooks').on_playbooks.kvExisting, ''), ''))), '/secrets/', if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), 'abstract-api-key', coalesce(steps('playbooks').on_playbooks.apiKeySecretName, 'abstract-api-key'))))), not(startsWith(coalesce(a.properties.description, ''), 'Abstract playbook ')), or(equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_verdict.identity, parse('{\"principalId\":\"\"}')).principalId, '')), equals(coalesce(a.properties.principalId, ''), coalesce(coalesce(steps('playbooks').on_playbooks.pb_tune.identity, parse('{\"principalId\":\"\"}')).principalId, ''))))))), ' of the three Abstract playbooks by an assignment made outside this deployment. The deployment does not grant it, because a second assignment fails with RoleAssignmentExists. Grant it yourself to any playbook that lacks it, under the secret > Access control (IAM).')]"
                 }
               },
               {
@@ -947,7 +947,7 @@
                 "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))), equals(steps('playbooks').on_playbooks.apiKeyMode, 'later'), not(empty(coalesce(coalesce(coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.properties, parse('{\"parameters\":{\"keyVaultSecretUri\":{\"value\":\"\"}}}')).parameters, parse('{\"keyVaultSecretUri\":{\"value\":\"\"}}')).keyVaultSecretUri, parse('{\"value\":\"\"}')).value, ''))))]",
                 "options": {
                   "icon": "Info",
-                  "text": "[concat('The installed playbooks read the Abstract API key from ', coalesce(coalesce(coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.properties, parse('{\"parameters\":{\"keyVaultSecretUri\":{\"value\":\"\"}}}')).parameters, parse('{\"keyVaultSecretUri\":{\"value\":\"\"}}')).keyVaultSecretUri, parse('{\"value\":\"\"}')).value, ''), '. Later keeps that secret: this deployment gives the same URI to the playbooks it installs again.')]"
+                  "text": "[concat('The installed playbooks read the Abstract API key from ', coalesce(coalesce(coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.properties, parse('{\"parameters\":{\"keyVaultSecretUri\":{\"value\":\"\"}}}')).parameters, parse('{\"keyVaultSecretUri\":{\"value\":\"\"}}')).keyVaultSecretUri, parse('{\"value\":\"\"}')).value, ''), '. Later keeps that secret. This deployment gives the same URI to the playbooks it installs again.')]"
                 }
               },
               {
@@ -955,7 +955,7 @@
                 "type": "Microsoft.Common.OptionsGroup",
                 "label": "Your Abstract API key secret",
                 "defaultValue": "Pick a secret",
-                "toolTip": "What: how to find the secret you made yourself. The key itself never enters this deployment. When: 'Pick a secret' lists vaults and their secrets; 'Enter the URI' for a vault you cannot list. Consequence: a wrong secret fails each playbook at its first Abstract call. When: you chose 'I already have a secret' above. Portal: Key vaults > the vault > Objects > Secrets.",
+                "toolTip": "Chooses how to find the secret you made yourself. The key itself never enters this deployment. It changes nothing in the vault. The playbooks get the secret's URI. We recommend Pick a secret, so the URI is copied exactly. Enter the URI suits a vault you cannot list. A wrong secret fails each playbook when it calls Abstract.",
                 "constraints": {
                   "allowedValues": [
                     {
@@ -976,7 +976,7 @@
                 "type": "Microsoft.Solutions.ResourceSelector",
                 "label": "Key Vault",
                 "resourceType": "Microsoft.KeyVault/vaults",
-                "toolTip": "What: the vaults in your subscriptions that you can see. Pick the one that holds (or will hold) the Abstract API key. Consequence: none on the vault; the deployment does not change it. When: keep the API key in one vault you control. Portal: Key vaults.",
+                "toolTip": "Lists the vaults in your subscriptions that you can see. The deployment does not change the vault. We recommend the vault that holds the Abstract API key, so the secret list below fills in. A vault whose secrets you cannot list shows none. Choose Enter the URI then.",
                 "options": {
                   "filter": {
                     "subscription": "onBasics"
@@ -996,7 +996,7 @@
                 "name": "kvSecret",
                 "type": "Microsoft.Common.DropDown",
                 "label": "Secret holding the Abstract API key",
-                "toolTip": "What: the vault's secrets, listed through Azure Resource Manager (names and URIs only; values are never read). Consequence: the playbooks read the latest version of this secret on every run, so rotating the key needs no redeploy. When: pick the secret that holds the Abstract API key. Portal: Key vault > Objects > Secrets.",
+                "toolTip": "Lists the vault's secrets through Azure Resource Manager: names and URIs, never values. The playbooks get this secret's URI and read its latest version on every run. We recommend the secret that holds the Abstract API key, so the playbooks pick up a rotated key with no redeploy. The list is empty when you lack permission to list secrets.",
                 "multiLine": true,
                 "constraints": {
                   "allowedValues": "[if(empty(coalesce(steps('playbooks').on_playbooks.secretsApi.value, parse('[]'))), parse('[{\"label\":\"No secrets in this vault (or no permission to list them)\",\"value\":\"\"}]'), map(coalesce(steps('playbooks').on_playbooks.secretsApi.value, parse('[]')), (s) => parse(concat('{\"label\":\"', s.name, '\",\"description\":\"', s.properties.secretUri, '\",\"value\":\"', s.properties.secretUri, '\"}'))))]",
@@ -1008,7 +1008,7 @@
                 "name": "kvUriManual",
                 "type": "Microsoft.Common.TextBox",
                 "label": "Secret URI",
-                "toolTip": "What: the secret's URI with the Key Vault API version, as the playbooks call it. Find it: Key vault > Objects > Secrets > the secret > Secret Identifier, then add ?api-version=7.4. When: the vault cannot be listed from this form. Consequence: a wrong URI fails at the first Abstract call of each playbook.",
+                "toolTip": "Takes the secret's URI with the Key Vault API version, as the playbooks call it. The playbooks read the key from this URI. We recommend copying the Secret Identifier from Key vault > Objects > Secrets > the secret, then adding ?api-version=7.4, so the format is exact. A wrong URI fails each playbook when it calls Abstract.",
                 "constraints": {
                   "required": true,
                   "validations": [
@@ -1027,7 +1027,7 @@
                 "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))), equals(steps('playbooks').on_playbooks.apiKeyMode, 'secret'))]",
                 "options": {
                   "icon": "Info",
-                  "text": "After the deployment, give each playbook's managed identity 'Key Vault Secrets User' on your secret (Key vault > Objects > Secrets > the secret > Access control (IAM)). The deployment grants that role only on a key it stores; it grants 'Microsoft Sentinel Responder' on the workspace itself."
+                  "text": "After the deployment, give each playbook's managed identity Key Vault Secrets User on your secret (Key vault > Objects > Secrets > the secret > Access control (IAM)). The deployment grants that role on a key it stores, and not on yours. It grants Microsoft Sentinel Responder on the workspace itself."
                 }
               },
               {
@@ -1036,14 +1036,14 @@
                 "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, or(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')), or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))), not(steps('playbooks').on_playbooks.grantPlaybookRoles))]",
                 "options": {
                   "icon": "Info",
-                  "text": "Grant the playbooks their roles is cleared: after the deployment, give each playbook's managed identity 'Key Vault Secrets User' on the secret and 'Microsoft Sentinel Responder' on the workspace yourself."
+                  "text": "Grant the playbooks their roles is cleared. After the deployment, give each playbook's managed identity Key Vault Secrets User on the secret and Microsoft Sentinel Responder on the workspace yourself, or the playbooks fail."
                 }
               },
               {
                 "name": "lookbackHours",
                 "type": "Microsoft.Common.DropDown",
                 "label": "Enrich-incident lookback",
-                "toolTip": "What: how far back the Enrich-incident playbook searches Abstract for related events. Consequence: a longer window finds more context and takes longer to run. When: 24 hours suits most SOCs. Portal: Logic app > Parameters.",
+                "toolTip": "Sets how far back the Enrich-incident playbook searches Abstract for related events. It sets a parameter on the playbook, under Logic app > Parameters. Keep the default, 24 hours, because it suits most SOCs. A longer window finds more context and takes longer to run.",
                 "multiLine": true,
                 "constraints": {
                   "allowedValues": [
@@ -1085,7 +1085,7 @@
                 "name": "verdictConfidenceThreshold",
                 "type": "Microsoft.Common.DropDown",
                 "label": "ASTRO Verdict: least confidence to act on",
-                "toolTip": "What: the ASTRO confidence at or above which the Verdict playbook records the verdict on the incident and acts on it. Below it the playbook only comments; a confidence of 0 is never acted on. Consequence: a lower value acts on weaker verdicts. When: keep 80 until you have reviewed ASTRO's verdicts for a while. Portal: Logic app Abstract-Verdict > Parameters.",
+                "toolTip": "Sets the ASTRO confidence at or above which the Verdict playbook records the verdict on the incident and acts on it. It sets a parameter on Logic app Abstract-Verdict. Below it the playbook comments and changes nothing. A confidence of 0 is never acted on. Keep the default, 80, until you have reviewed ASTRO's verdicts for a while, so that weak verdicts change nothing. A lower value acts on weaker verdicts.",
                 "multiLine": true,
                 "constraints": {
                   "allowedValues": [
@@ -1128,7 +1128,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "ASTRO Verdict: close benign and false-positive incidents",
                 "defaultValue": false,
-                "toolTip": "What: lets the Verdict playbook close an incident whose verdict is benign or a false positive at or above the confidence above, with the matching classification. Consequence: off, it only comments. When: once you trust ASTRO's benign verdicts at this confidence. Portal: Logic app Abstract-Verdict > Parameters.",
+                "toolTip": "Lets the Verdict playbook close an incident whose verdict is benign or a false positive at or above the confidence above. It sets a parameter on Logic app Abstract-Verdict. The playbook closes with the matching classification. Leave it off until you trust ASTRO's benign verdicts at this confidence, so that no real incident is closed by mistake. Turned on, incidents close with no analyst looking at them. Off, the playbook comments instead.",
                 "visible": "[steps('playbooks').on_playbooks.deployPlaybooks]"
               },
               {
@@ -1137,21 +1137,21 @@
                 "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'secret'))]",
                 "options": {
                   "icon": "Warning",
-                  "text": "With a secret you already have, the deployment cannot read the key: after it, set the key on each of the three API connections abstractsecurity-Abstract-Enrich-Incident, -Abstract-Verdict and -Abstract-Tune-At-Source (API connection > Edit API connection > API key: Bearer and the key), or each playbook run fails with HTTP 401 and comments that on the incident. Choose 'In a new Key Vault' or 'In an existing Key Vault' to have the deployment set it."
+                  "text": "With a secret you already have, the deployment cannot read the key. After it, set the key on each of the three API connections abstractsecurity-Abstract-Enrich-Incident, -Abstract-Verdict and -Abstract-Tune-At-Source (API connection > Edit API connection > API key: Bearer and the key). Until then each playbook run fails with HTTP 401 and says so on the incident. Choose a Key Vault option above to have the deployment set it."
                 }
               },
               {
                 "name": "kvTemplateDeploymentBlock",
                 "type": "Microsoft.Common.TextBox",
                 "label": "Key Vault: template deployment is off",
-                "toolTip": "The playbooks' Abstract connections read the key from this vault through a Key Vault reference, which Azure refuses while the vault's 'Azure Resource Manager for template deployment' is off. Turn it on (Key vault > Settings > Access configuration), then reopen this form, or choose 'In a new Key Vault'.",
-                "placeholder": "The playbooks' Abstract connections read the key from this vault through a Key Vault reference, which Azure refuses while the vault's 'Azure Resource Manager for template deployment' is off. Turn it on (Key vault > Settings > Access configuration), then reopen this form, or choose 'In a new Key Vault'.",
+                "toolTip": "The playbooks' Abstract connections read the key from this vault through a Key Vault reference. Azure refuses that while the vault's Azure Resource Manager for template deployment is off. Turn it on under Key vault > Settings > Access configuration and reopen this form, or choose In a new Key Vault.",
+                "placeholder": "The playbooks' Abstract connections read the key from this vault through a Key Vault reference. Azure refuses that while the vault's Azure Resource Manager for template deployment is off. Turn it on under Key vault > Settings > Access configuration and reopen this form, or choose In a new Key Vault.",
                 "constraints": {
                   "required": true,
                   "validations": [
                     {
                       "isValid": "[equals(1, 2)]",
-                      "message": "The playbooks' Abstract connections read the key from this vault through a Key Vault reference, which Azure refuses while the vault's 'Azure Resource Manager for template deployment' is off. Turn it on (Key vault > Settings > Access configuration), then reopen this form, or choose 'In a new Key Vault'."
+                      "message": "The playbooks' Abstract connections read the key from this vault through a Key Vault reference. Azure refuses that while the vault's Azure Resource Manager for template deployment is off. Turn it on under Key vault > Settings > Access configuration and reopen this form, or choose In a new Key Vault."
                     }
                   ]
                 },
@@ -1170,7 +1170,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Automation rules that run Verdict and Tune at source",
                 "defaultValue": false,
-                "toolTip": "What: two automation rules that run the Verdict and Tune-at-source playbooks on new incidents. Consequence: the deployment FAILS unless Microsoft Sentinel's own app (Azure Security Insights) holds 'Microsoft Sentinel Automation Contributor' on this resource group, granted about 10 minutes earlier. The form checks for that role below. When: only after the role above has been granted. Portal: Microsoft Sentinel > Automation.",
+                "toolTip": "Installs two automation rules that run the Verdict and Tune-at-source playbooks on new incidents. It adds two automation rules, on or off as Turn the automation rules on says. Leave it off until the role below is granted, because the deployment FAILS without it. Azure Security Insights, Sentinel's own app, must hold Microsoft Sentinel Automation Contributor on this resource group, granted about 10 minutes earlier. The form checks for it below.",
                 "visible": "[steps('playbooks').on_playbooks.deployPlaybooks]"
               },
               {
@@ -1179,7 +1179,7 @@
                 "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, steps('playbooks').on_playbooks.deployPlaybookAutomationRules, not(empty(filter(coalesce(steps('playbooks').on_playbooks.raApi.value, parse('[]')), (a) => contains(toLower(a.properties.roleDefinitionId), 'f4c81013-99ee-4d62-a7ee-b3f1f648599a')))))]",
                 "options": {
                   "icon": "Info",
-                  "text": "A 'Microsoft Sentinel Automation Contributor' assignment exists on this resource group. Make sure it is held by Azure Security Insights (app ID 98785600-1bb7-4fb9-b9fa-19afe2c8a360)."
+                  "text": "A Microsoft Sentinel Automation Contributor assignment exists on this resource group. Check that Azure Security Insights holds it (app ID 98785600-1bb7-4fb9-b9fa-19afe2c8a360)."
                 }
               },
               {
@@ -1188,21 +1188,21 @@
                 "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, steps('playbooks').on_playbooks.deployPlaybookAutomationRules, not(not(empty(filter(coalesce(steps('playbooks').on_playbooks.raApi.value, parse('[]')), (a) => contains(toLower(a.properties.roleDefinitionId), 'f4c81013-99ee-4d62-a7ee-b3f1f648599a'))))))]",
                 "options": {
                   "icon": "Error",
-                  "text": "No 'Microsoft Sentinel Automation Contributor' assignment was found on this resource group, so this deployment would fail. Clear the box, or first run in Cloud Shell: az role assignment create --assignee 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --role \"Microsoft Sentinel Automation Contributor\" --scope <this resource group's ID>, then wait about 10 minutes."
+                  "text": "No Microsoft Sentinel Automation Contributor assignment was found on this resource group, so this deployment would fail. Clear the box, or grant the role in Cloud Shell and wait about 10 minutes before you deploy. The command is az role assignment create --assignee 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --role \"Microsoft Sentinel Automation Contributor\" --scope <this resource group's ID>."
                 }
               },
               {
                 "name": "autoRoleBlock",
                 "type": "Microsoft.Common.TextBox",
                 "label": "Automation role missing",
-                "toolTip": "Clear the box above, or grant the role first and start again.",
-                "placeholder": "Clear the box above, or grant the role first and start again.",
+                "toolTip": "Clear the box above, or grant the role and start again.",
+                "placeholder": "Clear the box above, or grant the role and start again.",
                 "constraints": {
                   "required": true,
                   "validations": [
                     {
                       "isValid": "[equals(1, 2)]",
-                      "message": "Clear the box above, or grant the role first and start again."
+                      "message": "Clear the box above, or grant the role and start again."
                     }
                   ]
                 },

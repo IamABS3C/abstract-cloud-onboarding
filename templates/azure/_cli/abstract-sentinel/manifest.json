@@ -115,7 +115,7 @@
    {
     "value": "content",
     "label": "Content (Azure resources already in place)",
-    "text": "Installs the Abstract content into a workspace whose Azure resources (endpoint, rule, tables) an earlier deployment created: the data connector page, the ASim_AbstractEvent parser, analytics rules (installed disabled), hunting queries, workbooks, playbooks and automation rules."
+    "text": "Installs the Abstract content into a workspace where an earlier deployment made the Azure resources (endpoint, rule, tables). That is the data connector page, the ASim_AbstractEvent parser, analytics rules (installed disabled), hunting queries, workbooks, playbooks and automation rules."
    },
    {
     "value": "dataplane-content",
@@ -370,11 +370,11 @@
    }
   ],
   "texts": {
-   "nativeVendors": "Vendors whose own Sentinel table Abstract also fills, so the vendor's Microsoft solution reads Abstract data unchanged.",
-   "laneFamilies": "Families of vendor tables that get a Data Collection Rule of their own on the same endpoint (each family's vendors are in its description).",
-   "excludeAsimFromAbstractTable": "An event a vendor table or ASim table stores is not also written to AbstractEventLogs_CL, so it is stored and billed once; works with vendor tables, ASIM, or both.",
-   "installContentHubSolutions": "Installs from Content hub each selected vendor's Microsoft solution and the solutions whose rules read its table (listed below).",
-   "principalIdManual": "The Object ID of the app's service principal (enterprise application), not its client ID."
+   "nativeVendors": "Chooses vendors whose own Sentinel table Abstract also fills, so the vendor's Microsoft solution reads Abstract data unchanged. Each table adds one dataflow, and CrowdStrike FDR adds nine. We recommend a vendor when you use its solution and no Microsoft connector collects it, so the events do not arrive twice. An event goes to one vendor table, the earliest in the order below the list. The vendor's solution is in Microsoft Sentinel > Content hub.",
+   "laneFamilies": "Gives families of vendor tables a Data Collection Rule of their own on the same endpoint. It creates a rule per family, <main rule>-<family>, keeping what its vendor tables select. We recommend a family when the main rule nears 20 dataflows, so it stays within the Azure limit. Some vendors need theirs. Each family rule needs its own Abstract destination (output laneDataCollectionRules). Left empty, every vendor stays on the main rule.",
+   "excludeAsimFromAbstractTable": "Keeps an event that a vendor table or ASim table stores out of AbstractEventLogs_CL. It works with vendor tables, ASIM, or both. It adds a filter to the rule's transformation, so each event is stored and billed once. We recommend turning it on, because a second copy doubles the bill. Leave it off if your own report needs that copy. Your queries that read AbstractEventLogs_CL alone stop seeing those events. This solution's rules and parser read the other tables too.",
+   "installContentHubSolutions": "Installs from Content hub each selected vendor's Microsoft solution, and the solutions whose rules read its table (listed below). It adds connector pages, rule templates, hunting queries, workbooks and parsers, but no rule, table or polling connector. We recommend it unless they are installed already, so the content is ready. A script runs with Microsoft Sentinel Contributor here, which Azure Policy can block. Output contentHubSkippedLanes names vendors with none.",
+   "principalIdManual": "Takes the Object ID of the app's service principal, not its client ID. Use it when the picker cannot find the app, or Abstract gave you an Object ID. The deployment grants this Object ID Monitoring Metrics Publisher on the rule. We recommend copying it from Entra ID > Enterprise applications > the app > Overview, so it is exact. az ad sp show --id <client-id> --query id -o tsv prints it too. A wrong ID fails the deployment or grants the role to the wrong identity."
   }
  },
  "items": [
@@ -441,7 +441,7 @@
    "what": "The full template with the choices in your settings: Azure resources, content and playbooks, the same as the portal form.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "4497aed312e8e9547fc7aaae269373215945e5b0daa6a8852b5d8da2b45d24c7",
+   "sha256": "d7a279bc938f8aec7692a47379b0bc94b8b7bd8a1514e856498d791b15279ea6",
    "deployment": "azure-destination-sentinel-solution",
    "inputs": [],
    "own": [
@@ -946,7 +946,7 @@
    "what": "The Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule with its transformations, and the vendor, ASIM and lake routes in your settings.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "4497aed312e8e9547fc7aaae269373215945e5b0daa6a8852b5d8da2b45d24c7",
+   "sha256": "d7a279bc938f8aec7692a47379b0bc94b8b7bd8a1514e856498d791b15279ea6",
    "deployment": "abstract-sentinel-intake",
    "inputs": [],
    "own": [
@@ -1416,7 +1416,7 @@
    "what": "The data connector page, the ASim_AbstractEvent parser, analytics rules (installed off), hunting queries, the workbook and the incident-labelling automation rule.",
    "needs": "Contributor on the resource group, and the Data collection item installed.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "4497aed312e8e9547fc7aaae269373215945e5b0daa6a8852b5d8da2b45d24c7",
+   "sha256": "d7a279bc938f8aec7692a47379b0bc94b8b7bd8a1514e856498d791b15279ea6",
    "deployment": "abstract-sentinel-content",
    "inputs": [],
    "own": [
@@ -4421,7 +4421,7 @@
    "what": "The four Abstract workbooks, linked to each other: Operations, Detection & Response, Cost & Value, and Discovery & Assessment. Installs the parser the beforehand two call.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/workbook/azuredeploy.json",
-   "sha256": "d9ee17347eadd002c80577767b2f983a2f7efd250674cecbec6c6e40f14695c8",
+   "sha256": "c4c269bd8675c08a67619171c8b6fe72528ddf72656975b275b19eedaa0118ef",
    "deployment": "abstract-piece-workbook",
    "inputs": [
     "workspace"
@@ -4586,7 +4586,7 @@
    "what": "The Abstract Cost & Value workbook on its own. Links to the other three open once they are installed too.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/workbook-cost-value/azuredeploy.json",
-   "sha256": "359da5ee14186b69b4b6895201e8624101e7ca2737f5b90f8e555f3ffcf22831",
+   "sha256": "a7fa6fe307dff1ee6f59cf46c6a3268f4a0e85b6fbbdbed358f5957767e8c30e",
    "deployment": "abstract-piece-workbook-cost-value",
    "inputs": [
     "workspace"

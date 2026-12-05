@@ -7326,8 +7326,8 @@
         "cli": "Not used by the command line."
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/createUiDefinition.json, byte for byte",
-      "sha256": "a3ddfd879bf081db873febeb855656ce7f1d30981e98ade5cd1694650fd46754",
-      "bytes": 366814,
+      "sha256": "92fa8fbda1fd6287549b2c3db8146577baaa6f26d052bcca878288e55568c00a",
+      "bytes": 371542,
       "shell_placeholders": [],
       "used_by": [
         "template-deploy"

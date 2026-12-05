@@ -27,7 +27,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[4]
 SOL = "templates/azure/azure-destination-sentinel-solution"
 PIECES = "templates/azure/_pieces/azure-destination-sentinel-solution"
-SOURCES = ["tools/sentinel-solution/form/build_forms.py", f"{SOL}/main.bicep", f"{SOL}/family-dcr.bicep",
+SOURCES = ["tools/sentinel-solution/form/build_forms.py", "tools/sentinel-solution/form/help_text.py", f"{SOL}/main.bicep", f"{SOL}/family-dcr.bicep",
            f"{SOL}/abstract-destination.bicep", f"{SOL}/app-script.bicep", f"{SOL}/content-hub.bicep",
            f"{SOL}/playbook-grants.bicep", f"{SOL}/playbook-connections.bicep", f"{SOL}/template.yml",
            "templates/azure/azure-destination-sentinel/main.bicep",
