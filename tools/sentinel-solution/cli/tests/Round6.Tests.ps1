@@ -760,3 +760,43 @@ Describe 'uninstall leaves the data stack whole, as its help says (evidence 558)
         }
     }
 }
+
+Describe 'Discovery output follows --report-dir, not the folder the tool was started in (round 6: it landed in the repo root)' {
+    BeforeEach { New-TestState }
+    It 'puts a relative output folder under the report folder when one is given' {
+        InModuleScope AbstractSentinel {
+            $d = Join-Path ([IO.Path]::GetTempPath()) ("abs-rd-" + [guid]::NewGuid().ToString('N'))
+            $script:S.ReportDir = $d
+            $f = Get-AbsDiscoveryFolder
+            $f | Should -BeLike "$d*"
+            Test-Path -LiteralPath $f | Should -BeTrue
+            Remove-Item -LiteralPath $d -Recurse -Force
+        }
+    }
+    It 'keeps the current folder when no report folder is given' {
+        InModuleScope AbstractSentinel {
+            $script:S.ReportDir = ''
+            $script:S.Settings.discovery.outputFolder = Join-Path ([IO.Path]::GetTempPath()) ("abs-of-" + [guid]::NewGuid().ToString('N'))
+            Get-AbsDiscoveryFolder | Should -Be $script:S.Settings.discovery.outputFolder
+            Remove-Item -LiteralPath $script:S.Settings.discovery.outputFolder -Recurse -Force
+        }
+    }
+}
+
+Describe 'the help names everything the command line accepts (round 7 review)' {
+    It 'names every accepted flag' {
+        InModuleScope AbstractSentinel {
+            $missing = @(@($script:ValueFlags) + @($script:SwitchFlags) | Where-Object { $script:Help -notmatch ('--' + [regex]::Escape($_) + '\b') })
+            $missing | Should -BeNullOrEmpty
+        }
+    }
+    It 'names list asim and lake, the report command, and update on every section that takes it' {
+        InModuleScope AbstractSentinel {
+            $script:Help | Should -Match 'list\s+items \| sections \| vendors \| families \| asim \| lake'
+            $script:Help | Should -Match '(?m)^\s+reports? \| report|^\s+reports \| report'
+            foreach ($sec in 'setup', 'identity', 'workspace', 'abstract', 'discovery') {
+                ($script:Help -split "`n" | Where-Object { $_ -match "^\s+$sec\s" } | Select-Object -First 1) | Should -Match '\bupdate\b' -Because "$sec takes update"
+            }
+        }
+    }
+}

@@ -3331,7 +3331,8 @@ function Remove-AbsDestination {
 # =====================================================================================================================
 function Get-AbsDiscoveryFolder {
     $f = $script:S.Settings.discovery.outputFolder
-    if (-not [IO.Path]::IsPathRooted($f)) { $f = Join-Path (Get-Location) $f }
+    # A relative folder sits beside the run's log and report when --report-dir is given; otherwise in the current folder.
+    if (-not [IO.Path]::IsPathRooted($f)) { $f = Join-Path $(if ($script:S.ReportDir) { $script:S.ReportDir } else { (Get-Location).Path }) $f }
     if (-not (Test-Path -LiteralPath $f)) { New-Item -ItemType Directory -Path $f -Force | Out-Null }
     return $f
 }
@@ -4346,16 +4347,17 @@ abstract-sentinel: Abstract Security for Microsoft Sentinel, from one menu or on
   abstract-sentinel deploy|remove|status --items a,b [options]
 
 Sections and actions
-  setup      status | install [--items name,...]       PowerShell modules, az extensions, resource providers, your roles
+  setup      status | install | update [--items name,...]  PowerShell modules, az extensions, resource providers, your roles
   settings   new | show | save | export-arm | import-arm [--file F] [--out F]
-  identity   status | install | remove [--items app,managed-identity]
-  workspace  status | install | remove [--items resource-group,workspace,sentinel]
+  identity   status | install | update | remove [--items app,managed-identity]
+  workspace  status | install | update | remove [--items resource-group,workspace,sentinel]
   intake     status | install | update | remove [--items intake,vendor-okta,family-csl,data-connector,solution,...]
   content    status | install | update | remove [--items content,parser,workbook,rules,hunting,hub,...]
   playbooks  status | install | update | remove | test [--items keyvault,playbook-connector,playbooks,automation-rules,automation-grant] [--playbook NAME]
              test [--insight ID] [--src-ip IP]: a real Abstract insight id and address on the test incident
-  abstract   status | install | remove | fields [--items abstract-key,abstract-key-new,destination]
-  discovery  status | inventory | assessment | compare | export | deploy | report | remove | install [--items ...]
+  abstract   status | install | update | remove | fields [--items abstract-key,abstract-key-new,destination]
+  discovery  status | inventory | assessment | compare | export | deploy | report | remove | install | update [--items ...]
+             [--days N] [--subscription-reader yes|no] [--output-folder DIR] (beside the report folder when relative)
              deploy: runs the inventory inside Azure (the Discovery template; what-if, then asks). report: downloads the
              run's report.html, inventory.zip and log. remove: deletes the run, its role assignments and records outside
              the group, then the group (the old teardown.sh). remove --items discovery-azure,inventory-workbook: one item
@@ -4371,10 +4373,10 @@ Sections and actions
              A re-run never removes anything: an item turned off stays in Azure and is listed as kept.
   uninstall  [--tables]  deletes the content stack; the data stack's workspace, tables, endpoint and rules stay.
              --tables then offers to drop each table, by typing its name
-  reports    lists the run records in the report folder
+  reports | report   lists the run records in the report folder
   update     [--check]                                 checks the manifest and offers the new version
-  list       items | sections | vendors | families     what can be installed
-  version | help
+  list       items | sections | vendors | families | asim | lake   what can be installed
+  version | help           also --help
 
 Options
   --settings FILE          the settings file (JSON, no secrets). Default ./abstract-sentinel.settings.json when it exists
@@ -4394,7 +4396,7 @@ Options
                            Security Insights on the resource group, so automation rules can run the playbooks (off by default)
   --incremental            install the full template as plain deployments, not as the two deployment stacks
                            (both stacks let go of what is turned off; nothing is deleted by an install)
-  --report-dir DIR         where the log, JSON record and HTML summary go (default ./abstract-sentinel-reports)
+  --report-dir DIR         where the log, JSON record, HTML summary and Discovery output go (default ./abstract-sentinel-reports)
   --base URL|DIR           where the manifest and templates come from (default: where this tool was installed from)
   --subscription ID  --resource-group NAME  --workspace NAME  --location REGION  --create-workspace
   --choice dataplane|content|dataplane-content|everything   --vendors a,b  --families a,b  --asim all|a,b
@@ -4402,6 +4404,18 @@ Options
   --lake-table NAME_CL  --lake-categories a,b  --content-hub  --vendor-account ID  --destination-name NAME  --inactive
   --app-name NAME  --client-id GUID  --principal-id GUID  --key-vault NAME  --playbook NAME  --days N  --key-days N
   --param ITEM.NAME=VALUE  a template parameter for one item (repeatable)
+  --parameters-file FILE --piece ITEM   template parameters for one item from an ARM parameters file (secrets left out)
+  --file F  --out F        the file settings import-arm reads and settings export-arm writes
+  --width N                the terminal width to lay out for (default: measured)
+
+Options kept from the earlier scripts (deploy.sh, teardown.sh and the Discovery menu), each mapped to a command above
+  --action prereqs|workspace|deploy|piece|settings|check|update|discovery|remove    --piece ID  (with --action piece)
+  --action remove [--remove content,rules,endpoint,workspace,resource-group]        default content,rules
+  --content connector,parsers,analytics-rules,hunting-queries,workbooks,automation-rules   --playbooks yes|no
+  --list items|pieces|sections|vendors|families|asim|lake   --template-base URL|DIR (the same as --base)
+  --what-if-only (the same as --what-if)   --log FILE | --log-file FILE (the report folder becomes FILE's folder)
+  --piece-parameters 'A=1;B=2'  --param values in one string   --legacy-menu sentinel|discovery  which script's --action
+  --run-in local|azure  --workspace-group NAME  (Discovery menu: where the inventory runs, the workspace's group)
 
 Examples
   abstract-sentinel deploy --items rules,workbook --settings ./x.json --yes

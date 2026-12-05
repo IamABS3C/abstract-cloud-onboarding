@@ -5,7 +5,8 @@
 # =====================================================================================================================
 function Get-AbsDiscoveryFolder {
     $f = $script:S.Settings.discovery.outputFolder
-    if (-not [IO.Path]::IsPathRooted($f)) { $f = Join-Path (Get-Location) $f }
+    # A relative folder sits beside the run's log and report when --report-dir is given; otherwise in the current folder.
+    if (-not [IO.Path]::IsPathRooted($f)) { $f = Join-Path $(if ($script:S.ReportDir) { $script:S.ReportDir } else { (Get-Location).Path }) $f }
     if (-not (Test-Path -LiteralPath $f)) { New-Item -ItemType Directory -Path $f -Force | Out-Null }
     return $f
 }
