@@ -210,6 +210,39 @@ def test_psscriptanalyzer_reports_nothing(ps_modules):
     assert r.stdout.strip() == "", r.stdout
 
 
+# The Discovery inventory (tools/sentinel-discovery/Get-SentinelInventory.ps1) ships byte for byte in the cli folder and
+# is pinned by sha256 in the Discovery template and both manifests, and another branch (sentinel-source-coverage) owns it,
+# so its warnings are suppressed here, each with its reason, rather than by editing the file.
+INVENTORY_SUPPRESSED = {
+    "PSAvoidUsingWriteHost": "progress lines for the person running it; its output stream carries nothing, the results are files",
+    "PSUseShouldProcessForStateChangingFunctions": "New-TempFile, Set-Area, New-StateRow and Remove-KqlLiterals change no system "
+                                                   "state (a temp file of the run, in-memory rows, a string); the script is read-only",
+    "PSUseSingularNouns": "Get-RuleReferences, Get-ContentReferences and Remove-KqlLiterals return collections, named so",
+    "PSReviewUnusedParameter": "GraphSubscriptionId is used inside the Invoke-Area script block, which the analyser does not follow",
+    "PSUseDeclaredVarsMoreThanAssignments": "$contentTemplates = @() is an unused initialisation, harmless; left for the owning branch",
+}
+
+
+@pytest.mark.tools
+def test_psscriptanalyzer_whole_cli_folder_has_no_warnings(ps_modules):
+    """Every .ps1/.psm1 in the shipped cli folder and every test file: no Warning or Error. The inventory's warnings are
+    suppressed with the reasons above, and each suppressed rule must still fire there (so a reason never outlives its cause)."""
+    p = pwsh()
+    files = sorted([*OUT.glob("*.ps1"), *OUT.glob("*.psm1"), *(HERE / "cli" / "tests").glob("*.ps1")])
+    inv = OUT / "Get-SentinelInventory.ps1"
+    excl = "@(" + ",".join(f"'{r}'" for r in INVENTORY_SUPPRESSED) + ")"
+    cmd = (f"Import-Module PSScriptAnalyzer -RequiredVersion {ANALYZER[1]}; "
+           + "; ".join(f"Invoke-ScriptAnalyzer -Path '{f}' -Severity Warning,Error"
+                       + (f" -ExcludeRule {excl}" if f == inv else "")
+                       + f" | ForEach-Object {{ 'W {f.name}:' + $_.Line + ' ' + $_.RuleName }}" for f in files)
+           + f"; Invoke-ScriptAnalyzer -Path '{inv}' -Severity Warning | ForEach-Object {{ 'S ' + $_.RuleName }}")
+    r = subprocess.run([p, "-NoProfile", "-c", cmd], capture_output=True, text=True, timeout=900, env=ps_modules)
+    assert r.returncode == 0, r.stderr
+    lines = r.stdout.splitlines()
+    assert [x for x in lines if x.startswith("W ")] == []
+    assert {x[2:] for x in lines if x.startswith("S ")} == set(INVENTORY_SUPPRESSED)
+
+
 @pytest.mark.tools
 def test_shellcheck_install_sh():
     if not shutil.which("shellcheck"):

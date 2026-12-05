@@ -317,7 +317,7 @@ Describe 'engines deploy the same template file' {
         InModuleScope AbstractSentinel {
             $script:S.Engine = 'az'
             Mock Import-AbsAzModule {}
-            function Get-AzResourceGroupDeploymentWhatIfResult { param($ResourceGroupName, $Name, $TemplateFile, $TemplateParameterObject) $script:azArgs = @{ File = $TemplateFile; P = $TemplateParameterObject }; [pscustomobject]@{ Error = $null; Changes = @([pscustomobject]@{ ChangeType = 'Modify'; FullyQualifiedResourceId = '/a/b' }) } }
+            function Get-AzResourceGroupDeploymentWhatIfResult { param($ResourceGroupName, $Name, $TemplateFile, $TemplateParameterObject) $script:azArgs = @{ Group = $ResourceGroupName; Deployment = $Name; File = $TemplateFile; P = $TemplateParameterObject }; [pscustomobject]@{ Error = $null; Changes = @([pscustomobject]@{ ChangeType = 'Modify'; FullyQualifiedResourceId = '/a/b' }) } }
             $tpl = Get-AbsTemplateFile (Get-AbsItem -Id 'rule-finding')
             $c = Invoke-AbsTemplatePreview -ResourceGroup 'rg' -Name 'n' -TemplateFile $tpl -Parameters @{ workspace = 'ws'; abstractApiKey = (ConvertTo-AbsSecure 'TOPSECRET-123456') }
             $c[0].ChangeType | Should -Be 'Modify'
