@@ -19,7 +19,7 @@ function New-AbsSettings {
         abstract = [ordered]@{ baseUrl = 'https://api.abstractsecurity.app'; vendorAccountId = ''; destinationName = 'Microsoft Sentinel'; integrationId = 'default.azure_sentinel_destination.0_1_1'; active = $true; apiKeyDays = 90; destinationId = ''; createdKeyId = '' }
         discovery = [ordered]@{ days = 30; outputFolder = 'abstract-sentinel-discovery'; subscriptionReader = $true; workspaceResourceGroup = '' }
         pieceParameters = [ordered]@{}
-        install = [ordered]@{ mode = 'stacks' }
+        install = [ordered]@{ mode = 'stacks'; kept = @() }
     }
 }
 function Merge-AbsSettings {

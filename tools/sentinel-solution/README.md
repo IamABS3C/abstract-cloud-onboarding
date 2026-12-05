@@ -288,7 +288,7 @@ family piece, the installer's menu, its `--fallback-table` flag and the settings
 ### Deployment stacks (round 6)
 
 The full template installs as two Azure deployment stacks unless `--incremental` (settings `install.mode`):
-`abstract-sentinel-data` (Data collection: workspace tables, endpoint and rules) and `abstract-sentinel-content` (Content:
+`abstract-sentinel-data` (Data collection: workspace tables, endpoint and rules) and `abstract-sentinel-content-stack` (Content:
 rules, workbooks, playbooks, automation rules). Both use `detachAll`: a re-run never undoes what the customer changed. A part
 turned off in the settings stays in Azure, with its edits and tuning, is no longer tracked, and every re-run lists it as
 "kept; use Remove to delete them".

@@ -961,7 +961,7 @@ function New-AbsSettings {
         abstract = [ordered]@{ baseUrl = 'https://api.abstractsecurity.app'; vendorAccountId = ''; destinationName = 'Microsoft Sentinel'; integrationId = 'default.azure_sentinel_destination.0_1_1'; active = $true; apiKeyDays = 90; destinationId = ''; createdKeyId = '' }
         discovery = [ordered]@{ days = 30; outputFolder = 'abstract-sentinel-discovery'; subscriptionReader = $true; workspaceResourceGroup = '' }
         pieceParameters = [ordered]@{}
-        install = [ordered]@{ mode = 'stacks' }
+        install = [ordered]@{ mode = 'stacks'; kept = @() }
     }
 }
 function Merge-AbsSettings {
@@ -2147,7 +2147,7 @@ function Remove-AbsTemplateItem {
     param([object]$Item)
     Connect-AbsAzure | Out-Null
     $st = Get-AbsTemplateStatus $Item
-    $ids = if ($st.Deployment) { Get-AbsOutputResource $st.Deployment } else { @() }
+    $ids = @(if ($st.Deployment) { Get-AbsOutputResource $st.Deployment })
     if (-not $ids.Count) { $ids = @(Get-AbsStackHeld $Item) }
     if ($st.State -eq 'not installed' -and -not $ids.Count) { Write-AbsOk "$($Item.label): no deployment record, nothing to remove."; Add-AbsStep $Item.section $Item.id 'remove' 'ok' 'not installed'; return $true }
     $own = Select-AbsOwned $Item $ids
@@ -2193,14 +2193,14 @@ function Get-AbsPlaybookKeyUri {
 # Deployment stacks. The two full-template items install as stacks unless --incremental (or install.mode incremental):
 #   abstract-sentinel-data     Data collection (workspace tables, endpoint, rules): detachAll, so removing the stack or an
 #                              item from it never deletes a table or its data.
-#   abstract-sentinel-content  Content (rules, workbooks, playbooks, automation rules): detachAll too. A re-run never undoes
+#   abstract-sentinel-content-stack  Content (rules, workbooks, playbooks, automation rules): detachAll too. A re-run never undoes
 #                              what the customer changed: a part turned off stays in Azure, with its edits and tuning, and
 #                              is listed as kept. Removal is explicit only (Remove items, or remove --items), after a
 #                              preview of what goes and a warning that edits to it are lost.
 # Pieces stay plain incremental deployments. Uninstall deletes the content stack's resources after the same preview; tables
 # go only by a separate, typed step.
 # ---------------------------------------------------------------------------------------------------------------------
-$script:Stacks = @{ intake = @{ Name = 'abstract-sentinel-data'; Unmanage = 'detachAll' }; content = @{ Name = 'abstract-sentinel-content'; Unmanage = 'detachAll' } }
+$script:Stacks = @{ intake = @{ Name = 'abstract-sentinel-data'; Unmanage = 'detachAll' }; content = @{ Name = 'abstract-sentinel-content-stack'; Unmanage = 'detachAll' } }
 function Get-AbsStackPlan {
     [CmdletBinding()]
     param([object]$Item)
@@ -2211,24 +2211,30 @@ function Get-AbsStackPlan {
 }
 function Get-AbsStack([string]$Name) { Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Resources/deploymentStacks/$Name`?api-version=2024-03-01" }
 function Show-AbsStackDiff {
-    # What the stack holds today and the template no longer has: removed (deleteResources) or let go (detachAll).
+    # What the stack holds today and the template no longer has is let go (detachAll), never deleted. Those, and every item
+    # let go on an earlier run that still exists, are listed on every run: kept, with the customer's edits; Remove deletes them.
     [CmdletBinding()]
     param([object]$Stack, [object[]]$Changes)
     $cur = Get-AbsStack $Stack.Name
-    if (-not $cur) { Write-AbsInfo "Stack $($Stack.Name) is new: nothing it holds today is removed."; return }
     $keep = @($Changes | ForEach-Object { ([string]$_.ResourceId).ToLowerInvariant() })
-    $held = if ($cur.properties.PSObject.Properties['resources']) { @($cur.properties.resources) } else { @() }
-    $gone = @($held | Where-Object { $_.id -and ($_.id.ToLowerInvariant() -notin $keep) } | ForEach-Object id)
-    if (-not $gone.Count) { Write-AbsOk "Stack $($Stack.Name): every item it holds is still selected."; return }
-    Show-AbsPlan @($gone | ForEach-Object { 'Kept   ' + ($_ -replace '^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/', '') }) "Deployed but no longer selected: $($gone.Count) item(s) kept; use Remove to delete them"
-    $script:S.InMemory["stack-diff:$($Stack.Name)"] = $gone
+    $held = if ($cur -and $cur.properties.PSObject.Properties['resources']) { @($cur.properties.resources | ForEach-Object id) } else { @() }
+    $gone = @($held | Where-Object { $_ -and ($_.ToLowerInvariant() -notin $keep) })
+    $s = $script:S.Settings
+    $last = if ($cur -and $cur.properties.PSObject.Properties['detachedResources']) { @($cur.properties.detachedResources | ForEach-Object id) } else { @() }
+    $before = @(@($s.install.kept) + $last | Where-Object { $_ -and ($_.ToLowerInvariant() -notin $keep) })
+    $kept = @(@($before + $gone) | Select-Object -Unique | Where-Object { Get-AbsArm "$_`?api-version=$(Get-AbsApiVersion (Get-AbsResourceType $_))" })
+    $s.install.kept = @($kept)
+    if (-not $cur) { Write-AbsInfo "Stack $($Stack.Name) is new." }
+    if (-not $kept.Count) { Write-AbsOk "Stack $($Stack.Name): nothing deployed is left unselected."; return }
+    Show-AbsPlan @($kept | ForEach-Object { 'Kept   ' + ($_ -replace '^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/', '') }) "Deployed but no longer selected: $($kept.Count) item(s) kept; use Remove to delete them"
+    $script:S.InMemory["stack-diff:$($Stack.Name)"] = $kept
 }
 function Remove-AbsStacks {
     # Uninstall: the content stack and what it holds; the data stack is let go (its resources and tables stay).
     [CmdletBinding(SupportsShouldProcess)]
     param([switch]$Tables)
     Connect-AbsAzure | Out-Null
-    $content = Get-AbsStack 'abstract-sentinel-content'; $data = Get-AbsStack 'abstract-sentinel-data'
+    $content = Get-AbsStack 'abstract-sentinel-content-stack'; $data = Get-AbsStack 'abstract-sentinel-data'
     $lines = @()
     if ($content -and $content.properties.PSObject.Properties['resources']) { $lines += @(@($content.properties.resources) | ForEach-Object { 'Delete  ' + ($_.id -replace '^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/', '') }) }
     if ($data) { $lines += "Keep    every resource of stack abstract-sentinel-data (the stack record is removed, the workspace, tables, endpoint and rules stay)" }
@@ -2236,9 +2242,9 @@ function Remove-AbsStacks {
     Show-AbsPlan $lines 'Preview: uninstall (content stack)'
     Write-AbsCheck 'Any change made to these items in Azure (an edited query, tuning, a renamed workbook) is lost with them.'
     if (-not (Confirm-AbsChange 'delete the content stack and its resources')) { return $false }
-    if (-not $PSCmdlet.ShouldProcess('abstract-sentinel-content', 'delete stack')) { return $false }
+    if (-not $PSCmdlet.ShouldProcess('abstract-sentinel-content-stack', 'delete stack')) { return $false }
     $ok = $true
-    foreach ($pair in @(@($content, 'abstract-sentinel-content', 'deleteResources'), @($data, 'abstract-sentinel-data', 'detachAll'))) {
+    foreach ($pair in @(@($content, 'abstract-sentinel-content-stack', 'deleteResources'), @($data, 'abstract-sentinel-data', 'detachAll'))) {
         if (-not $pair[0]) { continue }
         $path = "$(Get-AbsRgPath)/providers/Microsoft.Resources/deploymentStacks/$($pair[1])?api-version=2024-03-01&unmanageAction.Resources=$(if ($pair[2] -eq 'deleteResources') { 'delete' } else { 'detach' })"
         $r = Invoke-AbsBusy "Removing stack $($pair[1])" { Invoke-AbsRest -Method DELETE -Path $path -Wait }
@@ -2339,16 +2345,18 @@ function Test-AbsDeletedVault {
 
 function Get-AbsStackHeld {
     # An item installed through the content stack has no deployment record of its own: its resources are the ones the stack
-    # holds (or let go) whose name appears in the item's own template.
+    # holds, or let go on an earlier run (install.kept), whose name appears in the item's own template. The content stack is
+    # named abstract-sentinel-content-stack: its deployment must not share a name with the template's nested content module.
     [CmdletBinding()]
     [OutputType([string[]])]
     param([object]$Item)
     if (-not $Item.PSObject.Properties['template'] -or -not $Item.template) { return @() }
-    $stk = Get-AbsStack 'abstract-sentinel-content'
+    $stk = Get-AbsStack 'abstract-sentinel-content-stack'
     $held = @()
     if ($stk) {
         foreach ($k in 'resources', 'detachedResources') { if ($stk.properties.PSObject.Properties[$k]) { $held += @($stk.properties.$k | ForEach-Object id) } }
     }
+    $held += @($script:S.Settings.install.kept)
     if (-not $held.Count) { return @() }
     $text = Get-Content -LiteralPath (Get-AbsTemplateFile $Item) -Raw
     return @($held | Where-Object { $_ -and $text.Contains(($_ -split '/')[-1]) } | Select-Object -Unique)
@@ -3671,7 +3679,7 @@ function Export-AbsDiagnosticBundle {
                     error = $(if ($d.properties.PSObject.Properties['error']) { $d.properties.error } else { $null })
                     operations = @(@($ops.value) | ForEach-Object { [pscustomobject]@{ state = $_.properties.provisioningState; resource = $(if ($_.properties.PSObject.Properties['targetResource'] -and $_.properties.targetResource) { $_.properties.targetResource.id } else { '' }); status = $_.properties.statusCode; message = $(if ($_.properties.PSObject.Properties['statusMessage']) { $_.properties.statusMessage } else { $null }); timestamp = $_.properties.timestamp; duration = $_.properties.duration } }) }
             }
-            foreach ($n in 'abstract-sentinel-data', 'abstract-sentinel-content') { $st = Get-AbsStack $n; if ($st) { $deps += [pscustomobject]@{ name = "stack $n"; state = $st.properties.provisioningState; resources = @($st.properties.resources).Count; deploymentId = $(if ($st.properties.PSObject.Properties['deploymentId']) { $st.properties.deploymentId } else { '' }) } } }
+            foreach ($n in 'abstract-sentinel-data', 'abstract-sentinel-content-stack') { $st = Get-AbsStack $n; if ($st) { $deps += [pscustomobject]@{ name = "stack $n"; state = $st.properties.provisioningState; resources = @($st.properties.resources).Count; deploymentId = $(if ($st.properties.PSObject.Properties['deploymentId']) { $st.properties.deploymentId } else { '' }) } } }
         } catch { Write-AbsLog "bundle: deployments not read: $($_.Exception.Message)" }
         Set-Content -LiteralPath (Join-Path $work 'deployments.json') -Value (Protect-AbsText ($deps | ConvertTo-Json -Depth 12)) -Encoding utf8
         $zip = Join-Path $dir "abstract-sentinel-diagnostics-$stamp.zip"

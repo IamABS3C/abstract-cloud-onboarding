@@ -174,7 +174,7 @@ function Export-AbsDiagnosticBundle {
                     error = $(if ($d.properties.PSObject.Properties['error']) { $d.properties.error } else { $null })
                     operations = @(@($ops.value) | ForEach-Object { [pscustomobject]@{ state = $_.properties.provisioningState; resource = $(if ($_.properties.PSObject.Properties['targetResource'] -and $_.properties.targetResource) { $_.properties.targetResource.id } else { '' }); status = $_.properties.statusCode; message = $(if ($_.properties.PSObject.Properties['statusMessage']) { $_.properties.statusMessage } else { $null }); timestamp = $_.properties.timestamp; duration = $_.properties.duration } }) }
             }
-            foreach ($n in 'abstract-sentinel-data', 'abstract-sentinel-content') { $st = Get-AbsStack $n; if ($st) { $deps += [pscustomobject]@{ name = "stack $n"; state = $st.properties.provisioningState; resources = @($st.properties.resources).Count; deploymentId = $(if ($st.properties.PSObject.Properties['deploymentId']) { $st.properties.deploymentId } else { '' }) } } }
+            foreach ($n in 'abstract-sentinel-data', 'abstract-sentinel-content-stack') { $st = Get-AbsStack $n; if ($st) { $deps += [pscustomobject]@{ name = "stack $n"; state = $st.properties.provisioningState; resources = @($st.properties.resources).Count; deploymentId = $(if ($st.properties.PSObject.Properties['deploymentId']) { $st.properties.deploymentId } else { '' }) } } }
         } catch { Write-AbsLog "bundle: deployments not read: $($_.Exception.Message)" }
         Set-Content -LiteralPath (Join-Path $work 'deployments.json') -Value (Protect-AbsText ($deps | ConvertTo-Json -Depth 12)) -Encoding utf8
         $zip = Join-Path $dir "abstract-sentinel-diagnostics-$stamp.zip"
