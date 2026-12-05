@@ -666,7 +666,10 @@ function Get-AbsArm {
     return $null
 }
 function Get-AbsApiVersion([string]$Type) {
-    $v = $script:S.Manifest.apiVersions.$Type
+    # A type missing from the map must fall back, not stop the run: under StrictMode a missing property throws.
+    $m = $script:S.Manifest.apiVersions
+    $p = if ($m) { $m.PSObject.Properties[$Type] } else { $null }
+    $v = if ($p) { [string]$p.Value } else { '' }
     if (-not $v) { $v = '2021-04-01' }
     return $v
 }

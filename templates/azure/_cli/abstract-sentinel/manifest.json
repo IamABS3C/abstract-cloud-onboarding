@@ -20,7 +20,7 @@
  "files": [
   {
    "path": "AbstractSentinel.psm1",
-   "sha256": "35f6626d7b6ce3729980dd7bd19a4189df188b7f62526e05b0440490a46f0597"
+   "sha256": "da8af5ce223be8705e6b8c7b3189dce56b24c11c6f1898647481a4a93c124868"
   },
   {
    "path": "AbstractSentinel.psd1",
@@ -6646,6 +6646,9 @@
   "Microsoft.OperationalInsights/savedSearches": "2020-08-01",
   "Microsoft.OperationalInsights/workspaces": "2023-09-01",
   "Microsoft.OperationalInsights/tables": "2022-10-01",
+  "Microsoft.OperationalInsights/workspaces/savedSearches": "2022-10-01",
+  "Microsoft.OperationalInsights/workspaces/tables": "2022-10-01",
+  "Microsoft.Insights/diagnosticSettings": "2021-05-01-preview",
   "Microsoft.Insights/workbooks": "2023-06-01",
   "Microsoft.Insights/dataCollectionRules": "2023-03-11",
   "Microsoft.Insights/dataCollectionEndpoints": "2023-03-11",

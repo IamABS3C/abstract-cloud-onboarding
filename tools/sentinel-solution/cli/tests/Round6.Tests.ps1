@@ -637,6 +637,16 @@ Describe 'live option matrix on the ACME test bed: each defect it found has a te
             { Get-AbsItemParameters -Item (Get-AbsItem -Id 'intake') } | Should -Throw '*notAParameter*'
         }
     }
+    It 'a stack holding a type the version map lacks no longer stops the run, and nested workspace types read with the template''s version (ARM what-if, evidence 547)' {
+        InModuleScope AbstractSentinel {
+            Set-StrictMode -Version 3
+            { Get-AbsApiVersion 'Microsoft.Example/notInTheMap' } | Should -Not -Throw
+            Get-AbsApiVersion 'Microsoft.Example/notInTheMap' | Should -Be '2021-04-01'
+            Get-AbsApiVersion 'Microsoft.OperationalInsights/workspaces/savedSearches' | Should -Be '2022-10-01'
+            Get-AbsApiVersion 'Microsoft.OperationalInsights/workspaces/tables' | Should -Be '2022-10-01'
+            Get-AbsApiVersion 'Microsoft.Insights/diagnosticSettings' | Should -Be '2021-05-01-preview'
+        }
+    }
     It 'every label in a searchable Spectre list survives Spectre''s own search highlight, whatever is typed (interactive pty, evidence 545)' {
         if (-not (Get-Module -ListAvailable PwshSpectreConsole)) { Set-ItResult -Skipped -Because 'PwshSpectreConsole is not installed'; return }
         Import-Module PwshSpectreConsole -ErrorAction Stop

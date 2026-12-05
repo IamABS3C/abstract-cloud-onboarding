@@ -162,6 +162,9 @@ API_VERSIONS = {
     "Microsoft.SecurityInsights/contentPackages": "2024-09-01", "Microsoft.SecurityInsights/contentTemplates": "2024-09-01",
     "Microsoft.OperationalInsights/savedSearches": "2020-08-01", "Microsoft.OperationalInsights/workspaces": "2023-09-01",
     "Microsoft.OperationalInsights/tables": "2022-10-01",
+    # Get-AbsResourceType names workspace children by their nested type, and the stacks hold diagnostic settings.
+    "Microsoft.OperationalInsights/workspaces/savedSearches": "2022-10-01", "Microsoft.OperationalInsights/workspaces/tables": "2022-10-01",
+    "Microsoft.Insights/diagnosticSettings": "2021-05-01-preview",
     "Microsoft.Insights/workbooks": "2023-06-01", "Microsoft.Insights/dataCollectionRules": "2023-03-11",
     "Microsoft.Insights/dataCollectionEndpoints": "2023-03-11", "Microsoft.Logic/workflows": "2019-05-01",
     "Microsoft.Web/connections": "2016-06-01", "Microsoft.Web/customApis": "2016-06-01",
