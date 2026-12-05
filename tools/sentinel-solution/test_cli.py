@@ -386,8 +386,7 @@ def test_one_inventory_script_for_the_local_run_and_the_run_inside_azure():
 
 
 def test_discovery_scripts_hand_over_to_the_one_tool():
-    for rel, cmd in (("azure-destination-sentinel-discovery/deploy.sh", "discovery deploy"),
-                     ("azure-destination-sentinel-discovery/scripts/teardown.sh", "discovery remove")):
+    for rel, cmd in (("azure-destination-sentinel-discovery/scripts/teardown.sh", "discovery remove"),):
         text = (AZURE / rel).read_text()
         assert f"args=({cmd} " in text and 'exec "$LAUNCH" "${args[@]}"' in text, rel
     psm1 = PSM1.read_text()

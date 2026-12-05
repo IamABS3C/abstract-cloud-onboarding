@@ -144,7 +144,8 @@ The TCO section is an estimate: measured volumes from the Usage table, multiplie
 
 It removes the identity's role assignments on the workspace's resource group and subscription, their deployment-history records, and then the discovery resource group with every report in it.
 
-Since round 6 `teardown.sh` and `deploy.sh` hand over to the one tool, abstract-sentinel, which runs the same steps:
+Since round 6 `teardown.sh` hands over to the one tool, abstract-sentinel, which runs the same steps (`deploy.sh` stays the
+template's own deploy script, as for every template, and the tool can do the same):
 `abstract-sentinel discovery remove --resource-group <discovery-resource-group>` (add `--what-if` to preview),
 `abstract-sentinel discovery deploy --resource-group <group> --piece discovery-azure --param workspaceName=<name>`, and
 `abstract-sentinel discovery report` downloads the run's report.html, inventory.zip and log. The same installer opens straight

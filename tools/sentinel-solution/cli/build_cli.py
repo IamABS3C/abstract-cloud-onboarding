@@ -478,11 +478,10 @@ LEGACY = {
 
 
 # The Discovery template's own scripts that became commands of this tool (round 6): same arguments, the same preview
-# without --yes. scripts/build-report.sh stays as it is: it is the code the template's report deployment script runs inside
+# without --yes. deploy.sh stays as every template's deploy.sh is (az deployment group create, named after the template:
+# test_azure_deploy_name.py); abstract-sentinel discovery deploy does the same through the tool. scripts/build-report.sh stays as it is: it is the code the template's report deployment script runs inside
 # Azure, loaded by main.bicep, not a script a person runs.
 DISCOVERY_SCRIPTS = {
-    bp.DISCOVERY / "deploy.sh": ("discovery deploy", "./deploy.sh RESOURCE_GROUP [--yes] [--parameters workspaceName=NAME | --parameters @file.json]\n"
-                                                "#   parameters.example.json shows one value for each parameter: copy it and pass --parameters @your.json"),
     bp.DISCOVERY / "scripts" / "teardown.sh": ("discovery remove", "./teardown.sh RESOURCE_GROUP [--yes]"),
 }
 
