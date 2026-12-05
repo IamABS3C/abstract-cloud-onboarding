@@ -137,10 +137,9 @@ def api_totals():
 
 
 def teardown(rg):
-    az("group", "delete", "-n", rg, "--yes")
-    gone = subprocess.run(["az", "group", "exists", "-n", rg], capture_output=True, text=True).stdout.strip()
-    log("Azure lab subscription", f"scratch group {rg}", f"deleted (az group exists: {gone})")
-    print("exists:", gone)
+    # Matt, 2026-12-05: delete nothing on Azure, ACME or QA1 this round. The group is kept and logged, never removed.
+    log("Azure lab subscription", f"scratch group {rg}", "kept on Matt's instruction (no deletes this round); teardown not run")
+    print("kept:", rg)
 
 
 if __name__ == "__main__":
