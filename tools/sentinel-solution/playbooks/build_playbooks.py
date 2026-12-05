@@ -58,7 +58,7 @@ KNOWN_VERDICTS = MALICIOUS + FALSE_POSITIVE + BENIGN + SUSPICIOUS
 
 def alert_detail(key):
     """The first alert's first value of a custom detail (incidents carry none; alerts do, as a JSON string)."""
-    return ("first(coalesce(json(string(coalesce(first(coalesce(triggerBody()?['object']?['properties']?['Alerts'], createArray()))"
+    return ("first(coalesce(json(string(coalesce(first(coalesce(variables('Alerts'), createArray()))"
             f"?['properties']?['additionalData']?['Custom Details'], '{{}}')))?['{key}'], createArray('')))")
 
 
@@ -266,8 +266,74 @@ def key_gate(title, skipped, actions):
             f"keyVaultSecretUri is empty), {skipped}</p><p>{KEY_HOWTO}</p>")}}}}
 
 
+# --------------------------------------------------------------------------------------------- alerts that arrive late
+# Round 6 measured it: Sentinel's runPlaybook and automation rules can start a playbook with no alerts on the incident
+# (3 of 5 first runs); a retry 60 s later always carried the alert. So each playbook keeps the alerts (and Enrich the
+# entities, which come from the alerts) in a variable seeded from the trigger, and when the trigger carried none it reads
+# them from the incident through Azure Resource Manager, as its managed identity (Microsoft Sentinel Responder on the
+# workspace), every 20 seconds for at most 6 tries. A failed or empty read leaves the playbook to its own "nothing mapped"
+# comment, never a failed run.
+TRIGGER_ALERTS = "triggerBody()?['object']?['properties']?['Alerts']"
+TRIGGER_ENTITIES = "triggerBody()?['object']?['properties']?['relatedEntities']"
+INCIDENT_API = "2024-03-01"
+ALERT_TRIES, ALERT_DELAY_S = 6, 20
+
+
+def incident_post(what):
+    """POST <incident>/alerts or /entities through ARM with the playbook's managed identity."""
+    return {"type": "Http", "runAfter": {},
+            "inputs": {"method": "POST",
+                       "uri": f"@{{concat('https://management.azure.com', {INCIDENT[1:]}, '/{what}?api-version={INCIDENT_API}')}}",
+                       "authentication": {"type": "ManagedServiceIdentity", "audience": "https://management.azure.com/"},
+                       "retryPolicy": copy.deepcopy(RETRY)}}
+
+
+def context_variables(entities=False):
+    """Top-level variables (Logic Apps declares variables at the top level only)."""
+    v = {"Init_alerts": {"type": "InitializeVariable", "runAfter": {},
+                         "inputs": {"variables": [{"name": "Alerts", "type": "array",
+                                                   "value": f"@coalesce({TRIGGER_ALERTS}, createArray())"}]}}}
+    if entities:
+        v["Init_entities"] = {"type": "InitializeVariable", "runAfter": {"Init_alerts": ["Succeeded"]},
+                              "inputs": {"variables": [{"name": "Entities", "type": "array",
+                                                        "value": f"@coalesce({TRIGGER_ENTITIES}, createArray())"}]}}
+    return v
+
+
+def wait_for_alerts(entities=False):
+    """One If: when the trigger carried no alerts, read them again (bounded), and Enrich its entities after them.
+    Whatever follows runs after it on Succeeded or Failed."""
+    loop = {
+        "Delay_before_read": {"type": "Wait", "runAfter": {}, "inputs": {"interval": {"count": ALERT_DELAY_S, "unit": "Second"}}},
+        "List_incident_alerts": dict(incident_post("alerts"), runAfter={"Delay_before_read": ["Succeeded"]}),
+        "Set_alerts": {"type": "SetVariable", "runAfter": {"List_incident_alerts": ["Succeeded", "Failed", "TimedOut"]},
+                       "inputs": {"name": "Alerts", "value": "@coalesce(body('List_incident_alerts')?['value'], createArray())"}},
+    }
+    then = {"Read_alerts_again": {"type": "Until", "runAfter": {},
+                                  "expression": "@greater(length(variables('Alerts')), 0)",
+                                  "limit": {"count": ALERT_TRIES, "timeout": "PT6M"}, "actions": loop}}
+    if entities:
+        then["List_incident_entities"] = dict(incident_post("entities"), runAfter={"Read_alerts_again": ["Succeeded", "Failed", "TimedOut"]})
+        then["Set_entities"] = {"type": "SetVariable", "runAfter": {"List_incident_entities": ["Succeeded", "Failed", "TimedOut"]},
+                                "inputs": {"name": "Entities", "value": "@coalesce(body('List_incident_entities')?['entities'], variables('Entities'))"}}
+    cond = {"equals": ["@length(variables('Alerts'))", 0]}
+    if entities:
+        cond = {"or": [cond, {"equals": ["@length(variables('Entities'))", 0]}]}
+    return {"Wait_for_alerts": {"type": "If", "runAfter": {}, "expression": cond, "actions": then, "else": {"actions": {}}}}
+
+
+AFTER_WAIT = {"Wait_for_alerts": ["Succeeded", "Failed", "TimedOut"]}
+WAITED = (" The playbook read the incident's alerts again for about two minutes when it started with none; a rule "
+          "that maps nothing still has nothing to read.")
+
+
+def _after(actions, dep):
+    """Chains a dict of actions so that every root action (runAfter {}) runs after dep."""
+    return {k: (dict(a, runAfter=dict(dep)) if not a.get("runAfter") else a) for k, a in actions.items()}
+
+
 # --------------------------------------------------------------------------------------------- the three playbooks
-ENTITIES = "coalesce(triggerBody()?['object']?['properties']?['relatedEntities'], createArray())"
+ENTITIES = "coalesce(variables('Entities'), createArray())"
 
 
 def entity_values(name, kind, prop):
@@ -338,9 +404,12 @@ def enrich_actions():
             "actions": try_catch("Abstract Security - Enrich Incident", search),
             "else": {"actions": {"Comment_no_entities": sentinel_comment(
                 "<p><b>Abstract Security - Enrich Incident</b>: this incident has no IP address, account or host entity, "
-                "so there was nothing to search Abstract for. Map entities on the analytics rule to use this playbook.</p>")}}},
+                "so there was nothing to search Abstract for. Map entities on the analytics rule to use this playbook." + WAITED + "</p>")}}},
     }
-    return key_gate("Enrich Incident", "so this incident was not enriched with Abstract events.", scoped)
+    gated = key_gate("Enrich Incident", "so this incident was not enriched with Abstract events.", scoped)
+    return {**context_variables(entities=True),
+            **_after(wait_for_alerts(entities=True), {"Init_entities": ["Succeeded"]}),
+            **_after(gated, AFTER_WAIT)}
 
 
 def verdict_actions():
@@ -428,8 +497,10 @@ def verdict_actions():
         "else": {"actions": {"Comment_no_mapping": sentinel_comment(
             "<p><b>Abstract Security - ASTRO Verdict</b> ran, but no <code>AbstractInsightId</code> custom detail was found "
             "on this incident's alerts, so no verdict was requested. The Abstract Security - Finding rule maps it; map it on "
-            "other rules to use this playbook with them.</p>")}}}}
-    return {"Get_Abstract_insight_id": {"type": "Compose", "runAfter": {}, "inputs": f"@{alert_detail('AbstractInsightId')}"},
+            "other rules to use this playbook with them." + WAITED + "</p>")}}}}
+    return {**context_variables(),
+            **_after(wait_for_alerts(), {"Init_alerts": ["Succeeded"]}),
+            "Get_Abstract_insight_id": {"type": "Compose", "runAfter": dict(AFTER_WAIT), "inputs": f"@{alert_detail('AbstractInsightId')}"},
             **{k: dict(a, runAfter={"Get_Abstract_insight_id": ["Succeeded"]})
                for k, a in key_gate("ASTRO Verdict", "so no ASTRO verdict was requested for this incident.", body).items()}}
 
@@ -504,17 +575,19 @@ def tune_actions():
         "else": {"actions": {"Comment_no_ip": sentinel_comment(
             "<p><b>Abstract Security - Tune at Source</b> ran (incident classified <b>@{outputs('Read_classification')}</b>), "
             "but found no <code>SrcIpAddr</code> custom detail to build a precise tuning filter. Map SrcIpAddr on the "
-            "originating analytics rule, or tune in Abstract.</p>")}}}}
+            "originating analytics rule, or tune in Abstract." + WAITED + "</p>")}}}}
     gated = key_gate("Tune at Source", "so no tuning filter was created in Abstract for this incident (classified "
                      "<b>@{outputs('Read_classification')}</b>).", has_ip)
     return {
-        "Read_classification": {"type": "Compose", "runAfter": {},
+        **context_variables(),
+        "Read_classification": {"type": "Compose", "runAfter": {"Init_alerts": ["Succeeded"]},
                                 "inputs": "@coalesce(triggerBody()?['object']?['properties']?['classification'], '')"},
         "Is_false_positive": {
             "type": "If", "runAfter": {"Read_classification": ["Succeeded"]},
             "expression": {"or": [{"equals": ["@outputs('Read_classification')", "FalsePositive"]},
                                   {"equals": ["@outputs('Read_classification')", "BenignPositive"]}]},
-            "actions": {"Get_source_ip": {"type": "Compose", "runAfter": {}, "inputs": f"@{alert_detail('SrcIpAddr')}"},
+            "actions": {**wait_for_alerts(),
+                        "Get_source_ip": {"type": "Compose", "runAfter": dict(AFTER_WAIT), "inputs": f"@{alert_detail('SrcIpAddr')}"},
                         **{k: dict(a, runAfter={"Get_source_ip": ["Succeeded"]}) for k, a in gated.items()}},
             "else": {"actions": {}}},
     }
