@@ -381,3 +381,24 @@ Describe 'round 6 review fixes' {
         Remove-Item $dir -Recurse -Force
     }
 }
+
+Describe 'release pinning: the manifest of a release is checked against its published checksum' {
+    BeforeEach { New-TestState }
+    It 'reads the tag from a release base and checks the manifest against the release asset' {
+        InModuleScope AbstractSentinel {
+            Get-AbsBaseTag 'https://raw.githubusercontent.com/o/r/abstract-sentinel-v1.2.3/templates/azure' | Should -Be 'abstract-sentinel-v1.2.3'
+            Get-AbsBaseTag 'https://raw.githubusercontent.com/o/r/main/templates/azure' | Should -Be ''
+            $f = New-AbsPrivateFile; Set-Content -LiteralPath $f -Value '{"name":"abstract-sentinel"}'
+            $sha = Get-AbsSha256 $f
+            $base = 'https://raw.githubusercontent.com/o/r/abstract-sentinel-v1.2.3/templates/azure'
+            Mock Invoke-WebRequest { [pscustomobject]@{ Content = "$sha  manifest.json" } }
+            Test-AbsManifestChecksum -Base $base -ManifestPath $f | Should -Be 'verified'
+            Mock Invoke-WebRequest { [pscustomobject]@{ Content = ('0' * 64) + '  manifest.json' } }
+            { Test-AbsManifestChecksum -Base $base -ManifestPath $f } | Should -Throw '*does not match its published checksum*'
+            Mock Invoke-WebRequest { throw '404' }
+            { Test-AbsManifestChecksum -Base $base -ManifestPath $f } | Should -Throw '*publishes no manifest checksum*'
+            Test-AbsManifestChecksum -Base '/a/folder' -ManifestPath $f | Should -Be 'not a release'
+            Remove-Item -LiteralPath $f
+        }
+    }
+}

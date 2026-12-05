@@ -19,6 +19,7 @@ Sections and actions
   intake     status | install | update | remove [--items intake,vendor-okta,family-csl,data-connector,solution,...]
   content    status | install | update | remove [--items content,parser,workbook,rules,hunting,hub,...]
   playbooks  status | install | update | remove | test [--items keyvault,playbook-connector,playbooks,automation-rules,automation-grant] [--playbook NAME]
+             test [--insight ID] [--src-ip IP]: a real Abstract insight id and address on the test incident
   abstract   status | install | remove | fields [--items abstract-key,abstract-key-new,destination]
   discovery  status | inventory | assessment | compare | export | deploy | report | remove | install [--items ...]
              deploy: runs the inventory inside Azure (the Discovery template; what-if, then asks). report: downloads the
@@ -79,7 +80,7 @@ $script:ValueFlags = @('settings', 'engine', 'report-dir', 'base', 'subscription
     'asim', 'lake-table', 'lake-categories', 'vendor-account', 'destination-name', 'app-name', 'client-id', 'principal-id', 'key-vault', 'playbook', 'days',
     'param', 'items', 'file', 'out', 'action', 'piece', 'content', 'playbooks', 'remove', 'list', 'template-base', 'log', 'run-in', 'workspace-group',
     'subscription-reader', 'output-folder', 'key-days', 'log-file', 'piece-parameters', 'legacy-menu', 'fallback-table', 'banner',
-    'input-file', 'width', 'start', 'parameters-file')
+    'input-file', 'width', 'start', 'parameters-file', 'insight', 'src-ip')
 $script:SwitchFlags = @('yes', 'what-if', 'non-interactive', 'no-color', 'no-update-check', 'create-workspace', 'store-once', 'content-hub', 'inactive', 'check', 'what-if-only', 'help', 'debug', 'verbose',
     'transcript', 'incremental', 'defender', 'tables', 'grant-automation-role')
 
@@ -207,6 +208,8 @@ function Initialize-AbsRun {
     if ($Flags['banner']) { if ($Flags['banner'] -notin 'compact', 'default', 'full') { throw '--banner is compact, default or full.' }; $s.Banner = $Flags['banner'] }
     if ($Flags['width']) { $s.Width = [int]$Flags['width'] }
     if ($Flags['defender']) { $s.InMemory['flag:defender'] = $true }
+    if ($Flags['insight']) { $s.InMemory['flag:insight'] = [string]$Flags['insight'] }
+    if ($Flags['src-ip']) { $s.InMemory['flag:src-ip'] = [string]$Flags['src-ip'] }
     if ($Flags['start']) { $s.InMemory['flag:start'] = ([string]$Flags['start']).ToLowerInvariant() }
     if ($Flags['input-file']) { foreach ($l in (Get-Content -LiteralPath $Flags['input-file'])) { $s.Input.Enqueue($l) } }
     if ($Flags['report-dir']) { $s.ReportDir = $Flags['report-dir'] }
@@ -220,7 +223,11 @@ function Initialize-AbsRun {
     Initialize-AbsOutput
     if ($Command -notmatch '^list') { Start-AbsRunLog }
     # The manifest read above is the latest at the base: no second download for the update check.
-    if (-not $s.NoUpdateCheck -and (Test-AbsIsUrl $base)) { $l = [string]$s.Manifest.version; if (Test-AbsNewer $l $script:AbsVersion) { $s.UpdateAvailable = $l } }
+    if (-not $s.NoUpdateCheck -and (Test-AbsIsUrl $base)) {
+        # A release base: the newest release tag says whether there is an update. Another address: its manifest's version.
+        $l = if (Get-AbsBaseTag $base) { (Get-AbsLatestRelease) -replace '^abstract-sentinel-v', '' } else { [string]$s.Manifest.version }
+        if ($l -and (Test-AbsNewer $l $script:AbsVersion)) { $s.UpdateAvailable = $l }
+    }
 
 }
 

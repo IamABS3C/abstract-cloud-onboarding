@@ -53,11 +53,27 @@ function Install-AbsSentinelVersion {
         return $dest
     } finally { if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue } }
 }
+function Get-AbsLatestRelease {
+    # The newest abstract-sentinel release tag of the public repository (GitHub releases), or '' (offline is not an error).
+    [CmdletBinding()]
+    [OutputType([string])]
+    param()
+    try {
+        $r = Invoke-RestMethod -Uri "https://api.github.com/repos/$($script:Release.Mirror)/releases?per_page=30" -Headers @{ 'User-Agent' = 'abstract-sentinel' } -TimeoutSec 8 -ErrorAction Stop
+        $tags = @(@($r) | Where-Object { -not $_.draft -and -not $_.prerelease -and $_.tag_name -like 'abstract-sentinel-v*' } | ForEach-Object tag_name)
+        return [string]($tags | Sort-Object { [version](($_ -replace '^abstract-sentinel-v', '') -replace '-.*$', '') } | Select-Object -Last 1)
+    } catch { Write-AbsLog "releases not read: $($_.Exception.Message)"; return '' }
+}
 function Update-AbsSentinelTool {
     [CmdletBinding()]
     param([switch]$CheckOnly)
     Write-AbsHeading 'U. Update'
     $base = $script:S.ManifestSource
+    # From a release, the update is the newest release tag: its files, checked against its own published checksum.
+    if (Get-AbsBaseTag $base) {
+        $tag = Get-AbsLatestRelease
+        if ($tag) { $base = Get-AbsReleaseBase $tag }
+    }
     $latest = Get-AbsLatest $base
     Write-AbsInfo "Running $script:AbsVersion. Templates and updates from $base."
     if (-not $latest) { Write-AbsCheck 'Could not read the manifest to check for an update.'; Add-AbsStep 'update' 'tool' 'status' 'warning' 'manifest not reachable'; return $false }

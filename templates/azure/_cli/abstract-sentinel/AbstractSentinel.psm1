@@ -851,9 +851,35 @@ function Get-AbsDefaultBase {
     if (Test-Path -LiteralPath $src) { $b = (Get-Content -LiteralPath $src -Raw).Trim(); if ($b) { return $b.TrimEnd('/') } }
     $local = Join-Path $PSScriptRoot '../..'
     if (Test-Path -LiteralPath (Join-Path $local '_cli/abstract-sentinel/manifest.json')) { return (Resolve-Path -LiteralPath $local).Path }
-    return 'https://raw.githubusercontent.com' + '/IamABS3C/abstract-cloud-templates/main/templates/azure'   # from tools/templates/links.py at build time
+    return 'https://raw.githubusercontent.com' + '/IamABS3C/abstract-cloud-templates/abstract-sentinel-v1.1.0/templates/azure'   # from tools/templates/links.py at build time
 }
 function Test-AbsIsUrl([string]$Base) { return $Base -match '^https?://' }
+# Release pinning. A public install reads the files of one release tag (they never change) and checks the manifest against
+# manifest.json.sha256, an asset of the GitHub release of that tag: a channel apart from the files themselves. Each file is
+# then checked against the manifest. What this proves: the files are the ones the release named. What it does not: it is
+# not a code signature, and someone who can publish releases in the repository can publish a matching pair.
+$script:Release = @{ Mirror = 'IamABS3C/abstract-cloud-templates'; Tag = 'abstract-sentinel-v1.1.0'; RawHost = 'https://raw.githubusercontent.com' }
+function Get-AbsReleaseBase([string]$Tag) { "$($script:Release.RawHost)/$($script:Release.Mirror)/$Tag/templates/azure" }
+function Get-AbsBaseTag([string]$Base) { if ($Base -match '/(abstract-sentinel-v[0-9][0-9A-Za-z\.\-]*)/templates/azure/?$') { return $Matches[1] }; return '' }
+function Test-AbsManifestChecksum {
+    # 'verified', 'not a release' (a folder or another address: nothing published to check against), or a throw.
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([string]$Base, [string]$ManifestPath)
+    $tag = Get-AbsBaseTag $Base
+    if (-not (Test-AbsIsUrl $Base) -or -not $tag) { Write-AbsLog "manifest checksum: not a release base ($Base)"; return 'not a release' }
+    $url = "https://github.com/$($script:Release.Mirror)/releases/download/$tag/manifest.json.sha256"
+    $want = ''
+    try { $c = (Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 30 -ErrorAction Stop).Content; if ($c -is [byte[]]) { $c = [Text.Encoding]::UTF8.GetString($c) }; $want = ([string]$c).Trim().Split(' ')[0].ToLowerInvariant() } catch { $want = '' }
+    if (-not $want) {
+        if ($env:ABSTRACT_SENTINEL_ALLOW_UNVERIFIED -eq '1') { Write-AbsLog "manifest checksum: $url not published; allowed by ABSTRACT_SENTINEL_ALLOW_UNVERIFIED"; return 'not published' }
+        throw "The release $tag publishes no manifest checksum ($url). Nothing was read from it. Set ABSTRACT_SENTINEL_ALLOW_UNVERIFIED=1 to read it anyway."
+    }
+    $got = Get-AbsSha256 $ManifestPath
+    if ($got -ne $want) { throw "The manifest of $tag does not match its published checksum (sha256 $got, release asset $want). Nothing was read from it." }
+    Write-AbsLog "manifest checksum verified for $tag"
+    return 'verified'
+}
 function Get-AbsCacheDir {
     $d = if ($env:ABSTRACT_SENTINEL_HOME) { $env:ABSTRACT_SENTINEL_HOME } else { Join-Path $HOME '.abstract-sentinel' }
     $c = Join-Path $d 'cache'
@@ -898,6 +924,8 @@ function Import-AbsManifest {
     [CmdletBinding()]
     param([string]$Base)
     $f = Get-AbsRemoteFile -Base $Base -RelativePath '_cli/abstract-sentinel/manifest.json' -NoCache
+    try { $script:S.InMemory['manifest-checksum'] = Test-AbsManifestChecksum -Base $Base -ManifestPath $f }
+    catch { if (Test-AbsIsUrl $Base) { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue }; throw }
     $m = Get-Content -LiteralPath $f -Raw | ConvertFrom-Json -Depth 100
     if (Test-AbsIsUrl $Base) { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue }
     if ($m.name -ne 'abstract-sentinel') { throw "The manifest at $Base is not the abstract-sentinel manifest." }
@@ -2631,7 +2659,11 @@ function Invoke-AbsPlaybookTest {
     Show-AbsPlan @("Create  analytics rule '$title' (every 5 minutes, a print query, no data needed) that raises one incident",
         "Run     $Playbook on that incident (Sentinel runPlaybook)", "Close   the incident (Undetermined), then delete the test rule")
     if (-not (Confirm-AbsChange "test $Playbook on a test incident")) { Add-AbsStep 'playbooks' 'playbook-test' 'run' 'skipped'; return $false }
-    $q = "print AbstractInsightId = 'abstract-sentinel-test-$stamp', SrcIpAddr = '203.0.113.10', EventProduct = 'abstract-sentinel test', Title = '$title'"
+    # --insight and --src-ip put a real Abstract insight id and address on the test incident (Verdict reads the insight;
+    # Tune at Source tunes the address); without them the values are placeholders the playbooks answer as not found.
+    $iid = if ($script:S.InMemory['flag:insight'] -match '^[A-Za-z0-9_-]{1,64}$') { $script:S.InMemory['flag:insight'] } else { "abstract-sentinel-test-$stamp" }
+    $sip = if ($script:S.InMemory['flag:src-ip'] -match '^[0-9a-fA-F:\.]{3,45}$') { $script:S.InMemory['flag:src-ip'] } else { '203.0.113.10' }
+    $q = "print AbstractInsightId = '$iid', SrcIpAddr = '$sip', EventProduct = 'abstract-sentinel test', Title = '$title'"
     $body = @{ kind = 'Scheduled'; properties = @{ displayName = $title; enabled = $true; query = $q; queryFrequency = 'PT5M'; queryPeriod = 'PT5M'; severity = 'Informational'
             triggerOperator = 'GreaterThan'; triggerThreshold = 0; suppressionDuration = 'PT1H'; suppressionEnabled = $false; tactics = @()
             customDetails = @{ AbstractInsightId = 'AbstractInsightId'; SrcIpAddr = 'SrcIpAddr'; EventProduct = 'EventProduct' }
@@ -3805,11 +3837,27 @@ function Install-AbsSentinelVersion {
         return $dest
     } finally { if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue } }
 }
+function Get-AbsLatestRelease {
+    # The newest abstract-sentinel release tag of the public repository (GitHub releases), or '' (offline is not an error).
+    [CmdletBinding()]
+    [OutputType([string])]
+    param()
+    try {
+        $r = Invoke-RestMethod -Uri "https://api.github.com/repos/$($script:Release.Mirror)/releases?per_page=30" -Headers @{ 'User-Agent' = 'abstract-sentinel' } -TimeoutSec 8 -ErrorAction Stop
+        $tags = @(@($r) | Where-Object { -not $_.draft -and -not $_.prerelease -and $_.tag_name -like 'abstract-sentinel-v*' } | ForEach-Object tag_name)
+        return [string]($tags | Sort-Object { [version](($_ -replace '^abstract-sentinel-v', '') -replace '-.*$', '') } | Select-Object -Last 1)
+    } catch { Write-AbsLog "releases not read: $($_.Exception.Message)"; return '' }
+}
 function Update-AbsSentinelTool {
     [CmdletBinding()]
     param([switch]$CheckOnly)
     Write-AbsHeading 'U. Update'
     $base = $script:S.ManifestSource
+    # From a release, the update is the newest release tag: its files, checked against its own published checksum.
+    if (Get-AbsBaseTag $base) {
+        $tag = Get-AbsLatestRelease
+        if ($tag) { $base = Get-AbsReleaseBase $tag }
+    }
     $latest = Get-AbsLatest $base
     Write-AbsInfo "Running $script:AbsVersion. Templates and updates from $base."
     if (-not $latest) { Write-AbsCheck 'Could not read the manifest to check for an update.'; Add-AbsStep 'update' 'tool' 'status' 'warning' 'manifest not reachable'; return $false }
@@ -4039,6 +4087,7 @@ Sections and actions
   intake     status | install | update | remove [--items intake,vendor-okta,family-csl,data-connector,solution,...]
   content    status | install | update | remove [--items content,parser,workbook,rules,hunting,hub,...]
   playbooks  status | install | update | remove | test [--items keyvault,playbook-connector,playbooks,automation-rules,automation-grant] [--playbook NAME]
+             test [--insight ID] [--src-ip IP]: a real Abstract insight id and address on the test incident
   abstract   status | install | remove | fields [--items abstract-key,abstract-key-new,destination]
   discovery  status | inventory | assessment | compare | export | deploy | report | remove | install [--items ...]
              deploy: runs the inventory inside Azure (the Discovery template; what-if, then asks). report: downloads the
@@ -4099,7 +4148,7 @@ $script:ValueFlags = @('settings', 'engine', 'report-dir', 'base', 'subscription
     'asim', 'lake-table', 'lake-categories', 'vendor-account', 'destination-name', 'app-name', 'client-id', 'principal-id', 'key-vault', 'playbook', 'days',
     'param', 'items', 'file', 'out', 'action', 'piece', 'content', 'playbooks', 'remove', 'list', 'template-base', 'log', 'run-in', 'workspace-group',
     'subscription-reader', 'output-folder', 'key-days', 'log-file', 'piece-parameters', 'legacy-menu', 'fallback-table', 'banner',
-    'input-file', 'width', 'start', 'parameters-file')
+    'input-file', 'width', 'start', 'parameters-file', 'insight', 'src-ip')
 $script:SwitchFlags = @('yes', 'what-if', 'non-interactive', 'no-color', 'no-update-check', 'create-workspace', 'store-once', 'content-hub', 'inactive', 'check', 'what-if-only', 'help', 'debug', 'verbose',
     'transcript', 'incremental', 'defender', 'tables', 'grant-automation-role')
 
@@ -4227,6 +4276,8 @@ function Initialize-AbsRun {
     if ($Flags['banner']) { if ($Flags['banner'] -notin 'compact', 'default', 'full') { throw '--banner is compact, default or full.' }; $s.Banner = $Flags['banner'] }
     if ($Flags['width']) { $s.Width = [int]$Flags['width'] }
     if ($Flags['defender']) { $s.InMemory['flag:defender'] = $true }
+    if ($Flags['insight']) { $s.InMemory['flag:insight'] = [string]$Flags['insight'] }
+    if ($Flags['src-ip']) { $s.InMemory['flag:src-ip'] = [string]$Flags['src-ip'] }
     if ($Flags['start']) { $s.InMemory['flag:start'] = ([string]$Flags['start']).ToLowerInvariant() }
     if ($Flags['input-file']) { foreach ($l in (Get-Content -LiteralPath $Flags['input-file'])) { $s.Input.Enqueue($l) } }
     if ($Flags['report-dir']) { $s.ReportDir = $Flags['report-dir'] }
@@ -4240,7 +4291,11 @@ function Initialize-AbsRun {
     Initialize-AbsOutput
     if ($Command -notmatch '^list') { Start-AbsRunLog }
     # The manifest read above is the latest at the base: no second download for the update check.
-    if (-not $s.NoUpdateCheck -and (Test-AbsIsUrl $base)) { $l = [string]$s.Manifest.version; if (Test-AbsNewer $l $script:AbsVersion) { $s.UpdateAvailable = $l } }
+    if (-not $s.NoUpdateCheck -and (Test-AbsIsUrl $base)) {
+        # A release base: the newest release tag says whether there is an update. Another address: its manifest's version.
+        $l = if (Get-AbsBaseTag $base) { (Get-AbsLatestRelease) -replace '^abstract-sentinel-v', '' } else { [string]$s.Manifest.version }
+        if ($l -and (Test-AbsNewer $l $script:AbsVersion)) { $s.UpdateAvailable = $l }
+    }
 
 }
 

@@ -6,7 +6,12 @@
  "minimumPowerShell": "7.2",
  "raw": {
   "host": "https://raw.githubusercontent.com",
-  "path": "/IamABS3C/abstract-cloud-templates/main/templates/azure"
+  "path": "/IamABS3C/abstract-cloud-templates/abstract-sentinel-v1.1.0/templates/azure"
+ },
+ "release": {
+  "tag": "abstract-sentinel-v1.1.0",
+  "mirror": "IamABS3C/abstract-cloud-templates",
+  "checksum": "https://github.com/IamABS3C/abstract-cloud-templates/releases/download/abstract-sentinel-v1.1.0/manifest.json.sha256"
  },
  "tag": {
   "key": "abstract-created-by",
@@ -15,7 +20,7 @@
  "files": [
   {
    "path": "AbstractSentinel.psm1",
-   "sha256": "1d6427ad8e694954038f834d3d2b855f0894ba64db67b833705d52635cb97b10"
+   "sha256": "2f62066870293cce55cbc849a43693837c2203231149c5a5638845915a3d7049"
   },
   {
    "path": "AbstractSentinel.psd1",
@@ -31,11 +36,11 @@
   },
   {
    "path": "install.ps1",
-   "sha256": "b837b4f284773137ccecb6cef5b891237a7e82dec108955f5d0e8961a6e2d1a4"
+   "sha256": "2e9486006967bbb0f96f9669a38e2724d35040c1dc9b50d29e6553c62072f602"
   },
   {
    "path": "install.sh",
-   "sha256": "488ce6e3b3299a9b54148de0a7c3452a2f5f389b5111c1b278fd94d7d3dd37b2"
+   "sha256": "6a74fc61272cf8d9245d0250a202bbb052f7c24aeeb555cbdecf858a74c7255f"
   }
  ],
  "pins": {

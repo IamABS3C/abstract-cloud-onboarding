@@ -96,7 +96,11 @@ function Invoke-AbsPlaybookTest {
     Show-AbsPlan @("Create  analytics rule '$title' (every 5 minutes, a print query, no data needed) that raises one incident",
         "Run     $Playbook on that incident (Sentinel runPlaybook)", "Close   the incident (Undetermined), then delete the test rule")
     if (-not (Confirm-AbsChange "test $Playbook on a test incident")) { Add-AbsStep 'playbooks' 'playbook-test' 'run' 'skipped'; return $false }
-    $q = "print AbstractInsightId = 'abstract-sentinel-test-$stamp', SrcIpAddr = '203.0.113.10', EventProduct = 'abstract-sentinel test', Title = '$title'"
+    # --insight and --src-ip put a real Abstract insight id and address on the test incident (Verdict reads the insight;
+    # Tune at Source tunes the address); without them the values are placeholders the playbooks answer as not found.
+    $iid = if ($script:S.InMemory['flag:insight'] -match '^[A-Za-z0-9_-]{1,64}$') { $script:S.InMemory['flag:insight'] } else { "abstract-sentinel-test-$stamp" }
+    $sip = if ($script:S.InMemory['flag:src-ip'] -match '^[0-9a-fA-F:\.]{3,45}$') { $script:S.InMemory['flag:src-ip'] } else { '203.0.113.10' }
+    $q = "print AbstractInsightId = '$iid', SrcIpAddr = '$sip', EventProduct = 'abstract-sentinel test', Title = '$title'"
     $body = @{ kind = 'Scheduled'; properties = @{ displayName = $title; enabled = $true; query = $q; queryFrequency = 'PT5M'; queryPeriod = 'PT5M'; severity = 'Informational'
             triggerOperator = 'GreaterThan'; triggerThreshold = 0; suppressionDuration = 'PT1H'; suppressionEnabled = $false; tactics = @()
             customDetails = @{ AbstractInsightId = 'AbstractInsightId'; SrcIpAddr = 'SrcIpAddr'; EventProduct = 'EventProduct' }

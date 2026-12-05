@@ -415,3 +415,35 @@ def test_lab_scripts_protect_the_read_only_lab_group():
     for name in ("run_lab.sh", "run_steps.sh", "run_menu.sh", "run_final.sh", "as.ps1"):
         assert "ABSTRACT_SENTINEL_PROTECTED_GROUPS" in (lab / name).read_text() and "abstract-sentinel-solution-lab" in (lab / name).read_text(), name
     assert "abstract-sentinel-solution-lab" not in PSM1.read_text()
+
+
+def test_installs_are_pinned_to_a_release_tag():
+    assert bc.RELEASE_TAG == f"abstract-sentinel-v{bc.VERSION}" and f"/{bc.RELEASE_TAG}/" in bc.RAW_PATH and "/main/" not in bc.RAW_PATH
+    for name in ("install.ps1", "install.sh"):
+        assert bc.RAW_PATH in (OUT / name).read_text(), name
+    assert MANIFEST["release"] == {"tag": bc.RELEASE_TAG, "mirror": bc.links.MIRROR, "checksum": bc.CHECKSUM_URL}
+    want = hashlib.sha256((OUT / "manifest.json").read_bytes()).hexdigest()
+    assert (bc.RELEASE_DIR / "manifest.json.sha256").read_text() == f"{want}  manifest.json\n"
+    assert "manifest.json.sha256" not in json.dumps(MANIFEST["files"])   # published apart from the files it checks
+
+
+@pytest.mark.tools
+def test_one_line_start_checks_the_manifest_against_the_published_checksum(served, tmp_path):
+    p = pwsh()
+    base = served(AZURE)
+    sums = tmp_path / "sums"
+    sums.mkdir()
+    (sums / "good.sha256").write_text((bc.RELEASE_DIR / "manifest.json.sha256").read_text())
+    (sums / "bad.sha256").write_text("0" * 64 + "  manifest.json\n")
+    sbase = served(sums)
+    for name, ok in (("bad", False), ("good", True), ("missing", False)):
+        home = tmp_path / f"home-{name}"
+        home.mkdir()
+        env = _env(home, base, ABSTRACT_SENTINEL_NO_START="1", ABSTRACT_SENTINEL_CHECKSUM_URL=f"{sbase}/{name}.sha256")
+        r = subprocess.run([p, "-NoProfile", "-c", f"irm {base}/_cli/abstract-sentinel/install.ps1 | iex"], capture_output=True, text=True, env=env, timeout=300)
+        out = r.stdout + r.stderr
+        installed = (home / ".local/share/powershell/Modules/AbstractSentinel").exists()
+        if ok:
+            assert "Manifest checked against" in out and installed, out
+        else:
+            assert not installed and ("does not match its published checksum" in out or "No manifest checksum is published" in out), out

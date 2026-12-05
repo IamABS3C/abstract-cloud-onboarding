@@ -302,6 +302,21 @@ turned off in the settings stays in Azure, with its edits and tuning, is no long
 - The Data Collection Rules sit in the data stack, because the template creates them with the tables; a deselected vendor's
   dataflow goes when the rule is redeployed, and its table stays. The per-item pieces and the portal form stay additive.
 
+### What an install verifies (round 6)
+
+- **Pinned to a release.** The starts install, and the update installs, the files of one release tag of the public repository
+  (`abstract-sentinel-v<VERSION>`), never a branch. The start script itself is read from the address you pipe, so pin that
+  address to the tag too when you can.
+- **The manifest against a checksum published apart from it.** Each release carries one asset, `manifest.json.sha256`, written
+  by `cli/build_cli.py` into `cli/release/` and published by `cli/release_cli.py` (it refuses unless the tag already serves the
+  same manifest). The starts and the update download it from the GitHub release, not from the files, and refuse a manifest that
+  does not match, or a release that publishes no checksum (`ABSTRACT_SENTINEL_ALLOW_UNVERIFIED=1` overrides, and says so).
+- **Each file against the manifest** (sha256), as before.
+- **Not verified:** it is not a code signature. Anyone who can publish releases in the repository can publish a matching
+  manifest and checksum. A folder base, or another address (`ABSTRACT_SENTINEL_BASE`), has no published checksum: the start says
+  that the manifest was not checked, and only the per-file check applies. The update check reads the newest release tag through
+  the GitHub API, unauthenticated.
+
 ### PowerShell modules (installed when a feature needs them, pinned)
 
 | Module | Version | For |

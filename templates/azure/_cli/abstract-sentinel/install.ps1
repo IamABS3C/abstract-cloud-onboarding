@@ -23,7 +23,7 @@ param([string]$Start = $env:ABSTRACT_SENTINEL_START)
         Write-Error "abstract-sentinel needs PowerShell 7.2 or later; this is $($PSVersionTable.PSVersion). In Azure Cloud Shell choose PowerShell, or install PowerShell 7: https://aka.ms/powershell"
         return
     }
-    $base = if ($env:ABSTRACT_SENTINEL_BASE) { $env:ABSTRACT_SENTINEL_BASE.TrimEnd('/') } else { 'https://raw.githubusercontent.com' + '/IamABS3C/abstract-cloud-templates/main/templates/azure' }
+    $base = if ($env:ABSTRACT_SENTINEL_BASE) { $env:ABSTRACT_SENTINEL_BASE.TrimEnd('/') } else { 'https://raw.githubusercontent.com' + '/IamABS3C/abstract-cloud-templates/abstract-sentinel-v1.1.0/templates/azure' }
     $isUrl = $base -match '^https?://'
     if ($isUrl -and $base -notmatch '^https://' -and $base -notmatch '^http://(127\.0\.0\.1|localhost)[:/]') { Write-Error "ABSTRACT_SENTINEL_BASE must be https:// (got $base)."; return }
     function Get-SourceFile([string]$Rel, [string]$To) {
@@ -33,6 +33,18 @@ param([string]$Start = $env:ABSTRACT_SENTINEL_START)
     New-Item -ItemType Directory -Path $stage -Force | Out-Null
     try {
         Get-SourceFile '_cli/abstract-sentinel/manifest.json' (Join-Path $stage 'manifest.json')
+        # The manifest of a release is checked against manifest.json.sha256, an asset of that GitHub release (published apart
+        # from these files); ABSTRACT_SENTINEL_CHECKSUM_URL names another. A folder or another address has nothing published
+        # to check against: it is said so, and only the per-file check below applies.
+        $sumUrl = if ($env:ABSTRACT_SENTINEL_CHECKSUM_URL) { $env:ABSTRACT_SENTINEL_CHECKSUM_URL } elseif ($base -match '/(abstract-sentinel-v[0-9][0-9A-Za-z\.\-]*)/templates/azure$') { "https://github.com/IamABS3C/abstract-cloud-templates/releases/download/$($Matches[1])/manifest.json.sha256" } else { '' }
+        $mHash = (Get-FileHash -LiteralPath (Join-Path $stage 'manifest.json') -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($sumUrl) {
+            $want = ''
+            try { $c = (Invoke-WebRequest -Uri $sumUrl -UseBasicParsing -TimeoutSec 30).Content; if ($c -is [byte[]]) { $c = [Text.Encoding]::UTF8.GetString($c) }; $want = ([string]$c).Trim().Split(' ')[0].ToLowerInvariant() } catch { $want = '' }
+            if (-not $want -and $env:ABSTRACT_SENTINEL_ALLOW_UNVERIFIED -ne '1') { throw "No manifest checksum is published at $sumUrl. Nothing was installed. (ABSTRACT_SENTINEL_ALLOW_UNVERIFIED=1 installs anyway.)" }
+            if ($want -and $want -ne $mHash) { throw "The manifest does not match its published checksum (sha256 $mHash, published $want). Nothing was installed." }
+            if ($want) { [Console]::Out.WriteLine("Manifest checked against $sumUrl") }
+        } else { [Console]::Out.WriteLine("Manifest not checked against a published checksum ($base is not a release); each file is checked against the manifest.") }
         $m = Get-Content -LiteralPath (Join-Path $stage 'manifest.json') -Raw | ConvertFrom-Json -Depth 100
         if ($m.name -ne 'abstract-sentinel') { throw "The manifest at $base is not the abstract-sentinel manifest." }
         [Console]::Out.WriteLine("abstract-sentinel $($m.version): downloading $(@($m.files).Count) files from $base")

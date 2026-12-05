@@ -9,6 +9,9 @@
 # ~/.local/powershell/7.6.2 and linked as ~/.local/bin/pwsh. Then it hands off to install.ps1, which installs and starts
 # the tool. Azure Cloud Shell already has PowerShell 7.
 #
+# It installs the files of one release tag of the public repository, and install.ps1 checks the manifest against the
+# release's own manifest.json.sha256 before it reads anything else.
+#
 # Environment (all optional): ABSTRACT_SENTINEL_BASE, ABSTRACT_SENTINEL_NO_START, ABSTRACT_SENTINEL_ARGS (see install.ps1),
 # ABSTRACT_SENTINEL_PWSH (a pwsh to use).
 #

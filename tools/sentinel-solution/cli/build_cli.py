@@ -44,7 +44,14 @@ RAW_HOST = "https://raw.githubusercontent.com"
 # Built from the one base-address setting, tools/templates/links.py (MIRROR and BRANCH): moving the public repository changes
 # the installers, the manifest, the update check and every template address with it.
 from tools.templates import links  # noqa: E402
-RAW_PATH = f"/{links.MIRROR}/{links.BRANCH}/templates/azure"
+# Installs and updates are pinned to a release tag of the public repository, never to a branch: the files of a tag do not
+# change. The manifest's sha256 is published apart from the manifest, as the asset manifest.json.sha256 of the GitHub
+# release of that tag (cli/release_cli.py makes it), and the starts and the update refuse a manifest that does not match.
+RELEASE_TAG = f"abstract-sentinel-v{VERSION}"
+RAW_PATH = f"/{links.MIRROR}/{RELEASE_TAG}/templates/azure"
+RELEASES = f"https://github.com/{links.MIRROR}/releases"
+CHECKSUM_URL = f"{RELEASES}/download/{RELEASE_TAG}/manifest.json.sha256"
+RELEASE_DIR = HERE / "release"
 TAG_KEY, TAG_VALUE = "abstract-created-by", "abstract-sentinel-cli"
 
 # Pinned versions: PSGallery Find-Module -AllVersions, read 2026-12-05, each the newest stable release published at least 14
@@ -446,7 +453,7 @@ def module_text() -> str:
     logo = logo.replace('<svg ', '<svg style="height:40px;width:auto;max-width:100%;display:block" ', 1)
     assert "'@" not in logo
     body = body.replace("@@LOGOWHITE@@", logo)
-    return head + body.replace("@@RAWHOST@@", RAW_HOST).replace("@@RAWPATH@@", RAW_PATH).replace("@@VERSION@@", VERSION).replace("@@TAGKEY@@", TAG_KEY).replace("@@TAGVALUE@@", TAG_VALUE)
+    return head + body.replace("@@RAWHOST@@", RAW_HOST).replace("@@RAWPATH@@", RAW_PATH).replace("@@MIRROR@@", links.MIRROR).replace("@@RELEASETAG@@", RELEASE_TAG).replace("@@CHECKSUMURL@@", CHECKSUM_URL).replace("@@VERSION@@", VERSION).replace("@@TAGKEY@@", TAG_KEY).replace("@@TAGVALUE@@", TAG_VALUE)
 
 
 def manifest_psd1() -> str:
@@ -463,7 +470,7 @@ def manifest_psd1() -> str:
 
 def install_text(name: str) -> str:
     t = (SRC / name).read_text()
-    return t.replace("@@VERSION@@", VERSION).replace("@@RAWHOST@@", RAW_HOST).replace("@@RAWPATH@@", RAW_PATH).replace("@@GENERATED@@", GENERATED)
+    return t.replace("@@VERSION@@", VERSION).replace("@@RAWHOST@@", RAW_HOST).replace("@@RAWPATH@@", RAW_PATH).replace("@@MIRROR@@", links.MIRROR).replace("@@RELEASETAG@@", RELEASE_TAG).replace("@@CHECKSUMURL@@", CHECKSUM_URL).replace("@@GENERATED@@", GENERATED)
 
 
 # The four menus abstract-sentinel replaces. Their file names stay, so every command already written down keeps working:
@@ -491,11 +498,11 @@ def legacy() -> dict[Path, str]:
     src = (SRC / "legacy" / "discovery-script.sh").read_text()
     for dst, (cmd, usage) in DISCOVERY_SCRIPTS.items():
         out[dst] = (src.replace("@@NAME@@", dst.name).replace("@@COMMAND@@", cmd).replace("@@USAGE@@", usage)
-                    .replace("@@RAWHOST@@", RAW_HOST).replace("@@RAWPATH@@", RAW_PATH).replace("@@GENERATED@@", GENERATED))
+                    .replace("@@RAWHOST@@", RAW_HOST).replace("@@RAWPATH@@", RAW_PATH).replace("@@MIRROR@@", links.MIRROR).replace("@@RELEASETAG@@", RELEASE_TAG).replace("@@CHECKSUMURL@@", CHECKSUM_URL).replace("@@GENERATED@@", GENERATED))
     for dst, (src, menu, what) in LEGACY.items():
         t = (SRC / "legacy" / src).read_text()
         out[dst] = (t.replace("@@NAME@@", dst.name).replace("@@MENU@@", menu).replace("@@WHAT@@", what)
-                    .replace("@@RAWHOST@@", RAW_HOST).replace("@@RAWPATH@@", RAW_PATH).replace("@@GENERATED@@", GENERATED))
+                    .replace("@@RAWHOST@@", RAW_HOST).replace("@@RAWPATH@@", RAW_PATH).replace("@@MIRROR@@", links.MIRROR).replace("@@RELEASETAG@@", RELEASE_TAG).replace("@@CHECKSUMURL@@", CHECKSUM_URL).replace("@@GENERATED@@", GENERATED))
     return out
 
 
@@ -508,12 +515,15 @@ def build() -> dict[Path, str]:
         tool_files.append({"path": p, "sha256": hashlib.sha256(files[OUT / p].encode()).hexdigest()})
     manifest = {
         "description": GENERATED, "name": "abstract-sentinel", "version": VERSION, "solutionVersion": bf.PACKAGE_VERSION,
-        "minimumPowerShell": "7.2", "raw": {"host": RAW_HOST, "path": RAW_PATH}, "tag": {"key": TAG_KEY, "value": TAG_VALUE},
+        "minimumPowerShell": "7.2", "raw": {"host": RAW_HOST, "path": RAW_PATH},
+        "release": {"tag": RELEASE_TAG, "mirror": links.MIRROR, "checksum": CHECKSUM_URL}, "tag": {"key": TAG_KEY, "value": TAG_VALUE},
         "files": tool_files, "pins": PINS, "providers": bf.RESOURCE_PROVIDERS, "form": form(), "items": items(),
         "apiVersions": API_VERSIONS, "deleteOrder": DELETE_ORDER, "automationRules": automation_rules(),
         "assessment": {"file": assessment_source()[1], "source": assessment_source()[0].relative_to(REPO).as_posix()},
     }
     files[OUT / "manifest.json"] = json.dumps(manifest, indent=1, ensure_ascii=False) + "\n"
+    # The checksum of the manifest, for the release asset (published apart from the manifest by cli/release_cli.py).
+    files[RELEASE_DIR / "manifest.json.sha256"] = hashlib.sha256(files[OUT / "manifest.json"].encode()).hexdigest() + "  manifest.json\n"
     return files
 
 
