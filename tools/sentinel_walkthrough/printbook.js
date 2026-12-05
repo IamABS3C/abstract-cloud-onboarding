@@ -24,6 +24,9 @@
       if (!node.contains(el)) return;
       if (A.visible(el, m.key)) el.removeAttribute("hidden"); else el.parentNode.removeChild(el);
     });
+    all(".files", node).forEach(function (f) {   // a downloads box shows when any of its files belongs to this method
+      f.hidden = !all(".dls>li", f).some(function (li) { return !li.hidden; });
+    });
     all(".mtabs", node).forEach(function (t) {   // every tab of a step prints, each under its label
       var labels = all(".tabs button", t).map(function (b) { return b.textContent; });
       all(".tabs", t).forEach(function (b) { b.parentNode.removeChild(b); });
@@ -147,7 +150,7 @@
     if (ev.target.closest("[data-pb-print]")) window.print();
   });
   window.addEventListener("beforeprint", function () {   // printing the page without the panel prints the method on screen
-    if (!book.children.length) build([adapter().current()], []);
+    if (!document.body.classList.contains("pbmode") || !book.children.length) build([adapter().current()], []);
   });
 
   var q = new URLSearchParams(location.search);

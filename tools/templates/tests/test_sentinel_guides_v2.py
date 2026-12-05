@@ -144,3 +144,40 @@ def test_the_pdfs_link_only_to_public_addresses(folder):
                 act = a.get_object().get("/A") or {}
                 uri = act.get("/URI")
                 assert uri is None or str(uri).startswith("https://"), (f.name, uri)
+
+
+def _pdf_links(path: Path) -> set[str]:
+    from pypdf import PdfReader
+
+    out = set()
+    for pg in PdfReader(str(path)).pages:
+        for a in pg.get("/Annots") or []:
+            uri = (a.get_object().get("/A") or {}).get("/URI")
+            if uri:
+                out.add(str(uri).rsplit("/", 1)[-1])
+    return out
+
+
+def test_a_chapter_keeps_its_own_downloads_whatever_method_is_on_screen():
+    """The ready-made PDFs are printed with the form on screen; the Infrastructure as code chapter still links its template and
+    settings scripts, because each chapter recomputes its download boxes from the files that belong to its method."""
+    js = (REPO / "tools/sentinel_walkthrough/printbook.js").read_text()
+    assert 'all(".files", node)' in js
+    iac = _pdf_links(P.OUT / "pdf" / P.pdf_name("iac"))
+    assert {"azuredeploy.json", "parameters.example.json", "get-abstract-settings.sh"} <= iac, iac
+
+
+def test_browser_print_follows_the_method_on_screen():
+    """Printing with the browser's own Print after an export prints the method now on screen, not the previous book."""
+    js = (REPO / "tools/sentinel_walkthrough/printbook.js").read_text()
+    before = js.split('addEventListener("beforeprint"', 1)[1].split("});", 1)[0]
+    assert 'classList.contains("pbmode")' in before
+
+
+def test_the_guides_say_what_the_installer_needs_for_the_report_and_a_new_group():
+    """The comparison report needs Python 3 and a repository checkout (the one-line install skips it), and a resource group that
+    does not exist yet stops a --what-if preview before the template's changes."""
+    steps = DPAGE.split('id="s-inst-assessment"', 1)[1].split('class="fstep"', 1)[0]
+    assert "copy of this repository" in steps and "skips the report" in steps
+    deploy = WPAGE.split('id="s-menu-deploy"', 1)[1].split('class="fstep"', 1)[0]
+    assert "az group create" in deploy and "does not exist yet" in deploy

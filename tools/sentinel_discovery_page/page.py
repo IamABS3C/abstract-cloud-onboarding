@@ -260,11 +260,14 @@ def step_inst_assessment(ctx: Ctx) -> dict:
     rep = ctx.fig("installer-assessment-report.webp", "The Assessment and comparison report: each check with its value and score, beside the inventory.")
     return {"id": "inst-assessment", "m": INST, "title": "Run the assessment and open the report",
             "why": "The SOC assessment queries score the workspace, and the report puts them beside the inventory.",
-            "body": (acts(["Choose <b>Run the SOC assessment queries</b>. They only read, like the inventory.",
-                           "Choose <b>Assessment and comparison report</b>. It writes the report as HTML and JSON, and prints where.",
-                           "Open the HTML file: in Cloud Shell, select " + where("Manage files", "Download") + " and enter the path the installer printed."])
+            "body": (acts(["Choose <b>Run the SOC assessment queries</b>. Like the inventory, they read and change nothing. Each query writes a JSON file "
+                           "(and a CSV file when it returned rows) to an assessment folder, and the installer prints that folder.",
+                           "For the HTML report, choose <b>Assessment and comparison report</b>. It needs Python 3 and a copy of this repository: start "
+                           "abstract-sentinel from a checkout with <code>--base &lt;checkout&gt;/templates/azure</code>. Started from the one-line command, "
+                           "the installer says so and skips the report; the assessment folder still holds every query's results.",
+                           "Open the files: in Cloud Shell, select " + where("Manage files", "Download") + " and enter the path the installer printed."])
                      + figs(run, rep)),
-            "done": "The report opens in a browser and names your workspace.",
+            "done": "The installer prints how many queries ran, how many returned rows, and the folder of results.",
             "more": ("<p>When the report has a <b>Source coverage</b> section, it lists each source the workspace receives and how Abstract would carry it. "
                      "The JSON file holds the same results for a script.</p>")}
 

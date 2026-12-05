@@ -1098,7 +1098,11 @@ def steps() -> list[dict]:
         "<code>abstract-sentinel deploy --items solution --settings ./abstract-sentinel.settings.json --what-if</code>.",
         "Read the preview. The tool runs Azure what-if and lists what it would create, modify or leave alone, then asks. With <code>--what-if</code> "
         "it stops after the preview. Nothing has changed yet.",
-        "Confirm (or run the same command with <code>--yes</code> in place of <code>--what-if</code>). The tool deploys the same template as the "
+        "A resource group that does not exist yet stops the preview at creating the group. Create it before the preview "
+        "(<code>az group create --name &lt;group&gt; --location &lt;region&gt;</code>), or use the menu, which asks to create the group and then "
+        "shows the deployment preview before it asks again.",
+        "Confirm in the menu, or run the same command without <code>--what-if</code> and answer yes after the preview. <code>--yes</code> answers "
+        "for you, so use it after a preview has listed the deployment's changes. The tool deploys the same template as the "
         "Deploy to Azure form and prints the endpoint, the rule ID and the stream.",
         "Later, the other sections add one piece at a time (a vendor or family rule, an analytics rule, a hunting query, a workbook, a playbook, "
         "Content hub solutions). A rerun changes only what the preview lists, and removes nothing: Remove items does that, after its own preview."]
