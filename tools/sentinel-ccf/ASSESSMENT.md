@@ -124,6 +124,12 @@ Not built: the scheduler. Options are a Logic App with the Sentinel "Upload STIX
 - The two volume series `Data Volume` and `Data Reduction` are stored as Abstract returns them; on ACME the reduction total
   was larger than the volume total, so what each series measures is not proven and no rate is computed from them.
 - Lab ran a 5-minute window; the shipped windows are 15 minutes (insights) and 60 (the rest).
+- The connector bills its own rows. As shipped, the rules poller writes the whole list every 60 minutes (1000 rows an hour on
+  ACME, 24,000 a day), insights 200 rows every 15 minutes (19,200 a day), volume 72 an hour, mean times 1 an hour. Size the
+  `_BilledSize` of these tables in the Cost & Value workbook before leaving the rules window at 60 minutes.
+- Paging, measured against ACME (evidence 363): CountBasedPaging with `totalResultsJsonPath` is refused at create
+  ("Missing PageCountPath", the API has no page count). Without it, pages of 500 stored 1500 rows for 1000 rules on every
+  poll: the first page twice. So the pollers ship without paging; evidence 354 proves the single call returns every rule once.
 
 ## Options side by side
 

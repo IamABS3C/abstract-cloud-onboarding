@@ -160,7 +160,7 @@ def assess(rid, days, overrides):
         "parameters": {k: {"value": v, "label": "Modelled", "source": src} for (k, v), src in zip(CATALOG["defaults"].items(),
                        ["Azure Retail Prices API, eastus (tools/sentinel_playbook/prices.json)", "entered by you", "entered by you", "time range"])},
         "comparison": roles, "scenarios": scen, "phased": phased, "routing": routing, "portability": port, "scorecard": score,
-        "duplication": dup, "abstract_breadth": [{"text": c["shipped_text"], "source": c["source"]} for c in FACTS["abstract_claims"] if c["status"] == "made"],
+        "duplication": dup, "abstract_breadth": [{"text": c["shipped_text"], "claim_id": c["id"]} for c in FACTS["abstract_claims"] if c["status"] == "made"],
         "microsoft_facts": FACTS["microsoft_facts"],
         "errors": {k: v["error"] for k, v in res.items() if v["error"]} | ({"alertRules": rules_err} if rules_err else {})
                   | ({"savedSearches": s_err} if s_err else {}) | ({"automationRules": a_err} if a_err else {}),

@@ -1,7 +1,7 @@
 {
  "workspace": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2",
  "days": 7,
- "generated_utc": "2026-12-05T05:47:35+00:00",
+ "generated_utc": "2026-12-05T06:13:13+00:00",
  "parameters": {
   "PricePerGB": {
    "value": "4.3",
@@ -82,7 +82,7 @@
   {
    "role": "SOC automation",
    "measure": "MTTD median, Sentinel (minutes)",
-   "value": 52.5,
+   "value": 52.3,
    "label": "Measured"
   }
  ],
@@ -90,7 +90,7 @@
   {
    "scenario": "1. Reduce and shape before ingest",
    "gb_a_day_analytics": {
-    "value": 0.03,
+    "value": 0.02,
     "label": "Modelled from measured volume"
    },
    "gb_a_day_auxiliary": {
@@ -98,11 +98,11 @@
     "label": "Modelled"
    },
    "usd_a_month": {
-    "value": 4.0,
+    "value": 3.0,
     "label": "Modelled"
    },
    "change_vs_today": {
-    "value": -1.0,
+    "value": -2.0,
     "label": "Modelled"
    },
    "changes": "Everything still reaches Sentinel, after the reduction rate you set"
@@ -118,11 +118,11 @@
     "label": "Modelled"
    },
    "usd_a_month": {
-    "value": 2.0,
+    "value": 1.0,
     "label": "Modelled"
    },
    "change_vs_today": {
-    "value": -3.0,
+    "value": -4.0,
     "label": "Modelled"
    },
    "changes": "Sentinel receives findings plus the raw share you keep for rules, hunting and compliance"
@@ -150,7 +150,7 @@
   {
    "scenario": "4. Phased",
    "gb_a_day_analytics": {
-    "value": 0.03,
+    "value": 0.02,
     "label": "Modelled from measured volume"
    },
    "gb_a_day_auxiliary": {
@@ -158,11 +158,11 @@
     "label": "Modelled"
    },
    "usd_a_month": {
-    "value": 4.0,
+    "value": 3.0,
     "label": "Modelled"
    },
    "change_vs_today": {
-    "value": -1.0,
+    "value": -2.0,
     "label": "Modelled"
    },
    "changes": "Step 1 is scenario 1; step 2 moves detections (Portability tab) and lowers to scenario 2; step 3 optionally retires Sentinel ingestion"
@@ -193,7 +193,7 @@
    "step": 1,
    "do": "Reduce and shape before ingest (scenario 1)",
    "affects_gb_a_day": {
-    "value": 0.041,
+    "value": 0.036,
     "label": "Measured"
    },
    "move_first": "Nothing: every table and rule stays where it is."
@@ -202,7 +202,7 @@
    "step": 2,
    "do": "Move detections for the largest families, then send findings and only the raw data rules still need (scenario 2)",
    "affects_gb_a_day": {
-    "value": 0.041,
+    "value": 0.035,
     "label": "Measured"
    },
    "move_first": {
@@ -216,7 +216,7 @@
    "step": 3,
    "do": "Optionally retire Sentinel ingestion for the moved families; keep Defender and free tables in Sentinel",
    "affects_gb_a_day": {
-    "value": 0.041,
+    "value": 0.036,
     "label": "Measured"
    },
    "move_first": {
@@ -230,7 +230,7 @@
   {
    "family": "Custom and SaaS (_CL)",
    "gb_a_day": {
-    "value": 0.026,
+    "value": 0.023,
     "label": "Measured"
    },
    "usd_a_month": {
@@ -271,7 +271,7 @@
   {
    "family": "Network, CEF and Syslog",
    "gb_a_day": {
-    "value": 0.009,
+    "value": 0.007,
     "label": "Measured"
    },
    "usd_a_month": {
@@ -310,7 +310,7 @@
   {
    "family": "Normalized (ASIM)",
    "gb_a_day": {
-    "value": 0.005,
+    "value": 0.004,
     "label": "Measured"
    },
    "usd_a_month": {
@@ -513,6 +513,18 @@
    "label": "Measured",
    "what": "KQL over Microsoft tables"
   },
+  "asim_tables_with_data": {
+   "value": 11.0,
+   "gb_a_day": 0.011,
+   "label": "Measured",
+   "what": "Read through Microsoft ASIM parsers"
+  },
+  "defender_xdr_tables_with_data": {
+   "value": 0.0,
+   "gb_a_day": 0.0,
+   "label": "Measured",
+   "what": "Written by Defender; Defender correlation and advanced hunting read them"
+  },
   "data_lake_split_and_auxiliary_tables": {
    "value": 1.0,
    "gb_a_day": 0.001,
@@ -527,21 +539,9 @@
   },
   "custom_tables": {
    "value": 6.0,
-   "gb_a_day": 0.025,
+   "gb_a_day": 0.022,
    "label": "Measured",
    "what": "Schemas defined in this workspace"
-  },
-  "defender_xdr_tables_with_data": {
-   "value": 0.0,
-   "gb_a_day": 0.0,
-   "label": "Measured",
-   "what": "Written by Defender; Defender correlation and advanced hunting read them"
-  },
-  "asim_tables_with_data": {
-   "value": 11.0,
-   "gb_a_day": 0.013,
-   "label": "Measured",
-   "what": "Read through Microsoft ASIM parsers"
   }
  },
  "scorecard": [
@@ -571,7 +571,7 @@
   },
   {
    "check": "Health monitoring on",
-   "value": 2066.0,
+   "value": 2073.0,
    "unit": "health records",
    "score": "Pass",
    "next_step": "Keep",
@@ -722,43 +722,43 @@
  "abstract_breadth": [
   {
    "text": "Abstract documents 210 integrations: 175 sources, 26 destinations, 7 data-enrichment and 2 action integrations.",
-   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md line 3 ('**210 integrations**') and lines 7-10 (kind counts: action 2, data-enrichment 7, destination 26, source 175)."
+   "claim_id": "abstract-integrations-count"
   },
   {
-   "text": "It collects by API polling (44 integrations, plus 34 more inferred), syslog (35), webhook (19), cloud storage notifications and message queues (33), forwarder (12), HTTP collector (7), Azure Event Hub (3) and OpenTelemetry (3).",
-   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 16-28, the Collection methods table: API poll 44, Syslog 35, API poll (inferred) 34, S3 + SQS 24, Webhook 19, Forwarder 12, HTTP collector 7, GCP Pub/Sub 5, Azure Event Hub 3, OpenTelemetry 3, Kinesis 1 (24+5+1 = 30 queue-based plus Azure Event Hub 3 = 33 is the arithmetic behind 'message queues (33)')."
+   "text": "It collects by API polling (44 integrations, plus 34 more inferred), syslog (35), webhook (19), cloud storage notifications and message queues (30), forwarder (12), HTTP collector (7), Azure Event Hub (3) and OpenTelemetry (3).",
+   "claim_id": "abstract-collection-methods"
   },
   {
    "text": "Microsoft sources include Microsoft 365, the Microsoft Graph API, Microsoft Defender Vulnerability Management, Azure Activity Logs through Event Hub, Windows event logs (forwarder or OpenTelemetry), Microsoft DNS and Microsoft DHCP.",
-   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 122, 199-203, 263-264."
+   "claim_id": "abstract-microsoft-sources"
   },
   {
-   "text": "Destinations include Microsoft Sentinel, Azure Event Hub and Azure Blob Storage, so data can go to Sentinel and to Azure storage from one pipeline configuration each.",
-   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 66-68 (Azure Blob Storage Integration, Azure EventHub Destination, Azure Sentinel Destination). 'one pipeline configuration each' is the index's one destination integration per target, not a measured routing feature."
+   "text": "Destinations include Microsoft Sentinel, Azure Event Hub and Azure Blob Storage.",
+   "claim_id": "abstract-microsoft-destinations"
   },
   {
    "text": "For ticketing and notification: an ITSM destination that creates incident records, Microsoft Teams, a chat workspace destination and a generic webhook.",
-   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md line 85 (ITSM destination, endpoint POST /api/now/v1/table/incident), line 78 (Microsoft Teams Integration), line 86 (chat destination), line 90 (Webhook)."
+   "claim_id": "abstract-itsm-notify"
   },
   {
    "text": "Seven data-enrichment integrations add threat intelligence and lookups to events.",
-   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 49-59 (data-enrichment integrations, 7 rows; five are threat-intelligence feeds by name, line 55 is titled 'Threat Intel Integration')."
+   "claim_id": "abstract-enrichment-ti"
   },
   {
    "text": "Two action integrations act on other security products from Abstract.",
-   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 42-47 (action integrations, 2 rows)."
+   "claim_id": "abstract-actions"
   },
   {
-   "text": "Abstract runs detections itself, before data reaches Sentinel; the rules and insights it ran are counted on the Abstract side tab when the API connector is connected.",
-   "source": "~/.claude/skills/abstract-knowledge/references/customer-hosted-co-managed.md line 29-30 ('the data plane (collection, processing, detections, search index, database, backups, archives)'); the counts are Measured by the API connector (lab evidence 350-351, ACME: 1000 rules, 838 enabled)."
+   "text": "Abstract runs detections itself; the rules and insights it ran are counted on the Abstract side tab when the API connector is connected.",
+   "claim_id": "abstract-detections"
   },
   {
    "text": "Abstract keeps its own search index and archives.",
-   "source": "~/.claude/skills/abstract-knowledge/references/customer-hosted-co-managed.md line 29-30 (search index, database, backups, archives)."
+   "claim_id": "abstract-storage"
   },
   {
    "text": "It runs as Abstract SaaS, or customer-hosted and co-managed in a dedicated network in the customer's own cloud account, Azure included: Abstract runs the platform, the customer's team runs its security operations.",
-   "source": "~/.claude/skills/abstract-knowledge/references/customer-hosted-co-managed.md \u00a71 lines 28-37. Cloud names other than Azure are left out of shipped text by the vendor rule."
+   "claim_id": "abstract-hosting"
   }
  ],
  "microsoft_facts": [

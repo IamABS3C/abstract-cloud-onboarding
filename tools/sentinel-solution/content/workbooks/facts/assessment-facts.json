@@ -16,8 +16,8 @@
   {
    "id": "abstract-collection-methods",
    "status": "made",
-   "shipped_text": "It collects by API polling (44 integrations, plus 34 more inferred), syslog (35), webhook (19), cloud storage notifications and message queues (33), forwarder (12), HTTP collector (7), Azure Event Hub (3) and OpenTelemetry (3).",
-   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 16-28, the Collection methods table: API poll 44, Syslog 35, API poll (inferred) 34, S3 + SQS 24, Webhook 19, Forwarder 12, HTTP collector 7, GCP Pub/Sub 5, Azure Event Hub 3, OpenTelemetry 3, Kinesis 1 (24+5+1 = 30 queue-based plus Azure Event Hub 3 = 33 is the arithmetic behind 'message queues (33)')."
+   "shipped_text": "It collects by API polling (44 integrations, plus 34 more inferred), syslog (35), webhook (19), cloud storage notifications and message queues (30), forwarder (12), HTTP collector (7), Azure Event Hub (3) and OpenTelemetry (3).",
+   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 16-28, the Collection methods table: API poll 44, Syslog 35, API poll (inferred) 34, S3 + SQS 24, Webhook 19, Forwarder 12, HTTP collector 7, GCP Pub/Sub 5, Azure Event Hub 3, OpenTelemetry 3, Kinesis 1 (24 + 5 + 1 = 30 is the arithmetic behind 'cloud storage notifications and message queues (30)'; Azure Event Hub is listed separately)."
   },
   {
    "id": "abstract-microsoft-sources",
@@ -28,8 +28,8 @@
   {
    "id": "abstract-microsoft-destinations",
    "status": "made",
-   "shipped_text": "Destinations include Microsoft Sentinel, Azure Event Hub and Azure Blob Storage, so data can go to Sentinel and to Azure storage from one pipeline configuration each.",
-   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 66-68 (Azure Blob Storage Integration, Azure EventHub Destination, Azure Sentinel Destination). 'one pipeline configuration each' is the index's one destination integration per target, not a measured routing feature."
+   "shipped_text": "Destinations include Microsoft Sentinel, Azure Event Hub and Azure Blob Storage.",
+   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 66-68 (Azure Blob Storage Integration, Azure EventHub Destination, Azure Sentinel Destination)."
   },
   {
    "id": "abstract-itsm-notify",
@@ -52,8 +52,8 @@
   {
    "id": "abstract-detections",
    "status": "made",
-   "shipped_text": "Abstract runs detections itself, before data reaches Sentinel; the rules and insights it ran are counted on the Abstract side tab when the API connector is connected.",
-   "source": "~/.claude/skills/abstract-knowledge/references/customer-hosted-co-managed.md line 29-30 ('the data plane (collection, processing, detections, search index, database, backups, archives)'); the counts are Measured by the API connector (lab evidence 350-351, ACME: 1000 rules, 838 enabled)."
+   "shipped_text": "Abstract runs detections itself; the rules and insights it ran are counted on the Abstract side tab when the API connector is connected.",
+   "source": "~/.claude/skills/abstract-knowledge/references/customer-hosted-co-managed.md line 29-30 ('the data plane (collection, processing, detections, search index, database, backups, archives)'). The counts shown are read from the customer's own tenant by the API connector."
   },
   {
    "id": "abstract-storage",
@@ -99,7 +99,7 @@
   },
   {
    "asked": "Inline detection latency figures",
-   "why": "The ACME MTTD (1.9 s, 49 insights, 30 days) is a Measured tenant figure from /v1/insights/dashboard/mttx, not a product claim, and is shown only as data."
+   "why": "A tenant MTTD read from /v1/insights/dashboard/mttx is a Measured tenant figure, not a product claim, and is shown only as data."
   }
  ],
  "microsoft_facts": [

@@ -38,7 +38,7 @@ OLD_NAMES = [r"Azure Sentinel(?! Destination)", r"Microsoft 365 Defender", r"Abs
 def visible_text(node, out):
     """Text a viewer reads: text items, titles, labels, no-data messages, link labels, parameter descriptions."""
     if isinstance(node, dict):
-        if node.get("type") == 1:
+        if node.get("type") == 1 and isinstance(node.get("content"), dict) and "json" in node["content"]:
             out.append(node["content"]["json"])
         for k in ("title", "noDataMessage", "linkLabel", "label", "description"):
             if isinstance(node.get(k), str):
@@ -186,3 +186,13 @@ def test_public_urls_come_from_the_one_base_address():
         assert "githubusercontent" not in text and "github.com/IamABS3C" not in text, key
     for f in [HERE / "suite.py", HERE / "suite_gate.py", REPO / "tools/sentinel-discovery/compare.py", REPO / "tools/sentinel-ccf/api_connector.py"]:
         assert "abstract-cloud-templates" not in f.read_text() and "github.com/IamABS3C" not in f.read_text(), f.name
+
+
+@pytest.mark.parametrize("key", list(suite.WORKBOOKS))
+def test_no_old_product_name_anywhere_in_a_workbook(key):
+    """Reused tabs included: every visible string of the whole workbook."""
+    text = "\n".join(visible_text(BUILT[key], []))
+    for pat in OLD_NAMES:
+        assert not re.search(pat, text), (key, pat)
+    imgs = set(re.findall(r'<img src="([^"]+)"', json.dumps(BUILT[key]).replace('\\"', '"')))
+    assert imgs <= {BRAND["hosting"]["rawBase"] + "azure-destination-sentinel-solution/" + BRAND["hosting"]["formLogoFile"]}, imgs

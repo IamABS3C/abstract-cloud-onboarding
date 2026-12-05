@@ -18,6 +18,7 @@ SUB = "507fb9e4-adf6-4813-aee4-793198e23390"
 LOC = "eastus"
 VA, BASE = "k5ZkaL1zrx", "https://api.abstractsecurity.app"
 LOG = Path(__file__).resolve().parent / "created-objects.md"
+PAGING = False
 
 
 def az(*a, check=True):
@@ -72,8 +73,14 @@ def connect(rg, window):
     key = subprocess.run(["security", "find-generic-password", "-a", "profile:acme:api_key", "-w"], capture_output=True, text=True).stdout.strip()
     tmp = tempfile.mkdtemp(prefix="abs-r5-")
     try:
-        for k in api.REQUESTS:
+        for k in (["rules"] if PAGING else api.REQUESTS):
             p = api.poller(k, window)
+            if PAGING:   # the paging probe: rules in pages of 500 instead of one call of 1000
+                p["properties"]["request"]["queryParameters"] = {"sort_by": "name", "sort_order": "ASC"}
+                p["properties"]["paging"] = {"pagingType": "CountBasedPaging", "pageNumberParaName": "page_number", "pageSize": 500,
+                                             "pageSizeParameterName": "page_size"}
+                # attempt 1 also set totalResultsJsonPath $.total_count and pageNumberJsonPath $.page_number: refused at create,
+                # "Missing PageCountPath from config" (RES40002); the Abstract API returns no page count.
             text = json.dumps(p["properties"])
             text = (text.replace("[[parameters('apiKey')]", key).replace("[[parameters('vendorAccountId')]", VA)
                     .replace("[[concat(parameters('baseUrl'), '", BASE).replace("')]\"", "\"")
@@ -84,7 +91,7 @@ def connect(rg, window):
             fd = os.open(f, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             with os.fdopen(fd, "w") as h:
                 json.dump(body, h)
-            name = f"AbstractApi{k.capitalize()}Lab"
+            name = f"AbstractApi{k.capitalize()}{'Paging' if PAGING else ''}Lab"
             r = subprocess.run(["az", "rest", "--method", "put", "--url",
                                 f"https://management.azure.com{ws['id']}/providers/Microsoft.SecurityInsights/dataConnectors/{name}?api-version=2023-02-01-preview",
                                 "--body", f"@{f}", "-o", "none"], capture_output=True, text=True)
@@ -141,6 +148,7 @@ if __name__ == "__main__":
     if cmd == "setup":
         setup(rg)
     elif cmd == "connect":
+        PAGING = "--paging" in sys.argv
         w = int(sys.argv[sys.argv.index("--window") + 1]) if "--window" in sys.argv else None
         connect(rg, w)
     elif cmd == "count":

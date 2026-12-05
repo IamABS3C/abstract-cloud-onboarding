@@ -68,7 +68,7 @@
   {
    "id": 2624,
    "nanoid": "6P4nnbIHu4",
-   "title": "Unusual activity: Kira Brooks",
+   "title": "<redacted: may name a person>",
    "status": "open",
    "created_at": "2026-12-05T02:46:19.153536Z",
    "updated_at": "2026-12-05T02:46:19.153536Z",
@@ -86,7 +86,7 @@
    "assignees": [],
    "assignee_ids": [],
    "severity": "medium",
-   "summary": "Risk 36/100 on 2026-12-04 against this user's own baseline.\nScore: volume 2.9 + new things 1.5 = 4.4 points from today's findings; risk rises toward 100 as points add up.\nTrend: 14-day risk 41/100 (+32 since yesterday); older findings count half after 7 days.\n\n- Kira Brooks generated 11 slack events today; a typical day is 4 (19 days of history).\n- Kira Brooks used 11 new source IPs in slack today; their typical day adds at most 10 (19 days of history).\n\nNext steps:\n- Review what drove the extra activity (which actions, which apps).\n- Look up the new source IPs in threat intel and the VPN/proxy inventory.\n- If this is expected, close as benign and note why.\n\nRaised by the nightly UEBA baseline job. The linked events are a sample.",
+   "summary": "<redacted: may name a person>",
    "categories": [
     "detection"
    ],
@@ -111,7 +111,7 @@
   {
    "id": 2623,
    "nanoid": "Wd3VlyagNS",
-   "title": "Unusual activity: Gabriel Xiong",
+   "title": "<redacted: may name a person>",
    "status": "open",
    "created_at": "2026-12-05T02:46:18.834506Z",
    "updated_at": "2026-12-05T02:46:18.834506Z",
@@ -129,7 +129,7 @@
    "assignees": [],
    "assignee_ids": [],
    "severity": "medium",
-   "summary": "Risk 36/100 on 2026-12-04 against this user's own baseline.\nScore: volume 2.9 + new things 1.5 = 4.4 points from today's findings; risk rises toward 100 as points add up.\nTrend: 14-day risk 43/100 (+30 since yesterday); older findings count half after 7 days.\n\n- Gabriel Xiong generated 11 slack events today; a typical day is 4 (19 days of history).\n- Gabriel Xiong used 11 new source IPs in slack today; their typical day adds at most 8 (19 days of history).\n\nNext steps:\n- Review what drove the extra activity (which actions, which apps).\n- Look up the new source IPs in threat intel and the VPN/proxy inventory.\n- If this is expected, close as benign and note why.\n\nRaised by the nightly UEBA baseline job. The linked events are a sample.",
+   "summary": "<redacted: may name a person>",
    "categories": [
     "detection"
    ],
@@ -151,5 +151,6 @@
    "closed_at": null,
    "reopened_at": null
   }
- ]
+ ],
+ "redaction": "People's names and e-mail addresses in user objects are replaced at capture. Titles and summaries of the second and later sample records were replaced afterwards (they can name a person). The first record is a lab insight with no person in it; lab/r5/post_controls.py posts it as the ASIM alert-flow control."
 }

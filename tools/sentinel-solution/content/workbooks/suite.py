@@ -77,7 +77,7 @@ def entry(wb, tab, item, engine, next_step, control=None, role=None, cost=None, 
     c = item["content"]
     ENTRIES.append({
         "id": item["name"], "workbook": wb, "tab": tab, "title": c.get("title") or item["name"], "engine": engine,
-        "query": c["query"] if engine != "arm" else json.loads(c["query"]),
+        "query": json.loads(c["query"]) if engine in ("arm", "merge") else c["query"],
         "visualization": c.get("visualization"), "next_step": next_step, "empty_means": c.get("noDataMessage"),
         "control": control, "expect_empty": expect_empty,
         "role": role or {"la": "Log Analytics Reader on the workspace", "arg": "Reader on the subscription",

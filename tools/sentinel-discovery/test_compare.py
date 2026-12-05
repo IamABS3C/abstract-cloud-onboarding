@@ -43,3 +43,16 @@ def test_four_roles_and_four_scenarios():
     assert {r["role"] for r in A["comparison"]} == {"Data pipeline", "Detections", "SIEM storage", "SOC automation"}
     assert len(A["scenarios"]) == 5 and len(A["phased"]) == 3
     assert A["errors"] == {}
+
+
+def test_output_names_no_other_vendor_and_no_tenant():
+    """What the installer shows: the HTML and the JSON (table names in routing rows are data and are skipped)."""
+    sys.path.insert(0, str(HERE.parents[0] / "sentinel-solution" / "content" / "workbooks" / "tests"))
+    from test_suite import OTHER_VENDORS
+    data = {k: v for k, v in A.items() if k not in ("routing", "workspace")}
+    data["routing"] = [{k: v for k, v in r.items() if k != "tables"} for r in A["routing"]]
+    for text in (json.dumps(data), re.sub(r"<[^>]+>", " ", compare.page(A))):
+        for v in OTHER_VENDORS:
+            assert not re.search(rf"\b{re.escape(v)}\b", text), v
+        assert not re.search(r"(?i)\bacme\b|k5ZkaL1zrx|IXu3wzoGTW", text)
+    assert all(set(b) == {"text", "claim_id"} for b in A["abstract_breadth"])

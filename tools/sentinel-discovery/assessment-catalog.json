@@ -406,7 +406,66 @@
    "tab": "firing",
    "title": "Every rule with its alerts and closures (Measured)",
    "engine": "merge",
-   "query": "{\"version\": \"Merge/1.0\", \"merges\": [{\"id\": \"1d366b7f-4bf4-54d8-a260-e9ee46129cc7\", \"mergeType\": \"leftouter\", \"leftTable\": \"d-rules-data\", \"rightTable\": \"d-alerts-data\", \"leftColumn\": \"RuleId\", \"rightColumn\": \"RuleId\"}], \"projectRename\": [{\"originalName\": \"[d-rules-data].Rule\", \"mergedName\": \"Rule\", \"fromId\": \"1d366b7f-4bf4-54d8-a260-e9ee46129cc7\"}, {\"originalName\": \"[d-rules-data].Kind\", \"mergedName\": \"Kind\", \"fromId\": \"1d366b7f-4bf4-54d8-a260-e9ee46129cc7\"}, {\"originalName\": \"[d-rules-data].Enabled\", \"mergedName\": \"Enabled\", \"fromId\": \"1d366b7f-4bf4-54d8-a260-e9ee46129cc7\"}, {\"originalName\": \"[d-rules-data].Severity\", \"mergedName\": \"Severity\", \"fromId\": \"1d366b7f-4bf4-54d8-a260-e9ee46129cc7\"}, {\"originalName\": \"[d-alerts-data].Alerts\", \"mergedName\": \"Alerts\", \"fromId\": \"1d366b7f-4bf4-54d8-a260-e9ee46129cc7\"}, {\"originalName\": \"[d-alerts-data].Closed\", \"mergedName\": \"Closed\", \"fromId\": \"1d366b7f-4bf4-54d8-a260-e9ee46129cc7\"}, {\"originalName\": \"[d-alerts-data].False or benign\", \"mergedName\": \"False or benign\", \"fromId\": \"1d366b7f-4bf4-54d8-a260-e9ee46129cc7\"}, {\"originalName\": \"[d-alerts-data].FP %\", \"mergedName\": \"FP %\", \"fromId\": \"1d366b7f-4bf4-54d8-a260-e9ee46129cc7\"}, {\"originalName\": \"[d-alerts-data].LastAlert\", \"mergedName\": \"Last alert\", \"fromId\": \"1d366b7f-4bf4-54d8-a260-e9ee46129cc7\"}]}",
+   "query": {
+    "version": "Merge/1.0",
+    "merges": [
+     {
+      "id": "1d366b7f-4bf4-54d8-a260-e9ee46129cc7",
+      "mergeType": "leftouter",
+      "leftTable": "d-rules-data",
+      "rightTable": "d-alerts-data",
+      "leftColumn": "RuleId",
+      "rightColumn": "RuleId"
+     }
+    ],
+    "projectRename": [
+     {
+      "originalName": "[d-rules-data].Rule",
+      "mergedName": "Rule",
+      "fromId": "1d366b7f-4bf4-54d8-a260-e9ee46129cc7"
+     },
+     {
+      "originalName": "[d-rules-data].Kind",
+      "mergedName": "Kind",
+      "fromId": "1d366b7f-4bf4-54d8-a260-e9ee46129cc7"
+     },
+     {
+      "originalName": "[d-rules-data].Enabled",
+      "mergedName": "Enabled",
+      "fromId": "1d366b7f-4bf4-54d8-a260-e9ee46129cc7"
+     },
+     {
+      "originalName": "[d-rules-data].Severity",
+      "mergedName": "Severity",
+      "fromId": "1d366b7f-4bf4-54d8-a260-e9ee46129cc7"
+     },
+     {
+      "originalName": "[d-alerts-data].Alerts",
+      "mergedName": "Alerts",
+      "fromId": "1d366b7f-4bf4-54d8-a260-e9ee46129cc7"
+     },
+     {
+      "originalName": "[d-alerts-data].Closed",
+      "mergedName": "Closed",
+      "fromId": "1d366b7f-4bf4-54d8-a260-e9ee46129cc7"
+     },
+     {
+      "originalName": "[d-alerts-data].False or benign",
+      "mergedName": "False or benign",
+      "fromId": "1d366b7f-4bf4-54d8-a260-e9ee46129cc7"
+     },
+     {
+      "originalName": "[d-alerts-data].FP %",
+      "mergedName": "FP %",
+      "fromId": "1d366b7f-4bf4-54d8-a260-e9ee46129cc7"
+     },
+     {
+      "originalName": "[d-alerts-data].LastAlert",
+      "mergedName": "Last alert",
+      "fromId": "1d366b7f-4bf4-54d8-a260-e9ee46129cc7"
+     }
+    ]
+   },
    "visualization": "table",
    "next_step": "Enabled rules with no alert: check their tables. Rules with FP % above 50: tune or retire.",
    "empty_means": "No analytics rule.",
