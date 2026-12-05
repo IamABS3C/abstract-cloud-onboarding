@@ -721,7 +721,7 @@
       "default": [],
       "default_source": "template default",
       "what": "Gives families of vendor tables a Data Collection Rule of their own, <main rule>-<family>, on the same endpoint: csl, syslog, windows, cloud, endpoint, saas.",
-      "detail": "Gives families of vendor tables a Data Collection Rule of their own, <main rule>-<family>, on the same endpoint: csl, syslog, windows, cloud, endpoint, saas. A family rule holds its vendors' tables, keeps what they select, gets the app role and DCRLogErrors, and needs its own Abstract destination (output laneDataCollectionRules). We recommend a family when the main rule nears 20 dataflows, so it stays within the Azure limit. Family-only vendors always need theirs. An untagged rule of that name is refused rather than replaced. Removing a family later does not delete its rule. Remove it with the installer's remove command, abstract-sentinel remove. You find rules under Monitor > Data Collection Rules. For example ['endpoint', 'cloud']. The default is none.",
+      "detail": "Gives families of vendor tables a Data Collection Rule of their own, <main rule>-<family>, on the same endpoint: csl, syslog, windows, cloud, endpoint, saas. A family rule holds its vendors' tables, keeps what they select, gets the app role and DCRLogErrors, and needs its own Abstract destination (output laneDataCollectionRules). We recommend a family when the main rule nears 20 dataflows, so it stays within the Azure limit. Vendors that run on their family rule and nowhere else always need theirs. An untagged rule of that name is refused rather than replaced. Removing a family later does not delete its rule. Remove it with the installer's remove command, abstract-sentinel remove. You find rules under Monitor > Data Collection Rules. For example ['endpoint', 'cloud']. The default is none.",
       "parameters": [
         "laneFamilies"
       ],
@@ -4868,7 +4868,7 @@
       "sets": [
         "laneFamilies"
       ],
-      "advanced": "<ul class='plain'><li><b>csl</b>: CommonSecurityLog lanes (CEF lines, ACS-mapped firewalls, Zscaler NSS).</li><li><b>syslog</b>: Syslog lanes.</li><li><b>windows</b>: Windows event lanes (SecurityEvent).</li><li><b>cloud</b>: AWS and other cloud provider tables (AWSCloudTrail, AWSVPCFlow).</li><li><b>endpoint</b>: Endpoint tables (CrowdStrike FDR into the ASim tables, CrowdStrike hosts).</li><li><b>saas</b>: SaaS vendor tables (Okta, Cisco Umbrella).</li></ul><p>Gives families of vendor tables a Data Collection Rule of their own, &lt;main rule&gt;-&lt;family&gt;, on the same endpoint: csl, syslog, windows, cloud, endpoint, saas. A family rule holds its vendors&#x27; tables, keeps what they select, gets the app role and DCRLogErrors, and needs its own Abstract destination (output laneDataCollectionRules). We recommend a family when the main rule nears 20 dataflows, so it stays within the Azure limit. Family-only vendors always need theirs. An untagged rule of that name is refused rather than replaced. Removing a family later does not delete its rule. Remove it with the installer&#x27;s remove command, abstract-sentinel remove. You find rules under Monitor &gt; Data Collection Rules. For example [&#x27;endpoint&#x27;, &#x27;cloud&#x27;]. The default is none.</p>",
+      "advanced": "<ul class='plain'><li><b>csl</b>: CommonSecurityLog lanes (CEF lines, ACS-mapped firewalls, Zscaler NSS).</li><li><b>syslog</b>: Syslog lanes.</li><li><b>windows</b>: Windows event lanes (SecurityEvent).</li><li><b>cloud</b>: AWS and other cloud provider tables (AWSCloudTrail, AWSVPCFlow).</li><li><b>endpoint</b>: Endpoint tables (CrowdStrike FDR into the ASim tables, CrowdStrike hosts).</li><li><b>saas</b>: SaaS vendor tables (Okta, Cisco Umbrella).</li></ul><p>Gives families of vendor tables a Data Collection Rule of their own, &lt;main rule&gt;-&lt;family&gt;, on the same endpoint: csl, syslog, windows, cloud, endpoint, saas. A family rule holds its vendors&#x27; tables, keeps what they select, gets the app role and DCRLogErrors, and needs its own Abstract destination (output laneDataCollectionRules). We recommend a family when the main rule nears 20 dataflows, so it stays within the Azure limit. Vendors that run on their family rule and nowhere else always need theirs. An untagged rule of that name is refused rather than replaced. Removing a family later does not delete its rule. Remove it with the installer&#x27;s remove command, abstract-sentinel remove. You find rules under Monitor &gt; Data Collection Rules. For example [&#x27;endpoint&#x27;, &#x27;cloud&#x27;]. The default is none.</p>",
       "screenshots": [],
       "screenshot": null,
       "needs_by_method": {},
@@ -7330,8 +7330,8 @@
         "cli": "az deployment group create --template-file azuredeploy.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json, byte for byte (built from main.bicep)",
-      "sha256": "111c67f9f2d317785bd839f5a0abe5e59f04c1bcac5e9a4acb8e0b605cb08857",
-      "bytes": 1549608,
+      "sha256": "8c1fcd3b0905b1119b30e9b0d456db197e6daef4abb5fab17faf7fbebe2f8638",
+      "bytes": 1552247,
       "shell_placeholders": [],
       "used_by": [
         "get-template"
@@ -7360,8 +7360,8 @@
         "cli": "Not used by the command line."
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/createUiDefinition.json, byte for byte",
-      "sha256": "addd61b80e897cb54d0a1fe0d452c216fdf50f828baa3bc1ef6a5206fef9c31b",
-      "bytes": 414246,
+      "sha256": "afa89a53b88f03bc5bba4ed2e4f40b0cee28c64667e5045ffa76ac59268f5cd0",
+      "bytes": 424098,
       "shell_placeholders": [],
       "used_by": [
         "template-deploy"
@@ -7756,8 +7756,8 @@
         "cli": "az rest --method put --url \"$RGP/Microsoft.Logic/workflows/Abstract-Enrich-Incident?api-version=2017-07-01\" --body @\"$(fill playbook-Abstract-Enrich-Incident.workflow.json)\""
       },
       "generated_from": "build_downloads()",
-      "sha256": "90bf704909b41e26e09212dc07b58c598c946c07b63949396a3c82e5558cc73d",
-      "bytes": 18103,
+      "sha256": "4ff4b57c7906782fcc3b801549dd05fab0bc4591e937badf385aaccc5e2cc727",
+      "bytes": 18527,
       "shell_placeholders": [
         "__ABSTRACT_VENDOR_ACCOUNT_ID__",
         "__KEY_VAULT_SECRET_URI__",
@@ -7795,8 +7795,8 @@
         "cli": "az rest --method put --url \"$RGP/Microsoft.Logic/workflows/Abstract-Tune-At-Source?api-version=2017-07-01\" --body @\"$(fill playbook-Abstract-Tune-At-Source.workflow.json)\""
       },
       "generated_from": "build_downloads()",
-      "sha256": "313ec0d11bfc1266036f942a66709e908750d10b89440b22d2e56f2a41c98c61",
-      "bytes": 26884,
+      "sha256": "9e0cba4211d0929fb3e1356ded76a731d715b228c2c910793400da88d38c16f4",
+      "bytes": 26946,
       "shell_placeholders": [
         "__ABSTRACT_VENDOR_ACCOUNT_ID__",
         "__KEY_VAULT_SECRET_URI__",
@@ -7834,8 +7834,8 @@
         "cli": "az rest --method put --url \"$RGP/Microsoft.Logic/workflows/Abstract-Verdict?api-version=2017-07-01\" --body @\"$(fill playbook-Abstract-Verdict.workflow.json)\""
       },
       "generated_from": "build_downloads()",
-      "sha256": "608e3a8f9ddaff72bc27fdb8d9578f2cc3006b41a2ae3dcba7b58caf421975f2",
-      "bytes": 40082,
+      "sha256": "24e9b009f6d7effe61c051e4c2afa8df1743fb863a36ba5782c9410c93b93254",
+      "bytes": 40144,
       "shell_placeholders": [
         "__ABSTRACT_VENDOR_ACCOUNT_ID__",
         "__KEY_VAULT_SECRET_URI__",
@@ -7855,8 +7855,8 @@
         "cli": "az rest --method put --url \"$RGP/Microsoft.Web/customApis/Abstract-Security-API?api-version=2016-06-01\" --body @\"$(fill playbook-connector.json)\""
       },
       "generated_from": "build_downloads()",
-      "sha256": "486726a4c10dc6219d36c2c9b58ba199752a9437bd3dddb668e1a314b2fac479",
-      "bytes": 16834,
+      "sha256": "2dd220b91758f379cfd9562f9cf335634954872ed1afac7a3439b88de2665257",
+      "bytes": 16852,
       "shell_placeholders": [
         "__ABSTRACT_BASE_URL__",
         "__ABSTRACT_HOST__",
@@ -7901,8 +7901,8 @@
       "page_sets": {
         "properties.enabled": "'finding' in options.enabledAnalyticsRules"
       },
-      "sha256": "917dcc10ef087788254040812661fd56cd604403e401fe729a1474bad794a367",
-      "bytes": 4310,
+      "sha256": "1337cfd45a9edd417f912f4443ff6b8e1655b7b790d0a2b8518f4e7fcd9ee11f",
+      "bytes": 4361,
       "shell_placeholders": [],
       "used_by": [
         "content-rules"
