@@ -37,3 +37,5 @@
 | 2026-12-05 11:58 | Azure lab subscription | scratch group abs-r5-arm-1205-1154 | deleted (az group exists: false) |
 | 2026-12-05 14:36 | Azure lab subscription | scratch group abs-r5-arm-1205-1436 with workspace abs-r5-arm-1205-1436-ws and Sentinel, for the ARM guide what-if re-record after the round 5 workbook fixes (read-only what-if, nothing deployed) | created |
 | 2026-12-05 14:39 | Azure lab subscription | scratch group abs-r5-arm-1205-1436 | deleted (az group exists: false) |
+| 2026-12-05 15:07 | Azure lab subscription | scratch group abs-r5-arm-1205-1507 with workspace abs-r5-arm-1205-1507-ws and Sentinel, for the ARM guide what-if re-record after the merge of main and the move of destination links to absec-destinations (read-only what-if, nothing deployed) | created |
+| 2026-12-05 15:10 | Azure lab subscription | scratch group abs-r5-arm-1205-1507 | deleted (az group exists: false) |
