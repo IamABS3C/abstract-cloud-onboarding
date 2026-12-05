@@ -203,7 +203,7 @@ let maxEnt = toscalar(s | summarize max(Users + Hosts));"""
 # (against the source that touches most). Rule coverage is not in the score: Log Analytics cannot read rule queries, so the
 # workbook and the installer report rank the same way, and the report lists the rules that read each source beside it.
 VALUE = "round(100 * (0.35 * todouble(Bytes) / max_of(maxGB, 1) + 0.35 * todouble(UnparsedN) / Events + 0.30 * todouble(Users + Hosts) / max_of(maxEnt, 1)))"
-SOL = "iff(isnotempty(Solution), Solution, iff(Recognised == 1, 'No Content Hub solution reads this product', 'Not recognised: check Content hub by vendor'))"
+SOL = "iff(isnotempty(Solution), Solution, iff(Recognised == 1, 'No Content hub solution for this product', 'Not recognised: search Content hub for the vendor'))"
 PCT = lambda i: f"iff(Measured == 1, round(100.0 - 100.0 * toreal(Filled[{i}]) / Events, 1), real(null))"  # noqa: E731
 
 
@@ -250,7 +250,7 @@ s
          Abstract = iff(isnotempty(Abstract), '{HAS}', '{ON_REQUEST}'),
          ['GB a day'] = round(Bytes / 1e9 / days, 5), ['Solution to look for'] = {SOL}
 | extend Card = strcat('Joins your identity and asset data: ', ['Joins your identity and asset data'],
-                       ' · Detections and correlations: ', iff(isnotempty(Solution), strcat('the ', Solution, ' solution reads it'), 'no Content Hub solution recognised'),
+                       ' · Detections and correlations: ', iff(isnotempty(Solution), strcat('Content hub solution for this product: ', Solution), 'no Content hub solution recognised for this product'),
                        ' · Blast radius: ', ['Blast radius'], ' · ', Abstract),
          Fields = strcat('Parsed into these fields: ', ['Parsed into these fields'])
 | order by Value desc, Bytes desc

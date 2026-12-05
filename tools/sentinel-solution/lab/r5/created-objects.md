@@ -9,3 +9,16 @@
 | 2026-12-05 06:01 | Azure lab subscription | scratch group abs-r5-ccf-1205 | deleted (az group exists: false) |
 | 2026-12-05 06:05 | Azure lab subscription | scratch group abs-r5-paging-1205 (workspace, Sentinel, API connector package, DCE, DCR, 4 tables, one paging rules poller) | created |
 | 2026-12-05 06:22 | Azure lab subscription | scratch group abs-r5-paging-1205 | deleted (az group exists: false) |
+
+## Source coverage (branch sentinel-source-coverage): objects created (delete each; record the deletion here)
+
+The lab workspace abstract-sentinel-solution-lab is only read (evidence 450, 451); nothing is written there.
+
+| when (UTC) | where | object | status |
+|---|---|---|---|
+| 2026-12-05 10:24 | Azure lab subscription | scratch group abs-r5-cov-1205 (source coverage) | created |
+| 2026-12-05 10:25 | Azure lab subscription | in abs-r5-cov-1205: workspace abs-r5-cov-1205-ws and Sentinel on it | created (goes with the group) |
+| 2026-12-05 10:25 | Azure lab subscription | in abs-r5-cov-1205: the Discovery & Assessment workbook piece (workbook + its metadata on abs-r5-cov-1205-ws) | created (goes with the group) |
+| 2026-12-05 10:26 | Azure lab subscription | in abs-r5-cov-1205: workbook 'Source coverage lab view' (Workspace parameter defaults to the lab workspace; reads only) | created (goes with the group) |
+| 2026-12-05 10:33 | Azure lab subscription | in abs-r5-cov-1205: the Discovery & Assessment workbook piece (workbook + its metadata on abs-r5-cov-1205-ws) | created (goes with the group) |
+| 2026-12-05 10:33 | Azure lab subscription | in abs-r5-cov-1205: workbook 'Source coverage lab view' (Workspace parameter defaults to the lab workspace; reads only) | created (goes with the group) |

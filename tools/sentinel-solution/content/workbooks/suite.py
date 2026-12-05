@@ -956,7 +956,9 @@ DISC_COVERAGE = group("tab-coverage", "coverage", [
          "Every number is Measured from this workspace. The Abstract installer's Discovery report adds the analytics rules and hunting "
          "queries that read each source and the content each Content hub solution ships.", "coverage-intro"),
     T(DISC, "coverage", "a-cov-kpi", "", sc.kpi(), "tiles", "No CEF, Syslog, forwarded Windows events or custom table rows in this range.",
-      "Read the cards and the ranked list below.", size=3, extra=tiles(palette=BLUE), control=sc.SOURCE_CONTROL),
+      "Read the cards and the ranked list below.", size=3, control=sc.SOURCE_CONTROL,
+      extra={"tileSettings": {**tiles(palette=BLUE)["tileSettings"], "leftContent": {**num("Value", BLUE), "numberFormat": {
+          "unit": 17, "options": {"style": "decimal", "maximumFractionDigits": 3}}}}}),
     T(DISC, "coverage", "a-cov-cards", "Sources by value: what each gives today (Measured)", sc.cards(), "tiles",
       "No source on generic ingestion in this range.", "Start with the first card: parse it, then map its users and hosts.",
       extra=CARD_TILES, control=sc.SOURCE_CONTROL),
@@ -978,7 +980,8 @@ DISC_COVERAGE["content"]["items"] += [
            ("L", "Delivered by", "Delivered by"), ("L", "Next step", "Next step")],
           "No source on generic ingestion in this range.",
           "Work down the list: parse the unparsed sources, install the Content hub solution where one exists, map users and hosts.",
-          extra=grid([bar("Value", PINK, 100), bar("Unparsed %", RED, 100), text_col("Next step", "25%")])),
+          extra={"gridSettings": {**grid([bar("Value", PINK, 100), bar("Unparsed %", RED, 100), text_col("Next step", "25%")])["gridSettings"],
+                                  "sortBy": [{"itemKey": "Rank", "sortOrder": 1}]}}),
     T(DISC, "coverage", "a-cov-identity", "Joins your identity and asset data (Measured)", sc.identity(), "table",
       "No identity or asset data (IdentityInfo, SigninLogs, AADSignInEventsBeta, Heartbeat, DeviceInfo, watchlists) to join to.",
       "Normalise user and host names, or add the source's users and hosts to IdentityInfo or a watchlist.", width=50,

@@ -1,0 +1,186 @@
+{
+ "what": "The vendor, product and Syslog tag strings the recognition table (tools/sentinel-discovery/source-coverage.json) was written from, measured in the read-only lab workspace over 7 days, and who delivered the rows.",
+ "measured_utc": "2026-12-05T10:38:04+00:00",
+ "cef": [
+  {
+   "Actions": "[\"\"]",
+   "Bytes": "562615",
+   "Delivered": "[\"Abstract\"]",
+   "DeviceProduct": "ASA",
+   "DeviceVendor": "Cisco",
+   "Events": "2389"
+  },
+  {
+   "Actions": "[\"detected\",\"block\",\"Add\",\"close\",\"passthrough\",\"negotiate\",\"info\",\"pass\",\"accept\",\"system\"]",
+   "Bytes": "381014",
+   "Delivered": "[\"Abstract\"]",
+   "DeviceProduct": "Fortigate",
+   "DeviceVendor": "Fortinet",
+   "Events": "2230"
+  },
+  {
+   "Actions": "[\"sinkhole\",\"allow\",\"alert\"]",
+   "Bytes": "1520890",
+   "Delivered": "[\"Abstract\"]",
+   "DeviceProduct": "PAN-OS",
+   "DeviceVendor": "Palo Alto Networks",
+   "Events": "1547"
+  },
+  {
+   "Actions": "[\"Accept\",\"Decrypt\",\"Drop\",\"Redirect\",\"Allow\"]",
+   "Bytes": "581803",
+   "Delivered": "[\"Abstract\"]",
+   "DeviceProduct": "VPN-1 & FireWall-1",
+   "DeviceVendor": "Check Point",
+   "Events": "759"
+  },
+  {
+   "Actions": "[\"allow\"]",
+   "Bytes": "322409",
+   "Delivered": "[\"Abstract\"]",
+   "DeviceProduct": "Prisma Access",
+   "DeviceVendor": "Palo Alto Networks",
+   "Events": "642"
+  },
+  {
+   "Actions": "[\"Accept\"]",
+   "Bytes": "352044",
+   "Delivered": "[\"Abstract\"]",
+   "DeviceProduct": "URL Filtering",
+   "DeviceVendor": "Check Point",
+   "Events": "223"
+  },
+  {
+   "Actions": "[\"\"]",
+   "Bytes": "12805",
+   "Delivered": "[\"Abstract\"]",
+   "DeviceProduct": "ASM",
+   "DeviceVendor": "F5",
+   "Events": "109"
+  },
+  {
+   "Actions": "[\"Reject\",\"HTTPS Bypass\"]",
+   "Bytes": "53817",
+   "Delivered": "[\"Abstract\"]",
+   "DeviceProduct": "HTTPS Inspection",
+   "DeviceVendor": "Check Point",
+   "Events": "88"
+  },
+  {
+   "Actions": "[\"Detect\"]",
+   "Bytes": "136906",
+   "Delivered": "[\"Abstract\"]",
+   "DeviceProduct": "SmartDefense",
+   "DeviceVendor": "Check Point",
+   "Events": "80"
+  },
+  {
+   "Actions": "[\"Accept\"]",
+   "Bytes": "18469",
+   "Delivered": "[\"Abstract\"]",
+   "DeviceProduct": "Application Control",
+   "DeviceVendor": "Check Point",
+   "Events": "40"
+  },
+  {
+   "Actions": "[\"\"]",
+   "Bytes": "4328",
+   "Delivered": "[\"Abstract\"]",
+   "DeviceProduct": "NIOS",
+   "DeviceVendor": "Infoblox",
+   "Events": "19"
+  },
+  {
+   "Actions": "[\"\",\"Allowed\"]",
+   "Bytes": "2596",
+   "Delivered": "[\"Abstract\"]",
+   "DeviceProduct": "NSSWeblog",
+   "DeviceVendor": "Zscaler",
+   "Events": "8"
+  }
+ ],
+ "syslog": [
+  {
+   "Delivered": "[\"Abstract\"]",
+   "Events": "689",
+   "Facilities": "[\"authpriv\",\"kern\"]",
+   "Hosts": "1",
+   "Tag": "sshd"
+  },
+  {
+   "Delivered": "[\"Abstract\"]",
+   "Events": "687",
+   "Facilities": "[\"daemon\",\"local0\"]",
+   "Hosts": "33",
+   "Tag": "dhcpd"
+  },
+  {
+   "Delivered": "[\"Abstract\"]",
+   "Events": "682",
+   "Facilities": "[\"daemon\",\"syslog\"]",
+   "Hosts": "26",
+   "Tag": "named"
+  },
+  {
+   "Delivered": "[\"Abstract\"]",
+   "Events": "471",
+   "Facilities": "[\"authpriv\"]",
+   "Hosts": "1",
+   "Tag": "sudo"
+  },
+  {
+   "Delivered": "[\"Abstract\"]",
+   "Events": "226",
+   "Facilities": "[\"daemon\"]",
+   "Hosts": "2",
+   "Tag": ""
+  },
+  {
+   "Delivered": "[\"Abstract\"]",
+   "Events": "212",
+   "Facilities": "[\"user\"]",
+   "Hosts": "1",
+   "Tag": "Veeam_MP"
+  },
+  {
+   "Delivered": "[\"Abstract\"]",
+   "Events": "61",
+   "Facilities": "[\"daemon\"]",
+   "Hosts": "20",
+   "Tag": "dhcpdv6"
+  }
+ ],
+ "custom_tables": [
+  {
+   "Events": "21",
+   "T": "CiscoUmbrellaWebTraffic_CL"
+  },
+  {
+   "Events": "12",
+   "T": "CrowdStrikeHostsV2_CL"
+  },
+  {
+   "Events": "1153",
+   "T": "OktaV2_CL"
+  },
+  {
+   "Events": "29",
+   "T": "CiscoUmbrellaDNS_CL"
+  },
+  {
+   "Events": "24",
+   "T": "CiscoUmbrellaCloudFirewall_CL"
+  },
+  {
+   "Events": "51851",
+   "T": "AbstractEventLogs_CL"
+  }
+ ],
+ "identity_and_asset_tables": [
+  {
+   "Rows": "73",
+   "T": "union_arg4"
+  }
+ ],
+ "note": "Every CEF and Syslog row here was delivered by the Abstract solution (CollectorHostName 'Abstract'): replayed vendor events, not agent-collected. The lab has no IdentityInfo, SigninLogs, AADSignInEventsBeta, Heartbeat or DeviceInfo rows; its one watchlist holds port lists."
+}
