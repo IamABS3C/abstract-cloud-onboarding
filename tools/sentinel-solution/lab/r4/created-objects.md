@@ -20,3 +20,4 @@
 | 2026-12-04 (coordinator) | ACME k5ZkaL1zrx | insight T608WA59Nz "Lab test: Sentinel verdict playbook, no-event insight (confidence 0)", tag sentinel-lab-test, used by evidence 248 | KEPT BY REQUEST (Matt, 2026-12-04) |
 | 2026-12-05 03:49 | Azure lab subscription | scratch group abs-r4-whatif-1205 (workspace + Sentinel only, what-if baseline for arm_proof.json) | created |
 | 2026-12-05 03:52 | Azure lab subscription | abs-r4-whatif-1205 | deleted (az group exists: false) |
+| 2026-12-05 04:11 | Azure lab subscription | scratch group abs-r4-shots-1205 with its role grant, the three Deploy to Azure pieces (evidence 249), lab rules and incidents | deleted (az group exists: false) |
