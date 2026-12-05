@@ -13,3 +13,5 @@
 | 2026-12-04 23:53 | ACME k5ZkaL1zrx | tuning filter LZm2S4EM9O made by Abstract-Tune-At-Source (branch template) in the live run; applied_rule_count 0 | created |
 | 2026-12-04 23:54 | ACME k5ZkaL1zrx | tuning filter LZm2S4EM9O (DELETE 204; list total 7 -> 6, nanoid absent) | deleted |
 | 2026-12-05 00:01 | Azure lab subscription | scratch group abs-r4-240-1204 with its role grant, lab rules and incidents | deleted (az group exists: false) |
+| 2026-12-05 00:05 | Azure lab subscription | scratch group abs-r4-whatif-1204 (workspace + Sentinel only, what-if baseline for arm_proof.json) | created |
+| 2026-12-05 00:09 | Azure lab subscription | abs-r4-whatif-1204 | deleted (az group exists: false) |

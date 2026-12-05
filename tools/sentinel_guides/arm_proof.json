@@ -1,8 +1,8 @@
 {
   "template": {
     "path": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
-    "bytes": 1187089,
-    "sha256": "efc8d6412f2462375d19c451777c9bb91fe6895db94238eaf77f016491cb1d50",
+    "bytes": 1221456,
+    "sha256": "ff9dc9d821d7656dbfa1adbfdb08b7eb51d98ec42040f4a2b3692a53460da3be",
     "templateLink": 0,
     "relativePath": 0,
     "primaryScriptUri": 0,
@@ -79,7 +79,7 @@
       {
         "changeType": "Create",
         "type": "Microsoft.Authorization/roleAssignments",
-        "name": "e60fe711-5309-512e-b795-65231c371458"
+        "name": "3265e0ba-689d-5b28-9a50-3231ab4e2578"
       },
       {
         "changeType": "Create",
@@ -89,12 +89,12 @@
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "e895cffa-0589-579d-a35b-d997e1ed6626"
+        "name": "a3fdcee8-b791-5b7c-b6f7-4cdc9c0fe1e0"
       },
       {
         "changeType": "Ignore",
         "type": "Microsoft.OperationalInsights/workspaces",
-        "name": "abs-r3-whatif-ws"
+        "name": "abs-r4-whatif-ws"
       },
       {
         "changeType": "Create",
@@ -299,37 +299,37 @@
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "abs-r3-whatif-ws/Abstract_DailyValueSummary"
+        "name": "abs-r4-whatif-ws/Abstract_DailyValueSummary"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "abs-r3-whatif-ws/Abstract_HighRiskIdentities"
+        "name": "abs-r4-whatif-ws/Abstract_HighRiskIdentities"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "abs-r3-whatif-ws/Abstract_RareProduct"
+        "name": "abs-r4-whatif-ws/Abstract_RareProduct"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "abs-r3-whatif-ws/Abstract_SourcesOnlyInAbstractTable"
+        "name": "abs-r4-whatif-ws/Abstract_SourcesOnlyInAbstractTable"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "abs-r3-whatif-ws/ASim_AbstractEvent"
+        "name": "abs-r4-whatif-ws/ASim_AbstractEvent"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/tables",
-        "name": "abs-r3-whatif-ws/AbstractEventLogs_CL"
+        "name": "abs-r4-whatif-ws/AbstractEventLogs_CL"
       },
       {
         "changeType": "Ignore",
         "type": "Microsoft.OperationsManagement/solutions",
-        "name": "SecurityInsights(abs-r3-whatif-ws)"
+        "name": "SecurityInsights(abs-r4-whatif-ws)"
       }
     ]
   },
