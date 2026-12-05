@@ -1,0 +1,852 @@
+{
+ "autorule:Abstract Security - Run ASTRO Verdict on Abstract incidents": {
+  "status": "PENDING DECISION",
+  "how": "PENDING DECISION: installed and read back 2 of 2, off by design (evidence 522). Firing it needs an enabled hourly Abstract analytics rule to raise an incident and the automation rule turned on outside the tool; put to the coordinator",
+  "evidence": "522"
+ },
+ "autorule:Abstract Security - Tune at source on closed Abstract incidents": {
+  "status": "PENDING DECISION",
+  "how": "PENDING DECISION: installed and read back 2 of 2, off by design (evidence 522). Firing it needs an enabled hourly Abstract analytics rule to raise an incident and the automation rule turned on outside the tool; each firing also creates an ACME tuning filter, beyond Matt's 'rerun once'; put to the coordinator",
+  "evidence": "522"
+ },
+ "browse:api-connection": {
+  "status": "PASS",
+  "how": "browse api-connection",
+  "evidence": "540"
+ },
+ "browse:app": {
+  "status": "PASS",
+  "how": "browse app",
+  "evidence": "540"
+ },
+ "browse:dce": {
+  "status": "PASS",
+  "how": "browse dce",
+  "evidence": "540"
+ },
+ "browse:dcr": {
+  "status": "PASS",
+  "how": "browse dcr",
+  "evidence": "540"
+ },
+ "browse:event-hub": {
+  "status": "PASS",
+  "how": "browse event-hub",
+  "evidence": "540"
+ },
+ "browse:keyvault": {
+  "status": "PASS",
+  "how": "browse keyvault",
+  "evidence": "540"
+ },
+ "browse:logic-app": {
+  "status": "PASS",
+  "how": "browse logic-app",
+  "evidence": "540"
+ },
+ "browse:managed-identity": {
+  "status": "PASS",
+  "how": "browse managed-identity",
+  "evidence": "540"
+ },
+ "browse:resource-group": {
+  "status": "PASS",
+  "how": "browse resource-group",
+  "evidence": "540"
+ },
+ "browse:sentinel": {
+  "status": "PASS",
+  "how": "browse sentinel",
+  "evidence": "540"
+ },
+ "browse:service-principal": {
+  "status": "PASS",
+  "how": "browse service-principal",
+  "evidence": "540"
+ },
+ "browse:subscription": {
+  "status": "PASS",
+  "how": "browse subscription",
+  "evidence": "540"
+ },
+ "browse:tenant": {
+  "status": "PASS",
+  "how": "browse tenant",
+  "evidence": "540"
+ },
+ "browse:workspace": {
+  "status": "PASS",
+  "how": "browse workspace",
+  "evidence": "540"
+ },
+ "cmd:abstract install": {
+  "status": "PASS",
+  "how": "abstract install --items destination --yes",
+  "evidence": "521,543,546"
+ },
+ "cmd:abstract remove": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "evidence": ""
+ },
+ "cmd:abstract status": {
+  "status": "PASS",
+  "how": "abstract status",
+  "evidence": "521"
+ },
+ "cmd:browse": {
+  "status": "PASS",
+  "how": "browse tenant",
+  "evidence": "540"
+ },
+ "cmd:bundle": {
+  "status": "PASS",
+  "how": "bundle",
+  "evidence": "540"
+ },
+ "cmd:content install": {
+  "status": "PASS",
+  "how": "content install --items parser,rule-high-or-critical,rule-repeated-auth-failures,rule-finding,rule-data-stopped,rule-new-source,rule-ingestion-errors,hunt-rare-",
+  "evidence": "541"
+ },
+ "cmd:content remove": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "evidence": ""
+ },
+ "cmd:content status": {
+  "status": "PASS",
+  "how": "content status",
+  "evidence": "540"
+ },
+ "cmd:diagnose": {
+  "status": "PASS",
+  "how": "diagnose",
+  "evidence": "524,540"
+ },
+ "cmd:discovery remove": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "evidence": ""
+ },
+ "cmd:discovery status": {
+  "status": "PASS",
+  "how": "discovery status",
+  "evidence": "540"
+ },
+ "cmd:identity install": {
+  "status": "PASS",
+  "how": "identity install --items app --yes",
+  "evidence": "520,530,541"
+ },
+ "cmd:identity remove": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "evidence": ""
+ },
+ "cmd:identity status": {
+  "status": "PASS",
+  "how": "identity status",
+  "evidence": "540"
+ },
+ "cmd:intake install": {
+  "status": "PASS",
+  "how": "intake install --items intake --yes",
+  "evidence": "520,524,530,540,541"
+ },
+ "cmd:intake remove": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "evidence": ""
+ },
+ "cmd:intake status": {
+  "status": "PASS",
+  "how": "intake status --items api-connector",
+  "evidence": "524,540"
+ },
+ "cmd:list families": {
+  "status": "PASS",
+  "how": "list families",
+  "evidence": "540"
+ },
+ "cmd:list items": {
+  "status": "PASS",
+  "how": "list items",
+  "evidence": "540"
+ },
+ "cmd:list sections": {
+  "status": "PASS",
+  "how": "list sections",
+  "evidence": "540"
+ },
+ "cmd:list vendors": {
+  "status": "PASS",
+  "how": "list vendors",
+  "evidence": "540"
+ },
+ "cmd:playbooks install": {
+  "status": "PASS",
+  "how": "playbooks install --items keyvault --yes",
+  "evidence": "520,522,530"
+ },
+ "cmd:playbooks remove": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "evidence": ""
+ },
+ "cmd:playbooks status": {
+  "status": "PASS",
+  "how": "playbooks status",
+  "evidence": "522,540"
+ },
+ "cmd:playbooks test": {
+  "status": "PASS",
+  "how": "playbooks test --playbook Abstract-Enrich-Incident --yes",
+  "evidence": "523"
+ },
+ "cmd:remove": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "evidence": ""
+ },
+ "cmd:reports": {
+  "status": "PASS",
+  "how": "reports",
+  "evidence": "540"
+ },
+ "cmd:routing": {
+  "status": "PASS",
+  "how": "routing",
+  "evidence": "540"
+ },
+ "cmd:settings export-arm": {
+  "status": "PASS",
+  "how": "settings export-arm --out /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/exported.parameters.json",
+  "evidence": "540"
+ },
+ "cmd:settings import-arm": {
+  "status": "PASS",
+  "how": "settings import-arm --file /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/exported.parameters.json --yes",
+  "evidence": "540"
+ },
+ "cmd:settings new": {
+  "status": "PASS",
+  "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
+  "evidence": "520,530"
+ },
+ "cmd:settings save": {
+  "status": "PASS",
+  "how": "settings save",
+  "evidence": "540"
+ },
+ "cmd:settings show": {
+  "status": "PASS",
+  "how": "settings show",
+  "evidence": "540"
+ },
+ "cmd:setup install": {
+  "status": "FAIL",
+  "how": "exit 1: setup install --yes",
+  "evidence": "540"
+ },
+ "cmd:setup status": {
+  "status": "PASS",
+  "how": "setup status",
+  "evidence": "540"
+ },
+ "cmd:uninstall": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "evidence": ""
+ },
+ "cmd:update": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: release abstract-sentinel-v1.1.0 is not published under IamABS3C/absec-destinations, so there is nothing to check against; the command ran and exited 1 saying so",
+  "evidence": "540"
+ },
+ "cmd:versions": {
+  "status": "PASS",
+  "how": "versions",
+  "evidence": "540"
+ },
+ "cmd:workspace install": {
+  "status": "PASS",
+  "how": "workspace install --items resource-group,workspace,sentinel --yes",
+  "evidence": "520,530,541"
+ },
+ "cmd:workspace remove": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "evidence": ""
+ },
+ "cmd:workspace status": {
+  "status": "PASS",
+  "how": "workspace status",
+  "evidence": "540"
+ },
+ "destination:arm-create-active": {
+  "status": "PENDING DECISION",
+  "how": "PENDING DECISION: the ARM path's deploymentScript reads the ACME key from the scratch Key Vault inside a short-lived container and makes 1 + 6 family destinations per run; put to the coordinator 2026-12-05 21:1x UTC",
+  "evidence": ""
+ },
+ "destination:arm-create-inactive": {
+  "status": "PENDING DECISION",
+  "how": "PENDING DECISION: the ARM path's deploymentScript reads the ACME key from the scratch Key Vault inside a short-lived container and makes 1 + 6 family destinations per run; put to the coordinator 2026-12-05 21:1x UTC",
+  "evidence": ""
+ },
+ "destination:rest-active": {
+  "status": "PASS",
+  "how": "abstract install --items destination, active: created and read back",
+  "evidence": "543"
+ },
+ "destination:rest-inactive": {
+  "status": "PASS",
+  "how": "abstract install --items destination with --inactive: created and read back 5 of 5 fields",
+  "evidence": "521"
+ },
+ "destination:template-item": {
+  "status": "PENDING DECISION",
+  "how": "PENDING DECISION: abstract-destination is the same ARM deploymentScript path as createAbstractDestination (the key read from Key Vault in a container); held with it",
+  "evidence": ""
+ },
+ "engine:az": {
+  "status": "PASS",
+  "how": "settings new --resource-group abs-r6-az-qa1-12051751 --workspace abs-r6-az-qa1-ws --location eastus --key-vault abs6azf3511c --vendors okta --vendor-account IXu",
+  "evidence": "530"
+ },
+ "engine:cli": {
+  "status": "PASS",
+  "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
+  "evidence": "520,521,522,523,524,540,541"
+ },
+ "flag:--app-name": {
+  "status": "PASS",
+  "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
+  "evidence": "520,530"
+ },
+ "flag:--banner": {
+  "status": "PASS",
+  "how": "versions --banner compact",
+  "evidence": "540"
+ },
+ "flag:--check": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: release abstract-sentinel-v1.1.0 is not published under IamABS3C/absec-destinations, so there is nothing to check against; the command ran and exited 1 saying so",
+  "evidence": "540"
+ },
+ "flag:--debug": {
+  "status": "PASS",
+  "how": "diagnose --debug",
+  "evidence": "540"
+ },
+ "flag:--defender": {
+  "status": "FAIL",
+  "how": "exit 5: diagnose --defender",
+  "evidence": "540"
+ },
+ "flag:--destination-name": {
+  "status": "PASS",
+  "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
+  "evidence": "520,530"
+ },
+ "flag:--engine": {
+  "status": "PASS",
+  "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
+  "evidence": "520,521,522,523,524,530,540,541"
+ },
+ "flag:--file": {
+  "status": "PASS",
+  "how": "settings import-arm --file /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/exported.parameters.json --yes",
+  "evidence": "540"
+ },
+ "flag:--grant-automation-role": {
+  "status": "PASS",
+  "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
+  "evidence": "520,530"
+ },
+ "flag:--inactive": {
+  "status": "PASS",
+  "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
+  "evidence": "520,530"
+ },
+ "flag:--insight": {
+  "status": "PASS",
+  "how": "playbooks test --playbook Abstract-Verdict --insight 7UC6Ef8Pc9 --yes",
+  "evidence": "523"
+ },
+ "flag:--items": {
+  "status": "PASS",
+  "how": "workspace install --items resource-group,workspace,sentinel --yes",
+  "evidence": "520,521,522,524,530,540,541,543,546"
+ },
+ "flag:--key-days": {
+  "status": "PASS",
+  "how": "abstract install --items abstract-key-new --key-days 1 --yes   (settings-keynew.json)",
+  "evidence": "546"
+ },
+ "flag:--key-vault": {
+  "status": "PASS",
+  "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
+  "evidence": "520,530"
+ },
+ "flag:--location": {
+  "status": "PASS",
+  "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
+  "evidence": "520,530"
+ },
+ "flag:--no-color": {
+  "status": "PASS",
+  "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
+  "evidence": "520,521,522,523,524,530,540,541"
+ },
+ "flag:--no-update-check": {
+  "status": "PASS",
+  "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
+  "evidence": "520,521,522,523,524,530,540,541"
+ },
+ "flag:--non-interactive": {
+  "status": "PASS",
+  "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
+  "evidence": "520,521,522,523,524,530,540,541"
+ },
+ "flag:--out": {
+  "status": "PASS",
+  "how": "settings export-arm --out /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/exported.parameters.json",
+  "evidence": "540"
+ },
+ "flag:--playbook": {
+  "status": "PASS",
+  "how": "playbooks test --playbook Abstract-Enrich-Incident --yes",
+  "evidence": "523"
+ },
+ "flag:--remove": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05) (--remove only selects what --action remove deletes)",
+  "evidence": ""
+ },
+ "flag:--report-dir": {
+  "status": "PASS",
+  "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
+  "evidence": "520,521,522,523,524,530,540,541"
+ },
+ "flag:--resource-group": {
+  "status": "PASS",
+  "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
+  "evidence": "520,530"
+ },
+ "flag:--settings": {
+  "status": "PASS",
+  "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
+  "evidence": "520,521,522,523,524,530,540,541"
+ },
+ "flag:--src-ip": {
+  "status": "PASS",
+  "how": "playbooks test --playbook Abstract-Tune-At-Source --insight 7UC6Ef8Pc9 --src-ip 203.0.113.10 --yes",
+  "evidence": "523"
+ },
+ "flag:--tables": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05) (--tables only applies to uninstall, which deletes the tables)",
+  "evidence": ""
+ },
+ "flag:--transcript": {
+  "status": "PASS",
+  "how": "diagnose --transcript",
+  "evidence": "540"
+ },
+ "flag:--vendor-account": {
+  "status": "PASS",
+  "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
+  "evidence": "520,530"
+ },
+ "flag:--vendors": {
+  "status": "PASS",
+  "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
+  "evidence": "520,530"
+ },
+ "flag:--verbose": {
+  "status": "PASS",
+  "how": "diagnose --verbose",
+  "evidence": "540"
+ },
+ "flag:--what-if": {
+  "status": "PASS",
+  "how": "intake install --items intake --what-if",
+  "evidence": "540"
+ },
+ "flag:--workspace": {
+  "status": "PASS",
+  "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
+  "evidence": "520,530"
+ },
+ "flag:--yes": {
+  "status": "PASS",
+  "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
+  "evidence": "520,521,522,523,524,530,540,541,543,546"
+ },
+ "item:abstract-destination": {
+  "status": "PENDING DECISION",
+  "how": "PENDING DECISION: the template item behind destination:template-item; held with the ARM destination path",
+  "evidence": ""
+ },
+ "item:abstract-key": {
+  "status": "PASS",
+  "how": "KEY:abstract install --items abstract-key --yes",
+  "evidence": "521"
+ },
+ "item:abstract-key-new": {
+  "status": "PASS",
+  "how": "abstract install --items abstract-key-new --key-days 1 --yes   (settings-keynew.json)",
+  "evidence": "546"
+ },
+ "item:api-connector": {
+  "status": "PASS",
+  "how": "intake install --items api-connector --yes",
+  "evidence": "524,541"
+ },
+ "item:app": {
+  "status": "PASS",
+  "how": "identity install --items app --yes",
+  "evidence": "520,530,541"
+ },
+ "item:automation-grant": {
+  "status": "PASS",
+  "how": "playbooks install --items automation-grant --yes",
+  "evidence": "522"
+ },
+ "item:automation-rules": {
+  "status": "PASS",
+  "how": "playbooks install --items automation-rules --yes",
+  "evidence": "522"
+ },
+ "item:content": {
+  "status": "PASS",
+  "how": "status --items intake,content",
+  "evidence": "540,541"
+ },
+ "item:data-connector": {
+  "status": "PASS",
+  "how": "intake install --items family-csl,family-syslog,family-windows,family-cloud,family-endpoint,family-saas,data-connector,api-connector --yes",
+  "evidence": "541"
+ },
+ "item:destination": {
+  "status": "PASS",
+  "how": "abstract install --items destination --yes",
+  "evidence": "521,543"
+ },
+ "item:family-cloud": {
+  "status": "PASS",
+  "how": "intake install --items family-csl,family-syslog,family-windows,family-cloud,family-endpoint,family-saas,data-connector,api-connector --yes",
+  "evidence": "541"
+ },
+ "item:family-csl": {
+  "status": "PASS",
+  "how": "intake install --items family-csl,family-syslog,family-windows,family-cloud,family-endpoint,family-saas,data-connector,api-connector --yes",
+  "evidence": "541"
+ },
+ "item:family-endpoint": {
+  "status": "PASS",
+  "how": "intake install --items family-csl,family-syslog,family-windows,family-cloud,family-endpoint,family-saas,data-connector,api-connector --yes",
+  "evidence": "541"
+ },
+ "item:family-saas": {
+  "status": "PASS",
+  "how": "intake install --items family-csl,family-syslog,family-windows,family-cloud,family-endpoint,family-saas,data-connector,api-connector --yes",
+  "evidence": "541"
+ },
+ "item:family-syslog": {
+  "status": "PASS",
+  "how": "intake install --items family-csl,family-syslog,family-windows,family-cloud,family-endpoint,family-saas,data-connector,api-connector --yes",
+  "evidence": "541"
+ },
+ "item:family-windows": {
+  "status": "PASS",
+  "how": "intake install --items family-csl,family-syslog,family-windows,family-cloud,family-endpoint,family-saas,data-connector,api-connector --yes",
+  "evidence": "541"
+ },
+ "item:hub-aws-cloudtrail": {
+  "status": "PASS",
+  "how": "content install --items hub-okta,hub-crowdstrike-hosts,hub-csl-cef,hub-csl-acs,hub-syslog,hub-aws-cloudtrail,hub-windows-securityevent,hub-crowdstrike-fdr,hub-a",
+  "evidence": "541"
+ },
+ "item:hub-aws-vpcflow": {
+  "status": "PASS",
+  "how": "content install --items hub-okta,hub-crowdstrike-hosts,hub-csl-cef,hub-csl-acs,hub-syslog,hub-aws-cloudtrail,hub-windows-securityevent,hub-crowdstrike-fdr,hub-a",
+  "evidence": "541"
+ },
+ "item:hub-cisco-umbrella": {
+  "status": "PASS",
+  "how": "content install --items hub-okta,hub-crowdstrike-hosts,hub-csl-cef,hub-csl-acs,hub-syslog,hub-aws-cloudtrail,hub-windows-securityevent,hub-crowdstrike-fdr,hub-a",
+  "evidence": "541"
+ },
+ "item:hub-crowdstrike-fdr": {
+  "status": "PASS",
+  "how": "content install --items hub-okta,hub-crowdstrike-hosts,hub-csl-cef,hub-csl-acs,hub-syslog,hub-aws-cloudtrail,hub-windows-securityevent,hub-crowdstrike-fdr,hub-a",
+  "evidence": "541"
+ },
+ "item:hub-crowdstrike-hosts": {
+  "status": "PASS",
+  "how": "content install --items hub-okta,hub-crowdstrike-hosts,hub-csl-cef,hub-csl-acs,hub-syslog,hub-aws-cloudtrail,hub-windows-securityevent,hub-crowdstrike-fdr,hub-a",
+  "evidence": "541"
+ },
+ "item:hub-csl-acs": {
+  "status": "PASS",
+  "how": "content install --items hub-okta,hub-crowdstrike-hosts,hub-csl-cef,hub-csl-acs,hub-syslog,hub-aws-cloudtrail,hub-windows-securityevent,hub-crowdstrike-fdr,hub-a",
+  "evidence": "541"
+ },
+ "item:hub-csl-cef": {
+  "status": "PASS",
+  "how": "content install --items hub-okta,hub-crowdstrike-hosts,hub-csl-cef,hub-csl-acs,hub-syslog,hub-aws-cloudtrail,hub-windows-securityevent,hub-crowdstrike-fdr,hub-a",
+  "evidence": "541"
+ },
+ "item:hub-okta": {
+  "status": "PASS",
+  "how": "content install --items hub-okta,hub-crowdstrike-hosts,hub-csl-cef,hub-csl-acs,hub-syslog,hub-aws-cloudtrail,hub-windows-securityevent,hub-crowdstrike-fdr,hub-a",
+  "evidence": "541"
+ },
+ "item:hub-syslog": {
+  "status": "PASS",
+  "how": "content install --items hub-okta,hub-crowdstrike-hosts,hub-csl-cef,hub-csl-acs,hub-syslog,hub-aws-cloudtrail,hub-windows-securityevent,hub-crowdstrike-fdr,hub-a",
+  "evidence": "541"
+ },
+ "item:hub-syslog-appliances": {
+  "status": "PASS",
+  "how": "content install --items hub-okta,hub-crowdstrike-hosts,hub-csl-cef,hub-csl-acs,hub-syslog,hub-aws-cloudtrail,hub-windows-securityevent,hub-crowdstrike-fdr,hub-a",
+  "evidence": "541"
+ },
+ "item:hub-windows-securityevent": {
+  "status": "PASS",
+  "how": "content install --items hub-okta,hub-crowdstrike-hosts,hub-csl-cef,hub-csl-acs,hub-syslog,hub-aws-cloudtrail,hub-windows-securityevent,hub-crowdstrike-fdr,hub-a",
+  "evidence": "541"
+ },
+ "item:hub-zscaler-nss-web": {
+  "status": "PASS",
+  "how": "content install --items hub-okta,hub-crowdstrike-hosts,hub-csl-cef,hub-csl-acs,hub-syslog,hub-aws-cloudtrail,hub-windows-securityevent,hub-crowdstrike-fdr,hub-a",
+  "evidence": "541"
+ },
+ "item:hunt-daily-value-summary": {
+  "status": "PASS",
+  "how": "content install --items parser,rule-high-or-critical,rule-repeated-auth-failures,rule-finding,rule-data-stopped,rule-new-source,rule-ingestion-errors,hunt-rare-",
+  "evidence": "541"
+ },
+ "item:hunt-high-risk-identities": {
+  "status": "PASS",
+  "how": "content install --items parser,rule-high-or-critical,rule-repeated-auth-failures,rule-finding,rule-data-stopped,rule-new-source,rule-ingestion-errors,hunt-rare-",
+  "evidence": "541"
+ },
+ "item:hunt-rare-product": {
+  "status": "PASS",
+  "how": "content install --items parser,rule-high-or-critical,rule-repeated-auth-failures,rule-finding,rule-data-stopped,rule-new-source,rule-ingestion-errors,hunt-rare-",
+  "evidence": "541"
+ },
+ "item:hunt-sources-only-in-abstract-table": {
+  "status": "PASS",
+  "how": "content install --items parser,rule-high-or-critical,rule-repeated-auth-failures,rule-finding,rule-data-stopped,rule-new-source,rule-ingestion-errors,hunt-rare-",
+  "evidence": "541"
+ },
+ "item:intake": {
+  "status": "PASS",
+  "how": "intake install --items intake --yes",
+  "evidence": "520,530,540,541"
+ },
+ "item:keyvault": {
+  "status": "PASS",
+  "how": "playbooks install --items keyvault --yes",
+  "evidence": "520,530"
+ },
+ "item:managed-identity": {
+  "status": "PASS",
+  "how": "identity install --items app,managed-identity --yes",
+  "evidence": "541"
+ },
+ "item:parser": {
+  "status": "PASS",
+  "how": "deploy --items parser,rule-finding --yes",
+  "evidence": "520,530,541"
+ },
+ "item:playbook-connector": {
+  "status": "PASS",
+  "how": "playbooks install --items playbook-connector,playbook-enrich,playbook-verdict,playbook-tune --yes",
+  "evidence": "522"
+ },
+ "item:playbook-enrich": {
+  "status": "PASS",
+  "how": "playbooks install --items playbook-connector,playbook-enrich,playbook-verdict,playbook-tune --yes",
+  "evidence": "522"
+ },
+ "item:playbook-tune": {
+  "status": "PASS",
+  "how": "playbooks install --items playbook-connector,playbook-enrich,playbook-verdict,playbook-tune --yes",
+  "evidence": "522"
+ },
+ "item:playbook-verdict": {
+  "status": "PASS",
+  "how": "playbooks install --items playbook-connector,playbook-enrich,playbook-verdict,playbook-tune --yes",
+  "evidence": "522"
+ },
+ "item:resource-group": {
+  "status": "PASS",
+  "how": "workspace install --items resource-group,workspace,sentinel --yes",
+  "evidence": "520,530,541"
+ },
+ "item:rule-data-stopped": {
+  "status": "PASS",
+  "how": "content install --items parser,rule-high-or-critical,rule-repeated-auth-failures,rule-finding,rule-data-stopped,rule-new-source,rule-ingestion-errors,hunt-rare-",
+  "evidence": "541"
+ },
+ "item:rule-finding": {
+  "status": "PASS",
+  "how": "deploy --items parser,rule-finding --yes",
+  "evidence": "520,530,541"
+ },
+ "item:rule-high-or-critical": {
+  "status": "PASS",
+  "how": "content install --items parser,rule-high-or-critical,rule-repeated-auth-failures,rule-finding,rule-data-stopped,rule-new-source,rule-ingestion-errors,hunt-rare-",
+  "evidence": "541"
+ },
+ "item:rule-ingestion-errors": {
+  "status": "PASS",
+  "how": "content install --items parser,rule-high-or-critical,rule-repeated-auth-failures,rule-finding,rule-data-stopped,rule-new-source,rule-ingestion-errors,hunt-rare-",
+  "evidence": "541"
+ },
+ "item:rule-new-source": {
+  "status": "PASS",
+  "how": "content install --items parser,rule-high-or-critical,rule-repeated-auth-failures,rule-finding,rule-data-stopped,rule-new-source,rule-ingestion-errors,hunt-rare-",
+  "evidence": "541"
+ },
+ "item:rule-repeated-auth-failures": {
+  "status": "PASS",
+  "how": "content install --items parser,rule-high-or-critical,rule-repeated-auth-failures,rule-finding,rule-data-stopped,rule-new-source,rule-ingestion-errors,hunt-rare-",
+  "evidence": "541"
+ },
+ "item:sentinel": {
+  "status": "PASS",
+  "how": "workspace install --items resource-group,workspace,sentinel --yes",
+  "evidence": "520,530,541"
+ },
+ "item:vendor-asim-alert": {
+  "status": "PASS",
+  "how": "intake install --items intake,vendor-okta,vendor-csl-cef,vendor-csl-acs,vendor-syslog,vendor-aws-cloudtrail,vendor-crowdstrike-hosts,vendor-asim-alert,vendor-as",
+  "evidence": "541"
+ },
+ "item:vendor-asim-dhcp": {
+  "status": "PASS",
+  "how": "intake install --items intake,vendor-okta,vendor-csl-cef,vendor-csl-acs,vendor-syslog,vendor-aws-cloudtrail,vendor-crowdstrike-hosts,vendor-asim-alert,vendor-as",
+  "evidence": "541"
+ },
+ "item:vendor-asim-user-management": {
+  "status": "PASS",
+  "how": "intake install --items intake,vendor-okta,vendor-csl-cef,vendor-csl-acs,vendor-syslog,vendor-aws-cloudtrail,vendor-crowdstrike-hosts,vendor-asim-alert,vendor-as",
+  "evidence": "541"
+ },
+ "item:vendor-aws-cloudtrail": {
+  "status": "PASS",
+  "how": "intake install --items intake,vendor-okta,vendor-csl-cef,vendor-csl-acs,vendor-syslog,vendor-aws-cloudtrail,vendor-crowdstrike-hosts,vendor-asim-alert,vendor-as",
+  "evidence": "541"
+ },
+ "item:vendor-aws-vpcflow": {
+  "status": "PASS",
+  "how": "intake install --items intake,vendor-okta,vendor-csl-cef,vendor-csl-acs,vendor-syslog,vendor-aws-cloudtrail,vendor-crowdstrike-hosts,vendor-asim-alert,vendor-as",
+  "evidence": "541"
+ },
+ "item:vendor-cisco-umbrella": {
+  "status": "PASS",
+  "how": "intake install --items intake,vendor-okta,vendor-csl-cef,vendor-csl-acs,vendor-syslog,vendor-aws-cloudtrail,vendor-crowdstrike-hosts,vendor-asim-alert,vendor-as",
+  "evidence": "541"
+ },
+ "item:vendor-crowdstrike-fdr": {
+  "status": "PASS",
+  "how": "intake install --items intake,vendor-okta,vendor-csl-cef,vendor-csl-acs,vendor-syslog,vendor-aws-cloudtrail,vendor-crowdstrike-hosts,vendor-asim-alert,vendor-as",
+  "evidence": "541"
+ },
+ "item:vendor-crowdstrike-hosts": {
+  "status": "PASS",
+  "how": "intake install --items intake,vendor-okta,vendor-csl-cef,vendor-csl-acs,vendor-syslog,vendor-aws-cloudtrail,vendor-crowdstrike-hosts,vendor-asim-alert,vendor-as",
+  "evidence": "541"
+ },
+ "item:vendor-csl-acs": {
+  "status": "PASS",
+  "how": "intake install --items intake,vendor-okta,vendor-csl-cef,vendor-csl-acs,vendor-syslog,vendor-aws-cloudtrail,vendor-crowdstrike-hosts,vendor-asim-alert,vendor-as",
+  "evidence": "541"
+ },
+ "item:vendor-csl-cef": {
+  "status": "PASS",
+  "how": "intake install --items intake,vendor-okta,vendor-csl-cef,vendor-csl-acs,vendor-syslog,vendor-aws-cloudtrail,vendor-crowdstrike-hosts,vendor-asim-alert,vendor-as",
+  "evidence": "541"
+ },
+ "item:vendor-okta": {
+  "status": "PASS",
+  "how": "intake install --items intake,vendor-okta,vendor-csl-cef,vendor-csl-acs,vendor-syslog,vendor-aws-cloudtrail,vendor-crowdstrike-hosts,vendor-asim-alert,vendor-as",
+  "evidence": "541"
+ },
+ "item:vendor-syslog": {
+  "status": "PASS",
+  "how": "intake install --items intake,vendor-okta,vendor-csl-cef,vendor-csl-acs,vendor-syslog,vendor-aws-cloudtrail,vendor-crowdstrike-hosts,vendor-asim-alert,vendor-as",
+  "evidence": "541"
+ },
+ "item:vendor-syslog-appliances": {
+  "status": "PASS",
+  "how": "intake install --items intake,vendor-okta,vendor-csl-cef,vendor-csl-acs,vendor-syslog,vendor-aws-cloudtrail,vendor-crowdstrike-hosts,vendor-asim-alert,vendor-as",
+  "evidence": "541"
+ },
+ "item:vendor-windows-securityevent": {
+  "status": "PASS",
+  "how": "intake install --items intake,vendor-okta,vendor-csl-cef,vendor-csl-acs,vendor-syslog,vendor-aws-cloudtrail,vendor-crowdstrike-hosts,vendor-asim-alert,vendor-as",
+  "evidence": "541"
+ },
+ "item:vendor-zscaler-nss-web": {
+  "status": "PASS",
+  "how": "intake install --items intake,vendor-okta,vendor-csl-cef,vendor-csl-acs,vendor-syslog,vendor-aws-cloudtrail,vendor-crowdstrike-hosts,vendor-asim-alert,vendor-as",
+  "evidence": "541"
+ },
+ "item:workbook": {
+  "status": "PASS",
+  "how": "content install --items workbook,workbook-operations,workbook-detection-response,workbook-cost-value,workbook-assessment --yes",
+  "evidence": "541"
+ },
+ "item:workbook-assessment": {
+  "status": "PASS",
+  "how": "content install --items workbook,workbook-operations,workbook-detection-response,workbook-cost-value,workbook-assessment --yes",
+  "evidence": "541"
+ },
+ "item:workbook-cost-value": {
+  "status": "PASS",
+  "how": "content install --items workbook,workbook-operations,workbook-detection-response,workbook-cost-value,workbook-assessment --yes",
+  "evidence": "541"
+ },
+ "item:workbook-detection-response": {
+  "status": "PASS",
+  "how": "content install --items workbook,workbook-operations,workbook-detection-response,workbook-cost-value,workbook-assessment --yes",
+  "evidence": "541"
+ },
+ "item:workbook-operations": {
+  "status": "PASS",
+  "how": "content install --items workbook,workbook-operations,workbook-detection-response,workbook-cost-value,workbook-assessment --yes",
+  "evidence": "541"
+ },
+ "item:workspace": {
+  "status": "PASS",
+  "how": "workspace install --items resource-group,workspace,sentinel --yes",
+  "evidence": "520,530,541"
+ },
+ "mode:cloud-shell-spectre-bash": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: needs the lab Edge on CDP port 9335 signed in to Cloud Shell; port 9335 refused the connection (curl exit 7) on 2026-12-05 21:2x UTC",
+  "evidence": ""
+ },
+ "mode:cloud-shell-spectre-pwsh": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: needs the lab Edge on CDP port 9335 signed in to Cloud Shell; port 9335 refused the connection (curl exit 7) on 2026-12-05 21:2x UTC",
+  "evidence": ""
+ },
+ "mode:interactive-local-pty": {
+  "status": "FAIL",
+  "how": "a real pseudo-terminal under expect: the type-to-search markup crash is fixed (0 'malformed' in attempts 3 and 4; attempt 2 crashed), but after typing, the tool acted on input it was not sent (9 picks from 4 letters and Enter; 0 Azure or Abstract writes); source not established",
+  "evidence": "545"
+ },
+ "mode:non-interactive": {
+  "status": "PASS",
+  "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
+  "evidence": "520,521,522,523,524,530,540,541"
+ }
+}

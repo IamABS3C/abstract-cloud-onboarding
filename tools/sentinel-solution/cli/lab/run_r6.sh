@@ -143,6 +143,30 @@ m-items)
     "discovery install --items inventory-workbook --yes" \
     "versions" "diagnose"
   ;;
+m-flags)
+  # Option matrix, batch 4: the flags no other batch reaches, the old menus' --action forms, --input-file and --start.
+  # Settings-only flags are set with `settings new` into a SEPARATE settings file, then read back with `settings show`.
+  # Everything else is a read, a what-if or a re-run over what exists; nothing is removed.
+  F2="$RUNS-flags"; mkdir -p "$F2"; BASE="$REPO/templates/azure"
+  printf '{"parserReadsAsim": {"value": true}}\n' > "$F2/parser.parameters.json"
+  printf 'Q\n' > "$F2/answers.txt"
+  step "$(n 0)" matrix-flags -- \
+    "setup install --yes" "diagnose --defender" "KEY:abstract fields" "list" "--help" "list --list pieces" \
+    "--action prereqs --what-if-only" "--action check --log-file $F2/legacy-check.log" \
+    "--action piece --piece parser --what-if-only --template-base $BASE" \
+    "deploy --items parser --what-if --piece parser --parameters-file $F2/parser.parameters.json" \
+    "deploy --items parser --what-if --piece parser --piece-parameters parser.parserReadsAsim=true" \
+    "intake install --items intake --what-if --incremental" "intake install --items intake --what-if --fallback-table always" \
+    "intake install --items intake --what-if --base $BASE" \
+    "--legacy-menu discovery --action prereqs" \
+    "--legacy-menu discovery --action inventory --run-in local --workspace-group $RG --subscription-reader no --output-folder $F2/discovery --days 7" \
+    "--start discovery --input-file $F2/answers.txt" "--input-file $F2/answers.txt" "--width 120 versions"
+  SET="$F2/settings.json"
+  SUB="$(az account show --query id -o tsv)"
+  step "$(n 0)" matrix-flags -- \
+    "settings new --subscription $SUB --resource-group $RG --workspace $WS --location eastus --create-workspace --choice everything --vendors okta --families endpoint,cloud --asim all --lake-table AbstractLake_CL --lake-categories audit --content-hub --content parser --playbooks playbook-enrich --vendor-account $VA --destination-name abs-r6-flags-only --inactive --app-name abs-r6-cli-acme-app --client-id 4e61a4ed-9d9e-4473-a1c8-5071ddb9bac5 --principal-id 0d25c94e-8cd1-49b7-8f6f-b31ed9442e0d --key-vault $KV --days 7 --key-days 1 --store-once --output-folder $F2/discovery --subscription-reader no --workspace-group $RG --yes" \
+    "settings show"
+  ;;
 remove)
   step "$(n 5)" remove -- \
     "KEY:abstract remove --items destination --yes" \

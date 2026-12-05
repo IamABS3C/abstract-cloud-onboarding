@@ -1,0 +1,124 @@
+{
+ "cmd:identity remove": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "evidence": ""
+ },
+ "cmd:workspace remove": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "evidence": ""
+ },
+ "cmd:intake remove": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "evidence": ""
+ },
+ "cmd:content remove": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "evidence": ""
+ },
+ "cmd:playbooks remove": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "evidence": ""
+ },
+ "cmd:abstract remove": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "evidence": ""
+ },
+ "cmd:discovery remove": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "evidence": ""
+ },
+ "cmd:remove": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "evidence": ""
+ },
+ "cmd:uninstall": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05)",
+  "evidence": ""
+ },
+ "flag:--remove": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05) (--remove only selects what --action remove deletes)",
+  "evidence": ""
+ },
+ "flag:--tables": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05) (--tables only applies to uninstall, which deletes the tables)",
+  "evidence": ""
+ },
+ "mode:cloud-shell-spectre-pwsh": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: needs the lab Edge on CDP port 9335 signed in to Cloud Shell; port 9335 refused the connection (curl exit 7) on 2026-12-05 21:2x UTC",
+  "evidence": ""
+ },
+ "mode:cloud-shell-spectre-bash": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: needs the lab Edge on CDP port 9335 signed in to Cloud Shell; port 9335 refused the connection (curl exit 7) on 2026-12-05 21:2x UTC",
+  "evidence": ""
+ },
+ "cmd:update": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: release abstract-sentinel-v1.1.0 is not published under IamABS3C/absec-destinations, so there is nothing to check against; the command ran and exited 1 saying so",
+  "evidence": "540"
+ },
+ "flag:--check": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: release abstract-sentinel-v1.1.0 is not published under IamABS3C/absec-destinations, so there is nothing to check against; the command ran and exited 1 saying so",
+  "evidence": "540"
+ },
+ "mode:interactive-local-pty": {
+  "status": "FAIL",
+  "how": "a real pseudo-terminal under expect: the type-to-search markup crash is fixed (0 'malformed' in attempts 3 and 4; attempt 2 crashed), but after typing, the tool acted on input it was not sent (9 picks from 4 letters and Enter; 0 Azure or Abstract writes); source not established",
+  "evidence": "545"
+ },
+ "destination:arm-create-active": {
+  "status": "PENDING DECISION",
+  "how": "PENDING DECISION: the ARM path's deploymentScript reads the ACME key from the scratch Key Vault inside a short-lived container and makes 1 + 6 family destinations per run; put to the coordinator 2026-12-05 21:1x UTC",
+  "evidence": ""
+ },
+ "destination:arm-create-inactive": {
+  "status": "PENDING DECISION",
+  "how": "PENDING DECISION: the ARM path's deploymentScript reads the ACME key from the scratch Key Vault inside a short-lived container and makes 1 + 6 family destinations per run; put to the coordinator 2026-12-05 21:1x UTC",
+  "evidence": ""
+ },
+ "destination:template-item": {
+  "status": "PENDING DECISION",
+  "how": "PENDING DECISION: abstract-destination is the same ARM deploymentScript path as createAbstractDestination (the key read from Key Vault in a container); held with it",
+  "evidence": ""
+ },
+ "item:abstract-destination": {
+  "status": "PENDING DECISION",
+  "how": "PENDING DECISION: the template item behind destination:template-item; held with the ARM destination path",
+  "evidence": ""
+ },
+ "destination:rest-inactive": {
+  "status": "PASS",
+  "how": "abstract install --items destination with --inactive: created and read back 5 of 5 fields",
+  "evidence": "521",
+  "needle": "Created destination TXUDaFWj4hkeOSfT8LEU2 and read it back"
+ },
+ "destination:rest-active": {
+  "status": "PASS",
+  "how": "abstract install --items destination, active: created and read back",
+  "evidence": "543",
+  "needle": "Created destination FMHmoMEX35McnpV81bTwG and read it back"
+ },
+ "autorule:Abstract Security - Run ASTRO Verdict on Abstract incidents": {
+  "status": "PENDING DECISION",
+  "how": "PENDING DECISION: installed and read back 2 of 2, off by design (evidence 522). Firing it needs an enabled hourly Abstract analytics rule to raise an incident and the automation rule turned on outside the tool; put to the coordinator",
+  "evidence": "522"
+ },
+ "autorule:Abstract Security - Tune at source on closed Abstract incidents": {
+  "status": "PENDING DECISION",
+  "how": "PENDING DECISION: installed and read back 2 of 2, off by design (evidence 522). Firing it needs an enabled hourly Abstract analytics rule to raise an incident and the automation rule turned on outside the tool; each firing also creates an ACME tuning filter, beyond Matt's 'rerun once'; put to the coordinator",
+  "evidence": "522"
+ }
+}

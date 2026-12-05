@@ -1,4 +1,7 @@
-# Round 6: objects created (delete each; record the deletion here)
+# Round 6: objects created
+
+The early rows were deleted as they finished. From 20:05 UTC on 2026-12-05, on Matt's instruction, nothing is deleted:
+the ACME test bed and what it holds are KEPT (see README.md).
 
 | when (UTC) | where | object | status |
 |---|---|---|---|
@@ -30,3 +33,4 @@
 | 2026-12-05 20:22 | ACME (k5ZkaL1zrx) | destination FMHmoMEX35McnpV81bTwG 'abstract-sentinel-r6-active-acme', ACTIVE, made by abstract install --items destination (evidence 543); its parameters hold the app's client secret | created, KEPT |
 | 2026-12-05 20:22 | ACME (k5ZkaL1zrx) | route BgZs2ypfpe: source hwrpS0N8U5kFfFpJg9chV 'Synthetic Scenario Ingest (lab)' (mine) to destination FMHmoMEX35McnpV81bTwG 'abstract-sentinel-r6-active-acme' (Matt's approval, decision 1b) | created, KEPT |
 | 2026-12-05 20:26 | Azure lab subscription | scratch group abs-r6-wif2-1205, empty (target of the read-only what-if for the ARM guide proof after the main merge; nothing deployed) | created, KEPT (no deletes in round 6) |
+| 2026-12-05 20:50 | ACME (k5ZkaL1zrx) | KEY-BEARING: Abstract API key abstract-sentinel-20261205205040-beedf4 (id iwoxEcFP1-), made by abstract install --items abstract-key-new --key-days 1 (evidence 546); expires about 2026-12-06 20:50 UTC (1 day, the API minimum); value only in Key Vault abs6cli6985d6 secret abstract-api-key-r6-keynew, never printed. Approved by Matt (decision 2). | created, KEPT |

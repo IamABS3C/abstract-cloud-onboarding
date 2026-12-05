@@ -4,6 +4,13 @@
   option_matrix.py            print the matrix and tested / total; exit 1 if any discovered option has no row in
                               option-results.json, or a row names an option the code no longer has
   option_matrix.py --list     print the discovered option ids only (to seed new rows)
+  option_matrix.py --derive   rebuild option-results.json from the evidence files and option-overrides.json
+
+A result is derived, never typed. --derive reads every round-6 evidence file (516 and up). For each
+`$ abstract-sentinel ...` line it takes the `# exit code N` that follows, and it reads the batch 3 what-if table
+(`arm:NAME=VALUE <tab> exit N ... delete N`). An option is PASS when at least one exercising command exited 0 (an ARM
+value also needs 0 Delete lines), and FAIL when every one failed. option-overrides.json may only add NOT RUN or PENDING
+DECISION rows (each with its reason), or a PASS that names an evidence file and a "needle" the check proves is in it.
 
 Options are discovered, never typed: items from `abstract-sentinel list items`, sections and commands from the CLI's help
 text, switch and value flags from $script:SwitchFlags / $script:ValueFlags in src/90-cli.ps1, ARM opt-in parameters (every
@@ -74,11 +81,95 @@ def discover():
     return opts
 
 
+EVIDENCE = REPO / "tools" / "sentinel-solution" / "lab" / "evidence"
+# The flags run_r6.sh's as() adds to every command it runs (tools/sentinel-solution/cli/lab/run_r6.sh, function as).
+HARNESS_FLAGS = ("--engine", "--settings", "--report-dir", "--no-update-check", "--no-color", "--non-interactive")
+
+
+def exercised(opts):
+    """{option id: [(evidence id, exit code, command)]} from the evidence files themselves."""
+    hits = {}
+    files = sorted(f for f in EVIDENCE.glob("*.txt") if re.match(r"^5(1[6-9]|[2-9]\d)-", f.name))
+    for f in files:
+        eid = f.name.split("-", 1)[0]
+        lines = f.read_text(errors="replace").splitlines()
+        harness = any(l.startswith("# abstract-sentinel round 6, engine") for l in lines[:3])
+        for i, line in enumerate(lines):
+            m = re.match(r"^arm:(\S+)\texit (\d+)\tcreate \d+\tmodify \d+\tdelete (\d+)", line)
+            if m:
+                rc = int(m.group(2)) or (1 if int(m.group(3)) else 0)
+                hits.setdefault("arm:" + m.group(1), []).append((eid, rc, "intake install --items solution --param solution." + m.group(1) + " --what-if"))
+                for o in ("cmd:intake install", "item:solution", "flag:--param", "flag:--what-if", "flag:--items"):
+                    hits.setdefault(o, []).append((eid, int(m.group(2)), "batch 3 what-if"))
+                continue
+            if not line.startswith("$ abstract-sentinel "):
+                continue
+            rc = next((int(x.split()[-1]) for x in lines[i + 1:] if x.startswith("# exit code ")), None)
+            if rc is None:
+                continue
+            cmd = line[len("$ abstract-sentinel "):].strip()
+            w = cmd.split()
+            ids = set()
+            if len(w) > 1 and f"cmd:{w[0]} {w[1]}" in opts:
+                ids.add(f"cmd:{w[0]} {w[1]}")
+            elif f"cmd:{w[0]}" in opts:
+                ids.add(f"cmd:{w[0]}")
+            if w[0] == "browse" and len(w) > 1:
+                ids.add(f"browse:{w[1]}")
+            for j, t in enumerate(w):
+                if t.startswith("--"):
+                    ids.add(f"flag:{t.split('=')[0]}")
+                    if t == "--items" and j + 1 < len(w):
+                        ids.update(f"item:{x}" for x in w[j + 1].split(","))
+            if harness:
+                ids.update(f"flag:{x}" for x in HARNESS_FLAGS)
+                ids.add("mode:non-interactive")   # as() passes --non-interactive to every command
+                eng = re.search(r"^# abstract-sentinel round 6, engine (\w+)", "\n".join(lines[:3]), re.M)
+                if eng:
+                    ids.add(f"engine:{eng.group(1)}")
+            if "--input-file" in w:
+                ids.add("mode:input-file")
+            for o in ids:
+                if o in opts:
+                    hits.setdefault(o, []).append((eid, rc, cmd[:160]))
+    return hits
+
+
+def derive(opts):
+    hits = exercised(opts)
+    ov_path = HERE / "option-overrides.json"
+    overrides = json.loads(ov_path.read_text()) if ov_path.exists() else {}
+    res = {}
+    for o in opts:
+        h = hits.get(o, [])
+        ok = [x for x in h if x[1] == 0]
+        if ok:
+            res[o] = {"status": "PASS", "how": ok[0][2], "evidence": ",".join(sorted({x[0] for x in ok}))}
+        elif h:
+            res[o] = {"status": "FAIL", "how": f"exit {h[-1][1]}: {h[-1][2]}", "evidence": ",".join(sorted({x[0] for x in h}))}
+    for o, r in overrides.items():
+        assert o in opts, f"override for an option the code does not have: {o}"
+        st = r["status"]
+        if st == "PASS":
+            for eid in str(r["evidence"]).split(","):
+                f = next(EVIDENCE.glob(f"{eid.strip()}-*.txt"), None)
+                assert f and r["needle"] in f.read_text(errors="replace"), f"{o}: needle not found in evidence {eid}"
+        else:
+            assert st in ("NOT RUN", "PENDING DECISION", "FAIL") and r.get("how"), f"{o}: an override is NOT RUN, PENDING DECISION or FAIL with its reason"
+            if res.get(o, {}).get("status") == "PASS" and st != "FAIL":
+                continue   # evidence beats a stale NOT RUN
+        res[o] = {k: v for k, v in r.items() if k != "needle"}
+    (HERE / "option-results.json").write_text(json.dumps(dict(sorted(res.items())), indent=1) + "\n")
+    print(f"derived {sum(1 for o in res if o not in overrides)} rows from evidence, {len(overrides)} overrides")
+
+
 def main():
     opts = discover()
     if "--list" in sys.argv:
         print("\n".join(opts))
         return 0
+    if "--derive" in sys.argv:
+        derive(opts)
     res = json.loads((HERE / "option-results.json").read_text())
     missing = [o for o in opts if o not in res]
     stale = [o for o in res if o not in opts]
