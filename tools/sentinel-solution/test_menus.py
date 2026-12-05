@@ -208,7 +208,7 @@ def test_piece_deploys_its_own_template_and_never_logs_a_secret(tmp_path):
                          "--param", "apiKeyVaultName=kv1", "--param", f"abstractClientSecret={secret}")
     assert r.returncode == 0, r.stdout + r.stderr
     create = [c for c in calls if c["argv"][:3] == ["deployment", "group", "create"]][0]
-    assert create["argv"][create["argv"].index("--template-file") + 1].endswith("pieces/abstract-destination/azuredeploy.json")
+    assert create["argv"][create["argv"].index("--template-file") + 1].endswith("_pieces/azure-destination-sentinel-solution/abstract-destination/azuredeploy.json")
     assert create["argv"][create["argv"].index("-n") + 1] == "abstract-piece-abstract-destination"
     assert create["file"]["parameters"]["abstractClientSecret"]["value"] == secret   # reached Azure through the private file
     assert secret not in log and secret not in r.stdout + r.stderr

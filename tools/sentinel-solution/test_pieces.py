@@ -51,7 +51,10 @@ def test_every_button_template_exists_parses_and_is_published(piece):
         assert path.is_file(), rel
         json.loads(path.read_text())
         assert f"templates/azure/{rel}" in tracked, f"{rel} is not committed, so the mirror would not publish it"
-        assert rel.startswith("_pieces/")
+        if not rel.startswith("_pieces/"):   # Discovery's button opens the Discovery template itself
+            top, rest = rel.split("/", 1)
+            assert (AZURE / top / "template.yml").is_file() and rest in publish.TEMPLATE_FILES["azure"], rel
+            continue
         rest = rel.split("/", 1)[1]
         assert publish._allowed(PurePosixPath(rest), set(), publish.SHARED_GLOBS["_pieces"], publish.SHARED_GLOBS["_pieces"], set()), \
             f"{rel} is not on the publish allowlist"
