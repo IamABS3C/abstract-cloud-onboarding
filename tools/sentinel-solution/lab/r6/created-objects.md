@@ -9,3 +9,5 @@
 | 2026-12-05 14:42 | Azure lab subscription | scratch group abs-r6-fb-1205 with the workspace, endpoint, rule, tables and storage account | deleted (az group exists: false) |
 | 2026-12-05 | Cloud Shell (lab account) | ~/abs6, ~/r6.json and report folders in the ephemeral Cloud Shell sessions | ephemeral, gone with the session |
 | 2026-12-05 | QA1, ACME | nothing: no Abstract API object was created in round 6 | none |
+| 2026-12-05 14:54 | Azure lab subscription | scratch group abs-r6-final-1205 (final pass: Az PowerShell engine, data stack, automation grant) | created |
+| 2026-12-05 15:02 | Azure lab subscription | abs-r6-final-1205 with its workspace, data stack and the Automation Contributor grant (granted, read back, removed by the tool before) | deleted (az group exists: false) |

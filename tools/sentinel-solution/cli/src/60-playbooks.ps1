@@ -16,7 +16,7 @@ function Test-AbsAutomationGrant {
     param()
     $sp = Invoke-AbsRest -Method GET -Path "/v1.0/servicePrincipals(appId='$script:SecurityInsightsApp')?`$select=id" -Resource graph
     if ($sp.Status -ne 200) { return $false }
-    $ra = Invoke-AbsRest -Method GET -Path "$(Get-AbsRgPath)/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&`$filter=assignedTo('$($sp.Json.id)')"
+    $ra = Invoke-AbsRest -Method GET -Path "$(Get-AbsRgPath)/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&`$filter=principalId%20eq%20'$($sp.Json.id)'"
     return [bool](@($ra.Json.value) | Where-Object { $_.properties.roleDefinitionId -like "*/$script:AutomationContributor" })
 }
 function Get-AbsAutomationStatus {
@@ -224,7 +224,7 @@ function Remove-AbsAutomationGrant {
     param()
     Connect-AbsAzure | Out-Null
     $p = Get-AbsAutomationGrantPlan
-    $ra = Invoke-AbsRest -Method GET -Path "$($p.Scope)/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&`$filter=assignedTo('$($p.ObjectId)')"
+    $ra = Invoke-AbsRest -Method GET -Path "$($p.Scope)/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&`$filter=principalId%20eq%20'$($p.ObjectId)'"
     $mine = @(@($ra.Json.value) | Where-Object { $_.properties.roleDefinitionId -like "*/$($p.RoleId)" -and $_.properties.scope -eq $p.Scope })
     if (-not $mine.Count) { Write-AbsOk 'No such grant on the resource group.'; return $true }
     Show-AbsPlan @($mine | ForEach-Object { "Delete  role assignment $($_.name): $($p.Role) for $($p.Principal)" }) 'Preview: removing the grant'

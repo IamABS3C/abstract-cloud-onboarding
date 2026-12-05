@@ -72,7 +72,7 @@ function Remove-AbsDiscoveryAzure {
     foreach ($i in $ids) {
         $full = Get-AbsArm "$($i.id)?api-version=2023-01-31"
         $principal = [string]$full.properties.principalId; $suffix = ($i.name -split '-')[-1]
-        $ra = Invoke-AbsRest -Method GET -Path "/subscriptions/$sub/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&`$filter=assignedTo('$principal')"
+        $ra = Invoke-AbsRest -Method GET -Path "/subscriptions/$sub/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&`$filter=principalId%20eq%20'$principal'"
         foreach ($a in @($ra.Json.value)) {
             $plan += "Delete  role assignment of $($i.name) on $($a.properties.scope)"
             $work += [pscustomobject]@{ kind = 'role'; id = $a.id }
