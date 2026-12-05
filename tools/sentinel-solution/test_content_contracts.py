@@ -253,3 +253,35 @@ def test_table_extraction_sees_the_tables():
     assert tables_read(q) == {"Foo_CL", "A1", "B2", "SecurityIncident", "C3"}
     names = set().union(*(tables_read(q) for _, q in queries(content())))
     assert {"AbstractEventLogs_CL", "ASimAlertEventLogs", "SecurityIncident", "DCRLogErrors", "OktaV2_CL"} <= names, names
+
+
+# ---- Tune at Source writes a KEEP filter in the engine's shape, once ---------------------------------------------
+
+def _walk(node):
+    if isinstance(node, dict):
+        yield node
+        for v in node.values():
+            yield from _walk(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _walk(v)
+
+
+def test_tune_at_source_filter_keeps_every_other_address_and_is_never_duplicated():
+    """A tuning filter KEEPS the events it matches (QA1 proof, lab evidence 242; measured on another tenant, 2026-10-11): a filter written as
+    'source IP equals X' makes the rule fire ONLY on X. The playbook must write 'empty, or not equal to X' in the engine's
+    own shape, and list the filters first so a retry or a second incident never creates a duplicate."""
+    wf = workflow_definitions(content())["Abstract-Tune-At-Source"]
+    nodes = list(_walk(wf))
+    creates = [n for n in nodes if n.get("type") == "ApiConnection" and n["inputs"].get("path") == "/v2/rule-tuning-filters/"
+               and n["inputs"]["method"] == "post"]
+    lists = [n for n in nodes if n.get("type") == "ApiConnection" and n["inputs"].get("path") == "/v2/rule-tuning-filters/"
+             and n["inputs"]["method"] == "get"]
+    assert len(creates) == 1 and len(lists) == 1, (len(creates), len(lists))
+    text = json.dumps(wf)
+    ops = re.findall(r'"operator": "([A-Z_]+)"', text)
+    assert "DOES_NOT_EQUAL" in ops and "EQUALS" not in ops, ops
+    for branch in ("Compare_IPv4_IPv4", "Compare_IPv6_IPv6", "Compare_IPv4\"", "Compare_IPv6\""):
+        assert "security.abs.rules.avro.state." + branch in text, branch
+    assert '"sentinel-disposition"' not in text and "abstract_insight_id" not in text, "keys the engine shape does not have"
+    assert "Same_filter" in json.dumps(creates[0]) or "Already_exists" in text, "create is not gated on the duplicate check"

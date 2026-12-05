@@ -6990,8 +6990,8 @@
         "cli": "az deployment group create --template-file azuredeploy.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json, byte for byte (built from main.bicep)",
-      "sha256": "efc8d6412f2462375d19c451777c9bb91fe6895db94238eaf77f016491cb1d50",
-      "bytes": 1187089,
+      "sha256": "ff9dc9d821d7656dbfa1adbfdb08b7eb51d98ec42040f4a2b3692a53460da3be",
+      "bytes": 1221456,
       "shell_placeholders": [],
       "used_by": [
         "get-template"
@@ -7455,8 +7455,8 @@
         "cli": "az rest --method put --url \"$RGP/Microsoft.Logic/workflows/Abstract-Tune-At-Source?api-version=2017-07-01\" --body @\"$(fill playbook-Abstract-Tune-At-Source.workflow.json)\""
       },
       "generated_from": "build_downloads()",
-      "sha256": "13b60679e448a7eabec1bb66ad35979c386721038b9d4075d902e1e9de2f05b3",
-      "bytes": 17752,
+      "sha256": "313ec0d11bfc1266036f942a66709e908750d10b89440b22d2e56f2a41c98c61",
+      "bytes": 26884,
       "shell_placeholders": [
         "__ABSTRACT_VENDOR_ACCOUNT_ID__",
         "__KEY_VAULT_SECRET_URI__",
@@ -7515,8 +7515,8 @@
         "cli": "az rest --method put --url \"$RGP/Microsoft.Web/customApis/Abstract-Security-API?api-version=2016-06-01\" --body @\"$(fill playbook-connector.json)\""
       },
       "generated_from": "build_downloads()",
-      "sha256": "db105bf78ea5b55052603ff1e4418ea4943b96fc3d36c1ef74676c5b3c26e5fc",
-      "bytes": 14353,
+      "sha256": "cbcbe1e0cca8821c2fb001575c3fe1e78bf4c9c0c630bb21c085c5ea329b6c42",
+      "bytes": 16777,
       "shell_placeholders": [
         "__ABSTRACT_BASE_URL__",
         "__ABSTRACT_HOST__",
@@ -8092,8 +8092,8 @@
         "cli": "az monitor app-insights workbook create ... --serialized-data @\"$(fill workbook-abstract.json)\""
       },
       "generated_from": "manual_files.build() (build_downloads)",
-      "sha256": "6839a5642536678fe201ec13806d27d8d819021e4f1fdf685903ac6881254f5d",
-      "bytes": 127734,
+      "sha256": "0d7fe0671cef028a4f5a079fb1687ceb99e4ddd788a6a3f0f808f3d5c6c59c89",
+      "bytes": 127782,
       "shell_placeholders": [
         "__SUBSCRIPTION_ID__",
         "__WORKSPACE_RESOURCE_ID__"

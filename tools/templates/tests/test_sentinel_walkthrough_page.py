@@ -594,6 +594,9 @@ PS_REMOVED = {   # pieces of PowerShell sentences, rows and Done whens split off
     "The read-only Sentinel inventory kit's script, which the by-hand discovery step runs as you.",
 }
 REWORDED = {   # old fragment -> the new one: only the pointer changed
+    # round 4: running a playbook by hand also needs the role (Sentinel refused runPlaybook without it, lab evidence 241)
+    "Only when the playbook automation rules are installed. Grant it about ten minutes before the deployment.":
+        "When the playbook automation rules are installed, and to run a playbook on an incident by hand (without it Sentinel answers 'Missing required permissions for Microsoft Sentinel on the playbook resource'). Grant it about ten minutes before the deployment.",
     "With all three on, a deployment (run twice on a new workspace, as the last part of this chapter describes) registers the app, installs the solutions and creates the destinations, one for each rule. The identity that registers the app must exist first.":
         "With all three on, one deployment registers the app, installs the solutions and creates the destinations, one for each rule. The identity that registers the app must exist first.",
     "Built from the choices at the top of the quick start. Replace each value in angle brackets.":

@@ -1,0 +1,321 @@
+{
+ "what": "Round 4: the fixed Tune at Source playbook (branch template, redeployed over the released one in scratch group abs-r4-240-1204, evidence 243) run live against ACME k5ZkaL1zrx: one create, one retry, then the created filter deleted. ACME held 6 tuning filters before (none for 203.0.113.77).",
+ "closed": {
+  "at": "2026-12-04T23:52:17+00:00",
+  "classification": "FalsePositive",
+  "reason": "IncorrectAlertLogic",
+  "status": 200
+ },
+ "runs": [
+  {
+   "case": "tune, first run: incident closed FalsePositive, SrcIpAddr 203.0.113.77 (branch template, evidence 243)",
+   "playbook": "Abstract-Tune-At-Source",
+   "requested": "2026-12-04T23:52:20+00:00",
+   "runPlaybook_status": 204,
+   "run": "08584051785395052016430377038CU70",
+   "status": "Succeeded",
+   "start": "2026-12-04T23:52:25.9758386Z",
+   "end": "2026-12-04T23:52:29.6265594Z",
+   "error_code": null,
+   "actions": [
+    {
+     "action": "Abstract_key_configured",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Already_exists",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Catch",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_failure",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_key_not_configured",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_no_ip",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_result",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Create_tuning_filter",
+     "status": "Succeeded",
+     "code": "Created"
+    },
+    {
+     "action": "Fail_the_run",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failed_steps",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failure_lines",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Filter_address",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Filter_title",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Get_source_ip",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Has_source_ip",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Is_false_positive",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Keep_unless_ipv4",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Keep_unless_ipv6",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Label_tuned",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "List_tuning_filters",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Read_classification",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Same_filter",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Try",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    }
+   ],
+   "incident_comments_after": [
+    {
+     "created": "2026-12-04T23:43:02.5615002Z",
+     "author": "Comment created from playbook - Abstract-Verdict",
+     "message": "<h3>Abstract Security - ASTRO Verdict</h3><p><b>Verdict:</b> True-Positive Malicious &nbsp; <b>Confidence:</b> 85% (threshold 80%)</p><p>Java on ip-10-20-1-37 (10.20.1.37) wrote the JSP artex-probe-31841.jsp into the Tomcat webroot three times. The tomcat account (UID 997) then ran whoami/id/hostname and downloaded and executed a script from webhook.site. Two related insights on the same host (JSP write by Java, Java spawning suspicious commands) fit a web-app compromise or an AI pentest tool. Nothing retrieved shows whether this was an authorized pentest.</p><p><b>Recommended actions:</b></p><pre>[]</pre><p><i>Events analyzed: 0 \u00b7 IOCs enriched: 0 \u00b7 Abstract insight 7UC6Ef8Pc9</i></p>"
+    },
+    {
+     "created": "2026-12-04T23:52:27.8666447Z",
+     "author": "Comment created from playbook - Abstract-Tune-At-Source",
+     "message": "<h3>Abstract Security - Tune at Source</h3><p>Incident classified <b>FalsePositive</b>. Abstract tuning filter <b>LZm2S4EM9O</b> was created. A rule it is attached to stops creating findings for source address 203.0.113.77 and keeps alerting on every other address and on events with no address. It changes nothing until it is attached to a rule in Abstract (Rules &gt; the rule &gt; Tuning filters).</p>"
+    }
+   ],
+   "incident_after": {
+    "severity": "High",
+    "status": "Closed",
+    "classification": "FalsePositive",
+    "classificationReason": "IncorrectAlertLogic",
+    "classificationComment": "Round 4 playbook lab: closed to drive Tune at Source."
+   }
+  },
+  {
+   "case": "tune, retry: the same closed incident run again (duplicate check)",
+   "playbook": "Abstract-Tune-At-Source",
+   "requested": "2026-12-04T23:53:14+00:00",
+   "runPlaybook_status": 204,
+   "run": "08584051784848980694253476738CU59",
+   "status": "Succeeded",
+   "start": "2026-12-04T23:53:20.5839377Z",
+   "end": "2026-12-04T23:53:28.0143024Z",
+   "error_code": null,
+   "actions": [
+    {
+     "action": "Abstract_key_configured",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Already_exists",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Catch",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_failure",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_key_not_configured",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_no_ip",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_result",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Create_tuning_filter",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Fail_the_run",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failed_steps",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failure_lines",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Filter_address",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Filter_title",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Get_source_ip",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Has_source_ip",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Is_false_positive",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Keep_unless_ipv4",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Keep_unless_ipv6",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Label_tuned",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "List_tuning_filters",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Read_classification",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Same_filter",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Try",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    }
+   ],
+   "incident_comments_after": [
+    {
+     "created": "2026-12-04T23:43:02.5615002Z",
+     "author": "Comment created from playbook - Abstract-Verdict",
+     "message": "<h3>Abstract Security - ASTRO Verdict</h3><p><b>Verdict:</b> True-Positive Malicious &nbsp; <b>Confidence:</b> 85% (threshold 80%)</p><p>Java on ip-10-20-1-37 (10.20.1.37) wrote the JSP artex-probe-31841.jsp into the Tomcat webroot three times. The tomcat account (UID 997) then ran whoami/id/hostname and downloaded and executed a script from webhook.site. Two related insights on the same host (JSP write by Java, Java spawning suspicious commands) fit a web-app compromise or an AI pentest tool. Nothing retrieved shows whether this was an authorized pentest.</p><p><b>Recommended actions:</b></p><pre>[]</pre><p><i>Events analyzed: 0 \u00b7 IOCs enriched: 0 \u00b7 Abstract insight 7UC6Ef8Pc9</i></p>"
+    },
+    {
+     "created": "2026-12-04T23:52:27.8666447Z",
+     "author": "Comment created from playbook - Abstract-Tune-At-Source",
+     "message": "<h3>Abstract Security - Tune at Source</h3><p>Incident classified <b>FalsePositive</b>. Abstract tuning filter <b>LZm2S4EM9O</b> was created. A rule it is attached to stops creating findings for source address 203.0.113.77 and keeps alerting on every other address and on events with no address. It changes nothing until it is attached to a rule in Abstract (Rules &gt; the rule &gt; Tuning filters).</p>"
+    },
+    {
+     "created": "2026-12-04T23:53:21.6926544Z",
+     "author": "Comment created from playbook - Abstract-Tune-At-Source",
+     "message": "<h3>Abstract Security - Tune at Source</h3><p>Incident classified <b>FalsePositive</b>. Abstract tuning filter <b>LZm2S4EM9O</b> already existed for this address (an earlier incident or an earlier run of this one), so no new one was created. A rule it is attached to stops creating findings for source address 203.0.113.77 and keeps alerting on every other address and on events with no address. It changes nothing until it is attached to a rule in Abstract (Rules &gt; the rule &gt; Tuning filters).</p>"
+    }
+   ],
+   "incident_after": {
+    "severity": "High",
+    "status": "Closed",
+    "classification": "FalsePositive",
+    "classificationReason": "IncorrectAlertLogic",
+    "classificationComment": "Round 4 playbook lab: closed to drive Tune at Source."
+   }
+  }
+ ],
+ "acme_filter_created": {
+  "nanoid": "LZm2S4EM9O",
+  "title": "Sentinel false positive: stop alerting on source address 203.0.113.77",
+  "shape": "ALL[ ANY[ source_ipv4 IS_NULL, source_ipv4 IS_EMPTY, source_ipv4 Compare_IPv4_IPv4 DOES_NOT_EQUAL 203.0.113.77 ] ] in the engine's own shape (read back with GET /v2/rule-tuning-filters/), the same shape evidence 242 proved on QA1",
+  "applied_rule_count": 0
+ },
+ "findings": [
+  "First run: List_tuning_filters, Same_filter (empty), Create_tuning_filter (POST /v2/rule-tuning-filters/, ACME list 6 -> 7), comment and label 'Abstract tuning filter created'.",
+  "Retry on the same incident: Same_filter found LZm2S4EM9O by its title, Create_tuning_filter was Skipped, the comment says the filter already existed; the ACME list stayed at 7 with one filter for the address. Reading body('Create_tuning_filter') of the skipped action gave null, so the comment's coalesce picked the existing nanoid.",
+  "Cleanup: DELETE /v2/rule-tuning-filters/LZm2S4EM9O 204; list back to 6, nanoid absent."
+ ]
+}

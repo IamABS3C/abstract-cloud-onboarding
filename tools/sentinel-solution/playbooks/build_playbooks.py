@@ -12,6 +12,7 @@ Every Abstract path, method, header and body field here is in the merged API spe
   POST /v1/ase/workflows/verdict           VerdictWorkflowRequest {insight_id} -> 202 VerdictTaskResponse {task_id}
   GET  /v1/ase/workflows/verdict/{task_id} 200 VerdictWorkflowResponse {verdict, confidence 0..100, summary, ...};
                                            202 while running; 404 for an unknown task
+  GET  /v2/rule-tuning-filters/            page_number, page_size -> 200 Page {items: [{nanoid, title, tuning_filter_combination}]}
   POST /v2/rule-tuning-filters/            TuningFilterCombinationCreate {title, tuning_filter_combination} -> 201 {nanoid}
 
 Each takes the tenant in x-as-vendor-account-id and the API key as "Authorization: Bearer <key>".
@@ -31,6 +32,10 @@ How the playbooks are built:
     Abstract tuning filter created), which the workbook counts from SecurityIncident.
   * ASTRO Verdict acts only when the confidence is at least verdictConfidenceThreshold (default 80), above 0, and the
     verdict is one the API documents. Below that it comments that no verdict was recorded and changes nothing.
+  * Tune at Source writes the filter in the engine's own shape (the one the Abstract console writes). A tuning filter
+    KEEPS what it matches, so the filter for a false-positive address is "address empty, or not this address": the rule
+    stops alerting on that address only (QA1 proof, lab evidence 242). Before creating, it lists the tenant's filters and
+    reuses one with the same title or the same address, so a retried run or a second incident never makes a duplicate.
 """
 import copy
 import json
@@ -111,7 +116,15 @@ SWAGGER_PATHS = {
         [{"name": "task_id", "in": "path", "required": True, "type": "string", "x-ms-summary": "Task ID"}],
         {"200": {"description": "Completed", "schema": VERDICT}, "202": {"description": "Still running", "schema": VERDICT_TASK},
          "404": {"description": "Unknown task"}})},
-    "/v2/rule-tuning-filters/": {"post": _op(
+    "/v2/rule-tuning-filters/": {"get": _op(
+        "ListTuningFilters", "List tuning filters", "Returns the tenant's tuning filters, newest first. Tune at Source reads "
+        "it to reuse a filter it made before instead of creating a duplicate.",
+        [{"name": "page_number", "in": "query", "required": False, "type": "integer", "default": 1},
+         {"name": "page_size", "in": "query", "required": False, "type": "integer", "default": 1000}],
+        {"200": {"description": "The filters", "schema": _obj({"items": {"type": "array", "items": _obj({
+            "nanoid": {"type": "string"}, "title": {"type": "string"}, "tuning_filter_combination": {"type": "object"},
+            "applied_rule_count": {"type": "integer"}})}, "total_count": {"type": "integer"}}, ["items"])}}),
+                                  "post": _op(
         "CreateTuningFilter", "Create a tuning filter", "Defines a tuning filter combination. It suppresses findings only on "
         "rules it is attached to; creating it changes no rule.",
         [{"name": "body", "in": "body", "required": True,
@@ -188,9 +201,11 @@ def sentinel_label(tag_expr, run_after=None):
     return sentinel_update({"tagsToAdd": {"TagsToAdd": [{"Tag": tag_expr}]}}, run_after)
 
 
-def abstract_call(method, path, body=None, run_after=None, async_off=False):
+def abstract_call(method, path, body=None, run_after=None, async_off=False, queries=None):
     inputs = {"host": {"connection": {"name": ABSTRACT}}, "method": method, "path": path,
               "headers": dict(KEY_HEADER), "retryPolicy": copy.deepcopy(RETRY)}
+    if queries:
+        inputs["queries"] = queries
     if body is not None:
         inputs["body"] = body
     a = {"type": "ApiConnection", "inputs": inputs, "runAfter": run_after or {},
@@ -349,28 +364,73 @@ def verdict_actions():
                for k, a in key_gate("ASTRO Verdict", "so no ASTRO verdict was requested for this incident.", body).items()}}
 
 
+P_AVRO = "security.abs.rules.avro.state."
+# The filter list is read newest first; a page this size covers every filter a tenant is likely to hold.
+FILTER_PAGE = 1000
+
+
+def keep_unless_ip(kind):
+    """The engine's own tuning-filter shape (what the Abstract console writes; GET /v2/rule-tuning-filters/ on ACME and
+    QA1). A tuning filter KEEPS what it matches: a finding is created only for events the filter matches (lab evidence
+    242). So "stop alerting on this address" is: the address is empty, or it is not this address. An event with no
+    address keeps alerting."""
+    field = {"field_path": f"source_ip{kind}", "field_type": f"IP{kind.upper()}"}
+    unary, binary = f"{P_AVRO}Compare_IP{kind}", f"{P_AVRO}Compare_IP{kind}_IP{kind}"
+    return {"order": 0, "operator": "ALL", "conditions": [], "combinations": [{
+        "order": 0, "operator": "ANY",
+        "conditions": [
+            {"field": field, "order": 0, "comparison": {unary: {"operator": "IS_NULL"}}},
+            {"field": field, "order": 1, "comparison": {unary: {"operator": "IS_EMPTY"}}},
+            {"field": field, "order": 2, "comparison": {binary: {"target": {"string": "@{outputs('Filter_address')}"},
+                                                                  "operator": "DOES_NOT_EQUAL"}}}],
+        "combinations": [], "jqConditions": [], "modelConditions": [], "orderedConditions": []}],
+        "jqConditions": [], "modelConditions": [], "orderedConditions": []}
+
+
 def tune_actions():
-    filt = {"title": "@{concat('Sentinel FP - incident #', string(coalesce(triggerBody()?['object']?['properties']?['incidentNumber'], 0)), ' (', "
-                     f"coalesce({alert_detail('EventProduct')}, 'abstract'), ')')}}",
-            "tuning_filter_combination": {
-                "operator": "and", "source": "sentinel-disposition",
-                "abstract_insight_id": f"@{{{alert_detail('AbstractInsightId')}}}",
-                "conditions": [{"field": "source_ipv4", "field_type": "Ipv4", "operation": "EQUALS",
-                                "value": "@outputs('Get_source_ip')"}]}}
+    # SrcIpAddr is coalesce(source_ipv4, source_ipv6, source_address); an IPv4 address can carry a :port.
+    is_v4 = "contains(outputs('Get_source_ip'), '.')"
+    title = "@{concat('Sentinel false positive: stop alerting on source address ', outputs('Filter_address'))}"
+    match = ("@or(equals(item()?['title'], outputs('Filter_title')), "
+             "and(contains(string(item()?['tuning_filter_combination']), 'DOES_NOT_EQUAL'), "
+             "contains(string(item()?['tuning_filter_combination']), concat('\"', outputs('Filter_address'), '\"'))))")
+    created = "body('Create_tuning_filter')?['nanoid']"
+    existing = "first(body('Same_filter'))?['nanoid']"
     try_actions = {
-        "Create_tuning_filter": abstract_call("post", "/v2/rule-tuning-filters/", filt, {}),
+        "List_tuning_filters": abstract_call("get", "/v2/rule-tuning-filters/", None, {}, queries={"page_size": FILTER_PAGE}),
+        "Same_filter": {"type": "Query", "runAfter": {"List_tuning_filters": ["Succeeded"]},
+                        "inputs": {"from": "@coalesce(body('List_tuning_filters')?['items'], json('[]'))", "where": match}},
+        "Already_exists": {
+            "type": "If", "runAfter": {"Same_filter": ["Succeeded"]},
+            "expression": {"greater": ["@length(body('Same_filter'))", 0]},
+            # A retried run, or a second incident for the same address, finds the filter it made before.
+            "actions": {},
+            "else": {"actions": {"Create_tuning_filter": abstract_call(
+                "post", "/v2/rule-tuning-filters/",
+                {"title": "@{outputs('Filter_title')}",
+                 "tuning_filter_combination": f"@if({is_v4}, outputs('Keep_unless_ipv4'), outputs('Keep_unless_ipv6'))"}, {})}}},
         "Comment_result": sentinel_comment(
             "<h3>Abstract Security - Tune at Source</h3><p>Incident classified <b>@{outputs('Read_classification')}</b>. "
-            "Created Abstract tuning filter <b>@{body('Create_tuning_filter')?['nanoid']}</b> for source IP "
-            "@{outputs('Get_source_ip')}. It changes nothing until it is attached to a rule in Abstract; review its condition there "
-            "before you attach it.</p>",
-            {"Create_tuning_filter": ["Succeeded"]}),
+            f"Abstract tuning filter <b>@{{coalesce({created}, {existing})}}</b> @{{if(greater(length(body('Same_filter')), 0), "
+            "'already existed for this address (an earlier incident or an earlier run of this one), so no new one was created', "
+            "'was created')}. A rule it is attached to stops creating "
+            "findings for source address @{outputs('Filter_address')} and keeps alerting on every other address and on events "
+            "with no address. It changes nothing until it is attached to a rule in Abstract (Rules &gt; the rule &gt; Tuning "
+            "filters).</p>",
+            {"Already_exists": ["Succeeded"]}),
         "Label_tuned": sentinel_label("Abstract tuning filter created", {"Comment_result": ["Succeeded"]}),
+    }
+    prep = {
+        "Filter_address": {"type": "Compose", "runAfter": {},
+                           "inputs": f"@{{if({is_v4}, first(split(outputs('Get_source_ip'), ':')), outputs('Get_source_ip'))}}"},
+        "Filter_title": {"type": "Compose", "runAfter": {"Filter_address": ["Succeeded"]}, "inputs": title},
+        "Keep_unless_ipv4": {"type": "Compose", "runAfter": {"Filter_title": ["Succeeded"]}, "inputs": keep_unless_ip("v4")},
+        "Keep_unless_ipv6": {"type": "Compose", "runAfter": {"Keep_unless_ipv4": ["Succeeded"]}, "inputs": keep_unless_ip("v6")},
     }
     has_ip = {"Has_source_ip": {
         "type": "If", "runAfter": {},
         "expression": {"not": {"equals": ["@outputs('Get_source_ip')", ""]}},
-        "actions": try_catch("Abstract Security - Tune at Source", try_actions),
+        "actions": {**prep, **try_catch("Abstract Security - Tune at Source", try_actions, {"Keep_unless_ipv6": ["Succeeded"]})},
         "else": {"actions": {"Comment_no_ip": sentinel_comment(
             "<p><b>Abstract Security - Tune at Source</b> ran (incident classified <b>@{outputs('Read_classification')}</b>), "
             "but found no <code>SrcIpAddr</code> custom detail to build a precise tuning filter. Map SrcIpAddr on the "

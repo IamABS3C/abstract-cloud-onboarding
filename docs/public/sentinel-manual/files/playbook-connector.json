@@ -346,6 +346,78 @@
           }
         },
         "/v2/rule-tuning-filters/": {
+          "get": {
+            "operationId": "ListTuningFilters",
+            "summary": "List tuning filters",
+            "description": "Returns the tenant's tuning filters, newest first. Tune at Source reads it to reuse a filter it made before instead of creating a duplicate.",
+            "x-ms-visibility": "important",
+            "consumes": [
+              "application/json"
+            ],
+            "produces": [
+              "application/json"
+            ],
+            "parameters": [
+              {
+                "name": "x-as-vendor-account-id",
+                "in": "header",
+                "required": true,
+                "type": "string",
+                "x-ms-summary": "Vendor account ID",
+                "description": "The Abstract tenant (vendor account ID)."
+              },
+              {
+                "name": "page_number",
+                "in": "query",
+                "required": false,
+                "type": "integer",
+                "default": 1
+              },
+              {
+                "name": "page_size",
+                "in": "query",
+                "required": false,
+                "type": "integer",
+                "default": 1000
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "The filters",
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "nanoid": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "tuning_filter_combination": {
+                            "type": "object"
+                          },
+                          "applied_rule_count": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "total_count": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
           "post": {
             "operationId": "CreateTuningFilter",
             "summary": "Create a tuning filter",
