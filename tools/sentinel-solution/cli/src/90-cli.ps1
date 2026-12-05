@@ -161,7 +161,7 @@ function Set-AbsFromFlags {
         'destination-name' = { $s.abstract.destinationName = $args[0] }; 'app-name' = { $s.identity.appName = $args[0] }; 'client-id' = { $s.identity.clientId = $args[0] }
         'principal-id' = { $s.identity.objectId = $args[0] }; 'key-vault' = { $s.keyVault.name = $args[0] }; days = { $s.discovery.days = [int]$args[0] }
         'output-folder' = { $s.discovery.outputFolder = $args[0] }; 'subscription-reader' = { $s.discovery.subscriptionReader = $args[0] -ne 'no' }
-        'workspace-group' = { $s.discovery.workspaceResourceGroup = $args[0] }; 'key-days' = { $s.abstract.apiKeyDays = [int]$args[0] }; 'playbooks-install' = { $s.playbooks.install = $args[0] -eq 'yes' }; 'content-parts' = { $s.content.parts = Split-AbsList $args[0] } }
+        'workspace-group' = { $s.discovery.workspaceResourceGroup = $args[0] }; 'key-days' = { $s.abstract.apiKeyDays = [int]$args[0] }; 'playbooks-install' = { $s.playbooks.install = $args[0] -eq 'yes' }; 'content-parts' = { $known = @('connector', 'parsers', 'analytics-rules', 'hunting-queries', 'workbooks', 'automation-rules'); $parts = @(Split-AbsList $args[0]); $bad = @($parts | Where-Object { $_ -notin $known }); if ($bad.Count) { throw [ArgumentException]::new("--content: unknown part $($bad -join ', '). The parts are $($known -join ', ').") }; $s.content.parts = $parts } }
     foreach ($k in $map.Keys) { if ($Flags.ContainsKey($k)) { & $map[$k] $Flags[$k] } }
     if ($Flags['create-workspace']) { $s.workspace.create = $true }
     if ($Flags['store-once']) { $s.intake.storeOnce = $true; $s.intake.fallbackTable = 'whenNeeded' }

@@ -672,3 +672,14 @@ Describe 'live option matrix on the ACME test bed: each defect it found has a te
         }
     }
 }
+
+Describe 'the legacy --content list refuses a part it does not know (round 6, evidence 555)' {
+    BeforeEach { New-TestState }
+    It 'keeps the known parts and refuses parser, which used to be dropped and turned the parsers off without a word' {
+        InModuleScope AbstractSentinel {
+            Set-AbsFromFlags -Flags @{ 'content-parts' = 'parsers,analytics-rules' } -Params @()
+            @($script:S.Settings.content.parts) | Should -Be @('parsers', 'analytics-rules')
+            { Set-AbsFromFlags -Flags @{ 'content-parts' = 'parser,analytics-rules' } -Params @() } | Should -Throw '*parser*connector, parsers, analytics-rules*'
+        }
+    }
+}
