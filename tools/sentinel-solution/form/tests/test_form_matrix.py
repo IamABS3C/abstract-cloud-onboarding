@@ -72,7 +72,7 @@ ROUND3_DEFAULTS = {"verdictConfidenceThreshold": 80, "verdictCloseBenign": False
 # Round 7 added four: the Sentinel automation role (off unless ticked), its principal, the automation rule order and keeping
 # an existing Abstract connection (no connection in these scratch groups).
 ROUND3_DEFAULTS.update({"grantSentinelAutomationRole": False, "sentinelAutomationPrincipalId": "", "automationRuleOrder": 900,
-                        "keepAbstractConnections": False, "deployApiConnector": True})
+                        "keepAbstractConnections": False, "keepAbstractConnectionsFor": [], "deployApiConnector": True})
 
 
 def without_discovery(outs: dict) -> dict:
@@ -311,5 +311,5 @@ def test_r7_grant_sends_the_role_and_the_rules():
 
 def test_r7_existing_connection_is_kept():
     vals = M.defaults()
-    vals["playbooks.on_playbooks.abstractConnApi"] = {"name": "abstractsecurity-Abstract-Enrich-Incident"}
-    assert evaluate(NEW["parameters"]["outputs"]["keepAbstractConnections"], vals, M.ENV) is True
+    vals["playbooks.on_playbooks.abstractConnApi_enrich"] = {"name": "abstractsecurity-Abstract-Enrich-Incident"}
+    assert evaluate(NEW["parameters"]["outputs"]["keepAbstractConnectionsFor"], vals, M.ENV) == ["Abstract-Enrich-Incident"]

@@ -101,7 +101,7 @@ ADVANCED = {"deployApiConnector", "workspaceRetentionDays", "tags", "customTable
 ADVANCED_OUTPUTS = {"deployApiConnector", "workspaceRetentionDays", "tags", "customTablePlan", "customTableRetentionDays", "enableDcrErrorLogs",
                     "lakeRetentionDays", "deployDataConnectors", "deployParsers",
                     "deployHuntingQueries", "deployWorkbooks", "deployAutomationRules",
-                    "abstractBaseUrl", "lookbackHours", "keyVaultSecretName"}
+                    "abstractBaseUrl", "keyVaultSecretName"}   # lookbackHours keeps the installed value instead (finding 1.3)
 
 IS_NEW_WS = f"and({DP_ON}, equals({B('workspaceMode')}, 'new'))"
 WS_NAME = f"if({IS_NEW_WS}, {B('workspaceNameNew')}, {B('workspaceExisting')})"
@@ -346,6 +346,21 @@ LAKE_CATEGORIES = [  # common Abstract event.category values (the ASIM route sel
     ("session", "Session start and end events."),
 ]
 SENTINEL_AUTOMATION_CONTRIBUTOR = "f4c81013-99ee-4d62-a7ee-b3f1f648599a"  # az role definition list, measured 2026-11-08
+KEEP_LABEL = "Keep what is installed"
+LABEL_RULE_ID = "d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f"   # the label automation rule, whose order the others follow
+
+
+def installed(param: str, default: str, only: str | None = None) -> str:
+    """The value an installed playbook has for one of its parameters, or default when none is installed (round 7 review
+    finding 1.3: a rerun keeps what the customer tuned under Logic app > Parameters)."""
+    keys = [only] if only else [k for k, _ in PLAYBOOKS]
+    out = default
+    for k in reversed(keys):
+        v = dig(f"steps('playbooks').pb_{k}", ["properties", "parameters", param, "value"])
+        out = f"if(empty(string({v})), {out}, {v})"
+    return out
+
+
 # The analytics rules (option value, rule name in the workspace, title) and the automation rule names, from build_content.
 def _rules_for_reset():
     import importlib.util
@@ -654,6 +669,16 @@ def build() -> tuple[list, list, dict, str]:
              icon="Error", visible=f"[{d_kv_policy}]"),
         blocker("destKvPolicyBlock", "RBAC vault needed", "Pick a vault that uses Azure RBAC, or choose 'In a new Key Vault'.",
                 f"[{d_kv_policy}]"),
+        # Review finding 1.1: the playbooks' connections take the key from this vault through a Key Vault reference, which
+        # Azure refuses while the vault's template deployment access is off.
+        blocker("destKvTemplateDeploymentBlock", "Key Vault: template deployment is off",
+                "The playbooks' Abstract connections read the key from this vault through a Key Vault reference, which Azure "
+                "refuses while Azure Resource Manager for template deployment is off. Turn it on under Key vault > Settings > "
+                "Access configuration and reopen this form, choose 'In a new Key Vault', or clear the playbooks.",
+                f"[and({dest}, equals(steps('app').destKeyMode, 'existing'), not(empty(coalesce(steps('app').destKvExisting, ''))), "
+                f"coalesce({d_kv_row}.properties.enableRbacAuthorization, bool('false')), "
+                f"not(coalesce({d_kv_row}.properties.enabledForTemplateDeployment, bool('false'))), "
+                f"coalesce(steps('playbooks').deployPlaybooks, bool('true')))]"),
         textbox("destKeySecretName", "Secret name",
                 TOOLTIP["destKeySecretName"],
                 default="abstract-api-key", required=True, visible=f"[{dest}]",
@@ -1301,7 +1326,7 @@ def build() -> tuple[list, list, dict, str]:
                 validations=[{"regex": "^https://[A-Za-z0-9.-]+(:[0-9]+)?$", "message": "An https:// URL with no path or trailing slash."}]),
         textbox("abstractVendorAccountId", "Abstract vendor account ID",
                 TOOLTIP["abstractVendorAccountId"],
-                placeholder="Leave empty to set it later", visible=f"[{pbk}]"),
+                placeholder="Leave empty to keep the installed value, or to set it later", visible=f"[{pbk}]"),
         info("pbUseDest", INFO("pbUseDest"), visible=f"[and({pb_on}, {dest_pb})]"),
         options("apiKeyMode", "Store my Abstract API key now",
                 TOOLTIP["apiKeyMode"],
@@ -1374,8 +1399,8 @@ def build() -> tuple[list, list, dict, str]:
              f"under the secret > Access control (IAM).')]",
              visible=f"[and({pb_on}, {any_key}, {grant_eff}, not(empty({secrets_user_held})))]"),
         info("keepSecret",
-             f"[concat('The installed playbooks read the Abstract API key from ', {current_uri}, '. Later keeps that secret. "
-             f"This deployment gives the same URI to the playbooks it installs again.')]",
+             f"[concat('The installed playbooks are set up with the Abstract API key secret ', {current_uri}, '. Later keeps that secret URI, "
+             f"and the key on their Abstract connections stays as it is.')]",
              visible=f"[and({pbk}, equals(steps('playbooks').apiKeyMode, 'later'), not(empty({current_uri})))]"),
         options("kvMode", "Your Abstract API key secret",
                 TOOLTIP["kvMode"],
@@ -1404,14 +1429,19 @@ def build() -> tuple[list, list, dict, str]:
              visible=f"[and({pb_on}, {any_key}, not(steps('playbooks').grantPlaybookRoles))]"),
         dropdown("lookbackHours", "Enrich-incident lookback",
                  TOOLTIP["lookbackHours"],
-                 [{"label": f"{h} hour{'s' if h > 1 else ''}" if h < 48 else f"{h // 24} days", "value": h} for h in (1, 4, 12, 24, 48, 72, 168)],
-                 default="24 hours", visible=f"[{pb_on}]"),
+                 [{"label": KEEP_LABEL + " (24 hours on a new install)", "value": 0}]
+                 + [{"label": f"{h} hour{'s' if h > 1 else ''}" if h < 48 else f"{h // 24} days", "value": h} for h in (1, 4, 12, 24, 48, 72, 168)],
+                 default=KEEP_LABEL + " (24 hours on a new install)", visible=f"[{pb_on}]"),
         dropdown("verdictConfidenceThreshold", "ASTRO Verdict: least confidence to act on",
                  TOOLTIP["verdictConfidenceThreshold"],
-                 [{"label": f"{v}%", "value": v} for v in (50, 60, 70, 80, 90, 95, 100)], default="80%", visible=f"[{pb_on}]"),
-        checkbox("verdictCloseBenign", "ASTRO Verdict: close benign and false-positive incidents",
+                 [{"label": KEEP_LABEL + " (80% on a new install)", "value": 0}]
+                 + [{"label": f"{v}%", "value": v} for v in (50, 60, 70, 80, 90, 95, 100)],
+                 default=KEEP_LABEL + " (80% on a new install)", visible=f"[{pb_on}]"),
+        dropdown("verdictCloseBenign", "ASTRO Verdict: close benign and false-positive incidents",
                  TOOLTIP["verdictCloseBenign"],
-                 default=False, visible=f"[{pb_on}]"),
+                 [{"label": KEEP_LABEL + " (off on a new install)", "value": "keep"}, {"label": "On", "value": "on"},
+                  {"label": "Off", "value": "off"}],
+                 default=KEEP_LABEL + " (off on a new install)", visible=f"[{pb_on}]"),
         info("kvSecretConnectionKey", INFO("kvSecretConnectionKey"),
              icon="Warning", visible=f"[and({pb_on}, equals(steps('playbooks').apiKeyMode, 'secret'))]"),
         blocker("kvTemplateDeploymentBlock", "Key Vault: template deployment is off",
@@ -1449,7 +1479,8 @@ def build() -> tuple[list, list, dict, str]:
                 visible=f"[and({pb_on}, steps('playbooks').deployPlaybookAutomationRules, not({has_auto}), "
                         f"coalesce(steps('playbooks').grantSentinelAutomationRole, false), empty({SENTINEL_SP_ID}))]"),
         # Round 7: the Abstract connections of installed playbooks, so a rerun with no key leaves their key alone.
-        api("abstractConnApi", {"method": "GET", "path": f"[concat({RGID}, '/providers/Microsoft.Web/connections/abstractsecurity-Abstract-Enrich-Incident?api-version=2016-06-01')]"}),
+        *[api(f"abstractConnApi_{k}", {"method": "GET", "path": f"[concat({RGID}, '/providers/Microsoft.Web/connections/abstractsecurity-{name}?api-version=2016-06-01')]"})
+          for k, name in PLAYBOOKS],
     ]
 
     # -------------------------------------------------------------------------------------------- Review aid
@@ -1535,19 +1566,25 @@ def build() -> tuple[list, list, dict, str]:
         "sentinelAutomationPrincipalId": f"[if(and({pb_on}, steps('playbooks').deployPlaybookAutomationRules, not({has_auto}), "
                                          f"coalesce(steps('playbooks').grantSentinelAutomationRole, false)), "
                                          f"if(empty({SENTINEL_SP_ID}), coalesce(steps('playbooks').sentinelSpManual, ''), {SENTINEL_SP_ID}), '')]",
-        "automationRuleOrder": "[900]",
-        "keepAbstractConnections": "[not(empty(coalesce(steps('playbooks').abstractConnApi.name, '')))]",
+        # Review finding 1.3: the order the label automation rule has now, when it is installed.
+        "automationRuleOrder": f"[coalesce({SAFE("first(filter(coalesce(steps('content').autoNowApi.value, parse('[]')), (r) => equals(r.name, '" + LABEL_RULE_ID + "')))")}.properties.order, 900)]",
+        # Review finding 1.2: each playbook whose Abstract connection exists keeps it; the others get one.
+        "keepAbstractConnections": "[bool('false')]",
+        "keepAbstractConnectionsFor": "[filter(parse('" + json.dumps([n for _, n in PLAYBOOKS]) + "'), (n) => or("
+                                      + ", ".join(f"and(equals(n, '{n}'), not(empty(coalesce(steps('playbooks').abstractConnApi_{k}.name, ''))))"
+                                                  for k, n in PLAYBOOKS) + "))]",
         "abstractBaseUrl": "[if(equals(steps('playbooks').baseUrlChoice, 'other'), steps('playbooks').baseUrlOther, "
                            "coalesce(steps('playbooks').baseUrlChoice, 'https://api.abstractsecurity.app'))]",
-        "abstractVendorAccountId": "[coalesce(steps('playbooks').abstractVendorAccountId, '')]",
+        # Review finding 1.3: an empty box keeps the value the installed playbooks have.
+        "abstractVendorAccountId": f"[if(empty(coalesce(steps('playbooks').abstractVendorAccountId, '')), {installed('abstractVendorAccountId', "''")}, steps('playbooks').abstractVendorAccountId)]",
         # Later on a rerun keeps the URI the installed playbooks read now, or the rerun would clear it.
         "keyVaultSecretUri": f"[if(and({pb_on}, equals(steps('playbooks').apiKeyMode, 'later')), {current_uri}, "
                              f"if(not(and({pb_on}, equals(steps('playbooks').apiKeyMode, 'secret'))), '', if(equals(steps('playbooks').kvMode, 'pick'), if(empty(coalesce(steps('playbooks').kvSecret, '')), '', "
                              f"concat(steps('playbooks').kvSecret, '?api-version=7.4')), if(equals(steps('playbooks').kvMode, 'manual'), "
                              f"steps('playbooks').kvUriManual, ''))))]",
-        "lookbackHours": "[coalesce(steps('playbooks').lookbackHours, 24)]",
-        "verdictConfidenceThreshold": "[coalesce(steps('playbooks').verdictConfidenceThreshold, 80)]",
-        "verdictCloseBenign": "[coalesce(steps('playbooks').verdictCloseBenign, false)]",
+        "lookbackHours": f"[if(equals(coalesce(steps('playbooks').lookbackHours, 0), 0), {installed('lookbackHours', '24', 'enrich')}, steps('playbooks').lookbackHours)]",
+        "verdictConfidenceThreshold": f"[if(equals(coalesce(steps('playbooks').verdictConfidenceThreshold, 0), 0), {installed('verdictConfidenceThreshold', '80', 'verdict')}, steps('playbooks').verdictConfidenceThreshold)]",
+        "verdictCloseBenign": f"[if(equals(coalesce(steps('playbooks').verdictCloseBenign, 'keep'), 'keep'), {installed('verdictCloseBenign', "bool('false')", 'verdict')}, equals(steps('playbooks').verdictCloseBenign, 'on'))]",
         # A hidden control's output is omitted, so each of these is written as if(shown, control, default).
         "keyVaultMode": f"[if(and({pb_on}, equals(steps('playbooks').apiKeyMode, 'create')), 'Create', "
                         f"if(and({pb_on}, equals(steps('playbooks').apiKeyMode, 'existing')), 'Existing', 'None'))]",
@@ -1864,7 +1901,7 @@ def installer(form: dict) -> dict:
             {"type": "Microsoft.Resources/templateSpecs", "apiVersion": "2022-02-01", "name": "[parameters('templateSpecName')]",
              "location": "[parameters('location')]",
              "properties": {"displayName": "Abstract Security for Microsoft Sentinel",
-                            "description": "One deployment for the Abstract data plane and content in Microsoft Sentinel, with a guided form."}},
+                            "description": "One deployment for the Abstract Azure resources and content in Microsoft Sentinel, with a guided form."}},
             {"type": "Microsoft.Resources/templateSpecs/versions", "apiVersion": "2022-02-01",
              "name": "[format('{0}/{1}', parameters('templateSpecName'), parameters('templateSpecVersion'))]",
              "location": "[parameters('location')]",
@@ -1891,7 +1928,7 @@ def content_hub_solutions() -> dict:
         ids = list(dict.fromkeys(i for _, i in sols if i))
         missing = [n for n, i in sols if not i]
         if not names:
-            gap = "no vendor Content hub solution: the lane writes a Microsoft ASim table"
+            gap = "no vendor Content hub solution: this route writes a Microsoft ASim table"
         elif missing:
             gap = f"no Content hub contentId recorded for {'; '.join(missing)}"
         else:

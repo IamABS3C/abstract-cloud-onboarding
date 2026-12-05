@@ -469,8 +469,9 @@ HELP: dict[str, dict[str, str]] = {
     "deployParsers": {
         "does": "Installs ASim_AbstractEvent, a workspace function that presents Abstract events in ASIM shape.",
         "creates": "It adds a function under Log Analytics workspace > Logs > Functions.",
-        "recommend": "Keep it on, because the hunting queries and the Abstract workbook read it.",
-        "watch": "Without it, three of the four hunting queries and the Abstract workbook fail.",
+        "recommend": "Keep it on, because three hunting queries and the Operations and Detection & Response workbooks "
+                     "read it.",
+        "watch": "Without it, three of the four hunting queries and those two workbooks fail.",
     },
     "deployAnalyticsRules": {
         "does": "Installs six rules: Abstract Security - Finding (findings in ASimAlertEventLogs), - High or Critical "
@@ -496,11 +497,11 @@ HELP: dict[str, dict[str, str]] = {
         "watch": "Three of them read the ASim_AbstractEvent parser, so they fail without it.",
     },
     "deployWorkbooks": {
-        "does": "Installs one workbook with eight tabs. They cover the case, sources and coverage, data health, security "
-                "activity, detections and response, cost and volume, comparing workspaces, and how to use it.",
-        "creates": "It appears under Microsoft Sentinel > Workbooks > My workbooks.",
-        "recommend": "Keep it on, because it queries data when opened and costs nothing otherwise.",
-        "watch": "It reads the ASim_AbstractEvent parser, so it fails without it.",
+        "does": "Installs four workbooks, linked to each other: Operations, Detection & Response, Cost & Value, and "
+                "Discovery & Assessment. The What gets installed tab lists their tabs.",
+        "creates": "They appear under Microsoft Sentinel > Workbooks > My workbooks.",
+        "recommend": "Keep it on, because a workbook queries data when opened and costs nothing otherwise.",
+        "watch": "Operations and Detection & Response read the ASim_AbstractEvent parser, so they need it.",
     },
     "deployAutomationRules": {
         "does": "Installs an automation rule that labels incidents raised by this solution's rules.",
@@ -561,7 +562,8 @@ HELP: dict[str, dict[str, str]] = {
                    "parser reads them whatever the store-once settings.",
         "recommend": "We recommend checking Monitor > Data Collection Rules for rules named <main rule>-<family>, so the "
                      "list is exact.",
-        "watch": "A family left out makes the parser miss its tables. Each family-only vendor above needs its family.",
+        "watch": "A family left out makes the parser miss its tables. A vendor that runs on its family rule and nowhere "
+                 "else needs its family here.",
     },
     # ------------------------------------------------------------------------------------------------ Playbooks
     "deployPlaybooks": {
@@ -588,8 +590,8 @@ HELP: dict[str, dict[str, str]] = {
     "abstractVendorAccountId": {
         "does": "Takes your Abstract tenant's vendor account ID. The playbooks send it as x-as-vendor-account-id.",
         "creates": "It sets a parameter on each playbook, under Logic app > Parameters.",
-        "recommend": "We recommend filling it in now, so the playbooks work from the start. Leave it empty to set it "
-                     "later.",
+        "recommend": "We recommend filling it in on a new install, so the playbooks work from the start. On a rerun, an "
+                     "empty box keeps the value the installed playbooks have.",
         "watch": "The Abstract API refuses calls without it, so the playbooks fail until it is set.",
     },
     "apiKeyMode": {
@@ -644,10 +646,12 @@ HELP: dict[str, dict[str, str]] = {
     },
     "kvMode": {
         "does": "Chooses how to find the secret you made yourself. The key itself never enters this deployment.",
-        "creates": "It changes nothing in the vault. The playbooks get the secret's URI.",
+        "creates": "It changes nothing in the vault. The playbooks get the secret's URI, which tells them a key is set. "
+                   "The key itself sits on each playbook's Abstract connection.",
         "recommend": "We recommend Pick a secret, so the URI is copied exactly. Enter the URI suits a vault you cannot "
                      "list.",
-        "watch": "A wrong secret fails each playbook when it calls Abstract.",
+        "watch": "The deployment cannot read a secret you made, so set the key on each abstractsecurity-<playbook> "
+                 "connection yourself, or the playbooks get HTTP 401.",
     },
     "kvSelector": {
         "does": "Lists the vaults in your subscriptions that you can see.",
@@ -663,16 +667,19 @@ HELP: dict[str, dict[str, str]] = {
         "watch": "The list is empty when you lack permission to list secrets.",
     },
     "kvUriManual": {
-        "does": "Takes the secret's URI with the Key Vault API version, as the playbooks call it.",
-        "creates": "The playbooks read the key from this URI.",
+        "does": "Takes the secret's URI with the Key Vault API version.",
+        "creates": "The playbooks get this URI, which tells them a key is set. They never read the secret: the key sits "
+                   "on each playbook's Abstract connection.",
         "recommend": "We recommend copying the Secret Identifier from Key vault > Objects > Secrets > the secret, then "
                      "adding ?api-version=7.4, so the format is exact.",
-        "watch": "A wrong URI fails each playbook when it calls Abstract.",
+        "watch": "Set the key on each abstractsecurity-<playbook> connection yourself, or the playbooks get HTTP 401.",
     },
     "lookbackHours": {
-        "does": "Sets how far back the Enrich-incident playbook searches Abstract for related events.",
-        "creates": "It sets a parameter on the playbook, under Logic app > Parameters.",
-        "recommend": "Keep the default, 24 hours, because it suits most SOCs.",
+        "does": "Sets how far back the Enrich-incident playbook searches Abstract for events that share the incident's "
+                "IP addresses, accounts or hosts.",
+        "creates": "It sets a parameter on the playbook, under Logic app > Parameters. Keep what is installed leaves the "
+                   "value there as it is, or sets 24 hours on a new install.",
+        "recommend": "Keep what is installed, so a value tuned in the playbook survives a rerun. 24 hours suits most SOCs.",
         "watch": "A longer window finds more context and takes longer to run.",
     },
     "verdictConfidenceThreshold": {
@@ -680,8 +687,8 @@ HELP: dict[str, dict[str, str]] = {
                 "and acts on it.",
         "creates": "It sets a parameter on Logic app Abstract-Verdict. Below it the playbook comments and changes "
                    "nothing. A confidence of 0 is never acted on.",
-        "recommend": "Keep the default, 80, until you have reviewed ASTRO's verdicts for a while, so that weak verdicts "
-                     "change nothing.",
+        "recommend": "Keep what is installed, so a tuned value survives a rerun. On a new install, 80 until you have "
+                     "reviewed ASTRO's verdicts for a while, so that weak verdicts change nothing.",
         "watch": "A lower value acts on weaker verdicts.",
     },
     "verdictCloseBenign": {
@@ -689,12 +696,12 @@ HELP: dict[str, dict[str, str]] = {
                 "confidence above.",
         "creates": "It sets a parameter on Logic app Abstract-Verdict. The playbook closes with the matching "
                    "classification.",
-        "recommend": "Leave it off until you trust ASTRO's benign verdicts at this confidence, so that no real "
-                     "incident is closed by mistake.",
+        "recommend": "Keep what is installed, so a rerun changes nothing. Turn it on once you trust ASTRO's benign "
+                     "verdicts at this confidence, so that no real incident is closed by mistake.",
         "watch": "Turned on, incidents close with no analyst looking at them. Off, the playbook comments instead.",
     },
     "deployPlaybookAutomationRules": {
-        "does": "Installs two automation rules that run Verdict and Tune at source on new incidents.",
+        "does": "Installs two automation rules: one runs Verdict on new incidents, one runs Tune at source on closed ones.",
         "creates": "They deploy after the playbooks, so a problem with them never stops the playbooks or their keys.",
         "recommend": "Turn it on with the role grant below, so Verdict and Tune at source run on their own.",
         "watch": "Sentinel needs Microsoft Sentinel Automation Contributor here to run them. Without the role or the "
@@ -798,15 +805,14 @@ INFO: dict[str, str] = {
     "pbUseDest": "The playbooks use the vendor account ID, the Abstract API key and the Abstract environment you gave "
                  "for the Abstract destinations on the Abstract app tab. This tab does not ask for them again.",
     "kvAccessPolicies": "This vault uses access policies, not Azure RBAC, so the Key Vault Secrets User grant has no "
-                        "effect there. After the deployment, add an access policy with the Get secret permission for "
-                        "each playbook (Key vaults > the vault > Access policies). Or pick a vault that uses Azure "
-                        "role-based access control.",
-    "kvRbac": "After the deployment, give each playbook's managed identity Key Vault Secrets User on your secret (Key "
-              "vault > Objects > Secrets > the secret > Access control (IAM)). The deployment grants that role on a key "
-              "it stores, and not on yours. It grants Microsoft Sentinel Responder on the workspace itself.",
+                        "effect there. The playbooks do not need it to run: their key sits on their Abstract connections. "
+                        "Pick a vault that uses Azure role-based access control to have the grant applied.",
+    "kvRbac": "The deployment cannot read a secret you made, so it cannot put the key on the playbooks. After it, set "
+              "the key on each abstractsecurity-<playbook> connection (Bearer and the key). It grants Microsoft Sentinel "
+              "Responder on the workspace itself.",
     "kvRbacOff": "Grant the playbooks their roles is cleared. After the deployment, give each playbook's managed "
-                 "identity Key Vault Secrets User on the secret and Microsoft Sentinel Responder on the workspace "
-                 "yourself, or the playbooks fail.",
+                 "identity Microsoft Sentinel Responder on the workspace yourself, or the playbooks cannot comment on "
+                 "or update incidents.",
     "kvSecretConnectionKey": "With a secret you already have, the deployment cannot read the key. After it, set the key "
                              "on each of the three API connections abstractsecurity-Abstract-Enrich-Incident, "
                              "-Abstract-Verdict and -Abstract-Tune-At-Source (API connection > Edit API connection > "

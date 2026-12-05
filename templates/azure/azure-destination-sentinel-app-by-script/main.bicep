@@ -467,7 +467,8 @@ resource metricsPublisherAssignment 'Microsoft.Authorization/roleAssignments@202
 }
 
 resource monitoringContributorAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (grantMonitoringContributor) {
-  name: guid(dcr.id, 'abstract-app-monitoring-contributor', monitoringContributorRoleId)
+  // Review finding 1.6: per app, as metricsPublisherAssignment above, so a rerun with another app is not refused.
+  name: appDisplayName == 'Abstract-Sentinel-App' ? guid(dcr.id, 'abstract-app-monitoring-contributor', monitoringContributorRoleId) : guid(dcr.id, 'abstract-app-monitoring-contributor', monitoringContributorRoleId, appDisplayName)
   scope: dcr
   properties: {
     principalId: appScript.properties.outputs.spObjectId

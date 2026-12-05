@@ -117,7 +117,7 @@ SWAGGER_PATHS = {
         {"200": {"description": "Completed", "schema": VERDICT}, "202": {"description": "Still running", "schema": VERDICT_TASK},
          "404": {"description": "Unknown task"}})},
     "/v2/rule-tuning-filters/": {"get": _op(
-        "ListTuningFilters", "List tuning filters", "Returns the tenant's tuning filters, newest first. Tune at Source reads "
+        "ListTuningFilters", "List tuning filters", "Returns the tenant's tuning filters, newest at the top. Tune at Source reads "
         "it to reuse a filter it made before instead of creating a duplicate.",
         [{"name": "page_number", "in": "query", "required": False, "type": "integer", "default": 1},
          {"name": "page_size", "in": "query", "required": False, "type": "integer", "default": 1000}],
@@ -125,8 +125,8 @@ SWAGGER_PATHS = {
             "nanoid": {"type": "string"}, "title": {"type": "string"}, "tuning_filter_combination": {"type": "object"},
             "applied_rule_count": {"type": "integer"}})}, "total_count": {"type": "integer"}}, ["items"])}}),
                                   "post": _op(
-        "CreateTuningFilter", "Create a tuning filter", "Defines a tuning filter combination. It suppresses findings only on "
-        "rules it is attached to; creating it changes no rule.",
+        "CreateTuningFilter", "Create a tuning filter", "Defines a tuning filter combination. It suppresses findings on the "
+        "rules it is attached to and no others; creating it changes no rule.",
         [{"name": "body", "in": "body", "required": True,
           "schema": _obj({"title": {"type": "string"}, "tuning_filter_combination": {"type": "object"}},
                          ["title", "tuning_filter_combination"])}],
@@ -250,9 +250,10 @@ def try_catch(title, try_actions, run_after=None):
     }
 
 
-KEY_HOWTO = ("To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key, or set "
-             "keyVaultSecretUri to the Key Vault secret that holds the key (with keyVaultMode None, or in this playbook: Logic "
-             "app &gt; Parameters); the playbook's managed identity needs Key Vault Secrets User on that secret.")
+KEY_HOWTO = ("To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key: the "
+             "deployment sets the key on this playbook's Abstract connection. Or set it yourself on the API connection "
+             "abstractsecurity-&lt;playbook&gt; (Edit API connection, API key: Bearer and the key) and set keyVaultSecretUri "
+             "under Logic app &gt; Parameters to the secret that holds it.")
 
 
 def key_gate(title, skipped, actions):
@@ -277,8 +278,14 @@ def entity_values(name, kind, prop):
         sel = ("@if(empty(coalesce(item()?['properties']?['upnSuffix'], '')), coalesce(item()?['properties']?['accountName'], ''), "
                "concat(item()?['properties']?['accountName'], '@', item()?['properties']?['upnSuffix']))")
     return {
+        # Review finding 2.1: an entity without the property (an account mapped by SID, a host with no name) is left out,
+        # and an IPv6 address never goes to the Ipv4 fields.
         f"Filter_{name}": {"type": "Query", "runAfter": {},
-                           "inputs": {"from": f"@{ENTITIES}", "where": f"@equals(toLower(coalesce(item()?['kind'], '')), '{kind}')"}},
+                           "inputs": {"from": f"@{ENTITIES}", "where": (
+                               f"@and(equals(toLower(coalesce(item()?['kind'], '')), '{kind}'), "
+                               f"not(empty(coalesce(item()?['properties']?['{prop}'], '')))"
+                               + (", not(contains(coalesce(item()?['properties']?['address'], ''), ':'))" if kind == "ip" else "")
+                               + ")")}},
         f"Select_{name}": {"type": "Select", "runAfter": {f"Filter_{name}": ["Succeeded"]},
                            "inputs": {"from": f"@body('Filter_{name}')", "select": sel}},
     }
@@ -290,7 +297,7 @@ def in_list(field, ftype, name):
     user_name can return the whole corpus)."""
     vals = f"join(body('Select_{name}'), ',')"
     return (f"if(empty(body('Select_{name}')), json('[]'), createArray(json(concat('{{\"field\":\"{field}\",\"field_type\":"
-            f"\"{ftype}\",\"field_operation\":\"IS_IN_LIST\",\"value\":\"', replace({vals}, '\"', ''), '\"}}'))))")
+            f"\"{ftype}\",\"field_operation\":\"IS_IN_LIST\",\"value\":\"', replace(replace({vals}, '\\', '\\\\'), '\"', ''), '\"}}'))))")
 
 
 def enrich_actions():
@@ -316,7 +323,7 @@ def enrich_actions():
             "<h3>Abstract Security - Enrich Incident</h3><p>Abstract events from the last @{parameters('lookbackHours')} "
             "hours that share an entity with this incident (IP addresses: @{join(body('Select_IPs'), ', ')}; accounts: "
             "@{join(body('Select_Accounts'), ', ')}; hosts: @{join(body('Select_Hosts'), ', ')}): "
-            f"<b>@{{length({events})}}</b> returned (at most 25). First matches:</p>"
+            f"<b>@{{length({events})}}</b> returned (at most 25). The matches:</p>"
             f"<pre>@{{substring(string({events}), 0, min(2800, length(string({events}))))}}</pre>",
             {"Search_Abstract_events": ["Succeeded"]}),
     }

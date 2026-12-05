@@ -138,7 +138,7 @@ param lakeRetentionDays int = 365
 @description('Chooses vendor and ASim tables Abstract also fills, one dataflow each, so that Microsoft\'s Content hub content works on Abstract data. On the main rule, or on the family rule when its family is listed: okta, crowdstrike-hosts, csl-cef, csl-acs, syslog, aws-cloudtrail, asim-alert, asim-dhcp, asim-user-management. On the family rule alone, so the family must be in laneFamilies: windows-securityevent (opt-in, Analytics billing), crowdstrike-fdr, aws-vpcflow, zscaler-nss-web, syslog-appliances, cisco-umbrella. We recommend a vendor no Microsoft connector already collects. Pick one that a Microsoft connector also collects and every event arrives twice. An unknown name fails the deployment before any change. Removing a vendor later does not delete its table or the data in it. The installer\'s remove command, abstract-sentinel remove, removes what an earlier run made. For example [\'okta\', \'csl-cef\']. The default is none.')
 param nativeVendors array = []
 
-@description('Gives families of vendor tables a Data Collection Rule of their own, <main rule>-<family>, on the same endpoint: csl, syslog, windows, cloud, endpoint, saas. A family rule holds its vendors\' tables, keeps what they select, gets the app role and DCRLogErrors, and needs its own Abstract destination (output laneDataCollectionRules). We recommend a family when the main rule nears 20 dataflows, so it stays within the Azure limit. Family-only vendors always need theirs. An untagged rule of that name is refused rather than replaced. Removing a family later does not delete its rule. Remove it with the installer\'s remove command, abstract-sentinel remove. You find rules under Monitor > Data Collection Rules. For example [\'endpoint\', \'cloud\']. The default is none.')
+@description('Gives families of vendor tables a Data Collection Rule of their own, <main rule>-<family>, on the same endpoint: csl, syslog, windows, cloud, endpoint, saas. A family rule holds its vendors\' tables, keeps what they select, gets the app role and DCRLogErrors, and needs its own Abstract destination (output laneDataCollectionRules). We recommend a family when the main rule nears 20 dataflows, so it stays within the Azure limit. Vendors that run on their family rule and nowhere else always need theirs. An untagged rule of that name is refused rather than replaced. Removing a family later does not delete its rule. Remove it with the installer\'s remove command, abstract-sentinel remove. You find rules under Monitor > Data Collection Rules. For example [\'endpoint\', \'cloud\']. The default is none.')
 param laneFamilies array = []
 
 @description('Also routes by ext.abstract_lane, a key that a SET_FIELD function sets on the Abstract route. A record whose key names a vendor table dataflow on its rule, such as okta or crowdstrike-fdr-auth, goes to that table whatever its conditions say. Unstamped records route as they do with this off. It makes each transformation longer. We recommend it once your Abstract routes stamp the key, so that routing follows what Abstract decided. The table\'s own later checks still apply, and a stamped record it refuses is stored nowhere. Off keeps the rules unchanged. To see which records carry the key, query AbstractEventLogs_CL | where isnotempty(ext.abstract_lane). The default is false.')
@@ -211,6 +211,9 @@ param automationRuleOrder int = 900
 
 @description('Leaves each playbook\'s existing Abstract connection, and the API key on it, as it is. Use it on a rerun with keyVaultMode None, when the key was set on the connections by hand, so the rerun does not write the connections again without a key. The portal form turns it on when it finds the connections. With keyVaultMode Create or Existing it is ignored: the deployment writes the key from Key Vault. On a new install, keep it off, because the playbooks need the connections created. The default is false.')
 param keepAbstractConnections bool = false
+
+@description('Names the playbooks whose existing Abstract connection, and the API key on it, is left as it is: any of Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source. The portal form fills it with the connections it finds, one by one, so a playbook installed earlier keeps its key and one installed now gets a connection. With keyVaultMode Create or Existing it is ignored, because the deployment writes the key from Key Vault. The default is none.')
+param keepAbstractConnectionsFor array = []
 
 @description('Sets the Abstract API base URL the playbooks call. It sets a parameter on each playbook and on the Abstract Security API connector. Keep the default, https://api.abstractsecurity.app, unless Abstract gives you another environment, so the calls reach your tenant. A wrong URL makes every playbook call fail.')
 param abstractBaseUrl string = 'https://api.abstractsecurity.app'
@@ -357,7 +360,7 @@ var familyFlows = map(familyPlan, plan => map(range(0, length(plan.lanes)), i =>
   outputStream: plan.lanes[i].outputStream
 }))
 var oversizedFamilies = map(filter(range(0, length(familyPlan)), k => length(familyFlows[k]) > 20), k => '${familyPlan[k].family} (${length(familyFlows[k])})')
-var checkedFamilyFlows = !empty(oversizedFamilies) ? fail('A lane family rule would have more than 20 dataflows: ${string(oversizedFamilies)}.') : familyFlows
+var checkedFamilyFlows = !empty(oversizedFamilies) ? fail('A family rule would have more than 20 dataflows: ${string(oversizedFamilies)}.') : familyFlows
 var streamColumns = loadJsonContent('../_modules/sentinel/sentinel-destination.schema.json').streamColumns
 
 // What ASim_AbstractEvent must read so each stored event counts once. With store-once off, AbstractEventLogs_CL already
@@ -533,8 +536,11 @@ module content 'content/content.json' = if (deployContent) {
     automationRuleOrder: automationRuleOrder
     // Round 7 (lab evidence 550): the key goes on each playbook's Abstract connection in the same write that creates it,
     // so a rerun never leaves the connections without a key, and a failure later in the deployment cannot either.
-    abstractApiKey: storeApiKey ? apiKeyVault.getSecret(keyVaultSecretName) : ''
+    // Review finding 1.1: read from Key Vault only when playbooks install, so a vault without template deployment never
+    // fails a deployment that installs no playbook.
+    abstractApiKey: storeApiKey && deployPlaybooks ? apiKeyVault.getSecret(keyVaultSecretName) : ''
     keepAbstractConnections: !storeApiKey && keepAbstractConnections
+    keepAbstractConnectionsFor: storeApiKey ? [] : keepAbstractConnectionsFor
     enableAutomationRules: enableAutomationRules
     parserReadsAsim: parserReadsAsim
     parserNativeVendors: parserNativeVendors
@@ -789,5 +795,5 @@ var commandApiKey = !empty(playbookSecretUri) ? ' --api-key-uri ${split(playbook
 output abstractCommands object = {
   getAbstractSettings: './scripts/get-abstract-settings.sh --resource-group ${resourceGroup().name} --deployment ${deployment().name} ${commandClient}'
   connectAbstract: './scripts/connect-abstract.sh --resource-group ${resourceGroup().name} --deployment ${deployment().name} --name "${destinationBaseName}" --vendor-account ${empty(abstractVendorAccountId) ? 'YOUR_VENDOR_ACCOUNT_ID' : abstractVendorAccountId} --api ${abstractBaseUrl} ${commandClient}${commandSecret}${commandApiKey}'
-  connectAbstractNote: '${empty(commandSecret) ? 'Set AZURE_CLIENT_SECRET in the shell first (the client secret is in no Key Vault this deployment knows). ' : ''}${empty(commandApiKey) ? 'Set ABSTRACT_API_KEY in the shell first (this deployment stored no Abstract API key). ' : ''}${empty(abstractVendorAccountId) ? 'Replace YOUR_VENDOR_ACCOUNT_ID with your Abstract vendor account ID. ' : ''}connect-abstract.sh covers the main rule only; createAbstractDestination covers every rule.'
+  connectAbstractNote: '${empty(commandSecret) ? 'Before you run it, set AZURE_CLIENT_SECRET in the shell (the client secret is in no Key Vault this deployment knows). ' : ''}${empty(commandApiKey) ? 'Before you run it, set ABSTRACT_API_KEY in the shell (this deployment stored no Abstract API key). ' : ''}${empty(abstractVendorAccountId) ? 'Replace YOUR_VENDOR_ACCOUNT_ID with your Abstract vendor account ID. ' : ''}connect-abstract.sh covers the main rule and no family rule; createAbstractDestination covers every rule.'
 }

@@ -75,7 +75,8 @@ def defaults():
     vals['content.on_content.rulesNowApi'] = {'value': []}
     vals['content.on_content.autoNowApi'] = {'value': []}
     vals['playbooks.on_playbooks.sentinelSpApi'] = {'value': []}
-    vals['playbooks.on_playbooks.abstractConnApi'] = {}
+    for k in ('enrich', 'verdict', 'tune'):
+        vals[f'playbooks.on_playbooks.abstractConnApi_{k}'] = {}
     vals['content.on_existingDataPlane.dpListApi'] = {'data': []}
     vals['content.on_existingDataPlane.dpFamilyApi'] = {'data': []}
     for k in ('collection.on_collection.tableApi', 'lake.on_lake.lakeApi', 'content.on_content.pkgApi',

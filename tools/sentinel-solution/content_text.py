@@ -22,7 +22,7 @@ RULES: dict[str, str] = {
         "and severity. AbstractInsightId, RuleName and AttackTechniques are custom details. The ASTRO Verdict playbook reads "
         "AbstractInsightId, and asks for a verdict when it is an insight id, which the connector's alerts carry and "
         "findings do not. With both sources on, an insight and each of its findings raise separate alerts, so use one. Account, host and IP are mapped as entities, and alerts for the same account and host within "
-        "5 hours join one incident. It needs asim-alert in nativeVendors, or it never fires. We recommend it whenever "
+        "5 hours join one incident. It needs asim-alert in nativeVendors, or the Abstract API connector's alert flow, to have anything to read. We recommend it whenever "
         "findings reach Sentinel, because each Abstract finding then becomes an alert. With High or Critical event on as "
         "well, one finding can raise two incidents."),
     "high-or-critical": (
@@ -147,8 +147,9 @@ TEMPLATES: dict[str, str] = {
     # playbooks, by Logic App name
     "playbook:Abstract-Enrich-Incident": (
         "Logic App that adds Abstract context to an incident. When an incident starts it, it searches the Abstract API for "
-        "events from the last lookbackHours (24 by default) and adds up to 25 of them to the incident as a comment. The "
-        "search is not filtered by the incident's entities. It uses the Microsoft Sentinel incident trigger, and this "
+        "events from the last lookbackHours (24 by default) that share one of the incident's IP addresses, accounts or "
+        "hosts, and adds up to 25 of them to the incident as a comment. An incident with none of those entities is not "
+        "searched, and the comment says so. It uses the Microsoft Sentinel incident trigger, and this "
         "solution installs no automation rule for it. Run it from an incident or an automation rule of your own. Its "
         "managed identity needs Microsoft Sentinel Responder on the workspace. The API key goes on its connection "
         "abstractsecurity-Abstract-Enrich-Incident. Without a key it adds a comment saying so and calls nothing."),

@@ -34,7 +34,7 @@ resource sentinelContributor 'Microsoft.Authorization/roleAssignments@2022-04-01
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', sentinelContributorRoleId)
     principalId: identity.properties.principalId
     principalType: 'ServicePrincipal'
-    description: 'Abstract Sentinel solution: install Content hub solutions for the enabled vendor lanes'
+    description: 'Abstract Sentinel solution: install Content hub solutions for the enabled vendor tables'
   }
 }
 

@@ -277,8 +277,8 @@ UI = {
     "permissions": {
         "resourceProvider": [{"provider": "Microsoft.OperationalInsights/workspaces", "permissionsDisplayText": "read and write permissions are required.",
                               "providerDisplayName": "Workspace", "scope": "Workspace", "requiredPermissions": {"write": True, "read": True, "delete": True}}],
-        "customs": [{"name": "Abstract API key", "description": "An Abstract API key and the vendor account id it belongs to. The key only reads: "
-                                                               "insights, rules and metrics."}]},
+        "customs": [{"name": "Abstract API key", "description": "An Abstract API key and the vendor account id it belongs to. The connector uses it to read "
+                                                               "insights, rules and metrics, and nothing else."}]},
     "instructionSteps": [
         {"title": "Connect Abstract Security",
          "description": "Add one connection per Abstract vendor account. Each connection starts four pollers: insights every "

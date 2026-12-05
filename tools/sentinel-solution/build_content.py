@@ -505,7 +505,9 @@ def build():
                                **{k: {"value": f"[parameters('{k}')]"} for k in build_playbooks.PLAYBOOKS[name]["extra"]},
                                "location": {"value": "[parameters('location')]"},
                                "abstractApiKey": {"value": "[parameters('abstractApiKey')]"},
-                               "keepAbstractConnection": {"value": "[parameters('keepAbstractConnections')]"}}
+                               # Review finding 1.2: per playbook, so one playbook's connection never decides another's.
+                               "keepAbstractConnection": {"value": f"[or(parameters('keepAbstractConnections'), "
+                                                                   f"contains(parameters('keepAbstractConnectionsFor'), '{name}'))]"}}
             inner = copy.deepcopy(p["template"])
             pb_name = inner["parameters"]["PlaybookName"]["defaultValue"]
             pid = f"[resourceId('Microsoft.Logic/workflows', '{pb_name}')]"
@@ -713,6 +715,7 @@ def build():
             "automationRuleOrder": {"type": "int", "defaultValue": AUTOMATION_ORDER_DEFAULT, "minValue": 1, "maxValue": 998},
             "abstractApiKey": {"type": "securestring", "defaultValue": ""},
             "keepAbstractConnections": {"type": "bool", "defaultValue": False},
+            "keepAbstractConnectionsFor": {"type": "array", "defaultValue": []},
             "enableAutomationRules": {"type": "bool", "defaultValue": False},
             "parserReadsAsim": {"type": "bool", "defaultValue": False},
             "parserNativeVendors": {"type": "array", "defaultValue": []},

@@ -280,19 +280,22 @@ def rule_form(title: str, rule_name: str, streams: list[str] | None = None, fami
     checks = []
     if streams and family:
         rg_dcr = "concat(resourceGroup().id, '/providers/Microsoft.Insights/dataCollectionRules/{0}?api-version=2023-03-11')"
+        names = ["mainNow"] + ([] if family == "main" else ["familyNow"])   # a main-rule vendor has no family rule
         checks = [{"name": "mainNow", "type": "Microsoft.Solutions.ArmApiControl",
-                   "request": {"method": "GET", "path": "[" + rg_dcr.format("abstract-dcr") + "]"}},
-                  {"name": "familyNow", "type": "Microsoft.Solutions.ArmApiControl",
-                   "request": {"method": "GET", "path": "[" + rg_dcr.format(f"abstract-dcr-{family}") + "]"}}]
-        routed = "or(" + ", ".join(f"contains(string(coalesce(basics('{n}').properties.dataFlows, parse('[]'))), '{st}')"
-                                   for n in ("mainNow", "familyNow") for st in streams) + ")"
+                   "request": {"method": "GET", "path": "[" + rg_dcr.format("abstract-dcr") + "]"}}]
+        if family != "main":
+            checks.append({"name": "familyNow", "type": "Microsoft.Solutions.ArmApiControl",
+                           "request": {"method": "GET", "path": "[" + rg_dcr.format(f"abstract-dcr-{family}") + "]"}})
+        # Review finding 1.5: a rule not there yet answers 404 with no properties; every level is coalesced.
+        routed = "or(" + ", ".join(f"contains(string({bf.dig(f'basics({chr(39)}{n}{chr(39)})', ['properties', 'dataFlows'])}), '{st}')"
+                                   for n in names for st in streams) + ")"
         checks.append({"name": "doubleRouteBlock", "type": "Microsoft.Common.TextBox", "label": "Vendor already routed",
                        "toolTip": "The main rule or the family rule here already routes this vendor.",
                        "placeholder": "The main rule or the family rule already routes this vendor",
                        "visible": f"[{routed}]",
                        "constraints": {"required": True, "validations": [{"isValid": "[equals(1, 2)]", "message":
-                           f"abstract-dcr or abstract-dcr-{family} already routes this vendor. A second rule stores its "
-                           "events twice when Abstract sends to both. Use that rule, or remove the vendor from it first."}]}})
+                           (f"abstract-dcr or abstract-dcr-{family}" if family != "main" else "abstract-dcr") + " already routes this vendor. A second rule stores its "
+                           "events twice when Abstract sends to both. Use that rule, or remove the vendor from it before you deploy this one."}]}})
     basics = [WS_NOTE, REGION_NOTE, WS_PICK, *checks,
               text_box("dce", "Data Collection Endpoint", "Names the endpoint the Abstract deployment created in this resource group. The new rule receives on it. Keep abstract-dce unless that deployment used another name.", "abstract-dce", True,
                        "^[A-Za-z0-9][A-Za-z0-9-]{1,62}[A-Za-z0-9]$", "Use 3 to 64 letters, digits or hyphens."),
@@ -406,6 +409,9 @@ def content_template(resources: list[dict], title: str, enable_rule: str | None 
 ITEMS = json.loads((Path(__file__).resolve().parents[3] / "templates/azure/azure-destination-sentinel-solution/content/items.json").read_text())["items"]
 
 
+RULE_ON = bf.dig("steps('options').ruleNow", ["properties", "enabled"], "bool('false')")
+
+
 def content_form(t: dict, title: str, rule_name: str | None = None, playbook: str | None = None) -> dict:
     p = t["parameters"]
     basics = [WS_NOTE, WS_PICK]
@@ -427,9 +433,9 @@ def content_form(t: dict, title: str, rule_name: str | None = None, playbook: st
         els.append({"name": "ruleNow", "type": "Microsoft.Solutions.ArmApiControl",
                     "request": {"method": "GET", "path": f"[concat(basics('workspace').id, '/providers/Microsoft.SecurityInsights/alertRules/{rule_id}?api-version=2024-09-01')]"}})
         els.append({"name": "ruleOnNow", "type": "Microsoft.Common.InfoBox",
-                    "visible": "[coalesce(steps('options').ruleNow.properties.enabled, false)]",
+                    "visible": f"[equals({RULE_ON}, true)]",
                     "options": {"icon": "Info", "text": "This rule is on in the workspace now, so it stays on."}})
-        out["enableRule"] = "[or(steps('options').enableRule, coalesce(steps('options').ruleNow.properties.enabled, false))]"
+        out["enableRule"] = f"[or(steps('options').enableRule, equals({RULE_ON}, true))]"
     if "parserNativeVendors" in p or "enabledNativeVendors" in p:
         els.append({"name": "vendors", "type": "Microsoft.Common.DropDown", "label": "Vendor tables Abstract fills here",
                     "toolTip": "Lists the vendor tables Abstract fills in this workspace, so the query reads them too. Pick the same "
@@ -473,16 +479,17 @@ def content_form(t: dict, title: str, rule_name: str | None = None, playbook: st
                  "visible": "[not(empty(coalesce(steps('options').pbNow.name, '')))]",
                  "options": {"icon": "Info", "text": "This playbook is installed already. Empty boxes keep its vendor account ID, "
                                                      "its secret URI and its connection's key."}}]
-        cur = "steps('options').pbNow.properties.parameters"
+        cur = lambda k: bf.dig("steps('options').pbNow", ["properties", "parameters", k, "value"])  # noqa: E731
         out["abstractVendorAccountId"] = (f"[if(empty(coalesce(steps('options').vendorAccount, '')), "
-                                          f"coalesce({cur}.abstractVendorAccountId.value, ''), steps('options').vendorAccount)]")
+                                          f"{cur('abstractVendorAccountId')}, steps('options').vendorAccount)]")
         out["keyVaultSecretUri"] = (f"[if(empty(coalesce(steps('options').secretUri, '')), "
-                                    f"coalesce({cur}.keyVaultSecretUri.value, ''), steps('options').secretUri)]")
+                                    f"{cur('keyVaultSecretUri')}, steps('options').secretUri)]")
         out["abstractApiKey"] = "[coalesce(steps('options').apiKey, '')]"
         for k, dflt in (("verdictConfidenceThreshold", "80"), ("verdictCloseBenign", "false"), ("lookbackHours", "24")):
             if k in p:   # not asked in this form: keep the installed playbook's value, or the template default
-                out[k] = f"[coalesce({cur}.{k}.value, {dflt})]"
+                out[k] = f"[if(empty(string({cur(k)})), {dflt}, {cur(k)})]"
         out["keepAbstractConnections"] = ("[and(empty(coalesce(steps('options').apiKey, '')), "
+                                         f"empty({out['keyVaultSecretUri'][1:-1]}), "
                                          "not(empty(coalesce(steps('options').connNow.name, ''))))]")
     if "grantPlaybookRoles" in p:
         els.append(check_box("grantRoles", "Grant the playbook's roles",
@@ -542,7 +549,7 @@ def playbook_access(t: dict, key: str, pname: str) -> dict:
     p["keyVaultSecretUri"]["metadata"] = {"description": (
         "Key Vault secret URI of the Abstract API key, for example https://<vault>.vault.azure.net/secrets/abstract-api-key?api-version=7.4. "
         "The vault must be in this resource group with Azure Resource Manager for template deployment on: the deployment sets the key on "
-        "the playbook's Abstract connection from it. Empty: the playbook only adds an incident comment that no key is set.")}
+        "the playbook's Abstract connection from it. Empty: the playbook adds an incident comment that no key is set and calls nothing.")}
     v = t.setdefault("variables", {})
     uri = "parameters('keyVaultSecretUri')"
     v["playbookKeyGiven"] = f"[not(empty({uri}))]"
@@ -571,6 +578,10 @@ def playbook_access(t: dict, key: str, pname: str) -> dict:
         if r["type"] == "Microsoft.Resources/deployments" and r["name"] == deployment:
             r["properties"]["parameters"]["abstractApiKey"] = (
                 f"[if(variables('playbookKeyGiven'), {kv_ref}, createObject('value', parameters('abstractApiKey')))]")
+            # Review finding 1.4: with a Key Vault secret the key is written again, so a rotated secret reaches the
+            # connection; keeping the connection applies only when no key source is given.
+            r["properties"]["parameters"]["keepAbstractConnection"] = {
+                "value": "[and(parameters('keepAbstractConnections'), not(variables('playbookKeyGiven')), empty(parameters('abstractApiKey')))]"}
     return t
 
 
@@ -667,7 +678,7 @@ def inventory_workbook() -> dict:
     data = (DISCOVERY / "payload" / "workbook.json").read_text()
     wsid = "[resourceId(parameters('workspaceResourceGroup'), 'Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]"
     return {"$schema": SCHEMA, "contentVersion": "1.0.0.0",
-            "metadata": {"description": "Saves the Sentinel inventory workbook for one workspace. It reads the workspace only."},
+            "metadata": {"description": "Saves the Sentinel inventory workbook for one workspace. It reads the workspace and changes nothing in it."},
             "parameters": {
                 "workspaceName": {"type": "string", "metadata": {"description": "Name of the Microsoft Sentinel workspace."}},
                 "workspaceResourceGroup": {"type": "string", "defaultValue": "[resourceGroup().name]",
@@ -684,7 +695,7 @@ def inventory_workbook() -> dict:
 
 
 def inventory_form(title: str) -> dict:
-    basics = [info("wbNote", "Saves the Sentinel inventory workbook in this resource group, pointed at the workspace you pick. It only reads the workspace."),
+    basics = [info("wbNote", "Saves the Sentinel inventory workbook in this resource group, pointed at the workspace you pick. It reads the workspace and changes nothing in it."),
               WS_PICK]
     out = {"workspaceName": "[basics('workspace').name]", "workspaceResourceGroup": "[split(basics('workspace').id, '/')[4]]",
            "location": "[location()]"}
@@ -851,7 +862,7 @@ def build() -> tuple[dict[Path, str], dict, dict]:
     rel_t = "_pieces/azure-destination-sentinel-discovery/inventory-workbook/azuredeploy.json"
     rel_f = "_pieces/azure-destination-sentinel-discovery/inventory-workbook/createUiDefinition.json"
     disc.append({"id": "inventory-workbook", "group": "discovery", "label": "Sentinel inventory workbook",
-                 "what": "Saves the Sentinel inventory workbook, pointed at one workspace. It reads the workspace only.",
+                 "what": "Saves the Sentinel inventory workbook, pointed at one workspace. It reads the workspace and changes nothing in it.",
                  "needs": "A Log Analytics workspace with Microsoft Sentinel.", "inputs": ["workspaceName"],
                  "template": rel_t, "form": rel_f, "deployment": "abstract-piece-inventory-workbook", "button": button(rel_t, rel_f)})
     rel_t = "azure-destination-sentinel-discovery/azuredeploy.json"
