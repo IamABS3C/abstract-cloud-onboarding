@@ -25,3 +25,8 @@ The lab workspace abstract-sentinel-solution-lab is only read (evidence 450, 451
 | 2026-12-05 10:41 | Azure lab subscription | in abs-r5-cov-1205: the Discovery & Assessment workbook piece (workbook + its metadata on abs-r5-cov-1205-ws) | created (goes with the group) |
 | 2026-12-05 10:42 | Azure lab subscription | in abs-r5-cov-1205: workbook 'Source coverage lab view' (Workspace parameter defaults to the lab workspace; reads only) | created (goes with the group) |
 | 2026-12-05 10:45 | Azure lab subscription | scratch group abs-r5-cov-1205 (source coverage) | deleted (az group exists: false) |
+| 2026-12-05 11:08 | Azure lab subscription | scratch group abs-r5-cov2-1205 (source coverage) | created |
+| 2026-12-05 11:09 | Azure lab subscription | in abs-r5-cov2-1205: workspace abs-r5-cov2-1205-ws and Sentinel on it | created (goes with the group) |
+| 2026-12-05 11:10 | Azure lab subscription | in abs-r5-cov2-1205: the Discovery & Assessment workbook piece (workbook + its metadata on abs-r5-cov2-1205-ws) | created (goes with the group) |
+| 2026-12-05 11:10 | Azure lab subscription | in abs-r5-cov2-1205: workbook 'Source coverage lab view' (Workspace parameter defaults to the lab workspace; reads only) | created (goes with the group) |
+| 2026-12-05 11:15 | Azure lab subscription | scratch group abs-r5-cov2-1205 (source coverage) | deleted (az group exists: false) |

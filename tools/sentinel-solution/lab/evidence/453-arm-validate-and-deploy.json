@@ -1,27 +1,27 @@
 {
- "what": "ARM acceptance of the Source coverage tab in scratch group abs-r5-cov-1205 (workspace abs-r5-cov-1205-ws); the lab view reads abstract-sentinel-rdkarswaom2d2 read-only",
- "commit": "3c42d17e3a29f1a2e1c7558b1575c10eb2c06f54",
+ "what": "ARM acceptance of the Source coverage tab in scratch group abs-r5-cov2-1205 (workspace abs-r5-cov2-1205-ws); the lab view reads abstract-sentinel-rdkarswaom2d2 read-only",
+ "commit": "682ac9a91cba56afdf9d1621f32aeed9631af20d",
  "piece_validate": [
   "Succeeded",
-  "2026-12-05T10:41:23+00:00"
+  "2026-12-05T11:09:29+00:00"
  ],
  "piece_deploy": [
   "Succeeded",
-  "2026-12-05T10:41:56+00:00"
+  "2026-12-05T11:10:03+00:00"
  ],
  "solution_validate (createWorkspace=false, existing scratch workspace)": [
   "Succeeded",
-  "2026-12-05T10:42:03+00:00"
+  "2026-12-05T11:10:08+00:00"
  ],
  "lab_view_deploy": [
   "Succeeded",
-  "2026-12-05T10:42:37+00:00"
+  "2026-12-05T11:10:41+00:00"
  ],
  "deployed_workbooks_read_back": [
   {
-   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-cov-1205/providers/Microsoft.Insights/workbooks/e1704fc5-867d-5435-894e-31a85a3d2c83",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-cov2-1205/providers/Microsoft.Insights/workbooks/ec7f5b97-4b4a-590b-8162-02483aeba9f5",
    "displayName": "Abstract Security for Microsoft Sentinel: Discovery & Assessment",
-   "chars": 95861,
+   "chars": 93279,
    "under_arm_limit": true,
    "placeholders_left": [],
    "tabs": [
@@ -45,9 +45,9 @@
    ]
   },
   {
-   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-cov-1205/providers/Microsoft.Insights/workbooks/d4d8e661-a769-5f35-946f-7d2452dc5c20",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-cov2-1205/providers/Microsoft.Insights/workbooks/59d235d7-1325-5262-8764-198e609d5e9d",
    "displayName": "Source coverage lab view: Discovery & Assessment",
-   "chars": 96968,
+   "chars": 94378,
    "under_arm_limit": true,
    "placeholders_left": [],
    "tabs": [
