@@ -1,0 +1,268 @@
+{
+ "lab_rule_7UC6Ef8Pc9": {
+  "at": "2026-12-05T02:43:54+00:00",
+  "status": 201,
+  "rule_id": "d901cf3a-1b8c-58b6-aee7-cafb3d5eae96",
+  "query": "print AbstractInsightId = '7UC6Ef8Pc9', SrcIpAddr = '203.0.113.77', EventProduct = 'Round 4 playbook lab', Title = 'Round 4 playbook lab incident 7UC6Ef8Pc9'",
+  "frequency": "PT5M",
+  "custom_details": [
+   "AbstractInsightId",
+   "SrcIpAddr",
+   "EventProduct"
+  ]
+ },
+ "incident_7UC6Ef8Pc9": {
+  "at": "2026-12-05T02:45:29+00:00",
+  "insight": "7UC6Ef8Pc9",
+  "id": "b6f21f98-2250-45a6-97f7-d178444b0655",
+  "number": 1,
+  "title": "Round 4 playbook lab 7UC6Ef8Pc9 (scratch, deleted with its resource group)",
+  "created": "2026-12-05T02:44:54.7533333Z"
+ },
+ "runs": [
+  {
+   "case": "screenshot run history: Abstract-Verdict on the lab incident",
+   "playbook": "Abstract-Verdict",
+   "requested": "2026-12-05T02:46:56+00:00",
+   "runPlaybook_status": 204,
+   "run": "08584051680629986175228542836CU47",
+   "status": "Succeeded",
+   "start": "2026-12-05T02:47:02.4831645Z",
+   "end": "2026-12-05T02:47:26.7567057Z",
+   "error_code": null,
+   "actions": [
+    {
+     "action": "Abstract_key_configured",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Benign_close",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Catch",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Close_incident",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_below_threshold",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_failure",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_key_not_configured",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_no_mapping",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_still_running",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_verdict",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Confidence_guard",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Delay_15s",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Fail_the_run",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failed_steps",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failure_lines",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Get_Abstract_insight_id",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Get_verdict",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Has_insight_id",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Label_below_threshold",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Label_verdict",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Malicious_raise_severity",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Poll_until_complete",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Start_verdict_workflow",
+     "status": "Succeeded",
+     "code": "Accepted"
+    },
+    {
+     "action": "Try",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Update_incident_severity",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Verdict_ready",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    }
+   ],
+   "incident_comments_after": [
+    {
+     "created": "2026-12-05T02:47:23.5142866Z",
+     "author": "Comment created from playbook - Abstract-Verdict",
+     "message": "<h3>Abstract Security - ASTRO Verdict</h3><p><b>Verdict:</b> True-Positive Malicious &nbsp; <b>Confidence:</b> 85% (threshold 80%)</p><p>Java on ip-10-20-1-37 (10.20.1.37) wrote the JSP artex-probe-31841.jsp into the Tomcat webroot three times. The tomcat account (UID 997) then ran whoami/id/hostname and downloaded and executed a script from webhook.site. Two related insights on the same host (JSP write by Java, Java spawning suspicious commands) fit a web-app compromise or an AI pentest tool. Nothing retrieved shows whether this was an authorized pentest.</p><p><b>Recommended actions:</b></p><pre>[]</pre><p><i>Events analyzed: 0 \u00b7 IOCs enriched: 0 \u00b7 Abstract insight 7UC6Ef8Pc9</i></p>"
+    }
+   ],
+   "incident_after": {
+    "severity": "High",
+    "status": "New",
+    "classification": null,
+    "classificationReason": null,
+    "classificationComment": null
+   }
+  },
+  {
+   "case": "screenshot run history: Abstract-Enrich-Incident on the lab incident",
+   "playbook": "Abstract-Enrich-Incident",
+   "requested": "2026-12-05T02:48:04+00:00",
+   "runPlaybook_status": 204,
+   "run": "08584051679979243707437696377CU15",
+   "status": "Succeeded",
+   "start": "2026-12-05T02:48:07.5558377Z",
+   "end": "2026-12-05T02:48:09.6978136Z",
+   "error_code": null,
+   "actions": [
+    {
+     "action": "Abstract_key_configured",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Add_comment_to_incident",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Catch",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_failure",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_key_not_configured",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Compute_window",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Fail_the_run",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failed_steps",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failure_lines",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Search_Abstract_events",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Try",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    }
+   ],
+   "incident_comments_after": [
+    {
+     "created": "2026-12-05T02:47:23.5142866Z",
+     "author": "Comment created from playbook - Abstract-Verdict",
+     "message": "<h3>Abstract Security - ASTRO Verdict</h3><p><b>Verdict:</b> True-Positive Malicious &nbsp; <b>Confidence:</b> 85% (threshold 80%)</p><p>Java on ip-10-20-1-37 (10.20.1.37) wrote the JSP artex-probe-31841.jsp into the Tomcat webroot three times. The tomcat account (UID 997) then ran whoami/id/hostname and downloaded and executed a script from webhook.site. Two related insights on the same host (JSP write by Java, Java spawning suspicious commands) fit a web-app compromise or an AI pentest tool. Nothing retrieved shows whether this was an authorized pentest.</p><p><b>Recommended actions:</b></p><pre>[]</pre><p><i>Events analyzed: 0 \u00b7 IOCs enriched: 0 \u00b7 Abstract insight 7UC6Ef8Pc9</i></p>"
+    },
+    {
+     "created": "2026-12-05T02:48:09.1544289Z",
+     "author": "Comment created from playbook - Abstract-Enrich-Incident",
+     "message": "<h3>Abstract Security - Enrich Incident</h3><p>Abstract events from the last 24 hours: <b>25</b> returned (at most 25). First matches:</p><pre>[{\"id\":\"01m921kfrp5n4qndnrwwxdbknz\",\"@timestamp\":\"2026-12-05T02:47:47.734Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m921kffj3kfb6dtefv3pcnwj\",\"@timestamp\":\"2026-12-05T02:47:47.442Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m921k9bt9hbq77104d0kpqjd\",\"@timestamp\":\"2026-12-05T02:47:41.178Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m921k91wx1zht80a7aa9rv90\",\"@timestamp\":\"2026-12-05T02:47:40.86Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m921k8t7csqgff4kqhs3cq3z\",\"@timestamp\":\"2026-12-05T02:47:40.615Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m921k8s3y7pfswh5xvxkjaec\",\"@timestamp\":\"2026-12-05T02:47:40.579Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m921k8r16zs523xnsm4ezpd1\",\"@timestamp\":\"2026-12-05T02:47:40.545Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m921k8gpffvn1d5401pqh9b3\",\"@timestamp\":\"2026-12-05T02:47:40.31Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m921k82kz29w9vj5yazb7grx\",\"@timestamp\":\"2026-12-05T02:47:39.859Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m921k8112kmh00mn9q0n7wkz\",\"@timestamp\":\"2026-12-05T02:47:39.809Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m921k7b3ex4shf4f6vzr9b6w\",\"@timestamp\":\"2026-12-05T02:47:39.107Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",</pre>"
+    }
+   ],
+   "incident_after": {
+    "severity": "High",
+    "status": "New",
+    "classification": null,
+    "classificationReason": null,
+    "classificationComment": null
+   }
+  }
+ ]
+}
