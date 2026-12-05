@@ -1,0 +1,38 @@
+{
+ "what": "Positive controls in scratch workspace abs-r5-ccf-1205-ws, posted with lab/r5/post_controls.py from captured ACME records (evidence 350, 352)",
+ "sent": {
+  "sent_utc": "2026-12-05T05:31:41.916818Z",
+  "insight_nanoid": "T608WA59Nz",
+  "volume_point": {
+   "id": "1796364000.0",
+   "type": "Data Volume",
+   "key": "2026-12-04T06:00:00",
+   "data": 258058539.83193275
+  },
+  "Custom-AbstractApiInsights": 204,
+  "Custom-AbstractApiVolume": 204
+ },
+ "asim_alert_flow": [
+  {
+   "AlertId": "T608WA59Nz",
+   "AlertName": "Lab test: Sentinel verdict playbook, no-event insight (confidence 0)",
+   "AlertStatus": "New",
+   "EventProduct": "Abstract Security",
+   "EventSeverity": "Low",
+   "TableName": "PrimaryResult",
+   "TimeGenerated": "2026-12-05T05:31:41.916818Z"
+  }
+ ],
+ "insights_control_row": [
+  {
+   "AbstractUpdatedAt_t": "2026-12-05T05:31:41.916818Z",
+   "InsightId_s": "T608WA59Nz",
+   "Severity_s": "low",
+   "Status_s": "open",
+   "TableName": "PrimaryResult",
+   "TimeGenerated": "2026-12-05T05:31:43.7503864Z"
+  }
+ ],
+ "duplicate_detector": "suite_gate.py c-dup-within on this workspace reported AbstractVolume_CL Extra copies = 1 (the point posted twice); every other table 0 (evidence 357)",
+ "note": "The polled ASIM alert flow wrote 0 rows in the three polls because no ACME insight was updated in the 20 minutes before a poll (latest updated_at 2026-12-05T02:57Z); this control proves the flow's transform and filter with a captured record."
+}

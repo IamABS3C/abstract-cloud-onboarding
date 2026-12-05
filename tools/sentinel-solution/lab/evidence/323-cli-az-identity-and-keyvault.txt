@@ -1,0 +1,278 @@
+# abstract-sentinel lab, engine az, 2026-12-05T05:57:54Z
+# resource group abs-cli5-az-12050555 (scratch), workspace abs-cli5-az-ws
+
+$ abstract-sentinel playbooks install --items keyvault --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T055806Z.log
+
+7. Playbooks: install
+  ERROR  [AccessTokenAuthenticator] failed to retrieve access token for resource 'https://management.azure.com/';. Please ensure that you have provided the appropriate access tokens when using access token login.
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T055806Z.html
+# exit code 1
+# run record abstract-sentinel-20261205T055806Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "playbooks install",
+ "exitCode": 1,
+ "steps": [],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel identity install --items app,managed-identity --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T055826Z.log
+
+3. Identity: install
+Display name of the new app [abs-cli5-az-app]: 
+
+Preview (what-if)
+  Create  Entra app registration abs-cli5-az-app, tagged abstract-sentinel-cli
+  Create  its service principal
+  Create  a client secret valid 1 year, stored in Key Vault abs5az03906f secret abstract-sentinel-client-secret; never shown or written to a file
+
+About to change: register the app abs-cli5-az-app
+  ERROR  [AccessTokenAuthenticator] failed to retrieve access token for resource 'https://management.azure.com/';. Please ensure that you have provided the appropriate access tokens when using access token login.
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T055826Z.html
+# exit code 1
+# run record abstract-sentinel-20261205T055826Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "identity install",
+ "exitCode": 1,
+ "steps": [],
+ "created": [
+  {
+   "time": "2026-12-05T05:58:36.5001200Z",
+   "where": "azure",
+   "kind": "entraApp",
+   "id": "e99bda43-bfc2-4169-9982-d3538afc1f74",
+   "name": "abs-cli5-az-app (client ID 6ccbbc0c-062b-47ea-aaca-5255cfbd4ebc)"
+  },
+  {
+   "time": "2026-12-05T05:58:37.3324960Z",
+   "where": "azure",
+   "kind": "servicePrincipal",
+   "id": "77e8e12b-3103-43ab-9c05-995b7b8ca071",
+   "name": "abs-cli5-az-app"
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel identity status
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T055913Z.log
+
+3. Identity: status
+  OK     app                                installed         abs-cli5-az-app, client ID 6ccbbc0c-062b-47ea-aaca-5255cfbd4ebc, service principal 77e8e12b-3103-43ab-9c05-995b7b8ca071, created by this tool
+  CHECK  managed-identity                   unknown           [AccessTokenAuthenticator] failed to retrieve access token for resource 'https://management.azure.com/';. Please ensure that you have provided the appropriate access tokens when using access token login.
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T055913Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T055913Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "identity status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T05:59:28.1269910Z",
+   "section": "identity",
+   "item": "app",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: abs-cli5-az-app, client ID 6ccbbc0c-062b-47ea-aaca-5255cfbd4ebc, service principal 77e8e12b-3103-43ab-9c05-995b7b8ca071, created by this tool"
+  },
+  {
+   "time": "2026-12-05T05:59:28.1939870Z",
+   "section": "identity",
+   "item": "managed-identity",
+   "action": "status",
+   "result": "warning",
+   "detail": "unknown: [AccessTokenAuthenticator] failed to retrieve access token for resource 'https://management.azure.com/';. Please ensure that you have provided the appropriate access tokens when using access token login."
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+# abstract-sentinel lab, engine az, 2026-12-05T06:07:41Z
+# resource group abs-cli5-az-12050555 (scratch), workspace abs-cli5-az-ws
+
+$ abstract-sentinel playbooks install --items keyvault --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060808Z.log
+
+7. Playbooks: install
+
+Preview (what-if)
+  Create  Key Vault abs5az03906f in eastus: Azure RBAC, soft delete 7 days, tag abstract-created-by
+
+About to change: create the Key Vault abs5az03906f
+  OK     Created Key Vault abs5az03906f
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060808Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T060808Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "playbooks install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:08:47.7819870Z",
+   "section": "playbooks",
+   "item": "keyvault",
+   "action": "install",
+   "result": "changed",
+   "detail": "created abs5az03906f"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T06:08:47.7497660Z",
+   "where": "azure",
+   "kind": "keyVault",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.KeyVault/vaults/abs5az03906f",
+   "name": "abs5az03906f"
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel identity install --items app,managed-identity --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060904Z.log
+
+3. Identity: install
+  OK     Using the app abs-cli5-az-app (client ID 6ccbbc0c-062b-47ea-aaca-5255cfbd4ebc); it is not changed.
+
+Preview (what-if)
+  Create  user-assigned managed identity abstract-sentinel-identity in eastus, tag abstract-created-by; no role is granted to it
+
+About to change: create the managed identity abstract-sentinel-identity
+  OK     Created managed identity abstract-sentinel-identity (principal cf9e3b45-59fa-4fdf-953d-758693f3d2e8)
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060904Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T060904Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "identity install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:09:09.0279410Z",
+   "section": "identity",
+   "item": "app",
+   "action": "install",
+   "result": "ok",
+   "detail": "existing 6ccbbc0c-062b-47ea-aaca-5255cfbd4ebc"
+  },
+  {
+   "time": "2026-12-05T06:09:11.7688190Z",
+   "section": "identity",
+   "item": "managed-identity",
+   "action": "install",
+   "result": "changed",
+   "detail": "created abstract-sentinel-identity"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T06:09:11.7504270Z",
+   "where": "azure",
+   "kind": "managedIdentity",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-sentinel-identity",
+   "name": "abstract-sentinel-identity"
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel identity status
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060920Z.log
+
+3. Identity: status
+  OK     app                                installed         abs-cli5-az-app, client ID 6ccbbc0c-062b-47ea-aaca-5255cfbd4ebc, service principal 77e8e12b-3103-43ab-9c05-995b7b8ca071, created by this tool
+  OK     managed-identity                   installed         abstract-sentinel-identity, principal cf9e3b45-59fa-4fdf-953d-758693f3d2e8, created by this tool
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060920Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T060920Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "identity status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:09:31.4114930Z",
+   "section": "identity",
+   "item": "app",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: abs-cli5-az-app, client ID 6ccbbc0c-062b-47ea-aaca-5255cfbd4ebc, service principal 77e8e12b-3103-43ab-9c05-995b7b8ca071, created by this tool"
+  },
+  {
+   "time": "2026-12-05T06:09:31.8798570Z",
+   "section": "identity",
+   "item": "managed-identity",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: abstract-sentinel-identity, principal cf9e3b45-59fa-4fdf-953d-758693f3d2e8, created by this tool"
+  }
+ ],
+ "created": [],
+ "removed": []
+}

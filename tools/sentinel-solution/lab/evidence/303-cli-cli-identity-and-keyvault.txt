@@ -1,0 +1,184 @@
+# abstract-sentinel lab, engine cli, 2026-12-05T05:47:46Z
+# resource group abs-cli5-cli-12050546 (scratch), workspace abs-cli5-cli-ws
+
+$ abstract-sentinel playbooks install --items keyvault --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-cli-12050546
+  Workspace        abs-cli5-cli-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T054748Z.log
+
+7. Playbooks: install
+
+Preview (what-if)
+  Create  Key Vault abs5clif15f7c in eastus: Azure RBAC, soft delete 7 days, tag abstract-created-by
+
+About to change: create the Key Vault abs5clif15f7c
+  OK     Created Key Vault abs5clif15f7c
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T054748Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T054748Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "playbooks install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T05:47:55.3047440Z",
+   "section": "playbooks",
+   "item": "keyvault",
+   "action": "install",
+   "result": "changed",
+   "detail": "created abs5clif15f7c"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T05:47:55.2812330Z",
+   "where": "azure",
+   "kind": "keyVault",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-cli-12050546/providers/Microsoft.KeyVault/vaults/abs5clif15f7c",
+   "name": "abs5clif15f7c"
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel identity install --items app,managed-identity --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-cli-12050546
+  Workspace        abs-cli5-cli-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T054757Z.log
+
+3. Identity: install
+Display name of the new app [Abstract-Sentinel-App]: 
+
+Preview (what-if)
+  Create  Entra app registration Abstract-Sentinel-App, tagged abstract-sentinel-cli
+  Create  its service principal
+  Create  a client secret valid 1 year, stored in Key Vault abs5clif15f7c secret abstract-sentinel-client-secret; never shown or written to a file
+
+About to change: register the app Abstract-Sentinel-App
+  OK     Client secret stored in Key Vault (https://abs5clif15f7c.vault.azure.net/secrets/abstract-sentinel-client-secret)
+  OK     Registered Abstract-Sentinel-App (client ID 91c5d452-9176-49bb-b5e4-223df70cddd2, service principal 5d5aba3d-e121-4ebd-ba17-f380f7c875ec)
+
+Preview (what-if)
+  Create  user-assigned managed identity abstract-sentinel-identity in eastus, tag abstract-created-by; no role is granted to it
+
+About to change: create the managed identity abstract-sentinel-identity
+  OK     Created managed identity abstract-sentinel-identity (principal 0a1b6427-7408-4ca6-b6c6-2ce5b509b5c2)
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T054757Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T054757Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "identity install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T05:48:03.5052050Z",
+   "section": "identity",
+   "item": "app",
+   "action": "install",
+   "result": "changed",
+   "detail": "created Abstract-Sentinel-App client ID 91c5d452-9176-49bb-b5e4-223df70cddd2"
+  },
+  {
+   "time": "2026-12-05T05:48:05.8393700Z",
+   "section": "identity",
+   "item": "managed-identity",
+   "action": "install",
+   "result": "changed",
+   "detail": "created abstract-sentinel-identity"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T05:48:00.3119160Z",
+   "where": "azure",
+   "kind": "entraApp",
+   "id": "e2217bbe-f276-4104-a1af-e2d6dfa52b6f",
+   "name": "Abstract-Sentinel-App (client ID 91c5d452-9176-49bb-b5e4-223df70cddd2)"
+  },
+  {
+   "time": "2026-12-05T05:48:01.0124890Z",
+   "where": "azure",
+   "kind": "servicePrincipal",
+   "id": "5d5aba3d-e121-4ebd-ba17-f380f7c875ec",
+   "name": "Abstract-Sentinel-App"
+  },
+  {
+   "time": "2026-12-05T05:48:03.4988300Z",
+   "where": "azure",
+   "kind": "keyVaultSecret",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-cli-12050546/providers/Microsoft.KeyVault/vaults/abs5clif15f7c/secrets/abstract-sentinel-client-secret",
+   "name": "client secret"
+  },
+  {
+   "time": "2026-12-05T05:48:05.8192140Z",
+   "where": "azure",
+   "kind": "managedIdentity",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-cli-12050546/providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-sentinel-identity",
+   "name": "abstract-sentinel-identity"
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel identity status
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-cli-12050546
+  Workspace        abs-cli5-cli-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T054808Z.log
+
+3. Identity: status
+  OK     app                                installed         Abstract-Sentinel-App, client ID 91c5d452-9176-49bb-b5e4-223df70cddd2, service principal 5d5aba3d-e121-4ebd-ba17-f380f7c875ec, created by this tool
+  OK     managed-identity                   installed         abstract-sentinel-identity, principal 0a1b6427-7408-4ca6-b6c6-2ce5b509b5c2, created by this tool
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T054808Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T054808Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "identity status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T05:48:11.7486970Z",
+   "section": "identity",
+   "item": "app",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: Abstract-Sentinel-App, client ID 91c5d452-9176-49bb-b5e4-223df70cddd2, service principal 5d5aba3d-e121-4ebd-ba17-f380f7c875ec, created by this tool"
+  },
+  {
+   "time": "2026-12-05T05:48:12.7311510Z",
+   "section": "identity",
+   "item": "managed-identity",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: abstract-sentinel-identity, principal 0a1b6427-7408-4ca6-b6c6-2ce5b509b5c2, created by this tool"
+  }
+ ],
+ "created": [],
+ "removed": []
+}

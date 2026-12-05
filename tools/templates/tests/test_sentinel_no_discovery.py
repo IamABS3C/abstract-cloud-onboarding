@@ -6,7 +6,11 @@ The playbook's Reference carries one link to the separate Sentinel Discovery pac
 exact text before the search, and it must appear exactly once.
 
 The one other allowed hit is the MITRE ATT&CK tactic Discovery (T1518) that tags the hunting query Rare or newly-seen product:
-it is an ATT&CK tactic name, not this feature, and is taken out by its exact JSON shape before the search."""
+it is an ATT&CK tactic name, not this feature, and is taken out by its exact JSON shape before the search.
+
+Round 5 (2026-12-05): the solution's fourth workbook is titled "Discovery & Assessment" at Matt's request (an inventory,
+SOC scorecard and portability view of the workspace, not the removed Sentinel Discovery inventory deployment). Its exact
+title is taken out before the search; every internal name of it says "assessment"."""
 import re
 from pathlib import Path
 
@@ -25,7 +29,11 @@ TACTIC = re.compile(r'\{\s*"name":\s*"tactics",\s*"value":\s*"Discovery"\s*\}|\{
 DISCOVERY_LINK = ('<p class="muted">Inventory an existing workspace: see the <a href="../sentinel-discovery/">Sentinel Discovery package</a>.</p>')
 
 
+ASSESSMENT_TITLE = re.compile(r"Discovery\s+(?:&|&amp;)\s+Assessment")   # \s+: the PDF text wraps the title
+
+
 def _hits(text: str) -> list[str]:
+    text = ASSESSMENT_TITLE.sub("", text)
     return [text[max(0, m.start() - 40):m.end() + 40] for m in WORD.finditer(text)]
 
 

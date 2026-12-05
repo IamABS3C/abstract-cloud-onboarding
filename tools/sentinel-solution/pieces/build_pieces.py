@@ -34,7 +34,7 @@ REPO = HERE.parents[2]
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(HERE.parent / "form"))
 
-from tools.templates import armeval  # noqa: E402
+from tools.templates import armeval, homes  # noqa: E402
 import build_forms as bf  # noqa: E402
 
 AZURE = REPO / "templates" / "azure"
@@ -44,7 +44,11 @@ DISCOVERY = AZURE / "azure-destination-sentinel-discovery"
 PIECES_ROOT = AZURE / "_pieces"
 OUT = PIECES_ROOT / "azure-destination-sentinel-solution"
 DOUT = PIECES_ROOT / "azure-destination-sentinel-discovery"
-RAW = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/"
+# The folder that holds the Sentinel template folders and _pieces in public, from tools/templates/homes.json, in two parts:
+# a raw link that names a folder is refused by the publisher, so RAW is only ever joined with a file below it.
+RAW_HOST, RAW_PATH = homes.raw_folder_parts("templates/azure/azure-destination-sentinel-solution")
+RAW_PATH = RAW_PATH.rstrip("/").rsplit("/", 1)[0] + "/"
+RAW = RAW_HOST + RAW_PATH
 PORTAL = "https://portal.azure.com/#create/Microsoft.Template/uri/"
 SCHEMA = "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#"
 CUID_SCHEMA = "https://schema.management.azure.com/schemas/0.1.2-preview/CreateUIDefinition.MultiVm.json#"
@@ -362,10 +366,18 @@ def content_form(t: dict, title: str) -> dict:
         els += [text_box("vendorAccount", "Abstract vendor account ID", "Selects your tenant in Abstract. Leave empty to set it later in the playbook's parameters.", "",
                          False, "^[A-Za-z0-9_-]{0,64}$", "Letters, digits, hyphens or underscores."),
                 text_box("secretUri", "Key Vault secret URI of the Abstract API key (optional)",
-                         "For example https://<vault>.vault.azure.net/secrets/abstract-api-key?api-version=7.4. Leave empty to set it later.", "", False,
+                         "For example https://<vault>.vault.azure.net/secrets/abstract-api-key?api-version=7.4. "
+                         + ("The vault must be in this resource group with Azure Resource Manager for template deployment on; the deployment "
+                            "sets the key on the playbook's Abstract connection from it. " if "grantPlaybookRoles" in p else "")
+                         + "Leave empty to set it later.", "", False,
                          "^$|^https://.+/secrets/.+$", "Paste the secret's URI, or leave it empty.")]
         out["abstractVendorAccountId"] = "[steps('options').vendorAccount]"
         out["keyVaultSecretUri"] = "[steps('options').secretUri]"
+    if "grantPlaybookRoles" in p:
+        els.append(check_box("grantRoles", "Grant the playbook's roles",
+                             "Microsoft Sentinel Responder on the workspace and, with a secret URI, Key Vault Secrets User on that secret, for the "
+                             "playbook's managed identity. Needs Owner or User Access Administrator. Off when it already holds them.", True))
+        out["grantPlaybookRoles"] = "[steps('options').grantRoles]"
     if "abstractBaseUrl" in p:
         els.append(text_box("baseUrl", "Abstract API address", "The address of the Abstract API. Keep the default unless Abstract gives you another.",
                             "https://api.abstractsecurity.app", True, "^https://[^\\s]+$", "Use an https:// address."))
@@ -395,6 +407,55 @@ def hub_piece(option: str, ids: list[str], names: list[str]) -> dict:
     p["workspaceLocation"]["defaultValue"] = "[resourceGroup().location]"
     p["workspaceName"]["metadata"] = {"description": "Name of the Microsoft Sentinel workspace, in this resource group."}
     t["metadata"] = {"description": f"Installs the Microsoft Content hub solutions for {label_of(option)}: {', '.join(names)}."}
+    return t
+
+
+def playbook_access(t: dict, key: str, pname: str) -> dict:
+    """What the universal template gives a playbook beyond its content, cut from the same compiled modules
+    (playbook-grants.bicep, playbook-connections.bicep):
+      - Microsoft Sentinel Responder on the workspace for its managed identity, so it can comment on and update incidents;
+      - with keyVaultSecretUri naming a vault in this resource group: Key Vault Secrets User on that secret, and the Abstract
+        API key set on its Abstract connection through a Key Vault reference (the value never enters the deployment's
+        inputs, outputs or history; the vault needs Azure Resource Manager for template deployment on).
+    Without both, a test run fails at its first Abstract call (401) and cannot write its failure comment (lab evidence 307, 329)."""
+    t = copy.deepcopy(t)
+    p = t["parameters"]
+    p["grantPlaybookRoles"] = {"type": "bool", "defaultValue": True, "metadata": {"description": (
+        "Grant the playbook's managed identity Microsoft Sentinel Responder on the workspace and, with keyVaultSecretUri, Key Vault "
+        "Secrets User on that secret. Needs Owner or User Access Administrator here. Turn it off when the identity already holds them.")}}
+    p["keyVaultSecretUri"]["metadata"] = {"description": (
+        "Key Vault secret URI of the Abstract API key, for example https://<vault>.vault.azure.net/secrets/abstract-api-key?api-version=7.4. "
+        "The vault must be in this resource group with Azure Resource Manager for template deployment on: the deployment sets the key on "
+        "the playbook's Abstract connection from it. Empty: the playbook only adds an incident comment that no key is set.")}
+    v = t.setdefault("variables", {})
+    uri = "parameters('keyVaultSecretUri')"
+    v["playbookKeyGiven"] = f"[not(empty({uri}))]"
+    v["playbookKeyVaultName"] = f"[if(empty({uri}), 'unused-key-vault', first(split(last(split({uri}, '://')), '.')))]"
+    v["playbookKeySecretName"] = f"[if(empty({uri}), 'unused-secret', first(split(first(split(last(split({uri}, '/secrets/')), '?')), '/')))]"
+    deployment = f"abstract-playbook-{key}"
+    principal = f"[reference(resourceId('Microsoft.Resources/deployments', '{deployment}'), '2021-04-01').outputs.principalId.value]"
+    t["resources"].append({
+        "type": "Microsoft.Resources/deployments", "apiVersion": "2021-04-01", "name": f"{deployment}-grants",
+        "condition": "[parameters('grantPlaybookRoles')]",
+        "dependsOn": [f"[resourceId('Microsoft.Resources/deployments', '{deployment}')]"],
+        "properties": {"mode": "Incremental", "expressionEvaluationOptions": {"scope": "inner"},
+                       "parameters": {"workspaceName": {"value": "[parameters('workspace')]"},
+                                      "keyVaultName": {"value": "[variables('playbookKeyVaultName')]"},
+                                      "secretName": {"value": "[variables('playbookKeySecretName')]"},
+                                      "grantResponder": {"value": True},
+                                      "grantSecretsUser": {"value": "[variables('playbookKeyGiven')]"},
+                                      "playbooks": {"value": f"[createArray(createObject('name', '{pname}', 'principalId', {principal[1:-1]}))]"}},
+                       "template": module("abstract-sentinel-playbook-grants")}})
+    t["resources"].append({
+        "type": "Microsoft.Resources/deployments", "apiVersion": "2021-04-01", "name": f"{deployment}-key",
+        "condition": "[variables('playbookKeyGiven')]",
+        "dependsOn": [f"[resourceId('Microsoft.Resources/deployments', '{deployment}')]"],
+        "properties": {"mode": "Incremental", "expressionEvaluationOptions": {"scope": "inner"},
+                       "parameters": {"location": {"value": f"[parameters('{'location' if 'location' in p else 'workspaceLocation'}')]"},
+                                      "playbooks": {"value": [pname]},
+                                      "apiKey": {"reference": {"keyVault": {"id": "[resourceId('Microsoft.KeyVault/vaults', variables('playbookKeyVaultName'))]"},
+                                                               "secretName": "[variables('playbookKeySecretName')]"}}},
+                       "template": module("abstract-sentinel-playbook-connections")}})
     return t
 
 
@@ -588,11 +649,27 @@ def build() -> tuple[dict[Path, str], dict, dict]:
         tpl = content_template(with_parser([(r, meta)]), name)
         add(hid, "hunting", name, "A hunting query, saved in the workspace under Hunting." + (" Installs the parser it calls with it." if "ASim_AbstractEvent'" in json.dumps(tpl) else ""),
             tpl, content_form(tpl, name), ws_needs, ["workspace"], kind="hunting-query", savedSearch=sname)
-    wb = find(pairs, lambda r: r["type"] == "Microsoft.Insights/workbooks")
-    tpl = content_template(with_parser(wb), "The Abstract workbook")
-    add("workbook", "content", "Workbook Abstract Security for Microsoft Sentinel",
-        "The tabbed Abstract workbook: the case for Abstract, sources and coverage, data health, security activity and more. Installs the parser it calls.",
-        tpl, content_form(tpl, "The Abstract workbook"), ws_needs, ["workspace"], kind="workbook")
+    wbs = find(pairs, lambda r: r["type"] == "Microsoft.Insights/workbooks")
+    tpl = content_template(with_parser(wbs), "The four Abstract workbooks")
+    add("workbook", "content", "Workbooks Abstract Security for Microsoft Sentinel (all four)",
+        "The four Abstract workbooks, linked to each other: Operations, Detection & Response, Cost & Value, and Discovery & Assessment. "
+        "Installs the parser the first two call.", tpl, content_form(tpl, "The four Abstract workbooks"), ws_needs, ["workspace"], kind="workbook")
+    for r, meta in wbs:
+        title = r["properties"]["displayName"]
+        short = title.split(": ", 1)[-1]
+        one = content_template(with_parser([(r, meta)]), title)
+        # The piece id is in public addresses; the solution names no Discovery feature (test_sentinel_no_discovery.py), so the
+        # Discovery & Assessment workbook's piece is workbook-assessment, as suite.py names it inside.
+        wid = re.sub(r"[^a-z0-9]+", "-", short.lower()).strip("-").replace("discovery-assessment", "assessment")
+        add("workbook-" + wid, "content", f"Workbook {short}",
+            f"The Abstract {short} workbook on its own. Links to the other three open only once they are installed too.",
+            one, content_form(one, title), ws_needs, ["workspace"], kind="workbook")
+    api = find(pairs, lambda r: r["type"] == "Microsoft.Resources/deployments" and r["name"] == "abstract-api-connector")
+    tpl = content_template(flat(api), "The Abstract API connector")
+    add("api-connector", "content", "Data connector Abstract Security (API connector)",
+        "The codeless connector that polls the Abstract API into AbstractInsights_CL, AbstractRules_CL, AbstractVolume_CL and "
+        "AbstractMttx_CL. After it installs, open Data connectors, pick Abstract Security (API connector) and add your Abstract "
+        "vendor account and API key.", tpl, content_form(tpl, "The Abstract API connector"), ws_needs, ["workspace"], kind="api-connector")
     connector = find(pairs, lambda r: r["type"] == "Microsoft.Resources/deployments" and r["name"] == "abstract-playbook-connector")
     tpl = content_template(flat(connector), "The Abstract Security API connector")
     add("playbook-connector", "playbook", "Abstract Security API connector",
@@ -600,12 +677,14 @@ def build() -> tuple[dict[Path, str], dict, dict]:
         "A resource group. No workspace needed.", ["location", "abstractBaseUrl"], kind="connector")
     for key, pname in bf.PLAYBOOKS:
         pb = find(pairs, lambda r, k=key: r["type"] == "Microsoft.Resources/deployments" and r["name"] == f"abstract-playbook-{k}")
-        tpl = content_template(flat(connector + pb), pname)
+        tpl = playbook_access(content_template(flat(connector + pb), pname), key, pname)
         add(f"playbook-{key}", "playbook", f"Playbook {pname}",
             f"The Logic App {pname} with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. "
-            "Set the Abstract API key on its Abstract connection afterwards (API connections, abstractsecurity-" + pname + ", Edit API connection), "
-            "and grant its managed identity Microsoft Sentinel Responder on the workspace.",
-            tpl, content_form(tpl, pname), ws_needs, ["workspace", "abstractVendorAccountId", "keyVaultSecretUri"], kind="playbook", playbook=pname)
+            "Its managed identity gets Microsoft Sentinel Responder on the workspace. With the Key Vault secret URI of the Abstract API key "
+            "(a vault in this resource group), the deployment also sets the key on its Abstract connection, abstractsecurity-" + pname
+            + ", and gives the identity Key Vault Secrets User on that secret.",
+            tpl, content_form(tpl, pname), ws_needs + " Owner, or User Access Administrator, on the resource group for the role grants.",
+            ["workspace", "abstractVendorAccountId", "keyVaultSecretUri", "grantPlaybookRoles"], kind="playbook", playbook=pname)
     # Content hub sets
     for opt, entry in HUB.items():
         ids = entry.get("contentIds") or []
@@ -621,8 +700,9 @@ def build() -> tuple[dict[Path, str], dict, dict]:
     add("abstract-destination", "abstract", "Abstract destination (Azure Sentinel Destination)",
         "Creates the Azure Sentinel Destination in Abstract for one Data Collection Rule, through the Abstract API, with no routes. "
         "Run it once for each rule Abstract sends to.", destination_piece(), destination_form("The Abstract destination"),
-        "The Data Collection Rule and endpoint, the Abstract API key in a Key Vault in this resource group (Azure RBAC), and Owner or "
-        "User Access Administrator on the resource group.",
+        "The Data Collection Rule and endpoint, with Monitoring Metrics Publisher on the rule for the app Abstract signs in as (Abstract "
+        "checks the connection before it saves, so allow the grant time to take effect), the Abstract API key in a Key Vault in this "
+        "resource group (Azure RBAC), and Owner or User Access Administrator on the resource group.",
         ["dataCollectionRuleName", "destinationName", "abstractVendorAccountId", "abstractClientId", "apiKeyVaultName"], kind="destination")
 
     disc: list[dict] = []

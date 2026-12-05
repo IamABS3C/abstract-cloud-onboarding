@@ -1,0 +1,40 @@
+# 2026-12-05T07:29:55Z abs-cli5-final-12050728
+
+$ /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/cli5/final/home/.local/bin/abstract-sentinel discovery compare --resource-group abs-cli5-final-12050728 --workspace abs-cli5-final-ws --no-update-check --no-color --base /Users/mherbert/Documents/GitHub/aco-wizards/templates/azure
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-final-12050728
+  Workspace        abs-cli5-final-ws
+  Log file         /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/cli5/final/abstract-sentinel-reports/abstract-sentinel-20261205T072956Z.log
+
+Assessment and comparison report
+  Runs /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-discovery/compare.py over
+  abs-cli5-final-ws for 30 days. It reads and changes nothing. Output:
+  /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/cli5/final/abstract-sentinel-discovery/compare-20261205T072958Z
+  OK     Wrote /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/cli5/final/abstract-sentinel-discovery/compare-20261205T072958Z/assessment.html and /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/cli5/final/abstract-sentinel-discovery/compare-20261205T072958Z/assessment.json
+Report: /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/cli5/final/abstract-sentinel-reports/abstract-sentinel-20261205T072956Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T072956Z.json
+{
+ "engine": "Azure CLI",
+ "command": "discovery compare",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T07:31:17.0830850Z",
+   "section": "discovery",
+   "item": "compare",
+   "action": "run",
+   "result": "ok",
+   "detail": "exit 0, 79 s, /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/cli5/final/abstract-sentinel-discovery/compare-20261205T072958Z"
+  }
+ ],
+ "created": [],
+ "removed": []
+}

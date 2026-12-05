@@ -1,0 +1,16 @@
+{
+ "what": "ARM guide what-if re-record after the round 5 workbook fixes (duplicate-pair host names shortened, compare and score columns null-safe), Check Point parameters file",
+ "scratch_group": "abs-r5-arm-1205-1436",
+ "template_sha256": "72f60f9aba55748f2be1506d4babf73222fcdbf42a2b9eaab2fb0abf8b37b83c",
+ "status": "Succeeded",
+ "counts": {
+  "Create": 65,
+  "Ignore": 2
+ },
+ "ignore": [
+  "the scratch workspace",
+  "SecurityInsights(<workspace>)"
+ ],
+ "baseline": "A new scratch group holding only a Log Analytics workspace with Microsoft Sentinel on; principalId was a first-party service principal's object id (what-if only, nothing granted). az resource list on the group before deletion returned only the workspace and its SecurityInsights solution.",
+ "cleanup": "az group delete -n abs-r5-arm-1205-1436 --yes, then az group exists returned false (2026-12-05 14:39 UTC)"
+}

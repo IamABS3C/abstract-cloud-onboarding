@@ -20,7 +20,7 @@ SCHEMA = REPO / "templates/azure/_modules/sentinel/sentinel-destination.schema.j
 SAMPLE = REPO / "templates/azure/_modules/sentinel/all_fields.json"
 CONTENT_FILES = ["ASim_AbstractEvent.kql", "rule-high-or-critical.json", "rule-finding.json", "rule-data-stopped.json",
                  "rule-ingestion-errors.json", "rule-new-source.json", "rule-repeated-auth-failures.json",
-                 "workbook-abstract.json", "automation-tag.json"]
+                 *[f"{w}.json" for w in ms.WORKBOOK_FILES], *[f"{w}.meta.json" for w in ms.WORKBOOK_FILES], "automation-tag.json"]
 
 
 def cef_lane() -> dict:

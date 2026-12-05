@@ -1,0 +1,82 @@
+{
+ "r5-cloudshell-assessment.png": {
+  "chars": 2674,
+  "hits": {}
+ },
+ "r5-cloudshell-bash-start.png": {
+  "chars": 1134,
+  "hits": {}
+ },
+ "r5-cloudshell-content.png": {
+  "chars": 1780,
+  "hits": {}
+ },
+ "r5-cloudshell-diagnose.png": {
+  "chars": 1737,
+  "hits": {}
+ },
+ "r5-cloudshell-help.png": {
+  "chars": 2794,
+  "hits": {}
+ },
+ "r5-cloudshell-menu.png": {
+  "chars": 642,
+  "hits": {}
+ },
+ "r5-cloudshell-ps-start.png": {
+  "chars": 1139,
+  "hits": {}
+ },
+ "r5-cloudshell-settings-vendors.png": {
+  "chars": 1793,
+  "hits": {}
+ },
+ "r5-cloudshell-settings.png": {
+  "chars": 820,
+  "hits": {}
+ },
+ "r5-cloudshell-setup-checks.png": {
+  "chars": 2432,
+  "hits": {}
+ },
+ "r5-cloudshell-whatif.png": {
+  "chars": 1452,
+  "hits": {}
+ },
+ "r5-connector-api.png": {
+  "chars": 2399,
+  "hits": {}
+ },
+ "r5-playbook-run-history.png": {
+  "chars": 1737,
+  "hits": {}
+ },
+ "r5-report-assessment.png": {
+  "chars": 847,
+  "hits": {}
+ },
+ "r5-report-diagnose.png": {
+  "chars": 748,
+  "hits": {}
+ },
+ "r5-wb-assessment-scorecard.png": {
+  "chars": 2090,
+  "hits": {}
+ },
+ "r5-wb-cost-billable-volume.png": {
+  "chars": 2298,
+  "hits": {}
+ },
+ "r5-wb-detection-abstract-side.png": {
+  "chars": 1870,
+  "hits": {}
+ },
+ "r5-wb-detection-firing.png": {
+  "chars": 2276,
+  "hits": {}
+ },
+ "r5-wb-operations-data-arriving.png": {
+  "chars": 2443,
+  "hits": {}
+ }
+}

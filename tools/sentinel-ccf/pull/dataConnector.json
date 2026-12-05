@@ -1,60 +1,239 @@
-{
-  "name": "[[concat(parameters('innerWorkspace'),'/Microsoft.SecurityInsights/', 'AbstractInsightsPoller', parameters('guidValue'))]",
-  "apiVersion": "2023-02-01-preview",
-  "type": "Microsoft.OperationalInsights/workspaces/providers/dataConnectors",
-  "location": "[parameters('workspace-location')]",
-  "kind": "RestApiPoller",
-  "properties": {
-    "connectorDefinitionName": "AbstractSecurityInsightsPoller",
-    "isActive": true,
-    "dataType": "AbstractInsights_CL",
-    "dcrConfig": {
-      "streamName": "Custom-AbstractInsightsRaw",
-      "dataCollectionEndpoint": "[[parameters('dcrConfig').dataCollectionEndpoint]",
-      "dataCollectionRuleImmutableId": "[[parameters('dcrConfig').dataCollectionRuleImmutableId]"
-    },
-    "auth": {
-      "type": "APIKey",
-      "ApiKey": "[[parameters('apiKey')]",
-      "ApiKeyName": "Authorization",
-      "ApiKeyIdentifier": "Bearer"
-    },
-    "request": {
-      "apiEndpoint": "[[concat(parameters('baseUrl'), '/v1/insights/')]",
-      "httpMethod": "GET",
-      "headers": {
-        "Accept": "application/json",
-        "X-AS-Vendor-Account-ID": "[[parameters('vendorAccountId')]",
-        "User-Agent": "Abstract-Sentinel-CCF"
+[
+  {
+    "name": "[[concat(parameters('innerWorkspace'),'/Microsoft.SecurityInsights/', 'AbstractApiInsights', parameters('guidValue'))]",
+    "apiVersion": "2023-02-01-preview",
+    "type": "Microsoft.OperationalInsights/workspaces/providers/dataConnectors",
+    "location": "[parameters('workspace-location')]",
+    "kind": "RestApiPoller",
+    "properties": {
+      "connectorDefinitionName": "AbstractSecurityApi",
+      "isActive": true,
+      "dataType": "AbstractInsights_CL",
+      "dcrConfig": {
+        "streamName": "Custom-AbstractApiInsights",
+        "dataCollectionEndpoint": "[[parameters('dcrConfig').dataCollectionEndpoint]",
+        "dataCollectionRuleImmutableId": "[[parameters('dcrConfig').dataCollectionRuleImmutableId]"
       },
-      "queryTimeFormat": "yyyy-MM-dd",
-      "queryWindowInMin": 60,
-      "queryParameters": {
-        "created_date": "{_QueryWindowStartTime}",
-        "sort": "-created_at",
-        "page_size": "500"
+      "auth": {
+        "type": "APIKey",
+        "ApiKey": "[[parameters('apiKey')]",
+        "ApiKeyName": "Authorization",
+        "ApiKeyIdentifier": "Bearer"
       },
-      "rateLimitQPS": 1,
-      "paginatedCallsPerSecond": 1.0,
-      "rateLimitConfig": {
-        "evaluation": {
-          "checkMode": "OnlyWhen429"
+      "request": {
+        "apiEndpoint": "[[concat(parameters('baseUrl'), '/v1/insights/')]",
+        "httpMethod": "GET",
+        "headers": {
+          "Accept": "application/json",
+          "X-AS-Vendor-Account-ID": "[[parameters('vendorAccountId')]",
+          "User-Agent": "Abstract-Sentinel-CCF"
         },
-        "extraction": {
-          "source": "DefaultHeaders"
+        "queryWindowInMin": 15,
+        "queryParameters": {
+          "sort": "-created_at",
+          "page_size": "1000"
         },
-        "retryStrategy": {
-          "useResetOrRetryAfterHeaders": true
-        }
+        "rateLimitQPS": 1,
+        "rateLimitConfig": {
+          "evaluation": {
+            "checkMode": "OnlyWhen429"
+          },
+          "extraction": {
+            "source": "DefaultHeaders"
+          },
+          "retryStrategy": {
+            "useResetOrRetryAfterHeaders": true
+          }
+        },
+        "retryCount": 3,
+        "timeoutInSeconds": 120
       },
-      "retryCount": 3,
-      "timeoutInSeconds": 60
-    },
-    "response": {
-      "eventsJsonPaths": [
-        "$.insights"
-      ],
-      "format": "json"
+      "response": {
+        "eventsJsonPaths": [
+          "$.insights"
+        ],
+        "format": "json"
+      }
+    }
+  },
+  {
+    "name": "[[concat(parameters('innerWorkspace'),'/Microsoft.SecurityInsights/', 'AbstractApiRules', parameters('guidValue'))]",
+    "apiVersion": "2023-02-01-preview",
+    "type": "Microsoft.OperationalInsights/workspaces/providers/dataConnectors",
+    "location": "[parameters('workspace-location')]",
+    "kind": "RestApiPoller",
+    "properties": {
+      "connectorDefinitionName": "AbstractSecurityApi",
+      "isActive": true,
+      "dataType": "AbstractRules_CL",
+      "dcrConfig": {
+        "streamName": "Custom-AbstractApiRules",
+        "dataCollectionEndpoint": "[[parameters('dcrConfig').dataCollectionEndpoint]",
+        "dataCollectionRuleImmutableId": "[[parameters('dcrConfig').dataCollectionRuleImmutableId]"
+      },
+      "auth": {
+        "type": "APIKey",
+        "ApiKey": "[[parameters('apiKey')]",
+        "ApiKeyName": "Authorization",
+        "ApiKeyIdentifier": "Bearer"
+      },
+      "request": {
+        "apiEndpoint": "[[concat(parameters('baseUrl'), '/v3/rules/')]",
+        "httpMethod": "GET",
+        "headers": {
+          "Accept": "application/json",
+          "X-AS-Vendor-Account-ID": "[[parameters('vendorAccountId')]",
+          "User-Agent": "Abstract-Sentinel-CCF"
+        },
+        "queryWindowInMin": 60,
+        "queryParameters": {
+          "page_number": "1",
+          "page_size": "500",
+          "sort_by": "created_at",
+          "sort_order": "ASC"
+        },
+        "rateLimitQPS": 1,
+        "rateLimitConfig": {
+          "evaluation": {
+            "checkMode": "OnlyWhen429"
+          },
+          "extraction": {
+            "source": "DefaultHeaders"
+          },
+          "retryStrategy": {
+            "useResetOrRetryAfterHeaders": true
+          }
+        },
+        "retryCount": 3,
+        "timeoutInSeconds": 120
+      },
+      "response": {
+        "eventsJsonPaths": [
+          "$.items"
+        ],
+        "format": "json"
+      },
+      "paging": {
+        "pagingType": "CountBasedPaging",
+        "pageNumberParaName": "page_number",
+        "pageSize": 500,
+        "pageSizeParameterName": "page_size",
+        "zeroBasedIndexing": false
+      }
+    }
+  },
+  {
+    "name": "[[concat(parameters('innerWorkspace'),'/Microsoft.SecurityInsights/', 'AbstractApiVolume', parameters('guidValue'))]",
+    "apiVersion": "2023-02-01-preview",
+    "type": "Microsoft.OperationalInsights/workspaces/providers/dataConnectors",
+    "location": "[parameters('workspace-location')]",
+    "kind": "RestApiPoller",
+    "properties": {
+      "connectorDefinitionName": "AbstractSecurityApi",
+      "isActive": true,
+      "dataType": "AbstractVolume_CL",
+      "dcrConfig": {
+        "streamName": "Custom-AbstractApiVolume",
+        "dataCollectionEndpoint": "[[parameters('dcrConfig').dataCollectionEndpoint]",
+        "dataCollectionRuleImmutableId": "[[parameters('dcrConfig').dataCollectionRuleImmutableId]"
+      },
+      "auth": {
+        "type": "APIKey",
+        "ApiKey": "[[parameters('apiKey')]",
+        "ApiKeyName": "Authorization",
+        "ApiKeyIdentifier": "Bearer"
+      },
+      "request": {
+        "apiEndpoint": "[[concat(parameters('baseUrl'), '/v1/dashboard/metrics')]",
+        "httpMethod": "GET",
+        "headers": {
+          "Accept": "application/json",
+          "X-AS-Vendor-Account-ID": "[[parameters('vendorAccountId')]",
+          "User-Agent": "Abstract-Sentinel-CCF"
+        },
+        "queryWindowInMin": 60,
+        "queryParameters": {
+          "timeframe": "1D"
+        },
+        "rateLimitQPS": 1,
+        "rateLimitConfig": {
+          "evaluation": {
+            "checkMode": "OnlyWhen429"
+          },
+          "extraction": {
+            "source": "DefaultHeaders"
+          },
+          "retryStrategy": {
+            "useResetOrRetryAfterHeaders": true
+          }
+        },
+        "retryCount": 3,
+        "timeoutInSeconds": 120
+      },
+      "response": {
+        "eventsJsonPaths": [
+          "$.dashboard_metrics.data_volume.value",
+          "$.dashboard_metrics.data_reduction.value",
+          "$.dashboard_metrics.total_findings.value"
+        ],
+        "format": "json"
+      }
+    }
+  },
+  {
+    "name": "[[concat(parameters('innerWorkspace'),'/Microsoft.SecurityInsights/', 'AbstractApiMttx', parameters('guidValue'))]",
+    "apiVersion": "2023-02-01-preview",
+    "type": "Microsoft.OperationalInsights/workspaces/providers/dataConnectors",
+    "location": "[parameters('workspace-location')]",
+    "kind": "RestApiPoller",
+    "properties": {
+      "connectorDefinitionName": "AbstractSecurityApi",
+      "isActive": true,
+      "dataType": "AbstractMttx_CL",
+      "dcrConfig": {
+        "streamName": "Custom-AbstractApiMttx",
+        "dataCollectionEndpoint": "[[parameters('dcrConfig').dataCollectionEndpoint]",
+        "dataCollectionRuleImmutableId": "[[parameters('dcrConfig').dataCollectionRuleImmutableId]"
+      },
+      "auth": {
+        "type": "APIKey",
+        "ApiKey": "[[parameters('apiKey')]",
+        "ApiKeyName": "Authorization",
+        "ApiKeyIdentifier": "Bearer"
+      },
+      "request": {
+        "apiEndpoint": "[[concat(parameters('baseUrl'), '/v1/insights/dashboard/mttx')]",
+        "httpMethod": "GET",
+        "headers": {
+          "Accept": "application/json",
+          "X-AS-Vendor-Account-ID": "[[parameters('vendorAccountId')]",
+          "User-Agent": "Abstract-Sentinel-CCF"
+        },
+        "queryWindowInMin": 60,
+        "queryParameters": {
+          "timeframe": "30d"
+        },
+        "rateLimitQPS": 1,
+        "rateLimitConfig": {
+          "evaluation": {
+            "checkMode": "OnlyWhen429"
+          },
+          "extraction": {
+            "source": "DefaultHeaders"
+          },
+          "retryStrategy": {
+            "useResetOrRetryAfterHeaders": true
+          }
+        },
+        "retryCount": 3,
+        "timeoutInSeconds": 120
+      },
+      "response": {
+        "eventsJsonPaths": [
+          "$"
+        ],
+        "format": "json"
+      }
     }
   }
-}
+]

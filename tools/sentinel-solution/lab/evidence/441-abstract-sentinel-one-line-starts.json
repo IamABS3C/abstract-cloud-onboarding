@@ -1,0 +1,81 @@
+{
+ "what": "The walkthrough's abstract-sentinel one-line starts (Bash and PowerShell), run as printed",
+ "recorded": "2026-12-05T08:08Z",
+ "commit": "cdc0123",
+ "replaced": [
+  [
+   "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/",
+   "local web server serving this checkout"
+  ]
+ ],
+ "results": {
+  "menu-cli": {
+   "status": "passed",
+   "exit": 0,
+   "missing": [],
+   "key": "2599c8eb32c7b70230f6e51aeb6d26d94fa3c37fcbc9c65880c68ea6d85cd1c5",
+   "stderr": "Using PowerShell: /usr/local/microsoft/powershell/7/pwsh",
+   "tail": [
+    "   / \\  | __ )/ ___|_   _|  _ \\    / \\  / ___|_   _|",
+    "  / _ \\ |  _ \\\\___ \\ | | | |_) |  / _ \\| |     | |  ",
+    " / ___ \\| |_) |___) || | |  _ <  / ___ \\ |___  | |  ",
+    "/_/   \\_\\____/|____/ |_| |_| \\_\\/_/   \\_\\____| |_|  ",
+    "Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI",
+    "  Signed in as     not signed in",
+    "  Subscription     ",
+    "  Resource group   (not chosen)",
+    "  Workspace        (not chosen)",
+    "  Log file         <temporary HOME>/...",
+    "    1. Setup checks",
+    "    2. Settings",
+    "    3. Identity",
+    "    4. Workspace",
+    "    5. Data intake",
+    "    6. Content",
+    "    7. Playbooks",
+    "    8. Abstract",
+    "    9. Discovery",
+    "    D. Diagnose (read-only)",
+    "    R. Reports",
+    "    U. Update",
+    "    Q. Quit",
+    "Choose (1-Q) [Q]: ",
+    "Report: <temporary HOME>/..."
+   ]
+  },
+  "menu-powershell": {
+   "status": "passed",
+   "exit": 0,
+   "missing": [],
+   "key": "5c6100122ed9a7d7be45e436f56639224816f47f21f81e6a05adcde3094d454a",
+   "stderr": "",
+   "tail": [
+    "   / \\  | __ )/ ___|_   _|  _ \\    / \\  / ___|_   _|",
+    "  / _ \\ |  _ \\\\___ \\ | | | |_) |  / _ \\| |     | |  ",
+    " / ___ \\| |_) |___) || | |  _ <  / ___ \\ |___  | |  ",
+    "/_/   \\_\\____/|____/ |_| |_| \\_\\/_/   \\_\\____| |_|  ",
+    "Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI",
+    "  Signed in as     not signed in",
+    "  Subscription     ",
+    "  Resource group   (not chosen)",
+    "  Workspace        (not chosen)",
+    "  Log file         <temporary HOME>/...",
+    "    1. Setup checks",
+    "    2. Settings",
+    "    3. Identity",
+    "    4. Workspace",
+    "    5. Data intake",
+    "    6. Content",
+    "    7. Playbooks",
+    "    8. Abstract",
+    "    9. Discovery",
+    "    D. Diagnose (read-only)",
+    "    R. Reports",
+    "    U. Update",
+    "    Q. Quit",
+    "Choose (1-Q) [Q]: Q",
+    "Report: <temporary HOME>/..."
+   ]
+  }
+ }
+}

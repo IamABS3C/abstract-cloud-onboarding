@@ -1,0 +1,129 @@
+# abstract-sentinel lab, engine az, 2026-12-05T06:49:24Z, resource group abs-cli5-az-12050555 (scratch), templates from /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/cli5/azure-snap
+
+$ abstract-sentinel diagnose
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T064932Z.log
+
+D. Diagnose (reads Azure, changes nothing)
+
+Installed versus the catalog
+  OK     intake: deployed 12/05/2026 06:26:54, same template as the catalog
+  OK     parser: deployed 12/05/2026 06:27:41, same template as the catalog
+  OK     data-connector: deployed 12/05/2026 06:11:15, same template as the catalog
+  OK     rule-high-or-critical: deployed 12/05/2026 06:28:34, same template as the catalog
+  OK     rule-repeated-auth-failures: deployed 12/05/2026 06:28:59, same template as the catalog
+  OK     rule-finding: deployed 12/05/2026 06:33:08, same template as the catalog
+  OK     rule-data-stopped: deployed 12/05/2026 06:29:50, same template as the catalog
+  OK     rule-new-source: deployed 12/05/2026 06:30:17, same template as the catalog
+  OK     rule-ingestion-errors: deployed 12/05/2026 06:30:41, same template as the catalog
+  OK     hunt-rare-product: deployed 12/05/2026 06:31:09, same template as the catalog
+  OK     workbook: deployed 12/05/2026 06:28:09, same template as the catalog
+  OK     playbook-connector: deployed 12/05/2026 06:20:41, same template as the catalog
+  OK     playbook-enrich: deployed 12/05/2026 06:21:27, same template as the catalog
+  OK     playbook-verdict: deployed 12/05/2026 06:36:38, same template as the catalog
+  OK     playbook-tune: deployed 12/05/2026 06:37:29, same template as the catalog
+
+Data Collection Rules
+  OK     abstract-dcr: writes Custom-AbstractEventLogs_CL, Custom-OktaV2_CL
+
+Data flowing (last 24 hours)
+  A table with no rows is checked twice. No rows is not proof nothing was sent: new data takes minutes
+  to show, and Abstract sends the sources routed to this destination, no others.
+  OK     AbstractEventLogs_CL: 1 rows, last 12/5/2026 6:33:53 AM
+  CHECK  OktaV2_CL: no rows in 24 hours
+
+Ingestion errors (DCRLogErrors)
+  OK     No rows in DCRLogErrors in 24 hours
+
+Analytics rules
+  Abstract Security - High or Critical event: installed off
+  Abstract Security - Repeated auth failures followed by success: installed off
+  Abstract Security - Finding: installed off
+  Abstract Security - Data stopped arriving: installed off
+  Abstract Security - New source seen: installed off
+  Abstract Security - Ingestion errors: installed off
+  SentinelHealth has no rule runs for Abstract rules in 24 hours (health monitoring may be off, or the
+  rules are off).
+
+Playbook runs
+  CHECK  Abstract-Enrich-Incident: Failed 12/05/2026 06:40:29; Failed 12/05/2026 06:24:32
+  Abstract-Verdict: no runs yet
+  Abstract-Tune-At-Source: no runs yet
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T064932Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T064932Z.json
+{
+ "engine": "Az PowerShell",
+ "command": "diagnose",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:50:12.4078440Z",
+   "section": "diagnose",
+   "item": "all",
+   "action": "status",
+   "result": "ok",
+   "detail": "2 tables, 1 with rows; 0 DCR error groups"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel reports
+
+R. Reports in /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az
+  ERROR  Method invocation failed because [System.DateTime] does not contain a method named 'Substring'.
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T065018Z.html
+# exit code 1
+# run record abstract-sentinel-20261205T065018Z.json
+{
+ "engine": "Az PowerShell",
+ "command": "reports",
+ "exitCode": 1,
+ "steps": [],
+ "created": [],
+ "removed": []
+}
+# abstract-sentinel lab, engine az, 2026-12-05T06:51:26Z, resource group abs-cli5-az-12050555 (scratch), templates from /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/cli5/azure-snap
+
+$ abstract-sentinel reports
+
+R. Reports in /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az
+  2026-12-05T06:50:25  menu                         Az PowerShell  8 steps, 1 failed
+  2026-12-05T06:50:18  reports                      Az PowerShell  0 steps
+  2026-12-05T06:49:32  diagnose                     Az PowerShell  1 steps
+  2026-12-05T06:48:10  menu                         Az PowerShell  8 steps, 2 failed
+  2026-12-05T06:47:58  update                       Az PowerShell  1 steps
+  2026-12-05T06:47:49  reports                      Az PowerShell  0 steps
+  2026-12-05T06:47:08  diagnose                     Az PowerShell  0 steps
+  2026-12-05T06:46:58  discovery status             Az PowerShell  2 steps
+  2026-12-05T06:46:23  discovery install            Az PowerShell  1 steps
+  2026-12-05T06:46:13  discovery export             Az PowerShell  1 steps
+  2026-12-05T06:43:45  discovery inventory          Az PowerShell  1 steps
+  2026-12-05T06:41:07  discovery assessment         Az PowerShell  1 steps
+  2026-12-05T06:38:39  playbooks test               Az PowerShell  1 steps
+  2026-12-05T06:38:08  playbooks status             Az PowerShell  7 steps
+  2026-12-05T06:35:42  playbooks install            Az PowerShell  3 steps
+  Open the .html file beside each record in a browser; the .log beside it holds every call (secrets
+  removed).
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T065132Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T065132Z.json
+{
+ "engine": "Az PowerShell",
+ "command": "reports",
+ "exitCode": 0,
+ "steps": [],
+ "created": [],
+ "removed": []
+}

@@ -1,0 +1,14 @@
+# Cleanup check, 2026-12-05T06:58:45Z: every object the abstract-sentinel lab runs created, read back after removal (reads only).
+## ACME (vendor account k5ZkaL1zrx)
+GET /v2/configurations/delDM4bo4ZgFavKzcG9wN -> 404
+GET /v2/configurations/scZQzGqhyqypNobHcKuwc -> 404
+API key 33TGYUw0Xo listed in /v1/api-keys/ pages 1-3: 0
+API key UcJUWYEa6k listed in /v1/api-keys/ pages 1-3: 0
+## Azure, subscription 507fb9e4-adf6-4813-aee4-793198e23390
+az group exists abs-cli5-cli-12050546 -> false
+az group exists abs-cli5-az-12050555 -> false
+Entra app 91c5d452-9176-49bb-b5e4-223df70cddd2 -> ERROR: Resource '91c5d452-9176-49bb-b5e4-223df70cddd2' does not exist or one of its queried reference-property objects are not present.
+Entra app 6ccbbc0c-062b-47ea-aaca-5255cfbd4ebc -> ERROR: Resource '6ccbbc0c-062b-47ea-aaca-5255cfbd4ebc' does not exist or one of its queried reference-property objects are not present.
+deleted vault abs5clif15f7c -> 0 left
+deleted vault abs5az03906f -> 0 left
+Abstract-sentinel role grants made by the lab operator (340) were inside the two groups and went with them.

@@ -24,9 +24,12 @@ from collections import Counter
 from html import escape as e
 from pathlib import Path
 
+from urllib.parse import quote
+
 from . import lanes, settings_sample
 from . import page as kit
 from tools.sentinel_playbook import settings_ref
+from tools.templates import homes
 
 REPO = kit.REPO
 FOLDER = "azure-destination-sentinel-solution"
@@ -36,13 +39,16 @@ PROOF = Path(__file__).resolve().parent / "arm_proof.json"
 SHOTS_OLD = REPO / "tools/sentinel_playbook/shots"
 
 DEPLOYMENT = "azure-destination-sentinel-solution"
-RAW = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/azuredeploy.json"
-RAW_UI = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/createUiDefinition.json"
-CLONE = "https://github.com/IamABS3C/abstract-cloud-templates"
-DEPLOY_BUTTON = ("https://portal.azure.com/#create/Microsoft.Template/uri/"
-                 "https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F"
-                 "azure-destination-sentinel-solution%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com"
-                 "%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2Fazure-destination-sentinel-solution%2FcreateUiDefinition.json")
+# Public addresses from tools/templates/homes.json: the solution publishes to the destinations repository.
+RAW = homes.raw_file(f"templates/azure/{FOLDER}/azuredeploy.json")
+RAW_UI = homes.raw_file(f"templates/azure/{FOLDER}/createUiDefinition.json")
+# The Bicep route clones the onboarding repository, which still carries the solution folder: its blocks were proven in
+# the lab from that clone (proof.json is keyed by the printed command), and moving the clone to the destinations
+# repository needs that lab run again (tools/sentinel_walkthrough/lab.py, a scratch resource group).
+CLONE = homes.repo_url("onboarding")
+CLONE_CD = f"cd {homes.repo_of('onboarding').split('/')[1]}/templates/azure/{FOLDER}"
+DEPLOY_BUTTON = ("https://portal.azure.com/#create/Microsoft.Template/uri/" + quote(RAW, safe="")
+                 + "/createUIDefinitionUri/" + quote(RAW_UI, safe=""))
 MANUAL_APP = "../sentinel-manual/#app"
 
 LEARN = {
@@ -540,6 +546,7 @@ LAB_SWAP = [
     (re.compile(r"/resourceGroups/[^/]+", re.I), "/resourceGroups/<resource-group>"),
     (re.compile(r"abstract-sentinel-[a-z0-9]{13}\b"), WS),
     (re.compile(r"\bsentinel-ws-example\b"), WS),   # the scratch workspace of the 2026-12-03 record
+    (re.compile(r"\babs-r5-arm-\d{4}-\d{4}-ws\b"), WS),   # the scratch workspaces of the round 5 records
 ]
 
 
@@ -748,7 +755,7 @@ def s1_what(facts: dict) -> str:
         "everything else, which leaves Check Point out.</li>"
         "<li>Monitoring Metrics Publisher on the rule for the Abstract app, and a diagnostic setting that sends the rule's ingestion errors to <code>DCRLogErrors</code>.</li>"
         "<li>The Sentinel content package Abstract Security for Microsoft Sentinel: the data connector tile, the ASim_AbstractEvent parser, six analytics rules "
-        "(two of them on), four hunting queries, one workbook (Abstract Security for Microsoft Sentinel, with eight tabs) and one automation rule (off).</li></ul>")
+        "(two of them on), four hunting queries, four workbooks (Operations, Detection &amp; Response, Cost &amp; Value, and Discovery &amp; Assessment, linked to each other) and one automation rule (off).</li></ul>")
     body = (f"<p>One template file, <code>azuredeploy.json</code>, sets up the Azure side of the Abstract Security destination for Microsoft Sentinel "
             "and installs the Abstract content in your workspace. This guide follows one source from start to finish: Check Point firewalls, "
             "which send CEF. For any other source, <a href='#vendors'>Every vendor</a> lists each lane option and what to change in the "
@@ -784,7 +791,7 @@ def s2_get(facts: dict, proof: dict) -> str:
         "<p><b>From the Bicep source instead.</b> The file is built from <code>main.bicep</code>, <code>family-dcr.bicep</code> and "
         "<code>playbook-grants.bicep</code>, which read <code>../azure-destination-sentinel</code>, "
         "<code>../_modules</code> and <code>content/</code>. Clone the whole repository, not only this folder:</p>"
-        + kit.code(f"git clone {CLONE}\ncd abstract-cloud-templates/templates/azure/azure-destination-sentinel-solution") +
+        + kit.code(f"git clone {CLONE}\n{CLONE_CD}") +
         "<p>Building the Bicep gives the same template as the file above. The bytes differ only in how a few non-ASCII characters are written "
         "(the published file writes them as <code>\\u</code> escapes), so compare the parsed JSON:</p>"
         + kit.code("diff <(az bicep build --file main.bicep --stdout | jq -S .) <(jq -S . azuredeploy.json) && echo same")
@@ -959,7 +966,7 @@ def s5_deploy() -> str:
                  "Use this when you keep the template in your own repository and build it yourself. Run it from the clone of step 2.",
                  kit.tabs([
                      ("Azure CLI", kit.code(
-                         "cd abstract-cloud-templates/templates/azure/azure-destination-sentinel-solution\n\n"
+                         f"{CLONE_CD}\n\n"
                          "az deployment group what-if \\\n  --resource-group <resource-group> \\\n"
                          f"  --name {DEPLOYMENT} \\\n  --template-file main.bicep \\\n  --parameters @checkpoint.parameters.json\n\n"
                          "az deployment group create \\\n  --resource-group <resource-group> \\\n"
@@ -967,7 +974,7 @@ def s5_deploy() -> str:
                          "  --parameters @checkpoint.parameters.json")
                       + "<p>The Azure CLI installs the Bicep CLI the first time it needs it. The JSON parameters file works with Bicep unchanged.</p>"),
                      ("Azure PowerShell", "<span class='tag src'>From Microsoft Learn</span>" + kit.code(
-                         "cd abstract-cloud-templates/templates/azure/azure-destination-sentinel-solution\n\n"
+                         f"{CLONE_CD}\n\n"
                          "New-AzResourceGroupDeployment `\n  -ResourceGroupName \"<resource-group>\" `\n"
                          f"  -Name \"{DEPLOYMENT}\" `\n  -Mode Incremental `\n  -TemplateFile ./main.bicep `\n"
                          "  -TemplateParameterFile ./checkpoint.parameters.json")

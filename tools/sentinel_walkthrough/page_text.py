@@ -42,14 +42,14 @@ ROLES = [
 ]
 
 COUNTS = [("1", "deployment, run again to change a choice"), ("1", "Data Collection Endpoint"), ("1", "Data Collection Rule, plus one per lane family you split off"),
-          ("1", "custom table, AbstractEventLogs_CL"), ("6", "analytics rules, installed off"), ("1", "workbook with 8 tabs, The case first, and 4 hunting queries")]
+          ("1", "custom table, AbstractEventLogs_CL"), ("6", "analytics rules, installed off"), ("4", "workbooks, linked to each other, and 4 hunting queries")]
 
 ADDED = [
     "A Data Collection Endpoint (abstract-dce) and a Data Collection Rule (abstract-dcr) that Abstract sends to.",
     "The custom table AbstractEventLogs_CL, and the vendor tables your choices write (OktaV2_CL, CrowdStrikeHostsV2_CL, the three Cisco Umbrella tables): created if missing. Every run also sets those tables' columns to the template's schema.",
     "Monitoring Metrics Publisher for the Abstract app, on the rule only.",
     "A diagnostic setting that sends the rule's ingestion errors to DCRLogErrors.",
-    "The content package Abstract Security for Microsoft Sentinel: a data connector tile, the ASim_AbstractEvent parser, six analytics rules (off), four hunting queries and one workbook, Abstract Security for Microsoft Sentinel, with eight tabs.",
+    "The content package Abstract Security for Microsoft Sentinel: a data connector tile, the ASim_AbstractEvent parser, six analytics rules (off), four hunting queries and four workbooks, linked to each other: Operations, Detection & Response, Cost & Value, and Discovery & Assessment.",
     "Installed by default unless you clear it: the three playbooks, Abstract Security - Enrich Incident (Logic App Abstract-Enrich-Incident), Abstract Security - ASTRO Verdict (Logic App Abstract-Verdict) and Abstract Security - Tune at Source (Logic App Abstract-Tune-At-Source), each with a Sentinel connection, and the automation rule Abstract Security - Label Abstract incidents (off).",
     "Only if you choose them: a Key Vault for the Abstract API key, the app registration, the Content hub solutions, and the Abstract destinations.",
 ]
@@ -76,10 +76,12 @@ WAYS = [
      "A browser.", "Delete each resource you created."),
     ("manual-cli", "By hand with the Azure CLI", "Building one resource at a time from a shell.", "Azure CLI 2.60 or later.", "Delete each resource you created."),
     ("manual-powershell", "By hand with Azure PowerShell", "Building one resource at a time from PowerShell.", "The Az module.", "Delete each resource you created."),
-    ("menu-cli", "Menu installer with the Azure CLI", "A guided run in Cloud Shell: numbered menus, every question explained with a default, a preview before each change.",
-     "Azure Cloud Shell (Bash), or Bash with the Azure CLI signed in.", "Menu item 8 removes what the menu created."),
-    ("menu-powershell", "Menu installer with Azure PowerShell", "The same guided menu in PowerShell 7, for teams that run Azure from PowerShell.",
-     "Azure Cloud Shell (PowerShell), or PowerShell 7 with the Az module signed in.", "Menu item 8 removes what the menu created."),
+    ("menu-cli", "abstract-sentinel, started from Bash", "A guided run in Cloud Shell: one line starts a full-screen menu, every question explained with a default, "
+     "a preview before each change, and a command for every menu choice.",
+     "Azure Cloud Shell (Bash), or Bash with the Azure CLI signed in. The start installs PowerShell 7 for you when it is missing.",
+     "Remove, in each section, takes out what the tool created."),
+    ("menu-powershell", "abstract-sentinel, started from PowerShell", "The same tool and menu, started from PowerShell 7, for teams that run Azure from PowerShell.",
+     "Azure Cloud Shell (PowerShell), or PowerShell 7 signed in to Azure.", "Remove, in each section, takes out what the tool created."),
 ]
 RECOMMEND = ("Use the ARM template, through the Deploy to Azure form. It is the complete deployment: one run builds the Azure side, the vendor tables and the content, "
              "counts each rule's dataflows before it changes anything, and can also register the app, install the Content hub solutions and create the Abstract destination. "

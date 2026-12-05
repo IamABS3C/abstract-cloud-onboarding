@@ -1,0 +1,441 @@
+# abstract-sentinel lab, engine cli, 2026-12-05T05:50:42Z
+# resource group abs-cli5-cli-12050546 (scratch), workspace abs-cli5-cli-ws
+
+$ abstract-sentinel deploy --items parser,workbook,rules,hunt-rare-product --what-if
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-cli-12050546
+  Workspace        abs-cli5-cli-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T055044Z.log
+
+Parser ASim_AbstractEvent
+  A workspace function that reads Abstract's events in the ASIM shape. The hunting queries and the
+  workbook that call it install it with them.
+  Needs: A Log Analytics workspace with Microsoft Sentinel in this resource group.
+  Template _pieces/azure-destination-sentinel-solution/parser/azuredeploy.json (sha256
+  f23f5f6001c5...), deployment abstract-piece-parser, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     2
+  Ignore     6
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/providers/Microsoft.SecurityInsights/metadata/Parser-a747a581-030c-585b-b7fe-0d56a851727b
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/savedSearches/ASim_AbstractEvent
+  CHECK  Preview (--what-if): nothing changed.
+
+Workbooks Abstract Security for Microsoft Sentinel (all four)
+  The four Abstract workbooks, linked to each other: Operations, Detection & Response, Cost & Value,
+  and Discovery & Assessment. Installs the parser the beforehand two call.
+  Needs: A Log Analytics workspace with Microsoft Sentinel in this resource group.
+  Template _pieces/azure-destination-sentinel-solution/workbook/azuredeploy.json (sha256
+  e732c3214bda...), deployment abstract-piece-workbook, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     10
+  Ignore     6
+    Create  Microsoft.Insights/workbooks/25d3f4c7-8852-52db-bf7f-fd2cbc220be1
+    Create  Microsoft.Insights/workbooks/6eae083d-9804-5b60-bcbe-f68d6d814198
+    Create  Microsoft.Insights/workbooks/7aaf9368-62fb-55c9-aae7-e3b0c84a8bcd
+    Create  Microsoft.Insights/workbooks/bb2a18f1-e173-5983-a488-109349fd62ad
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/providers/Microsoft.SecurityInsights/metadata/Parser-a747a581-030c-585b-b7fe-0d56a851727b
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/providers/Microsoft.SecurityInsights/metadata/Workbook-59e94ace-6acd-5732-a851-b59b4736b6f0
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/providers/Microsoft.SecurityInsights/metadata/Workbook-8035733e-31c0-5561-b0b0-121fafff0c54
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/providers/Microsoft.SecurityInsights/metadata/Workbook-92def374-f80c-5711-8a69-b6f73b6e486e
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/providers/Microsoft.SecurityInsights/metadata/Workbook-e6ac7df5-deb4-5021-bcfa-4407638d801c
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/savedSearches/ASim_AbstractEvent
+  CHECK  Preview (--what-if): nothing changed.
+
+Abstract Security - High or Critical event
+  Identifies Abstract Security events of High or Critical severity. One alert per event, with
+  AbstractInsightId as a custom detail for the Verdict playbook.
+  Needs: A Log Analytics workspace with Microsoft Sentinel in this resource group.
+  Template _pieces/azure-destination-sentinel-solution/rule-high-or-critical/azuredeploy.json (sha256
+  906e9c720771...), deployment abstract-piece-rule-high-or-critical, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     2
+  Ignore     6
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/providers/Microsoft.SecurityInsights/alertRules/c0543ccb-b53d-5e56-917f-9210def2c413
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-c0543ccb-b53d-5e56-917f-9210def2c413
+  CHECK  Preview (--what-if): nothing changed.
+
+Abstract Security - Repeated auth failures followed by success
+  Identifies a likely successful brute force or password spray: many failed authentication events
+  followed by a success from the same source IP within a short window, in Abstract authentication
+  events (ASim_AbstractEvent). Tune the EventResult terms to your products.
+  Needs: A Log Analytics workspace with Microsoft Sentinel in this resource group.
+  Template _pieces/azure-destination-sentinel-solution/rule-repeated-auth-failures/azuredeploy.json
+  (sha256 7ce2a7dcf9e0...), deployment abstract-piece-rule-repeated-auth-failures, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     2
+  Ignore     6
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/providers/Microsoft.SecurityInsights/alertRules/7918c399-841e-5466-ade1-8dc5ac08a6c5
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-7918c399-841e-5466-ade1-8dc5ac08a6c5
+  CHECK  Preview (--what-if): nothing changed.
+
+Abstract Security - Finding
+  Identifies Abstract Security findings delivered to ASimAlertEventLogs. One alert per finding, with
+  the finding's own name and severity and AbstractInsightId as a custom detail for the Verdict
+  playbook.
+  Needs: A Log Analytics workspace with Microsoft Sentinel in this resource group.
+  Template _pieces/azure-destination-sentinel-solution/rule-finding/azuredeploy.json (sha256
+  f12bd4e27c7f...), deployment abstract-piece-rule-finding, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     2
+  Ignore     6
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/providers/Microsoft.SecurityInsights/alertRules/39247486-937c-5d06-bb48-49211a154781
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-39247486-937c-5d06-bb48-49211a154781
+  CHECK  Preview (--what-if): nothing changed.
+
+Abstract Security - Data stopped arriving
+  Identifies sources (vendor and product) that sent at least 20 events to a table in the last two days
+  and have been quiet there for 3 to 4 hours. One alert per source and table, so each silence alerts
+  once. Microsoft's SentinelHealth table covers connectors that poll, not data that Abstract sends.
+  Needs: A Log Analytics workspace with Microsoft Sentinel in this resource group.
+  Template _pieces/azure-destination-sentinel-solution/rule-data-stopped/azuredeploy.json (sha256
+  dd0ec6872e19...), deployment abstract-piece-rule-data-stopped, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     2
+  Ignore     6
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/providers/Microsoft.SecurityInsights/alertRules/a8979ebf-506b-5961-8d6a-14d6c6d04cbb
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-a8979ebf-506b-5961-8d6a-14d6c6d04cbb
+  CHECK  Preview (--what-if): nothing changed.
+
+Abstract Security - New source seen
+  Identifies sources (vendor and product) whose beforehand Abstract event in 14 days arrived in the
+  last hour: a new integration, a changed route or a newly enabled product. One alert per source; on a
+  new workspace every source is new once.
+  Needs: A Log Analytics workspace with Microsoft Sentinel in this resource group.
+  Template _pieces/azure-destination-sentinel-solution/rule-new-source/azuredeploy.json (sha256
+  d1f235c51771...), deployment abstract-piece-rule-new-source, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     2
+  Ignore     6
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/providers/Microsoft.SecurityInsights/alertRules/6126efee-c110-5e32-9653-e66192fc6c77
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-6126efee-c110-5e32-9653-e66192fc6c77
+  CHECK  Preview (--what-if): nothing changed.
+
+Abstract Security - Ingestion errors
+  Identifies events Azure refused on the Abstract stream in the last hour because of their schema,
+  size or transformation (DCRLogErrors). One alert per data collection rule, stream and operation.
+  Needs: A Log Analytics workspace with Microsoft Sentinel in this resource group.
+  Template _pieces/azure-destination-sentinel-solution/rule-ingestion-errors/azuredeploy.json (sha256
+  b391dd429621...), deployment abstract-piece-rule-ingestion-errors, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     2
+  Ignore     6
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/providers/Microsoft.SecurityInsights/alertRules/8c0dfe7d-54e5-5356-8616-1709a3724040
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-8c0dfe7d-54e5-5356-8616-1709a3724040
+  CHECK  Preview (--what-if): nothing changed.
+
+Abstract Security - Rare or newly-seen product activity
+  A hunting query, saved in the workspace under Hunting. Installs the parser it calls with it.
+  Needs: A Log Analytics workspace with Microsoft Sentinel in this resource group.
+  Template _pieces/azure-destination-sentinel-solution/hunt-rare-product/azuredeploy.json (sha256
+  9af36885a4fe...), deployment abstract-piece-hunt-rare-product, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     4
+  Ignore     6
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/providers/Microsoft.SecurityInsights/metadata/HuntingQuery-b0622120-583b-52dd-ad91-584ac3d09df4
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/providers/Microsoft.SecurityInsights/metadata/Parser-a747a581-030c-585b-b7fe-0d56a851727b
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/savedSearches/Abstract_RareProduct
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/savedSearches/ASim_AbstractEvent
+  CHECK  Preview (--what-if): nothing changed.
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T055044Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T055044Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "deploy",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T05:51:05.2042550Z",
+   "section": "content",
+   "item": "parser",
+   "action": "install",
+   "result": "preview",
+   "detail": "Create 2, Ignore 6"
+  },
+  {
+   "time": "2026-12-05T05:51:25.2167290Z",
+   "section": "content",
+   "item": "workbook",
+   "action": "install",
+   "result": "preview",
+   "detail": "Create 10, Ignore 6"
+  },
+  {
+   "time": "2026-12-05T05:51:44.4403850Z",
+   "section": "content",
+   "item": "rule-high-or-critical",
+   "action": "install",
+   "result": "preview",
+   "detail": "Create 2, Ignore 6"
+  },
+  {
+   "time": "2026-12-05T05:52:03.1296940Z",
+   "section": "content",
+   "item": "rule-repeated-auth-failures",
+   "action": "install",
+   "result": "preview",
+   "detail": "Create 2, Ignore 6"
+  },
+  {
+   "time": "2026-12-05T05:52:21.8499700Z",
+   "section": "content",
+   "item": "rule-finding",
+   "action": "install",
+   "result": "preview",
+   "detail": "Create 2, Ignore 6"
+  },
+  {
+   "time": "2026-12-05T05:52:40.2228150Z",
+   "section": "content",
+   "item": "rule-data-stopped",
+   "action": "install",
+   "result": "preview",
+   "detail": "Create 2, Ignore 6"
+  },
+  {
+   "time": "2026-12-05T05:52:57.9632650Z",
+   "section": "content",
+   "item": "rule-new-source",
+   "action": "install",
+   "result": "preview",
+   "detail": "Create 2, Ignore 6"
+  },
+  {
+   "time": "2026-12-05T05:53:16.2743050Z",
+   "section": "content",
+   "item": "rule-ingestion-errors",
+   "action": "install",
+   "result": "preview",
+   "detail": "Create 2, Ignore 6"
+  },
+  {
+   "time": "2026-12-05T05:53:34.3946270Z",
+   "section": "content",
+   "item": "hunt-rare-product",
+   "action": "install",
+   "result": "preview",
+   "detail": "Create 4, Ignore 6"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel deploy --items parser,workbook,rules,hunt-rare-product --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-cli-12050546
+  Workspace        abs-cli5-cli-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T055337Z.log
+
+Parser ASim_AbstractEvent
+  A workspace function that reads Abstract's events in the ASIM shape. The hunting queries and the
+  workbook that call it install it with them.
+  Needs: A Log Analytics workspace with Microsoft Sentinel in this resource group.
+  Template _pieces/azure-destination-sentinel-solution/parser/azuredeploy.json (sha256
+  f23f5f6001c5...), deployment abstract-piece-parser, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     2
+  Ignore     6
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/providers/Microsoft.SecurityInsights/metadata/Parser-a747a581-030c-585b-b7fe-0d56a851727b
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/savedSearches/ASim_AbstractEvent
+
+About to change: install Parser ASim_AbstractEvent in abs-cli5-cli-12050546
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  OK     Parser ASim_AbstractEvent: deployment abstract-piece-parser succeeded in 33 s
+  ERROR  _pieces/azure-destination-sentinel-solution/workbook/azuredeploy.json does not match the manifest (sha256 a2b63e2298f1536c3702c34d4deb51175f480d3f0ff1399fa289dc6b1fec15dd, expected e732c3214bda0aba882f82562117a45833e5f5b8094157cccee13fc9977a37f6). The download is damaged or the file was changed; nothing was deployed.
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T055337Z.html
+# exit code 1
+# run record abstract-sentinel-20261205T055337Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "deploy",
+ "exitCode": 1,
+ "steps": [
+  {
+   "time": "2026-12-05T05:54:32.9311240Z",
+   "section": "content",
+   "item": "parser",
+   "action": "install",
+   "result": "changed",
+   "detail": "template sha256 f23f5f6001c5114e6752ae3dac39ecc59ab1686ec5fb7b3ef3342bec0f9b127c; Create 2, Ignore 6; 33 s"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T05:54:32.9113710Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-cli-12050546/providers/Microsoft.Resources/deployments/abstract-piece-parser",
+   "name": "abstract-piece-parser"
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel content status --items parser,workbook,rules,hunt-rare-product
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-cli-12050546
+  Workspace        abs-cli5-cli-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T055435Z.log
+
+6. Content: status
+  OK     parser                             installed         deployed 12/05/2026 05:54:03, same template as the catalog
+  workbook not installed no deployment record
+  rule-high-or-critical not installed no deployment record
+  rule-repeated-auth-failures not installed no deployment record
+  rule-finding not installed no deployment record
+  rule-data-stopped not installed no deployment record
+  rule-new-source not installed no deployment record
+  rule-ingestion-errors not installed no deployment record
+  hunt-rare-product not installed no deployment record
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T055435Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T055435Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "content status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T05:54:38.6596270Z",
+   "section": "content",
+   "item": "parser",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/05/2026 05:54:03, same template as the catalog"
+  },
+  {
+   "time": "2026-12-05T05:54:39.0054780Z",
+   "section": "content",
+   "item": "workbook",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T05:54:39.3138750Z",
+   "section": "content",
+   "item": "rule-high-or-critical",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T05:54:39.7922840Z",
+   "section": "content",
+   "item": "rule-repeated-auth-failures",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T05:54:40.2800400Z",
+   "section": "content",
+   "item": "rule-finding",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T05:54:40.6059210Z",
+   "section": "content",
+   "item": "rule-data-stopped",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T05:54:40.9412130Z",
+   "section": "content",
+   "item": "rule-new-source",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T05:54:41.3137770Z",
+   "section": "content",
+   "item": "rule-ingestion-errors",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T05:54:41.6294850Z",
+   "section": "content",
+   "item": "hunt-rare-product",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel content update --items rule-finding --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-cli-12050546
+  Workspace        abs-cli5-cli-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T055443Z.log
+
+6. Content: update
+  CHECK  Abstract Security - Finding is not installed; nothing to update. Install it instead.
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T055443Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T055443Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "content update",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T05:54:46.6863690Z",
+   "section": "content",
+   "item": "rule-finding",
+   "action": "update",
+   "result": "skipped",
+   "detail": "not installed"
+  }
+ ],
+ "created": [],
+ "removed": []
+}

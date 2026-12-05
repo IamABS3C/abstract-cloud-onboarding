@@ -1,0 +1,11 @@
+{
+ "what": "ARM guide what-if re-record after the last round 5 template change (API connector paging, claims list removed), Check Point parameters file",
+ "scratch_group": "abs-r5-arm-1205-1154",
+ "template_sha256": "6ee752685103abb00c4054041af1abeb770cf32311d86b4e01a52565af5c0c8b",
+ "status": "Succeeded",
+ "counts": {
+  "Create": 65,
+  "Ignore": 2
+ },
+ "baseline": "A new scratch group holding only a Log Analytics workspace with Microsoft Sentinel on; principalId was a first-party service principal's object id (what-if only, nothing granted)."
+}

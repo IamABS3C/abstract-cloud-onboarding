@@ -25,7 +25,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 import yaml
 
-from . import links
+from . import homes, links
 from .check_links import broken
 from .model import load_all
 
@@ -43,7 +43,7 @@ DENIED = ["*.tfvars", "*.tfstate*", ".terraform", "internal", "backend.tf",
           "*.log", ".npmrc", ".terraformrc", "AGENTS.md", "CLAUDE.md", "GEMINI.md"]
 ALLOWED = ["*.tfvars.example"]
 ROOT_FILES = ["LICENSE", "SECURITY.md"]
-SHARED_DIRS = ["_modules", "_snippets", "_pieces"]
+SHARED_DIRS = ["_modules", "_snippets", "_pieces", "_cli"]
 
 # The allowlist. A template folder publishes, at its top level, the exact names its cloud's layout
 # lists (spec §1) plus the shared globs; below the top level (terraform/, diagrams/...) only the
@@ -77,7 +77,11 @@ SHARED_GLOBS = {"_modules": ["*.bicep", "*.tf", "*.md", "*.sh", "*.kql", "*.json
                 "_snippets": ["*.yaml", "*.md"],
                 # One Deploy to Azure template per piece of a template (tools/sentinel-solution/pieces): <template>/<id>/azuredeploy.json
                 # and createUiDefinition.json, and <template>/catalog.json. Outside the template folders, which arm-ttk tests whole.
-                "_pieces": ["azuredeploy.json", "createUiDefinition.json", "catalog.json"]}               # aws CloudFormation fragments
+                "_pieces": ["azuredeploy.json", "createUiDefinition.json", "catalog.json"],
+                # abstract-sentinel, the Sentinel solution's installer (tools/sentinel-solution/cli/build_cli.py): the module, its two
+                # one-line starts, the version manifest with every file's sha256, and the Discovery script and queries it runs.
+                "_cli": ["AbstractSentinel.psm1", "AbstractSentinel.psd1", "install.ps1", "install.sh", "manifest.json", "assessment.kql",
+                         "assessment.json", "Get-SentinelInventory.ps1"]}               # aws CloudFormation fragments
 DOCS_GLOBS = ["*.md", "*.png", "*.svg", "*.drawio"]
 # The customer guides built as static pages (served by GitHub Pages from the mirror's docs/), by exact folder: the page,
 # its WebP screenshots, and the released files it offers for download (tools/templates/tests/test_sentinel_guide.py
@@ -574,9 +578,12 @@ def _template_url_problems(rel: Path, text: str, suffix: str) -> list[str]:
     return found
 
 
-def check_mirror(out: Path, name_patterns: str | None = None) -> list[str]:
+def check_mirror(out: Path, name_patterns: str | None = None, repo: str | None = None) -> list[str]:
     """Every problem in a built mirror: broken or foreign links, and the content gates. With no
-    name_patterns the restricted-name gate cannot run, and that is itself a problem (fail closed)."""
+    name_patterns the restricted-name gate cannot run, and that is itself a problem (fail closed).
+    repo is the public repository the build is for (the onboarding mirror by default). A link into the
+    other public home in tools/templates/homes.json is that home's to check, when it is published."""
+    repo = repo or links.MIRROR
     _, problems = broken(out)
     problems = [f"broken relative link: {p}" for p in problems]
     problems += _content_problems(out, name_patterns)
@@ -597,7 +604,7 @@ def check_mirror(out: Path, name_patterns: str | None = None) -> list[str]:
                 continue
             gh = _github_target(u)
             if gh is not None:
-                problems += [f"{rel}: {p}" for p in _github_link_problems(out, url, *gh)]
+                problems += [f"{rel}: {p}" for p in _github_link_problems(out, url, *gh, mirror=repo)]
                 continue
             if u.netloc == "shell.cloud.google.com":
                 q = {k: v[0] for k, v in parse_qs(u.query).items()}
@@ -611,7 +618,9 @@ def check_mirror(out: Path, name_patterns: str | None = None) -> list[str]:
             elif u.netloc == "portal.azure.com":
                 for raw in re.findall(r"https%3A%2F%2Fraw\.githubusercontent\.com[^/]+", url):
                     target = unquote(raw)
-                    prefix = f"https://raw.githubusercontent.com/{links.MIRROR}/{links.BRANCH}/"
+                    prefix = f"https://raw.githubusercontent.com/{repo}/{links.BRANCH}/"
+                    if _sibling_home(target, repo):
+                        continue
                     if not target.startswith(prefix):
                         problems.append(f"{rel}: Deploy to Azure link loads {target}")
                     elif not (out / target[len(prefix):]).is_file():
@@ -634,14 +643,28 @@ def _github_target(u) -> tuple[str, str, list[str]] | None:
     return ("raw" if u.netloc == "raw.githubusercontent.com" else "web", f"{parts[0]}/{parts[1]}", parts[2:])
 
 
-def _github_link_problems(out: Path, url: str, kind: str, repo: str, rest: list[str]) -> list[str]:
+def _sibling_home(url: str, repo: str) -> bool:
+    """True for a raw or web URL, on BRANCH, into the OTHER public home named in homes.json."""
+    for other in homes.known_repos() - {repo.lower()}:
+        for host in ("https://raw.githubusercontent.com/", "https://github.com/"):
+            if url.lower().startswith(f"{host}{other}/") or url.lower() == f"{host}{other}":
+                return True
+    return False
+
+
+def _github_link_problems(out: Path, url: str, kind: str, repo: str, rest: list[str], mirror: str | None = None) -> list[str]:
     """A link into one of our repositories must be the mirror (compared by owner/repo, ignoring
     case, so a `-archive` sibling or a lowercased owner is still caught); a mirror link to a file
-    must be on BRANCH and name something the mirror contains. Other owners are external links."""
-    owner = links.MIRROR.split("/")[0]
+    must be on BRANCH and name something the mirror contains. Other owners are external links.
+    A link into the other public home in homes.json (exact owner/repo) is left to that home's own check."""
+    mirror = mirror or links.MIRROR
+    owner = mirror.split("/")[0]
     if repo.split("/")[0].lower() != owner.lower():
         return []
-    if repo.lower() != links.MIRROR.lower():
+    if repo.lower() in homes.known_repos() - {mirror.lower()}:
+        branch = rest[1] if kind == "web" and len(rest) >= 2 and rest[0] in ("blob", "tree") else (rest[0] if kind == "raw" and rest else links.BRANCH)
+        return [] if branch == links.BRANCH else [f"link into {repo} is not on {links.BRANCH}: {url}"]
+    if repo.lower() != mirror.lower():
         return [f"{'raw link' if kind == 'raw' else 'link'} into another repository: {url}"]
     if kind == "raw":
         branch, path, want = (rest[0] if rest else ""), rest[1:], "file"

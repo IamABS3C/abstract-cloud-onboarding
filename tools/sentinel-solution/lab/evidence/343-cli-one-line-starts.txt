@@ -1,0 +1,10 @@
+# One-line starts, 2026-12-05T07:12:39Z: install.ps1 (irm | iex) and install.sh (curl | bash) served from templates/azure over http://127.0.0.1 (a stand-in for the public address, which is not published yet), a tampered module refused, and two old menu commands handed over. pytest output:
+tools/sentinel-solution/test_cli.py::test_one_line_starts_install_verify_and_start PASSED [ 12%]
+tools/sentinel-solution/test_cli.py::test_one_line_start_refuses_a_tampered_file PASSED [ 25%]
+tools/sentinel-solution/test_cli.py::test_old_menu_names_hand_over_to_abstract_sentinel[abstract-sentinel-menu.sh] PASSED [ 37%]
+tools/sentinel-solution/test_cli.py::test_old_menu_names_hand_over_to_abstract_sentinel[abstract-sentinel-menu.ps1] PASSED [ 50%]
+tools/sentinel-solution/test_cli.py::test_old_menu_names_hand_over_to_abstract_sentinel[abstract-discovery-menu.sh] PASSED [ 62%]
+tools/sentinel-solution/test_cli.py::test_old_menu_names_hand_over_to_abstract_sentinel[abstract-discovery-menu.ps1] PASSED [ 75%]
+tools/sentinel-solution/test_cli.py::test_an_old_menu_command_still_works[abstract-sentinel-menu.sh] PASSED [ 87%]
+tools/sentinel-solution/test_cli.py::test_an_old_menu_command_still_works[abstract-sentinel-menu.ps1] PASSED [100%]
+====================== 8 passed, 10 deselected in 19.00s =======================

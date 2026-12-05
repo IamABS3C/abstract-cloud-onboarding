@@ -64,11 +64,12 @@ def test_every_deploy_to_azure_link_loads_the_mirror_on_its_branch(page):
 
     portal = re.findall(r'href="(https://portal\.azure\.com/#create/[^"]+)"', page)
     assert len(portal) >= 5
-    prefix = f"https://raw.githubusercontent.com/{links.MIRROR}/{links.BRANCH}/"
+    from tools.templates import homes
+    prefixes = tuple(f"https://raw.githubusercontent.com/{repo}/{links.BRANCH}/" for repo in (links.MIRROR, homes.DESTINATIONS))
     for href in portal:
         raws = [unquote(r) for r in re.findall(r"https%3A%2F%2Fraw\.githubusercontent\.com[^/]+", html.unescape(href))]
         assert raws, href
-        assert all(r.startswith(prefix) for r in raws), raws
+        assert all(r.startswith(prefixes) for r in raws), raws
 
 
 def test_installer_is_offered_and_published():

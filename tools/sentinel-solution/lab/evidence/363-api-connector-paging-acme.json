@@ -1,0 +1,19 @@
+{
+ "what": "Paging probe against ACME k5ZkaL1zrx in scratch group abs-r5-paging-1205: one rules poller (GET /v3/rules/, sort_by=name) with CCF CountBasedPaging, pageSize 500, pageNumberParaName page_number, pageSizeParameterName page_size, 5-minute window.",
+ "attempt1": "Also setting totalResultsJsonPath $.total_count and pageNumberJsonPath $.page_number: refused at create, HTTP 400 'Connectivity check failed ... Status code:RES40002, Message:Missing PageCountPath from config'. The Abstract API returns no page count.",
+ "attempt2_rows_per_poll": [
+  {
+   "poll": "2026-12-05T06:09Z",
+   "rows": 1500,
+   "distinct_rule_ids": 1000
+  },
+  {
+   "poll": "2026-12-05T06:17Z",
+   "rows": 1500,
+   "distinct_rule_ids": 1000
+  }
+ ],
+ "api_total_count": 1000,
+ "reading": "Every poll stored 1500 rows for 1000 rules: one page of 500 twice. This matches the pattern measured on the mock in November (a first request with no page number, then page 1, then page 2; the API serves page 1 for no page number). CCF accepts the header and pages, but CountBasedPaging duplicates the first page against this API, so the shipped pollers make one call without paging (rules page_size 1000 = the whole list on ACME).",
+ "shipped_alternative_proven": "evidence 354: one call per poll, rules 1000 rows = 1000 distinct = total_count, in four polls."
+}

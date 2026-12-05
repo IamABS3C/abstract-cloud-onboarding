@@ -1,0 +1,490 @@
+# abstract-sentinel lab, engine az, 2026-12-05T06:33:14Z, resource group abs-cli5-az-12050555 (scratch), templates from /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/cli5/azure-snap
+
+$ abstract-sentinel abstract install --items destination --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T063328Z.log
+
+8. Abstract: install
+  CHECK  Key Vault would not give this account the secret abstract-sentinel-client-secret (HTTP 403). Reading it needs Key Vault Secrets User on the vault; this tool never grants it.
+
+Preview (what-if)
+  Create  a new client secret for app abs-cli5-az-app (valid 1 year) for the Abstract destination; never shown
+  Store   it in Key Vault abs5az03906f as abstract-sentinel-client-secret
+
+About to change: add a client secret to the app abs-cli5-az-app
+  OK     Created a new client secret and stored it in Key Vault.
+  CHECK  Key Vault would not give this account the secret abstract-api-key (HTTP 403). Reading it needs Key Vault Secrets User on the vault; this tool never grants it.
+[33;1mWARNING: 
+        There are currently no extension vaults registered.
+        At least one vault must be registered before SecretManagement can add or retrieve secrets.
+        You can download SecretManagement extension vault modules from PowerShellGallery.
+        https://aka.ms/SecretManagementVaults
+        [0m
+
+Preview (what-if)
+  Create  destination 'abstract-sentinel-lab-az-abs-cli5-az-12050555' on https://api.abstractsecurity.app, vendor account k5ZkaL1zrx
+          integration default.azure_sentinel_destination.0_1_1, off
+          tenant_id                  35939e4f-8ad1-41ce-a965-5e49941737bb
+          client_id                  6ccbbc0c-062b-47ea-aaca-5255cfbd4ebc
+          data_collection_endpoint   https://abstract-dce-5gi1.eastus-1.ingest.monitor.azure.com
+          data_collection_rule_id    dcr-47e90200221546cabfe1bafcd265c636
+          log_stream_name            Custom-AbstractEventLogs_CL
+          client_secret              (from Key Vault, hidden)
+
+About to change: create the Abstract destination
+  OK     Created destination scZQzGqhyqypNobHcKuwc and read it back: tenant, client ID, endpoint, rule ID and stream match.
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T063328Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T063328Z.json
+{
+ "engine": "Az PowerShell",
+ "command": "abstract install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:33:43.4021780Z",
+   "section": "identity",
+   "item": "app",
+   "action": "secret",
+   "result": "changed",
+   "detail": "new client secret for 6ccbbc0c-062b-47ea-aaca-5255cfbd4ebc, stored in Key Vault"
+  },
+  {
+   "time": "2026-12-05T06:33:55.5607550Z",
+   "section": "abstract",
+   "item": "destination",
+   "action": "install",
+   "result": "changed",
+   "detail": "created scZQzGqhyqypNobHcKuwc; read back: 5 of 5 fields match; client secret masked by the API"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T06:33:54.7100590Z",
+   "where": "abstract",
+   "kind": "abstractDestination",
+   "id": "scZQzGqhyqypNobHcKuwc",
+   "name": "abstract-sentinel-lab-az-abs-cli5-az-12050555"
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel abstract status
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T063420Z.log
+
+8. Abstract: status
+  abstract-destination not installed no deployment record
+  OK     abstract-key                       installed         secret abstract-api-key in abs5az03906f, updated 1796451547
+  CHECK  Key Vault would not give this account the secret abstract-api-key (HTTP 403). Reading it needs Key Vault Secrets User on the vault; this tool never grants it.
+[33;1mWARNING: 
+        There are currently no extension vaults registered.
+        At least one vault must be registered before SecretManagement can add or retrieve secrets.
+        You can download SecretManagement extension vault modules from PowerShellGallery.
+        https://aka.ms/SecretManagementVaults
+        [0m
+  OK     abstract-key-new                   installed         key abstract-sentinel-20261205061905-367c17 (UcJUWYEa6k), expires 12/06/2026 06:19:06
+  OK     destination                        installed         abstract-sentinel-lab-az-abs-cli5-az-12050555 (scZQzGqhyqypNobHcKuwc), off, default.azure_sentinel_destination.0_1_1
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T063420Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T063420Z.json
+{
+ "engine": "Az PowerShell",
+ "command": "abstract status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:34:39.1204370Z",
+   "section": "abstract",
+   "item": "abstract-destination",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T06:34:39.7087620Z",
+   "section": "abstract",
+   "item": "abstract-key",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: secret abstract-api-key in abs5az03906f, updated 1796451547"
+  },
+  {
+   "time": "2026-12-05T06:34:41.6469880Z",
+   "section": "abstract",
+   "item": "abstract-key-new",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: key abstract-sentinel-20261205061905-367c17 (UcJUWYEa6k), expires 12/06/2026 06:19:06"
+  },
+  {
+   "time": "2026-12-05T06:34:42.7941990Z",
+   "section": "abstract",
+   "item": "destination",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: abstract-sentinel-lab-az-abs-cli5-az-12050555 (scZQzGqhyqypNobHcKuwc), off, default.azure_sentinel_destination.0_1_1"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel abstract fields
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T063508Z.log
+  tenant_id                  35939e4f-8ad1-41ce-a965-5e49941737bb
+  client_id                  6ccbbc0c-062b-47ea-aaca-5255cfbd4ebc
+  data_collection_endpoint   https://abstract-dce-5gi1.eastus-1.ingest.monitor.azure.com
+  data_collection_rule_id    dcr-47e90200221546cabfe1bafcd265c636
+  log_stream_name            Custom-AbstractEventLogs_CL
+  client_secret              (not written: Key Vault abs5az03906f secret abstract-sentinel-client-secret)
+  OK     Wrote /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-destination-fields.csv and .json
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T063508Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T063508Z.json
+{
+ "engine": "Az PowerShell",
+ "command": "abstract fields",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:35:23.6856510Z",
+   "section": "abstract",
+   "item": "fields",
+   "action": "run",
+   "result": "ok",
+   "detail": "/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-destination-fields.csv"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel playbooks install --items playbook-verdict,playbook-tune,automation-rules --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T063542Z.log
+
+7. Playbooks: install
+
+Playbook Abstract-Verdict
+  The Logic App Abstract-Verdict with its Microsoft Sentinel and Abstract connections, and the
+  Abstract API connector it needs. Set the Abstract API key on its Abstract connection afterwards (API
+  connections, abstractsecurity-Abstract-Verdict, Edit API connection), and grant its managed identity
+  Microsoft Sentinel Responder on the workspace.
+  Needs: A Log Analytics workspace with Microsoft Sentinel in this resource group.
+  Template _pieces/azure-destination-sentinel-solution/playbook-verdict/azuredeploy.json (sha256
+  ba2fea21faf3...), deployment abstract-piece-playbook-verdict, engine Az PowerShell
+Getting the latest status of all resources...                                             
+Preview (Azure what-if): nothing has changed yet
+  Create     4
+  Ignore     13
+  Modify     2
+    Create  Microsoft.Logic/workflows/Abstract-Verdict
+    Modify  Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/LogicAppsCustomConnector-02d74bbc-67a2-54b0-96af-3c883a31ceb2
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/Playbook-2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607
+    Create  Microsoft.Web/connections/abstractsecurity-Abstract-Verdict
+    Create  Microsoft.Web/connections/azuresentinel-Abstract-Verdict
+    Modify  Microsoft.Web/customApis/Abstract-Security-API
+
+About to change: install Playbook Abstract-Verdict in abs-cli5-az-12050555
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  OK     Playbook Abstract-Verdict: deployment abstract-piece-playbook-verdict succeeded in 37 s
+
+Playbook Abstract-Tune-At-Source
+  The Logic App Abstract-Tune-At-Source with its Microsoft Sentinel and Abstract connections, and the
+  Abstract API connector it needs. Set the Abstract API key on its Abstract connection afterwards (API
+  connections, abstractsecurity-Abstract-Tune-At-Source, Edit API connection), and grant its managed
+  identity Microsoft Sentinel Responder on the workspace.
+  Needs: A Log Analytics workspace with Microsoft Sentinel in this resource group.
+  Template _pieces/azure-destination-sentinel-solution/playbook-tune/azuredeploy.json (sha256
+  a169007f5dbd...), deployment abstract-piece-playbook-tune, engine Az PowerShell
+Getting the latest status of all resources...                                             
+Preview (Azure what-if): nothing has changed yet
+  Create     4
+  Ignore     16
+  Modify     2
+    Create  Microsoft.Logic/workflows/Abstract-Tune-At-Source
+    Modify  Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/LogicAppsCustomConnector-02d74bbc-67a2-54b0-96af-3c883a31ceb2
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/Playbook-3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718
+    Create  Microsoft.Web/connections/abstractsecurity-Abstract-Tune-At-Source
+    Create  Microsoft.Web/connections/azuresentinel-Abstract-Tune-At-Source
+    Modify  Microsoft.Web/customApis/Abstract-Security-API
+
+About to change: install Playbook Abstract-Tune-At-Source in abs-cli5-az-12050555
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  OK     Playbook Abstract-Tune-At-Source: deployment abstract-piece-playbook-tune succeeded in 36 s
+
+Preview (what-if)
+  Create or update  automation rule Abstract Security - Run ASTRO Verdict on Abstract incidents (installed off)
+  Create or update  automation rule Abstract Security - Tune at source on closed Abstract incidents (installed off)
+
+About to change: install the playbook automation rules
+  OK     Abstract Security - Run ASTRO Verdict on Abstract incidents (off)
+  OK     Abstract Security - Tune at source on closed Abstract incidents (off)
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T063542Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T063542Z.json
+{
+ "engine": "Az PowerShell",
+ "command": "playbooks install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:36:49.1580650Z",
+   "section": "playbooks",
+   "item": "playbook-verdict",
+   "action": "install",
+   "result": "changed",
+   "detail": "template sha256 ba2fea21faf38a69f171af0c96b959f42aec7940d3186474e712dcae026438c2; Create 4, Ignore 13, Modify 2; 37 s"
+  },
+  {
+   "time": "2026-12-05T06:37:43.3245110Z",
+   "section": "playbooks",
+   "item": "playbook-tune",
+   "action": "install",
+   "result": "changed",
+   "detail": "template sha256 a169007f5dbddc4fd4a7f5e99110cd833cc457f3a660c5a601ec15c216607ab9; Create 4, Ignore 16, Modify 2; 36 s"
+  },
+  {
+   "time": "2026-12-05T06:37:47.8583020Z",
+   "section": "playbooks",
+   "item": "automation-rules",
+   "action": "install",
+   "result": "changed",
+   "detail": "2 rules"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T06:36:49.1427700Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.Resources/deployments/abstract-piece-playbook-verdict",
+   "name": "abstract-piece-playbook-verdict"
+  },
+  {
+   "time": "2026-12-05T06:37:43.3185150Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.Resources/deployments/abstract-piece-playbook-tune",
+   "name": "abstract-piece-playbook-tune"
+  },
+  {
+   "time": "2026-12-05T06:37:46.9191550Z",
+   "where": "azure",
+   "kind": "automationRule",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/automationRules/e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80",
+   "name": "Abstract Security - Run ASTRO Verdict on Abstract incidents"
+  },
+  {
+   "time": "2026-12-05T06:37:47.8446440Z",
+   "where": "azure",
+   "kind": "automationRule",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/automationRules/f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091",
+   "name": "Abstract Security - Tune at source on closed Abstract incidents"
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel playbooks status
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T063808Z.log
+
+7. Playbooks: status
+  OK     playbook-connector                 installed         deployed 12/05/2026 06:20:41, same template as the catalog
+  OK     playbook-enrich                    installed         deployed 12/05/2026 06:21:27, same template as the catalog
+  OK     playbook-verdict                   installed         deployed 12/05/2026 06:36:38, same template as the catalog
+  OK     playbook-tune                      installed         deployed 12/05/2026 06:37:29, same template as the catalog
+  OK     keyvault                           installed         abs5az03906f, secrets: abstract-api-key, abstract-sentinel-client-secret, created by this tool
+  OK     automation-rules                   installed         2 of 2: Abstract Security - Run ASTRO Verdict on Abstract incidents (off); Abstract Security - Tune at source on closed Abstract incidents (off)
+  playbook-test action runs on request
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T063808Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T063808Z.json
+{
+ "engine": "Az PowerShell",
+ "command": "playbooks status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:38:20.7430270Z",
+   "section": "playbooks",
+   "item": "playbook-connector",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/05/2026 06:20:41, same template as the catalog"
+  },
+  {
+   "time": "2026-12-05T06:38:21.6793850Z",
+   "section": "playbooks",
+   "item": "playbook-enrich",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/05/2026 06:21:27, same template as the catalog"
+  },
+  {
+   "time": "2026-12-05T06:38:22.6076160Z",
+   "section": "playbooks",
+   "item": "playbook-verdict",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/05/2026 06:36:38, same template as the catalog"
+  },
+  {
+   "time": "2026-12-05T06:38:23.9668150Z",
+   "section": "playbooks",
+   "item": "playbook-tune",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/05/2026 06:37:29, same template as the catalog"
+  },
+  {
+   "time": "2026-12-05T06:38:25.0204830Z",
+   "section": "playbooks",
+   "item": "keyvault",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: abs5az03906f, secrets: abstract-api-key, abstract-sentinel-client-secret, created by this tool"
+  },
+  {
+   "time": "2026-12-05T06:38:25.7340910Z",
+   "section": "playbooks",
+   "item": "automation-rules",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 2 of 2: Abstract Security - Run ASTRO Verdict on Abstract incidents (off); Abstract Security - Tune at source on closed Abstract incidents (off)"
+  },
+  {
+   "time": "2026-12-05T06:38:25.7765450Z",
+   "section": "playbooks",
+   "item": "playbook-test",
+   "action": "status",
+   "result": "ok",
+   "detail": "action: runs on request"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel playbooks test --playbook Abstract-Enrich-Incident --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T063839Z.log
+
+Preview (what-if)
+  Create  analytics rule 'abstract-sentinel test 20261205063848' (every 5 minutes, a print query, no data needed) that raises one incident
+  Run     Abstract-Enrich-Incident on that incident (Sentinel runPlaybook)
+  Close   the incident (Undetermined), then delete the test rule
+
+About to change: test Abstract-Enrich-Incident on a test incident
+  Waiting for the incident (the rule runs every 5 minutes; up to 20 minutes).
+  OK     Incident 2: abstract-sentinel test 20261205063848
+
+Run history: Abstract-Enrich-Incident run 08584051540555187118778059438CU93
+  status Failed, started 12/5/2026 6:40:29 AM, ended 12/5/2026 6:40:31 AM
+    Abstract_key_configured                            Cancelled
+    Add_comment_to_incident                            Skipped
+    Catch                                              Cancelled
+    Comment_failure                                    Failed
+    Comment_key_not_configured                         Skipped
+    Compute_window                                     Succeeded
+    Fail_the_run                                       Succeeded
+    Failed_steps                                       Succeeded
+    Failure_lines                                      Succeeded
+    Search_Abstract_events                             Failed
+    Try                                                Failed
+  incident comments after the run: 0
+  OK     Closed incident 2
+  OK     Deleted the test rule
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T063839Z.html
+# exit code 1
+# run record abstract-sentinel-20261205T063839Z.json
+{
+ "engine": "Az PowerShell",
+ "command": "playbooks test",
+ "exitCode": 1,
+ "steps": [
+  {
+   "time": "2026-12-05T06:40:46.5485110Z",
+   "section": "playbooks",
+   "item": "playbook-test",
+   "action": "run",
+   "result": "warning",
+   "detail": "Abstract-Enrich-Incident run 08584051540555187118778059438CU93: Failed; 11 actions; incident 2"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T06:38:52.0426050Z",
+   "where": "azure",
+   "kind": "alertRule",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/alertRules/51e44af1-42eb-403c-9ef2-ba3e43b5798e",
+   "name": "abstract-sentinel test 20261205063848"
+  }
+ ],
+ "removed": [
+  {
+   "time": "2026-12-05T06:40:48.6866600Z",
+   "where": "azure",
+   "kind": "alertRule",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/alertRules/51e44af1-42eb-403c-9ef2-ba3e43b5798e"
+  }
+ ]
+}

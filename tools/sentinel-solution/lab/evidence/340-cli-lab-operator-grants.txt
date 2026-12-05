@@ -1,0 +1,16 @@
+# Lab operator step (not the tool): grant Microsoft Sentinel Automation Contributor to Azure Security Insights on the scratch group, so automation rules and runPlaybook can run playbooks there. abstract-sentinel reports this role as missing and never grants it (307 shows the refusal).
+# 2026-12-05T06:12:35Z resource group abs-cli5-cli-12050546
+{
+  "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-cli-12050546/providers/Microsoft.Authorization/roleAssignments/3a4266eb-64eb-4a77-991f-78aa0ec86482",
+  "principal": "31c38730-0e5f-46bc-9524-bb44feda62a5",
+  "role": null,
+  "scope": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-cli-12050546"
+}
+# exit 0
+# 2026-12-05T06:12:48Z resource group abs-cli5-az-12050555
+{
+  "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.Authorization/roleAssignments/d7089d7f-2425-4838-a98e-896d890efb91",
+  "principal": "31c38730-0e5f-46bc-9524-bb44feda62a5",
+  "scope": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555"
+}
+# exit 0

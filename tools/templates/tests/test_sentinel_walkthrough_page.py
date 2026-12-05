@@ -413,7 +413,8 @@ def test_every_link_is_relative_or_on_an_allowed_public_host():
     css_page = re.sub(r"<pre>.*?</pre>", "", PAGE, flags=re.S)   # parse_url( in a query is KQL, not a CSS url()
     refs = re.findall(r'(?:href|src)="([^"]+)"', PAGE) + re.findall(r"url\(([^)]+)\)", css_page)
     assert len(refs) > 500
-    mirror = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/"
+    from tools.templates import homes
+    mirror = f"{homes.RAW_HOST}/{homes.DESTINATIONS}/{homes.BRANCH}/"   # the solution's public home (homes.json)
     for r in refs:
         r = html.unescape(r)
         if r.startswith("#"):
@@ -637,7 +638,7 @@ RENAMES = [
     ("the two workbooks", "the workbook"), ("the tag automation rule", "the label automation rule"), ("The tag automation rule", "The label automation rule"),
     ("ISC Bind: the template, when you choose it; Sophos XG Firewall, Veeam App: you, from Content hub", "The template, when you choose it"),
     ("Also install each selected vendor's Microsoft solution from Content hub", "Also install each selected vendor's Microsoft solutions from Content hub"),
-    ("workbooks, with 4 hunting queries", "workbook with 8 tabs, and 4 hunting queries"),
+    ("workbooks, with 4 hunting queries", "workbooks, linked to each other, and 4 hunting queries"),
     ("Vendors with no recorded Content hub solution (AWS VPC Flow Logs; Sophos XG and Veeam of the Syslog appliances; the three ASIM routes) are listed in the output contentHubSkippedLanes.",
      "Vendors with a solution that is not in the Content hub catalog (AWS VPC Flow Logs) and the three ASIM routes are listed in the output contentHubSkippedLanes; their other solutions still install."),
     ("The deployment installs, from Content hub, the Microsoft solution of every vendor you selected, after the tables exist: its connector page, analytics rule templates, hunting queries, workbooks and parsers. It creates no Data Collection Rule, table or polling connector, so Abstract stays the one path for that data.",
@@ -675,6 +676,19 @@ ROUND3_REWORDED = {   # 2026-12-04 round 3: replaced on purpose (one run on a ne
     "with the list of your vendor table routes, for example",
     "workbooks, with 4 hunting queries",
 }
+ROUND5_FOUR_WORKBOOKS = {   # 2026-12-05 round 5: the one tabbed workbook became four linked workbooks, each with its own file and fixed name
+    ": Abstract Security for Microsoft Sentinel",
+    ":paste the filled file, then",
+    "A Sentinel workbook that charts what Abstract sends: volume by source, severity and findings.",
+    "Display name, category and version of the Abstract workbook.",
+    "My workbooks lists the workbook and it opens on your workspace.",
+    "The Abstract workbook",
+    "The display name to save the workbook as.",
+    "The workbook Abstract Security for Microsoft Sentinel (serialized data). Holds __WORKSPACE_RESOURCE_ID__, which the guide's fill helper replaces.",
+    'WS_ID=$(az monitor log-analytics workspace show -g "$RG" -n "$WS" --query id -o tsv) az monitor app-insights workbook create -g "$RG" -n "$(uuidgen | tr A-Z a-z)" -l "$LOCATION" --kind shared --category sentinel \\ --display-name "Abstract Security for Microsoft Sentinel" --version 1.0 --source-id "$WS_ID" \\ --serialized-data @"$(fill workbook-abstract.json)" -o none',
+    "workbook-abstract.json",
+    "workbook-abstract.meta.json",
+}
 
 
 def test_everything_the_chapters_and_quick_start_said_is_still_on_the_page():
@@ -699,7 +713,7 @@ def test_everything_the_chapters_and_quick_start_said_is_still_on_the_page():
     # an option's description or a line beside the control. Listed, not waived: a new loss still fails.
     audit = set(json.loads((REPO / "tools/templates/tests/fixtures/sentinel_playbook_text_audit_2026_12_03.json").read_text())["fragments"])
     for f in old:
-        if f in REMOVED or f in PS_REMOVED or f.startswith(REMOVED_PREFIX) or f in audit or f in ROUND3_REWORDED:
+        if f in REMOVED or f in PS_REMOVED or f.startswith(REMOVED_PREFIX) or f in audit or f in ROUND3_REWORDED or f in ROUND5_FOUR_WORKBOOKS:
             continue
         if re.search("discover", f, re.I) or f in DISCOVERY_REMOVED:   # Discovery left the solution and the guides
             continue

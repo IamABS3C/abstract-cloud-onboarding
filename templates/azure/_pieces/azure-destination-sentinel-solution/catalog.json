@@ -50,7 +50,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/vendor-okta/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/vendor-okta/createUiDefinition.json",
    "deployment": "abstract-piece-vendor-okta",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-okta%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-okta%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-okta%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-okta%2FcreateUiDefinition.json",
    "option": "okta",
    "family": "saas",
    "rule": "abstract-dcr-okta",
@@ -82,7 +82,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/vendor-csl-cef/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/vendor-csl-cef/createUiDefinition.json",
    "deployment": "abstract-piece-vendor-csl-cef",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-csl-cef%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-csl-cef%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-csl-cef%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-csl-cef%2FcreateUiDefinition.json",
    "option": "csl-cef",
    "family": "csl",
    "rule": "abstract-dcr-csl-cef",
@@ -112,7 +112,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/vendor-csl-acs/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/vendor-csl-acs/createUiDefinition.json",
    "deployment": "abstract-piece-vendor-csl-acs",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-csl-acs%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-csl-acs%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-csl-acs%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-csl-acs%2FcreateUiDefinition.json",
    "option": "csl-acs",
    "family": "csl",
    "rule": "abstract-dcr-csl-acs",
@@ -142,7 +142,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/vendor-syslog/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/vendor-syslog/createUiDefinition.json",
    "deployment": "abstract-piece-vendor-syslog",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-syslog%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-syslog%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-syslog%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-syslog%2FcreateUiDefinition.json",
    "option": "syslog",
    "family": "syslog",
    "rule": "abstract-dcr-syslog",
@@ -172,7 +172,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/vendor-aws-cloudtrail/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/vendor-aws-cloudtrail/createUiDefinition.json",
    "deployment": "abstract-piece-vendor-aws-cloudtrail",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-aws-cloudtrail%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-aws-cloudtrail%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-aws-cloudtrail%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-aws-cloudtrail%2FcreateUiDefinition.json",
    "option": "aws-cloudtrail",
    "family": "cloud",
    "rule": "abstract-dcr-aws-cloudtrail",
@@ -202,7 +202,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/vendor-crowdstrike-hosts/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/vendor-crowdstrike-hosts/createUiDefinition.json",
    "deployment": "abstract-piece-vendor-crowdstrike-hosts",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-crowdstrike-hosts%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-crowdstrike-hosts%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-crowdstrike-hosts%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-crowdstrike-hosts%2FcreateUiDefinition.json",
    "option": "crowdstrike-hosts",
    "family": "endpoint",
    "rule": "abstract-dcr-crowdstrike-hosts",
@@ -234,7 +234,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/vendor-asim-alert/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/vendor-asim-alert/createUiDefinition.json",
    "deployment": "abstract-piece-vendor-asim-alert",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-asim-alert%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-asim-alert%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-asim-alert%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-asim-alert%2FcreateUiDefinition.json",
    "option": "asim-alert",
    "family": "main",
    "rule": "abstract-dcr-asim-alert",
@@ -264,7 +264,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/vendor-asim-dhcp/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/vendor-asim-dhcp/createUiDefinition.json",
    "deployment": "abstract-piece-vendor-asim-dhcp",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-asim-dhcp%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-asim-dhcp%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-asim-dhcp%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-asim-dhcp%2FcreateUiDefinition.json",
    "option": "asim-dhcp",
    "family": "main",
    "rule": "abstract-dcr-asim-dhcp",
@@ -294,7 +294,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/vendor-asim-user-management/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/vendor-asim-user-management/createUiDefinition.json",
    "deployment": "abstract-piece-vendor-asim-user-management",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-asim-user-management%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-asim-user-management%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-asim-user-management%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-asim-user-management%2FcreateUiDefinition.json",
    "option": "asim-user-management",
    "family": "main",
    "rule": "abstract-dcr-asim-user-management",
@@ -324,7 +324,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/vendor-windows-securityevent/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/vendor-windows-securityevent/createUiDefinition.json",
    "deployment": "abstract-piece-vendor-windows-securityevent",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-windows-securityevent%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-windows-securityevent%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-windows-securityevent%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-windows-securityevent%2FcreateUiDefinition.json",
    "option": "windows-securityevent",
    "family": "windows",
    "rule": "abstract-dcr-windows-securityevent",
@@ -354,7 +354,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/vendor-crowdstrike-fdr/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/vendor-crowdstrike-fdr/createUiDefinition.json",
    "deployment": "abstract-piece-vendor-crowdstrike-fdr",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-crowdstrike-fdr%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-crowdstrike-fdr%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-crowdstrike-fdr%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-crowdstrike-fdr%2FcreateUiDefinition.json",
    "option": "crowdstrike-fdr",
    "family": "endpoint",
    "rule": "abstract-dcr-crowdstrike-fdr",
@@ -424,7 +424,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/vendor-aws-vpcflow/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/vendor-aws-vpcflow/createUiDefinition.json",
    "deployment": "abstract-piece-vendor-aws-vpcflow",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-aws-vpcflow%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-aws-vpcflow%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-aws-vpcflow%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-aws-vpcflow%2FcreateUiDefinition.json",
    "option": "aws-vpcflow",
    "family": "cloud",
    "rule": "abstract-dcr-aws-vpcflow",
@@ -454,7 +454,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/vendor-zscaler-nss-web/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/vendor-zscaler-nss-web/createUiDefinition.json",
    "deployment": "abstract-piece-vendor-zscaler-nss-web",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-zscaler-nss-web%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-zscaler-nss-web%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-zscaler-nss-web%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-zscaler-nss-web%2FcreateUiDefinition.json",
    "option": "zscaler-nss-web",
    "family": "csl",
    "rule": "abstract-dcr-zscaler-nss-web",
@@ -484,7 +484,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/vendor-syslog-appliances/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/vendor-syslog-appliances/createUiDefinition.json",
    "deployment": "abstract-piece-vendor-syslog-appliances",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-syslog-appliances%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-syslog-appliances%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-syslog-appliances%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-syslog-appliances%2FcreateUiDefinition.json",
    "option": "syslog-appliances",
    "family": "syslog",
    "rule": "abstract-dcr-syslog-appliances",
@@ -514,7 +514,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/vendor-cisco-umbrella/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/vendor-cisco-umbrella/createUiDefinition.json",
    "deployment": "abstract-piece-vendor-cisco-umbrella",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-cisco-umbrella%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-cisco-umbrella%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-cisco-umbrella%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fvendor-cisco-umbrella%2FcreateUiDefinition.json",
    "option": "cisco-umbrella",
    "family": "saas",
    "rule": "abstract-dcr-cisco-umbrella",
@@ -558,7 +558,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/family-csl/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/family-csl/createUiDefinition.json",
    "deployment": "abstract-piece-family-csl",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Ffamily-csl%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Ffamily-csl%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Ffamily-csl%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Ffamily-csl%2FcreateUiDefinition.json",
    "family": "csl",
    "rule": "abstract-dcr-csl",
    "vendors": [
@@ -600,7 +600,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/family-syslog/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/family-syslog/createUiDefinition.json",
    "deployment": "abstract-piece-family-syslog",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Ffamily-syslog%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Ffamily-syslog%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Ffamily-syslog%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Ffamily-syslog%2FcreateUiDefinition.json",
    "family": "syslog",
    "rule": "abstract-dcr-syslog",
    "vendors": [
@@ -637,7 +637,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/family-windows/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/family-windows/createUiDefinition.json",
    "deployment": "abstract-piece-family-windows",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Ffamily-windows%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Ffamily-windows%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Ffamily-windows%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Ffamily-windows%2FcreateUiDefinition.json",
    "family": "windows",
    "rule": "abstract-dcr-windows",
    "vendors": [
@@ -669,7 +669,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/family-cloud/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/family-cloud/createUiDefinition.json",
    "deployment": "abstract-piece-family-cloud",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Ffamily-cloud%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Ffamily-cloud%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Ffamily-cloud%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Ffamily-cloud%2FcreateUiDefinition.json",
    "family": "cloud",
    "rule": "abstract-dcr-cloud",
    "vendors": [
@@ -707,7 +707,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/family-endpoint/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/family-endpoint/createUiDefinition.json",
    "deployment": "abstract-piece-family-endpoint",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Ffamily-endpoint%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Ffamily-endpoint%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Ffamily-endpoint%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Ffamily-endpoint%2FcreateUiDefinition.json",
    "family": "endpoint",
    "rule": "abstract-dcr-endpoint",
    "vendors": [
@@ -787,7 +787,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/family-saas/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/family-saas/createUiDefinition.json",
    "deployment": "abstract-piece-family-saas",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Ffamily-saas%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Ffamily-saas%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Ffamily-saas%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Ffamily-saas%2FcreateUiDefinition.json",
    "family": "saas",
    "rule": "abstract-dcr-saas",
    "vendors": [
@@ -837,7 +837,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/parser/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/parser/createUiDefinition.json",
    "deployment": "abstract-piece-parser",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fparser%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fparser%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fparser%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fparser%2FcreateUiDefinition.json",
    "kind": "parser"
   },
   {
@@ -852,7 +852,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/data-connector/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/data-connector/createUiDefinition.json",
    "deployment": "abstract-piece-data-connector",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fdata-connector%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fdata-connector%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fdata-connector%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fdata-connector%2FcreateUiDefinition.json",
    "kind": "connector-page"
   },
   {
@@ -868,7 +868,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/rule-high-or-critical/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/rule-high-or-critical/createUiDefinition.json",
    "deployment": "abstract-piece-rule-high-or-critical",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Frule-high-or-critical%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Frule-high-or-critical%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Frule-high-or-critical%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Frule-high-or-critical%2FcreateUiDefinition.json",
    "kind": "analytics-rule",
    "ruleId": "high-or-critical",
    "ruleName": "c0543ccb-b53d-5e56-917f-9210def2c413"
@@ -886,7 +886,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/rule-repeated-auth-failures/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/rule-repeated-auth-failures/createUiDefinition.json",
    "deployment": "abstract-piece-rule-repeated-auth-failures",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Frule-repeated-auth-failures%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Frule-repeated-auth-failures%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Frule-repeated-auth-failures%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Frule-repeated-auth-failures%2FcreateUiDefinition.json",
    "kind": "analytics-rule",
    "ruleId": "repeated-auth-failures",
    "ruleName": "7918c399-841e-5466-ade1-8dc5ac08a6c5"
@@ -904,7 +904,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/rule-finding/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/rule-finding/createUiDefinition.json",
    "deployment": "abstract-piece-rule-finding",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Frule-finding%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Frule-finding%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Frule-finding%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Frule-finding%2FcreateUiDefinition.json",
    "kind": "analytics-rule",
    "ruleId": "finding",
    "ruleName": "39247486-937c-5d06-bb48-49211a154781"
@@ -922,7 +922,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/rule-data-stopped/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/rule-data-stopped/createUiDefinition.json",
    "deployment": "abstract-piece-rule-data-stopped",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Frule-data-stopped%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Frule-data-stopped%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Frule-data-stopped%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Frule-data-stopped%2FcreateUiDefinition.json",
    "kind": "analytics-rule",
    "ruleId": "data-stopped",
    "ruleName": "a8979ebf-506b-5961-8d6a-14d6c6d04cbb"
@@ -940,7 +940,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/rule-new-source/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/rule-new-source/createUiDefinition.json",
    "deployment": "abstract-piece-rule-new-source",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Frule-new-source%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Frule-new-source%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Frule-new-source%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Frule-new-source%2FcreateUiDefinition.json",
    "kind": "analytics-rule",
    "ruleId": "new-source",
    "ruleName": "6126efee-c110-5e32-9653-e66192fc6c77"
@@ -958,7 +958,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/rule-ingestion-errors/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/rule-ingestion-errors/createUiDefinition.json",
    "deployment": "abstract-piece-rule-ingestion-errors",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Frule-ingestion-errors%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Frule-ingestion-errors%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Frule-ingestion-errors%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Frule-ingestion-errors%2FcreateUiDefinition.json",
    "kind": "analytics-rule",
    "ruleId": "ingestion-errors",
    "ruleName": "8c0dfe7d-54e5-5356-8616-1709a3724040"
@@ -975,7 +975,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/hunt-rare-product/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/hunt-rare-product/createUiDefinition.json",
    "deployment": "abstract-piece-hunt-rare-product",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhunt-rare-product%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhunt-rare-product%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhunt-rare-product%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhunt-rare-product%2FcreateUiDefinition.json",
    "kind": "hunting-query",
    "savedSearch": "Abstract_RareProduct"
   },
@@ -991,7 +991,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/hunt-high-risk-identities/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/hunt-high-risk-identities/createUiDefinition.json",
    "deployment": "abstract-piece-hunt-high-risk-identities",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhunt-high-risk-identities%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhunt-high-risk-identities%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhunt-high-risk-identities%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhunt-high-risk-identities%2FcreateUiDefinition.json",
    "kind": "hunting-query",
    "savedSearch": "Abstract_HighRiskIdentities"
   },
@@ -1007,7 +1007,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/hunt-daily-value-summary/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/hunt-daily-value-summary/createUiDefinition.json",
    "deployment": "abstract-piece-hunt-daily-value-summary",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhunt-daily-value-summary%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhunt-daily-value-summary%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhunt-daily-value-summary%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhunt-daily-value-summary%2FcreateUiDefinition.json",
    "kind": "hunting-query",
    "savedSearch": "Abstract_DailyValueSummary"
   },
@@ -1023,15 +1023,15 @@
    "template": "_pieces/azure-destination-sentinel-solution/hunt-sources-only-in-abstract-table/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/hunt-sources-only-in-abstract-table/createUiDefinition.json",
    "deployment": "abstract-piece-hunt-sources-only-in-abstract-table",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhunt-sources-only-in-abstract-table%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhunt-sources-only-in-abstract-table%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhunt-sources-only-in-abstract-table%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhunt-sources-only-in-abstract-table%2FcreateUiDefinition.json",
    "kind": "hunting-query",
    "savedSearch": "Abstract_SourcesOnlyInAbstractTable"
   },
   {
    "id": "workbook",
    "group": "content",
-   "label": "Workbook Abstract Security for Microsoft Sentinel",
-   "what": "The tabbed Abstract workbook: the case for Abstract, sources and coverage, data health, security activity and more. Installs the parser it calls.",
+   "label": "Workbooks Abstract Security for Microsoft Sentinel (all four)",
+   "what": "The four Abstract workbooks, linked to each other: Operations, Detection & Response, Cost & Value, and Discovery & Assessment. Installs the parser the first two call.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "inputs": [
     "workspace"
@@ -1039,8 +1039,83 @@
    "template": "_pieces/azure-destination-sentinel-solution/workbook/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/workbook/createUiDefinition.json",
    "deployment": "abstract-piece-workbook",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fworkbook%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fworkbook%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fworkbook%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fworkbook%2FcreateUiDefinition.json",
    "kind": "workbook"
+  },
+  {
+   "id": "workbook-operations",
+   "group": "content",
+   "label": "Workbook Operations",
+   "what": "The Abstract Operations workbook on its own. Links to the other three open only once they are installed too.",
+   "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
+   "inputs": [
+    "workspace"
+   ],
+   "template": "_pieces/azure-destination-sentinel-solution/workbook-operations/azuredeploy.json",
+   "form": "_pieces/azure-destination-sentinel-solution/workbook-operations/createUiDefinition.json",
+   "deployment": "abstract-piece-workbook-operations",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fworkbook-operations%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fworkbook-operations%2FcreateUiDefinition.json",
+   "kind": "workbook"
+  },
+  {
+   "id": "workbook-detection-response",
+   "group": "content",
+   "label": "Workbook Detection & Response",
+   "what": "The Abstract Detection & Response workbook on its own. Links to the other three open only once they are installed too.",
+   "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
+   "inputs": [
+    "workspace"
+   ],
+   "template": "_pieces/azure-destination-sentinel-solution/workbook-detection-response/azuredeploy.json",
+   "form": "_pieces/azure-destination-sentinel-solution/workbook-detection-response/createUiDefinition.json",
+   "deployment": "abstract-piece-workbook-detection-response",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fworkbook-detection-response%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fworkbook-detection-response%2FcreateUiDefinition.json",
+   "kind": "workbook"
+  },
+  {
+   "id": "workbook-cost-value",
+   "group": "content",
+   "label": "Workbook Cost & Value",
+   "what": "The Abstract Cost & Value workbook on its own. Links to the other three open only once they are installed too.",
+   "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
+   "inputs": [
+    "workspace"
+   ],
+   "template": "_pieces/azure-destination-sentinel-solution/workbook-cost-value/azuredeploy.json",
+   "form": "_pieces/azure-destination-sentinel-solution/workbook-cost-value/createUiDefinition.json",
+   "deployment": "abstract-piece-workbook-cost-value",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fworkbook-cost-value%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fworkbook-cost-value%2FcreateUiDefinition.json",
+   "kind": "workbook"
+  },
+  {
+   "id": "workbook-assessment",
+   "group": "content",
+   "label": "Workbook Discovery & Assessment",
+   "what": "The Abstract Discovery & Assessment workbook on its own. Links to the other three open only once they are installed too.",
+   "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
+   "inputs": [
+    "workspace"
+   ],
+   "template": "_pieces/azure-destination-sentinel-solution/workbook-assessment/azuredeploy.json",
+   "form": "_pieces/azure-destination-sentinel-solution/workbook-assessment/createUiDefinition.json",
+   "deployment": "abstract-piece-workbook-assessment",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fworkbook-assessment%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fworkbook-assessment%2FcreateUiDefinition.json",
+   "kind": "workbook"
+  },
+  {
+   "id": "api-connector",
+   "group": "content",
+   "label": "Data connector Abstract Security (API connector)",
+   "what": "The codeless connector that polls the Abstract API into AbstractInsights_CL, AbstractRules_CL, AbstractVolume_CL and AbstractMttx_CL. After it installs, open Data connectors, pick Abstract Security (API connector) and add your Abstract vendor account and API key.",
+   "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
+   "inputs": [
+    "workspace"
+   ],
+   "template": "_pieces/azure-destination-sentinel-solution/api-connector/azuredeploy.json",
+   "form": "_pieces/azure-destination-sentinel-solution/api-connector/createUiDefinition.json",
+   "deployment": "abstract-piece-api-connector",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fapi-connector%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fapi-connector%2FcreateUiDefinition.json",
+   "kind": "api-connector"
   },
   {
    "id": "playbook-connector",
@@ -1055,24 +1130,25 @@
    "template": "_pieces/azure-destination-sentinel-solution/playbook-connector/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/playbook-connector/createUiDefinition.json",
    "deployment": "abstract-piece-playbook-connector",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fplaybook-connector%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fplaybook-connector%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fplaybook-connector%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fplaybook-connector%2FcreateUiDefinition.json",
    "kind": "connector"
   },
   {
    "id": "playbook-enrich",
    "group": "playbook",
    "label": "Playbook Abstract-Enrich-Incident",
-   "what": "The Logic App Abstract-Enrich-Incident with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. Set the Abstract API key on its Abstract connection afterwards (API connections, abstractsecurity-Abstract-Enrich-Incident, Edit API connection), and grant its managed identity Microsoft Sentinel Responder on the workspace.",
-   "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
+   "what": "The Logic App Abstract-Enrich-Incident with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. Its managed identity gets Microsoft Sentinel Responder on the workspace. With the Key Vault secret URI of the Abstract API key (a vault in this resource group), the deployment also sets the key on its Abstract connection, abstractsecurity-Abstract-Enrich-Incident, and gives the identity Key Vault Secrets User on that secret.",
+   "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group. Owner, or User Access Administrator, on the resource group for the role grants.",
    "inputs": [
     "workspace",
     "abstractVendorAccountId",
-    "keyVaultSecretUri"
+    "keyVaultSecretUri",
+    "grantPlaybookRoles"
    ],
    "template": "_pieces/azure-destination-sentinel-solution/playbook-enrich/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/playbook-enrich/createUiDefinition.json",
    "deployment": "abstract-piece-playbook-enrich",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fplaybook-enrich%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fplaybook-enrich%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fplaybook-enrich%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fplaybook-enrich%2FcreateUiDefinition.json",
    "kind": "playbook",
    "playbook": "Abstract-Enrich-Incident"
   },
@@ -1080,17 +1156,18 @@
    "id": "playbook-verdict",
    "group": "playbook",
    "label": "Playbook Abstract-Verdict",
-   "what": "The Logic App Abstract-Verdict with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. Set the Abstract API key on its Abstract connection afterwards (API connections, abstractsecurity-Abstract-Verdict, Edit API connection), and grant its managed identity Microsoft Sentinel Responder on the workspace.",
-   "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
+   "what": "The Logic App Abstract-Verdict with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. Its managed identity gets Microsoft Sentinel Responder on the workspace. With the Key Vault secret URI of the Abstract API key (a vault in this resource group), the deployment also sets the key on its Abstract connection, abstractsecurity-Abstract-Verdict, and gives the identity Key Vault Secrets User on that secret.",
+   "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group. Owner, or User Access Administrator, on the resource group for the role grants.",
    "inputs": [
     "workspace",
     "abstractVendorAccountId",
-    "keyVaultSecretUri"
+    "keyVaultSecretUri",
+    "grantPlaybookRoles"
    ],
    "template": "_pieces/azure-destination-sentinel-solution/playbook-verdict/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/playbook-verdict/createUiDefinition.json",
    "deployment": "abstract-piece-playbook-verdict",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fplaybook-verdict%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fplaybook-verdict%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fplaybook-verdict%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fplaybook-verdict%2FcreateUiDefinition.json",
    "kind": "playbook",
    "playbook": "Abstract-Verdict"
   },
@@ -1098,17 +1175,18 @@
    "id": "playbook-tune",
    "group": "playbook",
    "label": "Playbook Abstract-Tune-At-Source",
-   "what": "The Logic App Abstract-Tune-At-Source with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. Set the Abstract API key on its Abstract connection afterwards (API connections, abstractsecurity-Abstract-Tune-At-Source, Edit API connection), and grant its managed identity Microsoft Sentinel Responder on the workspace.",
-   "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
+   "what": "The Logic App Abstract-Tune-At-Source with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. Its managed identity gets Microsoft Sentinel Responder on the workspace. With the Key Vault secret URI of the Abstract API key (a vault in this resource group), the deployment also sets the key on its Abstract connection, abstractsecurity-Abstract-Tune-At-Source, and gives the identity Key Vault Secrets User on that secret.",
+   "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group. Owner, or User Access Administrator, on the resource group for the role grants.",
    "inputs": [
     "workspace",
     "abstractVendorAccountId",
-    "keyVaultSecretUri"
+    "keyVaultSecretUri",
+    "grantPlaybookRoles"
    ],
    "template": "_pieces/azure-destination-sentinel-solution/playbook-tune/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/playbook-tune/createUiDefinition.json",
    "deployment": "abstract-piece-playbook-tune",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fplaybook-tune%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fplaybook-tune%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fplaybook-tune%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fplaybook-tune%2FcreateUiDefinition.json",
    "kind": "playbook",
    "playbook": "Abstract-Tune-At-Source"
   },
@@ -1124,7 +1202,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/hub-okta/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/hub-okta/createUiDefinition.json",
    "deployment": "abstract-piece-hub-okta",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-okta%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-okta%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-okta%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-okta%2FcreateUiDefinition.json",
    "option": "okta",
    "solutions": [
     "Okta Single Sign-On"
@@ -1142,7 +1220,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/hub-crowdstrike-hosts/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/hub-crowdstrike-hosts/createUiDefinition.json",
    "deployment": "abstract-piece-hub-crowdstrike-hosts",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-crowdstrike-hosts%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-crowdstrike-hosts%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-crowdstrike-hosts%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-crowdstrike-hosts%2FcreateUiDefinition.json",
    "option": "crowdstrike-hosts",
    "solutions": [
     "CrowdStrike Falcon Endpoint Protection"
@@ -1160,7 +1238,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/hub-csl-cef/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/hub-csl-cef/createUiDefinition.json",
    "deployment": "abstract-piece-hub-csl-cef",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-csl-cef%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-csl-cef%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-csl-cef%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-csl-cef%2FcreateUiDefinition.json",
    "option": "csl-cef",
    "solutions": [
     "Common Event Format",
@@ -1184,7 +1262,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/hub-csl-acs/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/hub-csl-acs/createUiDefinition.json",
    "deployment": "abstract-piece-hub-csl-acs",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-csl-acs%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-csl-acs%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-csl-acs%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-csl-acs%2FcreateUiDefinition.json",
    "option": "csl-acs",
    "solutions": [
     "Common Event Format",
@@ -1207,7 +1285,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/hub-syslog/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/hub-syslog/createUiDefinition.json",
    "deployment": "abstract-piece-hub-syslog",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-syslog%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-syslog%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-syslog%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-syslog%2FcreateUiDefinition.json",
    "option": "syslog",
    "solutions": [
     "Syslog",
@@ -1228,7 +1306,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/hub-aws-cloudtrail/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/hub-aws-cloudtrail/createUiDefinition.json",
    "deployment": "abstract-piece-hub-aws-cloudtrail",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-aws-cloudtrail%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-aws-cloudtrail%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-aws-cloudtrail%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-aws-cloudtrail%2FcreateUiDefinition.json",
    "option": "aws-cloudtrail",
    "solutions": [
     "Amazon Web Services",
@@ -1249,7 +1327,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/hub-windows-securityevent/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/hub-windows-securityevent/createUiDefinition.json",
    "deployment": "abstract-piece-hub-windows-securityevent",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-windows-securityevent%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-windows-securityevent%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-windows-securityevent%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-windows-securityevent%2FcreateUiDefinition.json",
    "option": "windows-securityevent",
    "solutions": [
     "Windows Security Events",
@@ -1272,7 +1350,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/hub-crowdstrike-fdr/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/hub-crowdstrike-fdr/createUiDefinition.json",
    "deployment": "abstract-piece-hub-crowdstrike-fdr",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-crowdstrike-fdr%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-crowdstrike-fdr%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-crowdstrike-fdr%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-crowdstrike-fdr%2FcreateUiDefinition.json",
    "option": "crowdstrike-fdr",
    "solutions": [
     "CrowdStrike Falcon Endpoint Protection",
@@ -1294,7 +1372,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/hub-aws-vpcflow/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/hub-aws-vpcflow/createUiDefinition.json",
    "deployment": "abstract-piece-hub-aws-vpcflow",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-aws-vpcflow%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-aws-vpcflow%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-aws-vpcflow%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-aws-vpcflow%2FcreateUiDefinition.json",
    "option": "aws-vpcflow",
    "solutions": [
     "AWS VPC Flow Logs",
@@ -1314,7 +1392,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/hub-zscaler-nss-web/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/hub-zscaler-nss-web/createUiDefinition.json",
    "deployment": "abstract-piece-hub-zscaler-nss-web",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-zscaler-nss-web%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-zscaler-nss-web%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-zscaler-nss-web%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-zscaler-nss-web%2FcreateUiDefinition.json",
    "option": "zscaler-nss-web",
    "solutions": [
     "Zscaler Internet Access",
@@ -1334,7 +1412,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/hub-syslog-appliances/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/hub-syslog-appliances/createUiDefinition.json",
    "deployment": "abstract-piece-hub-syslog-appliances",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-syslog-appliances%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-syslog-appliances%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-syslog-appliances%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-syslog-appliances%2FcreateUiDefinition.json",
    "option": "syslog-appliances",
    "solutions": [
     "ISC Bind",
@@ -1354,7 +1432,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/hub-cisco-umbrella/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/hub-cisco-umbrella/createUiDefinition.json",
    "deployment": "abstract-piece-hub-cisco-umbrella",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-cisco-umbrella%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-cisco-umbrella%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-cisco-umbrella%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fhub-cisco-umbrella%2FcreateUiDefinition.json",
    "option": "cisco-umbrella",
    "solutions": [
     "CiscoUmbrella"
@@ -1365,7 +1443,7 @@
    "group": "abstract",
    "label": "Abstract destination (Azure Sentinel Destination)",
    "what": "Creates the Azure Sentinel Destination in Abstract for one Data Collection Rule, through the Abstract API, with no routes. Run it once for each rule Abstract sends to.",
-   "needs": "The Data Collection Rule and endpoint, the Abstract API key in a Key Vault in this resource group (Azure RBAC), and Owner or User Access Administrator on the resource group.",
+   "needs": "The Data Collection Rule and endpoint, with Monitoring Metrics Publisher on the rule for the app Abstract signs in as (Abstract checks the connection before it saves, so allow the grant time to take effect), the Abstract API key in a Key Vault in this resource group (Azure RBAC), and Owner or User Access Administrator on the resource group.",
    "inputs": [
     "dataCollectionRuleName",
     "destinationName",
@@ -1376,7 +1454,7 @@
    "template": "_pieces/azure-destination-sentinel-solution/abstract-destination/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/abstract-destination/createUiDefinition.json",
    "deployment": "abstract-piece-abstract-destination",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fabstract-destination%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-solution%2Fabstract-destination%2FcreateUiDefinition.json",
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fabstract-destination%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2F_pieces%2Fazure-destination-sentinel-solution%2Fabstract-destination%2FcreateUiDefinition.json",
    "kind": "destination"
   }
  ]

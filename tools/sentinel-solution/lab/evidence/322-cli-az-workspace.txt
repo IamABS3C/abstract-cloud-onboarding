@@ -1,0 +1,414 @@
+# abstract-sentinel lab, engine az, 2026-12-05T05:56:54Z
+# resource group abs-cli5-az-12050555 (scratch), workspace abs-cli5-az-ws
+
+$ abstract-sentinel workspace status
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T055702Z.log
+
+4. Workspace: status
+  CHECK  resource-group                     unknown           [AccessTokenAuthenticator] failed to retrieve access token for resource 'https://management.azure.com/';. Please ensure that you have provided the appropriate access tokens when using access token login.
+  CHECK  workspace                          unknown           [AccessTokenAuthenticator] failed to retrieve access token for resource 'https://management.azure.com/';. Please ensure that you have provided the appropriate access tokens when using access token login.
+  CHECK  sentinel                           unknown           [AccessTokenAuthenticator] failed to retrieve access token for resource 'https://management.azure.com/';. Please ensure that you have provided the appropriate access tokens when using access token login.
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T055702Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T055702Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "workspace status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T05:57:08.0864870Z",
+   "section": "workspace",
+   "item": "resource-group",
+   "action": "status",
+   "result": "warning",
+   "detail": "unknown: [AccessTokenAuthenticator] failed to retrieve access token for resource 'https://management.azure.com/';. Please ensure that you have provided the appropriate access tokens when using access token login."
+  },
+  {
+   "time": "2026-12-05T05:57:08.1270280Z",
+   "section": "workspace",
+   "item": "workspace",
+   "action": "status",
+   "result": "warning",
+   "detail": "unknown: [AccessTokenAuthenticator] failed to retrieve access token for resource 'https://management.azure.com/';. Please ensure that you have provided the appropriate access tokens when using access token login."
+  },
+  {
+   "time": "2026-12-05T05:57:08.1419670Z",
+   "section": "workspace",
+   "item": "sentinel",
+   "action": "status",
+   "result": "warning",
+   "detail": "unknown: [AccessTokenAuthenticator] failed to retrieve access token for resource 'https://management.azure.com/';. Please ensure that you have provided the appropriate access tokens when using access token login."
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel workspace install --items resource-group,workspace,sentinel --what-if
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T055720Z.log
+
+4. Workspace: install
+  ERROR  [AccessTokenAuthenticator] failed to retrieve access token for resource 'https://management.azure.com/';. Please ensure that you have provided the appropriate access tokens when using access token login.
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T055720Z.html
+# exit code 1
+# run record abstract-sentinel-20261205T055720Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "workspace install",
+ "exitCode": 1,
+ "steps": [],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel workspace install --items resource-group,workspace,sentinel --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T055732Z.log
+
+4. Workspace: install
+  ERROR  [AccessTokenAuthenticator] failed to retrieve access token for resource 'https://management.azure.com/';. Please ensure that you have provided the appropriate access tokens when using access token login.
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T055732Z.html
+# exit code 1
+# run record abstract-sentinel-20261205T055732Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "workspace install",
+ "exitCode": 1,
+ "steps": [],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel workspace status
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T055747Z.log
+
+4. Workspace: status
+  CHECK  resource-group                     unknown           [AccessTokenAuthenticator] failed to retrieve access token for resource 'https://management.azure.com/';. Please ensure that you have provided the appropriate access tokens when using access token login.
+  CHECK  workspace                          unknown           [AccessTokenAuthenticator] failed to retrieve access token for resource 'https://management.azure.com/';. Please ensure that you have provided the appropriate access tokens when using access token login.
+  CHECK  sentinel                           unknown           [AccessTokenAuthenticator] failed to retrieve access token for resource 'https://management.azure.com/';. Please ensure that you have provided the appropriate access tokens when using access token login.
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T055747Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T055747Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "workspace status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T05:57:54.2588740Z",
+   "section": "workspace",
+   "item": "resource-group",
+   "action": "status",
+   "result": "warning",
+   "detail": "unknown: [AccessTokenAuthenticator] failed to retrieve access token for resource 'https://management.azure.com/';. Please ensure that you have provided the appropriate access tokens when using access token login."
+  },
+  {
+   "time": "2026-12-05T05:57:54.3046020Z",
+   "section": "workspace",
+   "item": "workspace",
+   "action": "status",
+   "result": "warning",
+   "detail": "unknown: [AccessTokenAuthenticator] failed to retrieve access token for resource 'https://management.azure.com/';. Please ensure that you have provided the appropriate access tokens when using access token login."
+  },
+  {
+   "time": "2026-12-05T05:57:54.3144800Z",
+   "section": "workspace",
+   "item": "sentinel",
+   "action": "status",
+   "result": "warning",
+   "detail": "unknown: [AccessTokenAuthenticator] failed to retrieve access token for resource 'https://management.azure.com/';. Please ensure that you have provided the appropriate access tokens when using access token login."
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+# abstract-sentinel lab, engine az, 2026-12-05T06:05:13Z
+# resource group abs-cli5-az-12050555 (scratch), workspace abs-cli5-az-ws
+
+$ abstract-sentinel workspace status
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060530Z.log
+
+4. Workspace: status
+  resource-group not installed no resource group abs-cli5-az-12050555
+  workspace not installed no workspace abs-cli5-az-ws in abs-cli5-az-12050555
+  sentinel not installed no workspace yet
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060530Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T060530Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "workspace status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:05:37.1178660Z",
+   "section": "workspace",
+   "item": "resource-group",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no resource group abs-cli5-az-12050555"
+  },
+  {
+   "time": "2026-12-05T06:05:37.6523000Z",
+   "section": "workspace",
+   "item": "workspace",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no workspace abs-cli5-az-ws in abs-cli5-az-12050555"
+  },
+  {
+   "time": "2026-12-05T06:05:38.3428560Z",
+   "section": "workspace",
+   "item": "sentinel",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no workspace yet"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel workspace install --items resource-group,workspace,sentinel --what-if
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060549Z.log
+
+4. Workspace: install
+
+Preview (what-if)
+  Create  resource group abs-cli5-az-12050555 in eastus, tag abstract-created-by=abstract-sentinel-cli
+  CHECK  Preview (--what-if): not changed: create the resource group abs-cli5-az-12050555
+  The preview stops here: workspace, sentinel need resource-group in place before Azure can preview
+  them.
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060549Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T060549Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "workspace install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:05:58.4752110Z",
+   "section": "workspace",
+   "item": "resource-group",
+   "action": "install",
+   "result": "skipped",
+   "detail": ""
+  },
+  {
+   "time": "2026-12-05T06:05:58.4879800Z",
+   "section": "workspace",
+   "item": "resource-group",
+   "action": "install",
+   "result": "preview",
+   "detail": "previewed; not changed"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel workspace install --items resource-group,workspace,sentinel --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060610Z.log
+
+4. Workspace: install
+
+Preview (what-if)
+  Create  resource group abs-cli5-az-12050555 in eastus, tag abstract-created-by=abstract-sentinel-cli
+
+About to change: create the resource group abs-cli5-az-12050555
+  OK     Created resource group abs-cli5-az-12050555
+
+Preview (what-if)
+  Create  Log Analytics workspace abs-cli5-az-ws in eastus, pay-as-you-go, retention 90 days, tag abstract-created-by
+
+About to change: create the workspace abs-cli5-az-ws
+  OK     Created workspace abs-cli5-az-ws
+
+Preview (what-if)
+  Turn on  Microsoft Sentinel for workspace abs-cli5-az-ws
+
+About to change: turn on Microsoft Sentinel
+  OK     Microsoft Sentinel is on. It creates its tables over the next few minutes.
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060610Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T060610Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "workspace install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:06:19.4532570Z",
+   "section": "workspace",
+   "item": "resource-group",
+   "action": "install",
+   "result": "changed",
+   "detail": "created abs-cli5-az-12050555"
+  },
+  {
+   "time": "2026-12-05T06:06:34.1350290Z",
+   "section": "workspace",
+   "item": "workspace",
+   "action": "install",
+   "result": "changed",
+   "detail": "created abs-cli5-az-ws"
+  },
+  {
+   "time": "2026-12-05T06:06:45.3353050Z",
+   "section": "workspace",
+   "item": "sentinel",
+   "action": "install",
+   "result": "changed",
+   "detail": "Microsoft Sentinel on"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T06:06:19.4030520Z",
+   "where": "azure",
+   "kind": "resourceGroup",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555",
+   "name": "abs-cli5-az-12050555"
+  },
+  {
+   "time": "2026-12-05T06:06:34.1106190Z",
+   "where": "azure",
+   "kind": "workspace",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws",
+   "name": "abs-cli5-az-ws"
+  },
+  {
+   "time": "2026-12-05T06:06:45.3159220Z",
+   "where": "azure",
+   "kind": "sentinelOnboarding",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/onboardingStates/default",
+   "name": ""
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel workspace status
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060715Z.log
+
+4. Workspace: status
+  OK     resource-group                     installed         abs-cli5-az-12050555 in eastus, created by this tool
+  OK     workspace                          installed         abs-cli5-az-ws in eastus, retention 90 days, created by this tool
+  OK     sentinel                           installed         Microsoft Sentinel is on for abs-cli5-az-ws
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060715Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T060715Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "workspace status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:07:31.1098090Z",
+   "section": "workspace",
+   "item": "resource-group",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: abs-cli5-az-12050555 in eastus, created by this tool"
+  },
+  {
+   "time": "2026-12-05T06:07:32.2372440Z",
+   "section": "workspace",
+   "item": "workspace",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: abs-cli5-az-ws in eastus, retention 90 days, created by this tool"
+  },
+  {
+   "time": "2026-12-05T06:07:33.2363410Z",
+   "section": "workspace",
+   "item": "sentinel",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: Microsoft Sentinel is on for abs-cli5-az-ws"
+  }
+ ],
+ "created": [],
+ "removed": []
+}

@@ -575,7 +575,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    Deploy the Sentinel destination in the workspace's resource group. For principalId give the app's Enterprise Application object ID, not its client ID (az ad sp show --id &lt;client-id> --query id -o tsv). It creates the data collection endpoint and rule and the custom Abstract table, and grants your app Monitoring Metrics Publisher on the rule.
 
-   Template: [Abstract to Microsoft Sentinel: with your app registration](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel)
+   Template: [Abstract to Microsoft Sentinel: with your app registration](https://github.com/IamABS3C/absec-destinations/tree/main/destinations/microsoft-sentinel/templates/azure-destination-sentinel)
 
    **Check:** The abstractSentinelOnboarding output lists the endpoint, the rule's immutable ID and the stream name, and rbac names your app's object ID.
 
@@ -585,7 +585,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    *Optional:* Skip unless you want Abstract's analytics rules, workbooks and hunting queries in this workspace.
 
-   Template: [Abstract Security for Microsoft Sentinel: one-deploy solution](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-solution)
+   Template: [Abstract Security for Microsoft Sentinel: one-deploy solution](https://github.com/IamABS3C/absec-destinations/tree/main/destinations/microsoft-sentinel/templates/azure-destination-sentinel-solution)
 
    Set: `deployDataPlane` = `false`, `createWorkspace` = `false`
 
@@ -641,7 +641,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    Deploy the Graph variant. It creates the app and its service principal, then the same ingestion stack. Leave automateSecret off unless you want a managed identity that can rotate this app's secret. With it off, create the secret in the Entra admin center (App registrations > the app > Certificates & secrets > New client secret) and copy it from the browser straight into Abstract. Do not run the secretCommand output: it prints the secret to the terminal.
 
-   Template: [Abstract to Sentinel: app registration created by Graph](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-app-by-graph)
+   Template: [Abstract to Sentinel: app registration created by Graph](https://github.com/IamABS3C/absec-destinations/tree/main/destinations/microsoft-sentinel/templates/azure-destination-sentinel-app-by-graph)
 
    **Check:** The outputs list the client ID, tenant ID, endpoint, rule ID and stream name.
 
@@ -651,7 +651,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    *Optional:* Skip unless you want Abstract's analytics rules, workbooks and hunting queries in this workspace.
 
-   Template: [Abstract Security for Microsoft Sentinel: one-deploy solution](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-solution)
+   Template: [Abstract Security for Microsoft Sentinel: one-deploy solution](https://github.com/IamABS3C/absec-destinations/tree/main/destinations/microsoft-sentinel/templates/azure-destination-sentinel-solution)
 
    Set: `deployDataPlane` = `false`, `createWorkspace` = `false`
 
@@ -709,7 +709,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    > **This changes:** The managed identity holds Microsoft Graph Application.ReadWrite.All across your whole tenant: it can add a credential to any app, so treat it as tier-0. Remove that permission, or delete the identity, as soon as the deploy finishes.
 
-   Template: [Abstract to Sentinel: app registration created by script](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-app-by-script)
+   Template: [Abstract to Sentinel: app registration created by script](https://github.com/IamABS3C/absec-destinations/tree/main/destinations/microsoft-sentinel/templates/azure-destination-sentinel-app-by-script)
 
    **Check:** The outputs list the client ID and the Key Vault URI that holds the secret.
 
@@ -719,7 +719,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    *Optional:* Skip unless you want Abstract's analytics rules, workbooks and hunting queries in this workspace.
 
-   Template: [Abstract Security for Microsoft Sentinel: one-deploy solution](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-solution)
+   Template: [Abstract Security for Microsoft Sentinel: one-deploy solution](https://github.com/IamABS3C/absec-destinations/tree/main/destinations/microsoft-sentinel/templates/azure-destination-sentinel-solution)
 
    Set: `deployDataPlane` = `false`, `createWorkspace` = `false`
 
@@ -773,7 +773,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    Deploy the Event Hub destination in a resource group of its own.
 
-   Template: [Abstract to your Event Hub: namespace and hub](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-event-hub)
+   Template: [Abstract to your Event Hub: namespace and hub](https://github.com/IamABS3C/absec-destinations/tree/main/destinations/azure-event-hubs/templates/azure-destination-event-hub)
 
    **Check:** The namespace is Active, and the eventHubName and sendRuleName outputs are set.
 
@@ -1116,21 +1116,21 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
 No plan above needs these on their own.
 
-- [Abstract Security for Microsoft Sentinel: one-deploy solution](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-solution): One deployment that builds the Sentinel destination's ingestion stack and installs the Abstract content for Sentinel together, with optional ASIM, lake and vendor-native routes. Use it to install the Abstract content in Sentinel.
-- [Sentinel discovery: an inventory run from your own subscription](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-discovery): A read-only inventory of an existing Sentinel workspace, run from your own subscription, with a self-contained HTML report in a storage account you own. Deploy it on its own.
+- [Abstract Security for Microsoft Sentinel: one-deploy solution](https://github.com/IamABS3C/absec-destinations/tree/main/destinations/microsoft-sentinel/templates/azure-destination-sentinel-solution): One deployment that builds the Sentinel destination's ingestion stack and installs the Abstract content for Sentinel together, with optional ASIM, lake and vendor-native routes. Use it to install the Abstract content in Sentinel.
+- [Sentinel discovery: an inventory run from your own subscription](https://github.com/IamABS3C/absec-destinations/tree/main/destinations/microsoft-sentinel/templates/azure-destination-sentinel-discovery): A read-only inventory of an existing Sentinel workspace, run from your own subscription, with a self-contained HTML report in a storage account you own. Deploy it on its own.
 - [Read access to a Key Vault: one role assignment](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-access-key-vault-secrets-reader): A building block the Sentinel templates call for you. Deploy it alone only to grant one identity read access to an existing Key Vault.
 
 ## Guided installer
 
-For [Abstract Security for Microsoft Sentinel: one-deploy solution](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-solution):
+For [Abstract Security for Microsoft Sentinel: one-deploy solution](https://github.com/IamABS3C/absec-destinations/tree/main/destinations/microsoft-sentinel/templates/azure-destination-sentinel-solution):
 
 Install-AbstractSentinel.ps1 deploys this template step by step. It checks the Azure CLI, your roles and the resource providers; reads what the workspace already holds (tables with data, Data Collection Rules, analytics and automation rules); suggests values, each with its reason; and asks three questions (Quick), the main choices (Standard) or every parameter with its description (Advanced). It previews the change with what-if and asks before it deploys. It keeps the analytics rules and automation rules that are on in the workspace now, so a redeploy does not turn them off. When it has a token, it sends one test event, looks for it in AbstractEventLogs_CL and checks DCRLogErrors. It writes abstract-sentinel-settings.json and abstract-sentinel-summary.md, with every value Abstract needs, and abstract-sentinel-answers.json, to run it again with the same choices. It can create the Abstract app and put its client secret in Key Vault. It prints no secret and keeps none in those files. Exit codes: 0 done, 1 a step failed, 2 a missing or invalid answer, 3 a lane family rule name taken by another rule, 4 preflight, 5 stopped at the preview, 6 a check failed.
 
 In Azure Cloud Shell (PowerShell), or in PowerShell 7.2 or later with the Azure CLI signed in:
 
 ```powershell
-git clone https://github.com/IamABS3C/abstract-cloud-templates
-cd abstract-cloud-templates/templates/azure/azure-destination-sentinel-solution/scripts
+git clone https://github.com/IamABS3C/absec-destinations
+cd absec-destinations/destinations/microsoft-sentinel/templates/azure-destination-sentinel-solution/scripts
 ./Install-AbstractSentinel.ps1
 ```
 

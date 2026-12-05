@@ -26,15 +26,16 @@ import yaml
 
 from tools.sentinel_discovery_page import blocks as B, files as F
 from tools.sentinel_walkthrough import page as W
+from tools.templates import homes
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 OUT = F.OUT
 SHOTS = HERE / "shots"   # captured for this page
 E = html.escape
-PUBLIC_SITE = "https://iamabs3c.github.io/abstract-cloud-templates/sentinel-discovery/"
+PUBLIC_SITE = homes.guide_site("sentinel-discovery")  # tools/templates/homes.json
 ALLOWED_HOSTS = W.ALLOWED_HOSTS
-MIRROR = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-discovery/"
+MIRROR = "".join(homes.raw_folder_parts("templates/azure/azure-destination-sentinel-discovery"))
 DEPLOY_BUTTON = ("https://portal.azure.com/#create/Microsoft.Template/uri/" + quote(MIRROR + "azuredeploy.json", safe="")
                  + "/createUIDefinitionUri/" + quote(MIRROR + "createUiDefinition.json", safe=""))
 TITLE = "Sentinel Discovery"
@@ -48,8 +49,8 @@ METHODS = [   # value, hash, card title, card line
     ("form", "deploy-to-azure", "Deploy to Azure", "Most teams. A portal form with help on every field. Nothing to install, and the report lands in a storage account you own."),
     ("cli", "azure-cli", "Azure CLI", "Teams that script their deployments, or want to run the same inventory again with the same values."),
     ("ps", "powershell", "PowerShell script", "A quick run with nothing deployed in Azure: one script in Cloud Shell or on a workstation, one zip out."),
-    ("menu-cli", "menu-cli", "Menu, Azure CLI", "A guided menu in Cloud Shell (Bash): it runs the inventory here or inside Azure, saves the workbook, exports and cleans up."),
-    ("menu-ps", "menu-powershell", "Menu, PowerShell", "The same guided menu in PowerShell 7, with the Az module."),
+    ("menu-cli", "menu-cli", "Menu, from Bash", "The installer abstract-sentinel in Cloud Shell (Bash), section 9 Discovery: it runs the inventory here or inside Azure, the assessment, saves the workbook, exports and cleans up."),
+    ("menu-ps", "menu-powershell", "Menu, from PowerShell", "The same tool and menu, started from PowerShell 7."),
 ]
 METHOD_BLOCKS = {"cli": ["cli-signin", "cli-deploy", "outputs", "download"], "ps": ["ps-run"], "form": [], "menu-cli": ["menu-cli-launch"],
                  "menu-ps": ["menu-ps-launch"]}
@@ -274,28 +275,35 @@ def step_ps_download(ctx: Ctx) -> dict:
 
 def step_menu_get(ctx: Ctx) -> dict:
     return {"id": "menu-get", "m": MENUS, "title": "Get the menu and start it",
-            "why": "One command downloads the menu and starts it. It shows the Abstract Security banner and a numbered menu; every question explains itself and offers a default.",
+            "why": ("One command downloads abstract-discovery-menu and starts it. That script is now a hand-off: it installs the installer "
+                    "abstract-sentinel for you when it is missing and opens its menu, with the Abstract Security banner."),
             "body": ("<p>In the Azure portal, open Cloud Shell and choose <b>Bash</b> or <b>PowerShell</b>, then run:</p>"
                      f'<div data-m="menu-cli">{ctx.block("menu-cli-launch")}</div><div data-m="menu-ps">{ctx.block("menu-ps-launch")}</div>'),
-            "done": "The menu shows <b>What would you like to do?</b> with items 0 to 5.",
-            "more": ("<p>On your own machine, sign in first (<code>az login</code>, or <code>Connect-AzAccount</code> in PowerShell). Every item can run "
-                     "without questions for a script: <code>--non-interactive --action inventory --workspace &lt;name&gt; --run-in here</code> "
-                     "(<code>-NonInteractive -Action inventory -Workspace &lt;name&gt; -RunIn here</code>). <code>--help</code> lists every option. "
-                     "Each run writes a log file beside you.</p>"),
+            "done": "The menu shows the sections 1 to 9, D Diagnose, R Reports, U Update and Q Quit.",
+            "more": ("<p>On your own machine, sign in before you start (<code>az login</code>, or <code>Connect-AzAccount</code> in PowerShell). Once installed, the tool "
+                     "starts as <code>abstract-sentinel</code>, and every menu choice is also a command: <code>abstract-sentinel discovery inventory "
+                     "--workspace &lt;name&gt;</code> runs the inventory here, <code>abstract-sentinel discovery install --items discovery-azure</code> "
+                     "runs it inside Azure. <code>abstract-sentinel help</code> lists every command and option, among them <code>--what-if</code>, "
+                     "<code>--non-interactive</code>, <code>--yes</code> and <code>--no-color</code>. The options the earlier menu took "
+                     "(<code>--non-interactive --action inventory --run-in here</code>) still work through the hand-off. Each run writes a log, a JSON "
+                     "record and an HTML summary.</p>"),
             "downloads": ["abstract-discovery-menu.sh", "abstract-discovery-menu.ps1"]}
 
 
 def step_menu_run(ctx: Ctx) -> dict:
     return {"id": "menu-run", "m": MENUS, "title": "Run the inventory from the menu",
             "why": "The menu checks your roles, picks the workspace, and runs the same read-only inventory as the other methods.",
-            "body": acts(["Choose <b>1</b>, Check prerequisites: sign-in, the workspace, your roles and PowerShell.",
-                          "Choose <b>2</b>, Run the inventory. Answer <b>here</b> to run the script in Cloud Shell and keep one zip, or <b>azure</b> to "
-                          "deploy the template into a resource group of its own, which also writes the HTML report.",
-                          "Choose <b>3</b> to save the inventory workbook, and <b>4</b> to download the report and files of a run inside Azure.",
-                          "Choose <b>5</b>, Clean up, when you are done with a run inside Azure: it removes the identity's roles and deletes that resource group."]),
-            "done": "The menu names the zip it wrote (here), or prints Inventory done with the areas read (inside Azure).",
+            "body": acts(["Choose <b>1</b>, Setup checks: sign-in, your roles, and the modules the tool uses.",
+                          "Choose <b>2</b>, Settings, and answer the questions: the subscription, the workspace and its resource group.",
+                          "Choose <b>9</b>, Discovery, then <b>Run the inventory here</b> to run the script in Cloud Shell and keep one zip, or <b>Run the "
+                          "inventory inside Azure</b> to deploy the template into a resource group of its own, which also writes the HTML report.",
+                          "In the same section: <b>Run the SOC assessment queries</b>, <b>Assessment and comparison report</b>, <b>Sentinel inventory "
+                          "workbook</b> to save the workbook, and <b>Export the Discovery results</b>.",
+                          "When you are done with a run inside Azure, choose <b>Run the inventory inside Azure</b> again and Remove: it removes the "
+                          "identity's roles and deletes that resource group."]),
+            "done": "The tool names the zip it wrote (here), or reports the inventory done with the areas read (inside Azure).",
             "more": "<p>Inside Azure, a run takes 10 to 30 minutes, because the identity's reader roles take time to reach every API. "
-                    "Before any change, the menu shows a preview and asks.</p>"}
+                    "Before any change, the tool shows a preview and asks.</p>"}
 
 
 def step_workbook(ctx: Ctx) -> dict:
@@ -305,7 +313,7 @@ def step_workbook(ctx: Ctx) -> dict:
             "body": (f'<div data-m="form cli"><p><b>Installed by the template.</b> With <b>Install the inventory workbook</b> on (the default), open the discovery '
                      "resource group, select the Azure Workbook resource <b>Sentinel inventory (&lt;workspace&gt;)</b>, then " + where("Workbook") + " in its menu. "
                      "It is attached to your workspace and reads from it. Being in the discovery resource group, it is not listed under My workbooks in Microsoft Sentinel.</p></div>"
-                     f'<div data-m="{MENUS}"><p><b>From the menu.</b> Choose <b>3</b>, Deploy the inventory workbook: it saves the workbook, pointed at your workspace, '
+                     f'<div data-m="{MENUS}"><p><b>From the menu.</b> Choose <b>9</b>, Discovery, then <b>Sentinel inventory workbook</b> and Install: it saves the workbook, pointed at your workspace, '
                      "in the workspace's resource group, under Workbooks, My workbooks.</p></div>"
                      "<p><b>On its own, on any workspace.</b> " + PIECE_BTN + "</p>"
                      + acts(["To install it on its own, on any workspace: in Microsoft Sentinel select " + where("Workbooks", "Add workbook", "Edit", "Advanced editor") + ".",

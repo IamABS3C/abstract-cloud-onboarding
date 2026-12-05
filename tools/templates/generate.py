@@ -8,7 +8,7 @@ from pathlib import Path
 
 import yaml
 
-from . import guide_page, guides, links, references, sentinel, steps
+from . import guide_page, guides, homes, links, references, sentinel, steps
 from .model import Template, load_all
 from .params import compile_bicep
 
@@ -145,9 +145,14 @@ AZURE_SCOPE_ARGS = {"resource-group": "RESOURCE_GROUP", "subscription": "LOCATIO
 
 # The official Abstract lockup, from the mirror's docs/brand (docs/public/brand here): white on GitHub's dark theme,
 # black on the light one. Byte copies of the official files; never redrawn.
-_BRAND = f"https://raw.githubusercontent.com/{links.MIRROR}/{links.BRANCH}/docs/brand"
-README_LOGO = (f'<picture><source media="(prefers-color-scheme: dark)" srcset="{_BRAND}/abstract-logo-white.svg">'
-               f'<img src="{_BRAND}/abstract-logo-black.svg" alt="Abstract Security" height="40"></picture>')
+# A destination kit's README loads them from its own home (homes.json maps docs/public/brand there).
+def readme_logo(t: Template) -> str:
+    black = homes.raw_file("docs/public/brand/abstract-logo-black.svg") if homes.home_of_template(t.id) == "destinations" \
+        else f"https://raw.githubusercontent.com/{links.MIRROR}/{links.BRANCH}/docs/brand/abstract-logo-black.svg"
+    white = black.replace("abstract-logo-black.svg", "abstract-logo-white.svg")
+    return (f'<picture><source media="(prefers-color-scheme: dark)" srcset="{white}">'
+            f'<img src="{black}" alt="Abstract Security" height="40"></picture>')
+
 
 
 def _readme(t: Template) -> str:
@@ -163,7 +168,7 @@ def _readme(t: Template) -> str:
     # so the README never links a file the mirror lacks.
     brand = t.path.parents[2] / "docs" / "public" / "brand"
     if all((brand / f"abstract-logo-{v}.svg").is_file() for v in ("black", "white")):
-        out += [README_LOGO, ""]
+        out += [readme_logo(t), ""]
     out += [r["summary"], "",
            f"**Cloud:** {t.cloud} · **Role:** {t.role} · **Scope:** {r['scope']}", ""]
     if (t.path / "diagram.png").is_file():
@@ -185,9 +190,8 @@ def _readme(t: Template) -> str:
         if tab and not _page_has_anchor(page.read_text(encoding="utf-8"), tab):
             raise ValueError(f"{t.cloud}/{t.id}: site_guide {r['site_guide']!r}: docs/public/{folder}/index.html has no "
                              f"id or view named {tab!r}, so the link would open the page at its start")
-        owner, repo = links.MIRROR.split("/")
         out += [f"**Step by step, with a screenshot of every screen:** [the setup guide for this template]"
-                f"(https://{owner.lower()}.github.io/{repo}/{folder}/{'#' + tab if tab else ''}).", ""]
+                f"({homes.guide_site(folder)}{'#' + tab if tab else ''}).", ""]
     if not r.get("not_for_customers"):
         # A build input (not_for_customers) gets no Deploy section: no button and no deploy.sh command.
         out += _deploy_section(t)

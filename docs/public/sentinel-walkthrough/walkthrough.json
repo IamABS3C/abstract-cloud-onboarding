@@ -902,7 +902,7 @@
         "Content › Automation rule: label Abstract incidents",
         "Content › Data connector tile",
         "Content › Hunting queries (4)",
-        "Content › Workbook: Abstract Security for Microsoft Sentinel"
+        "Content › Workbooks: Abstract Security for Microsoft Sentinel (four)"
       ]
     },
     {
@@ -1416,7 +1416,7 @@
       "from": "options.content",
       "value": "workbook",
       "form": [
-        "Content › Workbook: Abstract Security for Microsoft Sentinel"
+        "Content › Workbooks: Abstract Security for Microsoft Sentinel (four)"
       ],
       "form_shown_when": [],
       "form_advanced_only": true,
@@ -1617,14 +1617,14 @@
         "menu-cli": {
           "kind": "portal",
           "provenance": "Not run",
-          "source": "tools/sentinel-solution/menu (the menu's prerequisites check)",
+          "source": "tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands), section 1 Setup checks",
           "verified": false,
-          "why_unverified": "Written for the menu installers.",
+          "why_unverified": "Written for the installer abstract-sentinel.",
           "done_when": "Cloud Shell is open and signed in.",
           "clicks": [
             "Open the Azure portal and select <b>Cloud Shell</b> in the top bar. Choose <b>Bash</b>.",
             "Cloud Shell is signed in as you. On your own machine instead, sign in first with <code>az login</code>.",
-            "Check you hold Owner, or Contributor and User Access Administrator, on the resource group: menu item 1 checks it for you."
+            "Check you hold Owner, or Contributor and User Access Administrator, on the resource group: section <b>1</b>, Setup checks, checks it for you."
           ],
           "paths": [
             [],
@@ -1635,14 +1635,14 @@
         "menu-powershell": {
           "kind": "portal",
           "provenance": "Not run",
-          "source": "tools/sentinel-solution/menu (the menu's prerequisites check)",
+          "source": "tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands), section 1 Setup checks",
           "verified": false,
-          "why_unverified": "Written for the menu installers.",
+          "why_unverified": "Written for the installer abstract-sentinel.",
           "done_when": "Cloud Shell is open and signed in.",
           "clicks": [
             "Open the Azure portal and select <b>Cloud Shell</b> in the top bar. Choose <b>PowerShell</b>.",
             "Cloud Shell is signed in as you. On your own machine instead, sign in first with <code>Connect-AzAccount</code>.",
-            "Check you hold Owner, or Contributor and User Access Administrator, on the resource group: menu item 1 checks it for you."
+            "Check you hold Owner, or Contributor and User Access Administrator, on the resource group: section <b>1</b>, Setup checks, checks it for you."
           ],
           "paths": [
             [],
@@ -1673,7 +1673,7 @@
     },
     {
       "id": "menu-get",
-      "title": "Get the menu installer",
+      "title": "Start abstract-sentinel",
       "phase": "Prepare",
       "applies_when": {
         "method": [
@@ -1684,27 +1684,27 @@
       "needs": [
         "before"
       ],
-      "why": "One command downloads the menu installer and starts it. It shows the Abstract Security banner and a numbered menu; every question explains itself and offers a default.",
+      "why": "One command installs the installer abstract-sentinel for you and starts its menu: the Abstract Security banner and the sections 1 to 9, D, R and U. The same tool runs from PowerShell 7 and from Bash; the Bash start installs PowerShell 7 for you when it is missing.",
       "do": {
         "menu-cli": {
           "kind": "cli",
           "shell": "bash",
-          "code": "curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.sh && bash abstract-sentinel-menu.sh",
+          "code": "curl -sL https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates/_cli/abstract-sentinel/install.sh | bash",
           "provenance": "Not run",
           "verified": false,
-          "source": "tools/sentinel-solution/menu/build_menus.py",
-          "why_unverified": "Proven by proof.json.",
-          "done_when": "the menu shows <b>What would you like to do?</b> with items 0 to 9."
+          "source": "tools/sentinel-solution/cli/build_cli.py (the two starts) and tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands)",
+          "why_unverified": "Run in the lab through cli/lab/run_lab.sh (evidence 300 to 349), not from this page.",
+          "done_when": "the menu shows the Abstract Security banner and the sections 1 to 9, D Diagnose, R Reports, U Update and Q Quit."
         },
         "menu-powershell": {
           "kind": "powershell",
           "shell": "pwsh",
-          "code": "Invoke-WebRequest https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.ps1 -OutFile abstract-sentinel-menu.ps1; ./abstract-sentinel-menu.ps1",
+          "code": "irm https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates/_cli/abstract-sentinel/install.ps1 | iex",
           "provenance": "Not run",
           "verified": false,
-          "source": "tools/sentinel-solution/menu/build_menus.py",
-          "why_unverified": "Proven by proof.json.",
-          "done_when": "the menu shows <b>What would you like to do?</b> with items 0 to 9."
+          "source": "tools/sentinel-solution/cli/build_cli.py (the two starts) and tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands)",
+          "why_unverified": "Run in the lab through cli/lab/run_lab.sh (evidence 300 to 349), not from this page.",
+          "done_when": "the menu shows the Abstract Security banner and the sections 1 to 9, D Diagnose, R Reports, U Update and Q Quit."
         }
       },
       "downloads": [
@@ -1725,15 +1725,15 @@
           }
         }
       ],
-      "advanced": "<p>The menu works from the one file: it reads the templates from the public repository. A clone of the repository, or a downloaded templates folder, works too: run the script from its scripts folder and it uses the templates beside it.</p><p>Every item can also run without questions, for a pipeline: <code>--non-interactive --yes --action deploy</code> with the choices as options (<code>-NonInteractive -Yes -Action deploy</code> in PowerShell). <code>--help</code> lists every option. Each run writes a log file beside you; no secret is written to it.</p>",
+      "advanced": "<p>The sections of the menu:</p><ul><li><b>1</b> Setup checks: the PowerShell modules, az extensions and resource providers it needs, and your roles; it offers to install what is missing.</li><li><b>2</b> Settings: your answers (resource group, workspace, vendors, ASIM, lake, content, Abstract), saved as a JSON file with no secrets; it also exports and imports an ARM parameters file.</li><li><b>3</b> Identity: the Abstract app in Entra ID.</li><li><b>4</b> Workspace: the resource group, the workspace and Microsoft Sentinel.</li><li><b>5</b> Data intake: the full deployment, the data collection rules, one vendor or family rule, the data connector pages.</li><li><b>6</b> Content: the parser, the four workbooks, the analytics rules, the hunting queries and the Content hub solutions.</li><li><b>7</b> Playbooks: the Key Vault, the three playbooks, their automation rules, and a test run on a test incident.</li><li><b>8</b> Abstract: the Abstract API key in Key Vault and the Microsoft Sentinel destination in Abstract.</li><li><b>9</b> Discovery: the inventory and assessment of an existing Sentinel.</li><li><b>D</b> Diagnose: reads every part and reports what is installed, data arriving, errors, rule health and playbook runs; changes nothing.</li><li><b>R</b> Reports: the log, JSON record and HTML summary each run writes.</li><li><b>U</b> Update: checks for a new version.</li></ul><p>Every menu choice is also a command, for a pipeline or a second run: <code>abstract-sentinel help</code> lists them. For example <code>abstract-sentinel deploy --items rules,workbook --settings ./abstract-sentinel.settings.json --yes</code>. Options: <code>--what-if</code> previews and stops before any change; <code>--non-interactive</code> never asks (a change without <code>--yes</code> stops); <code>--no-color</code>; <code>--no-update-check</code>; <code>--engine az</code> uses Az PowerShell instead of the Azure CLI, with the same template files.</p><p>Every run writes a log, a JSON record and an HTML summary; no secret is written to any of them. The earlier menu scripts <code>abstract-sentinel-menu.sh</code> and <code>abstract-sentinel-menu.ps1</code> still work: they hand every option over to abstract-sentinel.</p>",
       "sets": [],
       "screenshots": [],
       "screenshot": null,
       "needs_by_method": {},
       "template_does": null,
       "done_when": {
-        "menu-cli": "the menu shows <b>What would you like to do?</b> with items 0 to 9.",
-        "menu-powershell": "the menu shows <b>What would you like to do?</b> with items 0 to 9."
+        "menu-cli": "the menu shows the Abstract Security banner and the sections 1 to 9, D Diagnose, R Reports, U Update and Q Quit.",
+        "menu-powershell": "the menu shows the Abstract Security banner and the sections 1 to 9, D Diagnose, R Reports, U Update and Q Quit."
       }
     },
     {
@@ -1798,7 +1798,7 @@
           }
         }
       ],
-      "advanced": "<p>The published copy the --template-uri commands use:</p><pre><code>https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/azuredeploy.json</code></pre><p>The published mirror (abstract-cloud-templates main) still holds the template from before PR #87, so the Deploy to Azure button and --template-uri routes deploy the older rule until the mirror is published again; the guide&#x27;s file download is the current template.</p><p>Compare the Bicep build with the file:</p><pre><code>diff &lt;(az bicep build --file main.bicep --stdout | jq -S .) &lt;(jq -S . azuredeploy.json) &amp;&amp; echo same</code></pre>",
+      "advanced": "<p>The published copy the --template-uri commands use:</p><pre><code>https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates/azure-destination-sentinel-solution/azuredeploy.json</code></pre><p>The published mirror (abstract-cloud-templates main) still holds the template from before PR #87, so the Deploy to Azure button and --template-uri routes deploy the older rule until the mirror is published again; the guide&#x27;s file download is the current template.</p><p>Compare the Bicep build with the file:</p><pre><code>diff &lt;(az bicep build --file main.bicep --stdout | jq -S .) &lt;(jq -S . azuredeploy.json) &amp;&amp; echo same</code></pre>",
       "needs": [],
       "sets": [],
       "screenshots": [],
@@ -2535,7 +2535,7 @@
     },
     {
       "id": "menu-deploy",
-      "title": "Run the full deployment from the menu",
+      "title": "Run the full deployment from abstract-sentinel",
       "phase": "Azure resources",
       "applies_when": {
         "method": [
@@ -2547,25 +2547,23 @@
         "menu-get",
         "app"
       ],
-      "why": "The menu asks the same questions as the Deploy to Azure form, previews the changes, and deploys the same template.",
+      "why": "abstract-sentinel asks the same questions as the Deploy to Azure form, previews the changes, and deploys the same template.",
       "do": {
         "menu-cli": {
           "kind": "portal",
           "provenance": "Not run",
-          "source": "tools/sentinel-solution/menu/src",
+          "source": "tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands)",
           "verified": false,
-          "why_unverified": "Written for the menu installers.",
-          "done_when": "the menu prints Deployment azure-destination-sentinel-solution succeeded.",
+          "why_unverified": "Written for the installer abstract-sentinel.",
+          "done_when": "the tool prints that the deployment azure-destination-sentinel-solution succeeded.",
           "clicks": [
-            "Choose <b>1</b>, Check prerequisites: sign-in, the subscription, your roles and the resource providers. It offers to register a provider that is missing.",
-            "Choose <b>3</b>, Full deployment. It asks for the resource group (created if new) and the workspace (an existing one with Microsoft Sentinel, or a new one).",
-            "Answer each question: what to set up, the Abstract app's Object ID, the vendors, the families with their own rule, Store each event once, ASIM, the data lake, the Content hub solutions, the content and the playbooks. Each says what it does and offers a default; press Enter to keep it.",
-            "Read the summary and the preview (what-if): Azure lists what it would create or change. Nothing changes until you answer <b>y</b> to Go ahead.",
-            "The menu deploys and prints the endpoint, the rule ID and the stream. Choose <b>6</b>, Check it worked, once Abstract sends.",
-            "Choose <b>4</b>, Deploy one piece, to add one vendor or family rule, an analytics rule, a hunting query, the workbook, a playbook, Content hub solutions or the Abstract destination later. Choose <b>8</b> to remove what it created."
+            "Choose <b>1</b>, Setup checks: the sign-in, the subscription, your roles, the resource providers and the modules the tool uses. It offers to install what is missing.",
+            "Choose <b>2</b>, Settings, then Answer the questions: the resource group (created if new), the workspace (an existing one with Microsoft Sentinel, or a new one), the vendors, the families with their own rule, ASIM, the data lake, the content and Abstract. Each offers a default; press Enter to keep it. Save the settings file.",
+            "Choose <b>5</b>, Data intake, then <b>Everything in one deployment</b> and Install. Read the preview (what-if): Azure lists what it would create or change. Nothing changes until you confirm.",
+            "The tool deploys and prints the endpoint, the rule ID and the stream. Choose <b>8</b>, Abstract, to create the Microsoft Sentinel destination in Abstract, and <b>D</b>, Diagnose, once Abstract sends.",
+            "Later, sections <b>5</b> to <b>7</b> add one piece at a time (a vendor or family rule, an analytics rule, a hunting query, a workbook, a playbook, Content hub solutions), and Remove in each section takes out what the tool created."
           ],
           "paths": [
-            [],
             [],
             [],
             [],
@@ -2576,20 +2574,18 @@
         "menu-powershell": {
           "kind": "portal",
           "provenance": "Not run",
-          "source": "tools/sentinel-solution/menu/src",
+          "source": "tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands)",
           "verified": false,
-          "why_unverified": "Written for the menu installers.",
-          "done_when": "the menu prints Deployment azure-destination-sentinel-solution succeeded.",
+          "why_unverified": "Written for the installer abstract-sentinel.",
+          "done_when": "the tool prints that the deployment azure-destination-sentinel-solution succeeded.",
           "clicks": [
-            "Choose <b>1</b>, Check prerequisites: sign-in, the subscription, your roles and the resource providers. It offers to register a provider that is missing.",
-            "Choose <b>3</b>, Full deployment. It asks for the resource group (created if new) and the workspace (an existing one with Microsoft Sentinel, or a new one).",
-            "Answer each question: what to set up, the Abstract app's Object ID, the vendors, the families with their own rule, Store each event once, ASIM, the data lake, the Content hub solutions, the content and the playbooks. Each says what it does and offers a default; press Enter to keep it.",
-            "Read the summary and the preview (what-if): Azure lists what it would create or change. Nothing changes until you answer <b>y</b> to Go ahead.",
-            "The menu deploys and prints the endpoint, the rule ID and the stream. Choose <b>6</b>, Check it worked, once Abstract sends.",
-            "Choose <b>4</b>, Deploy one piece, to add one vendor or family rule, an analytics rule, a hunting query, the workbook, a playbook, Content hub solutions or the Abstract destination later. Choose <b>8</b> to remove what it created."
+            "Choose <b>1</b>, Setup checks: the sign-in, the subscription, your roles, the resource providers and the modules the tool uses. It offers to install what is missing.",
+            "Choose <b>2</b>, Settings, then Answer the questions: the resource group (created if new), the workspace (an existing one with Microsoft Sentinel, or a new one), the vendors, the families with their own rule, ASIM, the data lake, the content and Abstract. Each offers a default; press Enter to keep it. Save the settings file.",
+            "Choose <b>5</b>, Data intake, then <b>Everything in one deployment</b> and Install. Read the preview (what-if): Azure lists what it would create or change. Nothing changes until you confirm.",
+            "The tool deploys and prints the endpoint, the rule ID and the stream. Choose <b>8</b>, Abstract, to create the Microsoft Sentinel destination in Abstract, and <b>D</b>, Diagnose, once Abstract sends.",
+            "Later, sections <b>5</b> to <b>7</b> add one piece at a time (a vendor or family rule, an analytics rule, a hunting query, a workbook, a playbook, Content hub solutions), and Remove in each section takes out what the tool created."
           ],
           "paths": [
-            [],
             [],
             [],
             [],
@@ -2625,15 +2621,15 @@
         "installContentHubSolutions",
         "createAbstractDestination"
       ],
-      "advanced": "<p>The deployment is named <code>azure-destination-sentinel-solution</code>, as with the form, so menu item 7, Rerun or update, reads your last answers back as the defaults. Item 5 writes the Abstract settings file from the rules it finds.</p><p>Scripted, the same deployment is one line, for example <code>bash abstract-sentinel-menu.sh --non-interactive --yes --action deploy --resource-group &lt;resource-group&gt; --workspace &lt;workspace&gt; --vendors okta,csl-cef --store-once</code>.</p>",
+      "advanced": "<p>The deployment is named <code>azure-destination-sentinel-solution</code>, as with the form. Your answers are in the settings file (no secrets), so a second run reads them back as the defaults.</p><p>Scripted, the same deployment is one line, for example <code>abstract-sentinel deploy --items solution --settings ./abstract-sentinel.settings.json --yes</code>, or <code>--what-if</code> to preview it without changing anything.</p>",
       "downloads": [],
       "screenshots": [],
       "screenshot": null,
       "needs_by_method": {},
       "template_does": null,
       "done_when": {
-        "menu-cli": "the menu prints Deployment azure-destination-sentinel-solution succeeded.",
-        "menu-powershell": "the menu prints Deployment azure-destination-sentinel-solution succeeded."
+        "menu-cli": "the tool prints that the deployment azure-destination-sentinel-solution succeeded.",
+        "menu-powershell": "the tool prints that the deployment azure-destination-sentinel-solution succeeded."
       }
     },
     {
@@ -3051,7 +3047,7 @@
           "note": "This block runs the what-if and then the deployment; stop after the what-if to preview only. Replace checkpoint.parameters.json with abstract.parameters.json."
         }
       },
-      "advanced": "<p>From the published file instead (see the mirror note in Get the template):</p><pre><code>az deployment group what-if \\\n  --resource-group &lt;resource-group&gt; \\\n  --name azure-destination-sentinel-solution \\\n  --template-uri https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/azuredeploy.json \\\n  --parameters @checkpoint.parameters.json</code></pre>",
+      "advanced": "<p>From the published file instead (see the mirror note in Get the template):</p><pre><code>az deployment group what-if \\\n  --resource-group &lt;resource-group&gt; \\\n  --name azure-destination-sentinel-solution \\\n  --template-uri https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates/azure-destination-sentinel-solution/azuredeploy.json \\\n  --parameters @checkpoint.parameters.json</code></pre>",
       "downloads": [],
       "sets": [],
       "screenshots": [],
@@ -3203,8 +3199,8 @@
         "installContentHubSolutions",
         "createAbstractDestination"
       ],
-      "deploy_button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2Fazure-destination-sentinel-solution%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2Fazure-destination-sentinel-solution%2FcreateUiDefinition.json",
-      "advanced": "<p>The template guide's worked example, Check Point, on the form:</p><ol><li><b>Basics</b>: choose the <b>Subscription</b> and the <b>Resource group</b> that holds your Sentinel workspace. <b>What do you want to set up?</b>: Azure resources + content (recommended). <b>How much to show</b>: Recommended settings. <b>Log Analytics workspace</b>: Use existing, then pick it in <b>Existing Microsoft Sentinel workspace</b>.</li><li><b>Abstract app</b>: <b>How to identify the Abstract app</b>: Enter the Object ID, then paste it in <b>Service principal Object ID</b>. (Pick or register lets you choose the app from a list instead.)</li><li><b>Data collection</b>: on a first deployment leave <b>Create new</b> with <code>abstract-dce</code> and <code>abstract-dcr</code>. <b>Record ingestion errors in DCRLogErrors</b> appears only under Show every setting and is ticked by default; leave it so. Tick <b>Store each event once (keep events a vendor table or ASim table stores out of AbstractEventLogs_CL)</b>: it starts unticked, and it is what keeps Check Point out of AbstractEventLogs_CL (step 3).</li><li><b>ASIM</b>: leave <b>Write mapped events into Microsoft's ASIM tables</b> unticked.</li><li><b>Data lake</b>: leave <b>Send chosen categories to a data-lake table</b> unticked.</li><li><b>Vendor tables</b>: in <b>Vendor tables</b>, select <b>CEF sources: CommonSecurityLog</b>. Leave <b>Family rules</b> empty. Leave <b>Route by the name Abstract stamps (ext.abstract_lane)</b> unticked. (<b>Store each vendor event once</b> appears only under Show every setting; it is ticked by default, which is what Check Point needs.)</li><li><b>Content</b>: leave the items ticked. In <b>Turn these rules on</b>, select <b>Health: a source stopped sending for 3 hours</b> and <b>Health: Azure refused Abstract events</b>. Leave <b>Turn the automation rules on</b> unticked.</li><li><b>Playbooks</b>: untick <b>Install the playbooks (Enrich incident, Verdict, Tune at source)</b>.</li><li><b>Review + create</b>: wait for validation to pass, read the summary, then select <b>Create</b>.</li></ol><p>The published mirror (abstract-cloud-templates main) still holds the template from before PR #87, so the Deploy to Azure button and --template-uri routes deploy the older rule until the mirror is published again; the guide&#x27;s file download is the current template.</p><p>Deploy in the portal from the file instead (5b): In the Azure portal search box, type <b>Deploy a custom template</b> and open it. Select <b>Build your own template in the editor</b>. Select <b>Load file</b> and choose <code>azuredeploy.json</code>. Wait until the editor shows the file and its parameter list on the left. Select <b>Save</b>. The page shows one box per parameter. Select <b>Edit parameters</b>, then <b>Load file</b>, choose <code>checkpoint.parameters.json</code>, and select <b>Save</b>. The boxes now hold the Check Point values. Under <b>Project details</b>, choose the <b>Subscription</b> and the <b>Resource group</b> that holds your workspace. Leave <b>Region</b> and <b>Location</b> as they are unless step 3 told you otherwise. Check that <b>Principal Id</b> holds the Object ID and <b>Native Vendors</b> holds <code>[\"csl-cef\"]</code>. Select <b>Review + create</b>, wait for validation to pass, then select <b>Create</b>.</p><p>Bicep with Azure PowerShell:</p><pre><code>cd abstract-cloud-templates/templates/azure/azure-destination-sentinel-solution\n\nNew-AzResourceGroupDeployment `\n  -ResourceGroupName &quot;&lt;resource-group&gt;&quot; `\n  -Name &quot;azure-destination-sentinel-solution&quot; `\n  -Mode Incremental `\n  -TemplateFile ./main.bicep `\n  -TemplateParameterFile ./checkpoint.parameters.json</code></pre><p>Without downloading the template:</p><pre><code>  --template-uri https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/azuredeploy.json</code></pre><p>The Abstract API key, written as a Key Vault secret when keyVaultMode is Create or Existing, and required then. A secure parameter: it never appears in the deployment&#x27;s inputs, outputs or history. A rerun with Create or Existing needs the key again and writes it as a new version of the secret. Find it: the API key Abstract issued for your tenant, or ask Abstract. Default: empty.</p>",
+      "deploy_button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2Fazure-destination-sentinel-solution%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2Fazure-destination-sentinel-solution%2FcreateUiDefinition.json",
+      "advanced": "<p>The template guide's worked example, Check Point, on the form:</p><ol><li><b>Basics</b>: choose the <b>Subscription</b> and the <b>Resource group</b> that holds your Sentinel workspace. <b>What do you want to set up?</b>: Azure resources + content (recommended). <b>How much to show</b>: Recommended settings. <b>Log Analytics workspace</b>: Use existing, then pick it in <b>Existing Microsoft Sentinel workspace</b>.</li><li><b>Abstract app</b>: <b>How to identify the Abstract app</b>: Enter the Object ID, then paste it in <b>Service principal Object ID</b>. (Pick or register lets you choose the app from a list instead.)</li><li><b>Data collection</b>: on a first deployment leave <b>Create new</b> with <code>abstract-dce</code> and <code>abstract-dcr</code>. <b>Record ingestion errors in DCRLogErrors</b> appears only under Show every setting and is ticked by default; leave it so. Tick <b>Store each event once (keep events a vendor table or ASim table stores out of AbstractEventLogs_CL)</b>: it starts unticked, and it is what keeps Check Point out of AbstractEventLogs_CL (step 3).</li><li><b>ASIM</b>: leave <b>Write mapped events into Microsoft's ASIM tables</b> unticked.</li><li><b>Data lake</b>: leave <b>Send chosen categories to a data-lake table</b> unticked.</li><li><b>Vendor tables</b>: in <b>Vendor tables</b>, select <b>CEF sources: CommonSecurityLog</b>. Leave <b>Family rules</b> empty. Leave <b>Route by the name Abstract stamps (ext.abstract_lane)</b> unticked. (<b>Store each vendor event once</b> appears only under Show every setting; it is ticked by default, which is what Check Point needs.)</li><li><b>Content</b>: leave the items ticked. In <b>Turn these rules on</b>, select <b>Health: a source stopped sending for 3 hours</b> and <b>Health: Azure refused Abstract events</b>. Leave <b>Turn the automation rules on</b> unticked.</li><li><b>Playbooks</b>: untick <b>Install the playbooks (Enrich incident, Verdict, Tune at source)</b>.</li><li><b>Review + create</b>: wait for validation to pass, read the summary, then select <b>Create</b>.</li></ol><p>The published mirror (abstract-cloud-templates main) still holds the template from before PR #87, so the Deploy to Azure button and --template-uri routes deploy the older rule until the mirror is published again; the guide&#x27;s file download is the current template.</p><p>Deploy in the portal from the file instead (5b): In the Azure portal search box, type <b>Deploy a custom template</b> and open it. Select <b>Build your own template in the editor</b>. Select <b>Load file</b> and choose <code>azuredeploy.json</code>. Wait until the editor shows the file and its parameter list on the left. Select <b>Save</b>. The page shows one box per parameter. Select <b>Edit parameters</b>, then <b>Load file</b>, choose <code>checkpoint.parameters.json</code>, and select <b>Save</b>. The boxes now hold the Check Point values. Under <b>Project details</b>, choose the <b>Subscription</b> and the <b>Resource group</b> that holds your workspace. Leave <b>Region</b> and <b>Location</b> as they are unless step 3 told you otherwise. Check that <b>Principal Id</b> holds the Object ID and <b>Native Vendors</b> holds <code>[\"csl-cef\"]</code>. Select <b>Review + create</b>, wait for validation to pass, then select <b>Create</b>.</p><p>Bicep with Azure PowerShell:</p><pre><code>cd abstract-cloud-templates/templates/azure/azure-destination-sentinel-solution\n\nNew-AzResourceGroupDeployment `\n  -ResourceGroupName &quot;&lt;resource-group&gt;&quot; `\n  -Name &quot;azure-destination-sentinel-solution&quot; `\n  -Mode Incremental `\n  -TemplateFile ./main.bicep `\n  -TemplateParameterFile ./checkpoint.parameters.json</code></pre><p>Without downloading the template:</p><pre><code>  --template-uri https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates/azure-destination-sentinel-solution/azuredeploy.json</code></pre><p>The Abstract API key, written as a Key Vault secret when keyVaultMode is Create or Existing, and required then. A secure parameter: it never appears in the deployment&#x27;s inputs, outputs or history. A rerun with Create or Existing needs the key again and writes it as a new version of the secret. Find it: the API key Abstract issued for your tenant, or ask Abstract. Default: empty.</p>",
       "screenshot": {
         "path": "sentinel-arm/shots/form-basics.webp",
         "caption": "The template's form, Basics tab: Data plane + content, Recommended settings and Use existing, with the workspace picked (name blurred). These form pictures come from this template's own form loaded as a Template Spec in a test subscription; the Deploy to Azure button opens the same form."
@@ -5444,7 +5440,7 @@
     },
     {
       "id": "content-workbook",
-      "title": "the Abstract workbook",
+      "title": "the four Abstract workbooks",
       "phase": "Content",
       "applies_when": {
         "all": [
@@ -5465,19 +5461,19 @@
       "needs": [
         "rule-main"
       ],
-      "why": "A Sentinel workbook that charts what Abstract sends: volume by source, severity and findings. It reads the tables from steps 5 and 6.",
+      "why": "Four Sentinel workbooks, linked to each other: Operations (data arriving, connectors, the Abstract destination), Detection & Response, Cost & Value, and Discovery & Assessment. They read the tables from steps 5 and 6.",
       "do": {
         "manual-portal": {
           "kind": "portal",
           "clicks": [
-            "Run the Azure CLI or PowerShell tab, which writes your workspace's ID into the workbook.",
-            "Microsoft Sentinel › Threat management › <b>Workbooks</b> › My workbooks: open <b>Abstract Security for Microsoft Sentinel</b>."
+            "Run the Azure CLI or PowerShell tab: it writes your workspace's ID into each workbook and names each one so the links between them open.",
+            "Microsoft Sentinel › Threat management › <b>Workbooks</b> › My workbooks: open <b>Abstract Security for Microsoft Sentinel: Operations</b>; the row of links at the top opens the other three."
           ],
           "provenance": "From Microsoft Learn",
           "proof_status": "not recorded",
           "source": "tools/sentinel_guides/manual.py step content-workbook, Portal tab",
           "verified": true,
-          "done_when": "My workbooks lists the workbook and it opens on your workspace.",
+          "done_when": "My workbooks lists the four workbooks and each opens on your workspace.",
           "also": "manual-cli",
           "paths": [
             [],
@@ -5494,30 +5490,48 @@
         "manual-cli": {
           "kind": "cli",
           "shell": "bash",
-          "code": "WS_ID=$(az monitor log-analytics workspace show -g \"$RG\" -n \"$WS\" --query id -o tsv)\naz monitor app-insights workbook create -g \"$RG\" -n \"$(uuidgen | tr A-Z a-z)\" -l \"$LOCATION\" --kind shared --category sentinel \\\n  --display-name \"Abstract Security for Microsoft Sentinel\" --version 1.0 --source-id \"$WS_ID\" \\\n  --serialized-data @\"$(fill workbook-abstract.json)\" -o none",
+          "code": "WS_ID=$(az monitor log-analytics workspace show -g \"$RG\" -n \"$WS\" --query id -o tsv)\nfor w in workbook-operations workbook-detection-response workbook-cost-value workbook-assessment; do\n  az monitor app-insights workbook create -g \"$RG\" -n \"$(jq -r .name \"$DL/$w.meta.json\")\" -l \"$LOCATION\" --kind shared --category sentinel \\\n    --display-name \"$(jq -r .displayName \"$DL/$w.meta.json\")\" --version 1.0 --source-id \"$WS_ID\" \\\n    --serialized-data @\"$(fill $w.json)\" -o none\ndone",
           "provenance": "Run in the lab",
           "proof_status": "pass",
           "source": "tools/sentinel_guides/manual.py step content-workbook, Azure CLI tab",
           "verified": true,
-          "done_when": "<code>az resource list -g \"$RG\" --resource-type Microsoft.Insights/workbooks --query \"[?kind=='shared'] | length(@)\"</code> prints <code>1</code> or more."
+          "done_when": "<code>az resource list -g \"$RG\" --resource-type Microsoft.Insights/workbooks --query \"[?kind=='shared'] | length(@)\"</code> prints <code>4</code> or more."
         },
         "manual-powershell": {
           "kind": "powershell",
           "shell": "pwsh",
-          "code": "$WsId = (Get-AzOperationalInsightsWorkspace -ResourceGroupName $Rg -Name $Ws).ResourceId\n$body = @{ location = $Location; kind = 'shared'; properties = @{ displayName = 'Abstract Security for Microsoft Sentinel'; category = 'sentinel'\n           version = '1.0'; sourceId = $WsId; serializedData = (Get-Content -Raw (Fill 'workbook-abstract.json')) } } | ConvertTo-Json -Depth 5\nPut \"/subscriptions/$Sub/resourceGroups/$Rg/providers/Microsoft.Insights/workbooks/$([guid]::NewGuid())?api-version=2022-04-01\" $body",
+          "code": "$WsId = (Get-AzOperationalInsightsWorkspace -ResourceGroupName $Rg -Name $Ws).ResourceId\nforeach ($w in 'workbook-operations','workbook-detection-response','workbook-cost-value','workbook-assessment') {\n  $m = Get-Content -Raw \"$Dl/$w.meta.json\" | ConvertFrom-Json\n  $body = @{ location = $Location; kind = 'shared'; properties = @{ displayName = $m.displayName; category = 'sentinel'\n             version = '1.0'; sourceId = $WsId; serializedData = (Get-Content -Raw (Fill \"$w.json\")) } } | ConvertTo-Json -Depth 5\n  Put \"/subscriptions/$Sub/resourceGroups/$Rg/providers/Microsoft.Insights/workbooks/$($m.name)?api-version=2022-04-01\" $body\n}",
           "provenance": "Run in the lab",
           "proof_status": "pass",
           "source": "tools/sentinel_guides/manual.py step content-workbook, PowerShell tab",
           "verified": true,
-          "done_when": "<code>(Get-AzResource -ResourceGroupName $Rg -ResourceType Microsoft.Insights/workbooks).Count</code> prints <code>1</code> or more."
+          "done_when": "<code>(Get-AzResource -ResourceGroupName $Rg -ResourceType Microsoft.Insights/workbooks).Count</code> prints <code>4</code> or more."
         }
       },
       "downloads": [
         {
-          "file": "workbook-abstract.json"
+          "file": "workbook-operations.json"
         },
         {
-          "file": "workbook-abstract.meta.json"
+          "file": "workbook-operations.meta.json"
+        },
+        {
+          "file": "workbook-detection-response.json"
+        },
+        {
+          "file": "workbook-detection-response.meta.json"
+        },
+        {
+          "file": "workbook-cost-value.json"
+        },
+        {
+          "file": "workbook-cost-value.meta.json"
+        },
+        {
+          "file": "workbook-assessment.json"
+        },
+        {
+          "file": "workbook-assessment.meta.json"
         }
       ],
       "sets": [
@@ -5526,56 +5540,68 @@
       "screenshots": [
         {
           "path": "sentinel-manual/shots/workbook-checkpoint.webp",
-          "caption": "The workbook's Sources & coverage tab filtered to Vendor Check Point and Table CommonSecurityLog, on a test workspace with seeded data."
+          "caption": "The Sources & coverage tab of the earlier tabbed workbook (now Abstract sources in Operations), filtered to Vendor Check Point and Table CommonSecurityLog, on a test workspace with seeded data."
+        },
+        {
+          "path": "sentinel-walkthrough-src/r5-wb-operations-data-arriving.webp",
+          "caption": "Operations, tab Data arriving, over the last 7 days: billable volume, last record and trend per table."
+        },
+        {
+          "path": "sentinel-walkthrough-src/r5-wb-detection-firing.webp",
+          "caption": "Detection & Response, tab Firing, silent, noisy: every enabled rule with its alerts and how its incidents were closed."
+        },
+        {
+          "path": "sentinel-walkthrough-src/r5-wb-cost-billable-volume.webp",
+          "caption": "Cost & Value, tab Billable volume: billable GB per table, read from the workspace or modelled at a price you set."
+        },
+        {
+          "path": "sentinel-walkthrough-src/r5-wb-assessment-scorecard.webp",
+          "caption": "Discovery & Assessment, tab SOC scorecard: each check with its value, score and next step."
+        },
+        {
+          "path": "sentinel-walkthrough-src/r5-wb-detection-abstract-side.webp",
+          "caption": "Detection & Response, tab Abstract side, filled by the Abstract API connector: Abstract's own mean times."
         },
         {
           "path": "sentinel-walkthrough-src/workbooks-azure-list.webp",
-          "caption": "Azure Workbooks: the Abstract workbook among the Sentinel workbooks of the resource group."
+          "caption": "Azure Workbooks: the Abstract workbook among the Sentinel workbooks of the resource group, pictured before the workbook was split in four."
         },
         {
           "path": "sentinel-walkthrough-src/workbook-abstract-the-case.webp",
-          "caption": "The Abstract workbook, tab The case, over the last 7 days."
+          "caption": "The Operations workbook's tab What Abstract delivered, pictured in the lab before the workbook was split in four, over the last 7 days."
         },
         {
           "path": "sentinel-walkthrough-src/workbook-abstract-sources-coverage.webp",
-          "caption": "The Abstract workbook, tab Sources & coverage, over the last 7 days."
+          "caption": "The Operations workbook's tab Abstract sources, pictured in the lab before the workbook was split in four, over the last 7 days."
         },
         {
           "path": "sentinel-walkthrough-src/workbook-abstract-data-health.webp",
-          "caption": "The Abstract workbook, tab Data health, over the last 7 days."
-        },
-        {
-          "path": "sentinel-walkthrough-src/workbook-abstract-security-activity.webp",
-          "caption": "The Abstract workbook, tab Security activity, over the last 7 days."
-        },
-        {
-          "path": "sentinel-walkthrough-src/workbook-abstract-detections-response.webp",
-          "caption": "The Abstract workbook, tab Detections & response, over the last 7 days."
-        },
-        {
-          "path": "sentinel-walkthrough-src/workbook-abstract-cost-volume.webp",
-          "caption": "The Abstract workbook, tab Cost & volume, over the last 7 days."
+          "caption": "The Operations workbook's tab Abstract destination, pictured in the lab before the workbook was split in four, over the last 7 days."
         },
         {
           "path": "sentinel-walkthrough-src/workbook-abstract-compare-workspaces.webp",
-          "caption": "The Abstract workbook, tab Compare workspaces, over the last 7 days."
+          "caption": "The Operations workbook's tab Compare workspaces, pictured in the lab before the workbook was split in four, over the last 7 days."
         },
         {
-          "path": "sentinel-walkthrough-src/workbook-abstract-how-to-use.webp",
-          "caption": "The Abstract workbook, tab How to use, over the last 7 days."
+          "path": "sentinel-walkthrough-src/workbook-abstract-security-activity.webp",
+          "caption": "The Detection & Response workbook's tab Security activity, pictured in the lab before the workbook was split in four, over the last 7 days."
+        },
+        {
+          "path": "sentinel-walkthrough-src/workbook-abstract-detections-response.webp",
+          "caption": "The Detection & Response workbook's tab Abstract detections, pictured in the lab before the workbook was split in four, over the last 7 days."
         }
       ],
       "advanced": "<p>On a tenant whose Microsoft Sentinel has moved to the Defender portal, Workbooks open there under Dashboards &amp; reports › Workbooks, and Analytics under Investigation &amp; response › Detection › Analytics (<a href=\"https://learn.microsoft.com/en-us/azure/sentinel/microsoft-sentinel-defender-portal\">Microsoft Sentinel in the Microsoft Defender portal</a>).</p>",
       "screenshot": {
         "path": "sentinel-manual/shots/workbook-checkpoint.webp",
-        "caption": "The workbook's Sources & coverage tab filtered to Vendor Check Point and Table CommonSecurityLog, on a test workspace with seeded data."
+        "caption": "The Sources & coverage tab of the earlier tabbed workbook (now Abstract sources in Operations), filtered to Vendor Check Point and Table CommonSecurityLog, on a test workspace with seeded data."
       },
       "needs_by_method": {},
       "template_does": null,
       "done_when": {
-        "manual-portal": "My workbooks lists the workbook and it opens on your workspace.",
-        "manual-cli": "<code>az resource list -g \"$RG\" --resource-type Microsoft.Insights/workbooks --query \"[?kind=='shared'] | length(@)\"</code> prints <code>1</code> or more.",
-        "manual-powershell": "<code>(Get-AzResource -ResourceGroupName $Rg -ResourceType Microsoft.Insights/workbooks).Count</code> prints <code>1</code> or more."
+        "manual-portal": "My workbooks lists the four workbooks and each opens on your workspace.",
+        "manual-cli": "<code>az resource list -g \"$RG\" --resource-type Microsoft.Insights/workbooks --query \"[?kind=='shared'] | length(@)\"</code> prints <code>4</code> or more.",
+        "manual-powershell": "<code>(Get-AzResource -ResourceGroupName $Rg -ResourceType Microsoft.Insights/workbooks).Count</code> prints <code>4</code> or more."
       }
     },
     {
@@ -5650,6 +5676,10 @@
       "advanced": "",
       "screenshots": [
         {
+          "path": "sentinel-walkthrough-src/r5-connector-api.webp",
+          "caption": "The Abstract Security (API connector) page: Connected, the four Abstract API addresses it polls and the rows received."
+        },
+        {
           "path": "sentinel-walkthrough-src/connector-list.webp",
           "caption": "Data connectors: the Abstract Security tile first, connected."
         },
@@ -5663,8 +5693,8 @@
         }
       ],
       "screenshot": {
-        "path": "sentinel-walkthrough-src/connector-list.webp",
-        "caption": "Data connectors: the Abstract Security tile first, connected."
+        "path": "sentinel-walkthrough-src/r5-connector-api.webp",
+        "caption": "The Abstract Security (API connector) page: Connected, the four Abstract API addresses it polls and the rows received."
       },
       "needs_by_method": {},
       "template_does": null,
@@ -6107,12 +6137,12 @@
         "menu-cli": {
           "kind": "portal",
           "provenance": "Not run",
-          "source": "tools/sentinel-solution/menu/src",
+          "source": "tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands) (Export-AbsDestinationSheet)",
           "verified": false,
-          "why_unverified": "Written for the menu installers.",
-          "done_when": "the menu writes abstract-sentinel-settings.csv and .json, one set of six values per rule.",
+          "why_unverified": "Written for the installer abstract-sentinel.",
+          "done_when": "the tool writes abstract-sentinel-destination-fields.csv and .json, one set of values per rule.",
           "clicks": [
-            "In the menu, choose <b>5</b>, Print the Abstract settings.",
+            "In abstract-sentinel, choose <b>8</b>, Abstract, then Status, or run <code>abstract-sentinel abstract fields</code>.",
             "Give the Abstract app's name or its Application (client) ID when it asks."
           ],
           "paths": [
@@ -6123,12 +6153,12 @@
         "menu-powershell": {
           "kind": "portal",
           "provenance": "Not run",
-          "source": "tools/sentinel-solution/menu/src",
+          "source": "tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands) (Export-AbsDestinationSheet)",
           "verified": false,
-          "why_unverified": "Written for the menu installers.",
-          "done_when": "the menu writes abstract-sentinel-settings.csv and .json, one set of six values per rule.",
+          "why_unverified": "Written for the installer abstract-sentinel.",
+          "done_when": "the tool writes abstract-sentinel-destination-fields.csv and .json, one set of values per rule.",
           "clicks": [
-            "In the menu, choose <b>5</b>, Print the Abstract settings.",
+            "In abstract-sentinel, choose <b>8</b>, Abstract, then Status, or run <code>abstract-sentinel abstract fields</code>.",
             "Give the Abstract app's name or its Application (client) ID when it asks."
           ],
           "paths": [
@@ -6194,8 +6224,8 @@
         "template-cli": "the script ends with Wrote ./abstract-sentinel-settings.csv and ./abstract-sentinel-settings.json; with lane families it reports one destination per rule.",
         "bicep": "the script ends with Wrote ./abstract-sentinel-settings.csv and ./abstract-sentinel-settings.json; with lane families it reports one destination per rule.",
         "template-powershell": "the cmdlet prints tenant_id, data_collection_endpoint, data_collection_rule_id and log_stream_name.",
-        "menu-cli": "the menu writes abstract-sentinel-settings.csv and .json, one set of six values per rule.",
-        "menu-powershell": "the menu writes abstract-sentinel-settings.csv and .json, one set of six values per rule."
+        "menu-cli": "the tool writes abstract-sentinel-destination-fields.csv and .json, one set of values per rule.",
+        "menu-powershell": "the tool writes abstract-sentinel-destination-fields.csv and .json, one set of values per rule."
       }
     },
     {
@@ -6652,6 +6682,10 @@
           "caption": "Logs: Microsoft's _Im_NetworkSession parser reads the Check Point rows from CommonSecurityLog."
         },
         {
+          "path": "sentinel-walkthrough-src/r5-playbook-run-history.webp",
+          "caption": "A playbook run on a test incident: Run history shows Succeeded."
+        },
+        {
           "path": "sentinel-walkthrough-src/logs-abstracteventlogs.webp",
           "caption": "Logs: AbstractEventLogs_CL rows."
         },
@@ -6911,14 +6945,14 @@
     },
     "abstract-sentinel-menu.ps1": {
       "category": "script",
-      "what": "The guided menu installer for PowerShell 7 and the Az module, with the same menu as the Bash one.",
+      "what": "The earlier PowerShell menu's name, kept as a hand-off: it installs abstract-sentinel when it is missing and passes every parameter it took over to it.",
       "where": {
-        "portal": "Azure Cloud Shell (PowerShell): run the one-line command of the step Get the menu installer",
-        "cli": "Invoke-WebRequest https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.ps1 -OutFile abstract-sentinel-menu.ps1; ./abstract-sentinel-menu.ps1"
+        "portal": "Not needed for a new setup: the step Start abstract-sentinel starts the installer in one line.",
+        "cli": "irm https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates/_cli/abstract-sentinel/install.ps1 | iex"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.ps1, byte for byte",
-      "sha256": "624d463e4f6917184d0cfbcc8c360345c217258ab59765b2e05a4f4656362a9e",
-      "bytes": 174512,
+      "sha256": "68ef01e5ba7fc500e348c57e3a49f60be066b866d0858e02da5448b0bee02f90",
+      "bytes": 1941,
       "shell_placeholders": [],
       "used_by": [
         "menu-get"
@@ -6926,14 +6960,14 @@
     },
     "abstract-sentinel-menu.sh": {
       "category": "script",
-      "what": "The guided menu installer for Bash and the Azure CLI: prerequisites, the workspace, the full deployment with the form's choices, one piece at a time, the Abstract settings, Check it worked, rerun, and removing what it created. It previews every change and asks before it.",
+      "what": "The earlier Bash menu's name, kept as a hand-off: it installs abstract-sentinel when it is missing and passes every option it took over to it.",
       "where": {
-        "portal": "Azure Cloud Shell (Bash): run the one-line command of the step Get the menu installer",
-        "cli": "curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.sh && bash abstract-sentinel-menu.sh"
+        "portal": "Not needed for a new setup: the step Start abstract-sentinel starts the installer in one line.",
+        "cli": "curl -sL https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates/_cli/abstract-sentinel/install.sh | bash"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.sh, byte for byte",
-      "sha256": "61ebf9d9bd961c6334a3ac151b126b5d0e8b0e1201b9e46807e811c549891c38",
-      "bytes": 135666,
+      "sha256": "ec03738ba50173cc856afc846b8e1f71e84b47c6d961286376a50a3c48c6b80a",
+      "bytes": 2060,
       "shell_placeholders": [],
       "used_by": [
         "menu-get"
@@ -7320,8 +7354,8 @@
         "cli": "az deployment group create --template-file azuredeploy.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json, byte for byte (built from main.bicep)",
-      "sha256": "263f61d1fc39319e83d53d7bf0bb4c275ac83c344b760c4119a4414f45451007",
-      "bytes": 1221571,
+      "sha256": "0eca06a76d749301485ce1541b0a1cbba291fd56a85502d4e643aef7be6b3ea6",
+      "bytes": 1476224,
       "shell_placeholders": [],
       "used_by": [
         "get-template"
@@ -7350,8 +7384,8 @@
         "cli": "Not used by the command line."
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/createUiDefinition.json, byte for byte",
-      "sha256": "a3ddfd879bf081db873febeb855656ce7f1d30981e98ade5cd1694650fd46754",
-      "bytes": 366814,
+      "sha256": "a1fa54f08aadf4f8f6225e7f7831b43956432d941fc3deb26fe14eb406eaf8d7",
+      "bytes": 366784,
       "shell_placeholders": [],
       "used_by": [
         "template-deploy"
@@ -7845,8 +7879,8 @@
         "cli": "az rest --method put --url \"$RGP/Microsoft.Web/customApis/Abstract-Security-API?api-version=2016-06-01\" --body @\"$(fill playbook-connector.json)\""
       },
       "generated_from": "build_downloads()",
-      "sha256": "cbcbe1e0cca8821c2fb001575c3fe1e78bf4c9c0c630bb21c085c5ea329b6c42",
-      "bytes": 16777,
+      "sha256": "ac0e839744d0a0012b283e2cd76434f64c4b6a84f7133f6c1f3e8fe9b9ceb6d2",
+      "bytes": 16797,
       "shell_placeholders": [
         "__ABSTRACT_BASE_URL__",
         "__ABSTRACT_HOST__",
@@ -8414,17 +8448,18 @@
         "vendor-tables"
       ]
     },
-    "workbook-abstract.json": {
+    "workbook-assessment.json": {
       "category": "workbook",
-      "what": "The workbook Abstract Security for Microsoft Sentinel (serialized data). Holds __WORKSPACE_RESOURCE_ID__, which the guide's fill helper replaces.",
+      "what": "The Discovery & Assessment workbook (serialized data). Holds __WORKSPACE_RESOURCE_ID__, __SUBSCRIPTION_ID__ and __RESOURCE_GROUP__ (the links to the other three workbooks), which the guide's fill helper replaces.",
       "where": {
-        "portal": "Workbooks › Add workbook › Edit › Advanced Editor › Gallery Template: paste the filled file › Apply › Save",
-        "cli": "az monitor app-insights workbook create ... --serialized-data @\"$(fill workbook-abstract.json)\""
+        "portal": "Not used in the portal: the links between the four workbooks need the names the command steps give them.",
+        "cli": "az monitor app-insights workbook create -n \"$(jq -r .name workbook-assessment.meta.json)\" ... --serialized-data @\"$(fill workbook-assessment.json)\""
       },
       "generated_from": "manual_files.build() (build_downloads)",
-      "sha256": "0d7fe0671cef028a4f5a079fb1687ceb99e4ddd788a6a3f0f808f3d5c6c59c89",
-      "bytes": 127782,
+      "sha256": "5c918f023c076f95a6e8f65f89a1349744c159f6a285df77dd3272a491f8faad",
+      "bytes": 28047,
       "shell_placeholders": [
+        "__RESOURCE_GROUP__",
         "__SUBSCRIPTION_ID__",
         "__WORKSPACE_RESOURCE_ID__"
       ],
@@ -8432,16 +8467,118 @@
         "content-workbook"
       ]
     },
-    "workbook-abstract.meta.json": {
+    "workbook-assessment.meta.json": {
       "category": "workbook",
-      "what": "Display name, category and version of the Abstract workbook.",
+      "what": "The workbook's resource name (a fixed ID the other three link to), display name, category and version.",
       "where": {
-        "portal": "The display name to save the workbook as.",
-        "cli": "jq -r .displayName workbook-abstract.meta.json"
+        "portal": "Not used in the portal.",
+        "cli": "jq -r .name,.displayName workbook-assessment.meta.json"
       },
       "generated_from": "build_downloads()",
-      "sha256": "14bc7c6cca3831860ccc448f4ff67d7d717cfe3d277612ccc42545be118b14e2",
-      "bytes": 129,
+      "sha256": "9f32e319d67b9c4882fd325a99278ffa77ae04fa8a8afb3a2d31453902dea9a1",
+      "bytes": 203,
+      "shell_placeholders": [],
+      "used_by": [
+        "content-workbook"
+      ]
+    },
+    "workbook-cost-value.json": {
+      "category": "workbook",
+      "what": "The Cost & Value workbook (serialized data). Holds __WORKSPACE_RESOURCE_ID__, __SUBSCRIPTION_ID__ and __RESOURCE_GROUP__ (the links to the other three workbooks), which the guide's fill helper replaces.",
+      "where": {
+        "portal": "Not used in the portal: the links between the four workbooks need the names the command steps give them.",
+        "cli": "az monitor app-insights workbook create -n \"$(jq -r .name workbook-cost-value.meta.json)\" ... --serialized-data @\"$(fill workbook-cost-value.json)\""
+      },
+      "generated_from": "manual_files.build() (build_downloads)",
+      "sha256": "66dab0c1fa4211e69a575288a8c62a5a4069252f3b4206f3b8427d73a5703dc7",
+      "bytes": 50599,
+      "shell_placeholders": [
+        "__RESOURCE_GROUP__",
+        "__SUBSCRIPTION_ID__",
+        "__WORKSPACE_RESOURCE_ID__"
+      ],
+      "used_by": [
+        "content-workbook"
+      ]
+    },
+    "workbook-cost-value.meta.json": {
+      "category": "workbook",
+      "what": "The workbook's resource name (a fixed ID the other three link to), display name, category and version.",
+      "where": {
+        "portal": "Not used in the portal.",
+        "cli": "jq -r .name,.displayName workbook-cost-value.meta.json"
+      },
+      "generated_from": "build_downloads()",
+      "sha256": "d3a80761f733560cdf2bcd241a56549004abafbc062715215f2bfc606df2b0c8",
+      "bytes": 193,
+      "shell_placeholders": [],
+      "used_by": [
+        "content-workbook"
+      ]
+    },
+    "workbook-detection-response.json": {
+      "category": "workbook",
+      "what": "The Detection & Response workbook (serialized data). Holds __WORKSPACE_RESOURCE_ID__, __SUBSCRIPTION_ID__ and __RESOURCE_GROUP__ (the links to the other three workbooks), which the guide's fill helper replaces.",
+      "where": {
+        "portal": "Not used in the portal: the links between the four workbooks need the names the command steps give them.",
+        "cli": "az monitor app-insights workbook create -n \"$(jq -r .name workbook-detection-response.meta.json)\" ... --serialized-data @\"$(fill workbook-detection-response.json)\""
+      },
+      "generated_from": "manual_files.build() (build_downloads)",
+      "sha256": "bc7a38134c9a02025fa04d71a1fd2a8618cccb0d89d1652b34ad5630b78c76d6",
+      "bytes": 75465,
+      "shell_placeholders": [
+        "__RESOURCE_GROUP__",
+        "__SUBSCRIPTION_ID__",
+        "__WORKSPACE_RESOURCE_ID__"
+      ],
+      "used_by": [
+        "content-workbook"
+      ]
+    },
+    "workbook-detection-response.meta.json": {
+      "category": "workbook",
+      "what": "The workbook's resource name (a fixed ID the other three link to), display name, category and version.",
+      "where": {
+        "portal": "Not used in the portal.",
+        "cli": "jq -r .name,.displayName workbook-detection-response.meta.json"
+      },
+      "generated_from": "build_downloads()",
+      "sha256": "11557b9a6ce3f4bbb5dbcadae7e0b9367fbd894bc8772f0fa95b63be401ebd7b",
+      "bytes": 201,
+      "shell_placeholders": [],
+      "used_by": [
+        "content-workbook"
+      ]
+    },
+    "workbook-operations.json": {
+      "category": "workbook",
+      "what": "The Operations workbook (serialized data). Holds __WORKSPACE_RESOURCE_ID__, __SUBSCRIPTION_ID__ and __RESOURCE_GROUP__ (the links to the other three workbooks), which the guide's fill helper replaces.",
+      "where": {
+        "portal": "Not used in the portal: the links between the four workbooks need the names the command steps give them.",
+        "cli": "az monitor app-insights workbook create -n \"$(jq -r .name workbook-operations.meta.json)\" ... --serialized-data @\"$(fill workbook-operations.json)\""
+      },
+      "generated_from": "manual_files.build() (build_downloads)",
+      "sha256": "c50d2339ec2253c5a7d3094f46923db2f676f639742986d170ce004a4c2afc47",
+      "bytes": 93634,
+      "shell_placeholders": [
+        "__RESOURCE_GROUP__",
+        "__SUBSCRIPTION_ID__",
+        "__WORKSPACE_RESOURCE_ID__"
+      ],
+      "used_by": [
+        "content-workbook"
+      ]
+    },
+    "workbook-operations.meta.json": {
+      "category": "workbook",
+      "what": "The workbook's resource name (a fixed ID the other three link to), display name, category and version.",
+      "where": {
+        "portal": "Not used in the portal.",
+        "cli": "jq -r .name,.displayName workbook-operations.meta.json"
+      },
+      "generated_from": "build_downloads()",
+      "sha256": "0cd90b5b16f744eb0b0cd2a68cb79502dfa24b4ee437950a3454ea05164a9666",
+      "bytes": 191,
       "shell_placeholders": [],
       "used_by": [
         "content-workbook"
@@ -9361,8 +9498,8 @@
         "manual-portal": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention.",
         "manual-cli": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention.",
         "manual-powershell": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention.",
-        "menu-cli": "not asked by the menu, which keeps the template default; set it with the form or a parameters file",
-        "menu-powershell": "not asked by the menu, which keeps the template default; set it with the form or a parameters file"
+        "menu-cli": "not asked by abstract-sentinel, which keeps the template default; set it with --param solution.<name>=<value> or a parameters file imported in section 2",
+        "menu-powershell": "not asked by abstract-sentinel, which keeps the template default; set it with --param solution.<name>=<value> or a parameters file imported in section 2"
       }
     },
     {
@@ -9382,8 +9519,8 @@
         "manual-portal": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention.",
         "manual-cli": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention.",
         "manual-powershell": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention.",
-        "menu-cli": "not asked by the menu, which keeps the template default; set it with the form or a parameters file",
-        "menu-powershell": "not asked by the menu, which keeps the template default; set it with the form or a parameters file"
+        "menu-cli": "not asked by abstract-sentinel, which keeps the template default; set it with --param solution.<name>=<value> or a parameters file imported in section 2",
+        "menu-powershell": "not asked by abstract-sentinel, which keeps the template default; set it with --param solution.<name>=<value> or a parameters file imported in section 2"
       }
     },
     {
@@ -9401,8 +9538,8 @@
         "manual-portal": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention.",
         "manual-cli": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention.",
         "manual-powershell": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention.",
-        "menu-cli": "not asked by the menu, which keeps the template default; set it with the form or a parameters file",
-        "menu-powershell": "not asked by the menu, which keeps the template default; set it with the form or a parameters file"
+        "menu-cli": "not asked by abstract-sentinel, which keeps the template default; set it with --param solution.<name>=<value> or a parameters file imported in section 2",
+        "menu-powershell": "not asked by abstract-sentinel, which keeps the template default; set it with --param solution.<name>=<value> or a parameters file imported in section 2"
       }
     },
     {
@@ -9420,8 +9557,8 @@
         "manual-portal": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention.",
         "manual-cli": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention.",
         "manual-powershell": "step table: customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention.",
-        "menu-cli": "not asked by the menu, which keeps the template default; set it with the form or a parameters file",
-        "menu-powershell": "not asked by the menu, which keeps the template default; set it with the form or a parameters file"
+        "menu-cli": "not asked by abstract-sentinel, which keeps the template default; set it with --param solution.<name>=<value> or a parameters file imported in section 2",
+        "menu-powershell": "not asked by abstract-sentinel, which keeps the template default; set it with --param solution.<name>=<value> or a parameters file imported in section 2"
       }
     },
     {
@@ -9443,8 +9580,8 @@
         "manual-portal": "step table: see the step's More detail",
         "manual-cli": "step table: see the step's More detail",
         "manual-powershell": "step table: see the step's More detail",
-        "menu-cli": "not asked by the menu, which keeps the template default; set it with the form or a parameters file",
-        "menu-powershell": "not asked by the menu, which keeps the template default; set it with the form or a parameters file"
+        "menu-cli": "not asked by abstract-sentinel, which keeps the template default; set it with --param solution.<name>=<value> or a parameters file imported in section 2",
+        "menu-powershell": "not asked by abstract-sentinel, which keeps the template default; set it with --param solution.<name>=<value> or a parameters file imported in section 2"
       }
     },
     {
@@ -9470,8 +9607,8 @@
         "manual-portal": "step workspace: see the step's More detail",
         "manual-cli": "step workspace: see the step's More detail",
         "manual-powershell": "step workspace: see the step's More detail",
-        "menu-cli": "not asked by the menu, which keeps the template default; set it with the form or a parameters file",
-        "menu-powershell": "not asked by the menu, which keeps the template default; set it with the form or a parameters file"
+        "menu-cli": "not asked by abstract-sentinel, which keeps the template default; set it with --param solution.<name>=<value> or a parameters file imported in section 2",
+        "menu-powershell": "not asked by abstract-sentinel, which keeps the template default; set it with --param solution.<name>=<value> or a parameters file imported in section 2"
       }
     },
     {
@@ -9492,8 +9629,8 @@
         "manual-portal": "step lake-table: see the step's More detail",
         "manual-cli": "step lake-table: see the step's More detail",
         "manual-powershell": "step lake-table: see the step's More detail",
-        "menu-cli": "the menu's Data lake question in the full deployment",
-        "menu-powershell": "the menu's Data lake question in the full deployment"
+        "menu-cli": "abstract-sentinel's Data lake question in section 2, Settings",
+        "menu-powershell": "abstract-sentinel's Data lake question in section 2, Settings"
       }
     },
     {
@@ -9512,8 +9649,8 @@
         "manual-portal": "step rule-main: see the step's More detail",
         "manual-cli": "step rule-main: see the step's More detail",
         "manual-powershell": "step rule-main: see the step's More detail",
-        "menu-cli": "the menu's Data lake question in the full deployment",
-        "menu-powershell": "the menu's Data lake question in the full deployment"
+        "menu-cli": "abstract-sentinel's Data lake question in section 2, Settings",
+        "menu-powershell": "abstract-sentinel's Data lake question in section 2, Settings"
       }
     },
     {
@@ -9538,8 +9675,8 @@
         "manual-portal": "step lake-table: see the step's More detail",
         "manual-cli": "step lake-table: see the step's More detail",
         "manual-powershell": "step lake-table: see the step's More detail",
-        "menu-cli": "not asked by the menu, which keeps the template default; set it with the form or a parameters file",
-        "menu-powershell": "not asked by the menu, which keeps the template default; set it with the form or a parameters file"
+        "menu-cli": "not asked by abstract-sentinel, which keeps the template default; set it with --param solution.<name>=<value> or a parameters file imported in section 2",
+        "menu-powershell": "not asked by abstract-sentinel, which keeps the template default; set it with --param solution.<name>=<value> or a parameters file imported in section 2"
       }
     }
   ],

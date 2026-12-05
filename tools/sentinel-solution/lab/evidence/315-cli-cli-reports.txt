@@ -1,0 +1,50 @@
+# abstract-sentinel lab, engine cli, 2026-12-05T06:51:08Z, resource group abs-cli5-cli-12050546 (scratch), templates from /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/cli5/azure-snap
+
+$ abstract-sentinel reports
+
+R. Reports in /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli
+  ERROR  Method invocation failed because [System.DateTime] does not contain a method named 'Substring'.
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T065109Z.html
+# exit code 1
+# run record abstract-sentinel-20261205T065109Z.json
+{
+ "engine": "Azure CLI",
+ "command": "reports",
+ "exitCode": 1,
+ "steps": [],
+ "created": [],
+ "removed": []
+}
+# abstract-sentinel lab, engine cli, 2026-12-05T06:51:33Z, resource group abs-cli5-cli-12050546 (scratch), templates from /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/cli5/azure-snap
+
+$ abstract-sentinel reports
+
+R. Reports in /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli
+  2026-12-05T06:51:09  reports                      Azure CLI      0 steps
+  2026-12-05T06:44:47  menu                         Azure CLI      8 steps, 1 failed
+  2026-12-05T06:44:39  discovery export             Azure CLI      1 steps
+  2026-12-05T06:42:20  discovery inventory          Azure CLI      1 steps
+  2026-12-05T06:37:31  discovery assessment         Azure CLI      1 steps
+  2026-12-05T06:36:21  diagnose                     Azure CLI      1 steps
+  2026-12-05T06:36:15  discovery export             Azure CLI      1 steps
+  2026-12-05T06:35:58  discovery inventory          Azure CLI      1 steps, 1 failed
+  2026-12-05T06:30:44  discovery assessment         Azure CLI      1 steps
+  2026-12-05T06:29:12  menu                         Azure CLI      8 steps, 1 failed
+  2026-12-05T06:29:02  update                       Azure CLI      1 steps
+  2026-12-05T06:28:57  reports                      Azure CLI      0 steps
+  2026-12-05T06:27:56  diagnose                     Azure CLI      1 steps
+  2026-12-05T06:27:47  discovery status             Azure CLI      2 steps
+  2026-12-05T06:26:48  discovery install            Azure CLI      1 steps
+  Open the .html file beside each record in a browser; the .log beside it holds every call (secrets
+  removed).
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T065133Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T065133Z.json
+{
+ "engine": "Azure CLI",
+ "command": "reports",
+ "exitCode": 0,
+ "steps": [],
+ "created": [],
+ "removed": []
+}

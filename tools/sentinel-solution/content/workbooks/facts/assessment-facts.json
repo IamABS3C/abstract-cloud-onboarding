@@ -1,0 +1,294 @@
+{
+ "purpose": "Every capability statement the Cost & Value workbook, the comparison output and the README make about Abstract, and every Microsoft billing fact they quote, with its source line. A statement not in 'made' is not shipped. Read before adding any wording.",
+ "rules": [
+  "Abstract claims come from Matt Herbert's positioning of 2026-12-05, INTEGRATION-INDEX.md or customer-hosted-co-managed.md (its CORRECTIONS, held in FACTS.md, read first).",
+  "Microsoft facts come only from learn.microsoft.com pages fetched on the retrieval date given.",
+  "No vendor other than Microsoft and Abstract is named in shipped_text; the vendor rows behind a count are named only in 'source'.",
+  "No only/first/best/beats wording; no lock-in slogans."
+ ],
+ "abstract_claims": [
+  {
+   "id": "pos-any-source",
+   "status": "made",
+   "where": "breadth",
+   "roles": [
+    "Data pipeline"
+   ],
+   "shipped_text": "Abstract collects from any source that can grant access or ship logs. For a new source, Abstract builds the integration, parser and content on request, and customers can also build their own integrations, parsers and models (Integration Builder, custom parsers, custom models).",
+   "source": "Abstract positioning, Matt Herbert, 2026-12-05, as ruled by Matt Herbert on 2026-12-05 after the internal research in tools/sentinel-ccf/API-RESEARCH-2.md §6. No price, turnaround, 'included' or 'no-cost' is stated: the Notion 'Service Catalog: Standard vs Premier vs PS' lists 'Build a net-new custom integration' under a PS SOW, and the Notion 'Integration Request Process' gives lead time as internal guidance only. Customer-built: docs.abstractsecurity.app 'Upload an Integration' (Integration Builder), 'How to build a parser/mapper', 'Upgrade Integration' (Keep custom parser), and the Models API guide ('You can also build custom Models')."
+  },
+  {
+   "id": "pos-co-managed-monitoring",
+   "status": "made",
+   "where": "breadth",
+   "roles": [
+    "Detections",
+    "Data pipeline"
+   ],
+   "shipped_text": "Whether Abstract is customer-hosted and co-managed or Abstract SaaS, every customer gets break-fix: when a source stops sending or a parser breaks after a vendor log change. Integration health monitoring is a product feature: a silent source or abnormal volume creates a collection insight. Rule health monitoring shows rules that have stopped triggering (stale rules). With Premier, Abstract also tunes detections.",
+   "source": "Abstract positioning, Matt Herbert, 2026-12-05, as ruled by Matt Herbert on 2026-12-05 after the internal research in tools/sentinel-ccf/API-RESEARCH-2.md §5. Break-fix for every customer and detection tuning with Premier: Notion 'Service Catalog: Standard vs Premier vs PS' (request table: 'Source stopped sending / pipeline broke' and 'Parser broke after a vendor log change' under Standard; 'Tune detections, reduce noise' under Premier). Product features: Notion 'Integration Health Monitoring' (Event Source Silent, Event Volume Below/Above Normal; 'the platform automatically creates an Insight — categorized as collection') and 'Rule Health Monitoring and Stale Rule Visibility'. Removed as service claims (no source): unworked insights, expired credentials, false positives, missing managed rules. No SLA or response time is stated (customer-hosted-co-managed.md §3 and §5)."
+  },
+  {
+   "id": "pos-ai-soc-automation",
+   "status": "made",
+   "where": "breadth",
+   "roles": [
+    "SOC automation"
+   ],
+   "shipped_text": "Actions and automations plug into Abstract's agentic automations and workflows, part of its AI SOC.",
+   "source": "Abstract positioning, Matt Herbert, 2026-12-05, item 3."
+  },
+  {
+   "id": "pos-federated-search",
+   "status": "made",
+   "where": "breadth",
+   "roles": [
+    "SIEM storage"
+   ],
+   "shipped_text": "Federated search is available as an add-on.",
+   "source": "Abstract positioning, Matt Herbert, 2026-12-05, as ruled by Matt Herbert on 2026-12-05 after the internal research in tools/sentinel-ccf/API-RESEARCH-2.md §3: Linear AE-18944 ('Federated Search is sold as an add-on on top of any base license'). No connector list and no general-availability claim: the Notion release page 'Federated search improvements' says 'POV first'."
+  },
+  {
+   "id": "pos-no-partner-program",
+   "status": "made",
+   "where": "breadth",
+   "roles": [
+    "Data pipeline"
+   ],
+   "shipped_text": "Abstract's integrations do not depend on membership or acceptance in a Microsoft partner program.",
+   "source": "Abstract positioning, Matt Herbert, 2026-12-05, item 5."
+  },
+  {
+   "id": "pos-copilot-mcp",
+   "status": "made",
+   "where": "breadth",
+   "roles": [
+    "SOC automation"
+   ],
+   "shipped_text": "Microsoft Copilot Studio agents can use Abstract's MCP server for further triage, analysis and reporting: Copilot Studio connects to existing MCP servers and uses the tools they publish.",
+   "source": "Abstract positioning, Matt Herbert, 2026-12-05, as ruled by Matt Herbert on 2026-12-05 after the internal research in tools/sentinel-ccf/API-RESEARCH-2.md §4: Abstract docs 'Abstract MCP Server', section 'Microsoft Copilot Studio' (https://docs.abstractsecurity.app/docs/getting-started/abstract-mcp-server/: 'You can connect the Abstract MCP Server to a Microsoft Copilot Studio agent by adding it as an MCP tool'), and https://learn.microsoft.com/microsoft-copilot-studio/agent-extend-action-mcp (ms.date 2026-11-19, retrieved 2026-12-05): 'Use the MCP onboarding wizard to connect your agent to an existing MCP server'. Security Copilot stays out (no source)."
+  },
+  {
+   "id": "abstract-detections",
+   "status": "made",
+   "shipped_text": "Abstract runs detections itself; the rules and insights it ran are counted on the Abstract side tab when the API connector is connected.",
+   "source": "~/.claude/skills/abstract-knowledge/references/customer-hosted-co-managed.md line 29-30 ('the data plane (collection, processing, detections, search index, database, backups, archives)'). The counts shown are read from the customer's own tenant by the API connector.",
+   "where": "routing"
+  },
+  {
+   "id": "abstract-storage",
+   "status": "made",
+   "shipped_text": "Abstract keeps its own search index and archives.",
+   "source": "~/.claude/skills/abstract-knowledge/references/customer-hosted-co-managed.md line 29-30 (search index, database, backups, archives).",
+   "where": "routing"
+  },
+  {
+   "id": "abstract-integrations-count",
+   "status": "retired 2026-12-05: the story is coverage plus service, not a catalog (Matt Herbert, 2026-12-05)",
+   "shipped_text": "Abstract documents 210 integrations: 175 sources, 26 destinations, 7 data-enrichment and 2 action integrations.",
+   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md line 3 ('**210 integrations**') and lines 7-10 (kind counts: action 2, data-enrichment 7, destination 26, source 175)."
+  },
+  {
+   "id": "abstract-collection-methods",
+   "status": "retired 2026-12-05: the story is coverage plus service, not a catalog (Matt Herbert, 2026-12-05)",
+   "shipped_text": "It collects by API polling (44 integrations, plus 34 more inferred), syslog (35), webhook (19), cloud storage notifications and message queues (30), forwarder (12), HTTP collector (7), Azure Event Hub (3) and OpenTelemetry (3).",
+   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 16-28, the Collection methods table: API poll 44, Syslog 35, API poll (inferred) 34, S3 + SQS 24, Webhook 19, Forwarder 12, HTTP collector 7, GCP Pub/Sub 5, Azure Event Hub 3, OpenTelemetry 3, Kinesis 1 (24 + 5 + 1 = 30 is the arithmetic behind 'cloud storage notifications and message queues (30)'; Azure Event Hub is listed separately)."
+  },
+  {
+   "id": "abstract-microsoft-sources",
+   "status": "retired 2026-12-05: the story is coverage plus service, not a catalog (Matt Herbert, 2026-12-05)",
+   "shipped_text": "Microsoft sources include Microsoft 365, the Microsoft Graph API, Microsoft Defender Vulnerability Management, Azure Activity Logs through Event Hub, Windows event logs (forwarder or OpenTelemetry), Microsoft DNS and Microsoft DHCP.",
+   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 122, 199-203, 263-264."
+  },
+  {
+   "id": "abstract-microsoft-destinations",
+   "status": "retired 2026-12-05: the story is coverage plus service, not a catalog (Matt Herbert, 2026-12-05)",
+   "shipped_text": "Destinations include Microsoft Sentinel, Azure Event Hub and Azure Blob Storage.",
+   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 66-68 (Azure Blob Storage Integration, Azure EventHub Destination, Azure Sentinel Destination)."
+  },
+  {
+   "id": "abstract-itsm-notify",
+   "status": "retired 2026-12-05: the story is coverage plus service, not a catalog (Matt Herbert, 2026-12-05)",
+   "shipped_text": "For ticketing and notification: an ITSM destination that creates incident records, Microsoft Teams, a chat workspace destination and a generic webhook.",
+   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md line 85 (ITSM destination, endpoint POST /api/now/v1/table/incident), line 78 (Microsoft Teams Integration), line 86 (chat destination), line 90 (Webhook)."
+  },
+  {
+   "id": "abstract-enrichment-ti",
+   "status": "retired 2026-12-05: the story is coverage plus service, not a catalog (Matt Herbert, 2026-12-05)",
+   "shipped_text": "Seven data-enrichment integrations add threat intelligence and lookups to events.",
+   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 49-59 (data-enrichment integrations, 7 rows; five are threat-intelligence feeds by name, line 55 is titled 'Threat Intel Integration')."
+  },
+  {
+   "id": "abstract-actions",
+   "status": "retired 2026-12-05: the story is coverage plus service, not a catalog (Matt Herbert, 2026-12-05)",
+   "shipped_text": "Two action integrations act on other security products from Abstract.",
+   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 42-47 (action integrations, 2 rows)."
+  },
+  {
+   "id": "abstract-hosting",
+   "status": "retired 2026-12-05: the story is coverage plus service, not a catalog (Matt Herbert, 2026-12-05)",
+   "shipped_text": "It runs as Abstract SaaS, or customer-hosted and co-managed in a dedicated network in the customer's own cloud account, Azure included: Abstract runs the platform, the customer's team runs its security operations.",
+   "source": "~/.claude/skills/abstract-knowledge/references/customer-hosted-co-managed.md §1 lines 28-37. Cloud names other than Azure are left out of shipped text by the vendor rule."
+  }
+ ],
+ "abstract_not_provable": [
+  {
+   "asked": "Microsoft Security Copilot using Abstract's MCP server",
+   "why": "No fetched Microsoft Learn page says Security Copilot connects to external MCP servers: custom plugins are API (OpenAPI 3.0/3.0.1) plugins with a YAML or JSON manifest (copilot/security/custom-plugins, ms.date 2026-05-29; plugin-overview, ms.date 2026-06-01, retrieved 2026-12-05). Only Copilot Studio is named."
+  },
+  {
+   "asked": "Federated search as a working search",
+   "why": "Shipped only as 'available as an add-on' (Linear AE-18944). A federated search was not run here, and its release status is 'POV first' (Notion 'Federated search improvements'), so no general-availability or connector claim."
+  },
+  {
+   "asked": "Abstract's MCP server connected to Copilot Studio",
+   "why": "Documented by Abstract (docs 'Abstract MCP Server', Copilot Studio section) and by Microsoft Learn; not tested in this lab."
+  },
+  {
+   "asked": "CMDB lookup integrations",
+   "why": "No CMDB integration in INTEGRATION-INDEX.md; not mentioned in customer-hosted-co-managed.md."
+  },
+  {
+   "asked": "Identity and asset models (Abstract models)",
+   "why": "Neither source file mentions models."
+  },
+  {
+   "asked": "Reduce, shape and route by condition before ingest",
+   "why": "Neither file states reduction, shaping or conditional routing. The reduction figure shown comes from the tenant's own API (Measured), not a claim; scenario 1 and 2 rates are entered by the user (Modelled)."
+  },
+  {
+   "asked": "Forward after triage by severity",
+   "why": "No source line describes severity-based forwarding."
+  },
+  {
+   "asked": "SOC automation beyond the two action integrations (playbooks, case automation)",
+   "why": "Not in either file."
+  },
+  {
+   "asked": "Ticketing integrations other than the one ITSM incident destination",
+   "why": "The index lists ticketing products only as sources (audit records, HTTP collector)."
+  },
+  {
+   "asked": "Abstract's price",
+   "why": "Not in either file; never modelled here."
+  },
+  {
+   "asked": "Inline detection latency figures",
+   "why": "A tenant MTTD read from /v1/insights/dashboard/mttx is a Measured tenant figure, not a product claim, and is shown only as data."
+  },
+  {
+   "asked": "Abstract monitors unworked insights, expired integration credentials, false positives or missing managed rules as a service",
+   "why": "No source treats these as a service Abstract provides (API-RESEARCH-2.md §5); removed by Matt Herbert's ruling of 2026-12-05."
+  },
+  {
+   "asked": "A price or turnaround for an integration Abstract builds",
+   "why": "None is published; the Service Catalog lists a net-new integration as a PS SOW (API-RESEARCH-2.md §6)."
+  }
+ ],
+ "microsoft_facts": [
+  {
+   "id": "ms-free-sources",
+   "fact": "Free with Microsoft Sentinel: Azure Activity Logs; Microsoft Sentinel Health; Office 365 Audit Logs including SharePoint activity, Exchange admin activity and Teams; security alerts from Microsoft Defender XDR, Defender for Cloud, Defender for Office 365, Defender for Identity, Defender for Cloud Apps and Defender for Endpoint. SecurityIncident and SecurityAlert from the Defender XDR connector are free data types.",
+   "url": "https://learn.microsoft.com/azure/sentinel/billing",
+   "page_date": "ms.date 2026-04-01",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-raw-defender-paid",
+   "fact": "Although alerts are free, the raw logs for some Microsoft Defender XDR, Defender for Endpoint/Identity/Office 365/Cloud Apps, Microsoft Entra ID and Azure Information Protection data types are paid.",
+   "url": "https://learn.microsoft.com/azure/sentinel/billing",
+   "page_date": "ms.date 2026-04-01",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-defender-servers-allowance",
+   "fact": "Defender for Servers provides 500 MB per server per day of data allocation applied to SecurityAlert, SecurityBaseline, SecurityBaselineSummary, SecurityDetection, SecurityEvent, WindowsFirewall, ProtectionStatus, Update and UpdateSummary (conditions apply), MDCFileIntegrityMonitoringEvents, WindowsEvent, LinuxAuditLog, DeviceCustomFileEvents and DeviceCustomRegistryEvents; the Security solution must be created on the workspace. With a simplified Sentinel pricing tier the allocation applies to the unified Sentinel billing.",
+   "url": "https://learn.microsoft.com/azure/azure-monitor/logs/cost-logs",
+   "page_date": "ms.date 2026-09-02",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-excluded-tables",
+   "fact": "Some tables are free from ingestion charges, for example AzureActivity, Heartbeat, Usage and Operation; the _IsBillable column shows it.",
+   "url": "https://learn.microsoft.com/azure/azure-monitor/logs/cost-logs",
+   "page_date": "ms.date 2026-09-02",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-gb-definition",
+   "fact": "Azure Monitor Logs bills in GB (10^9 bytes).",
+   "url": "https://learn.microsoft.com/azure/azure-monitor/logs/cost-logs",
+   "page_date": "ms.date 2026-09-02",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-commitment-tiers",
+   "fact": "Commitment tiers apply only to Analytics Logs ingestion; usage above the commitment is billed at the tier's effective rate; a tier has a 31-day commitment period; Basic and Auxiliary are billed at flat per-GB rates.",
+   "url": "https://learn.microsoft.com/azure/azure-monitor/logs/cost-logs",
+   "page_date": "ms.date 2026-09-02",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-plan-features",
+   "fact": "Analytics: alerts, query price included. Basic: simple log alerts, queries charged. Auxiliary / Lake: no alerts, slower queries, queries charged; all three support Microsoft Sentinel and up to 12 years total retention.",
+   "url": "https://learn.microsoft.com/azure/azure-monitor/logs/data-platform-logs",
+   "page_date": "ms.date 2026-09-02",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-plan-switch",
+   "fact": "Moving a table from Analytics to Auxiliary / Lake stops alerts for that table; plan changes are limited to one per table per week.",
+   "url": "https://learn.microsoft.com/azure/azure-monitor/logs/logs-table-plans",
+   "page_date": "ms.date 2026-09-21",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-lake-mirror",
+   "fact": "Data in the analytics tier is mirrored to the data lake tier, preserving a single copy; the data lake tier keeps data up to 12 years.",
+   "url": "https://learn.microsoft.com/azure/sentinel/datalake/sentinel-lake-overview",
+   "page_date": "ms.date 2025-08-11",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-lake-charges",
+   "fact": "Data lake ingestion and data processing charges do not apply when a table's retention includes both analytics and data lake tiers; data lake storage is billed at a 6:1 compression rate.",
+   "url": "https://learn.microsoft.com/azure/sentinel/billing",
+   "page_date": "ms.date 2026-04-01",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-retention-90",
+   "fact": "Data ingested into a Sentinel workspace is retained at no charge for the first 90 days.",
+   "url": "https://learn.microsoft.com/azure/sentinel/billing",
+   "page_date": "ms.date 2026-04-01",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-azure-portal-retirement",
+   "fact": "After March 31, 2027, Microsoft Sentinel is no longer supported in the Azure portal and is available only in the Microsoft Defender portal.",
+   "url": "https://learn.microsoft.com/azure/sentinel/billing",
+   "page_date": "ms.date 2026-04-01",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-logic-apps-billed",
+   "fact": "Automation (Logic Apps) and Azure Functions used by connectors are billed separately from Sentinel.",
+   "url": "https://learn.microsoft.com/azure/sentinel/billing",
+   "page_date": "ms.date 2026-04-01",
+   "retrieved": "2026-12-05"
+  }
+ ],
+ "microsoft_not_provable": [
+  {
+   "asked": "Microsoft 365 E5/A5/F5/G5 data grant amount per user per day",
+   "why": "The fetched billing pages name only the 'Free Benefit - M365 Defender' meter; no fetched page states the grant size, so no number is shown."
+  }
+ ],
+ "prices": {
+  "file": "tools/sentinel_playbook/prices.json (retrieved 2026-11-08) and content/workbooks/commitment-tiers.json (retrieved 2026-12-05)",
+  "source": "Azure Retail Prices API, eastus, list prices before discounts"
+ },
+ "sources": {
+  "positioning": "Abstract positioning, Matt Herbert, 2026-12-05: six points given by Matt Herbert (Abstract) on 2026-12-05; quoted words are his. The honest-wording rules of ~/.claude/skills/abstract-knowledge/references/customer-hosted-co-managed.md override his phrasing where they conflict."
+ }
+}

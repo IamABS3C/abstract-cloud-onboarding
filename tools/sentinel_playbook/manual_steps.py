@@ -126,7 +126,16 @@ _AUTOMATION_FILES = {   # automationRules id -> download stem (named by what eac
     "e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80": "automation-run-verdict",
     "f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091": "automation-tune-at-source",
 }
-_WORKBOOKS = {"8035733e-31c0-5561-b0b0-121fafff0c54": "workbook-abstract"}
+# The four workbooks: content id -> (download stem, content.json variable, link placeholder). The manual route names each
+# workbook resource by its content id, so the links between the four resolve and a rerun updates them in place.
+_WORKBOOKS = {
+    "8035733e-31c0-5561-b0b0-121fafff0c54": ("workbook-operations", "wbOperations", "__WB_OPERATIONS__"),
+    "92def374-f80c-5711-8a69-b6f73b6e486e": ("workbook-detection-response", "wbDetection", "__WB_DETECTION__"),
+    "e6ac7df5-deb4-5021-bcfa-4407638d801c": ("workbook-cost-value", "wbCost", "__WB_COST__"),
+    "59e94ace-6acd-5732-a851-b59b4736b6f0": ("workbook-assessment", "wbAssessment", "__WB_ASSESSMENT__"),
+}
+WORKBOOK_FILES = [stem for stem, _, _ in _WORKBOOKS.values()]
+_WB_PATH = "/subscriptions/__SUBSCRIPTION_ID__/resourceGroups/__RESOURCE_GROUP__/providers/Microsoft.Insights/workbooks/"
 PLAYBOOKS = ["Abstract-Enrich-Incident", "Abstract-Verdict", "Abstract-Tune-At-Source"]
 HUNTING = ["Abstract_RareProduct", "Abstract_HighRiskIdentities", "Abstract_DailyValueSummary", "Abstract_SourcesOnlyInAbstractTable"]
 
@@ -223,12 +232,15 @@ def build_downloads(outdir: Path, vendors: list[str] | None = None, read_asim: b
             files[f"{_AUTOMATION_FILES[aid]}.json"] = json.dumps({"properties": p}, indent=2)
         elif t.endswith("/workbooks"):
             wid = name.split("'")[-2]
+            stem, wvar, _ = _WORKBOOKS[wid]
             data = props["serializedData"]
             if data.startswith("[replace("):
-                data = var["hubWorkbook"].replace("__WORKSPACE_ID__", "__WORKSPACE_RESOURCE_ID__")
-            files[f"{_WORKBOOKS[wid]}.json"] = _literal(data)
-            files[f"{_WORKBOOKS[wid]}.meta.json"] = json.dumps({"displayName": props["displayName"], "category": props["category"],
-                                                                "version": props["version"], "kind": r["kind"]}, indent=2)
+                data = var[wvar].replace("__WORKSPACE_ID__", "__WORKSPACE_RESOURCE_ID__")
+                for other, (_, _, ph) in _WORKBOOKS.items():
+                    data = data.replace(ph, _WB_PATH + other)
+            files[f"{stem}.json"] = _literal(data)
+            files[f"{stem}.meta.json"] = json.dumps({"name": wid, "displayName": props["displayName"], "category": props["category"],
+                                                     "version": props["version"], "kind": r["kind"]}, indent=2)
         elif t.endswith("/dataConnectorDefinitions"):
             p = json.loads(json.dumps(props))
             ui = p["connectorUiConfig"]
@@ -244,6 +256,8 @@ def build_downloads(outdir: Path, vendors: list[str] | None = None, read_asim: b
             sw["host"] = "__ABSTRACT_HOST__"
             api_res.update({"swagger": sw, "backendService": {"serviceUrl": "__ABSTRACT_BASE_URL__"}})
             files["playbook-connector.json"] = json.dumps({"location": "__LOCATION__", "properties": api_res}, indent=2)
+        elif t == "Microsoft.Resources/deployments" and r["name"] == "abstract-api-connector":
+            continue   # the API connector (a Content hub package of its own) has no manual route; its piece deploys it
         elif t == "Microsoft.Resources/deployments":
             tpl = props["template"]
             book = props["parameters"]["PlaybookName"]["value"]
@@ -713,7 +727,7 @@ $KvSecretUri = "https://$Kv.vault.azure.net/secrets/abstract-api-key?api-version
             "(6126efee-…), Abstract Security - Ingestion errors (8c0dfe7d-…). api-version 2023-02-01-preview.",
             "Four hunting queries (savedSearches, category Hunting Queries): Abstract_RareProduct, Abstract_HighRiskIdentities, "
             "Abstract_DailyValueSummary, Abstract_SourcesOnlyInAbstractTable.",
-            "Workbook (kind shared, category sentinel, sourceId the workspace): Abstract Security for Microsoft Sentinel.",
+            "Workbooks (kind shared, category sentinel, sourceId the workspace): Abstract Security for Microsoft Sentinel: Operations, Detection & Response, Cost & Value and Discovery & Assessment, linked to each other.",
             "Data connector page AbstractSecurityConnector (dataConnectorDefinitions, kind Customizable, api-version 2022-09-01-preview), title "
             "Abstract Security.",
             "Automation rule Abstract Security - Label Abstract incidents (d3e4f5a6-…, order 1): on incident created by the Finding, "
@@ -730,9 +744,9 @@ $KvSecretUri = "https://$Kv.vault.azure.net/secrets/abstract-api-key?api-version
             "Analytics rules: no portal form carries the entity mappings and incident settings; use Microsoft Sentinel › Analytics › Import "
             "with an ARM template file holding the rule-*.json bodies (up to 50 rules per file). Imported rules get the template's IDs only if "
             "the file sets them.",
-            "Workbooks: Microsoft Sentinel › Threat management › Workbooks › Add workbook › Edit › Advanced Editor (</>) › Gallery Template: "
-            "paste workbook-abstract.json (filled) › Apply › Save as Abstract Security for Microsoft Sentinel. "
-            "(Pasting JSON into the Advanced Editor is not described on Learn; it describes copying out.)",
+            "Workbooks: four, linked to each other. The links between them name each workbook by its resource ID, which the Azure CLI "
+            "or PowerShell step sets (the name in each .meta.json); a workbook saved in the portal gets a new ID and its links do "
+            "not open. Use the Azure CLI or PowerShell step.",
             "Data connector page: no portal form. Use the Azure CLI or PowerShell step.",
             "Automation rule: Microsoft Sentinel › Configuration › Automation › Create › Automation rule: When incident is created, condition "
             "Analytic rule name contains the three rules above, action Add tags › Abstract Security, order 1 › Apply.",
@@ -749,8 +763,8 @@ for r in high-or-critical:c0543ccb-b53d-5e56-917f-9210def2c413 repeated-auth-fai
          new-source:6126efee-c110-5e32-9653-e66192fc6c77 ingestion-errors:8c0dfe7d-54e5-5356-8616-1709a3724040; do
   az rest --method put --url "$SI/alertRules/${r#*:}?api-version=2023-02-01-preview" --body @"$DL/rule-${r%%:*}.json" -o none
 done
-for w in workbook-abstract; do
-  az monitor app-insights workbook create -g "$RG" -n "$(uuidgen | tr A-Z a-z)" -l "$LOCATION" --kind shared --category sentinel \
+for w in workbook-operations workbook-detection-response workbook-cost-value workbook-assessment; do
+  az monitor app-insights workbook create -g "$RG" -n "$(jq -r .name "$DL/$w.meta.json")" -l "$LOCATION" --kind shared --category sentinel \
     --display-name "$(jq -r .displayName "$DL/$w.meta.json")" --version 1.0 --source-id "$WS_ID" \
     --serialized-data @"$(fill $w.json)" -o none
 done
@@ -775,18 +789,18 @@ foreach ($k in $rules.Keys) {
   Invoke-AzRestMethod -Method PUT -Path "$Si/alertRules/$($rules[$k])?api-version=2023-02-01-preview" -Payload (Get-Content -Raw "$Dl/rule-$k.json")
 }
 # New-AzApplicationInsightsWorkbook has no -Kind; Sentinel lists kind shared workbooks, so PUT the workbook.
-foreach ($w in 'workbook-abstract') {
+foreach ($w in 'workbook-operations','workbook-detection-response','workbook-cost-value','workbook-assessment') {
   $m = Get-Content -Raw "$Dl/$w.meta.json" | ConvertFrom-Json
   $body = @{ location = $Location; kind = 'shared'; properties = @{ displayName = $m.displayName; category = 'sentinel'; version = '1.0'
              sourceId = $WsId; serializedData = (Get-Content -Raw (Fill "$w.json")) } } | ConvertTo-Json -Depth 5
-  Invoke-AzRestMethod -Method PUT -Path "/subscriptions/$Sub/resourceGroups/$Rg/providers/Microsoft.Insights/workbooks/$([guid]::NewGuid())?api-version=2022-04-01" -Payload $body
+  Invoke-AzRestMethod -Method PUT -Path "/subscriptions/$Sub/resourceGroups/$Rg/providers/Microsoft.Insights/workbooks/$($m.name)?api-version=2022-04-01" -Payload $body
 }
 # No cmdlet for data connector definitions.
 Invoke-AzRestMethod -Method PUT -Path "$Si/dataConnectorDefinitions/AbstractSecurityConnector?api-version=2022-09-01-preview" -Payload (Get-Content -Raw "$Dl/data-connector.json")
 Invoke-AzRestMethod -Method PUT -Path "$Si/automationRules/d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f?api-version=2023-02-01-preview" -Payload (Get-Content -Raw (Fill 'automation-tag.json'))''',
         "done_when": {
             "portal": {"check": "Logs › Functions › ASim_AbstractEvent; Sentinel › Analytics lists six Abstract rules (Disabled); Hunting lists four "
-                                "Abstract queries; Workbooks › My workbooks lists one; Data connectors lists Abstract Security; "
+                                "Abstract queries; Workbooks › My workbooks lists the four Abstract workbooks; Data connectors lists Abstract Security; "
                                 "Automation lists the tag rule.", "proves": "Every item is installed."},
             "az": {"check": 'az monitor log-analytics workspace saved-search show -g "$RG" --workspace-name "$WS" -n ASim_AbstractEvent --query functionAlias -o tsv; '
                             'az rest --method get --url "$SI/alertRules?api-version=2023-02-01-preview" --query "length(value[?starts_with(properties.displayName, \'Abstract\')])"; '
@@ -794,7 +808,7 @@ Invoke-AzRestMethod -Method PUT -Path "$Si/automationRules/d3e4f5a6-7182-5c9d-0e
                             'az resource list -g "$RG" --resource-type Microsoft.Insights/workbooks --query "[?kind==\'shared\'] | length(@)"; '
                             'az rest --method get --url "$SI/automationRules/d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f?api-version=2023-02-01-preview" --query properties.order; '
                             'az rest --method get --url "$SI/dataConnectorDefinitions/AbstractSecurityConnector?api-version=2022-09-01-preview" --query kind -o tsv',
-                   "proves": "ASim_AbstractEvent; 6 rules; 4 hunting queries; 1 workbook (more if the resource group holds others); order 1; Customizable."},
+                   "proves": "ASim_AbstractEvent; 6 rules; 4 hunting queries; 4 workbooks (more if the resource group holds others); order 1; Customizable."},
             "powershell": {"check": "Get-AzSentinelAlertRule -ResourceGroupName $Rg -WorkspaceName $Ws | Where-Object DisplayName -like 'Abstract*' | Measure-Object",
                            "proves": "Count 6."},
         },

@@ -6,7 +6,7 @@ Labels: **measured** (run in the lab, evidence file in `lab/evidence/` or shot i
 
 ## Short answer
 
-A CCF Push connector's Deploy button can create Abstract's whole lane model in one click. Measured: one Deploy created the Entra app, secret, DCE, a DCR with 12 dataflows (the Abstract `_CL` table, 8 ASim tables, an Auxiliary lake table, `OktaV2_CL`, `CommonSecurityLog`), the tables and the role. Test events sent with the credentials it created landed in every lane. DataBahn's published connector does the same click for 3 `_CL` tables of its own telemetry.
+A CCF Push connector's Deploy button can create Abstract's whole lane model in one click. Measured: one Deploy created the Entra app, secret, DCE, a DCR with 12 dataflows (the Abstract `_CL` table, 8 ASim tables, an Auxiliary lake table, `OktaV2_CL`, `CommonSecurityLog`), the tables and the role. Test events sent with the credentials it created landed in every lane. A third-party connector published in Microsoft's Azure-Sentinel repository does the same click for 3 `_CL` tables of its own telemetry.
 
 ## Evidence by option
 
@@ -98,9 +98,42 @@ Meaning:
 
 Not built: the scheduler. Options are a Logic App with the Sentinel "Upload STIX Objects (Preview)" action (documented), or an Abstract-side export. Reading the Gallery requires an Abstract API key held in the job.
 
+## Round 5 (2026-12-05): the Abstract API connector replaces the insights poller
+
+`pull/` is now the **Abstract API connector**: four RestApiPoller connections on one connector page and one DCR
+(`api_connector.py`). Proven against ACME (vendor account k5ZkaL1zrx) in scratch workspace `abs-r5-ccf-1205-ws`
+(evidence 350 to 355 in `tools/sentinel-solution/lab/evidence/`):
+
+| Poller | Endpoint | Table | Measured per poll (three or more polls each) |
+|---|---|---|---|
+| insights | `GET /v1/insights/?sort=-updated_at&page_size=200` | `AbstractInsights_CL`, `ASimAlertEventLogs` | 200 rows = the page; distinct ids 200 |
+| rules | `GET /v3/rules/?page_size=1000&page_number=1` | `AbstractRules_CL` | 1000 rows, 1000 distinct = the API's `total_count` 1000 |
+| volume | `GET /v1/dashboard/metrics?timeframe=1D` | `AbstractVolume_CL` | 72 rows = 3 series x 24 hours |
+| mttx | `GET /v1/insights/dashboard/mttx?timeframe=30d` | `AbstractMttx_CL` | 1 row |
+
+- CCF sent `Authorization: Bearer <key>` and `X-AS-Vendor-Account-ID` and ACME answered 200 (rows landed; a 401 stores nothing).
+- No paging: every poll is one call, so no page is fetched twice. A day with more than 1000 rules, or a poll interval with more
+  than 200 insight updates, loses the overflow (rules: ACME has exactly 1000; page 2 returned 0).
+- `sort=-updated_at` works (descending, checked against ascending), so a status change made on a later day is picked up,
+  which the old `created_date` window never did.
+- The ASIM alert flow keeps insights updated in the last 20 minutes. No ACME insight was updated during the polls, so it
+  wrote 0 rows from polling; a captured insight re-timed and posted to the stream landed once (evidence 355).
+- Not available from the API by one call: hit counts per rule (`/v3/rules/` returns none; `sort_by=finding_count` is
+  accepted, no count field comes back) and per-pipeline in/out (`/v3/pipelines/metrics/` needs pipeline ids). Hits per
+  rule are counted in Sentinel from insights whose `CreatedByEntityType_s` is `rule`.
+- The two volume series `Data Volume` and `Data Reduction` are stored as Abstract returns them; on ACME the reduction total
+  was larger than the volume total, so what each series measures is not proven and no rate is computed from them.
+- Lab ran a 5-minute window; the shipped windows are 15 minutes (insights) and 60 (the rest).
+- The connector bills its own rows. As shipped, the rules poller writes the whole list every 60 minutes (1000 rows an hour on
+  ACME, 24,000 a day), insights 200 rows every 15 minutes (19,200 a day), volume 72 an hour, mean times 1 an hour. Size the
+  `_BilledSize` of these tables in the Cost & Value workbook before leaving the rules window at 60 minutes.
+- Paging, measured against ACME (evidence 363): CountBasedPaging with `totalResultsJsonPath` is refused at create
+  ("Missing PageCountPath", the API has no page count). Without it, pages of 500 stored 1500 rows for 1000 rules on every
+  poll: the first page twice. So the pollers ship without paging; evidence 354 proves the single call returns every rule once.
+
 ## Options side by side
 
-| Option | Automates | Limits | DataBahn | Abstract's edge |
+| Option | Automates | Limits | Published third-party example | Abstract's edge |
 |---|---|---|---|---|
 | CCF Push package (this) | App, secret, DCE, DCR with every lane, tables, role | Preview, Azure-portal step retiring 2027-03-31, 2-year secret, no DCR error logging, no parameters at Deploy so lane choices are fixed at build, every routed event stored twice, 12/20 dataflows used | Same button, 3 `_CL` tables, own telemetry only (repo 6acbb1dc) | Same click, 12 lanes: ASim + CSL + vendor native + lake |
 | One-deploy solution (existing, main.bicep) | Data plane plus content, no portal step, no portal timer | Customer creates the app or uses the Graph template | No public equivalent | Keep for anyone not on Azure-portal Sentinel |
@@ -111,7 +144,7 @@ Not built: the scheduler. Options are a Logic App with the Sentinel "Upload STIX
 
 ## Recommendation
 
-1. Ship the Push package as the Content hub connector. It matches DataBahn's click and does more. Before publishing, prove it against the real Abstract destination in QA1 and resolve the two portal-experience risks (test from Defender; decide what happens after 2027-03-31).
+1. Ship the Push package as the Content hub connector. It matches the published third-party connector's click and does more. Before publishing, prove it against the real Abstract destination in QA1 and resolve the two portal-experience risks (test from Defender; decide what happens after 2027-03-31).
 2. Keep the one-deploy solution as the default for automation. Offer the connector as the portal path.
 3. Treat the RestApiPoller as interim, blocked on an `updated_after` filter on `/v1/insights/`. Without it Sentinel never sees status changes made on a later day, and the poller re-pulls each day.
 4. Deliver TI through the STIX upload API with `ti/abstract_ti_to_sentinel.py` behind a Logic App or an Abstract export. Drop the Logs Ingestion route.

@@ -1,0 +1,156 @@
+{
+ "request": "GET /v1/insights/?sort=-updated_at&page_size=200",
+ "status": 200,
+ "captured_utc": "2026-12-05T05:10:06Z",
+ "envelope": {
+  "metadata": {
+   "total_count": 451,
+   "page_size": 200,
+   "page_number": 1
+  }
+ },
+ "array_path": "$.insights",
+ "records": 200,
+ "sorted_descending_by_updated_at": true,
+ "ascending_control_first_updated_at": [
+  "2026-06-03T22:23:29.624337Z",
+  "2026-06-03T22:23:29.680943Z",
+  "2026-06-03T22:23:29.687781Z",
+  "2026-06-03T22:23:29.799857Z",
+  "2026-06-03T22:23:29.807593Z"
+ ],
+ "entity_types": {
+  "rule": 150,
+  "user": 24,
+  "alert": 26
+ },
+ "with_detected_at": 150,
+ "with_closed_at": 30,
+ "sample": [
+  {
+   "id": 2625,
+   "nanoid": "T608WA59Nz",
+   "title": "Lab test: Sentinel verdict playbook, no-event insight (confidence 0)",
+   "status": "open",
+   "created_at": "2026-12-05T02:57:36.394932Z",
+   "updated_at": "2026-12-05T02:57:36.394932Z",
+   "created_by_entity_type": "user",
+   "created_by_entity_id": "Uy0c5wHZ0k",
+   "created_by_user": {
+    "id": 0,
+    "nanoid": "abstracted",
+    "username": "Astro",
+    "first_name": "Astro",
+    "last_name": "<redacted>",
+    "email": "Astro"
+   },
+   "updated_by_user": null,
+   "assignees": [],
+   "assignee_ids": [],
+   "severity": "low",
+   "summary": "Created on purpose with no events so the Sentinel ASTRO Verdict playbook can be tested against a 0% confidence verdict. Kept by request.",
+   "categories": [
+    "collection"
+   ],
+   "mitre_attack_techniques": [],
+   "tags": [
+    "sentinel-lab-test"
+   ],
+   "count_events": 0,
+   "priority_score": null,
+   "resolution": null,
+   "detected_at": null,
+   "investigation_started_at": null,
+   "verdict_at": null,
+   "closed_at": null,
+   "reopened_at": null
+  },
+  {
+   "id": 2624,
+   "nanoid": "6P4nnbIHu4",
+   "title": "<redacted: may name a person>",
+   "status": "open",
+   "created_at": "2026-12-05T02:46:19.153536Z",
+   "updated_at": "2026-12-05T02:46:19.153536Z",
+   "created_by_entity_type": "user",
+   "created_by_entity_id": "Abstract",
+   "created_by_user": {
+    "id": 0,
+    "nanoid": "abstracted",
+    "username": "Astro",
+    "first_name": "Astro",
+    "last_name": "<redacted>",
+    "email": "Astro"
+   },
+   "updated_by_user": null,
+   "assignees": [],
+   "assignee_ids": [],
+   "severity": "medium",
+   "summary": "<redacted: may name a person>",
+   "categories": [
+    "detection"
+   ],
+   "mitre_attack_techniques": [],
+   "tags": [
+    "ueba",
+    "ueba-key:95806235bd3189af",
+    "ueba-entity:user:Kira Brooks",
+    "ueba-source:slack",
+    "ueba-check:new_things",
+    "ueba-check:volume"
+   ],
+   "count_events": 11,
+   "priority_score": null,
+   "resolution": null,
+   "detected_at": null,
+   "investigation_started_at": null,
+   "verdict_at": null,
+   "closed_at": null,
+   "reopened_at": null
+  },
+  {
+   "id": 2623,
+   "nanoid": "Wd3VlyagNS",
+   "title": "<redacted: may name a person>",
+   "status": "open",
+   "created_at": "2026-12-05T02:46:18.834506Z",
+   "updated_at": "2026-12-05T02:46:18.834506Z",
+   "created_by_entity_type": "user",
+   "created_by_entity_id": "Abstract",
+   "created_by_user": {
+    "id": 0,
+    "nanoid": "abstracted",
+    "username": "Astro",
+    "first_name": "Astro",
+    "last_name": "<redacted>",
+    "email": "Astro"
+   },
+   "updated_by_user": null,
+   "assignees": [],
+   "assignee_ids": [],
+   "severity": "medium",
+   "summary": "<redacted: may name a person>",
+   "categories": [
+    "detection"
+   ],
+   "mitre_attack_techniques": [],
+   "tags": [
+    "ueba",
+    "ueba-key:08c7d225f5cb226b",
+    "ueba-entity:user:Gabriel Xiong",
+    "ueba-source:slack",
+    "ueba-check:new_things",
+    "ueba-check:volume"
+   ],
+   "count_events": 11,
+   "priority_score": null,
+   "resolution": null,
+   "detected_at": null,
+   "investigation_started_at": null,
+   "verdict_at": null,
+   "closed_at": null,
+   "reopened_at": null
+  }
+ ],
+ "redaction": "People's names and e-mail addresses in user objects are replaced at capture. Titles and summaries of the second and later sample records were replaced afterwards (they can name a person). The first record is a lab insight with no person in it; lab/r5/post_controls.py posts it as the ASIM alert-flow control."
+}

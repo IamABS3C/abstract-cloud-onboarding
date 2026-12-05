@@ -1,0 +1,197 @@
+{
+ "request": "GET /v3/rules/?page_size=1000&page_number=1&sort_by=name&sort_order=ASC",
+ "status": 200,
+ "captured_utc": "2026-12-05T05:10:06Z",
+ "envelope": {
+  "total_count": 1000,
+  "page_number": 1,
+  "page_size": 1000
+ },
+ "array_path": "$.items",
+ "records_page1": 1000,
+ "records_page2": 0,
+ "distinct_nanoids": 1000,
+ "enabled": 838,
+ "finding_count_sort_returns_count_field": false,
+ "sample": [
+  {
+   "base_shared_content_id": "a2ivN1XukQ1VEBDjmNPAVVUOmLqQjmim",
+   "base_shared_content_version": 4,
+   "base_shared_content": null,
+   "consumer_set_fields": null,
+   "nanoid": "LilxU0UUTG",
+   "engine_rule_id": "a2ivN1XukQ1VEBDjmNPAVVUOmLqQjmim",
+   "name": "Abnormal Host Access - User Accessing Many Hosts",
+   "description": "Detects when a single user accesses 15 or more distinct destination hosts over the same port within a 10-minute window across web/network log sources. This behavior can be indicative of lateral movement, automated enumeration, or compromised credentials being used to pivot across the environment. Triage this rule by examining the user_name, source_address, and the destination hosts accessed (dest_address, dest_port). Details are found in labels.groupby_keys.",
+   "tags": [
+    "suspicious_activity",
+    "itm:PR047",
+    "itm:AR3",
+    "itm:PR021"
+   ],
+   "state": "production",
+   "severity": "medium",
+   "type": "conditional",
+   "rule_type": "normal",
+   "event_categories": [
+    "network"
+   ],
+   "mitre_attack_techniques": [
+    {
+     "id": "TA0007",
+     "name": "Discovery"
+    },
+    {
+     "id": "TA0008",
+     "name": "Lateral Movement"
+    },
+    {
+     "id": "T1018",
+     "name": "Remote System Discovery"
+    },
+    {
+     "id": "T1021",
+     "name": "Remote Services"
+    }
+   ],
+   "mitre_attack_version": "v19",
+   "mitre_atlas_techniques": [],
+   "mitre_atlas_version": "atlas-2026.06",
+   "reference_links": [],
+   "is_enabled": false,
+   "is_applied": false,
+   "execution_mode": "normal",
+   "run_on": "live",
+   "is_astro_workflows_enabled": true,
+   "created_at": "2026-10-08T17:32:28.114367Z",
+   "updated_at": "2026-10-15T22:58:57.339198Z",
+   "created_by_user": {
+    "id": 849,
+    "nanoid": "Rzt05o8ELH",
+    "username": "<redacted>",
+    "first_name": "<redacted>",
+    "last_name": "<redacted>",
+    "email": "<redacted>"
+   },
+   "updated_by_user": null,
+   "rule_version": 4,
+   "local_filter_combination": {},
+   "tuning_filter_combination": null,
+   "tuning_filters": [],
+   "engine_tuning_sync": null
+  },
+  {
+   "base_shared_content_id": null,
+   "base_shared_content_version": null,
+   "base_shared_content": null,
+   "consumer_set_fields": null,
+   "nanoid": "mcTlrRual7",
+   "engine_rule_id": "mcTlrRual7",
+   "name": "Abstract Amplify ATT&CK Chain - Account Compromise to GenAI Data Exfiltration",
+   "description": "A single user_name has findings spanning Brute Force / credential stuffing (T1110), Multi-Factor Authentication Request Generation (T1621), Exploitation for Credential Access (T1212), Data from Cloud Storage (T1530), Data Collection or Exfiltration (T1213 or T1567), and contact with a known-malicious threat-intelligence address (T1595), within 10 minutes. This pattern indicates an account takeover in which an attacker brute-forces or stuffs credentials, defeats MFA, and uses the valid account to access cloud and GenAI resources and stage or exfiltrate sensitive data. Entity details are found in labels.groupby_keys.",
+   "tags": [
+    "mitre_attck",
+    "attack_chain",
+    "suspicious_activity"
+   ],
+   "state": null,
+   "severity": "critical",
+   "type": "conditional",
+   "rule_type": "normal",
+   "event_categories": [
+    "iam",
+    "threat"
+   ],
+   "mitre_attack_techniques": [
+    {
+     "id": "TA0006",
+     "name": "Credential Access"
+    },
+    {
+     "id": "T1110",
+     "name": "Brute Force"
+    },
+    {
+     "id": "T1621",
+     "name": "Multi-Factor Authentication Request Generation"
+    },
+    {
+     "id": "TA0001",
+     "name": "Initial Access"
+    },
+    {
+     "id": "T1078",
+     "name": "Valid Accounts"
+    },
+    {
+     "id": "T1078.004",
+     "name": "Valid Accounts: Cloud Accounts"
+    },
+    {
+     "id": "TA0009",
+     "name": "Collection"
+    },
+    {
+     "id": "T1213",
+     "name": "Data from Information Repositories"
+    },
+    {
+     "id": "TA0010",
+     "name": "Exfiltration"
+    },
+    {
+     "id": "T1567",
+     "name": "Exfiltration Over Web Service"
+    },
+    {
+     "id": "T1530",
+     "name": "Data from Cloud Storage"
+    },
+    {
+     "id": "TA0043",
+     "name": "Reconnaissance"
+    },
+    {
+     "id": "T1595",
+     "name": "Active Scanning"
+    },
+    {
+     "id": "T1212",
+     "name": "Exploitation for Credential Access"
+    }
+   ],
+   "mitre_attack_version": null,
+   "mitre_atlas_techniques": [],
+   "mitre_atlas_version": null,
+   "reference_links": [],
+   "is_enabled": true,
+   "is_applied": false,
+   "execution_mode": "normal",
+   "run_on": "live",
+   "is_astro_workflows_enabled": false,
+   "created_at": "2026-06-17T17:11:57.554156Z",
+   "updated_at": "2026-06-17T18:59:28.680651Z",
+   "created_by_user": {
+    "id": 142,
+    "nanoid": "cDX5bmOBfV",
+    "username": "<redacted>",
+    "first_name": "Astro",
+    "last_name": "<redacted>",
+    "email": "<redacted>"
+   },
+   "updated_by_user": {
+    "id": 152,
+    "nanoid": "LuQbQpnhYp",
+    "username": "<redacted>",
+    "first_name": "<redacted>",
+    "last_name": "<redacted>",
+    "email": "<redacted>"
+   },
+   "rule_version": 2,
+   "local_filter_combination": null,
+   "tuning_filter_combination": null,
+   "tuning_filters": [],
+   "engine_tuning_sync": null
+  }
+ ]
+}
