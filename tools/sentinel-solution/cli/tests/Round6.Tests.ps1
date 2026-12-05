@@ -601,3 +601,20 @@ Describe 'Antigravity review of #106: each finding has a test that failed before
         Remove-Item $f
     }
 }
+
+Describe 'live option matrix on the ACME test bed: each defect it found has a test that failed before its fix' {
+    BeforeEach { New-TestState }
+    It 'setup install with no --items gets an empty list as $null from the command line and still works under StrictMode' {
+        InModuleScope AbstractSentinel {
+            $ErrorActionPreference = 'Stop'
+            $script:S.NonInteractive = $true; $script:S.Yes = $true
+            Mock Get-AbsSetupStatus { , @([pscustomobject]@{ Id = 'az-ext'; Name = 'ext'; Kind = 'az-extension'; State = 'missing'; Want = '1'; Have = '-' }) }
+            Mock Show-AbsRows { }
+            Mock Invoke-AbsAzCli { [pscustomobject]@{ ExitCode = 0; Out = ''; Err = '' } }
+            Mock Connect-AbsAzure { $true }
+            Mock Get-AbsAccessStatus { , @() }
+            $only = Split-AbsList ''      # what `setup install` passes when --items is absent
+            { Invoke-AbsSetup -Action install -Only $only } | Should -Not -Throw
+        }
+    }
+}

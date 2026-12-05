@@ -1,0 +1,142 @@
+{
+ "measured_utc": "2026-12-05T20:08:28.082977+00:00",
+ "tables": {
+  "AbstractInsights_CL": {
+   "summary": [
+    {
+     "First": "2026-12-05T20:03:04.322373Z",
+     "Last": "2026-12-05T20:03:04.322373Z",
+     "Polls": "1",
+     "Rows": "451",
+     "TableName": "PrimaryResult"
+    }
+   ],
+   "sample_row": [
+    {
+     "AbstractCreatedAt_t": "2026-12-05T02:57:36.394932Z",
+     "AbstractUpdatedAt_t": "2026-12-05T02:57:36.394932Z",
+     "Categories_s": "collection",
+     "ClosedAt_t": "None",
+     "CountEvents_d": "0",
+     "CreatedByEntityId_s": "Uy0c5wHZ0k",
+     "CreatedByEntityType_s": "user",
+     "CreatedBy_s": "Astro",
+     "DetectedAt_t": "None",
+     "InsightId_s": "T608WA59Nz",
+     "InsightNumericId_d": "2625",
+     "InvestigationStartedAt_t": "None",
+     "MitreTechniques_s": "[]",
+     "PriorityScore_s": "",
+     "Raw": "{\"id\":2625,\"nanoid\":\"T608WA59Nz\",\"status\":\"open\",\"severity\":\"low\",\"resolution\":\"\",\"verdict\":null,\"tags\":[\"sentinel-lab-test\"]}",
+     "ReopenedAt_t": "None",
+     "Resolution_s": "",
+     "Severity_s": "low",
+     "Status_s": "open",
+     "Summary_s": "Created on purpose with no events so the Sentinel ASTRO Verdict playbook can be tested against a 0% confidence verdict. Kept by request.",
+     "TableName": "PrimaryResult",
+     "Tags_s": "sentinel-lab-test",
+     "TenantId": "780855b6-7186-4db0-a85d-75fb852adcbe",
+     "TimeGenerated": "2026-12-05T20:03:04.322373Z",
+     "Title_s": "Lab test: Sentinel verdict playbook, no-event insight (confidence 0)",
+     "Type": "AbstractInsights_CL",
+     "VerdictAt_t": "None",
+     "_ResourceId": ""
+    }
+   ]
+  },
+  "AbstractRules_CL": {
+   "summary": [
+    {
+     "First": "2026-12-05T20:03:05.5460747Z",
+     "Last": "2026-12-05T20:03:05.5460747Z",
+     "Polls": "1",
+     "Rows": "1000",
+     "TableName": "PrimaryResult"
+    }
+   ],
+   "sample_row": [
+    {
+     "AbstractCreatedAt_t": "2026-10-28T10:08:00.731843Z",
+     "AbstractUpdatedAt_t": "2026-10-28T10:08:00.731854Z",
+     "Applied_b": "False",
+     "Description_s": "Correlates a user-launched MSI installation with any RMM tool seen on that host for the first time. An interactively launched MSI leading to RMM deployment is a pattern consistent with help desk impersonation and malvertising lures, where the victim is walked through running an installer that allows the attacker to persist remote access. To triage this alert, identify the MSI in the msiexec command line and where it was downloaded from, then read threat.reference for the tool that appeared and threat.indicator for the observable that identified it. Note host_name and user_name, confirm with the user whether they were asked to install anything, and check whether the tool is approved for this host. Additional details are found in labels.groupby_keys.",
+     "Enabled_b": "True",
+     "EngineRuleId_s": "HSgCj03OPH",
+     "EventCategories_s": "threat,process",
+     "ExecutionMode_s": "normal",
+     "Managed_b": "False",
+     "MitreTechniques": "[{\"id\":\"TA0002\",\"name\":\"Execution\"},{\"id\":\"TA0011\",\"name\":\"Command and Control\"},{\"id\":\"T1204\",\"name\":\"User Execution\"},{\"id\":\"T1204.002\",\"name\":\"Malicious File\"},{\"id\":\"T1219\",\"name\":\"Remote Access Tools\"},{\"id\":\"T1219.002\",\"name\":\"Remote Desktop Software\"}]",
+     "Name_s": "LOLRMM - First Seen RMM Tool After User MSI Install",
+     "RuleId_s": "HSgCj03OPH",
+     "RuleType_s": "normal",
+     "RuleVersion_d": "1",
+     "RunOn_s": "live",
+     "Severity_s": "high",
+     "State_s": "",
+     "TableName": "PrimaryResult",
+     "Tags_s": "LOLRMM,itm:IF009,itm:AR4",
+     "TenantId": "780855b6-7186-4db0-a85d-75fb852adcbe",
+     "TimeGenerated": "2026-12-05T20:03:05.5460747Z",
+     "TuningFilterCount_d": "0",
+     "Type": "AbstractRules_CL",
+     "Type_s": "conditional",
+     "_ResourceId": ""
+    }
+   ]
+  },
+  "AbstractVolume_CL": {
+   "summary": [
+    {
+     "First": "2026-12-05T20:03:04.3218654Z",
+     "Last": "2026-12-05T20:03:04.3218654Z",
+     "Polls": "1",
+     "Rows": "72",
+     "TableName": "PrimaryResult"
+    }
+   ],
+   "sample_row": [
+    {
+     "Hour_t": "2026-12-04T21:00:00Z",
+     "Metric_s": "Data Volume",
+     "TableName": "PrimaryResult",
+     "TenantId": "780855b6-7186-4db0-a85d-75fb852adcbe",
+     "TimeGenerated": "2026-12-05T20:03:04.3218654Z",
+     "Type": "AbstractVolume_CL",
+     "Value_d": "226735696.134454",
+     "_ResourceId": ""
+    }
+   ]
+  },
+  "AbstractMttx_CL": {
+   "summary": [
+    {
+     "First": "2026-12-05T20:03:05.5645471Z",
+     "Last": "2026-12-05T20:03:05.5645471Z",
+     "Polls": "1",
+     "Rows": "1",
+     "TableName": "PrimaryResult"
+    }
+   ],
+   "sample_row": [
+    {
+     "Investigations_d": "43",
+     "MttaCount_d": "43",
+     "MttaSeconds_d": "192605.819",
+     "MttdCount_d": "49",
+     "MttdSeconds_d": "1.888",
+     "MttiCount_d": "43",
+     "MttiSeconds_d": "67.586",
+     "MttrCount_d": "22",
+     "MttrSeconds_d": "43452.703",
+     "TableName": "PrimaryResult",
+     "TenantId": "780855b6-7186-4db0-a85d-75fb852adcbe",
+     "TimeGenerated": "2026-12-05T20:03:05.5645471Z",
+     "Timeframe_s": "30d",
+     "Type": "AbstractMttx_CL",
+     "_ResourceId": ""
+    }
+   ]
+  }
+ },
+ "sentinel_health": []
+}

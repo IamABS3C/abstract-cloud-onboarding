@@ -878,6 +878,10 @@ Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/
 
 # Result of the rerun: Enrich Succeeded (incident 13); Verdict reached Comment_verdict on 7UC6Ef8Pc9 (incident 14) and
 # xbeBOuj6S5 (incident 15, Benign_close); T608WA59Nz took Comment_below_threshold (incident 16); Tune at Source closed
-# incident 17 as a false positive and reached Create_tuning_filter. Every run carried its alert on the first attempt.
+# incident 17 as a false positive and reached Create_tuning_filter.
+# Measured in the run log: 3 of the 5 first runs got the incident with alerts = [] in the trigger body even though the
+# tool had already read the alert on the incident (Verdict on 7UC6Ef8Pc9 run ...41442562647553341CU30, Verdict on
+# T608WA59Nz run ...71099967403454636565CU17, Tune run ...68731618210098671443CU21). Each was run again 60 s later and
+# the second run carried 1 alert. So the retry is needed, not cosmetic; a customer's automation rule can hit the same timing.
 # The tuning filter it made on ACME (fbtvQX3zto, source address 203.0.113.10, applied to 0 rules) was deleted: DELETE 204,
 # list back to 6. No rule was created, changed or deleted on ACME.
