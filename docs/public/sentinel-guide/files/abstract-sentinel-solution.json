@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "17482944841956458302"
+      "templateHash": "15541409064388427625"
     }
   },
   "parameters": {
@@ -6932,35 +6932,101 @@
                                 ]
                               },
                               "actions": {
-                                "Read_alerts_again": {
-                                  "type": "Until",
+                                "Alerts_missing": {
+                                  "type": "If",
                                   "runAfter": {},
-                                  "expression": "@greater(length(variables('Alerts')), 0)",
-                                  "limit": {
-                                    "count": 6,
-                                    "timeout": "PT6M"
+                                  "expression": {
+                                    "equals": [
+                                      "@length(variables('Alerts'))",
+                                      0
+                                    ]
                                   },
                                   "actions": {
-                                    "Delay_before_read": {
-                                      "type": "Wait",
+                                    "Read_alerts_again": {
+                                      "type": "Until",
                                       "runAfter": {},
-                                      "inputs": {
-                                        "interval": {
-                                          "count": 20,
-                                          "unit": "Second"
+                                      "expression": "@greater(length(variables('Alerts')), 0)",
+                                      "limit": {
+                                        "count": 6,
+                                        "timeout": "PT6M"
+                                      },
+                                      "actions": {
+                                        "Delay_before_read": {
+                                          "type": "Wait",
+                                          "runAfter": {},
+                                          "inputs": {
+                                            "interval": {
+                                              "count": 20,
+                                              "unit": "Second"
+                                            }
+                                          }
+                                        },
+                                        "List_incident_alerts": {
+                                          "type": "Http",
+                                          "runAfter": {
+                                            "Delay_before_read": [
+                                              "Succeeded"
+                                            ]
+                                          },
+                                          "inputs": {
+                                            "method": "POST",
+                                            "uri": "@{concat('https://management.azure.com', triggerBody()?['object']?['id'], '/alerts?api-version=2024-03-01')}",
+                                            "authentication": {
+                                              "type": "ManagedServiceIdentity",
+                                              "audience": "https://management.azure.com/"
+                                            },
+                                            "retryPolicy": {
+                                              "type": "exponential",
+                                              "count": 3,
+                                              "interval": "PT10S",
+                                              "minimumInterval": "PT5S",
+                                              "maximumInterval": "PT2M"
+                                            }
+                                          }
+                                        },
+                                        "Set_alerts": {
+                                          "type": "SetVariable",
+                                          "runAfter": {
+                                            "List_incident_alerts": [
+                                              "Succeeded",
+                                              "Failed",
+                                              "TimedOut"
+                                            ]
+                                          },
+                                          "inputs": {
+                                            "name": "Alerts",
+                                            "value": "@coalesce(body('List_incident_alerts')?['value'], createArray())"
+                                          }
                                         }
                                       }
-                                    },
-                                    "List_incident_alerts": {
+                                    }
+                                  },
+                                  "else": {
+                                    "actions": {}
+                                  }
+                                },
+                                "No_entities": {
+                                  "type": "If",
+                                  "runAfter": {
+                                    "Alerts_missing": [
+                                      "Succeeded",
+                                      "Failed",
+                                      "TimedOut"
+                                    ]
+                                  },
+                                  "expression": {
+                                    "equals": [
+                                      "@length(variables('Entities'))",
+                                      0
+                                    ]
+                                  },
+                                  "actions": {
+                                    "List_incident_entities": {
                                       "type": "Http",
-                                      "runAfter": {
-                                        "Delay_before_read": [
-                                          "Succeeded"
-                                        ]
-                                      },
+                                      "runAfter": {},
                                       "inputs": {
                                         "method": "POST",
-                                        "uri": "@{concat('https://management.azure.com', triggerBody()?['object']?['id'], '/alerts?api-version=2024-03-01')}",
+                                        "uri": "@{concat('https://management.azure.com', triggerBody()?['object']?['id'], '/entities?api-version=2024-03-01')}",
                                         "authentication": {
                                           "type": "ManagedServiceIdentity",
                                           "audience": "https://management.azure.com/"
@@ -6974,59 +7040,23 @@
                                         }
                                       }
                                     },
-                                    "Set_alerts": {
+                                    "Set_entities": {
                                       "type": "SetVariable",
                                       "runAfter": {
-                                        "List_incident_alerts": [
+                                        "List_incident_entities": [
                                           "Succeeded",
                                           "Failed",
                                           "TimedOut"
                                         ]
                                       },
                                       "inputs": {
-                                        "name": "Alerts",
-                                        "value": "@coalesce(body('List_incident_alerts')?['value'], createArray())"
+                                        "name": "Entities",
+                                        "value": "@coalesce(body('List_incident_entities')?['entities'], createArray())"
                                       }
                                     }
-                                  }
-                                },
-                                "List_incident_entities": {
-                                  "type": "Http",
-                                  "runAfter": {
-                                    "Read_alerts_again": [
-                                      "Succeeded",
-                                      "Failed",
-                                      "TimedOut"
-                                    ]
                                   },
-                                  "inputs": {
-                                    "method": "POST",
-                                    "uri": "@{concat('https://management.azure.com', triggerBody()?['object']?['id'], '/entities?api-version=2024-03-01')}",
-                                    "authentication": {
-                                      "type": "ManagedServiceIdentity",
-                                      "audience": "https://management.azure.com/"
-                                    },
-                                    "retryPolicy": {
-                                      "type": "exponential",
-                                      "count": 3,
-                                      "interval": "PT10S",
-                                      "minimumInterval": "PT5S",
-                                      "maximumInterval": "PT2M"
-                                    }
-                                  }
-                                },
-                                "Set_entities": {
-                                  "type": "SetVariable",
-                                  "runAfter": {
-                                    "List_incident_entities": [
-                                      "Succeeded",
-                                      "Failed",
-                                      "TimedOut"
-                                    ]
-                                  },
-                                  "inputs": {
-                                    "name": "Entities",
-                                    "value": "@coalesce(body('List_incident_entities')?['entities'], variables('Entities'))"
+                                  "else": {
+                                    "actions": {}
                                   }
                                 }
                               },
@@ -11599,35 +11629,101 @@
                                 ]
                               },
                               "actions": {
-                                "Read_alerts_again": {
-                                  "type": "Until",
+                                "Alerts_missing": {
+                                  "type": "If",
                                   "runAfter": {},
-                                  "expression": "@greater(length(variables('Alerts')), 0)",
-                                  "limit": {
-                                    "count": 6,
-                                    "timeout": "PT6M"
+                                  "expression": {
+                                    "equals": [
+                                      "@length(variables('Alerts'))",
+                                      0
+                                    ]
                                   },
                                   "actions": {
-                                    "Delay_before_read": {
-                                      "type": "Wait",
+                                    "Read_alerts_again": {
+                                      "type": "Until",
                                       "runAfter": {},
-                                      "inputs": {
-                                        "interval": {
-                                          "count": 20,
-                                          "unit": "Second"
+                                      "expression": "@greater(length(variables('Alerts')), 0)",
+                                      "limit": {
+                                        "count": 6,
+                                        "timeout": "PT6M"
+                                      },
+                                      "actions": {
+                                        "Delay_before_read": {
+                                          "type": "Wait",
+                                          "runAfter": {},
+                                          "inputs": {
+                                            "interval": {
+                                              "count": 20,
+                                              "unit": "Second"
+                                            }
+                                          }
+                                        },
+                                        "List_incident_alerts": {
+                                          "type": "Http",
+                                          "runAfter": {
+                                            "Delay_before_read": [
+                                              "Succeeded"
+                                            ]
+                                          },
+                                          "inputs": {
+                                            "method": "POST",
+                                            "uri": "@{concat('https://management.azure.com', triggerBody()?['object']?['id'], '/alerts?api-version=2024-03-01')}",
+                                            "authentication": {
+                                              "type": "ManagedServiceIdentity",
+                                              "audience": "https://management.azure.com/"
+                                            },
+                                            "retryPolicy": {
+                                              "type": "exponential",
+                                              "count": 3,
+                                              "interval": "PT10S",
+                                              "minimumInterval": "PT5S",
+                                              "maximumInterval": "PT2M"
+                                            }
+                                          }
+                                        },
+                                        "Set_alerts": {
+                                          "type": "SetVariable",
+                                          "runAfter": {
+                                            "List_incident_alerts": [
+                                              "Succeeded",
+                                              "Failed",
+                                              "TimedOut"
+                                            ]
+                                          },
+                                          "inputs": {
+                                            "name": "Alerts",
+                                            "value": "@coalesce(body('List_incident_alerts')?['value'], createArray())"
+                                          }
                                         }
                                       }
-                                    },
-                                    "List_incident_alerts": {
+                                    }
+                                  },
+                                  "else": {
+                                    "actions": {}
+                                  }
+                                },
+                                "No_entities": {
+                                  "type": "If",
+                                  "runAfter": {
+                                    "Alerts_missing": [
+                                      "Succeeded",
+                                      "Failed",
+                                      "TimedOut"
+                                    ]
+                                  },
+                                  "expression": {
+                                    "equals": [
+                                      "@length(variables('Entities'))",
+                                      0
+                                    ]
+                                  },
+                                  "actions": {
+                                    "List_incident_entities": {
                                       "type": "Http",
-                                      "runAfter": {
-                                        "Delay_before_read": [
-                                          "Succeeded"
-                                        ]
-                                      },
+                                      "runAfter": {},
                                       "inputs": {
                                         "method": "POST",
-                                        "uri": "@{concat('https://management.azure.com', triggerBody()?['object']?['id'], '/alerts?api-version=2024-03-01')}",
+                                        "uri": "@{concat('https://management.azure.com', triggerBody()?['object']?['id'], '/entities?api-version=2024-03-01')}",
                                         "authentication": {
                                           "type": "ManagedServiceIdentity",
                                           "audience": "https://management.azure.com/"
@@ -11641,59 +11737,23 @@
                                         }
                                       }
                                     },
-                                    "Set_alerts": {
+                                    "Set_entities": {
                                       "type": "SetVariable",
                                       "runAfter": {
-                                        "List_incident_alerts": [
+                                        "List_incident_entities": [
                                           "Succeeded",
                                           "Failed",
                                           "TimedOut"
                                         ]
                                       },
                                       "inputs": {
-                                        "name": "Alerts",
-                                        "value": "@coalesce(body('List_incident_alerts')?['value'], createArray())"
+                                        "name": "Entities",
+                                        "value": "@coalesce(body('List_incident_entities')?['entities'], createArray())"
                                       }
                                     }
-                                  }
-                                },
-                                "List_incident_entities": {
-                                  "type": "Http",
-                                  "runAfter": {
-                                    "Read_alerts_again": [
-                                      "Succeeded",
-                                      "Failed",
-                                      "TimedOut"
-                                    ]
                                   },
-                                  "inputs": {
-                                    "method": "POST",
-                                    "uri": "@{concat('https://management.azure.com', triggerBody()?['object']?['id'], '/entities?api-version=2024-03-01')}",
-                                    "authentication": {
-                                      "type": "ManagedServiceIdentity",
-                                      "audience": "https://management.azure.com/"
-                                    },
-                                    "retryPolicy": {
-                                      "type": "exponential",
-                                      "count": 3,
-                                      "interval": "PT10S",
-                                      "minimumInterval": "PT5S",
-                                      "maximumInterval": "PT2M"
-                                    }
-                                  }
-                                },
-                                "Set_entities": {
-                                  "type": "SetVariable",
-                                  "runAfter": {
-                                    "List_incident_entities": [
-                                      "Succeeded",
-                                      "Failed",
-                                      "TimedOut"
-                                    ]
-                                  },
-                                  "inputs": {
-                                    "name": "Entities",
-                                    "value": "@coalesce(body('List_incident_entities')?['entities'], variables('Entities'))"
+                                  "else": {
+                                    "actions": {}
                                   }
                                 }
                               },

@@ -101,6 +101,14 @@ def test_enrich_reads_the_entities_again_when_the_trigger_has_none():
 
 
 @pytest.mark.parametrize("name", list(bp.PLAYBOOKS))
+def test_no_variable_is_set_from_itself(name):
+    """Logic Apps refuses a SetVariable whose value names the same variable (lab, 2026-12-05: WorkflowRunActionInputsInvalidProperty)."""
+    for p, a in walk(workflow(name)):
+        if a.get("type") == "SetVariable":
+            assert f"variables('{a['inputs']['name']}')" not in json.dumps(a["inputs"]["value"]), "/".join(p)
+
+
+@pytest.mark.parametrize("name", list(bp.PLAYBOOKS))
 def test_a_failed_re_read_does_not_stop_the_playbook(name):
     """A 403 or 404 on the re-read must leave the playbook running on to its own 'nothing mapped' comment."""
     acts = workflow(name)

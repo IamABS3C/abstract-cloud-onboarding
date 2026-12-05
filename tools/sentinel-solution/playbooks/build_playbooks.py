@@ -313,9 +313,20 @@ def wait_for_alerts(entities=False):
                                   "expression": "@greater(length(variables('Alerts')), 0)",
                                   "limit": {"count": ALERT_TRIES, "timeout": "PT6M"}, "actions": loop}}
     if entities:
-        then["List_incident_entities"] = dict(incident_post("entities"), runAfter={"Read_alerts_again": ["Succeeded", "Failed", "TimedOut"]})
-        then["Set_entities"] = {"type": "SetVariable", "runAfter": {"List_incident_entities": ["Succeeded", "Failed", "TimedOut"]},
-                                "inputs": {"name": "Entities", "value": "@coalesce(body('List_incident_entities')?['entities'], variables('Entities'))"}}
+        # Read only when the trigger had none, so a failed read never wipes entities the trigger carried (a variable's
+        # new value cannot name the variable itself; the deployment refuses that).
+        then["No_entities"] = {
+            "type": "If", "runAfter": {"Read_alerts_again": ["Succeeded", "Failed", "TimedOut"]},
+            "expression": {"equals": ["@length(variables('Entities'))", 0]},
+            "actions": {
+                "List_incident_entities": incident_post("entities"),
+                "Set_entities": {"type": "SetVariable", "runAfter": {"List_incident_entities": ["Succeeded", "Failed", "TimedOut"]},
+                                 "inputs": {"name": "Entities", "value": "@coalesce(body('List_incident_entities')?['entities'], createArray())"}}},
+            "else": {"actions": {}}}
+        # The alerts loop runs only when the trigger had no alerts.
+        then = {"Alerts_missing": {"type": "If", "runAfter": {}, "expression": {"equals": ["@length(variables('Alerts'))", 0]},
+                                   "actions": {"Read_alerts_again": then.pop("Read_alerts_again")}, "else": {"actions": {}}},
+                **{k: dict(v, runAfter={"Alerts_missing": ["Succeeded", "Failed", "TimedOut"]}) for k, v in then.items()}}
     cond = {"equals": ["@length(variables('Alerts'))", 0]}
     if entities:
         cond = {"or": [cond, {"equals": ["@length(variables('Entities'))", 0]}]}
