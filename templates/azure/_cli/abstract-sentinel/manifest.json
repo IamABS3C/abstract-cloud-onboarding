@@ -441,7 +441,7 @@
    "what": "The full template with the choices in your settings: Azure resources, content and playbooks, the same as the portal form.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "9725e561cda18663d23791c39d95b450902e478d62e74835d5ef37c10f65b4d9",
+   "sha256": "a6bf2eac5f267b8ae91f270cf58ebdb995836fe80097acbd01133e88c1a21a27",
    "deployment": "azure-destination-sentinel-solution",
    "inputs": [],
    "own": [
@@ -981,7 +981,7 @@
    "what": "The Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule with its transformations, and the vendor, ASIM and lake routes in your settings.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "9725e561cda18663d23791c39d95b450902e478d62e74835d5ef37c10f65b4d9",
+   "sha256": "a6bf2eac5f267b8ae91f270cf58ebdb995836fe80097acbd01133e88c1a21a27",
    "deployment": "abstract-sentinel-intake",
    "inputs": [],
    "own": [
@@ -1486,7 +1486,7 @@
    "what": "The data connector page, the ASim_AbstractEvent parser, analytics rules (installed off), hunting queries, the workbook and the incident-labelling automation rule.",
    "needs": "Contributor on the resource group, and the Data collection item installed.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "9725e561cda18663d23791c39d95b450902e478d62e74835d5ef37c10f65b4d9",
+   "sha256": "a6bf2eac5f267b8ae91f270cf58ebdb995836fe80097acbd01133e88c1a21a27",
    "deployment": "abstract-sentinel-content",
    "inputs": [],
    "own": [

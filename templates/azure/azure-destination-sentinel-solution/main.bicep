@@ -204,7 +204,7 @@ param grantSentinelAutomationRole bool = false
 @description('Takes the object ID of Azure Security Insights in your tenant, for grantSentinelAutomationRole. It is the service principal of app 98785600-1bb7-4fb9-b9fa-19afe2c8a360, and its object ID differs in every tenant. The portal form looks it up for you. From a shell, run az ad sp show --id 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --query id -o tsv. A wrong ID grants the role to the wrong identity, or fails the deployment. The default is empty.')
 param sentinelAutomationPrincipalId string = ''
 
-@description('Sets the run order of this solution\'s automation rules: the label rule takes this number, Run ASTRO Verdict the next and Tune at source the one after. Microsoft Sentinel runs lower numbers first and does not stop two rules sharing a number, which then run in random order. Keep the default, 900, so your own automation rules run before ours. Pick a number above your highest rule if you already use numbers past 900. A rerun sets the order again. The default is 900.')
+@description('Sets the run order of this solution\'s automation rules: the label rule takes this number, Run ASTRO Verdict the next and Tune at source the one after. Microsoft Sentinel runs lower numbers before higher ones and does not stop two rules sharing a number, which then run in random order. Keep the default, 900, so your own automation rules run before ours. Pick a number above your highest rule if you already use numbers past 900. A rerun sets the order again. The default is 900.')
 @minValue(1)
 @maxValue(998)
 param automationRuleOrder int = 900

@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "9765019232058665393"
+      "templateHash": "17320103960533610486"
     }
   },
   "parameters": {
@@ -354,7 +354,7 @@
       "minValue": 1,
       "maxValue": 998,
       "metadata": {
-        "description": "Sets the run order of this solution's automation rules: the label rule takes this number, Run ASTRO Verdict the next and Tune at source the one after. Microsoft Sentinel runs lower numbers first and does not stop two rules sharing a number, which then run in random order. Keep the default, 900, so your own automation rules run before ours. Pick a number above your highest rule if you already use numbers past 900. A rerun sets the order again. The default is 900."
+        "description": "Sets the run order of this solution's automation rules: the label rule takes this number, Run ASTRO Verdict the next and Tune at source the one after. Microsoft Sentinel runs lower numbers before higher ones and does not stop two rules sharing a number, which then run in random order. Keep the default, 900, so your own automation rules run before ours. Pick a number above your highest rule if you already use numbers past 900. A rerun sets the order again. The default is 900."
       }
     },
     "keepAbstractConnections": {

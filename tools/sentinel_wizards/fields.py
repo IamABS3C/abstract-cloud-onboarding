@@ -596,7 +596,7 @@ HELP: dict[str, dict] = {
     "automationRuleOrder": H(
         label="Automation rule order",
         help="The run order of this solution's automation rules: the label rule takes this number and the playbook rules "
-             "the next two. Sentinel runs lower numbers first, so 900 lets your own automation rules run before ours.",
+             "the next two. Sentinel runs lower numbers before higher ones, so 900 lets your own automation rules run before ours.",
         find_it="Azure portal > Microsoft Sentinel > Automation > Automation rules > Order",
         example="900", advanced=True),
     "keepAbstractConnections": H(
