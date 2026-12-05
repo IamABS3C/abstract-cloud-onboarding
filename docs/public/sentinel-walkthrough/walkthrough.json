@@ -6942,8 +6942,8 @@
         "cli": "curl -sL https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/_cli/abstract-sentinel/install.sh | bash"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.sh, byte for byte",
-      "sha256": "dd8ad84b16d711a55872665ecf5240840f94f852decac524f879470d049bd85d",
-      "bytes": 2040,
+      "sha256": "a602b87116285ad0f30a1cc83fc041b9e412c48208b0673d04abb907540eff06",
+      "bytes": 2042,
       "shell_placeholders": [],
       "used_by": [
         "menu-get"
