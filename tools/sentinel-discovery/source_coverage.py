@@ -152,22 +152,24 @@ let ev = union isfuzzy=true
 | extend Unparsed = case(Table == 'Syslog', true, Table endswith '_CL', isnotempty(Raw), Table == 'WindowsEvent', false,
                          isempty(User) and isempty(Action) and isempty(Outcome)),
          EntityUser = tolower(tostring(split(tostring(split(coalesce(User, TextUser), '\\\\')[-1]), '@')[0])),
-         EntityHost = iff(isnotnull(parse_ipv4(Host)), Host, tolower(tostring(split(Host, '.')[0]))),
-         Class = case(isempty(Action), '', tolower(Action) in ({_list(ALLOW)}), 'allow', tolower(Action) in ({_list(DENY)}), 'deny',
-                      tolower(Action) in ({_list(DETECT)}), 'detect', 'other'),
-         AdminAuth = Kind matches regex {_k(ADMIN_AUTH)};"""
+         EntityHost = iff(isnotnull(parse_ipv4(Host)), Host, tolower(tostring(split(Host, '.')[0])));"""
 
 
 DAYS = "let days = max_of(1.0, ({TimeRange:end} - {TimeRange:start}) / 1d);"
 
 # Identity and asset data in the workspace, normalised the same way as the entities above (user name before @ and after \,
-# host name before the first dot). Watchlist SearchKey values count for both.
-REFERENCE = """let idUsers = union isfuzzy=true
+# host name before the first dot). Watchlist SearchKey values count for both, except from a watchlist whose keys are mostly digits
+# and separators: a port or number list is configuration, not identities (the lab's network-session watchlist is one).
+REFERENCE = """let idWatch = union isfuzzy=true
+    (Watchlist | where TimeGenerated > ago(30d) | summarize Keys = make_set(SearchKey, 100000), NumShare = avg(iff(SearchKey matches regex @'^[0-9,;\\s-]*$', 1.0, 0.0)) by WatchlistAlias
+        | where NumShare < 0.5 | mv-expand N = Keys to typeof(string) | project N, From = 'Watchlist'),
+    (datatable(N:string, From:string)[]);
+let idUsers = union isfuzzy=true
     (IdentityInfo | where TimeGenerated > ago(14d) | project N = AccountName, From = 'IdentityInfo'),
     (IdentityInfo | where TimeGenerated > ago(14d) | project N = AccountUPN, From = 'IdentityInfo'),
     (SigninLogs | where TimeGenerated {TimeRange} | project N = UserPrincipalName, From = 'SigninLogs'),
     (AADSignInEventsBeta | where TimeGenerated {TimeRange} | project N = AccountUpn, From = 'AADSignInEventsBeta'),
-    (Watchlist | where TimeGenerated > ago(30d) | project N = SearchKey, From = 'Watchlist'),
+    (idWatch),
     (datatable(N:string, From:string)[])
 | extend N = tolower(tostring(split(tostring(split(N, '\\\\')[-1]), '@')[0])) | where isnotempty(N) | summarize From = make_set(From) by N;
 let idHosts = union isfuzzy=true
@@ -175,13 +177,13 @@ let idHosts = union isfuzzy=true
     (DeviceInfo | where TimeGenerated {TimeRange} | project N = DeviceName, From = 'DeviceInfo'),
     (SigninLogs | where TimeGenerated {TimeRange} | project N = tostring(DeviceDetail.displayName), From = 'SigninLogs'),
     (AADSignInEventsBeta | where TimeGenerated {TimeRange} | project N = DeviceName, From = 'AADSignInEventsBeta'),
-    (Watchlist | where TimeGenerated > ago(30d) | project N = SearchKey, From = 'Watchlist'),
+    (idWatch),
     (datatable(N:string, From:string)[])
 | extend N = iff(isnotnull(parse_ipv4(N)), N, tolower(tostring(split(N, '.')[0]))) | where isnotempty(N) | summarize From = make_set(From) by N;"""
 
 # The control for every identity tile: rows in the identity and asset tables. 0 means there is no identity data to join to.
 REFERENCE_CONTROL = """union isfuzzy=true (IdentityInfo | take 1), (SigninLogs | take 1), (AADSignInEventsBeta | take 1), (Heartbeat | take 1),
-    (DeviceInfo | take 1), (Watchlist | take 1), (datatable(x:int)[]) | count"""
+    (DeviceInfo | take 1), (Watchlist | summarize NumShare = avg(iff(SearchKey matches regex @'^[0-9,;\\s-]*$', 1.0, 0.0)) by WatchlistAlias | where NumShare < 0.5 | take 1), (datatable(x:int)[]) | count"""
 # The control for the silent-hosts tile: hosts in the asset and sign-in tables (watchlist values are not counted there).
 HOST_CONTROL = """union isfuzzy=true (Heartbeat | take 1), (DeviceInfo | take 1), (SigninLogs | take 1), (AADSignInEventsBeta | take 1), (datatable(x:int)[]) | count"""
 # The control for every source tile: rows in the generic-ingestion tables.
@@ -324,6 +326,9 @@ def partial() -> str:
     """Sources that send only part of their actionable events, read from the parsed action and the event text."""
     return f"""{events_kql()}
 ev
+| extend Class = case(isempty(Action), '', tolower(Action) in ({_list(ALLOW)}), 'allow', tolower(Action) in ({_list(DENY)}), 'deny',
+                      tolower(Action) in ({_list(DETECT)}), 'detect', 'other'),
+         AdminAuth = Kind matches regex {_k(ADMIN_AUTH)}
 | summarize Events = count(), ActionParsed = countif(isnotempty(Action)), Allow = countif(Class == 'allow'), Deny = countif(Class == 'deny'),
             Detect = countif(Class == 'detect'), AdminAuth = countif(AdminAuth), Classes = make_set_if(tolower(Action), isnotempty(Action), 12),
             Category = take_any(Category) by Source, Table

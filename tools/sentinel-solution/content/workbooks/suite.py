@@ -953,8 +953,9 @@ DISC_COVERAGE = group("tab-coverage", "coverage", [
          "rows carry. For each: its volume, how much of it arrives unparsed (user, action and outcome all empty; for Syslog, every field "
          "is in the message text), which key fields are empty, the users and hosts it touches, and whether they match the identity and "
          "asset data here. The value score ranks the sources: 35 for volume, 35 for the unparsed share, 30 for users and hosts touched. "
-         "Every number is Measured from this workspace. The Abstract installer's Discovery report adds the analytics rules and hunting "
-         "queries that read each source and the content each Content hub solution ships.", "coverage-intro"),
+         "Every number is Measured from this workspace. The comparison report that the Abstract installer writes (compare.py, run from a "
+         "repository checkout) adds the analytics rules and hunting queries that read each source and the content each Content hub "
+         "solution ships.", "coverage-intro"),
     T(DISC, "coverage", "a-cov-kpi", "", sc.kpi(), "tiles", "No CEF, Syslog, forwarded Windows events or custom table rows in this range.",
       "Read the cards and the ranked list below.", size=3, control=sc.SOURCE_CONTROL,
       extra={"tileSettings": {**tiles(palette=BLUE)["tileSettings"], "leftContent": {**num("Value", BLUE), "numberFormat": {

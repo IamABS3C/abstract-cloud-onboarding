@@ -1,0 +1,100 @@
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI
+  Signed in as     <lab admin>
+  Subscription     lab subscription (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abstract-sentinel-solution-lab
+  Workspace        abstract-sentinel-rdkarswaom2d2
+  Log file         /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/sc/cli-run2/abstract-sentinel-reports/abstract-sentinel-20261205T110207Z.log
+
+SOC assessment
+  66 queries (Log Analytics, Resource Graph and Azure reads) on abstract-sentinel-rdkarswaom2d2; they
+  read and change nothing. Results:
+  /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/sc/cli-run2/abstract-sentinel-discovery/assessment-20261205T110211Z
+  2 workbook-only step(s) that join other results are left to the workbook.
+  OK     o-tables               29 rows  Tables: volume, last record and trend (Measured)
+  OK     o-delay                2 rows  Ingestion delay by table, last hour (Measured)
+  OK     o-dcr-errors           8 rows  Data Collection Rule and transformation errors (Measured)
+  OK     o-dcr-logging          22 rows  Data Collection Rules and where their errors go
+  OK     o-conn-health          2 rows  Data connectors: last status (Measured)
+  OK     o-rule-health          6 rows  Analytics rule runs: failures and partial runs (Measured)
+  OK     o-automation-runs      4 rows  Automation rules and the playbooks they started (Measured)
+  o-logic-runs 0 rows Logic App runs and failures (Measured, needs Logic App diagnostics) (empty, and
+  the control query answered: No Logic App run records. Logic Apps do not send run history to a
+  workspace unless a diagnostic setting sends WorkflowRuntime here; add one to each playbook to see
+  failures.)
+  OK     o-logic-apps           16 rows  Logic Apps in the picked subscriptions
+  OK     d-rules                7 rows  Analytics rules (Microsoft Sentinel)
+  OK     d-mitre                4 rows  Alerts by MITRE tactic (Measured)
+  OK     d-hunting              56 rows  Hunting queries and saved searches
+  OK     d-rules-data           7 rows  d-rules-data
+  OK     d-alerts-data          6 rows  d-alerts-data
+  d-noisy 0 rows Tuning candidates: most alerts closed as false or benign (Measured) (empty, and the
+  control query answered: No rule has three or more closed incidents in this range, so no tuning
+  candidate can be measured yet. Widen the time range.)
+  OK     d-alerts-trend         32 rows  Alerts per day by severity (Measured)
+  OK     d-mttx-kpi             6 rows  d-mttx-kpi
+  OK     d-mttx-trend           4 rows  MTTD and MTTR per week (Measured)
+  OK     d-mttx-sev             4 rows  By severity and provider (Measured)
+  OK     d-dup-incidents        1 rows  Alerts in more than one incident (Measured)
+  OK     d-auto-coverage        4 rows  Incidents an automation rule acted on (Measured)
+  OK     d-auto-rules           3 rows  Automation rules
+  OK     d-asim-functions       56 rows  ASIM and other parsers saved in this workspace
+  OK     d-asim-tables          11 rows  ASIM tables that hold data (Measured)
+  d-abs-mttx 0 rows Abstract mean times, latest poll (Measured by Abstract, 30-day window) (empty, and
+  the control query answered: No row from the Abstract API connector. Connect it on the Data
+  connectors page (Abstract Security (API connector)).)
+  d-abs-rules 0 rows Abstract rules and their insights (Measured) (empty, and the control query
+  answered: No row from the Abstract API connector.)
+  d-abs-insights 0 rows Abstract insights by status and severity (Measured) (empty, and the control
+  query answered: No row from the Abstract API connector.)
+  OK     c-vol-kpi              4 rows  c-vol-kpi
+  OK     c-vol-tables           29 rows  Billable GB per table and source family
+  OK     c-vol-trend            87 rows  Billable GB per day by family
+  OK     c-plans                868 rows  Every table: plan, retention and total retention
+  OK     c-workspace            13 rows  Workspace pricing, cap and data lake marker
+  OK     c-plan-split           2 rows  Billable GB by plan (Measured)
+  OK     c-dup-within           23 rows  Exact copies inside one table, in the last hour that holds data (Measured)
+  OK     c-dup-pairs            6 rows  Overlapping pairs, last day (Measured)
+  c-dup-azure 0 rows AzureDiagnostics categories next to resource-specific tables (Measured) (empty,
+  and the control query answered: No AzureDiagnostics rows in this range: no resource sends the legacy
+  format here, so there is nothing to double.)
+  OK     c-dup-alerts           1 rows  Alerts from more than one provider for the same activity (Measured)
+  OK     c-dup-portal           1 rows  Incidents by provider: is the workspace in the Defender portal? (Measured)
+  OK     c-playbook-runs        3 rows  Playbook starts per day (Measured)
+  OK     c-functions            16 rows  Function apps and Logic Apps that may poll for Sentinel
+  OK     c-tier                 13 rows  Daily cost on each tier, at measured volume (Modelled)
+  OK     c-routing              6 rows  Where each family's data could land, and what it costs (Modelled)
+  c-abs-reduction 0 rows Reduction Abstract measured on its own pipelines (Measured by Abstract, from
+  the API connector) (empty, and the control query answered: No row from the Abstract API connector,
+  so the reduction rate is the Modelled one you set above.)
+  OK     c-scenarios            5 rows  Four scenarios at this workspace's volume (Modelled)
+  OK     c-compare              10 rows  Four roles (Measured where a source exists, Modelled for cost)
+  OK     a-inv-kpi              7 rows  a-inv-kpi
+  OK     a-solutions            13 rows  Content hub solutions installed
+  OK     a-connectors           19 rows  Data connectors
+  OK     a-rules                7 rows  Analytics rules
+  OK     a-automation           3 rows  Automation rules
+  OK     a-watchlists           1 rows  Watchlists (definitions only)
+  OK     a-settings             3 rows  Sentinel settings (UEBA, anomalies, entity analytics)
+  OK     a-licensing            4 rows  Licensing signals in the data (Measured)
+  OK     a-score                10 rows  Scorecard (Measured)
+  OK     a-port-data            7 rows  Data that depends on Microsoft features (Measured)
+  OK     a-port-hunting         56 rows  Hunting queries and functions (Azure Resource Manager)
+  OK     a-port-rules           7 rows  Analytics rules by kind (Azure Resource Manager)
+  OK     a-cov-kpi              4 rows  a-cov-kpi
+  OK     a-cov-cards            12 rows  Sources by value: what each gives today (Measured)
+  OK     a-cov-data             28 rows  a-cov-data
+  OK     a-cov-installed        13 rows  a-cov-installed
+  a-cov-identity 0 rows Joins your identity and asset data (Measured) (empty, and the control query
+  answered: No identity or asset data (IdentityInfo, SigninLogs, AADSignInEventsBeta, Heartbeat,
+  DeviceInfo, watchlists) to join to.)
+  OK     a-cov-blast            28 rows  Blast radius: users and hosts each source touches (Measured)
+  OK     a-cov-partial          12 rows  Collection gaps: sources sending part of their events (Measured)
+  a-cov-silent 0 rows Collection gaps: hosts that send no logs (Measured) (empty, and the control
+  query answered: No host in Heartbeat, DeviceInfo or sign-in data is missing from the logs.)
+  OK     a-cov-parsers          56 rows  Parsers in this workspace (saved functions)
+Report: /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/sc/cli-run2/abstract-sentinel-reports/abstract-sentinel-20261205T110207Z.html

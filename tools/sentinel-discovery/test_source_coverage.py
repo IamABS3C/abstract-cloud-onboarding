@@ -129,6 +129,9 @@ def test_lab_numbers_are_labelled_and_empty_results_carry_their_control():
     walk(C)
     # The lab has no Heartbeat, DeviceInfo or sign-in data: the empty silent-host list is proven by its control, not assumed.
     assert C["collection_gaps"]["silent_hosts"] == [] and C["empty_controls"]["a-cov-silent"]["result"] == 0
+    # Its one watchlist is a port list, which is configuration and not identity data: no "0 of N users match" is shown.
+    assert C["empty_controls"]["a-cov-identity"]["result"] == 0
+    assert all(s["identity_join"]["label"] == "No identity or asset data in this workspace" for s in C["sources"])
 
 
 def _without_measured_names(cov):

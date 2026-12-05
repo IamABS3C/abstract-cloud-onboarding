@@ -23,7 +23,7 @@
   },
   {
    "path": "assessment.json",
-   "sha256": "8d5d5060cf85ec5efdc59ca590e4d0952e4a3962b2fee4892796e4c0dbd73b68"
+   "sha256": "75267479bd43515ef6d78b0dac8e5f8b7ea4743b1e5103b8de6a15109ca4df8c"
   },
   {
    "path": "Get-SentinelInventory.ps1",

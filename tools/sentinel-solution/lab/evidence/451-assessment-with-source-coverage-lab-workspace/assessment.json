@@ -1,7 +1,7 @@
 {
  "workspace": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2",
  "days": 7,
- "generated_utc": "2026-12-05T10:48:28+00:00",
+ "generated_utc": "2026-12-05T11:06:20+00:00",
  "parameters": {
   "PricePerGB": {
    "value": "4.3",
@@ -507,30 +507,6 @@
    "label": "Measured",
    "what": "Sentinel automation; their playbooks are Logic Apps"
   },
-  "data_lake_split_and_auxiliary_tables": {
-   "value": 1.0,
-   "gb_a_day": 0.001,
-   "label": "Measured",
-   "what": "Read with data lake KQL or search jobs"
-  },
-  "asim_tables_with_data": {
-   "value": 11.0,
-   "gb_a_day": 0.011,
-   "label": "Measured",
-   "what": "Read through Microsoft ASIM parsers"
-  },
-  "custom_scheduled_rules_that_raised_alerts": {
-   "value": 6.0,
-   "gb_a_day": null,
-   "label": "Measured",
-   "what": "KQL over Microsoft tables"
-  },
-  "free_tables": {
-   "value": 3.0,
-   "gb_a_day": 0.004,
-   "label": "Measured",
-   "what": "Free only inside Sentinel (Microsoft Learn, billing)"
-  },
   "defender_xdr_tables_with_data": {
    "value": 0.0,
    "gb_a_day": 0.0,
@@ -542,6 +518,30 @@
    "gb_a_day": 0.022,
    "label": "Measured",
    "what": "Schemas defined in this workspace"
+  },
+  "free_tables": {
+   "value": 3.0,
+   "gb_a_day": 0.004,
+   "label": "Measured",
+   "what": "Free only inside Sentinel (Microsoft Learn, billing)"
+  },
+  "custom_scheduled_rules_that_raised_alerts": {
+   "value": 6.0,
+   "gb_a_day": null,
+   "label": "Measured",
+   "what": "KQL over Microsoft tables"
+  },
+  "data_lake_split_and_auxiliary_tables": {
+   "value": 1.0,
+   "gb_a_day": 0.001,
+   "label": "Measured",
+   "what": "Read with data lake KQL or search jobs"
+  },
+  "asim_tables_with_data": {
+   "value": 11.0,
+   "gb_a_day": 0.011,
+   "label": "Measured",
+   "what": "Read through Microsoft ASIM parsers"
   }
  },
  "scorecard": [
@@ -791,16 +791,13 @@
      "label": "Measured"
     },
     "identity_join": {
-     "users": 127,
-     "users_matched": 0,
-     "hosts": 0,
-     "hosts_matched": 0,
-     "label": "Measured"
+     "value": null,
+     "label": "No identity or asset data in this workspace"
     },
     "blast_radius": {
      "users": 127,
      "hosts": 0,
-     "top_users": "sim.user114 (21), sim.user019 (21), sim.user007 (21), sim.user013 (20), svc-deploy (20)",
+     "top_users": "sim.user019 (21), sim.user007 (21), sim.user114 (21), svc-deploy (20), sim.user013 (20)",
      "top_hosts": "",
      "label": "Measured"
     },
@@ -884,11 +881,8 @@
      "label": "Measured"
     },
     "identity_join": {
-     "users": 46,
-     "users_matched": 0,
-     "hosts": 0,
-     "hosts_matched": 0,
-     "label": "Measured"
+     "value": null,
+     "label": "No identity or asset data in this workspace"
     },
     "blast_radius": {
      "users": 46,
@@ -979,11 +973,8 @@
      "label": "Measured"
     },
     "identity_join": {
-     "users": 0,
-     "users_matched": 0,
-     "hosts": 26,
-     "hosts_matched": 0,
-     "label": "Measured"
+     "value": null,
+     "label": "No identity or asset data in this workspace"
     },
     "blast_radius": {
      "users": 0,
@@ -1062,11 +1053,8 @@
      "label": "Measured"
     },
     "identity_join": {
-     "users": 0,
-     "users_matched": 0,
-     "hosts": 42,
-     "hosts_matched": 0,
-     "label": "Measured"
+     "value": null,
+     "label": "No identity or asset data in this workspace"
     },
     "blast_radius": {
      "users": 0,
@@ -1146,11 +1134,8 @@
      "label": "Measured"
     },
     "identity_join": {
-     "users": 91,
-     "users_matched": 0,
-     "hosts": 69,
-     "hosts_matched": 0,
-     "label": "Measured"
+     "value": null,
+     "label": "No identity or asset data in this workspace"
     },
     "blast_radius": {
      "users": 91,
@@ -1233,11 +1218,8 @@
      "label": "Measured"
     },
     "identity_join": {
-     "users": 0,
-     "users_matched": 0,
-     "hosts": 2,
-     "hosts_matched": 0,
-     "label": "Measured"
+     "value": null,
+     "label": "No identity or asset data in this workspace"
     },
     "blast_radius": {
      "users": 0,
@@ -1322,11 +1304,8 @@
      "label": "Measured"
     },
     "identity_join": {
-     "users": 2,
-     "users_matched": 0,
-     "hosts": 1,
-     "hosts_matched": 0,
-     "label": "Measured"
+     "value": null,
+     "label": "No identity or asset data in this workspace"
     },
     "blast_radius": {
      "users": 2,
@@ -1411,11 +1390,8 @@
      "label": "Measured"
     },
     "identity_join": {
-     "users": 1,
-     "users_matched": 0,
-     "hosts": 1,
-     "hosts_matched": 0,
-     "label": "Measured"
+     "value": null,
+     "label": "No identity or asset data in this workspace"
     },
     "blast_radius": {
      "users": 1,
@@ -1500,11 +1476,8 @@
      "label": "Measured"
     },
     "identity_join": {
-     "users": 0,
-     "users_matched": 0,
-     "hosts": 0,
-     "hosts_matched": 0,
-     "label": "Measured"
+     "value": null,
+     "label": "No identity or asset data in this workspace"
     },
     "blast_radius": {
      "users": 0,
@@ -1601,11 +1574,8 @@
      "label": "Measured"
     },
     "identity_join": {
-     "users": 0,
-     "users_matched": 0,
-     "hosts": 0,
-     "hosts_matched": 0,
-     "label": "Measured"
+     "value": null,
+     "label": "No identity or asset data in this workspace"
     },
     "blast_radius": {
      "users": 0,
@@ -1691,16 +1661,13 @@
      "label": "Measured"
     },
     "identity_join": {
-     "users": 123,
-     "users_matched": 0,
-     "hosts": 0,
-     "hosts_matched": 0,
-     "label": "Measured"
+     "value": null,
+     "label": "No identity or asset data in this workspace"
     },
     "blast_radius": {
      "users": 123,
      "hosts": 0,
-     "top_users": "sim.user015 (12), sim.user070 (11), admin (10), sim.user066 (8), sim.user004 (8)",
+     "top_users": "sim.user015 (12), sim.user070 (11), admin (10), sim.user004 (8), sim.user066 (8)",
      "top_hosts": "",
      "label": "Measured"
     },
@@ -1776,16 +1743,13 @@
      "label": "Measured"
     },
     "identity_join": {
-     "users": 102,
-     "users_matched": 0,
-     "hosts": 0,
-     "hosts_matched": 0,
-     "label": "Measured"
+     "value": null,
+     "label": "No identity or asset data in this workspace"
     },
     "blast_radius": {
      "users": 102,
      "hosts": 0,
-     "top_users": "lastname firstname (corp0025465)  (9), lastname firstname (sim.user063)  (5), lastname firstname (sim.user093)  (5), lastname firstname (sim.user073)  (5), lastname firstname (sim.user028)  (5)",
+     "top_users": "lastname firstname (corp0025465)  (9), lastname firstname (sim.user063)  (5), lastname firstname (sim.user073)  (5), lastname firstname (sim.user024)  (5), lastname firstname (sim.user028)  (5)",
      "top_hosts": "",
      "label": "Measured"
     },
@@ -1865,17 +1829,14 @@
      "label": "Measured"
     },
     "identity_join": {
-     "users": 64,
-     "users_matched": 0,
-     "hosts": 31,
-     "hosts_matched": 0,
-     "label": "Measured"
+     "value": null,
+     "label": "No identity or asset data in this workspace"
     },
     "blast_radius": {
      "users": 64,
      "hosts": 31,
      "top_users": "user-lastname user-firstname (uluf10004820)  (9), lastname firstname (corpo10004953)  (6), user-lastname user-firstname (sim.user098)  (2), lastname firstname (sim.user042)  (2), lastname firstname (sim.user096)  (2)",
-     "top_hosts": "foohost@ad (9), sim-wks-072 (2), sim-wks-087 (2), sim-srv-052 (1), sim-wks-041 (1)",
+     "top_hosts": "foohost@ad (9), sim-wks-072 (2), sim-wks-087 (2), sim-wks-019 (1), sim-wks-044 (1)",
      "label": "Measured"
     },
     "collection_gap": {
@@ -1959,16 +1920,13 @@
      "label": "Measured"
     },
     "identity_join": {
-     "users": 73,
-     "users_matched": 0,
-     "hosts": 0,
-     "hosts_matched": 0,
-     "label": "Measured"
+     "value": null,
+     "label": "No identity or asset data in this workspace"
     },
     "blast_radius": {
      "users": 73,
      "hosts": 0,
-     "top_users": "n/a (5), sim.user039 (3), sim.user062 (3), sim.user095 (3), sim.user072 (3)",
+     "top_users": "n/a (5), sim.user062 (3), sim.user098 (3), sim.user095 (3), sim.user032 (3)",
      "top_hosts": "",
      "label": "Measured"
     },
@@ -2047,11 +2005,8 @@
      "label": "Measured"
     },
     "identity_join": {
-     "users": 0,
-     "users_matched": 0,
-     "hosts": 0,
-     "hosts_matched": 0,
-     "label": "Measured"
+     "value": null,
+     "label": "No identity or asset data in this workspace"
     },
     "blast_radius": {
      "users": 0,
@@ -2135,11 +2090,8 @@
      "label": "Measured"
     },
     "identity_join": {
-     "users": 0,
-     "users_matched": 0,
-     "hosts": 0,
-     "hosts_matched": 0,
-     "label": "Measured"
+     "value": null,
+     "label": "No identity or asset data in this workspace"
     },
     "blast_radius": {
      "users": 0,
@@ -2222,11 +2174,8 @@
      "label": "Measured"
     },
     "identity_join": {
-     "users": 0,
-     "users_matched": 0,
-     "hosts": 0,
-     "hosts_matched": 0,
-     "label": "Measured"
+     "value": null,
+     "label": "No identity or asset data in this workspace"
     },
     "blast_radius": {
      "users": 0,
@@ -2321,11 +2270,8 @@
      "label": "Measured"
     },
     "identity_join": {
-     "users": 0,
-     "users_matched": 0,
-     "hosts": 0,
-     "hosts_matched": 0,
-     "label": "Measured"
+     "value": null,
+     "label": "No identity or asset data in this workspace"
     },
     "blast_radius": {
      "users": 0,
@@ -2416,11 +2362,8 @@
      "label": "Measured"
     },
     "identity_join": {
-     "users": 0,
-     "users_matched": 0,
-     "hosts": 0,
-     "hosts_matched": 0,
-     "label": "Measured"
+     "value": null,
+     "label": "No identity or asset data in this workspace"
     },
     "blast_radius": {
      "users": 0,
@@ -2511,11 +2454,8 @@
      "label": "Measured"
     },
     "identity_join": {
-     "users": 0,
-     "users_matched": 0,
-     "hosts": 0,
-     "hosts_matched": 0,
-     "label": "Measured"
+     "value": null,
+     "label": "No identity or asset data in this workspace"
     },
     "blast_radius": {
      "users": 0,
@@ -2606,11 +2546,8 @@
      "label": "Measured"
     },
     "identity_join": {
-     "users": 0,
-     "users_matched": 0,
-     "hosts": 0,
-     "hosts_matched": 0,
-     "label": "Measured"
+     "value": null,
+     "label": "No identity or asset data in this workspace"
     },
     "blast_radius": {
      "users": 0,
@@ -2697,11 +2634,8 @@
      "label": "Measured"
     },
     "identity_join": {
-     "users": 1,
-     "users_matched": 0,
-     "hosts": 1,
-     "hosts_matched": 0,
-     "label": "Measured"
+     "value": null,
+     "label": "No identity or asset data in this workspace"
     },
     "blast_radius": {
      "users": 1,
@@ -2870,6 +2804,11 @@
    "silent_hosts": []
   },
   "empty_controls": {
+   "a-cov-identity": {
+    "control": "union isfuzzy=true (IdentityInfo | take 1), (SigninLogs | take 1), (AADSignInEventsBeta | take 1), (Heartbeat | take 1),\n    (DeviceInfo | take 1), (Watchlist | summarize NumShare = avg(iff(SearchKey matches regex @'^[0-9,;\\s-]*$', 1.0, 0.0)) by WatchlistAlias | where NumShare < 0.5 | take 1), (datatable(x:int)[]) | count",
+    "result": 0,
+    "error": null
+   },
    "a-cov-silent": {
     "control": "union isfuzzy=true (Heartbeat | take 1), (DeviceInfo | take 1), (SigninLogs | take 1), (AADSignInEventsBeta | take 1), (datatable(x:int)[]) | count",
     "result": 0,
