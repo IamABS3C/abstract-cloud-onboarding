@@ -573,6 +573,38 @@ HELP: dict[str, dict] = {
              "Empty keeps the name earlier runs generated.",
         find_it="Azure portal > Key vaults > Manage deleted vaults",
         example="2", advanced=True),
+    "deployApiConnector": H(
+        label="Abstract API connector",
+        help="Installs the Abstract Security (API connector) data connector page and its content templates. No table, "
+             "rule or poller is created until someone opens the connector and selects Connect with an Abstract API key. "
+             "Keep it on, so the connector is ready when you want Abstract insights and rule data in Sentinel.",
+        find_it="Azure portal > Microsoft Sentinel > Data connectors > Abstract Security (API connector)",
+        example=None, advanced=True),
+    "grantSentinelAutomationRole": H(
+        label="Grant the Sentinel automation role",
+        help="Assigns Microsoft Sentinel Automation Contributor on this resource group to Azure Security Insights, so "
+             "automation rules can start the playbooks. It needs Owner or User Access Administrator here. Leave it off "
+             "when the role is already assigned, because a second assignment fails with RoleAssignmentExists.",
+        find_it="Azure portal > Resource groups > your group > Access control (IAM) > Role assignments",
+        example=None, advanced=False),
+    "sentinelAutomationPrincipalId": H(
+        label="Azure Security Insights object ID",
+        help="The object ID of Azure Security Insights in your tenant, for the automation role grant. It differs in every "
+             "tenant. Read it with az ad sp show --id 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --query id -o tsv.",
+        find_it="Azure portal > Microsoft Entra ID > Enterprise applications > Azure Security Insights > Object ID",
+        example="00000000-0000-0000-0000-000000000000", advanced=True),
+    "automationRuleOrder": H(
+        label="Automation rule order",
+        help="The run order of this solution's automation rules: the label rule takes this number and the playbook rules "
+             "the next two. Sentinel runs lower numbers first, so 900 lets your own automation rules run before ours.",
+        find_it="Azure portal > Microsoft Sentinel > Automation > Automation rules > Order",
+        example="900", advanced=True),
+    "keepAbstractConnections": H(
+        label="Keep the playbooks' Abstract connections",
+        help="Leaves each playbook's existing Abstract connection, and the API key on it, as it is. Turn it on for a "
+             "rerun with no Key Vault key, when the key was set on the connections by hand. On a new install keep it off.",
+        find_it="Azure portal > API connections > abstractsecurity-Abstract-Enrich-Incident",
+        example=None, advanced=True),
     "lookbackHours": H(
         label="Enrich-incident lookback",
         help="How many hours of Abstract data the Abstract-Enrich-Incident playbook reads around an incident. Raise it "

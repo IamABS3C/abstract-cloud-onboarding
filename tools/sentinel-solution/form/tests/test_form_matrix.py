@@ -72,7 +72,7 @@ ROUND3_DEFAULTS = {"verdictConfidenceThreshold": 80, "verdictCloseBenign": False
 # Round 7 added four: the Sentinel automation role (off unless ticked), its principal, the automation rule order and keeping
 # an existing Abstract connection (no connection in these scratch groups).
 ROUND3_DEFAULTS.update({"grantSentinelAutomationRole": False, "sentinelAutomationPrincipalId": "", "automationRuleOrder": 900,
-                        "keepAbstractConnections": False})
+                        "keepAbstractConnections": False, "deployApiConnector": True})
 
 
 def without_discovery(outs: dict) -> dict:

@@ -274,8 +274,26 @@ def rule_piece(pid: str, vendors: list[str], family: str, rule_name: str, title:
     return {"template": t, "flows": flows, "tables": [x["name"] for x in tables], "outputStreams": outputs}
 
 
-def rule_form(title: str, rule_name: str) -> dict:
-    basics = [WS_NOTE, REGION_NOTE, WS_PICK,
+def rule_form(title: str, rule_name: str, streams: list[str] | None = None, family: str | None = None) -> dict:
+    # Round 7 (lab evidence 570-b8): a vendor piece next to a rule that already routes the vendor (the main rule, or its
+    # family rule) would store the vendor's events twice when Abstract sends to both. The form reads both rules and stops.
+    checks = []
+    if streams and family:
+        rg_dcr = "concat(resourceGroup().id, '/providers/Microsoft.Insights/dataCollectionRules/{0}?api-version=2023-03-11')"
+        checks = [{"name": "mainNow", "type": "Microsoft.Solutions.ArmApiControl",
+                   "request": {"method": "GET", "path": "[" + rg_dcr.format("abstract-dcr") + "]"}},
+                  {"name": "familyNow", "type": "Microsoft.Solutions.ArmApiControl",
+                   "request": {"method": "GET", "path": "[" + rg_dcr.format(f"abstract-dcr-{family}") + "]"}}]
+        routed = "or(" + ", ".join(f"contains(string(coalesce(basics('{n}').properties.dataFlows, parse('[]'))), '{st}')"
+                                   for n in ("mainNow", "familyNow") for st in streams) + ")"
+        checks.append({"name": "doubleRouteBlock", "type": "Microsoft.Common.TextBox", "label": "Vendor already routed",
+                       "toolTip": "The main rule or the family rule here already routes this vendor.",
+                       "placeholder": "The main rule or the family rule already routes this vendor",
+                       "visible": f"[{routed}]",
+                       "constraints": {"required": True, "validations": [{"isValid": "[equals(1, 2)]", "message":
+                           f"abstract-dcr or abstract-dcr-{family} already routes this vendor. A second rule stores its "
+                           "events twice when Abstract sends to both. Use that rule, or remove the vendor from it first."}]}})
+    basics = [WS_NOTE, REGION_NOTE, WS_PICK, *checks,
               text_box("dce", "Data Collection Endpoint", "Names the endpoint the Abstract deployment created in this resource group. The new rule receives on it. Keep abstract-dce unless that deployment used another name.", "abstract-dce", True,
                        "^[A-Za-z0-9][A-Za-z0-9-]{1,62}[A-Za-z0-9]$", "Use 3 to 64 letters, digits or hyphens."),
               text_box("ruleName", "Name of the new rule", "Names the Data Collection Rule this template creates. Keep the name on reruns, so the rule keeps its immutable ID. Abstract sends to it through its own Azure Sentinel Destination.", rule_name, True,
@@ -646,8 +664,8 @@ def build() -> tuple[dict[Path, str], dict, dict]:
             + " and, given principalId, grants the Abstract app Monitoring Metrics Publisher on the rule. Abstract needs its own Azure Sentinel Destination for this rule. A rerun updates the rule in place "
             "and never deletes a table. Remove it with the installer's remove command, abstract-sentinel remove."
             + (f" {extra_note}" if extra_note else ""),
-            got["template"], rule_form(title, name), dcr_needs, ["workspaceName", "dataCollectionEndpointName", "name", "principalId"],
-            option=opt, family=fam, rule=name, tables=sorted({s.split("-", 1)[1] for s in got["outputStreams"]}),
+            got["template"], rule_form(title, name, sorted(got["outputStreams"]), fam), dcr_needs,
+            ["workspaceName", "dataCollectionEndpointName", "name", "principalId"], option=opt, family=fam, rule=name, tables=sorted({s.split("-", 1)[1] for s in got["outputStreams"]}),
             createsTables=got["tables"], flows=got["flows"])
     # families
     for fam in [f for f in FAMILY_ORDER if f != "main"]:

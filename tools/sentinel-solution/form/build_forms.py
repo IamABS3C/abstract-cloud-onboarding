@@ -989,6 +989,16 @@ def build() -> tuple[list, list, dict, str]:
              icon="Error", visible=f"[{fam_only_bad}]"),
         blocker("familyOnlyBlock", "Family rule needed", "Tick the family of each vendor that runs on its family rule alone, or clear that vendor.",
                 f"[{fam_only_bad}]"),
+        # Round 7 (lab evidence 570-b8): a vendor rule from a piece template (abstract-dcr-<vendor>) and this deployment
+        # would both route that vendor, so Abstract would store its events twice if it sends to both rules.
+        blocker("doubleRouteBlock", "Vendor already has its own rule",
+                "A vendor you ticked already has its own Data Collection Rule here (abstract-dcr-<vendor>, from a piece "
+                "template). Two rules for one vendor store its events twice when Abstract sends to both. Clear the vendor "
+                "here, or remove that rule with the installer, abstract-sentinel remove.",
+                "[or(" + ", ".join(
+                    f"and(contains(coalesce(steps('vendors').nativeVendors, parse('[]')), '{o}'), not(empty(filter("
+                    f"coalesce(steps('collection').dcApi.data, parse('[]')), (r) => equals(toLower(r.name), 'abstract-dcr-{o}')))))"
+                    for o in sorted({v.get('option', v['name']) for v in vendors})) + ")]"),
         # A family rule is named <main rule>-<family>, and Azure replaces a rule that already has that name. Each family the
         # choices would create a rule for is checked against the rules in this resource group: a rule of that name is
         # accepted only when it carries this deployment's tags (made by an earlier run). Unrolled per family, so no lambda
