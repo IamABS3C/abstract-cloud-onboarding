@@ -22,8 +22,9 @@ Subscription 507fb9e4-adf6-4813-aee4-793198e23390 (AliensFault). Scratch groups 
 | 2026-12-05 15:22 | lab subscription | scratch group abs-r7-univ2-1205 | delete requested (read back below) |
 | 2026-12-05 15:22 | Entra (lab tenant) | app registration abs-r7-dest-proof-app (6643055d-fd41-48d7-b497-60f90a39dc2c) and its service principal and secret | deleted (az ad app delete; az ad app show then fails: gone) |
 | 2026-12-05 15:25 | lab subscription | scratch groups abs-r7-univ-1205, abs-r7-piece-1205, abs-r7-piece2-1205, abs-r7-ccf-1205, abs-r7-univ2-1205 | deleted (az group exists: false for each, read back) |
-| 2026-12-05 15:25 | lab subscription | residue: soft-deleted, purge-protected Key Vaults abskvs-hq2c64gpxqrwa, abskvs-6ciygosdaumty, abskvs-ssokxstgglnvk, abskvs-x3ivc2ygltfkg (scratch vaults holding the dummy key or the ACME key) | cannot be purged; Azure purges them on 2026-12-12 (az keyvault list-deleted) |
 | 2026-12-05 15:37 | lab subscription | scratch group abs-r7-merge-1205 (matrix-postmerge.json, real ACME key in its scratch Key Vault) | created |
 | 2026-12-05 15:46 | lab subscription | scratch group abs-r7-whatif-1205 (a workspace with Sentinel, for the ARM guide's what-if) | created |
 | 2026-12-05 15:47 | lab subscription | scratch group abs-r7-whatif-1205 | delete requested (read back below) |
 | 2026-12-05 15:56 | lab subscription | scratch group abs-r7-merge-1205 | delete requested (read back below) |
+| 2026-12-05 16:00 | lab subscription | scratch groups abs-r7-merge-1205 and abs-r7-whatif-1205 | deleted (az group exists: false for each, read back) |
+| 2026-12-05 16:00 | lab subscription | residue: five soft-deleted, purge-protected Key Vaults. abskvs-hq2c64gpxqrwa (univ2), abskvs-6ciygosdaumty (piece2) and abskvs-25aul4mqf7h5i (merge) hold the ACME API key; abskvs-ssokxstgglnvk and abskvs-x3ivc2ygltfkg hold the lab placeholder | cannot be purged (purge protection); Azure purges them on 2026-12-12 (az keyvault list-deleted) |
