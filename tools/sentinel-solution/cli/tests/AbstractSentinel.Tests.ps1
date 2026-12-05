@@ -14,7 +14,6 @@ Describe 'secrets never reach a log, record or report' {
     BeforeEach {
         InModuleScope AbstractSentinel {
             $script:S = New-AbsState
-            $script:S.Manifest = Get-Content (Join-Path $PSScriptRoot 'manifest.json') -Raw | ConvertFrom-Json -Depth 100
         }
     }
     It 'redacts a registered secret in raw, JSON-escaped and URL-encoded form (positive control: a planted fake secret)' {
@@ -234,6 +233,20 @@ Describe 'parameters for each item come from the settings' {
         InModuleScope AbstractSentinel {
             $script:S.Settings.abstract.vendorAccountId = ''
             { Get-AbsItemParameters (Get-AbsItem -Id 'abstract-destination') } | Should -Throw '*pieceParameters.abstract-destination*'
+        }
+    }
+}
+
+Describe 'removal order' {
+    It 'removes what uses a thing before the thing, whatever order the items are named in' {
+        InModuleScope AbstractSentinel -Parameters @{ Base = $script:Base } {
+            param($Base)
+            $script:S = New-AbsState; $script:S.Settings = New-AbsSettings; [void](Import-AbsManifest $Base)
+            $script:order = @()
+            Mock Invoke-AbsItem { $script:order += $Item.id; $true }
+            $items = Resolve-AbsItemList @('resource-group', 'playbook-connector', 'workspace', 'parser', 'playbook-enrich', 'rule-finding', 'automation-rules', 'keyvault')
+            [void](Invoke-AbsItems -Items $items -Action 'remove')
+            $script:order | Should -Be @('automation-rules', 'playbook-enrich', 'playbook-connector', 'rule-finding', 'parser', 'keyvault', 'workspace', 'resource-group')
         }
     }
 }

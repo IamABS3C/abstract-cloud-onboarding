@@ -40,6 +40,37 @@ function Initialize-AbsResourceGroup {
     return $r.Json
 }
 
+function Get-AbsResourceGroupStatus {
+    $rg = Get-AbsArm "$(Get-AbsRgPath)?api-version=2021-04-01"
+    if (-not $rg) { return [pscustomobject]@{ State = 'not installed'; Detail = "no resource group $($script:S.Settings.resourceGroup)" } }
+    return [pscustomobject]@{ State = 'installed'; Detail = "$($rg.name) in $($rg.location)$(if (Get-AbsTagged $rg) { ', created by this tool' })" }
+}
+function Install-AbsResourceGroup {
+    [CmdletBinding()]
+    param()
+    $existed = [bool](Get-AbsArm "$(Get-AbsRgPath)?api-version=2021-04-01")
+    $rg = Initialize-AbsResourceGroup
+    if ($existed) { Write-AbsOk "Resource group $($script:S.Settings.resourceGroup) is there; it is used as it is."; Add-AbsStep 'workspace' 'resource-group' 'install' 'ok' 'existing' }
+    return [bool]$rg
+}
+function Remove-AbsResourceGroup {
+    [CmdletBinding()]
+    param()
+    $rg = Get-AbsArm "$(Get-AbsRgPath)?api-version=2021-04-01"
+    if (-not $rg) { Write-AbsOk 'No resource group to remove.'; return $true }
+    if (-not (Get-AbsTagged $rg)) { Write-AbsCheck "Resource group $($rg.name) was not created by this tool; it stays."; Add-AbsStep 'workspace' 'resource-group' 'remove' 'skipped' 'not created by this tool'; return $true }
+    $res = Get-AbsArm "$(Get-AbsRgPath)/resources?api-version=2021-04-01"
+    $lines = @("Delete  resource group $($rg.name) and everything in it:") + @(@($res.value) | ForEach-Object { "          $($_.type) $($_.name)" })
+    Show-AbsPlan $lines
+    if (-not (Confirm-AbsChange "delete the resource group $($rg.name) and everything in it")) { Add-AbsStep 'workspace' 'resource-group' 'remove' 'skipped'; return $false }
+    $r = Invoke-AbsRest -Method DELETE -Path "$(Get-AbsRgPath)?api-version=2021-04-01" -Wait
+    $ok = $r.Status -lt 300
+    if ($ok) { Add-AbsRemoved 'resourceGroup' (Get-AbsRgPath) }
+    Add-AbsStep 'workspace' 'resource-group' 'remove' $(if ($ok) { 'changed' } else { 'failed' }) "$($rg.name), $(@($res.value).Count) resource(s), HTTP $($r.Status)"
+    if ($ok) { Write-AbsOk "Deleted resource group $($rg.name)" }
+    return $ok
+}
+
 # ---------------------------------------------------------------------------------------------------------------------
 # 1. Setup checks
 # ---------------------------------------------------------------------------------------------------------------------
@@ -120,10 +151,11 @@ function Invoke-AbsSetup {
             Where-Object { -not $Only.Count -or $Only -contains $_.Id -or $Only -contains 'all' } | Where-Object Kind -In 'module', 'az-extension', 'provider')
     if (-not $todo) { Write-AbsOk 'Nothing to install.'; return , @($rows + $acc) }
     $plan = @($todo | ForEach-Object {
-            switch ($_.Kind) {
-                'module' { "Install  PowerShell module $($_.Name) $($_.Want) for this user (PSGallery)" }
-                'az-extension' { "Install  Azure CLI extension $($_.Id) $($_.Want)" }
-                'provider' { "Register resource provider $($_.Id) on the subscription" }
+            $row = $_
+            switch ($row.Kind) {
+                'module' { "Install  PowerShell module $($row.Name) $($row.Want) for this user (PSGallery)" }
+                'az-extension' { "Install  Azure CLI extension $($row.Id) $($row.Want)" }
+                'provider' { "Register resource provider $($row.Id) on the subscription" }
             } })
     Show-AbsPlan $plan
     if (-not (Confirm-AbsChange ("{0} setup item(s)" -f $todo.Count))) { Add-AbsStep 'setup' 'install' $Action 'skipped'; return , @($rows + $acc) }

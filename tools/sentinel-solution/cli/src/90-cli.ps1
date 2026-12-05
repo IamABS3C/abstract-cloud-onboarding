@@ -15,12 +15,12 @@ Sections and actions
   setup      status | install [--items name,...]       PowerShell modules, az extensions, resource providers, your roles
   settings   new | show | save | export-arm | import-arm [--file F] [--out F]
   identity   status | install | remove [--items app,managed-identity]
-  workspace  status | install | remove [--items workspace,sentinel]
+  workspace  status | install | remove [--items resource-group,workspace,sentinel]
   intake     status | install | update | remove [--items intake,vendor-okta,family-csl,data-connector,solution,...]
   content    status | install | update | remove [--items content,parser,workbook,rules,hunting,hub,...]
   playbooks  status | install | update | remove | test [--items keyvault,playbook-connector,playbooks,automation-rules] [--playbook NAME]
   abstract   status | install | remove | fields [--items abstract-key,abstract-key-new,destination]
-  discovery  status | inventory | assessment | export | install | remove [--items discovery-azure,inventory-workbook]
+  discovery  status | inventory | assessment | compare | export | install | remove [--items discovery-azure,inventory-workbook]
   diagnose   reads every part and reports what is installed, data flowing, errors, rule health and playbook runs
   reports    lists the run records in the report folder
   update     [--check]                                 checks the manifest and offers the new version
@@ -39,7 +39,7 @@ Options
   --subscription ID  --resource-group NAME  --workspace NAME  --location REGION  --create-workspace
   --choice dataplane|content|dataplane-content|everything   --vendors a,b  --families a,b  --asim all|a,b  --store-once
   --lake-table NAME_CL  --lake-categories a,b  --content-hub  --vendor-account ID  --destination-name NAME  --inactive
-  --app-name NAME  --client-id GUID  --principal-id GUID  --key-vault NAME  --playbook NAME  --days N
+  --app-name NAME  --client-id GUID  --principal-id GUID  --key-vault NAME  --playbook NAME  --days N  --key-days N
   --param ITEM.NAME=VALUE  a template parameter for one item (repeatable)
 
 Examples
@@ -52,7 +52,7 @@ Examples
 $script:ValueFlags = @('settings', 'engine', 'report-dir', 'base', 'subscription', 'resource-group', 'workspace', 'location', 'choice', 'vendors', 'families',
     'asim', 'lake-table', 'lake-categories', 'vendor-account', 'destination-name', 'app-name', 'client-id', 'principal-id', 'key-vault', 'playbook', 'days',
     'param', 'items', 'file', 'out', 'action', 'piece', 'content', 'playbooks', 'remove', 'list', 'template-base', 'log', 'run-in', 'workspace-group',
-    'subscription-reader', 'output-folder')
+    'subscription-reader', 'output-folder', 'key-days', 'log-file', 'piece-parameters', 'legacy-menu')
 $script:SwitchFlags = @('yes', 'what-if', 'non-interactive', 'no-color', 'no-update-check', 'create-workspace', 'store-once', 'content-hub', 'inactive', 'check', 'what-if-only', 'help')
 
 function ConvertFrom-AbsArgs {
@@ -69,7 +69,8 @@ function ConvertFrom-AbsArgs {
             if ($n -in $script:SwitchFlags) { $flags[$n] = $true; continue }
             if ($n -in $script:ValueFlags) {
                 $v = if ($null -ne $inline) { $inline } elseif ($i + 1 -lt $Arguments.Count) { $i++; [string]$Arguments[$i] } else { throw "--$n needs a value." }
-                if ($n -eq 'param') { $params.Add($v) } elseif ($flags.ContainsKey($n) -and $n -in 'items', 'vendors', 'families') { $flags[$n] = "$($flags[$n]),$v" } else { $flags[$n] = $v }
+                if ($n -eq 'param') { $params.Add($v) }
+                elseif ($n -eq 'piece-parameters') { foreach ($kv in ($v -split ';' | Where-Object { $_ })) { $params.Add($kv) } } elseif ($flags.ContainsKey($n) -and $n -in 'items', 'vendors', 'families') { $flags[$n] = "$($flags[$n]),$v" } else { $flags[$n] = $v }
                 continue
             }
             throw "Unknown option --$n. See: abstract-sentinel help"
@@ -91,7 +92,7 @@ function Convert-AbsLegacy {
     if ($f.ContainsKey('what-if-only')) { $f['what-if'] = $true }
     if ($f.ContainsKey('template-base')) { $f['base'] = $f['template-base'] }
     if ($f.ContainsKey('workspace-group') -and -not $f.ContainsKey('resource-group')) { $f['resource-group'] = $f['workspace-group'] }
-    if ($f.ContainsKey('output-folder') -and -not $f.ContainsKey('out')) { $f['out'] = $f['output-folder'] }
+    if ($f.ContainsKey('log-file') -and -not $f.ContainsKey('log')) { $f['log'] = $f['log-file'] }
     if ($f.ContainsKey('log') -and -not $f.ContainsKey('report-dir')) { $f['report-dir'] = Split-Path -Parent ([IO.Path]::GetFullPath($f['log'])) }
     if ($f.ContainsKey('playbooks')) { $f['playbooks-install'] = $f['playbooks'] }
     if ($f.ContainsKey('content')) { $f['content-parts'] = $f['content'] }
@@ -103,12 +104,12 @@ function Convert-AbsLegacy {
         }
     } else {
         switch ($act) {
-            'prereqs' { @('setup', 'status', '') } 'workspace' { @('workspace', 'install', 'workspace,sentinel') } 'deploy' { @('intake', 'install', 'solution') }
+            'prereqs' { @('setup', 'status', '') } 'workspace' { @('workspace', 'install', 'resource-group,workspace,sentinel') } 'deploy' { @('intake', 'install', 'solution') }
             'piece' { if (-not $f['piece']) { throw '--action piece needs --piece ID.' }; @('deploy', '', $f['piece']) } 'settings' { @('abstract', 'fields', '') }
             'check' { @('diagnose', '', '') } 'update' { @('intake', 'update', 'solution') } 'discovery' { @('discovery', 'inventory', '') }
             'remove' {
                 $what = Split-AbsList ([string]$f['remove']); if (-not $what) { $what = @('content', 'rules') }
-                $ids = @(); foreach ($w in $what) { switch ($w) { 'content' { $ids += 'solution', 'content' } 'rules' { $ids += 'intake', 'vendors', 'families' } 'endpoint' { $ids += 'intake' } 'workspace' { $ids += 'workspace' } 'resource-group' { $ids += 'workspace' } } }
+                $ids = @(); foreach ($w in $what) { switch ($w) { 'content' { $ids += 'solution', 'content' } 'rules' { $ids += 'intake', 'vendors', 'families' } 'endpoint' { $ids += 'intake' } 'workspace' { $ids += 'workspace' } 'resource-group' { $ids += 'resource-group' } } }
                 @('remove', '', (@($ids | Select-Object -Unique) -join ','))
             }
             default { throw "Unknown --action $act." }
@@ -129,7 +130,7 @@ function Set-AbsFromFlags {
         'lake-categories' = { $s.intake.lakeCategories = Split-AbsList $args[0] }; 'vendor-account' = { $s.abstract.vendorAccountId = $args[0] }
         'destination-name' = { $s.abstract.destinationName = $args[0] }; 'app-name' = { $s.identity.appName = $args[0] }; 'client-id' = { $s.identity.clientId = $args[0] }
         'principal-id' = { $s.identity.objectId = $args[0] }; 'key-vault' = { $s.keyVault.name = $args[0] }; days = { $s.discovery.days = [int]$args[0] }
-        out = { $s.discovery.outputFolder = $args[0] }; 'playbooks-install' = { $s.playbooks.install = $args[0] -eq 'yes' }; 'content-parts' = { $s.content.parts = Split-AbsList $args[0] } }
+        'output-folder' = { $s.discovery.outputFolder = $args[0] }; 'key-days' = { $s.abstract.apiKeyDays = [int]$args[0] }; 'playbooks-install' = { $s.playbooks.install = $args[0] -eq 'yes' }; 'content-parts' = { $s.content.parts = Split-AbsList $args[0] } }
     foreach ($k in $map.Keys) { if ($Flags.ContainsKey($k)) { & $map[$k] $Flags[$k] } }
     if ($Flags['create-workspace']) { $s.workspace.create = $true }
     if ($Flags['store-once']) { $s.intake.storeOnce = $true }
@@ -174,7 +175,7 @@ function Initialize-AbsRun {
 # ---------------------------------------------------------------------------------------------------------------------
 $script:RestHandlers = @{
     app = @('Get-AbsAppStatus', 'Install-AbsApp', 'Remove-AbsApp'); 'managed-identity' = @('Get-AbsIdentityStatus', 'Install-AbsIdentity', 'Remove-AbsIdentity')
-    workspace = @('Get-AbsWorkspaceStatus', 'Install-AbsWorkspace', 'Remove-AbsWorkspace'); sentinel = @('Get-AbsSentinelStatus', 'Install-AbsSentinel', 'Remove-AbsSentinel')
+    'resource-group' = @('Get-AbsResourceGroupStatus', 'Install-AbsResourceGroup', 'Remove-AbsResourceGroup'); workspace = @('Get-AbsWorkspaceStatus', 'Install-AbsWorkspace', 'Remove-AbsWorkspace'); sentinel = @('Get-AbsSentinelStatus', 'Install-AbsSentinel', 'Remove-AbsSentinel')
     keyvault = @('Get-AbsVaultStatus', 'Install-AbsVault', 'Remove-AbsVault'); 'automation-rules' = @('Get-AbsAutomationStatus', 'Install-AbsAutomation', 'Remove-AbsAutomation')
     'abstract-key' = @('Get-AbsKeyStatus', 'Install-AbsKey', 'Remove-AbsKey'); 'abstract-key-new' = @('Get-AbsNewKeyStatus', 'Install-AbsNewKey', 'Remove-AbsNewKey')
     destination = @('Get-AbsDestinationStatus', 'Install-AbsDestination', 'Remove-AbsDestination')
@@ -213,6 +214,7 @@ function Invoke-AbsItem {
         'inventory' { return (Invoke-AbsInventory) }
         'assessment' { return (Invoke-AbsAssessment) }
         'export' { return (Export-AbsDiscovery) }
+        'compare' { return (Invoke-AbsCompare) }
     }
     if ($Action -eq 'remove') { Write-AbsInfo "$($Item.label) makes nothing to remove."; return $true }
     throw "No handler for $($Item.id)."
@@ -221,10 +223,25 @@ function Invoke-AbsItems {
     # Several items in order; a failure stops the ones after it unless the action is status.
     [CmdletBinding()]
     param([object[]]$Items, [string]$Action)
-    if ($Action -eq 'remove') { [array]::Reverse($Items) }
+    if ($Action -eq 'remove') {
+        # Whatever order they were named in: what uses a thing is removed before the thing (playbooks before the API
+        # connector they call, content before the workspace, the workspace before its resource group).
+        $rank = { param($i) switch -Regex ($i.id) {
+                '^(destination|abstract-key-new|abstract-key)$' { 0 } '^automation-rules$' { 1 } '^playbook-(enrich|verdict|tune)$' { 2 }
+                '^(playbook-connector)$' { 3 } '^(parser)$' { 5 } '^(intake|solution|content)$' { 7 } '^(app|managed-identity)$' { 8 }
+                '^keyvault$' { 9 } '^sentinel$' { 10 } '^workspace$' { 11 } '^resource-group$' { 12 }
+                default { if ($i.group -in 'vendor', 'family') { 6 } else { 4 } } } }
+        $Items = @($Items | Sort-Object -Stable { & $rank $_ })
+    }
     $ok = $true
     foreach ($i in $Items) {
         $r = Invoke-AbsItem -Item $i -Action $Action
+        if (-not $r -and $script:S.WhatIf -and $Action -ne 'status') {
+            if (-not @($script:S.Steps | Where-Object { $_.item -eq $i.id -and $_.result -eq 'preview' })) { Add-AbsStep $i.section $i.id $Action 'preview' 'previewed; not changed' }
+            $rest = @($Items | Select-Object -Skip ([array]::IndexOf($Items, $i) + 1))
+            if ($rest) { Write-AbsInfo "The preview stops here: $(@($rest | ForEach-Object id) -join ', ') need $($i.id) in place before Azure can preview them." }
+            break
+        }
         if (-not $r) { $ok = $false; if ($Action -ne 'status') { Write-AbsCheck "Stopped after $($i.id)."; break } }
     }
     return $ok
@@ -294,7 +311,7 @@ function Invoke-AbsCommand {
             $act = if ($P.Action) { $P.Action } else { 'status' }
             if ($sec -eq 'playbooks' -and $act -eq 'test') { return (Invoke-AbsPlaybookTest -Playbook ([string]$f['playbook'])) }
             if ($sec -eq 'abstract' -and $act -eq 'fields') { return (Export-AbsDestinationSheet) }
-            if ($sec -eq 'discovery' -and $act -in 'inventory', 'assessment', 'export') { return (Invoke-AbsItem -Item (Get-AbsItem -Id $act) -Action 'run') }
+            if ($sec -eq 'discovery' -and $act -in 'inventory', 'assessment', 'compare', 'export') { return (Invoke-AbsItem -Item (Get-AbsItem -Id $act) -Action 'run') }
             if ($act -notin 'status', 'install', 'update', 'remove') { throw "$sec takes status, install, update or remove (not '$act')." }
             $default = switch ($sec) { 'intake' { if ($act -eq 'status') { '' } else { 'intake' } } 'content' { if ($act -eq 'status') { '' } else { 'content' } } 'discovery' { if ($act -eq 'status') { 'discovery-azure,inventory-workbook' } else { '' } } default { '' } }
             $items = @(Get-AbsSectionItems $sec $f $default | Where-Object { $act -eq 'status' -or $_.kind -ne 'action' })
@@ -410,11 +427,11 @@ function Show-AbsMenu {
     while ($true) {
         [Console]::Out.WriteLine('')
         Show-AbsHeader
-        $entries = @(foreach ($k in $script:Sections.Keys) { [pscustomobject]@{ value = $k; label = "$($script:Sections[$k].key). $($script:Sections[$k].label)" } })
-        $entries += [pscustomobject]@{ value = 'diagnose'; label = 'D. Diagnose (read-only)' }
-        $entries += [pscustomobject]@{ value = 'reports'; label = 'R. Reports' }
-        $entries += [pscustomobject]@{ value = 'update'; label = "U. Update$(if ($script:S.UpdateAvailable) { " (version $($script:S.UpdateAvailable) is available)" })" }
-        $entries += [pscustomobject]@{ value = 'quit'; label = 'Q. Quit' }
+        $entries = @(foreach ($k in $script:Sections.Keys) { [pscustomobject]@{ value = $k; key = $script:Sections[$k].key; label = $script:Sections[$k].label } })
+        $entries += [pscustomobject]@{ value = 'diagnose'; key = 'D'; label = 'Diagnose (read-only)' }
+        $entries += [pscustomobject]@{ value = 'reports'; key = 'R'; label = 'Reports' }
+        $entries += [pscustomobject]@{ value = 'update'; key = 'U'; label = "Update$(if ($script:S.UpdateAvailable) { " (version $($script:S.UpdateAvailable) is available)" })" }
+        $entries += [pscustomobject]@{ value = 'quit'; key = 'Q'; label = 'Quit' }
         $pick = Select-AbsOne 'Choose' $entries $entries.Count
         try {
             switch ($pick) {
@@ -442,11 +459,14 @@ function Invoke-AbstractSentinel {
     [CmdletBinding(PositionalBinding = $false)]
     param([Parameter(ValueFromRemainingArguments)][object[]]$Arguments = @(), [string]$LegacyMenu = '', [switch]$PassThru)
     # In PowerShell, a,b arrives as an array: it is the comma list the option means.
-    $argv = @(foreach ($a in $Arguments) { if ($a -is [System.Collections.IList] -and $a -isnot [string]) { (@($a) -join ',') } else { [string]$a } })
+    $argv = @(foreach ($a in $Arguments) {
+            if ($a -is [System.Collections.IDictionary]) { (@($a.Keys | ForEach-Object { "$_=$($a[$_])" }) -join ';') }
+            elseif ($a -is [System.Collections.IList] -and $a -isnot [string]) { (@($a) -join ',') } else { [string]$a } })
     $early = $null
     try { $p = ConvertFrom-AbsArgs $argv } catch { [Console]::Error.WriteLine($_.Exception.Message); $early = 2 }
     if ($null -eq $early -and ($p.Flags['help'] -or $p.Command -in 'help', '-h')) { [Console]::Out.WriteLine($script:Help); $early = 0 }
     if ($null -eq $early -and $p.Command -eq 'version') { [Console]::Out.WriteLine("abstract-sentinel $script:AbsVersion"); $early = 0 }
+    if ($null -eq $early -and $p.Flags['legacy-menu']) { $LegacyMenu = $p.Flags['legacy-menu'] }
     if ($null -eq $early) { try { $p = Convert-AbsLegacy $p $(if ($LegacyMenu) { $LegacyMenu } else { 'sentinel' }) } catch { [Console]::Error.WriteLine($_.Exception.Message); $early = 2 } }
     $cmd = if ($null -eq $early -and $p.Command) { $p.Command } else { 'menu' }
     if ($null -eq $early) { try { Initialize-AbsRun -Flags $p.Flags -Command ((@($cmd, $p.Action) | Where-Object { $_ }) -join ' ') } catch { [Console]::Error.WriteLine("abstract-sentinel: $($_.Exception.Message)"); $early = 2 } }
@@ -458,7 +478,10 @@ function Invoke-AbstractSentinel {
             if ($script:S.NonInteractive) { throw [System.ArgumentException]::new('--non-interactive needs a command. See: abstract-sentinel help') }
             Show-AbsMenu
         } else {
-            if ($cmd -notin 'list', 'reports', 'report') { Show-AbsHeader }
+            if ($cmd -notin 'list', 'reports', 'report') {
+                try { Connect-AbsAzure | Out-Null } catch { Write-AbsLog "not signed in: $($_.Exception.Message)" }
+                Show-AbsHeader
+            }
             $ok = Invoke-AbsCommand $p
             if ($ok -eq $false -and $script:S.ExitCode -eq 0) { $script:S.ExitCode = 1 }
         }

@@ -1,0 +1,652 @@
+# abstract-sentinel lab, engine az, 2026-12-05T05:55:10Z
+# resource group abs-cli5-az-12050555 (scratch), workspace abs-cli5-az-ws
+
+$ abstract-sentinel setup status
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   (not chosen)
+  Workspace        (not chosen)
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T055522Z.log
+
+1. Setup checks
+  OK     PowerShell                                       want 7.2 or later (7.4 for the full-screen menu) have 7.6.2
+  OK     Azure CLI                                        want any (the default engine) have 2.87.0
+  OK     Az.Accounts                                      want 5.5.5        have 5.5.5
+  OK     Az.Resources                                     want 10.2.3       have 10.2.3
+  OK     PwshSpectreConsole                               want 2.6.3        have 2.6.3
+  CHECK  other-version  Microsoft.Graph.Authentication                   want 2.42.0       have 2.37.0
+  optional Microsoft.Graph.Applications want 2.42.0 have -
+  optional Microsoft.PowerShell.SecretManagement want 1.1.2 have -
+  optional Microsoft.PowerShell.SecretStore want 1.0.6 have -
+  CHECK  other-version  az extension log-analytics                       want 1.0.0b3      have 1.0.0b1
+  CHECK  Azure: [AccessTokenAuthenticator] failed to retrieve access token for resource 'https://management.azure.com/';. Please ensure that you have provided the appropriate access tokens when using access token login.
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T055522Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T055522Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "setup status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T05:55:28.4492350Z",
+   "section": "setup",
+   "item": "checks",
+   "action": "status",
+   "result": "warning",
+   "detail": "10 checks"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel setup install --items log-analytics,Microsoft.PowerShell.SecretManagement --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   (not chosen)
+  Workspace        (not chosen)
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T055538Z.log
+
+1. Setup checks
+  OK     PowerShell                                       want 7.2 or later (7.4 for the full-screen menu) have 7.6.2
+  OK     Azure CLI                                        want any (the default engine) have 2.87.0
+  OK     Az.Accounts                                      want 5.5.5        have 5.5.5
+  OK     Az.Resources                                     want 10.2.3       have 10.2.3
+  OK     PwshSpectreConsole                               want 2.6.3        have 2.6.3
+  CHECK  other-version  Microsoft.Graph.Authentication                   want 2.42.0       have 2.37.0
+  optional Microsoft.Graph.Applications want 2.42.0 have -
+  optional Microsoft.PowerShell.SecretManagement want 1.1.2 have -
+  optional Microsoft.PowerShell.SecretStore want 1.0.6 have -
+  CHECK  other-version  az extension log-analytics                       want 1.0.0b3      have 1.0.0b1
+  CHECK  Azure: [AccessTokenAuthenticator] failed to retrieve access token for resource 'https://management.azure.com/';. Please ensure that you have provided the appropriate access tokens when using access token login.
+
+Preview (what-if)
+  Install  PowerShell module Microsoft.PowerShell.SecretManagement 1.1.2 for this user (PSGallery)
+  Install  Azure CLI extension log-analytics 1.0.0b3
+
+About to change: 2 setup item(s)
+  OK     Microsoft.PowerShell.SecretManagement 1.1.2
+  OK     az extension log-analytics 1.0.0b3
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T055538Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T055538Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "setup install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T05:55:44.5527580Z",
+   "section": "setup",
+   "item": "checks",
+   "action": "status",
+   "result": "warning",
+   "detail": "10 checks"
+  },
+  {
+   "time": "2026-12-05T05:55:57.8505000Z",
+   "section": "setup",
+   "item": "Microsoft.PowerShell.SecretManagement",
+   "action": "install",
+   "result": "changed",
+   "detail": "module 1.1.2"
+  },
+  {
+   "time": "2026-12-05T05:56:01.7824150Z",
+   "section": "setup",
+   "item": "log-analytics",
+   "action": "install",
+   "result": "changed",
+   "detail": "az-extension 1.0.0b3"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel settings new --resource-group abs-cli5-az-12050555 --workspace abs-cli5-az-ws --location eastus --key-vault abs5az03906f --vendors okta --vendor-account k5ZkaL1zrx --destination-name abstract-sentinel-lab-az-abs-cli5-az-12050555 --app-name abs-cli5-az-app --inactive --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T055612Z.log
+  OK     Wrote /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/settings.json (no secrets)
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T055612Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T055612Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "settings new",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T05:56:16.1403460Z",
+   "section": "settings",
+   "item": "file",
+   "action": "new",
+   "result": "changed",
+   "detail": "/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/settings.json"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel settings export-arm --out /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/arm.parameters.json
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T055624Z.log
+  OK     Wrote ARM parameters /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/arm.parameters.json (secure parameters left out)
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T055624Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T055624Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "settings export-arm",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T05:56:28.2751880Z",
+   "section": "settings",
+   "item": "arm",
+   "action": "export",
+   "result": "changed",
+   "detail": "/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/arm.parameters.json"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel settings import-arm --file /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/arm.parameters.json --out /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/imported.settings.json
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T055636Z.log
+  OK     Imported /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/arm.parameters.json into /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/imported.settings.json
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T055636Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T055636Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "settings import-arm",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T05:56:40.4983530Z",
+   "section": "settings",
+   "item": "arm",
+   "action": "import",
+   "result": "changed",
+   "detail": "/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/arm.parameters.json -> /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/imported.settings.json"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel settings show
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T055649Z.log
+{
+  "schema": "abstract-sentinel-settings/1",
+  "engine": "az",
+  "subscriptionId": "507fb9e4-adf6-4813-aee4-793198e23390",
+  "resourceGroup": "abs-cli5-az-12050555",
+  "location": "eastus",
+  "workspace": {
+    "name": "abs-cli5-az-ws",
+    "create": false,
+    "retentionDays": 90
+  },
+  "identity": {
+    "appName": "abs-cli5-az-app",
+    "clientId": "",
+    "objectId": "",
+    "createdByTool": false,
+    "managedIdentityName": "abstract-sentinel-identity"
+  },
+  "keyVault": {
+    "name": "abs5az03906f",
+    "apiKeySecretName": "abstract-api-key",
+    "clientSecretName": "abstract-sentinel-client-secret"
+  },
+  "intake": {
+    "dataCollectionEndpointName": "abstract-dce",
+    "dataCollectionRuleName": "abstract-dcr",
+    "vendors": [
+      "okta"
+    ],
+    "families": [],
+    "storeOnce": false,
+    "asim": null,
+    "lakeTable": "",
+    "lakeCategories": [],
+    "contentHub": false
+  },
+  "content": {
+    "choice": "dataplane-content",
+    "parts": [
+      "connector",
+      "parsers",
+      "analytics-rules",
+      "hunting-queries",
+      "workbooks",
+      "automation-rules"
+    ],
+    "enableRules": false
+  },
+  "playbooks": {
+    "install": true,
+    "lookbackHours": 24
+  },
+  "abstract": {
+    "baseUrl": "https://api.abstractsecurity.app",
+    "vendorAccountId": "k5ZkaL1zrx",
+    "destinationName": "abstract-sentinel-lab-az-abs-cli5-az-12050555",
+    "integrationId": "default.azure_sentinel_destination.0_1_1",
+    "active": false,
+    "apiKeyDays": 90,
+    "destinationId": "",
+    "createdKeyId": ""
+  },
+  "discovery": {
+    "days": 30,
+    "outputFolder": "/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/imported.settings.json"
+  },
+  "pieceParameters": {}
+}
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T055649Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T055649Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "settings show",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T05:56:53.5768980Z",
+   "section": "settings",
+   "item": "file",
+   "action": "show",
+   "result": "ok",
+   "detail": "/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/settings.json"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+# abstract-sentinel lab, engine az, 2026-12-05T06:02:54Z
+# resource group abs-cli5-az-12050555 (scratch), workspace abs-cli5-az-ws
+
+$ abstract-sentinel setup status
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060306Z.log
+
+1. Setup checks
+  OK     PowerShell                                       want 7.2 or later (7.4 for the full-screen menu) have 7.6.2
+  OK     Azure CLI                                        want any (the default engine) have 2.87.0
+  OK     Az.Accounts                                      want 5.5.5        have 5.5.5
+  OK     Az.Resources                                     want 10.2.3       have 10.2.3
+  OK     PwshSpectreConsole                               want 2.6.3        have 2.6.3
+  CHECK  other-version  Microsoft.Graph.Authentication                   want 2.42.0       have 2.37.0
+  optional Microsoft.Graph.Applications want 2.42.0 have -
+  OK     Microsoft.PowerShell.SecretManagement            want 1.1.2        have 1.1.2
+  optional Microsoft.PowerShell.SecretStore want 1.0.6 have -
+  optional az extension log-analytics want 1.0.0b3 have -
+  OK     Resource provider Microsoft.OperationalInsights  want Registered   have Registered
+  OK     Resource provider Microsoft.Insights             want Registered   have Registered
+  OK     Resource provider Microsoft.SecurityInsights     want Registered   have Registered
+  OK     Resource provider Microsoft.OperationsManagement want Registered   have Registered
+  OK     Resource provider Microsoft.Logic                want Registered   have Registered
+  OK     Resource provider Microsoft.Web                  want Registered   have Registered
+  OK     Resource provider Microsoft.KeyVault             want Registered   have Registered
+  OK     Resource provider Microsoft.ContainerInstance    want Registered   have Registered
+  OK     Resource provider Microsoft.Storage              want Registered   have Registered
+  OK     Resource provider Microsoft.ManagedIdentity      want Registered   have Registered
+  OK     Your roles on /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555 want Owner, or Contributor and User Access Administrator have Owner
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060306Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T060306Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "setup status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:03:24.3552750Z",
+   "section": "setup",
+   "item": "checks",
+   "action": "status",
+   "result": "warning",
+   "detail": "21 checks"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel setup install --items log-analytics,Microsoft.PowerShell.SecretManagement --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060335Z.log
+
+1. Setup checks
+  OK     PowerShell                                       want 7.2 or later (7.4 for the full-screen menu) have 7.6.2
+  OK     Azure CLI                                        want any (the default engine) have 2.87.0
+  OK     Az.Accounts                                      want 5.5.5        have 5.5.5
+  OK     Az.Resources                                     want 10.2.3       have 10.2.3
+  OK     PwshSpectreConsole                               want 2.6.3        have 2.6.3
+  CHECK  other-version  Microsoft.Graph.Authentication                   want 2.42.0       have 2.37.0
+  optional Microsoft.Graph.Applications want 2.42.0 have -
+  OK     Microsoft.PowerShell.SecretManagement            want 1.1.2        have 1.1.2
+  optional Microsoft.PowerShell.SecretStore want 1.0.6 have -
+  optional az extension log-analytics want 1.0.0b3 have -
+  OK     Resource provider Microsoft.OperationalInsights  want Registered   have Registered
+  OK     Resource provider Microsoft.Insights             want Registered   have Registered
+  OK     Resource provider Microsoft.SecurityInsights     want Registered   have Registered
+  OK     Resource provider Microsoft.OperationsManagement want Registered   have Registered
+  OK     Resource provider Microsoft.Logic                want Registered   have Registered
+  OK     Resource provider Microsoft.Web                  want Registered   have Registered
+  OK     Resource provider Microsoft.KeyVault             want Registered   have Registered
+  OK     Resource provider Microsoft.ContainerInstance    want Registered   have Registered
+  OK     Resource provider Microsoft.Storage              want Registered   have Registered
+  OK     Resource provider Microsoft.ManagedIdentity      want Registered   have Registered
+  OK     Your roles on /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555 want Owner, or Contributor and User Access Administrator have Owner
+
+Preview (what-if)
+  Install  Azure CLI extension log-analytics 1.0.0b3
+
+About to change: 1 setup item(s)
+  OK     az extension log-analytics 1.0.0b3
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060335Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T060335Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "setup install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:03:51.5567060Z",
+   "section": "setup",
+   "item": "checks",
+   "action": "status",
+   "result": "warning",
+   "detail": "21 checks"
+  },
+  {
+   "time": "2026-12-05T06:03:57.2696710Z",
+   "section": "setup",
+   "item": "log-analytics",
+   "action": "install",
+   "result": "changed",
+   "detail": "az-extension 1.0.0b3"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel settings new --resource-group abs-cli5-az-12050555 --workspace abs-cli5-az-ws --location eastus --key-vault abs5az03906f --vendors okta --vendor-account k5ZkaL1zrx --destination-name abstract-sentinel-lab-az-abs-cli5-az-12050555 --app-name abs-cli5-az-app --inactive --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060410Z.log
+  OK     Wrote /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/settings.json (no secrets)
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060410Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T060410Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "settings new",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:04:16.9621440Z",
+   "section": "settings",
+   "item": "file",
+   "action": "new",
+   "result": "changed",
+   "detail": "/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/settings.json"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel settings export-arm --out /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/arm.parameters.json
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060431Z.log
+  OK     Wrote ARM parameters /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/arm.parameters.json (secure parameters left out)
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060431Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T060431Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "settings export-arm",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:04:39.2102910Z",
+   "section": "settings",
+   "item": "arm",
+   "action": "export",
+   "result": "changed",
+   "detail": "/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/arm.parameters.json"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel settings import-arm --file /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/arm.parameters.json --out /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/imported.settings.json
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060448Z.log
+  OK     Imported /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/arm.parameters.json into /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/imported.settings.json
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060448Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T060448Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "settings import-arm",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:04:54.2295420Z",
+   "section": "settings",
+   "item": "arm",
+   "action": "import",
+   "result": "changed",
+   "detail": "/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/arm.parameters.json -> /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/imported.settings.json"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel settings show
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060506Z.log
+{
+  "schema": "abstract-sentinel-settings/1",
+  "engine": "az",
+  "subscriptionId": "507fb9e4-adf6-4813-aee4-793198e23390",
+  "resourceGroup": "abs-cli5-az-12050555",
+  "location": "eastus",
+  "workspace": {
+    "name": "abs-cli5-az-ws",
+    "create": false,
+    "retentionDays": 90
+  },
+  "identity": {
+    "appName": "abs-cli5-az-app",
+    "clientId": "6ccbbc0c-062b-47ea-aaca-5255cfbd4ebc",
+    "objectId": "77e8e12b-3103-43ab-9c05-995b7b8ca071",
+    "createdByTool": true,
+    "managedIdentityName": "abstract-sentinel-identity"
+  },
+  "keyVault": {
+    "name": "abs5az03906f",
+    "apiKeySecretName": "abstract-api-key",
+    "clientSecretName": "abstract-sentinel-client-secret"
+  },
+  "intake": {
+    "dataCollectionEndpointName": "abstract-dce",
+    "dataCollectionRuleName": "abstract-dcr",
+    "vendors": [
+      "okta"
+    ],
+    "families": [],
+    "storeOnce": false,
+    "asim": null,
+    "lakeTable": "",
+    "lakeCategories": [],
+    "contentHub": false
+  },
+  "content": {
+    "choice": "dataplane-content",
+    "parts": [
+      "connector",
+      "parsers",
+      "analytics-rules",
+      "hunting-queries",
+      "workbooks",
+      "automation-rules"
+    ],
+    "enableRules": false
+  },
+  "playbooks": {
+    "install": true,
+    "lookbackHours": 24
+  },
+  "abstract": {
+    "baseUrl": "https://api.abstractsecurity.app",
+    "vendorAccountId": "k5ZkaL1zrx",
+    "destinationName": "abstract-sentinel-lab-az-abs-cli5-az-12050555",
+    "integrationId": "default.azure_sentinel_destination.0_1_1",
+    "active": false,
+    "apiKeyDays": 90,
+    "destinationId": "",
+    "createdKeyId": ""
+  },
+  "discovery": {
+    "days": 30,
+    "outputFolder": "/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/imported.settings.json"
+  },
+  "pieceParameters": {}
+}
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060506Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T060506Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "settings show",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:05:12.6988070Z",
+   "section": "settings",
+   "item": "file",
+   "action": "show",
+   "result": "ok",
+   "detail": "/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/settings.json"
+  }
+ ],
+ "created": [],
+ "removed": []
+}

@@ -110,13 +110,14 @@ function Show-AbsReports {
     [CmdletBinding()]
     param()
     $d = Get-AbsReportDir
-    $runs = @(Get-ChildItem -LiteralPath $d -Filter 'abstract-sentinel-*.json' | Sort-Object Name -Descending | Select-Object -First 15)
+    $runs = @(Get-ChildItem -LiteralPath $d -Filter 'abstract-sentinel-*.json' | Where-Object Name -Match '^abstract-sentinel-\d{8}T\d{6}Z\.json$' | Sort-Object Name -Descending | Select-Object -First 15)
     Write-AbsHeading "R. Reports in $d"
     if (-not $runs) { Write-AbsInfo 'No runs recorded here yet.'; return }
     foreach ($r in $runs) {
         $j = Get-Content -LiteralPath $r.FullName -Raw | ConvertFrom-Json -Depth 30
         $f = @($j.steps | Where-Object result -EQ 'failed').Count
-        Write-AbsOut ('  {0}  {1,-28} {2,-14} {3} steps{4}' -f $j.started.Substring(0, 19), $j.command, $j.engine, @($j.steps).Count, $(if ($f) { ", $f failed" } else { '' }))
+        $when = if ($j.started -is [datetime]) { $j.started.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss') } else { ([string]$j.started).Substring(0, 19) }
+        Write-AbsOut ('  {0}  {1,-28} {2,-14} {3} steps{4}' -f $when, $j.command, $j.engine, @($j.steps).Count, $(if ($f) { ", $f failed" } else { '' }))
     }
     Write-AbsInfo "Open the .html file beside each record in a browser; the .log beside it holds every call (secrets removed)."
 }

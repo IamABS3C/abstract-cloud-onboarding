@@ -110,12 +110,22 @@ def test_every_published_file_is_on_the_publish_allowlist():
     assert not publish._allowed(PurePosixPath("abstract-sentinel/notes.txt"), set(), globs, globs, set())
 
 
+def test_public_address_comes_from_the_one_base_setting():
+    """Every public address the tool uses is built from tools/templates/links.py, never written into the sources."""
+    assert bc.RAW_PATH == f"/{bc.links.MIRROR}/{bc.links.BRANCH}/templates/azure"
+    assert MANIFEST["raw"] == {"host": bc.RAW_HOST, "path": bc.RAW_PATH}
+    for f in [*(HERE / "cli" / "src").rglob("*.ps1"), *(HERE / "cli" / "src").rglob("*.sh"), HERE / "cli" / "build_cli.py"]:
+        assert "abstract-cloud-templates" not in f.read_text() and "absec-destinations" not in f.read_text(), f.name
+    for name in ("AbstractSentinel.psm1", "install.ps1", "install.sh"):
+        assert bc.RAW_PATH in (OUT / name).read_text(), name
+
+
 def test_published_files_name_no_folder_of_the_public_repository():
     """The publisher refuses a link to a folder of the public repository: the address is built from two parts."""
     for p in OUT.iterdir():
         text = p.read_text()
-        assert "github.com/IamABS3C/abstract-cloud-templates/tree" not in text, p.name
-        assert "raw.githubusercontent.com/IamABS3C" not in text, p.name
+        assert f"github.com/{bc.links.MIRROR}/tree" not in text, p.name
+        assert f"raw.githubusercontent.com/{bc.links.MIRROR}" not in text, p.name
         assert "/Users/" not in text, p.name
 
 
@@ -147,24 +157,9 @@ def test_customer_facing_words():
 
 
 def _old_menu_surface():
-    """Every action and option of the four menus abstract-sentinel replaces, read from their sources."""
-    src = HERE / "menu" / "src"
-    actions, flags = set(), set()
-    for f in ("sentinel-menu.ps1", "discovery-menu.ps1"):
-        t = (src / f).read_text()
-        menu = f.split("-")[0]
-        m = re.search(r"\[ValidateSet\(([^)]*)\)\]\s*\[string\]\$Action", t)
-        actions |= {(menu, a) for a in re.findall(r"'([a-z-]+)'", m.group(1))}
-        block = t[t.index("param(", t.index("[CmdletBinding()]")):]
-        block = block[:block.index("\n)\n")]
-        flags |= {re.sub(r"([a-z])([A-Z])", r"\1-\2", n).lower() for n in re.findall(r"\$([A-Za-z]+)", block)}
-    for f in ("sentinel-menu.sh", "discovery-menu.sh"):
-        t = (src / f).read_text()
-        flags |= {x.strip(" )-") for x in re.findall(r"^\s+--[a-z-]+\)", t, re.M)}
-        menu = f.split("-")[0]
-        for m in re.finditer(r"^\s+([a-z-]+)\)\s", t[t.index("run_action()"):] if "run_action()" in t else "", re.M):
-            actions.add((menu, m.group(1)))
-    return actions, flags
+    """Every action and option of the four menus abstract-sentinel replaced, frozen when their sources were removed."""
+    d = json.loads((HERE / "cli" / "tests" / "old-menu-surface.json").read_text())
+    return {tuple(a) for a in d["actions"]}, set(d["options"])
 
 
 def test_every_old_menu_action_and_option_has_a_command():
@@ -172,9 +167,8 @@ def test_every_old_menu_action_and_option_has_a_command():
     text = PSM1.read_text()
     known = set(re.findall(r"'([a-z][a-z-]*)'", text[text.index("$script:ValueFlags"):text.index("function ConvertFrom-AbsArgs")]))
     # PowerShell-only names of the old menus that are this tool's own options under another spelling
-    same = {"what-if-only": "what-if-only", "log-file": "log", "output-folder": "output-folder", "piece-parameters": "param",
-            "template-base": "template-base", "principal-id": "principal-id", "vendor-account": "vendor-account"}
-    missing = sorted(f for f in flags if same.get(f, f) not in known)
+    known |= set(re.findall(r"'([a-z][a-z-]*)'", text[text.index("$script:SwitchFlags"):text.index("function ConvertFrom-AbsArgs")]))
+    missing = sorted(f for f in flags if f not in known)
     assert not missing, f"old options with no equivalent: {missing}"
     p = pwsh()
     script = ["$m = Import-Module '%s' -PassThru" % (OUT / "AbstractSentinel.psd1")]
@@ -291,3 +285,41 @@ def test_one_line_start_refuses_a_tampered_file(served, tmp_path):
                        env=_env(home, base, ABSTRACT_SENTINEL_NO_START="1"), timeout=300)
     assert "does not match the manifest" in (r.stdout + r.stderr)
     assert not (home / ".local/share/powershell/Modules/AbstractSentinel").exists()
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The four old menu scripts, kept by name: each installs abstract-sentinel and hands its options over
+# ---------------------------------------------------------------------------------------------------------------------
+@pytest.mark.skipif(not bc.RETIRED, reason="the old menus are not retired yet")
+@pytest.mark.parametrize("path", list(bc.LEGACY), ids=lambda p: p.name)
+def test_old_menu_names_hand_over_to_abstract_sentinel(path):
+    text = path.read_text()
+    menu = bc.LEGACY[path][1]
+    assert f"--legacy-menu {menu}" in text or f"-LegacyMenu '{menu}'" in text
+    assert bc.RAW_PATH in text and "abstract-cloud-templates" not in text.replace(bc.RAW_PATH, "")
+    if path.suffix == ".sh":
+        assert subprocess.run(["bash", "-n", str(path)]).returncode == 0
+        if shutil.which("shellcheck"):
+            r = subprocess.run(["shellcheck", str(path)], capture_output=True, text=True)
+            assert r.returncode == 0, r.stdout
+    else:
+        r = subprocess.run([pwsh(), "-NoProfile", "-c", f"$t=$null;$e=$null;[System.Management.Automation.Language.Parser]::ParseFile('{path}',[ref]$t,[ref]$e)|Out-Null;$e.Count"],
+                           capture_output=True, text=True)
+        assert r.stdout.strip() == "0", r.stdout + r.stderr
+
+
+@pytest.mark.tools
+@pytest.mark.skipif(not bc.RETIRED, reason="the old menus are not retired yet")
+@pytest.mark.parametrize("name", ["abstract-sentinel-menu.sh", "abstract-sentinel-menu.ps1"])
+def test_an_old_menu_command_still_works(name, tmp_path):
+    """The guide's scripted form, run from a copy of the template folders: installs the tool and answers the old --list."""
+    p = pwsh()
+    home = tmp_path / "home"
+    home.mkdir()
+    env = _env(home, "", ABSTRACT_SENTINEL_PWSH=p, PATH=str(Path(p).parent) + os.pathsep + os.environ["PATH"])
+    env.pop("ABSTRACT_SENTINEL_BASE")
+    script = bc.bp.SOLUTION / "scripts" / name
+    cmd = ["bash", str(script), "--list", "vendors"] if name.endswith(".sh") else [p, "-NoProfile", "-File", str(script), "-List", "vendors"]
+    r = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=300)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "okta" in r.stdout and "cisco-umbrella" in r.stdout, r.stdout

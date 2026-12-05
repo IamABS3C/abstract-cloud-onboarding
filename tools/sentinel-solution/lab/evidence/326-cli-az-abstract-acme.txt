@@ -1,0 +1,263 @@
+# abstract-sentinel lab, engine az, 2026-12-05T06:02:21Z
+# resource group abs-cli5-az-12050555 (scratch), workspace abs-cli5-az-ws
+
+$ abstract-sentinel ACME:abstract install --items abstract-key --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060234Z.log
+
+8. Abstract: install
+  ERROR  Install the Key Vault before this (7. Playbooks, Key Vault).
+  CHECK  Stopped after abstract-key.
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T060234Z.html
+# abstract-sentinel lab, engine az, 2026-12-05T06:18:23Z
+# resource group abs-cli5-az-12050555 (scratch), workspace abs-cli5-az-ws
+
+$ abstract-sentinel ACME:abstract install --items abstract-key --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T061839Z.log
+
+8. Abstract: install
+[33;1mWARNING: 
+        There are currently no extension vaults registered.
+        At least one vault must be registered before SecretManagement can add or retrieve secrets.
+        You can download SecretManagement extension vault modules from PowerShellGallery.
+        https://aka.ms/SecretManagementVaults
+        [0m
+
+Preview (what-if)
+  Store  the Abstract API key in Key Vault abs5az03906f as secret abstract-api-key (the value is never shown or written to a file)
+
+About to change: store the Abstract API key in Key Vault
+  OK     Stored the Abstract API key in Key Vault (https://abs5az03906f.vault.azure.net/secrets/abstract-api-key)
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T061839Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T061839Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "abstract install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:18:46.8885510Z",
+   "section": "abstract",
+   "item": "abstract-key",
+   "action": "install",
+   "result": "changed",
+   "detail": "stored as https://abs5az03906f.vault.azure.net/secrets/abstract-api-key"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T06:18:46.8799300Z",
+   "where": "azure",
+   "kind": "keyVaultSecret",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.KeyVault/vaults/abs5az03906f/secrets/abstract-api-key",
+   "name": "Abstract API key"
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel ACME:abstract install --items abstract-key-new --key-days 1 --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T061856Z.log
+
+8. Abstract: install
+  CHECK  Key Vault would not give this account the secret abstract-api-key (HTTP 403). Reading it needs Key Vault Secrets User on the vault; this tool never grants it.
+[33;1mWARNING: 
+        There are currently no extension vaults registered.
+        At least one vault must be registered before SecretManagement can add or retrieve secrets.
+        You can download SecretManagement extension vault modules from PowerShellGallery.
+        https://aka.ms/SecretManagementVaults
+        [0m
+
+Preview (what-if)
+  Create  Abstract API key abstract-sentinel-20261205061905-367c17, valid 1 day(s), on vendor account k5ZkaL1zrx
+  Store   it in Key Vault abs5az03906f as secret abstract-api-key; the value is never shown or written to a file
+
+About to change: create the Abstract API key abstract-sentinel-20261205061905-367c17
+  OK     Created Abstract API key abstract-sentinel-20261205061905-367c17 (id UcJUWYEa6k), stored in Key Vault; it signs in: HTTP 200
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T061856Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T061856Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "abstract install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:19:07.6501470Z",
+   "section": "abstract",
+   "item": "abstract-key-new",
+   "action": "install",
+   "result": "changed",
+   "detail": "key abstract-sentinel-20261205061905-367c17 id UcJUWYEa6k; stored as https://abs5az03906f.vault.azure.net/secrets/abstract-api-key; GET /v2/auth/ with it: HTTP 200"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T06:19:06.7097470Z",
+   "where": "abstract",
+   "kind": "abstractApiKey",
+   "id": "UcJUWYEa6k",
+   "name": "abstract-sentinel-20261205061905-367c17"
+  },
+  {
+   "time": "2026-12-05T06:19:07.2007140Z",
+   "where": "azure",
+   "kind": "keyVaultSecret",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.KeyVault/vaults/abs5az03906f/secrets/abstract-api-key",
+   "name": "Abstract API key (new)"
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel ACME:abstract install --items destination --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T061916Z.log
+
+8. Abstract: install
+  ERROR  No Data Collection Rule abstract-dcr in abs-cli5-az-12050555. Install Data collection before this (5. Data intake).
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T061916Z.html
+# exit code 1
+# run record abstract-sentinel-20261205T061916Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "abstract install",
+ "exitCode": 1,
+ "steps": [],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel ACME:abstract status
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T061930Z.log
+
+8. Abstract: status
+  abstract-destination not installed no deployment record
+  OK     abstract-key                       installed         secret abstract-api-key in abs5az03906f, updated 1796451547
+  CHECK  Key Vault would not give this account the secret abstract-api-key (HTTP 403). Reading it needs Key Vault Secrets User on the vault; this tool never grants it.
+[33;1mWARNING: 
+        There are currently no extension vaults registered.
+        At least one vault must be registered before SecretManagement can add or retrieve secrets.
+        You can download SecretManagement extension vault modules from PowerShellGallery.
+        https://aka.ms/SecretManagementVaults
+        [0m
+  OK     abstract-key-new                   installed         key abstract-sentinel-20261205061905-367c17 (UcJUWYEa6k), expires 12/06/2026 06:19:06
+  destination not installed no destination named abstract-sentinel-lab-az-abs-cli5-az-12050555
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T061930Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T061930Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "abstract status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:19:34.6185560Z",
+   "section": "abstract",
+   "item": "abstract-destination",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T06:19:35.1396590Z",
+   "section": "abstract",
+   "item": "abstract-key",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: secret abstract-api-key in abs5az03906f, updated 1796451547"
+  },
+  {
+   "time": "2026-12-05T06:19:36.4162390Z",
+   "section": "abstract",
+   "item": "abstract-key-new",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: key abstract-sentinel-20261205061905-367c17 (UcJUWYEa6k), expires 12/06/2026 06:19:06"
+  },
+  {
+   "time": "2026-12-05T06:19:36.9802770Z",
+   "section": "abstract",
+   "item": "destination",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no destination named abstract-sentinel-lab-az-abs-cli5-az-12050555"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel abstract fields
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T061946Z.log
+  ERROR  No Data Collection Rule abstract-dcr in abs-cli5-az-12050555. Install Data collection before this (5. Data intake).
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T061946Z.html
+# exit code 1
+# run record abstract-sentinel-20261205T061946Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "abstract fields",
+ "exitCode": 1,
+ "steps": [],
+ "created": [],
+ "removed": []
+}

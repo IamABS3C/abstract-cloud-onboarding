@@ -91,9 +91,21 @@ function Invoke-AbsArmTableQuery {
     $r = Invoke-AbsRest -Method GET -Path ("$path" + $(if ($qs) { "?$qs" } else { '' }))
     if ($r.Status -ne 200) { throw "ARM HTTP $($r.Status)" }
     $tr = @($Spec.transformers)[0].settings
-    $get = { param($o, $p) foreach ($seg in ($p -replace '^\$\.?', '' -split '\.' | Where-Object { $_ })) { if ($null -eq $o) { break }; $o = $o.$seg }; $o }
+    # A small JSON path: name, name[*] (every element), and a filter [?(...)] taken as every element. Missing parts give $null.
+    $get = {
+        param($o, $p)
+        foreach ($seg in ($p -replace '^\$\.?', '' -replace '\[\?\([^\]]*\)\]', '[*]' -split '\.' | Where-Object { $_ })) {
+            if ($null -eq $o) { break }
+            $all = $seg.EndsWith('[*]'); $name = $seg -replace '\[\*\]$', ''
+            $next = @(foreach ($x in @($o)) { if ($null -ne $x -and $x.PSObject.Properties[$name]) { $x.$name } })
+            if ($all) { $next = @($next | ForEach-Object { $_ }) }
+            $o = if ($next.Count -eq 1 -and -not $all) { $next[0] } elseif ($next.Count) { $next } else { $null }
+        }
+        if ($o -is [array] -and $o.Count -and $o[0] -isnot [psobject]) { $o -join ', ' } else { $o }
+    }
     $rows = & $get $r.Json $tr.tablePath
-    return @(@($rows) | ForEach-Object { $row = $_; $h = [ordered]@{}; foreach ($c in $tr.columns) { $h[$c.columnid] = & $get $row $c.path }; [pscustomobject]$h })
+    if ($rows -is [string]) { $rows = @() }
+    return @(@($rows) | Where-Object { $null -ne $_ } | ForEach-Object { $row = $_; $h = [ordered]@{}; foreach ($c in $tr.columns) { $v = & $get $row $c.path; $h[$c.columnid] = if ($v -is [psobject] -and $v -isnot [string] -and $v -isnot [ValueType]) { $v | ConvertTo-Json -Depth 5 -Compress } else { $v } }; [pscustomobject]$h })
 }
 function Invoke-AbsAssessmentOne {
     [CmdletBinding()]
@@ -150,11 +162,47 @@ function Invoke-AbsAssessment {
     Add-AbsStep 'discovery' 'assessment' 'run' $(if ($failed) { 'warning' } else { 'ok' }) ("{0} queries, {1} with rows, {2} failed, from {3}" -f $qs.Count, @($rows | Where-Object rows -GT 0).Count, $failed, $src)
     return $true
 }
+function Get-AbsCompareScript {
+    # compare.py lives in the repository (tools/sentinel-discovery), beside the templates a checkout reads.
+    $base = $script:S.ManifestSource
+    if (Test-AbsIsUrl $base) { return $null }
+    $c = Join-Path $base '../../tools/sentinel-discovery/compare.py'
+    if (Test-Path -LiteralPath $c) { return (Resolve-Path -LiteralPath $c).Path }
+    return $null
+}
+function Invoke-AbsCompare {
+    [CmdletBinding()]
+    param()
+    Connect-AbsAzure | Out-Null
+    $w = Get-AbsWorkspace
+    if (-not $w) { Write-AbsFail "Workspace $($script:S.Settings.workspace.name) is not in $($script:S.Settings.resourceGroup)."; Add-AbsStep 'discovery' 'compare' 'run' 'failed' 'no workspace'; return $false }
+    $py = @('python3', 'python') | Where-Object { Test-AbsCommand $_ } | Select-Object -First 1
+    $script = Get-AbsCompareScript
+    if (-not $py -or -not $script) {
+        Write-AbsCheck 'The comparison report needs Python 3 and a copy of this repository: run abstract-sentinel from a checkout (--base <checkout>/templates/azure). The assessment item runs the same queries without them.'
+        Add-AbsStep 'discovery' 'compare' 'run' 'skipped' $(if (-not $py) { 'no Python 3' } else { 'not run from a repository checkout' })
+        return $false
+    }
+    if (-not (Test-AbsCommand az)) { Write-AbsFail 'The comparison report reads Azure through the Azure CLI (az login).'; Add-AbsStep 'discovery' 'compare' 'run' 'failed' 'no Azure CLI'; return $false }
+    $out = Join-Path (Get-AbsDiscoveryFolder) ('compare-' + (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ'))
+    $d = $script:S.InMemory['assessment-defaults']
+    Write-AbsHeading 'Assessment and comparison report'
+    Write-AbsInfo "Runs $script over $($w.name) for $($script:S.Settings.discovery.days) days. It reads and changes nothing. Output: $out"
+    $started = Get-Date
+    & $py $script --workspace-resource $w.id --days ([int]$script:S.Settings.discovery.days) --out-dir $out 2>&1 | ForEach-Object { Write-AbsLog "compare: $_" }
+    $code = $LASTEXITCODE
+    $html = Join-Path $out 'assessment.html'; $json = Join-Path $out 'assessment.json'
+    $ok = $code -eq 0 -and (Test-Path -LiteralPath $html) -and (Test-Path -LiteralPath $json)
+    Add-AbsStep 'discovery' 'compare' 'run' $(if ($ok) { 'ok' } else { 'failed' }) "exit $code, $([int]((Get-Date) - $started).TotalSeconds) s, $out"
+    if ($ok) { Write-AbsOk "Wrote $html and $json" } else { Write-AbsFail "The comparison stopped (exit $code). See the log." }
+    $null = $d
+    return [bool]$ok
+}
 function Export-AbsDiscovery {
     [CmdletBinding(SupportsShouldProcess)]
     param()
     $root = Get-AbsDiscoveryFolder
-    $parts = @(Get-ChildItem -LiteralPath $root -Directory | Where-Object Name -Match '^(inventory|assessment)-')
+    $parts = @(Get-ChildItem -LiteralPath $root -Directory | Where-Object Name -Match '^(inventory|assessment|compare)-')
     if (-not $parts) { Write-AbsCheck "Nothing to export in $root yet: run the inventory or the assessment before exporting."; Add-AbsStep 'discovery' 'export' 'run' 'skipped' 'nothing to export'; return $false }
     $zip = Join-Path $root ('abstract-sentinel-discovery-' + (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ') + '.zip')
     if (-not $PSCmdlet.ShouldProcess($zip, 'write zip')) { return $false }
@@ -180,6 +228,12 @@ function Invoke-AbsDiagnose {
         if ($st.State -eq 'installed') { Write-AbsOk "$($i.id): $($st.Detail)" } else { Write-AbsCheck "$($i.id): $($st.State), $($st.Detail)" }
     }
     if (-not $w) { Write-AbsCheck 'No workspace: the data checks are skipped.'; Add-AbsStep 'diagnose' 'all' 'status' 'warning' 'no workspace'; return $true }
+    Write-AbsHeading 'Workbooks'
+    $wbs = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Insights/workbooks?api-version=2023-06-01&category=sentinel"
+    $mine = @(@($wbs.value) | Where-Object { $_.properties.displayName -like 'Abstract Security*' } | ForEach-Object { $_.properties.displayName } | Sort-Object)
+    $want = @(Get-AbsItem -Section 'content' | Where-Object { $_.id -like 'workbook-*' })
+    if ($mine) { foreach ($m in $mine) { Write-AbsOk $m } } else { Write-AbsCheck 'No Abstract workbook in this resource group.' }
+    if ($mine -and $mine.Count -lt $want.Count) { Write-AbsInfo "$($mine.Count) of the $($want.Count) Abstract workbooks are installed; the links between them open once all are (6. Content, workbook)." }
     Write-AbsHeading 'Data Collection Rules'
     $tables = [System.Collections.Generic.List[string]]::new(); $tables.Add('AbstractEventLogs_CL')
     $rules = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Insights/dataCollectionRules?api-version=2023-03-11"

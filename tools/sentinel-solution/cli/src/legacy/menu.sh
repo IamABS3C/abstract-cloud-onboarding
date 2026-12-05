@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# @@NAME@@: this menu is now abstract-sentinel, one tool for Bash and PowerShell (@@WHAT@@).
+#
+# Every option this script took still works. It installs abstract-sentinel for this user (each file checked against the
+# sha256 in the published manifest; PowerShell 7 is installed for this user first when it is missing), then hands every
+# option over unchanged. The one-line start of the new tool:
+#   curl -sL <public templates address>/_cli/abstract-sentinel/install.sh | bash
+# Help for the new commands: abstract-sentinel help. Help for the old options: abstract-sentinel help, under Options.
+#
+# @@GENERATED@@
+set -euo pipefail
+RAW_HOST="@@RAWHOST@@"
+RAW_PATH="@@RAWPATH@@"
+if ! HERE="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)"; then HERE="$(pwd)"; fi
+# Run from a copy of the template folders: install from there. Otherwise from the public repository.
+if [ -z "${ABSTRACT_SENTINEL_BASE:-}" ] && [ -f "$HERE/../../_cli/abstract-sentinel/manifest.json" ]; then
+  ABSTRACT_SENTINEL_BASE="$(cd "$HERE/../.." && pwd)"
+fi
+for a in "$@"; do case "$a" in --template-base=*) ABSTRACT_SENTINEL_BASE="${a#--template-base=}" ;; esac; done
+prev=""; for a in "$@"; do [ "$prev" = "--template-base" ] && ABSTRACT_SENTINEL_BASE="$a"; prev="$a"; done
+export ABSTRACT_SENTINEL_BASE="${ABSTRACT_SENTINEL_BASE:-$RAW_HOST$RAW_PATH}"
+LAUNCH="$HOME/.local/bin/abstract-sentinel"
+case "$ABSTRACT_SENTINEL_BASE" in
+  http://*|https://*) curl -fsSL "$ABSTRACT_SENTINEL_BASE/_cli/abstract-sentinel/install.sh" | ABSTRACT_SENTINEL_NO_START=1 bash >&2 ;;
+  *) ABSTRACT_SENTINEL_NO_START=1 bash "$ABSTRACT_SENTINEL_BASE/_cli/abstract-sentinel/install.sh" >&2 ;;
+esac
+[ -x "$LAUNCH" ] || { echo "abstract-sentinel did not install; see the messages above." >&2; exit 4; }
+exec "$LAUNCH" --legacy-menu @@MENU@@ "$@"

@@ -1,0 +1,359 @@
+# abstract-sentinel menu, engine az, 2026-12-05T06:48:09Z, keys typed: 1 1 4 4 5 3 3 4 2 6 D R Q 
+
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T064810Z.log
+    1. Setup checks
+    2. Settings
+    3. Identity
+    4. Workspace
+    5. Data intake
+    6. Content
+    7. Playbooks
+    8. Abstract
+    9. Discovery
+    D. Diagnose (read-only)
+    R. Reports
+    U. Update
+    Q. Quit
+Choose (1-Q) [Q]: 1
+    1. Check
+    2. Install what is missing (pinned versions)
+Setup (1-2) [1]: 1
+
+1. Setup checks
+  OK     PowerShell                                       want 7.2 or later (7.4 for the full-screen menu) have 7.6.2
+  OK     Azure CLI                                        want any (the default engine) have 2.87.0
+  OK     Az.Accounts                                      want 5.5.5        have 5.5.5
+  OK     Az.Resources                                     want 10.2.3       have 10.2.3
+  OK     PwshSpectreConsole                               want 2.6.3        have 2.6.3
+  CHECK  other-version  Microsoft.Graph.Authentication                   want 2.42.0       have 2.37.0
+  optional Microsoft.Graph.Applications want 2.42.0 have -
+  OK     Microsoft.PowerShell.SecretManagement            want 1.1.2        have 1.1.2
+  optional Microsoft.PowerShell.SecretStore want 1.0.6 have -
+  optional az extension log-analytics want 1.0.0b3 have -
+  OK     Resource provider Microsoft.OperationalInsights  want Registered   have Registered
+  OK     Resource provider Microsoft.Insights             want Registered   have Registered
+  OK     Resource provider Microsoft.SecurityInsights     want Registered   have Registered
+  OK     Resource provider Microsoft.OperationsManagement want Registered   have Registered
+  OK     Resource provider Microsoft.Logic                want Registered   have Registered
+  OK     Resource provider Microsoft.Web                  want Registered   have Registered
+  OK     Resource provider Microsoft.KeyVault             want Registered   have Registered
+  OK     Resource provider Microsoft.ContainerInstance    want Registered   have Registered
+  OK     Resource provider Microsoft.Storage              want Registered   have Registered
+  OK     Resource provider Microsoft.ManagedIdentity      want Registered   have Registered
+  OK     Your roles on /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555 want Owner, or Contributor and User Access Administrator have Owner
+
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T064810Z.log
+    1. Setup checks
+    2. Settings
+    3. Identity
+    4. Workspace
+    5. Data intake
+    6. Content
+    7. Playbooks
+    8. Abstract
+    9. Discovery
+    D. Diagnose (read-only)
+    R. Reports
+    U. Update
+    Q. Quit
+Choose (1-Q) [Q]: 4
+
+4. Workspace
+    1. Resource group  [resource-group]
+    2. Log Analytics workspace  [workspace]
+    3. Microsoft Sentinel on the workspace  [sentinel]
+    4. Status of everything in this section
+    5. Back
+Item (1-5) [5]: 4
+  OK     resource-group                     installed         abs-cli5-az-12050555 in eastus, created by this tool
+  OK     workspace                          installed         abs-cli5-az-ws in eastus, retention 90 days, created by this tool
+  OK     sentinel                           installed         Microsoft Sentinel is on for abs-cli5-az-ws
+
+4. Workspace
+    1. Resource group  [resource-group]
+    2. Log Analytics workspace  [workspace]
+    3. Microsoft Sentinel on the workspace  [sentinel]
+    4. Status of everything in this section
+    5. Back
+Item (1-5) [5]: 5
+
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T064810Z.log
+    1. Setup checks
+    2. Settings
+    3. Identity
+    4. Workspace
+    5. Data intake
+    6. Content
+    7. Playbooks
+    8. Abstract
+    9. Discovery
+    D. Diagnose (read-only)
+    R. Reports
+    U. Update
+    Q. Quit
+Choose (1-Q) [Q]: 3
+
+3. Identity
+    1. Entra app registration for Abstract  [app]
+    2. Managed identity  [managed-identity]
+    3. Status of everything in this section
+    4. Back
+Item (1-4) [4]: 3
+  OK     app                                installed         abs-cli5-az-app, client ID 6ccbbc0c-062b-47ea-aaca-5255cfbd4ebc, service principal 77e8e12b-3103-43ab-9c05-995b7b8ca071, created by this tool
+  OK     managed-identity                   installed         abstract-sentinel-identity, principal cf9e3b45-59fa-4fdf-953d-758693f3d2e8, created by this tool
+
+3. Identity
+    1. Entra app registration for Abstract  [app]
+    2. Managed identity  [managed-identity]
+    3. Status of everything in this section
+    4. Back
+Item (1-4) [4]: 4
+
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T064810Z.log
+    1. Setup checks
+    2. Settings
+    3. Identity
+    4. Workspace
+    5. Data intake
+    6. Content
+    7. Playbooks
+    8. Abstract
+    9. Discovery
+    D. Diagnose (read-only)
+    R. Reports
+    U. Update
+    Q. Quit
+Choose (1-Q) [Q]: 2
+
+2. Settings
+  File:
+  /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/settings.json.
+  It holds choices and names, never a secret.
+    1. Answer the questions (resource group, workspace, vendors, ASIM, lake, content, Abstract)
+    2. Load a settings file
+    3. Save the settings file
+    4. Export an ARM parameters file for the full template
+    5. Import an ARM parameters file
+    6. Show the settings
+    7. Back
+Settings (1-7) [1]: 6
+{
+  "schema": "abstract-sentinel-settings/1",
+  "engine": "az",
+  "subscriptionId": "507fb9e4-adf6-4813-aee4-793198e23390",
+  "resourceGroup": "abs-cli5-az-12050555",
+  "location": "eastus",
+  "workspace": {
+    "name": "abs-cli5-az-ws",
+    "create": false,
+    "retentionDays": 90
+  },
+  "identity": {
+    "appName": "abs-cli5-az-app",
+    "clientId": "6ccbbc0c-062b-47ea-aaca-5255cfbd4ebc",
+    "objectId": "77e8e12b-3103-43ab-9c05-995b7b8ca071",
+    "createdByTool": true,
+    "managedIdentityName": "abstract-sentinel-identity"
+  },
+  "keyVault": {
+    "name": "abs5az03906f",
+    "apiKeySecretName": "abstract-api-key",
+    "clientSecretName": "abstract-sentinel-client-secret"
+  },
+  "intake": {
+    "dataCollectionEndpointName": "abstract-dce",
+    "dataCollectionRuleName": "abstract-dcr",
+    "vendors": [
+      "okta"
+    ],
+    "families": [],
+    "storeOnce": false,
+    "asim": null,
+    "lakeTable": "",
+    "lakeCategories": [],
+    "contentHub": false
+  },
+  "content": {
+    "choice": "dataplane-content",
+    "parts": [
+      "connector",
+      "parsers",
+      "analytics-rules",
+      "hunting-queries",
+      "workbooks",
+      "automation-rules"
+    ],
+    "enableRules": false
+  },
+  "playbooks": {
+    "install": true,
+    "lookbackHours": 24
+  },
+  "abstract": {
+    "baseUrl": "https://api.abstractsecurity.app",
+    "vendorAccountId": "k5ZkaL1zrx",
+    "destinationName": "abstract-sentinel-lab-az-abs-cli5-az-12050555",
+    "integrationId": "default.azure_sentinel_destination.0_1_1",
+    "active": false,
+    "apiKeyDays": 1,
+    "destinationId": "scZQzGqhyqypNobHcKuwc",
+    "createdKeyId": "UcJUWYEa6k"
+  },
+  "discovery": {
+    "days": 30,
+    "outputFolder": "abstract-sentinel-discovery"
+  },
+  "pieceParameters": {}
+}
+
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T064810Z.log
+    1. Setup checks
+    2. Settings
+    3. Identity
+    4. Workspace
+    5. Data intake
+    6. Content
+    7. Playbooks
+    8. Abstract
+    9. Discovery
+    D. Diagnose (read-only)
+    R. Reports
+    U. Update
+    Q. Quit
+Choose (1-Q) [Q]: D
+
+D. Diagnose (reads Azure, changes nothing)
+
+Installed versus the catalog
+  OK     intake: deployed 12/05/2026 06:26:54, same template as the catalog
+  OK     parser: deployed 12/05/2026 06:27:41, same template as the catalog
+  OK     data-connector: deployed 12/05/2026 06:11:15, same template as the catalog
+  OK     rule-high-or-critical: deployed 12/05/2026 06:28:34, same template as the catalog
+  OK     rule-repeated-auth-failures: deployed 12/05/2026 06:28:59, same template as the catalog
+  OK     rule-finding: deployed 12/05/2026 06:33:08, same template as the catalog
+  OK     rule-data-stopped: deployed 12/05/2026 06:29:50, same template as the catalog
+  OK     rule-new-source: deployed 12/05/2026 06:30:17, same template as the catalog
+  OK     rule-ingestion-errors: deployed 12/05/2026 06:30:41, same template as the catalog
+  OK     hunt-rare-product: deployed 12/05/2026 06:31:09, same template as the catalog
+  OK     workbook: deployed 12/05/2026 06:28:09, same template as the catalog
+  OK     playbook-connector: deployed 12/05/2026 06:20:41, same template as the catalog
+  OK     playbook-enrich: deployed 12/05/2026 06:21:27, same template as the catalog
+  OK     playbook-verdict: deployed 12/05/2026 06:36:38, same template as the catalog
+  OK     playbook-tune: deployed 12/05/2026 06:37:29, same template as the catalog
+
+Data Collection Rules
+  OK     abstract-dcr: writes Custom-AbstractEventLogs_CL, Custom-OktaV2_CL
+
+Data flowing (last 24 hours)
+  A table with no rows is checked twice. No rows is not proof nothing was sent: new data takes minutes
+  to show, and Abstract sends the sources routed to this destination, no others.
+[31;1mForEach-Object: [31;1mThe input name "name" cannot be resolved to a member.[0m
+[31;1mForEach-Object: [31;1mThe input name "name" cannot be resolved to a member.[0m
+  ERROR  The property 'Rows' cannot be found on this object. Verify that the property exists.
+
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T064810Z.log
+    1. Setup checks
+    2. Settings
+    3. Identity
+    4. Workspace
+    5. Data intake
+    6. Content
+    7. Playbooks
+    8. Abstract
+    9. Discovery
+    D. Diagnose (read-only)
+    R. Reports
+    U. Update
+    Q. Quit
+Choose (1-Q) [Q]: R
+
+R. Reports in /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az
+  ERROR  The property 'steps' cannot be found on this object. Verify that the property exists.
+
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T064810Z.log
+    1. Setup checks
+    2. Settings
+    3. Identity
+    4. Workspace
+    5. Data intake
+    6. Content
+    7. Playbooks
+    8. Abstract
+    9. Discovery
+    D. Diagnose (read-only)
+    R. Reports
+    U. Update
+    Q. Quit
+Choose (1-Q) [Q]: Q
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T064810Z.html
+# exit code 1

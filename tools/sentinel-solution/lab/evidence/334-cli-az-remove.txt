@@ -1,0 +1,1049 @@
+# abstract-sentinel lab, engine az, 2026-12-05T06:51:46Z, resource group abs-cli5-az-12050555 (scratch), templates from /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/cli5/azure-snap
+
+$ abstract-sentinel abstract remove --items destination --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T065152Z.log
+
+8. Abstract: remove
+  CHECK  Key Vault would not give this account the secret abstract-api-key (HTTP 403). Reading it needs Key Vault Secrets User on the vault; this tool never grants it.
+[33;1mWARNING: 
+        There are currently no extension vaults registered.
+        At least one vault must be registered before SecretManagement can add or retrieve secrets.
+        You can download SecretManagement extension vault modules from PowerShellGallery.
+        https://aka.ms/SecretManagementVaults
+        [0m
+
+Preview (what-if)
+  Delete  Abstract destination 'abstract-sentinel-lab-az-abs-cli5-az-12050555' (scZQzGqhyqypNobHcKuwc). Events already sent stay in Microsoft Sentinel.
+
+About to change: delete the Abstract destination scZQzGqhyqypNobHcKuwc
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T065152Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T065152Z.json
+{
+ "engine": "Az PowerShell",
+ "command": "abstract remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:51:57.9397310Z",
+   "section": "abstract",
+   "item": "destination",
+   "action": "remove",
+   "result": "changed",
+   "detail": "HTTP 200"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-05T06:51:57.9167760Z",
+   "where": "abstract",
+   "kind": "abstractDestination",
+   "id": "scZQzGqhyqypNobHcKuwc"
+  }
+ ]
+}
+
+$ abstract-sentinel abstract remove --items abstract-key-new --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T065204Z.log
+
+8. Abstract: remove
+  CHECK  Key Vault would not give this account the secret abstract-api-key (HTTP 403). Reading it needs Key Vault Secrets User on the vault; this tool never grants it.
+[33;1mWARNING: 
+        There are currently no extension vaults registered.
+        At least one vault must be registered before SecretManagement can add or retrieve secrets.
+        You can download SecretManagement extension vault modules from PowerShellGallery.
+        https://aka.ms/SecretManagementVaults
+        [0m
+
+Preview (what-if)
+  Delete  Abstract API key abstract-sentinel-20261205061905-367c17 (id UcJUWYEa6k). Every other key is left alone.
+
+About to change: delete the Abstract API key abstract-sentinel-20261205061905-367c17
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T065204Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T065204Z.json
+{
+ "engine": "Az PowerShell",
+ "command": "abstract remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:52:11.4134320Z",
+   "section": "abstract",
+   "item": "abstract-key-new",
+   "action": "remove",
+   "result": "changed",
+   "detail": "HTTP 204"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-05T06:52:11.4013270Z",
+   "where": "abstract",
+   "kind": "abstractApiKey",
+   "id": "UcJUWYEa6k"
+  }
+ ]
+}
+
+$ abstract-sentinel abstract status
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T065217Z.log
+
+8. Abstract: status
+  abstract-destination not installed no deployment record
+  OK     abstract-key                       installed         secret abstract-api-key in abs5az03906f, updated 1796451547
+  abstract-key-new not installed this tool has not made a key for this setup
+  CHECK  Key Vault would not give this account the secret abstract-api-key (HTTP 403). Reading it needs Key Vault Secrets User on the vault; this tool never grants it.
+[33;1mWARNING: 
+        There are currently no extension vaults registered.
+        At least one vault must be registered before SecretManagement can add or retrieve secrets.
+        You can download SecretManagement extension vault modules from PowerShellGallery.
+        https://aka.ms/SecretManagementVaults
+        [0m
+  destination not installed no destination named abstract-sentinel-lab-az-abs-cli5-az-12050555
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T065217Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T065217Z.json
+{
+ "engine": "Az PowerShell",
+ "command": "abstract status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:52:21.0323040Z",
+   "section": "abstract",
+   "item": "abstract-destination",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T06:52:21.3502390Z",
+   "section": "abstract",
+   "item": "abstract-key",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: secret abstract-api-key in abs5az03906f, updated 1796451547"
+  },
+  {
+   "time": "2026-12-05T06:52:21.3587840Z",
+   "section": "abstract",
+   "item": "abstract-key-new",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: this tool has not made a key for this setup"
+  },
+  {
+   "time": "2026-12-05T06:52:22.3612450Z",
+   "section": "abstract",
+   "item": "destination",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no destination named abstract-sentinel-lab-az-abs-cli5-az-12050555"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel playbooks remove --items automation-rules,playbook-tune,playbook-verdict,playbook-enrich,playbook-connector --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T065229Z.log
+
+7. Playbooks: remove
+
+Preview: removing Abstract Security API connector
+  Delete  Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/LogicAppsCustomConnector-02d74bbc-67a2-54b0-96af-3c883a31ceb2
+  Delete  Microsoft.Web/customApis/Abstract-Security-API
+  Delete  the deployment record abstract-piece-playbook-connector (the history entry, not a resource)
+
+About to change: delete 2 resource(s) of Abstract Security API connector
+  ERROR  Could not delete /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.Web/customApis/Abstract-Security-API (409)
+  CHECK  Stopped after playbook-connector.
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T065229Z.html
+# exit code 1
+# run record abstract-sentinel-20261205T065229Z.json
+{
+ "engine": "Az PowerShell",
+ "command": "playbooks remove",
+ "exitCode": 1,
+ "steps": [
+  {
+   "time": "2026-12-05T06:52:40.1849330Z",
+   "section": "playbooks",
+   "item": "playbook-connector",
+   "action": "remove",
+   "result": "failed",
+   "detail": "1 of 2 deleted"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-05T06:52:33.8165210Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/metadata",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/LogicAppsCustomConnector-02d74bbc-67a2-54b0-96af-3c883a31ceb2"
+  },
+  {
+   "time": "2026-12-05T06:52:40.1585050Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-piece-playbook-connector"
+  }
+ ]
+}
+
+$ abstract-sentinel discovery remove --items inventory-workbook --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T065246Z.log
+
+9. Discovery: remove
+
+Preview: removing Sentinel inventory workbook
+  Delete  Microsoft.Insights/workbooks/36b40de2-ee2e-5840-b001-100c8e8e61b6
+  Delete  the deployment record abstract-piece-inventory-workbook (the history entry, not a resource)
+
+About to change: delete 1 resource(s) of Sentinel inventory workbook
+  OK     Removed Sentinel inventory workbook: 1 resource(s)
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T065246Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T065246Z.json
+{
+ "engine": "Az PowerShell",
+ "command": "discovery remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:52:57.0858980Z",
+   "section": "discovery",
+   "item": "inventory-workbook",
+   "action": "remove",
+   "result": "changed",
+   "detail": "1 of 1 deleted"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-05T06:52:51.3620810Z",
+   "where": "azure",
+   "kind": "Microsoft.Insights/workbooks",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.Insights/workbooks/36b40de2-ee2e-5840-b001-100c8e8e61b6"
+  },
+  {
+   "time": "2026-12-05T06:52:57.0532500Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-piece-inventory-workbook"
+  }
+ ]
+}
+
+$ abstract-sentinel content remove --items hunt-rare-product,rules,workbook,parser --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T065305Z.log
+
+6. Content: remove
+
+Preview: removing Parser ASim_AbstractEvent
+  Delete  Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/Parser-a747a581-030c-585b-b7fe-0d56a851727b
+  Delete  the deployment record abstract-piece-parser (the history entry, not a resource)
+  Keep    Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/savedSearches/ASim_AbstractEvent  (shared, or data)
+
+About to change: delete 1 resource(s) of Parser ASim_AbstractEvent
+  OK     Removed Parser ASim_AbstractEvent: 1 resource(s)
+
+Preview: removing Workbooks Abstract Security for Microsoft Sentinel (all four)
+  Delete  Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/Workbook-59e94ace-6acd-5732-a851-b59b4736b6f0
+  Delete  Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/Workbook-8035733e-31c0-5561-b0b0-121fafff0c54
+  Delete  Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/Workbook-92def374-f80c-5711-8a69-b6f73b6e486e
+  Delete  Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/Workbook-e6ac7df5-deb4-5021-bcfa-4407638d801c
+  Delete  Microsoft.Insights/workbooks/3dd09b00-3ee3-555e-8659-17bf326b9c3a
+  Delete  Microsoft.Insights/workbooks/869a516d-d8a1-5e9b-b42c-abf52d722d9c
+  Delete  Microsoft.Insights/workbooks/cc6e20a1-cb22-5dfb-ace3-2d5fc99e1a06
+  Delete  Microsoft.Insights/workbooks/d5f2decf-d9fa-52bf-94a0-c4f8c9678b95
+  Delete  the deployment record abstract-piece-workbook (the history entry, not a resource)
+  Keep    Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/Parser-a747a581-030c-585b-b7fe-0d56a851727b  (shared, or data)
+  Keep    Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/savedSearches/ASim_AbstractEvent  (shared, or data)
+
+About to change: delete 8 resource(s) of Workbooks Abstract Security for Microsoft Sentinel (all four)
+  OK     Removed Workbooks Abstract Security for Microsoft Sentinel (all four): 8 resource(s)
+
+Preview: removing Abstract Security - Ingestion errors
+  Delete  Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-8c0dfe7d-54e5-5356-8616-1709a3724040
+  Delete  Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/alertRules/8c0dfe7d-54e5-5356-8616-1709a3724040
+  Delete  the deployment record abstract-piece-rule-ingestion-errors (the history entry, not a resource)
+
+About to change: delete 2 resource(s) of Abstract Security - Ingestion errors
+  OK     Removed Abstract Security - Ingestion errors: 2 resource(s)
+
+Preview: removing Abstract Security - New source seen
+  Delete  Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-6126efee-c110-5e32-9653-e66192fc6c77
+  Delete  Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/alertRules/6126efee-c110-5e32-9653-e66192fc6c77
+  Delete  the deployment record abstract-piece-rule-new-source (the history entry, not a resource)
+
+About to change: delete 2 resource(s) of Abstract Security - New source seen
+  OK     Removed Abstract Security - New source seen: 2 resource(s)
+
+Preview: removing Abstract Security - Data stopped arriving
+  Delete  Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-a8979ebf-506b-5961-8d6a-14d6c6d04cbb
+  Delete  Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/alertRules/a8979ebf-506b-5961-8d6a-14d6c6d04cbb
+  Delete  the deployment record abstract-piece-rule-data-stopped (the history entry, not a resource)
+
+About to change: delete 2 resource(s) of Abstract Security - Data stopped arriving
+  OK     Removed Abstract Security - Data stopped arriving: 2 resource(s)
+
+Preview: removing Abstract Security - Finding
+  Delete  Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-39247486-937c-5d06-bb48-49211a154781
+  Delete  Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/alertRules/39247486-937c-5d06-bb48-49211a154781
+  Delete  the deployment record abstract-piece-rule-finding (the history entry, not a resource)
+
+About to change: delete 2 resource(s) of Abstract Security - Finding
+  OK     Removed Abstract Security - Finding: 2 resource(s)
+
+Preview: removing Abstract Security - Repeated auth failures followed by success
+  Delete  Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-7918c399-841e-5466-ade1-8dc5ac08a6c5
+  Delete  Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/alertRules/7918c399-841e-5466-ade1-8dc5ac08a6c5
+  Delete  the deployment record abstract-piece-rule-repeated-auth-failures (the history entry, not a resource)
+
+About to change: delete 2 resource(s) of Abstract Security - Repeated auth failures followed by success
+  OK     Removed Abstract Security - Repeated auth failures followed by success: 2 resource(s)
+
+Preview: removing Abstract Security - High or Critical event
+  Delete  Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-c0543ccb-b53d-5e56-917f-9210def2c413
+  Delete  Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/alertRules/c0543ccb-b53d-5e56-917f-9210def2c413
+  Delete  the deployment record abstract-piece-rule-high-or-critical (the history entry, not a resource)
+
+About to change: delete 2 resource(s) of Abstract Security - High or Critical event
+  OK     Removed Abstract Security - High or Critical event: 2 resource(s)
+
+Preview: removing Abstract Security - Rare or newly-seen product activity
+  Delete  Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/HuntingQuery-b0622120-583b-52dd-ad91-584ac3d09df4
+  Delete  the deployment record abstract-piece-hunt-rare-product (the history entry, not a resource)
+  Keep    Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/Parser-a747a581-030c-585b-b7fe-0d56a851727b  (shared, or data)
+  Keep    Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/savedSearches/Abstract_RareProduct  (shared, or data)
+  Keep    Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/savedSearches/ASim_AbstractEvent  (shared, or data)
+
+About to change: delete 1 resource(s) of Abstract Security - Rare or newly-seen product activity
+  OK     Removed Abstract Security - Rare or newly-seen product activity: 1 resource(s)
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T065305Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T065305Z.json
+{
+ "engine": "Az PowerShell",
+ "command": "content remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:53:18.1998990Z",
+   "section": "content",
+   "item": "parser",
+   "action": "remove",
+   "result": "changed",
+   "detail": "1 of 1 deleted"
+  },
+  {
+   "time": "2026-12-05T06:53:34.8782250Z",
+   "section": "content",
+   "item": "workbook",
+   "action": "remove",
+   "result": "changed",
+   "detail": "8 of 8 deleted"
+  },
+  {
+   "time": "2026-12-05T06:53:43.1512620Z",
+   "section": "content",
+   "item": "rule-ingestion-errors",
+   "action": "remove",
+   "result": "changed",
+   "detail": "2 of 2 deleted"
+  },
+  {
+   "time": "2026-12-05T06:53:53.1177170Z",
+   "section": "content",
+   "item": "rule-new-source",
+   "action": "remove",
+   "result": "changed",
+   "detail": "2 of 2 deleted"
+  },
+  {
+   "time": "2026-12-05T06:54:00.8651210Z",
+   "section": "content",
+   "item": "rule-data-stopped",
+   "action": "remove",
+   "result": "changed",
+   "detail": "2 of 2 deleted"
+  },
+  {
+   "time": "2026-12-05T06:54:08.4619820Z",
+   "section": "content",
+   "item": "rule-finding",
+   "action": "remove",
+   "result": "changed",
+   "detail": "2 of 2 deleted"
+  },
+  {
+   "time": "2026-12-05T06:54:16.4853190Z",
+   "section": "content",
+   "item": "rule-repeated-auth-failures",
+   "action": "remove",
+   "result": "changed",
+   "detail": "2 of 2 deleted"
+  },
+  {
+   "time": "2026-12-05T06:54:24.2674240Z",
+   "section": "content",
+   "item": "rule-high-or-critical",
+   "action": "remove",
+   "result": "changed",
+   "detail": "2 of 2 deleted"
+  },
+  {
+   "time": "2026-12-05T06:54:31.7127180Z",
+   "section": "content",
+   "item": "hunt-rare-product",
+   "action": "remove",
+   "result": "changed",
+   "detail": "1 of 1 deleted"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-05T06:53:12.0872940Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/metadata",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/Parser-a747a581-030c-585b-b7fe-0d56a851727b"
+  },
+  {
+   "time": "2026-12-05T06:53:18.1114720Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-piece-parser"
+  },
+  {
+   "time": "2026-12-05T06:53:23.3779160Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/metadata",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/Workbook-59e94ace-6acd-5732-a851-b59b4736b6f0"
+  },
+  {
+   "time": "2026-12-05T06:53:23.7729860Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/metadata",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/Workbook-8035733e-31c0-5561-b0b0-121fafff0c54"
+  },
+  {
+   "time": "2026-12-05T06:53:25.3591420Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/metadata",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/Workbook-92def374-f80c-5711-8a69-b6f73b6e486e"
+  },
+  {
+   "time": "2026-12-05T06:53:25.7335430Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/metadata",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/Workbook-e6ac7df5-deb4-5021-bcfa-4407638d801c"
+  },
+  {
+   "time": "2026-12-05T06:53:27.3406590Z",
+   "where": "azure",
+   "kind": "Microsoft.Insights/workbooks",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.Insights/workbooks/3dd09b00-3ee3-555e-8659-17bf326b9c3a"
+  },
+  {
+   "time": "2026-12-05T06:53:27.7761450Z",
+   "where": "azure",
+   "kind": "Microsoft.Insights/workbooks",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.Insights/workbooks/869a516d-d8a1-5e9b-b42c-abf52d722d9c"
+  },
+  {
+   "time": "2026-12-05T06:53:28.4643830Z",
+   "where": "azure",
+   "kind": "Microsoft.Insights/workbooks",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.Insights/workbooks/cc6e20a1-cb22-5dfb-ace3-2d5fc99e1a06"
+  },
+  {
+   "time": "2026-12-05T06:53:28.8955380Z",
+   "where": "azure",
+   "kind": "Microsoft.Insights/workbooks",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.Insights/workbooks/d5f2decf-d9fa-52bf-94a0-c4f8c9678b95"
+  },
+  {
+   "time": "2026-12-05T06:53:34.8752410Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-piece-workbook"
+  },
+  {
+   "time": "2026-12-05T06:53:36.7807960Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/metadata",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-8c0dfe7d-54e5-5356-8616-1709a3724040"
+  },
+  {
+   "time": "2026-12-05T06:53:37.1272220Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/alertRules",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/alertRules/8c0dfe7d-54e5-5356-8616-1709a3724040"
+  },
+  {
+   "time": "2026-12-05T06:53:43.1489340Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-piece-rule-ingestion-errors"
+  },
+  {
+   "time": "2026-12-05T06:53:44.7621350Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/metadata",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-6126efee-c110-5e32-9653-e66192fc6c77"
+  },
+  {
+   "time": "2026-12-05T06:53:47.3884910Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/alertRules",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/alertRules/6126efee-c110-5e32-9653-e66192fc6c77"
+  },
+  {
+   "time": "2026-12-05T06:53:53.1146050Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-piece-rule-new-source"
+  },
+  {
+   "time": "2026-12-05T06:53:54.5043920Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/metadata",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-a8979ebf-506b-5961-8d6a-14d6c6d04cbb"
+  },
+  {
+   "time": "2026-12-05T06:53:55.0206630Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/alertRules",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/alertRules/a8979ebf-506b-5961-8d6a-14d6c6d04cbb"
+  },
+  {
+   "time": "2026-12-05T06:54:00.8616510Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-piece-rule-data-stopped"
+  },
+  {
+   "time": "2026-12-05T06:54:02.3661750Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/metadata",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-39247486-937c-5d06-bb48-49211a154781"
+  },
+  {
+   "time": "2026-12-05T06:54:02.6834320Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/alertRules",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/alertRules/39247486-937c-5d06-bb48-49211a154781"
+  },
+  {
+   "time": "2026-12-05T06:54:08.4607150Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-piece-rule-finding"
+  },
+  {
+   "time": "2026-12-05T06:54:09.9882060Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/metadata",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-7918c399-841e-5466-ade1-8dc5ac08a6c5"
+  },
+  {
+   "time": "2026-12-05T06:54:10.5190860Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/alertRules",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/alertRules/7918c399-841e-5466-ade1-8dc5ac08a6c5"
+  },
+  {
+   "time": "2026-12-05T06:54:16.4840990Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-piece-rule-repeated-auth-failures"
+  },
+  {
+   "time": "2026-12-05T06:54:17.9244160Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/metadata",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-c0543ccb-b53d-5e56-917f-9210def2c413"
+  },
+  {
+   "time": "2026-12-05T06:54:18.4079410Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/alertRules",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/alertRules/c0543ccb-b53d-5e56-917f-9210def2c413"
+  },
+  {
+   "time": "2026-12-05T06:54:24.2667360Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-piece-rule-high-or-critical"
+  },
+  {
+   "time": "2026-12-05T06:54:25.9991530Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/metadata",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/HuntingQuery-b0622120-583b-52dd-ad91-584ac3d09df4"
+  },
+  {
+   "time": "2026-12-05T06:54:31.7086290Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-piece-hunt-rare-product"
+  }
+ ]
+}
+
+$ abstract-sentinel intake remove --items data-connector,intake --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T065440Z.log
+
+5. Data intake: remove
+
+Preview: removing Data collection (endpoint, rule, tables, routes)
+  Delete  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Authorization/roleAssignments/1cbce3af-21e6-5ba9-bb7e-d74bffb324b7
+  Delete  Microsoft.Insights/dataCollectionRules/abstract-dcr
+  Delete  Microsoft.Insights/dataCollectionEndpoints/abstract-dce
+  Delete  the deployment record abstract-sentinel-intake (the history entry, not a resource)
+  Keep    Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors  (shared, or data)
+  Keep    Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/tables/AbstractEventLogs_CL  (shared, or data)
+  Keep    Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/tables/OktaV2_CL  (shared, or data)
+
+About to change: delete 3 resource(s) of Data collection (endpoint, rule, tables, routes)
+  OK     Removed Data collection (endpoint, rule, tables, routes): 3 resource(s)
+
+Preview: removing Data connector page Abstract Security
+  Delete  Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/DataConnector-a05f654e-4beb-537f-bc76-a086be9a1df8
+  Delete  Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/dataConnectorDefinitions/AbstractSecurityConnector
+  Delete  the deployment record abstract-piece-data-connector (the history entry, not a resource)
+
+About to change: delete 2 resource(s) of Data connector page Abstract Security
+  OK     Removed Data connector page Abstract Security: 2 resource(s)
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T065440Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T065440Z.json
+{
+ "engine": "Az PowerShell",
+ "command": "intake remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:54:58.2895730Z",
+   "section": "intake",
+   "item": "intake",
+   "action": "remove",
+   "result": "changed",
+   "detail": "3 of 3 deleted"
+  },
+  {
+   "time": "2026-12-05T06:55:06.3933030Z",
+   "section": "intake",
+   "item": "data-connector",
+   "action": "remove",
+   "result": "changed",
+   "detail": "2 of 2 deleted"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-05T06:54:49.4335460Z",
+   "where": "azure",
+   "kind": "Microsoft.Authorization/roleAssignments",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Authorization/roleAssignments/1cbce3af-21e6-5ba9-bb7e-d74bffb324b7"
+  },
+  {
+   "time": "2026-12-05T06:54:50.4492570Z",
+   "where": "azure",
+   "kind": "Microsoft.Insights/dataCollectionRules",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr"
+  },
+  {
+   "time": "2026-12-05T06:54:52.0033240Z",
+   "where": "azure",
+   "kind": "Microsoft.Insights/dataCollectionEndpoints",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.Insights/dataCollectionEndpoints/abstract-dce"
+  },
+  {
+   "time": "2026-12-05T06:54:58.2714530Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-sentinel-intake"
+  },
+  {
+   "time": "2026-12-05T06:54:59.9651590Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/metadata",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/metadata/DataConnector-a05f654e-4beb-537f-bc76-a086be9a1df8"
+  },
+  {
+   "time": "2026-12-05T06:55:00.5677600Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/dataConnectorDefinitions",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws/providers/Microsoft.SecurityInsights/dataConnectorDefinitions/AbstractSecurityConnector"
+  },
+  {
+   "time": "2026-12-05T06:55:06.3899980Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-piece-data-connector"
+  }
+ ]
+}
+
+$ abstract-sentinel identity remove --items app,managed-identity --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T065522Z.log
+
+3. Identity: remove
+
+Preview (what-if)
+  Delete  managed identity abstract-sentinel-identity
+
+About to change: delete the managed identity abstract-sentinel-identity
+
+Preview (what-if)
+  Delete  Entra app abs-cli5-az-app (client ID 6ccbbc0c-062b-47ea-aaca-5255cfbd4ebc) and its service principal
+  Delete  it from the deleted items too, so nothing stays recoverable
+
+About to change: delete the app abs-cli5-az-app
+  OK     Deleted app abs-cli5-az-app
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T065522Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T065522Z.json
+{
+ "engine": "Az PowerShell",
+ "command": "identity remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:55:34.3908510Z",
+   "section": "identity",
+   "item": "managed-identity",
+   "action": "remove",
+   "result": "changed",
+   "detail": "abstract-sentinel-identity"
+  },
+  {
+   "time": "2026-12-05T06:55:38.8495520Z",
+   "section": "identity",
+   "item": "app",
+   "action": "remove",
+   "result": "changed",
+   "detail": "deleted 6ccbbc0c-062b-47ea-aaca-5255cfbd4ebc, permanently"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-05T06:55:34.3520280Z",
+   "where": "azure",
+   "kind": "managedIdentity",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-sentinel-identity"
+  },
+  {
+   "time": "2026-12-05T06:55:38.8327560Z",
+   "where": "azure",
+   "kind": "entraApp",
+   "id": "e99bda43-bfc2-4169-9982-d3538afc1f74"
+  }
+ ]
+}
+
+$ abstract-sentinel playbooks remove --items keyvault --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T065546Z.log
+
+7. Playbooks: remove
+
+Preview (what-if)
+  Delete  Key Vault abs5az03906f and its secrets
+  Purge   the deleted vault, so the name is free and nothing stays recoverable
+
+About to change: delete and purge the Key Vault abs5az03906f
+  OK     Deleted Key Vault abs5az03906f and purged it
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T065546Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T065546Z.json
+{
+ "engine": "Az PowerShell",
+ "command": "playbooks remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:56:08.3433230Z",
+   "section": "playbooks",
+   "item": "keyvault",
+   "action": "remove",
+   "result": "changed",
+   "detail": "deleted and purged"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-05T06:55:54.7949880Z",
+   "where": "azure",
+   "kind": "keyVault",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.KeyVault/vaults/abs5az03906f"
+  },
+  {
+   "time": "2026-12-05T06:56:08.3299340Z",
+   "where": "azure",
+   "kind": "keyVaultPurge",
+   "id": "abs5az03906f"
+  }
+ ]
+}
+
+$ abstract-sentinel workspace remove --items workspace --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T065616Z.log
+
+4. Workspace: remove
+
+Preview (what-if)
+  Delete  workspace abs-cli5-az-ws and all of its data, permanently (no 14-day recovery)
+
+About to change: delete the workspace abs-cli5-az-ws permanently
+  OK     Deleted workspace abs-cli5-az-ws
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T065616Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T065616Z.json
+{
+ "engine": "Az PowerShell",
+ "command": "workspace remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:56:42.5926330Z",
+   "section": "workspace",
+   "item": "workspace",
+   "action": "remove",
+   "result": "changed",
+   "detail": "abs-cli5-az-ws"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-05T06:56:42.5724050Z",
+   "where": "azure",
+   "kind": "workspace",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws"
+  }
+ ]
+}
+
+$ abstract-sentinel workspace remove --items resource-group --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T065648Z.log
+
+4. Workspace: remove
+
+Preview (what-if)
+  Delete  resource group abs-cli5-az-12050555 and everything in it:
+            Microsoft.OperationsManagement/solutions SecurityInsights(abs-cli5-az-ws)
+            Microsoft.Web/customApis Abstract-Security-API
+            Microsoft.Web/connections azuresentinel-Abstract-Enrich-Incident
+            Microsoft.Web/connections abstractsecurity-Abstract-Enrich-Incident
+            Microsoft.Logic/workflows Abstract-Enrich-Incident
+            Microsoft.Web/connections azuresentinel-Abstract-Verdict
+            Microsoft.Web/connections abstractsecurity-Abstract-Verdict
+            Microsoft.Logic/workflows Abstract-Verdict
+            Microsoft.Web/connections azuresentinel-Abstract-Tune-At-Source
+            Microsoft.Web/connections abstractsecurity-Abstract-Tune-At-Source
+            Microsoft.Logic/workflows Abstract-Tune-At-Source
+
+About to change: delete the resource group abs-cli5-az-12050555 and everything in it
+  OK     Deleted resource group abs-cli5-az-12050555
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T065648Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T065648Z.json
+{
+ "engine": "Az PowerShell",
+ "command": "workspace remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:57:57.5977900Z",
+   "section": "workspace",
+   "item": "resource-group",
+   "action": "remove",
+   "result": "changed",
+   "detail": "abs-cli5-az-12050555, 11 resource(s), HTTP 200"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-05T06:57:57.5266070Z",
+   "where": "azure",
+   "kind": "resourceGroup",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555"
+  }
+ ]
+}
+
+$ abstract-sentinel workspace status
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Az PowerShell
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-az-12050555
+  Workspace        abs-cli5-az-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T065807Z.log
+
+4. Workspace: status
+  resource-group not installed no resource group abs-cli5-az-12050555
+  workspace not installed no workspace abs-cli5-az-ws in abs-cli5-az-12050555
+  sentinel not installed no workspace yet
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/az/abstract-sentinel-20261205T065807Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T065807Z.json
+{
+ "engine": "Az PowerShell",
+ "command": "workspace status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:58:12.8052470Z",
+   "section": "workspace",
+   "item": "resource-group",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no resource group abs-cli5-az-12050555"
+  },
+  {
+   "time": "2026-12-05T06:58:13.1766960Z",
+   "section": "workspace",
+   "item": "workspace",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no workspace abs-cli5-az-ws in abs-cli5-az-12050555"
+  },
+  {
+   "time": "2026-12-05T06:58:16.9995860Z",
+   "section": "workspace",
+   "item": "sentinel",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no workspace yet"
+  }
+ ],
+ "created": [],
+ "removed": []
+}

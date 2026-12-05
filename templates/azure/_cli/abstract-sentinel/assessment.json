@@ -34,9 +34,9 @@
    "file": "abstract-cost.json",
    "content_id": "e6ac7df5-deb4-5021-bcfa-4407638d801c"
   },
-  "discovery": {
+  "assessment": {
    "title": "Abstract Security for Microsoft Sentinel: Discovery & Assessment",
-   "file": "abstract-discovery.json",
+   "file": "abstract-assessment.json",
    "content_id": "59e94ace-6acd-5732-a851-b59b4736b6f0"
   }
  },
@@ -406,7 +406,66 @@
    "tab": "firing",
    "title": "Every rule with its alerts and closures (Measured)",
    "engine": "merge",
-   "query": "{\"version\": \"Merge/1.0\", \"merges\": [{\"id\": \"1d366b7f-4bf4-54d8-a260-e9ee46129cc7\", \"mergeType\": \"leftouter\", \"leftTable\": \"d-rules-data\", \"rightTable\": \"d-alerts-data\", \"leftColumn\": \"RuleId\", \"rightColumn\": \"RuleId\"}], \"projectRename\": [{\"originalName\": \"[d-rules-data].Rule\", \"mergedName\": \"Rule\", \"fromId\": \"1d366b7f-4bf4-54d8-a260-e9ee46129cc7\"}, {\"originalName\": \"[d-rules-data].Kind\", \"mergedName\": \"Kind\", \"fromId\": \"1d366b7f-4bf4-54d8-a260-e9ee46129cc7\"}, {\"originalName\": \"[d-rules-data].Enabled\", \"mergedName\": \"Enabled\", \"fromId\": \"1d366b7f-4bf4-54d8-a260-e9ee46129cc7\"}, {\"originalName\": \"[d-rules-data].Severity\", \"mergedName\": \"Severity\", \"fromId\": \"1d366b7f-4bf4-54d8-a260-e9ee46129cc7\"}, {\"originalName\": \"[d-alerts-data].Alerts\", \"mergedName\": \"Alerts\", \"fromId\": \"1d366b7f-4bf4-54d8-a260-e9ee46129cc7\"}, {\"originalName\": \"[d-alerts-data].Closed\", \"mergedName\": \"Closed\", \"fromId\": \"1d366b7f-4bf4-54d8-a260-e9ee46129cc7\"}, {\"originalName\": \"[d-alerts-data].False or benign\", \"mergedName\": \"False or benign\", \"fromId\": \"1d366b7f-4bf4-54d8-a260-e9ee46129cc7\"}, {\"originalName\": \"[d-alerts-data].FP %\", \"mergedName\": \"FP %\", \"fromId\": \"1d366b7f-4bf4-54d8-a260-e9ee46129cc7\"}, {\"originalName\": \"[d-alerts-data].LastAlert\", \"mergedName\": \"Last alert\", \"fromId\": \"1d366b7f-4bf4-54d8-a260-e9ee46129cc7\"}]}",
+   "query": {
+    "version": "Merge/1.0",
+    "merges": [
+     {
+      "id": "1d366b7f-4bf4-54d8-a260-e9ee46129cc7",
+      "mergeType": "leftouter",
+      "leftTable": "d-rules-data",
+      "rightTable": "d-alerts-data",
+      "leftColumn": "RuleId",
+      "rightColumn": "RuleId"
+     }
+    ],
+    "projectRename": [
+     {
+      "originalName": "[d-rules-data].Rule",
+      "mergedName": "Rule",
+      "fromId": "1d366b7f-4bf4-54d8-a260-e9ee46129cc7"
+     },
+     {
+      "originalName": "[d-rules-data].Kind",
+      "mergedName": "Kind",
+      "fromId": "1d366b7f-4bf4-54d8-a260-e9ee46129cc7"
+     },
+     {
+      "originalName": "[d-rules-data].Enabled",
+      "mergedName": "Enabled",
+      "fromId": "1d366b7f-4bf4-54d8-a260-e9ee46129cc7"
+     },
+     {
+      "originalName": "[d-rules-data].Severity",
+      "mergedName": "Severity",
+      "fromId": "1d366b7f-4bf4-54d8-a260-e9ee46129cc7"
+     },
+     {
+      "originalName": "[d-alerts-data].Alerts",
+      "mergedName": "Alerts",
+      "fromId": "1d366b7f-4bf4-54d8-a260-e9ee46129cc7"
+     },
+     {
+      "originalName": "[d-alerts-data].Closed",
+      "mergedName": "Closed",
+      "fromId": "1d366b7f-4bf4-54d8-a260-e9ee46129cc7"
+     },
+     {
+      "originalName": "[d-alerts-data].False or benign",
+      "mergedName": "False or benign",
+      "fromId": "1d366b7f-4bf4-54d8-a260-e9ee46129cc7"
+     },
+     {
+      "originalName": "[d-alerts-data].FP %",
+      "mergedName": "FP %",
+      "fromId": "1d366b7f-4bf4-54d8-a260-e9ee46129cc7"
+     },
+     {
+      "originalName": "[d-alerts-data].LastAlert",
+      "mergedName": "Last alert",
+      "fromId": "1d366b7f-4bf4-54d8-a260-e9ee46129cc7"
+     }
+    ]
+   },
    "visualization": "table",
    "next_step": "Enabled rules with no alert: check their tables. Rules with FP % above 50: tune or retire.",
    "empty_means": "No analytics rule.",
@@ -713,7 +772,7 @@
    "tab": "volume",
    "title": "Billable GB per table and source family",
    "engine": "la",
-   "query": "let days = max_of(1.0, ({TimeRange:end} - {TimeRange:start}) / 1d);\nUsage\n| where TimeGenerated {TimeRange}\n| summarize Billable = sumif(Quantity, IsBillable) / 1000.0, Free = sumif(Quantity, not(IsBillable)) / 1000.0 by Table = DataType\n| extend Family = case(Table in ('SecurityEvent', 'WindowsEvent', 'Event', 'WindowsFirewall', 'SysmonEvent') or Table startswith 'ASimProcess' or Table startswith 'ASimRegistry' or Table startswith 'ASimFile', 'Windows and endpoint',\n     Table startswith 'Device' or Table startswith 'Email' or Table startswith 'Identity' or Table in ('CloudAppEvents', 'AlertInfo', 'AlertEvidence', 'UrlClickEvents', 'OfficeActivity'), 'Defender and Microsoft 365',\n     Table in ('AzureActivity', 'AzureDiagnostics', 'SigninLogs', 'AADNonInteractiveUserSignInLogs', 'AuditLogs', 'AADServicePrincipalSignInLogs', 'AADManagedIdentitySignInLogs', 'MicrosoftGraphActivityLogs') or Table startswith 'AZ' or Table startswith 'Storage' or Table startswith 'AKS', 'Azure and Entra ID',\n     Table in ('CommonSecurityLog', 'Syslog') or Table startswith 'ASimNetwork' or Table startswith 'ASimDns' or Table startswith 'ASimWeb' or Table startswith 'AWSVPC', 'Network, CEF and Syslog',\n     Table endswith '_CL', 'Custom and SaaS (_CL)',\n     Table in ('SecurityAlert', 'SecurityIncident', 'SentinelHealth', 'SentinelAudit', 'Usage', 'Operation', 'Heartbeat'), 'Sentinel and workspace',\n     'Other')\n| extend ['Billable GB a day'] = round(Billable / days, 3), ['Free GB a day'] = round(Free / days, 3),\n         ['USD a month (Modelled)'] = round(Billable / days * todouble('{PricePerGB}') * 30.4, 0)\n| extend ['Next step'] = case(Billable == 0, 'Free: keep',\n                              ['Billable GB a day'] > 10 and Family in ('Network, CEF and Syslog', 'Windows and endpoint'), 'Large and verbose: reduce or route to a lower tier (see Routing options)',\n                              ['Billable GB a day'] > 10, 'Large: check which rules read it before moving it',\n                              'Small: no action')\n| project Table, Family, ['Billable GB a day'], ['Free GB a day'], ['USD a month (Modelled)'], ['Next step']\n| order by ['Billable GB a day'] desc",
+   "query": "let days = max_of(1.0, ({TimeRange:end} - {TimeRange:start}) / 1d);\nUsage\n| where TimeGenerated {TimeRange}\n| summarize Billable = sumif(Quantity, IsBillable) / 1000.0, Free = sumif(Quantity, not(IsBillable)) / 1000.0 by Table = DataType\n| extend Family = case(Table in ('SecurityEvent', 'WindowsEvent', 'Event', 'WindowsFirewall', 'SysmonEvent') or Table startswith 'ASimProcess' or Table startswith 'ASimRegistry' or Table startswith 'ASimFile', 'Windows and endpoint',\n     Table startswith 'Device' or Table startswith 'Email' or Table startswith 'Identity' or Table in ('CloudAppEvents', 'AlertInfo', 'AlertEvidence', 'UrlClickEvents', 'OfficeActivity'), 'Defender and Microsoft 365',\n     Table in ('AzureActivity', 'AzureDiagnostics', 'SigninLogs', 'AADNonInteractiveUserSignInLogs', 'AuditLogs', 'AADServicePrincipalSignInLogs', 'AADManagedIdentitySignInLogs', 'MicrosoftGraphActivityLogs') or Table startswith 'AZ' or Table startswith 'Storage' or Table startswith 'AKS', 'Azure and Entra ID',\n     Table in ('CommonSecurityLog', 'Syslog') or Table startswith 'ASimNetwork' or Table startswith 'ASimDns' or Table startswith 'ASimWeb' or Table startswith 'AWSVPC', 'Network, CEF and Syslog',\n     Table endswith '_CL', 'Custom and SaaS (_CL)',\n     Table in ('SecurityAlert', 'SecurityIncident', 'SentinelHealth', 'SentinelAudit', 'Usage', 'Operation', 'Heartbeat'), 'Sentinel and workspace',\n     Table startswith 'ASim', 'Normalized (ASIM)',\n     'Other')\n| extend ['Billable GB a day'] = round(Billable / days, 3), ['Free GB a day'] = round(Free / days, 3),\n         ['USD a month (Modelled)'] = round(Billable / days * todouble('{PricePerGB}') * 30.4, 0)\n| extend ['Next step'] = case(Billable == 0, 'Free: keep',\n                              ['Billable GB a day'] > 10 and Family in ('Network, CEF and Syslog', 'Windows and endpoint'), 'Large and verbose: reduce or route to a lower tier (see Routing options)',\n                              ['Billable GB a day'] > 10, 'Large: check which rules read it before moving it',\n                              'Small: no action')\n| project Table, Family, ['Billable GB a day'], ['Free GB a day'], ['USD a month (Modelled)'], ['Next step']\n| order by ['Billable GB a day'] desc",
    "visualization": "table",
    "next_step": "Reduce or re-tier the largest verbose tables.",
    "empty_means": "Usage has no rows in this range.",
@@ -728,7 +787,7 @@
    "tab": "volume",
    "title": "Billable GB per day by family",
    "engine": "la",
-   "query": "Usage\n| where TimeGenerated {TimeRange} and IsBillable\n| extend Table = DataType\n| extend Family = case(Table in ('SecurityEvent', 'WindowsEvent', 'Event', 'WindowsFirewall', 'SysmonEvent') or Table startswith 'ASimProcess' or Table startswith 'ASimRegistry' or Table startswith 'ASimFile', 'Windows and endpoint',\n     Table startswith 'Device' or Table startswith 'Email' or Table startswith 'Identity' or Table in ('CloudAppEvents', 'AlertInfo', 'AlertEvidence', 'UrlClickEvents', 'OfficeActivity'), 'Defender and Microsoft 365',\n     Table in ('AzureActivity', 'AzureDiagnostics', 'SigninLogs', 'AADNonInteractiveUserSignInLogs', 'AuditLogs', 'AADServicePrincipalSignInLogs', 'AADManagedIdentitySignInLogs', 'MicrosoftGraphActivityLogs') or Table startswith 'AZ' or Table startswith 'Storage' or Table startswith 'AKS', 'Azure and Entra ID',\n     Table in ('CommonSecurityLog', 'Syslog') or Table startswith 'ASimNetwork' or Table startswith 'ASimDns' or Table startswith 'ASimWeb' or Table startswith 'AWSVPC', 'Network, CEF and Syslog',\n     Table endswith '_CL', 'Custom and SaaS (_CL)',\n     Table in ('SecurityAlert', 'SecurityIncident', 'SentinelHealth', 'SentinelAudit', 'Usage', 'Operation', 'Heartbeat'), 'Sentinel and workspace',\n     'Other')\n| summarize GB = round(sum(Quantity) / 1000.0, 3) by bin(StartTime, 1d), Family",
+   "query": "Usage\n| where TimeGenerated {TimeRange} and IsBillable\n| extend Table = DataType\n| extend Family = case(Table in ('SecurityEvent', 'WindowsEvent', 'Event', 'WindowsFirewall', 'SysmonEvent') or Table startswith 'ASimProcess' or Table startswith 'ASimRegistry' or Table startswith 'ASimFile', 'Windows and endpoint',\n     Table startswith 'Device' or Table startswith 'Email' or Table startswith 'Identity' or Table in ('CloudAppEvents', 'AlertInfo', 'AlertEvidence', 'UrlClickEvents', 'OfficeActivity'), 'Defender and Microsoft 365',\n     Table in ('AzureActivity', 'AzureDiagnostics', 'SigninLogs', 'AADNonInteractiveUserSignInLogs', 'AuditLogs', 'AADServicePrincipalSignInLogs', 'AADManagedIdentitySignInLogs', 'MicrosoftGraphActivityLogs') or Table startswith 'AZ' or Table startswith 'Storage' or Table startswith 'AKS', 'Azure and Entra ID',\n     Table in ('CommonSecurityLog', 'Syslog') or Table startswith 'ASimNetwork' or Table startswith 'ASimDns' or Table startswith 'ASimWeb' or Table startswith 'AWSVPC', 'Network, CEF and Syslog',\n     Table endswith '_CL', 'Custom and SaaS (_CL)',\n     Table in ('SecurityAlert', 'SecurityIncident', 'SentinelHealth', 'SentinelAudit', 'Usage', 'Operation', 'Heartbeat'), 'Sentinel and workspace',\n     Table startswith 'ASim', 'Normalized (ASIM)',\n     'Other')\n| summarize GB = round(sum(Quantity) / 1000.0, 3) by bin(StartTime, 1d), Family",
    "visualization": "barchart",
    "next_step": "Watch for families that grow without a new source.",
    "empty_means": "No billable data in this range.",
@@ -959,7 +1018,7 @@
    "tab": "routing",
    "title": "Where each family's data could land, and what it costs (Modelled)",
    "engine": "la",
-   "query": "let days = max_of(1.0, ({TimeRange:end} - {TimeRange:start}) / 1d);\nlet price = datatable(Tier:string, IngestUsdPerGb:real, RetentionUsdPerGbMonth:real)['analytics', 4.3, 0.1, 'basic', 1.5, 0.02, 'auxiliary', 0.1, 0.02, 'lake', 0.15, 0.0043];\nlet analytics = todouble('{PricePerGB}');\nlet basic = toscalar(price | where Tier == 'basic' | project IngestUsdPerGb);\nlet aux = toscalar(price | where Tier == 'auxiliary' | project IngestUsdPerGb);\nlet lake = toscalar(price | where Tier == 'lake' | project IngestUsdPerGb);\nUsage\n| where TimeGenerated {TimeRange} and IsBillable\n| extend Table = DataType\n| extend Family = case(Table in ('SecurityEvent', 'WindowsEvent', 'Event', 'WindowsFirewall', 'SysmonEvent') or Table startswith 'ASimProcess' or Table startswith 'ASimRegistry' or Table startswith 'ASimFile', 'Windows and endpoint',\n     Table startswith 'Device' or Table startswith 'Email' or Table startswith 'Identity' or Table in ('CloudAppEvents', 'AlertInfo', 'AlertEvidence', 'UrlClickEvents', 'OfficeActivity'), 'Defender and Microsoft 365',\n     Table in ('AzureActivity', 'AzureDiagnostics', 'SigninLogs', 'AADNonInteractiveUserSignInLogs', 'AuditLogs', 'AADServicePrincipalSignInLogs', 'AADManagedIdentitySignInLogs', 'MicrosoftGraphActivityLogs') or Table startswith 'AZ' or Table startswith 'Storage' or Table startswith 'AKS', 'Azure and Entra ID',\n     Table in ('CommonSecurityLog', 'Syslog') or Table startswith 'ASimNetwork' or Table startswith 'ASimDns' or Table startswith 'ASimWeb' or Table startswith 'AWSVPC', 'Network, CEF and Syslog',\n     Table endswith '_CL', 'Custom and SaaS (_CL)',\n     Table in ('SecurityAlert', 'SecurityIncident', 'SentinelHealth', 'SentinelAudit', 'Usage', 'Operation', 'Heartbeat'), 'Sentinel and workspace',\n     'Other')\n| summarize ['GB a day'] = round(sum(Quantity) / 1000.0 / days, 3), Tables = make_set(Table, 8) by Family\n| extend ['Vendor or ASIM table, Analytics'] = round(['GB a day'] * analytics * 30.4, 0),\n         ['Abstract custom table, Analytics'] = round(['GB a day'] * analytics * 30.4, 0),\n         ['Basic plan'] = round(['GB a day'] * basic * 30.4, 0),\n         ['Auxiliary plan'] = round(['GB a day'] * aux * 30.4, 0),\n         ['Data lake tier only'] = round(['GB a day'] * lake * 30.4, 0)\n| extend ['Gives up when moved off Analytics'] = case(Family == 'Defender and Microsoft 365', 'Defender correlation and advanced hunting read these in Defender; keep them where Defender writes them',\n                                                      Family == 'Windows and endpoint', 'Windows Security Events rules and UEBA read SecurityEvent; Auxiliary stops their alerts',\n                                                      Family == 'Azure and Entra ID', 'Entra ID rules and UEBA read sign-in logs; keep sign-ins in Analytics',\n                                                      Family == 'Network, CEF and Syslog', 'Vendor solution rules read CommonSecurityLog; Basic keeps simple alerts only',\n                                                      'Custom rules on these tables stop alerting on Auxiliary')\n| project Family, ['GB a day'], ['Vendor or ASIM table, Analytics'], ['Abstract custom table, Analytics'], ['Basic plan'], ['Auxiliary plan'], ['Data lake tier only'], ['Gives up when moved off Analytics'], Tables\n| order by ['GB a day'] desc",
+   "query": "let days = max_of(1.0, ({TimeRange:end} - {TimeRange:start}) / 1d);\nlet price = datatable(Tier:string, IngestUsdPerGb:real, RetentionUsdPerGbMonth:real)['analytics', 4.3, 0.1, 'basic', 1.5, 0.02, 'auxiliary', 0.1, 0.02, 'lake', 0.15, 0.0043];\nlet analytics = todouble('{PricePerGB}');\nlet basic = toscalar(price | where Tier == 'basic' | project IngestUsdPerGb);\nlet aux = toscalar(price | where Tier == 'auxiliary' | project IngestUsdPerGb);\nlet lake = toscalar(price | where Tier == 'lake' | project IngestUsdPerGb);\nUsage\n| where TimeGenerated {TimeRange} and IsBillable\n| extend Table = DataType\n| extend Family = case(Table in ('SecurityEvent', 'WindowsEvent', 'Event', 'WindowsFirewall', 'SysmonEvent') or Table startswith 'ASimProcess' or Table startswith 'ASimRegistry' or Table startswith 'ASimFile', 'Windows and endpoint',\n     Table startswith 'Device' or Table startswith 'Email' or Table startswith 'Identity' or Table in ('CloudAppEvents', 'AlertInfo', 'AlertEvidence', 'UrlClickEvents', 'OfficeActivity'), 'Defender and Microsoft 365',\n     Table in ('AzureActivity', 'AzureDiagnostics', 'SigninLogs', 'AADNonInteractiveUserSignInLogs', 'AuditLogs', 'AADServicePrincipalSignInLogs', 'AADManagedIdentitySignInLogs', 'MicrosoftGraphActivityLogs') or Table startswith 'AZ' or Table startswith 'Storage' or Table startswith 'AKS', 'Azure and Entra ID',\n     Table in ('CommonSecurityLog', 'Syslog') or Table startswith 'ASimNetwork' or Table startswith 'ASimDns' or Table startswith 'ASimWeb' or Table startswith 'AWSVPC', 'Network, CEF and Syslog',\n     Table endswith '_CL', 'Custom and SaaS (_CL)',\n     Table in ('SecurityAlert', 'SecurityIncident', 'SentinelHealth', 'SentinelAudit', 'Usage', 'Operation', 'Heartbeat'), 'Sentinel and workspace',\n     Table startswith 'ASim', 'Normalized (ASIM)',\n     'Other')\n| summarize ['GB a day'] = round(sum(Quantity) / 1000.0 / days, 3), Tables = make_set(Table, 8) by Family\n| extend ['Vendor or ASIM table, Analytics'] = round(['GB a day'] * analytics * 30.4, 0),\n         ['Abstract custom table, Analytics'] = round(['GB a day'] * analytics * 30.4, 0),\n         ['Basic plan'] = round(['GB a day'] * basic * 30.4, 0),\n         ['Auxiliary plan'] = round(['GB a day'] * aux * 30.4, 0),\n         ['Data lake tier only'] = round(['GB a day'] * lake * 30.4, 0)\n| extend ['Gives up when moved off Analytics'] = case(Family == 'Defender and Microsoft 365', 'Defender correlation and advanced hunting read these in Defender; keep them where Defender writes them',\n                                                      Family == 'Windows and endpoint', 'Windows Security Events rules and UEBA read SecurityEvent; Auxiliary stops their alerts',\n                                                      Family == 'Azure and Entra ID', 'Entra ID rules and UEBA read sign-in logs; keep sign-ins in Analytics',\n                                                      Family == 'Network, CEF and Syslog', 'Vendor solution rules read CommonSecurityLog; Basic keeps simple alerts only',\n                                                      'Custom rules on these tables stop alerting on Auxiliary')\n| project Family, ['GB a day'], ['Vendor or ASIM table, Analytics'], ['Abstract custom table, Analytics'], ['Basic plan'], ['Auxiliary plan'], ['Data lake tier only'], ['Gives up when moved off Analytics'], Tables\n| order by ['GB a day'] desc",
    "visualization": "table",
    "next_step": "Move the families whose rules you can rewrite or retire; keep Defender and identity data in Analytics.",
    "empty_means": "No billable data in this range.",
@@ -989,7 +1048,7 @@
    "tab": "scenarios",
    "title": "Four scenarios at this workspace's volume (Modelled)",
    "engine": "la",
-   "query": "let days = max_of(1.0, ({TimeRange:end} - {TimeRange:start}) / 1d);\nlet price = datatable(Tier:string, IngestUsdPerGb:real, RetentionUsdPerGbMonth:real)['analytics', 4.3, 0.1, 'basic', 1.5, 0.02, 'auxiliary', 0.1, 0.02, 'lake', 0.15, 0.0043];\nlet analytics = todouble('{PricePerGB}');\nlet aux = toscalar(price | where Tier == 'auxiliary' | project IngestUsdPerGb);\nlet red = todouble('{ReductionPct}') / 100.0;\nlet keep = todouble('{KeepPct}') / 100.0;\nlet u = Usage | where TimeGenerated {TimeRange} and IsBillable | extend Table = DataType | extend Family = case(Table in ('SecurityEvent', 'WindowsEvent', 'Event', 'WindowsFirewall', 'SysmonEvent') or Table startswith 'ASimProcess' or Table startswith 'ASimRegistry' or Table startswith 'ASimFile', 'Windows and endpoint',\n     Table startswith 'Device' or Table startswith 'Email' or Table startswith 'Identity' or Table in ('CloudAppEvents', 'AlertInfo', 'AlertEvidence', 'UrlClickEvents', 'OfficeActivity'), 'Defender and Microsoft 365',\n     Table in ('AzureActivity', 'AzureDiagnostics', 'SigninLogs', 'AADNonInteractiveUserSignInLogs', 'AuditLogs', 'AADServicePrincipalSignInLogs', 'AADManagedIdentitySignInLogs', 'MicrosoftGraphActivityLogs') or Table startswith 'AZ' or Table startswith 'Storage' or Table startswith 'AKS', 'Azure and Entra ID',\n     Table in ('CommonSecurityLog', 'Syslog') or Table startswith 'ASimNetwork' or Table startswith 'ASimDns' or Table startswith 'ASimWeb' or Table startswith 'AWSVPC', 'Network, CEF and Syslog',\n     Table endswith '_CL', 'Custom and SaaS (_CL)',\n     Table in ('SecurityAlert', 'SecurityIncident', 'SentinelHealth', 'SentinelAudit', 'Usage', 'Operation', 'Heartbeat'), 'Sentinel and workspace',\n     'Other');\nlet gb = toscalar(u | summarize sum(Quantity) / 1000.0 / days);\nlet keepFamilies = toscalar(u | where Family in ('Defender and Microsoft 365', 'Azure and Entra ID') | summarize sum(Quantity) / 1000.0 / days);\nlet alerts = toscalar(SecurityAlert | where TimeGenerated {TimeRange} | summarize sum(_BilledSize) / 1e9 / days);\ndatatable(Order:int, Scenario:string, Changes:string)[\n 0, 'Today', 'Measured volume at the Analytics price',\n 1, '1. Reduce and shape before ingest', 'Everything still reaches Sentinel, after the reduction rate you set',\n 2, '2. Abstract as first tier', 'Sentinel receives findings plus the raw share you keep for rules, hunting and compliance',\n 3, '3. Keep Sentinel, re-tier', 'Defender, Microsoft 365, Azure and Entra ID stay in Analytics; everything else moves to Auxiliary',\n 4, '4. Phased', 'Step 1 is scenario 1; step 2 moves detections (Portability tab) and lowers to scenario 2; step 3 optionally retires Sentinel ingestion']\n| extend ['GB a day into Analytics'] = case(Order == 0, gb, Order == 1, gb * (1 - red), Order == 2, gb * keep + alerts, Order == 3, keepFamilies, Order == 4, gb * (1 - red), real(null)),\n         ['GB a day into Auxiliary'] = case(Order == 3, gb - keepFamilies, 0.0)\n| extend ['USD a month (Modelled)'] = round((['GB a day into Analytics'] * analytics + ['GB a day into Auxiliary'] * aux) * 30.4, 0)\n| extend ['Change vs today'] = round(['USD a month (Modelled)'] - toscalar(print round(gb * analytics * 30.4, 0)), 0)\n| project Scenario, ['GB a day into Analytics'] = round(['GB a day into Analytics'], 2), ['GB a day into Auxiliary'] = round(['GB a day into Auxiliary'], 2), ['USD a month (Modelled)'], ['Change vs today'], Changes\n| order by Scenario asc",
+   "query": "let days = max_of(1.0, ({TimeRange:end} - {TimeRange:start}) / 1d);\nlet price = datatable(Tier:string, IngestUsdPerGb:real, RetentionUsdPerGbMonth:real)['analytics', 4.3, 0.1, 'basic', 1.5, 0.02, 'auxiliary', 0.1, 0.02, 'lake', 0.15, 0.0043];\nlet analytics = todouble('{PricePerGB}');\nlet aux = toscalar(price | where Tier == 'auxiliary' | project IngestUsdPerGb);\nlet red = todouble('{ReductionPct}') / 100.0;\nlet keep = todouble('{KeepPct}') / 100.0;\nlet u = Usage | where TimeGenerated {TimeRange} and IsBillable | extend Table = DataType | extend Family = case(Table in ('SecurityEvent', 'WindowsEvent', 'Event', 'WindowsFirewall', 'SysmonEvent') or Table startswith 'ASimProcess' or Table startswith 'ASimRegistry' or Table startswith 'ASimFile', 'Windows and endpoint',\n     Table startswith 'Device' or Table startswith 'Email' or Table startswith 'Identity' or Table in ('CloudAppEvents', 'AlertInfo', 'AlertEvidence', 'UrlClickEvents', 'OfficeActivity'), 'Defender and Microsoft 365',\n     Table in ('AzureActivity', 'AzureDiagnostics', 'SigninLogs', 'AADNonInteractiveUserSignInLogs', 'AuditLogs', 'AADServicePrincipalSignInLogs', 'AADManagedIdentitySignInLogs', 'MicrosoftGraphActivityLogs') or Table startswith 'AZ' or Table startswith 'Storage' or Table startswith 'AKS', 'Azure and Entra ID',\n     Table in ('CommonSecurityLog', 'Syslog') or Table startswith 'ASimNetwork' or Table startswith 'ASimDns' or Table startswith 'ASimWeb' or Table startswith 'AWSVPC', 'Network, CEF and Syslog',\n     Table endswith '_CL', 'Custom and SaaS (_CL)',\n     Table in ('SecurityAlert', 'SecurityIncident', 'SentinelHealth', 'SentinelAudit', 'Usage', 'Operation', 'Heartbeat'), 'Sentinel and workspace',\n     Table startswith 'ASim', 'Normalized (ASIM)',\n     'Other');\nlet gb = toscalar(u | summarize sum(Quantity) / 1000.0 / days);\nlet keepFamilies = toscalar(u | where Family in ('Defender and Microsoft 365', 'Azure and Entra ID') | summarize sum(Quantity) / 1000.0 / days);\nlet alerts = toscalar(SecurityAlert | where TimeGenerated {TimeRange} | summarize sum(_BilledSize) / 1e9 / days);\ndatatable(Order:int, Scenario:string, Changes:string)[\n 0, 'Today', 'Measured volume at the Analytics price',\n 1, '1. Reduce and shape before ingest', 'Everything still reaches Sentinel, after the reduction rate you set',\n 2, '2. Abstract as first tier', 'Sentinel receives findings plus the raw share you keep for rules, hunting and compliance',\n 3, '3. Keep Sentinel, re-tier', 'Defender, Microsoft 365, Azure and Entra ID stay in Analytics; everything else moves to Auxiliary',\n 4, '4. Phased', 'Step 1 is scenario 1; step 2 moves detections (Portability tab) and lowers to scenario 2; step 3 optionally retires Sentinel ingestion']\n| extend ['GB a day into Analytics'] = case(Order == 0, gb, Order == 1, gb * (1 - red), Order == 2, gb * keep + alerts, Order == 3, keepFamilies, Order == 4, gb * (1 - red), real(null)),\n         ['GB a day into Auxiliary'] = case(Order == 3, gb - keepFamilies, 0.0)\n| extend ['USD a month (Modelled)'] = round((['GB a day into Analytics'] * analytics + ['GB a day into Auxiliary'] * aux) * 30.4, 0)\n| extend ['Change vs today'] = round(['USD a month (Modelled)'] - toscalar(print round(gb * analytics * 30.4, 0)), 0)\n| project Scenario, ['GB a day into Analytics'] = round(['GB a day into Analytics'], 2), ['GB a day into Auxiliary'] = round(['GB a day into Auxiliary'], 2), ['USD a month (Modelled)'], ['Change vs today'], Changes\n| order by Scenario asc",
    "visualization": "table",
    "next_step": "Set the two rates to your own measurements, then pick a scenario and check its rules on the Portability tab.",
    "empty_means": "No billable data in this range.",
@@ -1004,7 +1063,7 @@
    "tab": "compare",
    "title": "Four roles (Measured where a source exists, Modelled for cost)",
    "engine": "la",
-   "query": "let days = max_of(1.0, ({TimeRange:end} - {TimeRange:start}) / 1d);\nlet gb = toscalar(Usage | where TimeGenerated {TimeRange} and IsBillable | summarize sum(Quantity) / 1000.0 / days);\nlet sentinelAlerts = toscalar(SecurityAlert | where TimeGenerated {TimeRange} | summarize dcount(SystemAlertId));\nlet sentinelRules = toscalar(SecurityAlert | where TimeGenerated {TimeRange} and ProviderName == 'ASI Scheduled Alerts' | summarize dcount(AlertName));\nlet inc = SecurityIncident | where TimeGenerated {TimeRange} | summarize arg_max(TimeGenerated, *) by IncidentNumber;\nlet mttr = toscalar(inc | where Status == 'Closed' | summarize percentile((ClosedTime - CreatedTime) / 1h, 50));\nlet mttd = toscalar(inc | where isnotnull(FirstActivityTime) | summarize percentile((CreatedTime - FirstActivityTime) / 1m, 50));\nlet absRules = toscalar(union isfuzzy=true AbstractRules_CL, (datatable(TimeGenerated:datetime, RuleId_s:string, EngineRuleId_s:string, Name_s:string, Description_s:string, Severity_s:string, State_s:string, Type_s:string, RuleType_s:string, Enabled_b:bool, Applied_b:bool, ExecutionMode_s:string, RunOn_s:string, Managed_b:bool, Tags_s:string, EventCategories_s:string, MitreTechniques:dynamic, TuningFilterCount_d:real, RuleVersion_d:real, AbstractCreatedAt_t:datetime, AbstractUpdatedAt_t:datetime)[]) | summarize arg_max(TimeGenerated, *) by RuleId_s | summarize countif(Enabled_b));\nlet absM = union isfuzzy=true AbstractMttx_CL, (datatable(TimeGenerated:datetime, Timeframe_s:string, MttdSeconds_d:real, MttdCount_d:real, MttaSeconds_d:real, MttaCount_d:real, MttiSeconds_d:real, MttiCount_d:real, MttrSeconds_d:real, MttrCount_d:real, Investigations_d:real)[]) | summarize arg_max(TimeGenerated, *);\nlet absMttd = toscalar(absM | project MttdSeconds_d / 60);\nlet absMttr = toscalar(absM | project MttrSeconds_d / 3600);\nlet absVol = toscalar(union isfuzzy=true AbstractVolume_CL, (datatable(TimeGenerated:datetime, Metric_s:string, Hour_t:datetime, Value_d:real)[]) | where Metric_s == 'Data Volume' | summarize arg_max(TimeGenerated, Value_d) by Hour_t | summarize sum(Value_d) / 1e9);\ndatatable(Order:int, Role:string, Measure:string)[\n 1, 'Data pipeline', 'GB a day reaching Sentinel',\n 2, 'Data pipeline', 'GB in Abstract pipelines, last day',\n 3, 'SIEM storage', 'USD a month at the Analytics price',\n 4, 'Detections', 'Analytics rules that raised an alert',\n 5, 'Detections', 'Alerts in the range',\n 6, 'Detections', 'Enabled Abstract rules',\n 7, 'SOC automation', 'MTTD median, Sentinel (minutes)',\n 8, 'SOC automation', 'MTTD, Abstract (minutes)',\n 9, 'SOC automation', 'MTTR median, Sentinel (hours)',\n 10, 'SOC automation', 'MTTR, Abstract (hours)']\n| extend Value = case(Order == 1, round(gb, 2), Order == 2, round(absVol, 2), Order == 3, round(gb * todouble('{PricePerGB}') * 30.4, 0),\n                      Order == 4, todouble(sentinelRules), Order == 5, todouble(sentinelAlerts), Order == 6, todouble(absRules),\n                      Order == 7, round(mttd, 1), Order == 8, round(absMttd, 2), Order == 9, round(mttr, 2), Order == 10, round(absMttr, 2), real(null))\n| extend Label = case(Order == 3, 'Modelled', isnull(Value), 'No source: connect the Abstract API connector', 'Measured')\n| project Role, Measure, Value, Label\n| order by Role asc",
+   "query": "let days = max_of(1.0, ({TimeRange:end} - {TimeRange:start}) / 1d);\nlet gb = toscalar(Usage | where TimeGenerated {TimeRange} and IsBillable | summarize sum(Quantity) / 1000.0 / days);\nlet sentinelAlerts = toscalar(SecurityAlert | where TimeGenerated {TimeRange} | summarize dcount(SystemAlertId));\nlet sentinelRules = toscalar(SecurityAlert | where TimeGenerated {TimeRange} and ProviderName == 'ASI Scheduled Alerts' | summarize dcount(tostring(split(AlertType, '_')[-1])));\nlet inc = SecurityIncident | where TimeGenerated {TimeRange} | summarize arg_max(TimeGenerated, *) by IncidentNumber;\nlet mttr = toscalar(inc | where Status == 'Closed' | summarize percentile((ClosedTime - CreatedTime) / 1h, 50));\nlet mttd = toscalar(inc | where isnotnull(FirstActivityTime) | summarize percentile((CreatedTime - FirstActivityTime) / 1m, 50));\nlet absRules = toscalar(union isfuzzy=true AbstractRules_CL, (datatable(TimeGenerated:datetime, RuleId_s:string, EngineRuleId_s:string, Name_s:string, Description_s:string, Severity_s:string, State_s:string, Type_s:string, RuleType_s:string, Enabled_b:bool, Applied_b:bool, ExecutionMode_s:string, RunOn_s:string, Managed_b:bool, Tags_s:string, EventCategories_s:string, MitreTechniques:dynamic, TuningFilterCount_d:real, RuleVersion_d:real, AbstractCreatedAt_t:datetime, AbstractUpdatedAt_t:datetime)[]) | summarize arg_max(TimeGenerated, *) by RuleId_s | summarize countif(Enabled_b));\nlet absM = union isfuzzy=true AbstractMttx_CL, (datatable(TimeGenerated:datetime, Timeframe_s:string, MttdSeconds_d:real, MttdCount_d:real, MttaSeconds_d:real, MttaCount_d:real, MttiSeconds_d:real, MttiCount_d:real, MttrSeconds_d:real, MttrCount_d:real, Investigations_d:real)[]) | summarize arg_max(TimeGenerated, *);\nlet absMttd = toscalar(absM | project MttdSeconds_d / 60);\nlet absMttr = toscalar(absM | project MttrSeconds_d / 3600);\nlet absVol = toscalar(union isfuzzy=true AbstractVolume_CL, (datatable(TimeGenerated:datetime, Metric_s:string, Hour_t:datetime, Value_d:real)[]) | where Metric_s == 'Data Volume' | summarize arg_max(TimeGenerated, Value_d) by Hour_t | summarize sum(Value_d) / 1e9);\ndatatable(Order:int, Role:string, Measure:string)[\n 1, 'Data pipeline', 'GB a day reaching Sentinel',\n 2, 'Data pipeline', 'GB in Abstract pipelines, last day',\n 3, 'SIEM storage', 'USD a month at the Analytics price',\n 4, 'Detections', 'Analytics rules that raised an alert',\n 5, 'Detections', 'Alerts in the range',\n 6, 'Detections', 'Enabled Abstract rules',\n 7, 'SOC automation', 'MTTD median, Sentinel (minutes)',\n 8, 'SOC automation', 'MTTD, Abstract (minutes)',\n 9, 'SOC automation', 'MTTR median, Sentinel (hours)',\n 10, 'SOC automation', 'MTTR, Abstract (hours)']\n| extend Value = case(Order == 1, round(gb, 2), Order == 2, round(absVol, 2), Order == 3, round(gb * todouble('{PricePerGB}') * 30.4, 0),\n                      Order == 4, todouble(sentinelRules), Order == 5, todouble(sentinelAlerts), Order == 6, todouble(absRules),\n                      Order == 7, round(mttd, 1), Order == 8, round(absMttd, 2), Order == 9, round(mttr, 2), Order == 10, round(absMttr, 2), real(null))\n| extend Label = case(Order == 3, 'Modelled', isnull(Value), 'No source: connect the Abstract API connector', 'Measured')\n| project Role, Measure, Value, Label\n| order by Role asc",
    "visualization": "table",
    "next_step": "Connect the Abstract API connector to fill the Abstract rows.",
    "empty_means": "Nothing to compare in this range.",
@@ -1015,11 +1074,11 @@
   },
   {
    "id": "a-inv-kpi",
-   "workbook": "discovery",
+   "workbook": "assessment",
    "tab": "inventory",
    "title": "a-inv-kpi",
    "engine": "la",
-   "query": "let days = max_of(1.0, ({TimeRange:end} - {TimeRange:start}) / 1d);\nlet u = Usage | where TimeGenerated {TimeRange};\nunion (u | summarize Value = todouble(dcount(DataType)) | extend Order = 1, Metric = 'Tables with data', Detail = 'Measured'),\n      (u | where IsBillable | summarize Value = round(sum(Quantity) / 1000.0 / days, 2) | extend Order = 2, Metric = 'Billable GB a day', Detail = 'Measured'),\n      (u | where DataType endswith '_CL' | summarize Value = todouble(dcount(DataType)) | extend Order = 3, Metric = 'Custom tables', Detail = 'with data'),\n      (u | where DataType startswith 'ASim' | summarize Value = todouble(dcount(DataType)) | extend Order = 4, Metric = 'ASIM tables', Detail = 'with data'),\n      (u | where DataType in ('DeviceEvents', 'DeviceProcessEvents', 'DeviceNetworkEvents', 'DeviceFileEvents', 'DeviceRegistryEvents', 'DeviceLogonEvents', 'DeviceImageLoadEvents', 'DeviceInfo', 'DeviceNetworkInfo', 'DeviceFileCertificateInfo', 'EmailEvents', 'EmailAttachmentInfo', 'EmailUrlInfo', 'EmailPostDeliveryEvents', 'IdentityLogonEvents', 'IdentityQueryEvents', 'IdentityDirectoryEvents', 'IdentityInfo', 'CloudAppEvents', 'AlertInfo', 'AlertEvidence', 'UrlClickEvents') | summarize Value = todouble(dcount(DataType)) | extend Order = 5, Metric = 'Defender XDR tables', Detail = 'with data'),\n      (SecurityAlert | where TimeGenerated {TimeRange} | summarize Value = todouble(dcount(AlertName)) | extend Order = 6, Metric = 'Alerting rules', Detail = 'raised an alert'),\n      (SecurityIncident | where TimeGenerated {TimeRange} | summarize Value = todouble(dcount(IncidentNumber)) | extend Order = 7, Metric = 'Incidents', Detail = 'Measured')\n| order by Order asc | project Metric, Value, Detail",
+   "query": "let days = max_of(1.0, ({TimeRange:end} - {TimeRange:start}) / 1d);\nlet u = Usage | where TimeGenerated {TimeRange};\nunion (u | summarize Value = todouble(dcount(DataType)) | extend Order = 1, Metric = 'Tables with data', Detail = 'Measured'),\n      (u | where IsBillable | summarize Value = round(sum(Quantity) / 1000.0 / days, 2) | extend Order = 2, Metric = 'Billable GB a day', Detail = 'Measured'),\n      (u | where DataType endswith '_CL' | summarize Value = todouble(dcount(DataType)) | extend Order = 3, Metric = 'Custom tables', Detail = 'with data'),\n      (u | where DataType startswith 'ASim' | summarize Value = todouble(dcount(DataType)) | extend Order = 4, Metric = 'ASIM tables', Detail = 'with data'),\n      (u | where DataType in ('DeviceEvents', 'DeviceProcessEvents', 'DeviceNetworkEvents', 'DeviceFileEvents', 'DeviceRegistryEvents', 'DeviceLogonEvents', 'DeviceImageLoadEvents', 'DeviceInfo', 'DeviceNetworkInfo', 'DeviceFileCertificateInfo', 'EmailEvents', 'EmailAttachmentInfo', 'EmailUrlInfo', 'EmailPostDeliveryEvents', 'IdentityLogonEvents', 'IdentityQueryEvents', 'IdentityDirectoryEvents', 'IdentityInfo', 'CloudAppEvents', 'AlertInfo', 'AlertEvidence', 'UrlClickEvents') | summarize Value = todouble(dcount(DataType)) | extend Order = 5, Metric = 'Defender XDR tables', Detail = 'with data'),\n      (SecurityAlert | where TimeGenerated {TimeRange} | summarize Value = todouble(dcount(tostring(split(AlertType, '_')[-1]))) | extend Order = 6, Metric = 'Alerting rules', Detail = 'raised an alert'),\n      (SecurityIncident | where TimeGenerated {TimeRange} | summarize Value = todouble(dcount(IncidentNumber)) | extend Order = 7, Metric = 'Incidents', Detail = 'Measured')\n| order by Order asc | project Metric, Value, Detail",
    "visualization": "tiles",
    "next_step": "Read each list below.",
    "empty_means": "Usage has no rows in this range.",
@@ -1030,7 +1089,7 @@
   },
   {
    "id": "a-solutions",
-   "workbook": "discovery",
+   "workbook": "assessment",
    "tab": "inventory",
    "title": "Content hub solutions installed",
    "engine": "arm",
@@ -1088,7 +1147,7 @@
   },
   {
    "id": "a-connectors",
-   "workbook": "discovery",
+   "workbook": "assessment",
    "tab": "inventory",
    "title": "Data connectors",
    "engine": "arm",
@@ -1134,7 +1193,7 @@
   },
   {
    "id": "a-rules",
-   "workbook": "discovery",
+   "workbook": "assessment",
    "tab": "inventory",
    "title": "Analytics rules",
    "engine": "arm",
@@ -1204,7 +1263,7 @@
   },
   {
    "id": "a-automation",
-   "workbook": "discovery",
+   "workbook": "assessment",
    "tab": "inventory",
    "title": "Automation rules",
    "engine": "arm",
@@ -1254,7 +1313,7 @@
   },
   {
    "id": "a-watchlists",
-   "workbook": "discovery",
+   "workbook": "assessment",
    "tab": "inventory",
    "title": "Watchlists (definitions only)",
    "engine": "arm",
@@ -1304,7 +1363,7 @@
   },
   {
    "id": "a-settings",
-   "workbook": "discovery",
+   "workbook": "assessment",
    "tab": "inventory",
    "title": "Sentinel settings (UEBA, anomalies, entity analytics)",
    "engine": "arm",
@@ -1358,7 +1417,7 @@
   },
   {
    "id": "a-licensing",
-   "workbook": "discovery",
+   "workbook": "assessment",
    "tab": "inventory",
    "title": "Licensing signals in the data (Measured)",
    "engine": "la",
@@ -1373,7 +1432,7 @@
   },
   {
    "id": "a-score",
-   "workbook": "discovery",
+   "workbook": "assessment",
    "tab": "scorecard",
    "title": "Scorecard (Measured)",
    "engine": "la",
@@ -1388,11 +1447,11 @@
   },
   {
    "id": "a-port-data",
-   "workbook": "discovery",
+   "workbook": "assessment",
    "tab": "portability",
    "title": "Data that depends on Microsoft features (Measured)",
    "engine": "la",
-   "query": "let days = max_of(1.0, ({TimeRange:end} - {TimeRange:start}) / 1d);\nlet u = Usage | where TimeGenerated {TimeRange} | summarize GB = sum(Quantity) / 1000.0 / days, Billable = max(toint(IsBillable)) by DataType;\nunion (u | where DataType in ('DeviceEvents', 'DeviceProcessEvents', 'DeviceNetworkEvents', 'DeviceFileEvents', 'DeviceRegistryEvents', 'DeviceLogonEvents', 'DeviceImageLoadEvents', 'DeviceInfo', 'DeviceNetworkInfo', 'DeviceFileCertificateInfo', 'EmailEvents', 'EmailAttachmentInfo', 'EmailUrlInfo', 'EmailPostDeliveryEvents', 'IdentityLogonEvents', 'IdentityQueryEvents', 'IdentityDirectoryEvents', 'IdentityInfo', 'CloudAppEvents', 'AlertInfo', 'AlertEvidence', 'UrlClickEvents') | summarize Count = dcount(DataType), GB = sum(GB) | extend Item = 'Defender XDR tables with data', Why = 'Written by Defender; Defender correlation and advanced hunting read them'),\n      (u | where DataType startswith 'ASim' | summarize Count = dcount(DataType), GB = sum(GB) | extend Item = 'ASIM tables with data', Why = 'Read through Microsoft ASIM parsers'),\n      (u | where DataType endswith '_SPLT' or DataType == 'AbstractLake_CL' | summarize Count = dcount(DataType), GB = sum(GB) | extend Item = 'Data lake split and Auxiliary tables', Why = 'Read with data lake KQL or search jobs'),\n      (u | where DataType endswith '_CL' and DataType != 'AbstractLake_CL' | summarize Count = dcount(DataType), GB = sum(GB) | extend Item = 'Custom tables', Why = 'Schemas defined in this workspace'),\n      (u | where Billable == 0 | summarize Count = dcount(DataType), GB = sum(GB) | extend Item = 'Free tables', Why = 'Free only inside Sentinel (Microsoft Learn, billing)'),\n      (SecurityAlert | where TimeGenerated {TimeRange} and ProviderName == 'ASI Scheduled Alerts' | summarize Count = dcount(AlertName), GB = real(null) | extend Item = 'Custom scheduled rules that raised alerts', Why = 'KQL over Microsoft tables'),\n      (union isfuzzy=true SentinelHealth, (datatable(TimeGenerated:datetime, SentinelResourceType:string, SentinelResourceName:string, Status:string, Description:string, OperationName:string, ExtendedProperties:dynamic, SentinelResourceKind:string)[]) | where TimeGenerated {TimeRange} and SentinelResourceType == 'Automation rule' | summarize Count = dcount(SentinelResourceName), GB = real(null) | extend Item = 'Automation rules that ran', Why = 'Sentinel automation; their playbooks are Logic Apps')\n| extend ['GB a day'] = round(GB, 3)\n| extend ['Next step'] = case(Count == 0, 'Nothing to move', Item startswith 'Defender', 'Keep in Defender; send Abstract findings alongside',\n                              Item startswith 'Custom scheduled', 'Rewrite or replace each before its tables move',\n                              Item startswith 'Automation', 'Rebuild each playbook where incidents will be worked',\n                              Item startswith 'Free', 'Leave in Sentinel: moving free data adds cost', 'Re-map before moving')\n| project Item, Count, ['GB a day'], Why, ['Next step']",
+   "query": "let days = max_of(1.0, ({TimeRange:end} - {TimeRange:start}) / 1d);\nlet u = Usage | where TimeGenerated {TimeRange} | summarize GB = sum(Quantity) / 1000.0 / days, Billable = max(toint(IsBillable)) by DataType;\nunion (u | where DataType in ('DeviceEvents', 'DeviceProcessEvents', 'DeviceNetworkEvents', 'DeviceFileEvents', 'DeviceRegistryEvents', 'DeviceLogonEvents', 'DeviceImageLoadEvents', 'DeviceInfo', 'DeviceNetworkInfo', 'DeviceFileCertificateInfo', 'EmailEvents', 'EmailAttachmentInfo', 'EmailUrlInfo', 'EmailPostDeliveryEvents', 'IdentityLogonEvents', 'IdentityQueryEvents', 'IdentityDirectoryEvents', 'IdentityInfo', 'CloudAppEvents', 'AlertInfo', 'AlertEvidence', 'UrlClickEvents') | summarize Count = dcount(DataType), GB = sum(GB) | extend Item = 'Defender XDR tables with data', Why = 'Written by Defender; Defender correlation and advanced hunting read them'),\n      (u | where DataType startswith 'ASim' | summarize Count = dcount(DataType), GB = sum(GB) | extend Item = 'ASIM tables with data', Why = 'Read through Microsoft ASIM parsers'),\n      (u | where DataType endswith '_SPLT' or DataType == 'AbstractLake_CL' | summarize Count = dcount(DataType), GB = sum(GB) | extend Item = 'Data lake split and Auxiliary tables', Why = 'Read with data lake KQL or search jobs'),\n      (u | where DataType endswith '_CL' and DataType != 'AbstractLake_CL' | summarize Count = dcount(DataType), GB = sum(GB) | extend Item = 'Custom tables', Why = 'Schemas defined in this workspace'),\n      (u | where Billable == 0 | summarize Count = dcount(DataType), GB = sum(GB) | extend Item = 'Free tables', Why = 'Free only inside Sentinel (Microsoft Learn, billing)'),\n      (SecurityAlert | where TimeGenerated {TimeRange} and ProviderName == 'ASI Scheduled Alerts' | summarize Count = dcount(tostring(split(AlertType, '_')[-1])), GB = real(null) | extend Item = 'Custom scheduled rules that raised alerts', Why = 'KQL over Microsoft tables'),\n      (union isfuzzy=true SentinelHealth, (datatable(TimeGenerated:datetime, SentinelResourceType:string, SentinelResourceName:string, Status:string, Description:string, OperationName:string, ExtendedProperties:dynamic, SentinelResourceKind:string)[]) | where TimeGenerated {TimeRange} and SentinelResourceType == 'Automation rule' | summarize Count = dcount(SentinelResourceName), GB = real(null) | extend Item = 'Automation rules that ran', Why = 'Sentinel automation; their playbooks are Logic Apps')\n| extend ['GB a day'] = round(GB, 3)\n| extend ['Next step'] = case(Count == 0, 'Nothing to move', Item startswith 'Defender', 'Keep in Defender; send Abstract findings alongside',\n                              Item startswith 'Custom scheduled', 'Rewrite or replace each before its tables move',\n                              Item startswith 'Automation', 'Rebuild each playbook where incidents will be worked',\n                              Item startswith 'Free', 'Leave in Sentinel: moving free data adds cost', 'Re-map before moving')\n| project Item, Count, ['GB a day'], Why, ['Next step']",
    "visualization": "table",
    "next_step": "Plan each move against its count.",
    "empty_means": "Nothing measured in this range.",
@@ -1403,7 +1462,7 @@
   },
   {
    "id": "a-port-hunting",
-   "workbook": "discovery",
+   "workbook": "assessment",
    "tab": "portability",
    "title": "Hunting queries and functions (Azure Resource Manager)",
    "engine": "arm",
@@ -1453,7 +1512,7 @@
   },
   {
    "id": "a-port-rules",
-   "workbook": "discovery",
+   "workbook": "assessment",
    "tab": "portability",
    "title": "Analytics rules by kind (Azure Resource Manager)",
    "engine": "arm",

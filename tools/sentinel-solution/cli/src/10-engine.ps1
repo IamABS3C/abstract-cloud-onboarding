@@ -103,7 +103,9 @@ function Get-AbsToken {
     $url = $script:Resources[$Resource]
     if ($script:S.Engine -eq 'az') {
         Import-AbsAzModule
-        $t = Get-AzAccessToken -ResourceUrl $url -ErrorAction Stop -WarningAction SilentlyContinue
+        # By type name: it works for an interactive sign-in and for one made with access tokens alike.
+        $type = @{ arm = 'Arm'; graph = 'MSGraph'; vault = 'KeyVault'; loganalytics = 'OperationalInsightsEndpointResourceId' }[$Resource]
+        $t = if ($Resource -eq 'loganalytics') { Get-AzAccessToken -ResourceUrl $url -ErrorAction Stop -WarningAction SilentlyContinue } else { Get-AzAccessToken -ResourceTypeName $type -ErrorAction Stop -WarningAction SilentlyContinue }
         $plain = if ($t.Token -is [securestring]) { ConvertFrom-AbsSecure $t.Token } else { [string]$t.Token }
         $exp = if ($t.ExpiresOn) { $t.ExpiresOn.UtcDateTime } else { (Get-Date).ToUniversalTime().AddMinutes(30) }
     } else {
@@ -295,6 +297,7 @@ function Invoke-AbsLogQuery {
     if ($r.Status -ne 200 -or -not $r.Json) { return @() }
     $t = @($r.Json.tables)[0]
     if (-not $t) { return @() }
-    $cols = @($t.columns | ForEach-Object name)
+    # The ARM query API names them ColumnName (Tables/Columns/Rows); the Log Analytics API names them name.
+    $cols = @($t.columns | ForEach-Object { if ($_.PSObject.Properties['ColumnName']) { $_.ColumnName } else { $_.name } })
     return @($t.rows | ForEach-Object { $row = $_; $h = [ordered]@{}; for ($i = 0; $i -lt $cols.Count; $i++) { $h[$cols[$i]] = $row[$i] }; [pscustomobject]$h })
 }

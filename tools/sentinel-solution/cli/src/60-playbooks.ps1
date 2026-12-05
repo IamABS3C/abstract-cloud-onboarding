@@ -83,6 +83,12 @@ function Invoke-AbsPlaybookTest {
     if (-not $Playbook) { $Playbook = Select-AbsOne 'Playbook to test' @($names | ForEach-Object { [pscustomobject]@{ value = $_; label = $_ } }) 1 }
     $wf = "$(Get-AbsRgPath)/providers/Microsoft.Logic/workflows/$Playbook"
     if (-not (Get-AbsArm "$wf`?api-version=2019-05-01")) { Write-AbsFail "Playbook $Playbook is not installed in $($script:S.Settings.resourceGroup)."; Add-AbsStep 'playbooks' 'playbook-test' 'run' 'failed' 'playbook not installed'; return $false }
+    if (-not (Test-AbsAutomationGrant)) {
+        Write-AbsFail 'Microsoft Sentinel cannot run playbooks in this resource group: Azure Security Insights has no Microsoft Sentinel Automation Contributor role on it.'
+        Write-AbsInfo "Ask an Owner to grant it: az role assignment create --assignee $script:SecurityInsightsApp --role 'Microsoft Sentinel Automation Contributor' --scope $(Get-AbsRgPath), then wait about 10 minutes. This tool never grants roles."
+        Add-AbsStep 'playbooks' 'playbook-test' 'run' 'failed' 'missing Microsoft Sentinel Automation Contributor for Azure Security Insights'
+        return $false
+    }
     $ws = Get-AbsWorkspacePath
     $stamp = (Get-Date).ToUniversalTime().ToString('yyyyMMddHHmmss')
     $rid = [guid]::NewGuid().ToString()
@@ -101,6 +107,7 @@ function Invoke-AbsPlaybookTest {
     if ($r.Status -ge 300) { Write-AbsFail "Sentinel refused the test rule: $($r.Text)"; Add-AbsStep 'playbooks' 'playbook-test' 'run' 'failed' 'test rule refused'; return $false }
     Add-AbsCreated 'alertRule' $rulePath $title
     $result = $false
+    $inc = $null
     try {
         Write-AbsInfo "Waiting for the incident (the rule runs every 5 minutes; up to $WaitMinutes minutes)."
         $inc = $null; $deadline = (Get-Date).AddMinutes($WaitMinutes)
@@ -133,13 +140,15 @@ function Invoke-AbsPlaybookTest {
         Add-AbsStep 'playbooks' 'playbook-test' 'run' $(if ($result) { 'ok' } else { 'warning' }) ("{0} run {1}: {2}; {3} actions; incident {4}" -f $Playbook, $done.name, $done.properties.status, @($acts.value).Count, $inc.properties.incidentNumber)
         $script:S.InMemory['playbook-test'] = [pscustomobject]@{ playbook = $Playbook; run = $done.name; status = $done.properties.status; incident = $inc.properties.incidentNumber
             actions = @(@($acts.value) | Sort-Object name | ForEach-Object { [pscustomobject]@{ action = $_.name; status = $_.properties.status } }) }
-        $ip = Get-AbsArm "$ws/providers/Microsoft.SecurityInsights/incidents/$($inc.name)?api-version=$script:SI"
-        if ($ip) {
-            $cb = @{ etag = $ip.etag; properties = @{ title = $ip.properties.title; severity = $ip.properties.severity; status = 'Closed'; classification = 'Undetermined'; classificationComment = 'abstract-sentinel playbook test' } }
-            $c = Invoke-AbsRest -Method PUT -Path "$ws/providers/Microsoft.SecurityInsights/incidents/$($inc.name)?api-version=$script:SI" -Body $cb
-            if ($c.Status -lt 300) { Write-AbsOk "Closed incident $($inc.properties.incidentNumber)" }
-        }
     } finally {
+        if ($inc) {
+            $ip = Get-AbsArm "$ws/providers/Microsoft.SecurityInsights/incidents/$($inc.name)?api-version=$script:SI"
+            if ($ip) {
+                $cb = @{ etag = $ip.etag; properties = @{ title = $ip.properties.title; severity = $ip.properties.severity; status = 'Closed'; classification = 'Undetermined'; classificationComment = 'abstract-sentinel playbook test' } }
+                $c = Invoke-AbsRest -Method PUT -Path "$ws/providers/Microsoft.SecurityInsights/incidents/$($inc.name)?api-version=$script:SI" -Body $cb
+                if ($c.Status -lt 300) { Write-AbsOk "Closed incident $($inc.properties.incidentNumber)" }
+            }
+        }
         $d = Invoke-AbsRest -Method DELETE -Path "$rulePath`?api-version=$script:SI"
         if ($d.Status -lt 300) { Add-AbsRemoved 'alertRule' $rulePath; Write-AbsOk 'Deleted the test rule' } else { Write-AbsCheck "Delete the test rule by hand: $title" }
     }

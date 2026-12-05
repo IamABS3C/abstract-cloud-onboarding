@@ -1,0 +1,621 @@
+# abstract-sentinel lab, engine cli, 2026-12-05T06:22:21Z, resource group abs-cli5-cli-12050546 (scratch), templates from /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/cli5/azure-snap
+
+$ abstract-sentinel discovery assessment
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-cli-12050546
+  Workspace        abs-cli5-cli-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T062224Z.log
+
+SOC assessment
+  57 queries (Log Analytics, Resource Graph and Azure reads) on abs-cli5-cli-ws; they read and change
+  nothing. Results:
+  /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z
+  1 workbook-only step(s) that join other results are left to the workbook.
+  o-tables 0 rows Tables: volume, last record and trend (Measured) (empty, and the control query
+  answered: Usage has no rows in this time range: the workspace received no data, or Usage is not
+  readable. Widen the time range.)
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/o-delay.json'.[0m
+  CHECK  o-delay Ingestion delay by table, last hour (Measured): Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/o-delay.csv'.
+  o-dcr-errors 0 rows Data Collection Rule and transformation errors (Measured) (empty, and the
+  control query answered: No Data Collection Rule error in this time range. That is the healthy result
+  only if error logging is on for each rule: check that DCRLogErrors exists (the control below) and
+  that each rule has a diagnostic setting.)
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/o-dcr-logging.json'.[0m
+  CHECK  o-dcr-logging Data Collection Rules and where their errors go: Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/o-dcr-logging.csv'.
+  o-conn-health 0 rows Data connectors: last status (Measured) (empty, and the control query answered:
+  No connector health records. Turn on Auditing and health monitoring in Sentinel settings; until then
+  connector failures are invisible.)
+  o-rule-health 0 rows Analytics rule runs: failures and partial runs (Measured) (empty, and the
+  control query answered: No analytics rule runs recorded. Health monitoring may be off, or no
+  scheduled rule ran.)
+  o-automation-runs 0 rows Automation rules and the playbooks they started (Measured) (empty, and the
+  control query answered: No automation or playbook runs in this time range.)
+  o-logic-runs 0 rows Logic App runs and failures (Measured, needs Logic App diagnostics) (empty, and
+  the control query answered: No Logic App run records. Logic Apps do not send run history to a
+  workspace unless a diagnostic setting sends WorkflowRuntime here; add one to each playbook to see
+  failures.)
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/o-logic-apps.json'.[0m
+  CHECK  o-logic-apps Logic Apps in the picked subscriptions: Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/o-logic-apps.csv'.
+  CHECK  d-rules Analytics rules (Microsoft Sentinel): The property 'queryFrequency' cannot be found on this object. Verify that the property exists.
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/d-mitre.json'.[0m
+  CHECK  d-mitre Alerts by MITRE tactic (Measured): Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/d-mitre.csv'.
+  CHECK  d-hunting Hunting queries and saved searches: The property 'functionAlias' cannot be found on this object. Verify that the property exists.
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/d-rules-data.json'.[0m
+  CHECK  d-rules-data d-rules-data: Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/d-rules-data.csv'.
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/d-alerts-data.json'.[0m
+  CHECK  d-alerts-data d-alerts-data: Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/d-alerts-data.csv'.
+  d-noisy 0 rows Tuning candidates: most alerts closed as false or benign (Measured) (empty, and the
+  control query answered: No rule has three or more closed incidents in this range, so no tuning
+  candidate can be measured yet. Widen the time range.)
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/d-alerts-trend.json'.[0m
+  CHECK  d-alerts-trend Alerts per day by severity (Measured): Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/d-alerts-trend.csv'.
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/d-mttx-kpi.json'.[0m
+  CHECK  d-mttx-kpi d-mttx-kpi: Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/d-mttx-kpi.csv'.
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/d-mttx-trend.json'.[0m
+  CHECK  d-mttx-trend MTTD and MTTR per week (Measured): Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/d-mttx-trend.csv'.
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/d-mttx-sev.json'.[0m
+  CHECK  d-mttx-sev By severity and provider (Measured): Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/d-mttx-sev.csv'.
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/d-dup-incidents.json'.[0m
+  CHECK  d-dup-incidents Alerts in more than one incident (Measured): Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/d-dup-incidents.csv'.
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/d-auto-coverage.json'.[0m
+  CHECK  d-auto-coverage Incidents an automation rule acted on (Measured): Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/d-auto-coverage.csv'.
+  CHECK  d-auto-rules Automation rules: The property 'actions[*]' cannot be found on this object. Verify that the property exists.
+  CHECK  d-asim-functions ASIM and other parsers saved in this workspace: The property 'value[?(@' cannot be found on this object. Verify that the property exists.
+  d-asim-tables 0 rows ASIM tables that hold data (Measured) (empty, and the control query answered:
+  No ASIM table holds data: every rule reads a vendor table, or uses parsers over vendor tables.)
+  d-abs-mttx 0 rows Abstract mean times, latest poll (Measured by Abstract, 30-day window) (empty, and
+  the control query answered: No row from the Abstract API connector. Connect it on the Data
+  connectors page (Abstract Security (API connector)).)
+  d-abs-rules 0 rows Abstract rules and their insights (Measured) (empty, and the control query
+  answered: No row from the Abstract API connector.)
+  d-abs-insights 0 rows Abstract insights by status and severity (Measured) (empty, and the control
+  query answered: No row from the Abstract API connector.)
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/c-vol-kpi.json'.[0m
+  CHECK  c-vol-kpi c-vol-kpi: Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/c-vol-kpi.csv'.
+  c-vol-tables 0 rows Billable GB per table and source family (empty, and the control query answered:
+  Usage has no rows in this range.)
+  c-vol-trend 0 rows Billable GB per day by family (empty, and the control query answered: No billable
+  data in this range.)
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/c-plans.json'.[0m
+  CHECK  c-plans Every table: plan, retention and total retention: Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/c-plans.csv'.
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/c-workspace.json'.[0m
+  CHECK  c-workspace Workspace pricing, cap and data lake marker: Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/c-workspace.csv'.
+  c-plan-split 0 rows Billable GB by plan (Measured) (empty, and the control query answered: No
+  billable data.)
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/c-dup-within.json'.[0m
+  CHECK  c-dup-within Exact copies inside one table, in the last hour that holds data (Measured): Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/c-dup-within.csv'.
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/c-dup-pairs.json'.[0m
+  CHECK  c-dup-pairs Overlapping pairs, last day (Measured): Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/c-dup-pairs.csv'.
+  c-dup-azure 0 rows AzureDiagnostics categories next to resource-specific tables (Measured) (empty,
+  and the control query answered: No AzureDiagnostics rows in this range: no resource sends the legacy
+  format here, so there is nothing to double.)
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/c-dup-alerts.json'.[0m
+  CHECK  c-dup-alerts Alerts from more than one provider for the same activity (Measured): Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/c-dup-alerts.csv'.
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/c-dup-portal.json'.[0m
+  CHECK  c-dup-portal Incidents by provider: is the workspace in the Defender portal? (Measured): Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/c-dup-portal.csv'.
+  c-playbook-runs 0 rows Playbook starts per day (Measured) (empty, and the control query answered: No
+  playbook started by an automation rule in this range.)
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/c-functions.json'.[0m
+  CHECK  c-functions Function apps and Logic Apps that may poll for Sentinel: Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/c-functions.csv'.
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/c-tier.json'.[0m
+  CHECK  c-tier Daily cost on each tier, at measured volume (Modelled): Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/c-tier.csv'.
+  c-routing 0 rows Where each family's data could land, and what it costs (Modelled) (empty, and the
+  control query answered: No billable data in this range.)
+  c-abs-reduction 0 rows Reduction Abstract measured on its own pipelines (Measured by Abstract, from
+  the API connector) (empty, and the control query answered: No row from the Abstract API connector,
+  so the reduction rate is the Modelled one you set above.)
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/c-scenarios.json'.[0m
+  CHECK  c-scenarios Four scenarios at this workspace's volume (Modelled): Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/c-scenarios.csv'.
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/c-compare.json'.[0m
+  CHECK  c-compare Four roles (Measured where a source exists, Modelled for cost): Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/c-compare.csv'.
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/a-inv-kpi.json'.[0m
+  CHECK  a-inv-kpi a-inv-kpi: Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/a-inv-kpi.csv'.
+  a-solutions 0 rows Content hub solutions installed (no control query)
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/a-connectors.json'.[0m
+  CHECK  a-connectors Data connectors: Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/a-connectors.csv'.
+  CHECK  a-rules Analytics rules: The property 'queryFrequency' cannot be found on this object. Verify that the property exists.
+  CHECK  a-automation Automation rules: The property 'actions[*]' cannot be found on this object. Verify that the property exists.
+  a-watchlists 0 rows Watchlists (definitions only) (no control query)
+  CHECK  a-settings Sentinel settings (UEBA, anomalies, entity analytics): The property 'dataSources' cannot be found on this object. Verify that the property exists.
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/a-licensing.json'.[0m
+  CHECK  a-licensing Licensing signals in the data (Measured): Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/a-licensing.csv'.
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/a-score.json'.[0m
+  CHECK  a-score Scorecard (Measured): Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/a-score.csv'.
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/a-port-data.json'.[0m
+  CHECK  a-port-data Data that depends on Microsoft features (Measured): Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/a-port-data.csv'.
+  CHECK  a-port-hunting Hunting queries and functions (Azure Resource Manager): The property 'functionAlias' cannot be found on this object. Verify that the property exists.
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/a-port-rules.json'.[0m
+  CHECK  a-port-rules Analytics rules by kind (Azure Resource Manager): Could not find a part of the path '/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/assessment-20261205T062228Z/a-port-rules.csv'.
+[31;1mSet-Content: [31;1mCould not find a part of the path[0m
+[31;1m[31;1m'/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/ru[0m
+[31;1m[31;1mns/cli/imported.settings.json/assessment-20261205T062228Z/index.json'.[0m
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T062224Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T062224Z.json
+{
+ "engine": "Azure CLI",
+ "command": "discovery assessment",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:26:28.8526210Z",
+   "section": "discovery",
+   "item": "assessment",
+   "action": "run",
+   "result": "warning",
+   "detail": "57 queries, 0 with rows, 37 failed, from tools/sentinel-discovery/assessment-catalog.json"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel discovery inventory
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-cli-12050546
+  Workspace        abs-cli5-cli-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T062631Z.log
+
+Sentinel inventory
+  Reads workspace abs-cli5-cli-ws over 30 days. It changes nothing in Azure. Output:
+  /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/inventory-20261205T062634Z
+  ERROR  The inventory stopped (exit 1). See the log.
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T062631Z.html
+# exit code 1
+# run record abstract-sentinel-20261205T062631Z.json
+{
+ "engine": "Azure CLI",
+ "command": "discovery inventory",
+ "exitCode": 1,
+ "steps": [
+  {
+   "time": "2026-12-05T06:26:40.4244710Z",
+   "section": "discovery",
+   "item": "inventory",
+   "action": "run",
+   "result": "failed",
+   "detail": "0 files in /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json/inventory-20261205T062634Z, 6 s"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel discovery export
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-cli-12050546
+  Workspace        abs-cli5-cli-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T062643Z.log
+  CHECK  Nothing to export in /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json yet: run the inventory or the assessment before exporting.
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T062643Z.html
+# exit code 1
+# run record abstract-sentinel-20261205T062643Z.json
+{
+ "engine": "Azure CLI",
+ "command": "discovery export",
+ "exitCode": 1,
+ "steps": [
+  {
+   "time": "2026-12-05T06:26:45.2610020Z",
+   "section": "discovery",
+   "item": "export",
+   "action": "run",
+   "result": "skipped",
+   "detail": "nothing to export"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel discovery install --items inventory-workbook --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-cli-12050546
+  Workspace        abs-cli5-cli-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T062648Z.log
+
+9. Discovery: install
+
+Sentinel inventory workbook
+  Saves the Sentinel inventory workbook, pointed at one workspace. It reads the workspace.
+  Needs: A Log Analytics workspace with Microsoft Sentinel.
+  Template _pieces/azure-destination-sentinel-discovery/inventory-workbook/azuredeploy.json (sha256
+  b2f7f85fbeda...), deployment abstract-piece-inventory-workbook, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     1
+  Ignore     20
+    Create  Microsoft.Insights/workbooks/272b7e01-673f-5457-b871-8436ba44503c
+
+About to change: install Sentinel inventory workbook in abs-cli5-cli-12050546
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  OK     Sentinel inventory workbook: deployment abstract-piece-inventory-workbook succeeded in 34 s
+    workbookId                     /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-cli-12050546/providers/Microsoft.Insights/workbooks/272b7e01-673f-5457-b871-8436ba44503c
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T062648Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T062648Z.json
+{
+ "engine": "Azure CLI",
+ "command": "discovery install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:27:44.2113400Z",
+   "section": "discovery",
+   "item": "inventory-workbook",
+   "action": "install",
+   "result": "changed",
+   "detail": "template sha256 b2f7f85fbedad9d78d16e9f1ca48771257155fe5f8eb600e8ad96b0dfca4f144; Create 1, Ignore 20; 34 s"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T06:27:44.1952680Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-cli-12050546/providers/Microsoft.Resources/deployments/abstract-piece-inventory-workbook",
+   "name": "abstract-piece-inventory-workbook"
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel discovery status
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-cli-12050546
+  Workspace        abs-cli5-cli-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T062747Z.log
+
+9. Discovery: status
+  discovery-azure not installed no deployment record
+  OK     inventory-workbook                 installed         deployed 12/05/2026 06:27:13, same template as the catalog
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T062747Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T062747Z.json
+{
+ "engine": "Azure CLI",
+ "command": "discovery status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:27:50.8074090Z",
+   "section": "discovery",
+   "item": "discovery-azure",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T06:27:52.0289790Z",
+   "section": "discovery",
+   "item": "inventory-workbook",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/05/2026 06:27:13, same template as the catalog"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel diagnose
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-cli-12050546
+  Workspace        abs-cli5-cli-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T062756Z.log
+
+D. Diagnose (reads Azure, changes nothing)
+
+Installed versus the catalog
+  CHECK  intake: update available, deployed 12/05/2026 05:49:21, a newer template is in the catalog
+  OK     parser: deployed 12/05/2026 05:54:03, same template as the catalog
+  OK     data-connector: deployed 12/05/2026 05:50:06, same template as the catalog
+  OK     rule-high-or-critical: deployed 12/05/2026 05:56:28, same template as the catalog
+  OK     rule-repeated-auth-failures: deployed 12/05/2026 05:57:21, same template as the catalog
+  OK     rule-finding: deployed 12/05/2026 06:03:28, same template as the catalog
+  OK     rule-data-stopped: deployed 12/05/2026 05:59:24, same template as the catalog
+  OK     rule-new-source: deployed 12/05/2026 06:00:20, same template as the catalog
+  OK     rule-ingestion-errors: deployed 12/05/2026 06:01:14, same template as the catalog
+  OK     hunt-rare-product: deployed 12/05/2026 06:02:09, same template as the catalog
+  CHECK  workbook: update available, deployed 12/05/2026 05:55:38, a newer template is in the catalog
+  OK     playbook-connector: deployed 12/05/2026 06:06:28, same template as the catalog
+  OK     playbook-enrich: deployed 12/05/2026 06:07:27, same template as the catalog
+  OK     playbook-verdict: deployed 12/05/2026 06:20:58, same template as the catalog
+  OK     playbook-tune: deployed 12/05/2026 06:21:45, same template as the catalog
+
+Data Collection Rules
+  OK     abstract-dcr: writes Custom-AbstractEventLogs_CL, Custom-OktaV2_CL
+
+Data flowing (last 24 hours)
+  A table with no rows is checked twice. No rows is not proof nothing was sent: new data takes minutes
+  to show, and Abstract sends the sources routed to this destination, no others.
+  OK     AbstractEventLogs_CL: 1 rows, last 12/5/2026 6:05:08 AM
+  CHECK  OktaV2_CL: no rows in 24 hours
+
+Ingestion errors (DCRLogErrors)
+  OK     No rows in DCRLogErrors in 24 hours
+
+Analytics rules
+  Abstract Security - High or Critical event: installed off
+  Abstract Security - Repeated auth failures followed by success: installed off
+  Abstract Security - Finding: installed off
+  Abstract Security - Data stopped arriving: installed off
+  Abstract Security - New source seen: installed off
+  Abstract Security - Ingestion errors: installed off
+  SentinelHealth has no rule runs for Abstract rules in 24 hours (health monitoring may be off, or the
+  rules are off).
+
+Playbook runs
+  CHECK  Abstract-Enrich-Incident: Failed 12/05/2026 06:18:38
+  Abstract-Verdict: no runs yet
+  Abstract-Tune-At-Source: no runs yet
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T062756Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T062756Z.json
+{
+ "engine": "Azure CLI",
+ "command": "diagnose",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:28:53.3059630Z",
+   "section": "diagnose",
+   "item": "all",
+   "action": "status",
+   "result": "ok",
+   "detail": "2 tables, 1 with rows; 0 DCR error groups"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel reports
+
+R. Reports in /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli
+  ERROR  The property 'steps' cannot be found on this object. Verify that the property exists.
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T062857Z.html
+# exit code 1
+# run record abstract-sentinel-20261205T062857Z.json
+{
+ "engine": "Azure CLI",
+ "command": "reports",
+ "exitCode": 1,
+ "steps": [],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel update --check
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-cli-12050546
+  Workspace        abs-cli5-cli-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T062902Z.log
+
+U. Update
+  Running 1.0.0. Templates and updates from
+  /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/cli5/azure-snap.
+  CHECK  Could not read the manifest to check for an update.
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T062902Z.html
+# exit code 1
+# run record abstract-sentinel-20261205T062902Z.json
+{
+ "engine": "Azure CLI",
+ "command": "update",
+ "exitCode": 1,
+ "steps": [
+  {
+   "time": "2026-12-05T06:29:05.6303190Z",
+   "section": "update",
+   "item": "tool",
+   "action": "status",
+   "result": "warning",
+   "detail": "manifest not reachable"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel list items
+identity   app                                    rest      Entra app registration for Abstract
+identity   managed-identity                       rest      Managed identity
+workspace  resource-group                         rest      Resource group
+workspace  workspace                              rest      Log Analytics workspace
+workspace  sentinel                               rest      Microsoft Sentinel on the workspace
+intake     solution                               template  Everything in one deployment
+intake     intake                                 template  Data collection (endpoint, rule, tables, routes)
+content    content                                template  All Abstract content
+intake     vendor-okta                            template  Okta
+intake     vendor-csl-cef                         template  CEF sources
+intake     vendor-csl-acs                         template  Cisco ASA, FortiGate and F5 ASM
+intake     vendor-syslog                          template  Syslog (Linux, Nutanix, Infoblox)
+intake     vendor-aws-cloudtrail                  template  AWS CloudTrail
+intake     vendor-crowdstrike-hosts               template  CrowdStrike Falcon hosts
+intake     vendor-asim-alert                      template  ASIM Alert (Abstract findings)
+intake     vendor-asim-dhcp                       template  ASIM DHCP
+intake     vendor-asim-user-management            template  ASIM User Management
+intake     vendor-windows-securityevent           template  Windows Security events
+intake     vendor-crowdstrike-fdr                 template  CrowdStrike FDR (8 ASim tables)
+intake     vendor-aws-vpcflow                     template  AWS VPC Flow Logs
+intake     vendor-zscaler-nss-web                 template  Zscaler NSS web logs
+intake     vendor-syslog-appliances               template  Syslog (ISC BIND, Sophos XG, Veeam)
+intake     vendor-cisco-umbrella                  template  Cisco Umbrella (web, DNS, firewall)
+intake     family-csl                             template  Family rule csl: CEF and other CommonSecurityLog sources
+intake     family-syslog                          template  Family rule syslog: Syslog sources
+intake     family-windows                         template  Family rule windows: Windows Security events
+intake     family-cloud                           template  Family rule cloud: AWS CloudTrail and VPC Flow Logs
+intake     family-endpoint                        template  Family rule endpoint: CrowdStrike Falcon
+intake     family-saas                            template  Family rule saas: Okta and Cisco Umbrella
+content    parser                                 template  Parser ASim_AbstractEvent
+intake     data-connector                         template  Data connector page Abstract Security
+content    rule-high-or-critical                  template  Abstract Security - High or Critical event
+content    rule-repeated-auth-failures            template  Abstract Security - Repeated auth failures followed by success
+content    rule-finding                           template  Abstract Security - Finding
+content    rule-data-stopped                      template  Abstract Security - Data stopped arriving
+content    rule-new-source                        template  Abstract Security - New source seen
+content    rule-ingestion-errors                  template  Abstract Security - Ingestion errors
+content    hunt-rare-product                      template  Abstract Security - Rare or newly-seen product activity
+content    hunt-high-risk-identities              template  Abstract Security - High cumulative-risk identities
+content    hunt-daily-value-summary               template  Abstract Security - Daily volume and aggregation summary
+content    hunt-sources-only-in-abstract-table    template  Abstract Security - Sources stored only in the Abstract table
+content    workbook                               template  Workbooks Abstract Security for Microsoft Sentinel (all four)
+discovery  workbook-operations                    template  Workbook Operations
+discovery  workbook-detection-response            template  Workbook Detection & Response
+discovery  workbook-cost-value                    template  Workbook Cost & Value
+discovery  workbook-discovery-assessment          template  Workbook Discovery & Assessment
+discovery  api-connector                          template  Data connector Abstract Security (API connector)
+playbooks  playbook-connector                     template  Abstract Security API connector
+playbooks  playbook-enrich                        template  Playbook Abstract-Enrich-Incident
+playbooks  playbook-verdict                       template  Playbook Abstract-Verdict
+playbooks  playbook-tune                          template  Playbook Abstract-Tune-At-Source
+content    hub-okta                               template  Content hub solutions for Okta
+content    hub-crowdstrike-hosts                  template  Content hub solutions for CrowdStrike Falcon hosts
+content    hub-csl-cef                            template  Content hub solutions for CEF sources
+content    hub-csl-acs                            template  Content hub solutions for Cisco ASA, FortiGate and F5 ASM
+content    hub-syslog                             template  Content hub solutions for Syslog (Linux, Nutanix, Infoblox)
+content    hub-aws-cloudtrail                     template  Content hub solutions for AWS CloudTrail
+content    hub-windows-securityevent              template  Content hub solutions for Windows Security events
+content    hub-crowdstrike-fdr                    template  Content hub solutions for CrowdStrike FDR (8 ASim tables)
+content    hub-aws-vpcflow                        template  Content hub solutions for AWS VPC Flow Logs
+content    hub-zscaler-nss-web                    template  Content hub solutions for Zscaler NSS web logs
+content    hub-syslog-appliances                  template  Content hub solutions for Syslog (ISC BIND, Sophos XG, Veeam)
+content    hub-cisco-umbrella                     template  Content hub solutions for Cisco Umbrella (web, DNS, firewall)
+abstract   abstract-destination                   template  Abstract destination (Azure Sentinel Destination)
+playbooks  keyvault                               rest      Key Vault for the Abstract API key
+playbooks  automation-rules                       rest      Automation rules that run the playbooks
+playbooks  playbook-test                          action    Test a playbook on a test incident
+abstract   abstract-key                           rest      Abstract API key in Key Vault
+abstract   abstract-key-new                       rest      New Abstract API key, made for this setup
+abstract   destination                            rest      Microsoft Sentinel destination in Abstract
+discovery  inventory                              action    Run the inventory here
+discovery  assessment                             action    Run the SOC assessment queries
+discovery  export                                 action    Export the Discovery results
+discovery  discovery-azure                        template  Run the inventory inside Azure
+discovery  inventory-workbook                     template  Sentinel inventory workbook
+# exit code 0
+# run record abstract-sentinel-20261205T062902Z.json
+{
+ "engine": "Azure CLI",
+ "command": "update",
+ "exitCode": 1,
+ "steps": [
+  {
+   "time": "2026-12-05T06:29:05.6303190Z",
+   "section": "update",
+   "item": "tool",
+   "action": "status",
+   "result": "warning",
+   "detail": "manifest not reachable"
+  }
+ ],
+ "created": [],
+ "removed": []
+}

@@ -261,11 +261,14 @@ function Select-AbsOne {
         Write-AbsLog "answer: $Question = $($Choices[$i].value)"
         return $Choices[$i].value
     }
-    for ($i = 0; $i -lt $Choices.Count; $i++) { [Console]::Out.WriteLine(('  {0,3}. {1}' -f ($i + 1), $Choices[$i].label)) }
+    # A choice can carry its own key (1-9, D, R, U, Q in the main menu); otherwise its position is its key.
+    $keys = @(for ($i = 0; $i -lt $Choices.Count; $i++) { if ($Choices[$i].PSObject.Properties['key']) { [string]$Choices[$i].key } else { [string]($i + 1) } })
+    for ($i = 0; $i -lt $Choices.Count; $i++) { [Console]::Out.WriteLine(('  {0,3}. {1}' -f $keys[$i], $Choices[$i].label)) }
     while ($true) {
-        $a = Read-AbsValue "$Question (1-$($Choices.Count))" "$Default" '^[0-9]+$' 'Type a number from the list.'
-        if ([int]$a -ge 1 -and [int]$a -le $Choices.Count) { return $Choices[[int]$a - 1].value }
-        Write-AbsFail "Type a number from 1 to $($Choices.Count)."
+        $a = (Read-AbsValue "$Question ($($keys[0])-$($keys[-1]))" $keys[$Default - 1]).Trim()
+        $i = [array]::IndexOf([string[]]@($keys | ForEach-Object { $_.ToUpperInvariant() }), $a.ToUpperInvariant())
+        if ($i -ge 0) { return $Choices[$i].value }
+        Write-AbsFail "Type one of: $($keys -join ', ')."
     }
 }
 function Select-AbsMany {
@@ -414,7 +417,9 @@ function Get-AbsToken {
     $url = $script:Resources[$Resource]
     if ($script:S.Engine -eq 'az') {
         Import-AbsAzModule
-        $t = Get-AzAccessToken -ResourceUrl $url -ErrorAction Stop -WarningAction SilentlyContinue
+        # By type name: it works for an interactive sign-in and for one made with access tokens alike.
+        $type = @{ arm = 'Arm'; graph = 'MSGraph'; vault = 'KeyVault'; loganalytics = 'OperationalInsightsEndpointResourceId' }[$Resource]
+        $t = if ($Resource -eq 'loganalytics') { Get-AzAccessToken -ResourceUrl $url -ErrorAction Stop -WarningAction SilentlyContinue } else { Get-AzAccessToken -ResourceTypeName $type -ErrorAction Stop -WarningAction SilentlyContinue }
         $plain = if ($t.Token -is [securestring]) { ConvertFrom-AbsSecure $t.Token } else { [string]$t.Token }
         $exp = if ($t.ExpiresOn) { $t.ExpiresOn.UtcDateTime } else { (Get-Date).ToUniversalTime().AddMinutes(30) }
     } else {
@@ -606,7 +611,8 @@ function Invoke-AbsLogQuery {
     if ($r.Status -ne 200 -or -not $r.Json) { return @() }
     $t = @($r.Json.tables)[0]
     if (-not $t) { return @() }
-    $cols = @($t.columns | ForEach-Object name)
+    # The ARM query API names them ColumnName (Tables/Columns/Rows); the Log Analytics API names them name.
+    $cols = @($t.columns | ForEach-Object { if ($_.PSObject.Properties['ColumnName']) { $_.ColumnName } else { $_.name } })
     return @($t.rows | ForEach-Object { $row = $_; $h = [ordered]@{}; for ($i = 0; $i -lt $cols.Count; $i++) { $h[$cols[$i]] = $row[$i] }; [pscustomobject]$h })
 }
 
@@ -625,7 +631,7 @@ function Get-AbsDefaultBase {
     if (Test-Path -LiteralPath $src) { $b = (Get-Content -LiteralPath $src -Raw).Trim(); if ($b) { return $b.TrimEnd('/') } }
     $local = Join-Path $PSScriptRoot '../..'
     if (Test-Path -LiteralPath (Join-Path $local '_cli/abstract-sentinel/manifest.json')) { return (Resolve-Path -LiteralPath $local).Path }
-    return 'https://raw.githubusercontent.com' + '/IamABS3C/abstract-cloud-templates/main/templates/azure'
+    return 'https://raw.githubusercontent.com' + '/IamABS3C/abstract-cloud-templates/main/templates/azure'   # from tools/templates/links.py at build time
 }
 function Test-AbsIsUrl([string]$Base) { return $Base -match '^https?://' }
 function Get-AbsCacheDir {
@@ -937,6 +943,37 @@ function Initialize-AbsResourceGroup {
     return $r.Json
 }
 
+function Get-AbsResourceGroupStatus {
+    $rg = Get-AbsArm "$(Get-AbsRgPath)?api-version=2021-04-01"
+    if (-not $rg) { return [pscustomobject]@{ State = 'not installed'; Detail = "no resource group $($script:S.Settings.resourceGroup)" } }
+    return [pscustomobject]@{ State = 'installed'; Detail = "$($rg.name) in $($rg.location)$(if (Get-AbsTagged $rg) { ', created by this tool' })" }
+}
+function Install-AbsResourceGroup {
+    [CmdletBinding()]
+    param()
+    $existed = [bool](Get-AbsArm "$(Get-AbsRgPath)?api-version=2021-04-01")
+    $rg = Initialize-AbsResourceGroup
+    if ($existed) { Write-AbsOk "Resource group $($script:S.Settings.resourceGroup) is there; it is used as it is."; Add-AbsStep 'workspace' 'resource-group' 'install' 'ok' 'existing' }
+    return [bool]$rg
+}
+function Remove-AbsResourceGroup {
+    [CmdletBinding()]
+    param()
+    $rg = Get-AbsArm "$(Get-AbsRgPath)?api-version=2021-04-01"
+    if (-not $rg) { Write-AbsOk 'No resource group to remove.'; return $true }
+    if (-not (Get-AbsTagged $rg)) { Write-AbsCheck "Resource group $($rg.name) was not created by this tool; it stays."; Add-AbsStep 'workspace' 'resource-group' 'remove' 'skipped' 'not created by this tool'; return $true }
+    $res = Get-AbsArm "$(Get-AbsRgPath)/resources?api-version=2021-04-01"
+    $lines = @("Delete  resource group $($rg.name) and everything in it:") + @(@($res.value) | ForEach-Object { "          $($_.type) $($_.name)" })
+    Show-AbsPlan $lines
+    if (-not (Confirm-AbsChange "delete the resource group $($rg.name) and everything in it")) { Add-AbsStep 'workspace' 'resource-group' 'remove' 'skipped'; return $false }
+    $r = Invoke-AbsRest -Method DELETE -Path "$(Get-AbsRgPath)?api-version=2021-04-01" -Wait
+    $ok = $r.Status -lt 300
+    if ($ok) { Add-AbsRemoved 'resourceGroup' (Get-AbsRgPath) }
+    Add-AbsStep 'workspace' 'resource-group' 'remove' $(if ($ok) { 'changed' } else { 'failed' }) "$($rg.name), $(@($res.value).Count) resource(s), HTTP $($r.Status)"
+    if ($ok) { Write-AbsOk "Deleted resource group $($rg.name)" }
+    return $ok
+}
+
 # ---------------------------------------------------------------------------------------------------------------------
 # 1. Setup checks
 # ---------------------------------------------------------------------------------------------------------------------
@@ -1017,10 +1054,11 @@ function Invoke-AbsSetup {
             Where-Object { -not $Only.Count -or $Only -contains $_.Id -or $Only -contains 'all' } | Where-Object Kind -In 'module', 'az-extension', 'provider')
     if (-not $todo) { Write-AbsOk 'Nothing to install.'; return , @($rows + $acc) }
     $plan = @($todo | ForEach-Object {
-            switch ($_.Kind) {
-                'module' { "Install  PowerShell module $($_.Name) $($_.Want) for this user (PSGallery)" }
-                'az-extension' { "Install  Azure CLI extension $($_.Id) $($_.Want)" }
-                'provider' { "Register resource provider $($_.Id) on the subscription" }
+            $row = $_
+            switch ($row.Kind) {
+                'module' { "Install  PowerShell module $($row.Name) $($row.Want) for this user (PSGallery)" }
+                'az-extension' { "Install  Azure CLI extension $($row.Id) $($row.Want)" }
+                'provider' { "Register resource provider $($row.Id) on the subscription" }
             } })
     Show-AbsPlan $plan
     if (-not (Confirm-AbsChange ("{0} setup item(s)" -f $todo.Count))) { Add-AbsStep 'setup' 'install' $Action 'skipped'; return , @($rows + $acc) }
@@ -1645,6 +1683,12 @@ function Invoke-AbsPlaybookTest {
     if (-not $Playbook) { $Playbook = Select-AbsOne 'Playbook to test' @($names | ForEach-Object { [pscustomobject]@{ value = $_; label = $_ } }) 1 }
     $wf = "$(Get-AbsRgPath)/providers/Microsoft.Logic/workflows/$Playbook"
     if (-not (Get-AbsArm "$wf`?api-version=2019-05-01")) { Write-AbsFail "Playbook $Playbook is not installed in $($script:S.Settings.resourceGroup)."; Add-AbsStep 'playbooks' 'playbook-test' 'run' 'failed' 'playbook not installed'; return $false }
+    if (-not (Test-AbsAutomationGrant)) {
+        Write-AbsFail 'Microsoft Sentinel cannot run playbooks in this resource group: Azure Security Insights has no Microsoft Sentinel Automation Contributor role on it.'
+        Write-AbsInfo "Ask an Owner to grant it: az role assignment create --assignee $script:SecurityInsightsApp --role 'Microsoft Sentinel Automation Contributor' --scope $(Get-AbsRgPath), then wait about 10 minutes. This tool never grants roles."
+        Add-AbsStep 'playbooks' 'playbook-test' 'run' 'failed' 'missing Microsoft Sentinel Automation Contributor for Azure Security Insights'
+        return $false
+    }
     $ws = Get-AbsWorkspacePath
     $stamp = (Get-Date).ToUniversalTime().ToString('yyyyMMddHHmmss')
     $rid = [guid]::NewGuid().ToString()
@@ -1663,6 +1707,7 @@ function Invoke-AbsPlaybookTest {
     if ($r.Status -ge 300) { Write-AbsFail "Sentinel refused the test rule: $($r.Text)"; Add-AbsStep 'playbooks' 'playbook-test' 'run' 'failed' 'test rule refused'; return $false }
     Add-AbsCreated 'alertRule' $rulePath $title
     $result = $false
+    $inc = $null
     try {
         Write-AbsInfo "Waiting for the incident (the rule runs every 5 minutes; up to $WaitMinutes minutes)."
         $inc = $null; $deadline = (Get-Date).AddMinutes($WaitMinutes)
@@ -1695,13 +1740,15 @@ function Invoke-AbsPlaybookTest {
         Add-AbsStep 'playbooks' 'playbook-test' 'run' $(if ($result) { 'ok' } else { 'warning' }) ("{0} run {1}: {2}; {3} actions; incident {4}" -f $Playbook, $done.name, $done.properties.status, @($acts.value).Count, $inc.properties.incidentNumber)
         $script:S.InMemory['playbook-test'] = [pscustomobject]@{ playbook = $Playbook; run = $done.name; status = $done.properties.status; incident = $inc.properties.incidentNumber
             actions = @(@($acts.value) | Sort-Object name | ForEach-Object { [pscustomobject]@{ action = $_.name; status = $_.properties.status } }) }
-        $ip = Get-AbsArm "$ws/providers/Microsoft.SecurityInsights/incidents/$($inc.name)?api-version=$script:SI"
-        if ($ip) {
-            $cb = @{ etag = $ip.etag; properties = @{ title = $ip.properties.title; severity = $ip.properties.severity; status = 'Closed'; classification = 'Undetermined'; classificationComment = 'abstract-sentinel playbook test' } }
-            $c = Invoke-AbsRest -Method PUT -Path "$ws/providers/Microsoft.SecurityInsights/incidents/$($inc.name)?api-version=$script:SI" -Body $cb
-            if ($c.Status -lt 300) { Write-AbsOk "Closed incident $($inc.properties.incidentNumber)" }
-        }
     } finally {
+        if ($inc) {
+            $ip = Get-AbsArm "$ws/providers/Microsoft.SecurityInsights/incidents/$($inc.name)?api-version=$script:SI"
+            if ($ip) {
+                $cb = @{ etag = $ip.etag; properties = @{ title = $ip.properties.title; severity = $ip.properties.severity; status = 'Closed'; classification = 'Undetermined'; classificationComment = 'abstract-sentinel playbook test' } }
+                $c = Invoke-AbsRest -Method PUT -Path "$ws/providers/Microsoft.SecurityInsights/incidents/$($inc.name)?api-version=$script:SI" -Body $cb
+                if ($c.Status -lt 300) { Write-AbsOk "Closed incident $($inc.properties.incidentNumber)" }
+            }
+        }
         $d = Invoke-AbsRest -Method DELETE -Path "$rulePath`?api-version=$script:SI"
         if ($d.Status -lt 300) { Add-AbsRemoved 'alertRule' $rulePath; Write-AbsOk 'Deleted the test rule' } else { Write-AbsCheck "Delete the test rule by hand: $title" }
     }
@@ -1872,6 +1919,28 @@ function Remove-AbsNewKey {
 # ---------------------------------------------------------------------------------------------------------------------
 # The Microsoft Sentinel destination
 # ---------------------------------------------------------------------------------------------------------------------
+function New-AbsClientSecret {
+    # When this account cannot read the app's secret back from Key Vault (that needs Key Vault Secrets User, which this tool
+    # never grants), a new client secret for an app this tool made is the way to hand one to Abstract: it is created, kept
+    # in memory for this run, stored in Key Vault, and never shown.
+    [CmdletBinding()]
+    [OutputType([securestring])]
+    param()
+    $a = Get-AbsApp
+    if (-not $a -or @($a.tags) -notcontains $script:TagValue) { return $null }
+    Show-AbsPlan @("Create  a new client secret for app $($a.displayName) (valid 1 year) for the Abstract destination; never shown",
+        "Store   it in Key Vault $($script:S.Settings.keyVault.name) as $($script:S.Settings.keyVault.clientSecretName)")
+    if (-not (Confirm-AbsChange "add a client secret to the app $($a.displayName)")) { return $null }
+    $pw = Invoke-AbsRest -Method POST -Path "/v1.0/applications/$($a.id)/addPassword" -Resource graph -Body @{ passwordCredential = @{ displayName = 'abstract-sentinel destination'; endDateTime = (Get-Date).ToUniversalTime().AddYears(1).ToString('o') } }
+    if ($pw.Status -ge 300) { Write-AbsFail 'Microsoft Graph refused a new client secret.'; return $null }
+    $sec = ConvertTo-AbsSecure ([string]$pw.Json.secretText)
+    $pw = $null
+    $script:S.InMemory[$script:S.Settings.keyVault.clientSecretName] = $sec
+    if ($script:S.Settings.keyVault.name) { [void](Set-AbsVaultSecret -Name $script:S.Settings.keyVault.clientSecretName -Value $sec) }
+    Add-AbsStep 'identity' 'app' 'secret' 'changed' "new client secret for $($a.appId), stored in Key Vault"
+    Write-AbsOk 'Created a new client secret and stored it in Key Vault.'
+    return $sec
+}
 function Get-AbsDestinationFields {
     # tenant, client id, endpoint, rule id and stream from Azure itself; never typed by hand.
     [CmdletBinding()]
@@ -1920,6 +1989,7 @@ function Install-AbsDestination {
     $s = $script:S.Settings
     $f = Get-AbsDestinationFields
     $secret = Get-AbsVaultSecret $s.keyVault.clientSecretName
+    if (-not $secret) { $secret = New-AbsClientSecret }
     if (-not $secret) { $secret = Read-AbsSecret "Client secret of app $($s.identity.clientId)" }
     if (-not $secret -or -not $secret.Length) { throw 'No client secret for the app: install the app with this tool (it keeps the secret in Key Vault), or type it when asked.' }
     $v = Invoke-AbsAbstract GET "/v2/integrations/versions/?prefixes=$script:DestinationKind"
@@ -2067,9 +2137,21 @@ function Invoke-AbsArmTableQuery {
     $r = Invoke-AbsRest -Method GET -Path ("$path" + $(if ($qs) { "?$qs" } else { '' }))
     if ($r.Status -ne 200) { throw "ARM HTTP $($r.Status)" }
     $tr = @($Spec.transformers)[0].settings
-    $get = { param($o, $p) foreach ($seg in ($p -replace '^\$\.?', '' -split '\.' | Where-Object { $_ })) { if ($null -eq $o) { break }; $o = $o.$seg }; $o }
+    # A small JSON path: name, name[*] (every element), and a filter [?(...)] taken as every element. Missing parts give $null.
+    $get = {
+        param($o, $p)
+        foreach ($seg in ($p -replace '^\$\.?', '' -replace '\[\?\([^\]]*\)\]', '[*]' -split '\.' | Where-Object { $_ })) {
+            if ($null -eq $o) { break }
+            $all = $seg.EndsWith('[*]'); $name = $seg -replace '\[\*\]$', ''
+            $next = @(foreach ($x in @($o)) { if ($null -ne $x -and $x.PSObject.Properties[$name]) { $x.$name } })
+            if ($all) { $next = @($next | ForEach-Object { $_ }) }
+            $o = if ($next.Count -eq 1 -and -not $all) { $next[0] } elseif ($next.Count) { $next } else { $null }
+        }
+        if ($o -is [array] -and $o.Count -and $o[0] -isnot [psobject]) { $o -join ', ' } else { $o }
+    }
     $rows = & $get $r.Json $tr.tablePath
-    return @(@($rows) | ForEach-Object { $row = $_; $h = [ordered]@{}; foreach ($c in $tr.columns) { $h[$c.columnid] = & $get $row $c.path }; [pscustomobject]$h })
+    if ($rows -is [string]) { $rows = @() }
+    return @(@($rows) | Where-Object { $null -ne $_ } | ForEach-Object { $row = $_; $h = [ordered]@{}; foreach ($c in $tr.columns) { $v = & $get $row $c.path; $h[$c.columnid] = if ($v -is [psobject] -and $v -isnot [string] -and $v -isnot [ValueType]) { $v | ConvertTo-Json -Depth 5 -Compress } else { $v } }; [pscustomobject]$h })
 }
 function Invoke-AbsAssessmentOne {
     [CmdletBinding()]
@@ -2126,11 +2208,47 @@ function Invoke-AbsAssessment {
     Add-AbsStep 'discovery' 'assessment' 'run' $(if ($failed) { 'warning' } else { 'ok' }) ("{0} queries, {1} with rows, {2} failed, from {3}" -f $qs.Count, @($rows | Where-Object rows -GT 0).Count, $failed, $src)
     return $true
 }
+function Get-AbsCompareScript {
+    # compare.py lives in the repository (tools/sentinel-discovery), beside the templates a checkout reads.
+    $base = $script:S.ManifestSource
+    if (Test-AbsIsUrl $base) { return $null }
+    $c = Join-Path $base '../../tools/sentinel-discovery/compare.py'
+    if (Test-Path -LiteralPath $c) { return (Resolve-Path -LiteralPath $c).Path }
+    return $null
+}
+function Invoke-AbsCompare {
+    [CmdletBinding()]
+    param()
+    Connect-AbsAzure | Out-Null
+    $w = Get-AbsWorkspace
+    if (-not $w) { Write-AbsFail "Workspace $($script:S.Settings.workspace.name) is not in $($script:S.Settings.resourceGroup)."; Add-AbsStep 'discovery' 'compare' 'run' 'failed' 'no workspace'; return $false }
+    $py = @('python3', 'python') | Where-Object { Test-AbsCommand $_ } | Select-Object -First 1
+    $script = Get-AbsCompareScript
+    if (-not $py -or -not $script) {
+        Write-AbsCheck 'The comparison report needs Python 3 and a copy of this repository: run abstract-sentinel from a checkout (--base <checkout>/templates/azure). The assessment item runs the same queries without them.'
+        Add-AbsStep 'discovery' 'compare' 'run' 'skipped' $(if (-not $py) { 'no Python 3' } else { 'not run from a repository checkout' })
+        return $false
+    }
+    if (-not (Test-AbsCommand az)) { Write-AbsFail 'The comparison report reads Azure through the Azure CLI (az login).'; Add-AbsStep 'discovery' 'compare' 'run' 'failed' 'no Azure CLI'; return $false }
+    $out = Join-Path (Get-AbsDiscoveryFolder) ('compare-' + (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ'))
+    $d = $script:S.InMemory['assessment-defaults']
+    Write-AbsHeading 'Assessment and comparison report'
+    Write-AbsInfo "Runs $script over $($w.name) for $($script:S.Settings.discovery.days) days. It reads and changes nothing. Output: $out"
+    $started = Get-Date
+    & $py $script --workspace-resource $w.id --days ([int]$script:S.Settings.discovery.days) --out-dir $out 2>&1 | ForEach-Object { Write-AbsLog "compare: $_" }
+    $code = $LASTEXITCODE
+    $html = Join-Path $out 'assessment.html'; $json = Join-Path $out 'assessment.json'
+    $ok = $code -eq 0 -and (Test-Path -LiteralPath $html) -and (Test-Path -LiteralPath $json)
+    Add-AbsStep 'discovery' 'compare' 'run' $(if ($ok) { 'ok' } else { 'failed' }) "exit $code, $([int]((Get-Date) - $started).TotalSeconds) s, $out"
+    if ($ok) { Write-AbsOk "Wrote $html and $json" } else { Write-AbsFail "The comparison stopped (exit $code). See the log." }
+    $null = $d
+    return [bool]$ok
+}
 function Export-AbsDiscovery {
     [CmdletBinding(SupportsShouldProcess)]
     param()
     $root = Get-AbsDiscoveryFolder
-    $parts = @(Get-ChildItem -LiteralPath $root -Directory | Where-Object Name -Match '^(inventory|assessment)-')
+    $parts = @(Get-ChildItem -LiteralPath $root -Directory | Where-Object Name -Match '^(inventory|assessment|compare)-')
     if (-not $parts) { Write-AbsCheck "Nothing to export in $root yet: run the inventory or the assessment before exporting."; Add-AbsStep 'discovery' 'export' 'run' 'skipped' 'nothing to export'; return $false }
     $zip = Join-Path $root ('abstract-sentinel-discovery-' + (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ') + '.zip')
     if (-not $PSCmdlet.ShouldProcess($zip, 'write zip')) { return $false }
@@ -2156,6 +2274,12 @@ function Invoke-AbsDiagnose {
         if ($st.State -eq 'installed') { Write-AbsOk "$($i.id): $($st.Detail)" } else { Write-AbsCheck "$($i.id): $($st.State), $($st.Detail)" }
     }
     if (-not $w) { Write-AbsCheck 'No workspace: the data checks are skipped.'; Add-AbsStep 'diagnose' 'all' 'status' 'warning' 'no workspace'; return $true }
+    Write-AbsHeading 'Workbooks'
+    $wbs = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Insights/workbooks?api-version=2023-06-01&category=sentinel"
+    $mine = @(@($wbs.value) | Where-Object { $_.properties.displayName -like 'Abstract Security*' } | ForEach-Object { $_.properties.displayName } | Sort-Object)
+    $want = @(Get-AbsItem -Section 'content' | Where-Object { $_.id -like 'workbook-*' })
+    if ($mine) { foreach ($m in $mine) { Write-AbsOk $m } } else { Write-AbsCheck 'No Abstract workbook in this resource group.' }
+    if ($mine -and $mine.Count -lt $want.Count) { Write-AbsInfo "$($mine.Count) of the $($want.Count) Abstract workbooks are installed; the links between them open once all are (6. Content, workbook)." }
     Write-AbsHeading 'Data Collection Rules'
     $tables = [System.Collections.Generic.List[string]]::new(); $tables.Add('AbstractEventLogs_CL')
     $rules = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Insights/dataCollectionRules?api-version=2023-03-11"
@@ -2312,13 +2436,14 @@ function Show-AbsReports {
     [CmdletBinding()]
     param()
     $d = Get-AbsReportDir
-    $runs = @(Get-ChildItem -LiteralPath $d -Filter 'abstract-sentinel-*.json' | Sort-Object Name -Descending | Select-Object -First 15)
+    $runs = @(Get-ChildItem -LiteralPath $d -Filter 'abstract-sentinel-*.json' | Where-Object Name -Match '^abstract-sentinel-\d{8}T\d{6}Z\.json$' | Sort-Object Name -Descending | Select-Object -First 15)
     Write-AbsHeading "R. Reports in $d"
     if (-not $runs) { Write-AbsInfo 'No runs recorded here yet.'; return }
     foreach ($r in $runs) {
         $j = Get-Content -LiteralPath $r.FullName -Raw | ConvertFrom-Json -Depth 30
         $f = @($j.steps | Where-Object result -EQ 'failed').Count
-        Write-AbsOut ('  {0}  {1,-28} {2,-14} {3} steps{4}' -f $j.started.Substring(0, 19), $j.command, $j.engine, @($j.steps).Count, $(if ($f) { ", $f failed" } else { '' }))
+        $when = if ($j.started -is [datetime]) { $j.started.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss') } else { ([string]$j.started).Substring(0, 19) }
+        Write-AbsOut ('  {0}  {1,-28} {2,-14} {3} steps{4}' -f $when, $j.command, $j.engine, @($j.steps).Count, $(if ($f) { ", $f failed" } else { '' }))
     }
     Write-AbsInfo "Open the .html file beside each record in a browser; the .log beside it holds every call (secrets removed)."
 }
@@ -2416,12 +2541,12 @@ Sections and actions
   setup      status | install [--items name,...]       PowerShell modules, az extensions, resource providers, your roles
   settings   new | show | save | export-arm | import-arm [--file F] [--out F]
   identity   status | install | remove [--items app,managed-identity]
-  workspace  status | install | remove [--items workspace,sentinel]
+  workspace  status | install | remove [--items resource-group,workspace,sentinel]
   intake     status | install | update | remove [--items intake,vendor-okta,family-csl,data-connector,solution,...]
   content    status | install | update | remove [--items content,parser,workbook,rules,hunting,hub,...]
   playbooks  status | install | update | remove | test [--items keyvault,playbook-connector,playbooks,automation-rules] [--playbook NAME]
   abstract   status | install | remove | fields [--items abstract-key,abstract-key-new,destination]
-  discovery  status | inventory | assessment | export | install | remove [--items discovery-azure,inventory-workbook]
+  discovery  status | inventory | assessment | compare | export | install | remove [--items discovery-azure,inventory-workbook]
   diagnose   reads every part and reports what is installed, data flowing, errors, rule health and playbook runs
   reports    lists the run records in the report folder
   update     [--check]                                 checks the manifest and offers the new version
@@ -2440,7 +2565,7 @@ Options
   --subscription ID  --resource-group NAME  --workspace NAME  --location REGION  --create-workspace
   --choice dataplane|content|dataplane-content|everything   --vendors a,b  --families a,b  --asim all|a,b  --store-once
   --lake-table NAME_CL  --lake-categories a,b  --content-hub  --vendor-account ID  --destination-name NAME  --inactive
-  --app-name NAME  --client-id GUID  --principal-id GUID  --key-vault NAME  --playbook NAME  --days N
+  --app-name NAME  --client-id GUID  --principal-id GUID  --key-vault NAME  --playbook NAME  --days N  --key-days N
   --param ITEM.NAME=VALUE  a template parameter for one item (repeatable)
 
 Examples
@@ -2453,7 +2578,7 @@ Examples
 $script:ValueFlags = @('settings', 'engine', 'report-dir', 'base', 'subscription', 'resource-group', 'workspace', 'location', 'choice', 'vendors', 'families',
     'asim', 'lake-table', 'lake-categories', 'vendor-account', 'destination-name', 'app-name', 'client-id', 'principal-id', 'key-vault', 'playbook', 'days',
     'param', 'items', 'file', 'out', 'action', 'piece', 'content', 'playbooks', 'remove', 'list', 'template-base', 'log', 'run-in', 'workspace-group',
-    'subscription-reader', 'output-folder')
+    'subscription-reader', 'output-folder', 'key-days', 'log-file', 'piece-parameters', 'legacy-menu')
 $script:SwitchFlags = @('yes', 'what-if', 'non-interactive', 'no-color', 'no-update-check', 'create-workspace', 'store-once', 'content-hub', 'inactive', 'check', 'what-if-only', 'help')
 
 function ConvertFrom-AbsArgs {
@@ -2470,7 +2595,8 @@ function ConvertFrom-AbsArgs {
             if ($n -in $script:SwitchFlags) { $flags[$n] = $true; continue }
             if ($n -in $script:ValueFlags) {
                 $v = if ($null -ne $inline) { $inline } elseif ($i + 1 -lt $Arguments.Count) { $i++; [string]$Arguments[$i] } else { throw "--$n needs a value." }
-                if ($n -eq 'param') { $params.Add($v) } elseif ($flags.ContainsKey($n) -and $n -in 'items', 'vendors', 'families') { $flags[$n] = "$($flags[$n]),$v" } else { $flags[$n] = $v }
+                if ($n -eq 'param') { $params.Add($v) }
+                elseif ($n -eq 'piece-parameters') { foreach ($kv in ($v -split ';' | Where-Object { $_ })) { $params.Add($kv) } } elseif ($flags.ContainsKey($n) -and $n -in 'items', 'vendors', 'families') { $flags[$n] = "$($flags[$n]),$v" } else { $flags[$n] = $v }
                 continue
             }
             throw "Unknown option --$n. See: abstract-sentinel help"
@@ -2492,7 +2618,7 @@ function Convert-AbsLegacy {
     if ($f.ContainsKey('what-if-only')) { $f['what-if'] = $true }
     if ($f.ContainsKey('template-base')) { $f['base'] = $f['template-base'] }
     if ($f.ContainsKey('workspace-group') -and -not $f.ContainsKey('resource-group')) { $f['resource-group'] = $f['workspace-group'] }
-    if ($f.ContainsKey('output-folder') -and -not $f.ContainsKey('out')) { $f['out'] = $f['output-folder'] }
+    if ($f.ContainsKey('log-file') -and -not $f.ContainsKey('log')) { $f['log'] = $f['log-file'] }
     if ($f.ContainsKey('log') -and -not $f.ContainsKey('report-dir')) { $f['report-dir'] = Split-Path -Parent ([IO.Path]::GetFullPath($f['log'])) }
     if ($f.ContainsKey('playbooks')) { $f['playbooks-install'] = $f['playbooks'] }
     if ($f.ContainsKey('content')) { $f['content-parts'] = $f['content'] }
@@ -2504,12 +2630,12 @@ function Convert-AbsLegacy {
         }
     } else {
         switch ($act) {
-            'prereqs' { @('setup', 'status', '') } 'workspace' { @('workspace', 'install', 'workspace,sentinel') } 'deploy' { @('intake', 'install', 'solution') }
+            'prereqs' { @('setup', 'status', '') } 'workspace' { @('workspace', 'install', 'resource-group,workspace,sentinel') } 'deploy' { @('intake', 'install', 'solution') }
             'piece' { if (-not $f['piece']) { throw '--action piece needs --piece ID.' }; @('deploy', '', $f['piece']) } 'settings' { @('abstract', 'fields', '') }
             'check' { @('diagnose', '', '') } 'update' { @('intake', 'update', 'solution') } 'discovery' { @('discovery', 'inventory', '') }
             'remove' {
                 $what = Split-AbsList ([string]$f['remove']); if (-not $what) { $what = @('content', 'rules') }
-                $ids = @(); foreach ($w in $what) { switch ($w) { 'content' { $ids += 'solution', 'content' } 'rules' { $ids += 'intake', 'vendors', 'families' } 'endpoint' { $ids += 'intake' } 'workspace' { $ids += 'workspace' } 'resource-group' { $ids += 'workspace' } } }
+                $ids = @(); foreach ($w in $what) { switch ($w) { 'content' { $ids += 'solution', 'content' } 'rules' { $ids += 'intake', 'vendors', 'families' } 'endpoint' { $ids += 'intake' } 'workspace' { $ids += 'workspace' } 'resource-group' { $ids += 'resource-group' } } }
                 @('remove', '', (@($ids | Select-Object -Unique) -join ','))
             }
             default { throw "Unknown --action $act." }
@@ -2530,7 +2656,7 @@ function Set-AbsFromFlags {
         'lake-categories' = { $s.intake.lakeCategories = Split-AbsList $args[0] }; 'vendor-account' = { $s.abstract.vendorAccountId = $args[0] }
         'destination-name' = { $s.abstract.destinationName = $args[0] }; 'app-name' = { $s.identity.appName = $args[0] }; 'client-id' = { $s.identity.clientId = $args[0] }
         'principal-id' = { $s.identity.objectId = $args[0] }; 'key-vault' = { $s.keyVault.name = $args[0] }; days = { $s.discovery.days = [int]$args[0] }
-        out = { $s.discovery.outputFolder = $args[0] }; 'playbooks-install' = { $s.playbooks.install = $args[0] -eq 'yes' }; 'content-parts' = { $s.content.parts = Split-AbsList $args[0] } }
+        'output-folder' = { $s.discovery.outputFolder = $args[0] }; 'key-days' = { $s.abstract.apiKeyDays = [int]$args[0] }; 'playbooks-install' = { $s.playbooks.install = $args[0] -eq 'yes' }; 'content-parts' = { $s.content.parts = Split-AbsList $args[0] } }
     foreach ($k in $map.Keys) { if ($Flags.ContainsKey($k)) { & $map[$k] $Flags[$k] } }
     if ($Flags['create-workspace']) { $s.workspace.create = $true }
     if ($Flags['store-once']) { $s.intake.storeOnce = $true }
@@ -2575,7 +2701,7 @@ function Initialize-AbsRun {
 # ---------------------------------------------------------------------------------------------------------------------
 $script:RestHandlers = @{
     app = @('Get-AbsAppStatus', 'Install-AbsApp', 'Remove-AbsApp'); 'managed-identity' = @('Get-AbsIdentityStatus', 'Install-AbsIdentity', 'Remove-AbsIdentity')
-    workspace = @('Get-AbsWorkspaceStatus', 'Install-AbsWorkspace', 'Remove-AbsWorkspace'); sentinel = @('Get-AbsSentinelStatus', 'Install-AbsSentinel', 'Remove-AbsSentinel')
+    'resource-group' = @('Get-AbsResourceGroupStatus', 'Install-AbsResourceGroup', 'Remove-AbsResourceGroup'); workspace = @('Get-AbsWorkspaceStatus', 'Install-AbsWorkspace', 'Remove-AbsWorkspace'); sentinel = @('Get-AbsSentinelStatus', 'Install-AbsSentinel', 'Remove-AbsSentinel')
     keyvault = @('Get-AbsVaultStatus', 'Install-AbsVault', 'Remove-AbsVault'); 'automation-rules' = @('Get-AbsAutomationStatus', 'Install-AbsAutomation', 'Remove-AbsAutomation')
     'abstract-key' = @('Get-AbsKeyStatus', 'Install-AbsKey', 'Remove-AbsKey'); 'abstract-key-new' = @('Get-AbsNewKeyStatus', 'Install-AbsNewKey', 'Remove-AbsNewKey')
     destination = @('Get-AbsDestinationStatus', 'Install-AbsDestination', 'Remove-AbsDestination')
@@ -2614,6 +2740,7 @@ function Invoke-AbsItem {
         'inventory' { return (Invoke-AbsInventory) }
         'assessment' { return (Invoke-AbsAssessment) }
         'export' { return (Export-AbsDiscovery) }
+        'compare' { return (Invoke-AbsCompare) }
     }
     if ($Action -eq 'remove') { Write-AbsInfo "$($Item.label) makes nothing to remove."; return $true }
     throw "No handler for $($Item.id)."
@@ -2622,10 +2749,25 @@ function Invoke-AbsItems {
     # Several items in order; a failure stops the ones after it unless the action is status.
     [CmdletBinding()]
     param([object[]]$Items, [string]$Action)
-    if ($Action -eq 'remove') { [array]::Reverse($Items) }
+    if ($Action -eq 'remove') {
+        # Whatever order they were named in: what uses a thing is removed before the thing (playbooks before the API
+        # connector they call, content before the workspace, the workspace before its resource group).
+        $rank = { param($i) switch -Regex ($i.id) {
+                '^(destination|abstract-key-new|abstract-key)$' { 0 } '^automation-rules$' { 1 } '^playbook-(enrich|verdict|tune)$' { 2 }
+                '^(playbook-connector)$' { 3 } '^(parser)$' { 5 } '^(intake|solution|content)$' { 7 } '^(app|managed-identity)$' { 8 }
+                '^keyvault$' { 9 } '^sentinel$' { 10 } '^workspace$' { 11 } '^resource-group$' { 12 }
+                default { if ($i.group -in 'vendor', 'family') { 6 } else { 4 } } } }
+        $Items = @($Items | Sort-Object -Stable { & $rank $_ })
+    }
     $ok = $true
     foreach ($i in $Items) {
         $r = Invoke-AbsItem -Item $i -Action $Action
+        if (-not $r -and $script:S.WhatIf -and $Action -ne 'status') {
+            if (-not @($script:S.Steps | Where-Object { $_.item -eq $i.id -and $_.result -eq 'preview' })) { Add-AbsStep $i.section $i.id $Action 'preview' 'previewed; not changed' }
+            $rest = @($Items | Select-Object -Skip ([array]::IndexOf($Items, $i) + 1))
+            if ($rest) { Write-AbsInfo "The preview stops here: $(@($rest | ForEach-Object id) -join ', ') need $($i.id) in place before Azure can preview them." }
+            break
+        }
         if (-not $r) { $ok = $false; if ($Action -ne 'status') { Write-AbsCheck "Stopped after $($i.id)."; break } }
     }
     return $ok
@@ -2695,7 +2837,7 @@ function Invoke-AbsCommand {
             $act = if ($P.Action) { $P.Action } else { 'status' }
             if ($sec -eq 'playbooks' -and $act -eq 'test') { return (Invoke-AbsPlaybookTest -Playbook ([string]$f['playbook'])) }
             if ($sec -eq 'abstract' -and $act -eq 'fields') { return (Export-AbsDestinationSheet) }
-            if ($sec -eq 'discovery' -and $act -in 'inventory', 'assessment', 'export') { return (Invoke-AbsItem -Item (Get-AbsItem -Id $act) -Action 'run') }
+            if ($sec -eq 'discovery' -and $act -in 'inventory', 'assessment', 'compare', 'export') { return (Invoke-AbsItem -Item (Get-AbsItem -Id $act) -Action 'run') }
             if ($act -notin 'status', 'install', 'update', 'remove') { throw "$sec takes status, install, update or remove (not '$act')." }
             $default = switch ($sec) { 'intake' { if ($act -eq 'status') { '' } else { 'intake' } } 'content' { if ($act -eq 'status') { '' } else { 'content' } } 'discovery' { if ($act -eq 'status') { 'discovery-azure,inventory-workbook' } else { '' } } default { '' } }
             $items = @(Get-AbsSectionItems $sec $f $default | Where-Object { $act -eq 'status' -or $_.kind -ne 'action' })
@@ -2811,11 +2953,11 @@ function Show-AbsMenu {
     while ($true) {
         [Console]::Out.WriteLine('')
         Show-AbsHeader
-        $entries = @(foreach ($k in $script:Sections.Keys) { [pscustomobject]@{ value = $k; label = "$($script:Sections[$k].key). $($script:Sections[$k].label)" } })
-        $entries += [pscustomobject]@{ value = 'diagnose'; label = 'D. Diagnose (read-only)' }
-        $entries += [pscustomobject]@{ value = 'reports'; label = 'R. Reports' }
-        $entries += [pscustomobject]@{ value = 'update'; label = "U. Update$(if ($script:S.UpdateAvailable) { " (version $($script:S.UpdateAvailable) is available)" })" }
-        $entries += [pscustomobject]@{ value = 'quit'; label = 'Q. Quit' }
+        $entries = @(foreach ($k in $script:Sections.Keys) { [pscustomobject]@{ value = $k; key = $script:Sections[$k].key; label = $script:Sections[$k].label } })
+        $entries += [pscustomobject]@{ value = 'diagnose'; key = 'D'; label = 'Diagnose (read-only)' }
+        $entries += [pscustomobject]@{ value = 'reports'; key = 'R'; label = 'Reports' }
+        $entries += [pscustomobject]@{ value = 'update'; key = 'U'; label = "Update$(if ($script:S.UpdateAvailable) { " (version $($script:S.UpdateAvailable) is available)" })" }
+        $entries += [pscustomobject]@{ value = 'quit'; key = 'Q'; label = 'Quit' }
         $pick = Select-AbsOne 'Choose' $entries $entries.Count
         try {
             switch ($pick) {
@@ -2843,11 +2985,14 @@ function Invoke-AbstractSentinel {
     [CmdletBinding(PositionalBinding = $false)]
     param([Parameter(ValueFromRemainingArguments)][object[]]$Arguments = @(), [string]$LegacyMenu = '', [switch]$PassThru)
     # In PowerShell, a,b arrives as an array: it is the comma list the option means.
-    $argv = @(foreach ($a in $Arguments) { if ($a -is [System.Collections.IList] -and $a -isnot [string]) { (@($a) -join ',') } else { [string]$a } })
+    $argv = @(foreach ($a in $Arguments) {
+            if ($a -is [System.Collections.IDictionary]) { (@($a.Keys | ForEach-Object { "$_=$($a[$_])" }) -join ';') }
+            elseif ($a -is [System.Collections.IList] -and $a -isnot [string]) { (@($a) -join ',') } else { [string]$a } })
     $early = $null
     try { $p = ConvertFrom-AbsArgs $argv } catch { [Console]::Error.WriteLine($_.Exception.Message); $early = 2 }
     if ($null -eq $early -and ($p.Flags['help'] -or $p.Command -in 'help', '-h')) { [Console]::Out.WriteLine($script:Help); $early = 0 }
     if ($null -eq $early -and $p.Command -eq 'version') { [Console]::Out.WriteLine("abstract-sentinel $script:AbsVersion"); $early = 0 }
+    if ($null -eq $early -and $p.Flags['legacy-menu']) { $LegacyMenu = $p.Flags['legacy-menu'] }
     if ($null -eq $early) { try { $p = Convert-AbsLegacy $p $(if ($LegacyMenu) { $LegacyMenu } else { 'sentinel' }) } catch { [Console]::Error.WriteLine($_.Exception.Message); $early = 2 } }
     $cmd = if ($null -eq $early -and $p.Command) { $p.Command } else { 'menu' }
     if ($null -eq $early) { try { Initialize-AbsRun -Flags $p.Flags -Command ((@($cmd, $p.Action) | Where-Object { $_ }) -join ' ') } catch { [Console]::Error.WriteLine("abstract-sentinel: $($_.Exception.Message)"); $early = 2 } }
@@ -2859,7 +3004,10 @@ function Invoke-AbstractSentinel {
             if ($script:S.NonInteractive) { throw [System.ArgumentException]::new('--non-interactive needs a command. See: abstract-sentinel help') }
             Show-AbsMenu
         } else {
-            if ($cmd -notin 'list', 'reports', 'report') { Show-AbsHeader }
+            if ($cmd -notin 'list', 'reports', 'report') {
+                try { Connect-AbsAzure | Out-Null } catch { Write-AbsLog "not signed in: $($_.Exception.Message)" }
+                Show-AbsHeader
+            }
             $ok = Invoke-AbsCommand $p
             if ($ok -eq $false -and $script:S.ExitCode -eq 0) { $script:S.ExitCode = 1 }
         }

@@ -1,0 +1,114 @@
+{
+  "tool": "abstract-sentinel",
+  "version": "1.0.0",
+  "manifest": "1.0.0",
+  "templatesFrom": "/Users/mherbert/Documents/GitHub/aco-wizards/templates/azure",
+  "engine": "Azure CLI",
+  "command": "abstract install",
+  "started": "2026-12-05T06:04:09.1870260Z",
+  "ended": "2026-12-05T06:04:18.0313410Z",
+  "exitCode": 0,
+  "whatIf": false,
+  "account": {
+    "user": "iammrherb@aliensfault.com",
+    "subscriptionId": "507fb9e4-adf6-4813-aee4-793198e23390",
+    "subscription": "AliensFault",
+    "tenantId": "35939e4f-8ad1-41ce-a965-5e49941737bb"
+  },
+  "settings": {
+    "schema": "abstract-sentinel-settings/1",
+    "engine": "cli",
+    "subscriptionId": "507fb9e4-adf6-4813-aee4-793198e23390",
+    "resourceGroup": "abs-cli5-cli-12050546",
+    "location": "eastus",
+    "workspace": {
+      "name": "abs-cli5-cli-ws",
+      "create": false,
+      "retentionDays": 90
+    },
+    "identity": {
+      "appName": "Abstract-Sentinel-App",
+      "clientId": "91c5d452-9176-49bb-b5e4-223df70cddd2",
+      "objectId": "5d5aba3d-e121-4ebd-ba17-f380f7c875ec",
+      "createdByTool": true,
+      "managedIdentityName": "abstract-sentinel-identity"
+    },
+    "keyVault": {
+      "name": "abs5clif15f7c",
+      "apiKeySecretName": "abstract-api-key",
+      "clientSecretName": "abstract-sentinel-client-secret"
+    },
+    "intake": {
+      "dataCollectionEndpointName": "abstract-dce",
+      "dataCollectionRuleName": "abstract-dcr",
+      "vendors": [
+        "okta"
+      ],
+      "families": [],
+      "storeOnce": false,
+      "asim": null,
+      "lakeTable": "",
+      "lakeCategories": [],
+      "contentHub": false
+    },
+    "content": {
+      "choice": "dataplane-content",
+      "parts": [
+        "connector",
+        "parsers",
+        "analytics-rules",
+        "hunting-queries",
+        "workbooks",
+        "automation-rules"
+      ],
+      "enableRules": false
+    },
+    "playbooks": {
+      "install": true,
+      "lookbackHours": 24
+    },
+    "abstract": {
+      "baseUrl": "https://api.abstractsecurity.app",
+      "vendorAccountId": "k5ZkaL1zrx",
+      "destinationName": "abstract-sentinel-lab-cli-abs-cli5-cli-12050546",
+      "integrationId": "default.azure_sentinel_destination.0_1_1",
+      "active": false,
+      "apiKeyDays": 1,
+      "destinationId": "",
+      "createdKeyId": "33TGYUw0Xo"
+    },
+    "discovery": {
+      "days": 30,
+      "outputFolder": "/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/imported.settings.json"
+    },
+    "pieceParameters": {}
+  },
+  "steps": [
+    {
+      "time": "2026-12-05T06:04:17.9415920Z",
+      "section": "abstract",
+      "item": "abstract-key-new",
+      "action": "install",
+      "result": "changed",
+      "detail": "key abstract-sentinel-20261205060415-17cd34 id 33TGYUw0Xo; stored as https://abs5clif15f7c.vault.azure.net/secrets/abstract-api-key; GET /v2/auth/ with it: HTTP 200"
+    }
+  ],
+  "created": [
+    {
+      "time": "2026-12-05T06:04:16.9912920Z",
+      "where": "abstract",
+      "kind": "abstractApiKey",
+      "id": "33TGYUw0Xo",
+      "name": "abstract-sentinel-20261205060415-17cd34"
+    },
+    {
+      "time": "2026-12-05T06:04:17.4319780Z",
+      "where": "azure",
+      "kind": "keyVaultSecret",
+      "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-cli-12050546/providers/Microsoft.KeyVault/vaults/abs5clif15f7c/secrets/abstract-api-key",
+      "name": "Abstract API key (new)"
+    }
+  ],
+  "removed": [],
+  "log": "abstract-sentinel-20261205T060409Z.log"
+}

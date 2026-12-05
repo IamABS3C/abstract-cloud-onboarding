@@ -15,7 +15,7 @@
  "files": [
   {
    "path": "AbstractSentinel.psm1",
-   "sha256": "2e164d9561b552af98700fbb8c2b62fb05d2290db8dbb577f75cfa40770c7518"
+   "sha256": "832110646e60aec5465943ce292dfde50804d3702398acdd2c9290a034c3df84"
   },
   {
    "path": "AbstractSentinel.psd1",
@@ -23,7 +23,7 @@
   },
   {
    "path": "assessment.json",
-   "sha256": "beee9dc4381c8772f92eeff4022abf8278e28d3491d88a303bd5c70091b99228"
+   "sha256": "05b8dbbe08a8ec7ad8dc57c8a4060c51e5f2a960f8c8985e15874a96cd84460b"
   },
   {
    "path": "Get-SentinelInventory.ps1",
@@ -403,6 +403,16 @@
    "group": "identity"
   },
   {
+   "id": "resource-group",
+   "section": "workspace",
+   "kind": "rest",
+   "label": "Resource group",
+   "what": "The resource group everything goes in: yours, or a new one tagged as made by this tool. Removing it deletes everything in it, and this tool removes a group it made itself, never yours.",
+   "needs": "Contributor on the subscription to create one.",
+   "aliases": [],
+   "group": "workspace"
+  },
+  {
    "id": "workspace",
    "section": "workspace",
    "kind": "rest",
@@ -431,7 +441,7 @@
    "what": "The full template with the choices in your settings: Azure resources, content and playbooks, the same as the portal form.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "97061ecb40d99bec61c5b6f2889a52e7742f1e9b8471445b05f3fb6ec8139af7",
+   "sha256": "4497aed312e8e9547fc7aaae269373215945e5b0daa6a8852b5d8da2b45d24c7",
    "deployment": "azure-destination-sentinel-solution",
    "inputs": [],
    "own": [
@@ -936,7 +946,7 @@
    "what": "The Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule with its transformations, and the vendor, ASIM and lake routes in your settings.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "97061ecb40d99bec61c5b6f2889a52e7742f1e9b8471445b05f3fb6ec8139af7",
+   "sha256": "4497aed312e8e9547fc7aaae269373215945e5b0daa6a8852b5d8da2b45d24c7",
    "deployment": "abstract-sentinel-intake",
    "inputs": [],
    "own": [
@@ -1406,7 +1416,7 @@
    "what": "The data connector page, the ASim_AbstractEvent parser, analytics rules (installed off), hunting queries, the workbook and the incident-labelling automation rule.",
    "needs": "Contributor on the resource group, and the Data collection item installed.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "97061ecb40d99bec61c5b6f2889a52e7742f1e9b8471445b05f3fb6ec8139af7",
+   "sha256": "4497aed312e8e9547fc7aaae269373215945e5b0daa6a8852b5d8da2b45d24c7",
    "deployment": "abstract-sentinel-content",
    "inputs": [],
    "own": [
@@ -4411,7 +4421,7 @@
    "what": "The four Abstract workbooks, linked to each other: Operations, Detection & Response, Cost & Value, and Discovery & Assessment. Installs the parser the beforehand two call.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/workbook/azuredeploy.json",
-   "sha256": "e0f4a9b4c46edd40ede9940a9e40a8d9673e3fc2bcf9b9614518c8216ce01a84",
+   "sha256": "d9ee17347eadd002c80577767b2f983a2f7efd250674cecbec6c6e40f14695c8",
    "deployment": "abstract-piece-workbook",
    "inputs": [
     "workspace"
@@ -4459,54 +4469,25 @@
   },
   {
    "id": "workbook-operations",
-   "section": "discovery",
+   "section": "content",
    "kind": "template",
    "group": "content",
    "label": "Workbook Operations",
    "what": "The Abstract Operations workbook on its own. Links to the other three open once they are installed too.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/workbook-operations/azuredeploy.json",
-   "sha256": "19e49c81094d98511bd7a7809f39cb3f4719e72f084ac71cf7d4d8e57e8d484e",
+   "sha256": "20825dc8a66be332d8e0c6abdeb439f860f189e6a81fac48ce7863e255c96b6c",
    "deployment": "abstract-piece-workbook-operations",
    "inputs": [
     "workspace"
    ],
    "own": [
     {
-     "type": "Microsoft.SecurityInsights/metadata"
-    },
-    {
-     "type": "Microsoft.SecurityInsights/alertRules"
-    },
-    {
-     "type": "Microsoft.SecurityInsights/automationRules"
-    },
-    {
-     "type": "Microsoft.SecurityInsights/dataConnectorDefinitions"
-    },
-    {
-     "type": "Microsoft.OperationalInsights/savedSearches"
+     "type": "Microsoft.SecurityInsights/metadata",
+     "prefix": "Workbook-"
     },
     {
      "type": "Microsoft.Insights/workbooks"
-    },
-    {
-     "type": "Microsoft.Logic/workflows"
-    },
-    {
-     "type": "Microsoft.Web/connections"
-    },
-    {
-     "type": "Microsoft.Web/customApis"
-    },
-    {
-     "type": "Microsoft.Authorization/roleAssignments"
-    },
-    {
-     "type": "Microsoft.Resources/deploymentScripts"
-    },
-    {
-     "type": "Microsoft.ManagedIdentity/userAssignedIdentities"
     }
    ],
    "aliases": [],
@@ -4543,54 +4524,25 @@
   },
   {
    "id": "workbook-detection-response",
-   "section": "discovery",
+   "section": "content",
    "kind": "template",
    "group": "content",
    "label": "Workbook Detection & Response",
    "what": "The Abstract Detection & Response workbook on its own. Links to the other three open once they are installed too.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/workbook-detection-response/azuredeploy.json",
-   "sha256": "02e28c7622f5cda2532ceba879fc15586e28ec8705bc2e751c8b6ac0854788c8",
+   "sha256": "dfc108a07b2f6c65d460279078c8e1eeabad792b06e83a226331a02b34732dd8",
    "deployment": "abstract-piece-workbook-detection-response",
    "inputs": [
     "workspace"
    ],
    "own": [
     {
-     "type": "Microsoft.SecurityInsights/metadata"
-    },
-    {
-     "type": "Microsoft.SecurityInsights/alertRules"
-    },
-    {
-     "type": "Microsoft.SecurityInsights/automationRules"
-    },
-    {
-     "type": "Microsoft.SecurityInsights/dataConnectorDefinitions"
-    },
-    {
-     "type": "Microsoft.OperationalInsights/savedSearches"
+     "type": "Microsoft.SecurityInsights/metadata",
+     "prefix": "Workbook-"
     },
     {
      "type": "Microsoft.Insights/workbooks"
-    },
-    {
-     "type": "Microsoft.Logic/workflows"
-    },
-    {
-     "type": "Microsoft.Web/connections"
-    },
-    {
-     "type": "Microsoft.Web/customApis"
-    },
-    {
-     "type": "Microsoft.Authorization/roleAssignments"
-    },
-    {
-     "type": "Microsoft.Resources/deploymentScripts"
-    },
-    {
-     "type": "Microsoft.ManagedIdentity/userAssignedIdentities"
     }
    ],
    "aliases": [],
@@ -4627,54 +4579,25 @@
   },
   {
    "id": "workbook-cost-value",
-   "section": "discovery",
+   "section": "content",
    "kind": "template",
    "group": "content",
    "label": "Workbook Cost & Value",
    "what": "The Abstract Cost & Value workbook on its own. Links to the other three open once they are installed too.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/workbook-cost-value/azuredeploy.json",
-   "sha256": "8f5fc30b7de30763ea99b035654d2353bdb782b1fb9964524382986c02d91681",
+   "sha256": "359da5ee14186b69b4b6895201e8624101e7ca2737f5b90f8e555f3ffcf22831",
    "deployment": "abstract-piece-workbook-cost-value",
    "inputs": [
     "workspace"
    ],
    "own": [
     {
-     "type": "Microsoft.SecurityInsights/metadata"
-    },
-    {
-     "type": "Microsoft.SecurityInsights/alertRules"
-    },
-    {
-     "type": "Microsoft.SecurityInsights/automationRules"
-    },
-    {
-     "type": "Microsoft.SecurityInsights/dataConnectorDefinitions"
-    },
-    {
-     "type": "Microsoft.OperationalInsights/savedSearches"
+     "type": "Microsoft.SecurityInsights/metadata",
+     "prefix": "Workbook-"
     },
     {
      "type": "Microsoft.Insights/workbooks"
-    },
-    {
-     "type": "Microsoft.Logic/workflows"
-    },
-    {
-     "type": "Microsoft.Web/connections"
-    },
-    {
-     "type": "Microsoft.Web/customApis"
-    },
-    {
-     "type": "Microsoft.Authorization/roleAssignments"
-    },
-    {
-     "type": "Microsoft.Resources/deploymentScripts"
-    },
-    {
-     "type": "Microsoft.ManagedIdentity/userAssignedIdentities"
     }
    ],
    "aliases": [],
@@ -4697,54 +4620,25 @@
   },
   {
    "id": "workbook-discovery-assessment",
-   "section": "discovery",
+   "section": "content",
    "kind": "template",
    "group": "content",
    "label": "Workbook Discovery & Assessment",
    "what": "The Abstract Discovery & Assessment workbook on its own. Links to the other three open once they are installed too.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/workbook-discovery-assessment/azuredeploy.json",
-   "sha256": "c4dc0aaa256e93e6fcc14197ee4005b72d4c791655ce72422965a9a39d238475",
+   "sha256": "2d504058123824d20603b7e5769978aa997ee3d277732ba0692a4a39ef33ad10",
    "deployment": "abstract-piece-workbook-discovery-assessment",
    "inputs": [
     "workspace"
    ],
    "own": [
     {
-     "type": "Microsoft.SecurityInsights/metadata"
-    },
-    {
-     "type": "Microsoft.SecurityInsights/alertRules"
-    },
-    {
-     "type": "Microsoft.SecurityInsights/automationRules"
-    },
-    {
-     "type": "Microsoft.SecurityInsights/dataConnectorDefinitions"
-    },
-    {
-     "type": "Microsoft.OperationalInsights/savedSearches"
+     "type": "Microsoft.SecurityInsights/metadata",
+     "prefix": "Workbook-"
     },
     {
      "type": "Microsoft.Insights/workbooks"
-    },
-    {
-     "type": "Microsoft.Logic/workflows"
-    },
-    {
-     "type": "Microsoft.Web/connections"
-    },
-    {
-     "type": "Microsoft.Web/customApis"
-    },
-    {
-     "type": "Microsoft.Authorization/roleAssignments"
-    },
-    {
-     "type": "Microsoft.Resources/deploymentScripts"
-    },
-    {
-     "type": "Microsoft.ManagedIdentity/userAssignedIdentities"
     }
    ],
    "aliases": [],
@@ -4767,54 +4661,28 @@
   },
   {
    "id": "api-connector",
-   "section": "discovery",
+   "section": "intake",
    "kind": "template",
    "group": "content",
    "label": "Data connector Abstract Security (API connector)",
    "what": "The codeless connector that polls the Abstract API into AbstractInsights_CL, AbstractRules_CL, AbstractVolume_CL and AbstractMttx_CL. After it installs, open Data connectors, pick Abstract Security (API connector) and add your Abstract vendor account and API key.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/api-connector/azuredeploy.json",
-   "sha256": "cf01b5dbc5c435aa3e72db293497e29cc55995929f2f7e786baa1188451aaf1c",
+   "sha256": "12295fc58e6a86bbe63bfeaa8b7df59024ab8ace748f82974b0e47772b0952dd",
    "deployment": "abstract-piece-api-connector",
    "inputs": [
     "workspace"
    ],
    "own": [
     {
-     "type": "Microsoft.SecurityInsights/metadata"
-    },
-    {
-     "type": "Microsoft.SecurityInsights/alertRules"
-    },
-    {
-     "type": "Microsoft.SecurityInsights/automationRules"
+     "type": "Microsoft.SecurityInsights/metadata",
+     "prefix": "DataConnector-"
     },
     {
      "type": "Microsoft.SecurityInsights/dataConnectorDefinitions"
     },
     {
-     "type": "Microsoft.OperationalInsights/savedSearches"
-    },
-    {
-     "type": "Microsoft.Insights/workbooks"
-    },
-    {
-     "type": "Microsoft.Logic/workflows"
-    },
-    {
-     "type": "Microsoft.Web/connections"
-    },
-    {
-     "type": "Microsoft.Web/customApis"
-    },
-    {
-     "type": "Microsoft.Authorization/roleAssignments"
-    },
-    {
-     "type": "Microsoft.Resources/deploymentScripts"
-    },
-    {
-     "type": "Microsoft.ManagedIdentity/userAssignedIdentities"
+     "type": "Microsoft.SecurityInsights/contentTemplates"
     }
    ],
    "aliases": [],
@@ -6252,6 +6120,16 @@
    "group": "discovery"
   },
   {
+   "id": "compare",
+   "section": "discovery",
+   "kind": "action",
+   "label": "Assessment and comparison report (HTML and JSON)",
+   "what": "Runs the comparison tool of the Discovery kit (tools/sentinel-discovery/compare.py) over the workspace: the same queries as the four workbooks, with the rules, hunting queries and automation rules, written as assessment.json and assessment.html. Every number is labelled Measured or Modelled.",
+   "needs": "Python 3 and a copy of this repository (the comparison tool is not part of the published installer), and the Azure CLI signed in with Microsoft Sentinel Reader, Log Analytics Reader and Reader.",
+   "aliases": [],
+   "group": "discovery"
+  },
+  {
    "id": "export",
    "section": "discovery",
    "kind": "action",
@@ -6486,6 +6364,7 @@
   "Microsoft.SecurityInsights/onboardingStates": "2024-09-01",
   "Microsoft.SecurityInsights/incidents": "2024-09-01",
   "Microsoft.SecurityInsights/contentPackages": "2024-09-01",
+  "Microsoft.SecurityInsights/contentTemplates": "2024-09-01",
   "Microsoft.OperationalInsights/savedSearches": "2020-08-01",
   "Microsoft.OperationalInsights/workspaces": "2023-09-01",
   "Microsoft.OperationalInsights/tables": "2022-10-01",

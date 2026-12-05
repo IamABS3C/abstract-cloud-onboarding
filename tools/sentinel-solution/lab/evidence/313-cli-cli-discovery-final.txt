@@ -1,0 +1,198 @@
+# abstract-sentinel lab, engine cli, 2026-12-05T06:37:29Z, resource group abs-cli5-cli-12050546 (scratch), templates from /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/cli5/azure-snap
+
+$ abstract-sentinel discovery assessment
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-cli-12050546
+  Workspace        abs-cli5-cli-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T063731Z.log
+
+SOC assessment
+  57 queries (Log Analytics, Resource Graph and Azure reads) on abs-cli5-cli-ws; they read and change
+  nothing. Results:
+  /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/abstract-sentinel-discovery/assessment-20261205T063736Z
+  1 workbook-only step(s) that join other results are left to the workbook.
+  o-tables 0 rows Tables: volume, last record and trend (Measured) (empty, and the control query
+  answered: Usage has no rows in this time range: the workspace received no data, or Usage is not
+  readable. Widen the time range.)
+  OK     o-delay                3 rows  Ingestion delay by table, last hour (Measured)
+  o-dcr-errors 0 rows Data Collection Rule and transformation errors (Measured) (empty, and the
+  control query answered: No Data Collection Rule error in this time range. That is the healthy result
+  only if error logging is on for each rule: check that DCRLogErrors exists (the control below) and
+  that each rule has a diagnostic setting.)
+  OK     o-dcr-logging          24 rows  Data Collection Rules and where their errors go
+  o-conn-health 0 rows Data connectors: last status (Measured) (empty, and the control query answered:
+  No connector health records. Turn on Auditing and health monitoring in Sentinel settings; until then
+  connector failures are invisible.)
+  o-rule-health 0 rows Analytics rule runs: failures and partial runs (Measured) (empty, and the
+  control query answered: No analytics rule runs recorded. Health monitoring may be off, or no
+  scheduled rule ran.)
+  o-automation-runs 0 rows Automation rules and the playbooks they started (Measured) (empty, and the
+  control query answered: No automation or playbook runs in this time range.)
+  o-logic-runs 0 rows Logic App runs and failures (Measured, needs Logic App diagnostics) (empty, and
+  the control query answered: No Logic App run records. Logic Apps do not send run history to a
+  workspace unless a diagnostic setting sends WorkflowRuntime here; add one to each playbook to see
+  failures.)
+  OK     o-logic-apps           21 rows  Logic Apps in the picked subscriptions
+  OK     d-rules                7 rows  Analytics rules (Microsoft Sentinel)
+  OK     d-mitre                1 rows  Alerts by MITRE tactic (Measured)
+  OK     d-hunting              41 rows  Hunting queries and saved searches
+  OK     d-rules-data           7 rows  d-rules-data
+  OK     d-alerts-data          2 rows  d-alerts-data
+  d-noisy 0 rows Tuning candidates: most alerts closed as false or benign (Measured) (empty, and the
+  control query answered: No rule has three or more closed incidents in this range, so no tuning
+  candidate can be measured yet. Widen the time range.)
+  OK     d-alerts-trend         1 rows  Alerts per day by severity (Measured)
+  OK     d-mttx-kpi             6 rows  d-mttx-kpi
+  OK     d-mttx-trend           1 rows  MTTD and MTTR per week (Measured)
+  OK     d-mttx-sev             1 rows  By severity and provider (Measured)
+  OK     d-dup-incidents        1 rows  Alerts in more than one incident (Measured)
+  OK     d-auto-coverage        1 rows  Incidents an automation rule acted on (Measured)
+  OK     d-auto-rules           2 rows  Automation rules
+  OK     d-asim-functions       41 rows  ASIM and other parsers saved in this workspace
+  d-asim-tables 0 rows ASIM tables that hold data (Measured) (empty, and the control query answered:
+  No ASIM table holds data: every rule reads a vendor table, or uses parsers over vendor tables.)
+  d-abs-mttx 0 rows Abstract mean times, latest poll (Measured by Abstract, 30-day window) (empty, and
+  the control query answered: No row from the Abstract API connector. Connect it on the Data
+  connectors page (Abstract Security (API connector)).)
+  d-abs-rules 0 rows Abstract rules and their insights (Measured) (empty, and the control query
+  answered: No row from the Abstract API connector.)
+  d-abs-insights 0 rows Abstract insights by status and severity (Measured) (empty, and the control
+  query answered: No row from the Abstract API connector.)
+  OK     c-vol-kpi              4 rows  c-vol-kpi
+  c-vol-tables 0 rows Billable GB per table and source family (empty, and the control query answered:
+  Usage has no rows in this range.)
+  c-vol-trend 0 rows Billable GB per day by family (empty, and the control query answered: No billable
+  data in this range.)
+  OK     c-plans                863 rows  Every table: plan, retention and total retention
+  OK     c-workspace            15 rows  Workspace pricing, cap and data lake marker
+  c-plan-split 0 rows Billable GB by plan (Measured) (empty, and the control query answered: No
+  billable data.)
+  OK     c-dup-within           1 rows  Exact copies inside one table, in the last hour that holds data (Measured)
+  OK     c-dup-pairs            6 rows  Overlapping pairs, last day (Measured)
+  c-dup-azure 0 rows AzureDiagnostics categories next to resource-specific tables (Measured) (empty,
+  and the control query answered: No AzureDiagnostics rows in this range: no resource sends the legacy
+  format here, so there is nothing to double.)
+  OK     c-dup-alerts           1 rows  Alerts from more than one provider for the same activity (Measured)
+  OK     c-dup-portal           1 rows  Incidents by provider: is the workspace in the Defender portal? (Measured)
+  c-playbook-runs 0 rows Playbook starts per day (Measured) (empty, and the control query answered: No
+  playbook started by an automation rule in this range.)
+  OK     c-functions            21 rows  Function apps and Logic Apps that may poll for Sentinel
+  OK     c-tier                 13 rows  Daily cost on each tier, at measured volume (Modelled)
+  c-routing 0 rows Where each family's data could land, and what it costs (Modelled) (empty, and the
+  control query answered: No billable data in this range.)
+  c-abs-reduction 0 rows Reduction Abstract measured on its own pipelines (Measured by Abstract, from
+  the API connector) (empty, and the control query answered: No row from the Abstract API connector,
+  so the reduction rate is the Modelled one you set above.)
+  OK     c-scenarios            5 rows  Four scenarios at this workspace's volume (Modelled)
+  OK     c-compare              10 rows  Four roles (Measured where a source exists, Modelled for cost)
+  OK     a-inv-kpi              7 rows  a-inv-kpi
+  a-solutions 0 rows Content hub solutions installed (no control query)
+  OK     a-connectors           7 rows  Data connectors
+  OK     a-rules                7 rows  Analytics rules
+  OK     a-automation           2 rows  Automation rules
+  a-watchlists 0 rows Watchlists (definitions only) (no control query)
+  OK     a-settings             3 rows  Sentinel settings (UEBA, anomalies, entity analytics)
+  OK     a-licensing            4 rows  Licensing signals in the data (Measured)
+  OK     a-score                10 rows  Scorecard (Measured)
+  OK     a-port-data            7 rows  Data that depends on Microsoft features (Measured)
+  OK     a-port-hunting         41 rows  Hunting queries and functions (Azure Resource Manager)
+  OK     a-port-rules           7 rows  Analytics rules by kind (Azure Resource Manager)
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T063731Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T063731Z.json
+{
+ "engine": "Azure CLI",
+ "command": "discovery assessment",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:42:17.3056350Z",
+   "section": "discovery",
+   "item": "assessment",
+   "action": "run",
+   "result": "ok",
+   "detail": "57 queries, 37 with rows, 0 failed, from tools/sentinel-discovery/assessment-catalog.json"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel discovery inventory
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-cli-12050546
+  Workspace        abs-cli5-cli-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T064220Z.log
+
+Sentinel inventory
+  Reads workspace abs-cli5-cli-ws over 30 days. It changes nothing in Azure. Output:
+  /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/abstract-sentinel-discovery/inventory-20261205T064224Z
+  OK     Inventory written: 53 files in /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/abstract-sentinel-discovery/inventory-20261205T064224Z, 131 s
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T064220Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T064220Z.json
+{
+ "engine": "Azure CLI",
+ "command": "discovery inventory",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:44:36.0926510Z",
+   "section": "discovery",
+   "item": "inventory",
+   "action": "run",
+   "result": "ok",
+   "detail": "53 files in /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/abstract-sentinel-discovery/inventory-20261205T064224Z, 131 s"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel discovery export
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-cli-12050546
+  Workspace        abs-cli5-cli-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T064439Z.log
+  OK     Wrote /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/abstract-sentinel-discovery/abstract-sentinel-discovery-20261205T064441Z.zip. Send it to Abstract; it holds no secret.
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T064439Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T064439Z.json
+{
+ "engine": "Azure CLI",
+ "command": "discovery export",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T06:44:43.1627720Z",
+   "section": "discovery",
+   "item": "export",
+   "action": "run",
+   "result": "ok",
+   "detail": "/Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/abstract-sentinel-discovery/abstract-sentinel-discovery-20261205T064441Z.zip (4 folders)"
+  }
+ ],
+ "created": [],
+ "removed": []
+}

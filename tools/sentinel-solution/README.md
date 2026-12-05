@@ -211,11 +211,25 @@ destination are the compiled modules. `test_pieces.py` checks each button's temp
 publish allowlist, that a rule piece deploys what the universal template would, and runs arm-ttk on every piece.
 `lab/validate_pieces.py` runs `az deployment group validate` on all of them in a scratch group.
 
-## Menu installers (`menu/`)
+## abstract-sentinel, the installer (`cli/`)
 
-`menu/build_menus.py` writes `abstract-sentinel-menu.sh` / `.ps1` and `abstract-discovery-menu.sh` / `.ps1` into the two
-templates' `scripts/` folders from `menu/src/`, with every choice taken from the form's sources (`form/build_forms.py`), the
-vendor catalogs and `pieces/catalog.json`. Edit `menu/src/`, never the generated scripts. `test_menus.py` covers help text,
-menu snapshots (`menu/tests/fixtures/`, `python tools/sentinel-solution/test_menus.py --record`), shellcheck, PSScriptAnalyzer
-and scripted runs against a stand-in Azure CLI (`menu/tests/fake_az.py`). `lab/prove_menu_launch.py` runs the guides'
-one-line launch commands and records them in the guides' proof files.
+One PowerShell 7 tool for everything above, from a menu or one command. It replaced the four menu scripts
+(`abstract-sentinel-menu.sh` / `.ps1`, `abstract-discovery-menu.sh` / `.ps1`); those file names still exist and hand every old
+option over to it.
+
+- Start: `irm <base>/_cli/abstract-sentinel/install.ps1 | iex`, or `curl -sL <base>/_cli/abstract-sentinel/install.sh | bash`
+  (the Bash start installs PowerShell 7 for the user first when it is missing). `<base>` is the public templates address, built
+  from `tools/templates/links.py`.
+- Commands: `abstract-sentinel help`. Every menu choice has a command, for example
+  `abstract-sentinel deploy --items rules,workbook --settings ./x.json --yes`, `--what-if`, `--non-interactive`, `--no-color`,
+  `--no-update-check`. Engines: Azure CLI (default) or Az PowerShell (`--engine az`); both deploy the same template files.
+- Sections: 1 setup checks, 2 settings (JSON, no secrets; ARM parameters export and import), 3 identity, 4 workspace,
+  5 data intake, 6 content, 7 playbooks (with a test run on a test incident), 8 Abstract (API key to Key Vault, the
+  destination through the Abstract API), 9 Discovery (inventory, assessment queries, export), D diagnose, R reports, U update.
+- Every run writes a log, a JSON record and an HTML summary; no secret reaches any of them.
+- `cli/build_cli.py` writes `templates/azure/_cli/abstract-sentinel/`: the module (joined from `cli/src/*.ps1`), the two starts,
+  the Discovery script and assessment queries, and `manifest.json`, which lists every file and every template with its sha256.
+  New piece templates appear in the menu from the manifest, with no new tool version. Run it after any template change;
+  `--check` fails when a written file is stale.
+- Tests: `test_cli.py` (pytest) and `cli/tests/AbstractSentinel.Tests.ps1` (Pester 5.7.1); PSScriptAnalyzer 1.25.0 and
+  shellcheck at 0 findings. Lab runs: `cli/lab/run_lab.sh`, evidence 300 to 349.

@@ -162,6 +162,28 @@ function Remove-AbsNewKey {
 # ---------------------------------------------------------------------------------------------------------------------
 # The Microsoft Sentinel destination
 # ---------------------------------------------------------------------------------------------------------------------
+function New-AbsClientSecret {
+    # When this account cannot read the app's secret back from Key Vault (that needs Key Vault Secrets User, which this tool
+    # never grants), a new client secret for an app this tool made is the way to hand one to Abstract: it is created, kept
+    # in memory for this run, stored in Key Vault, and never shown.
+    [CmdletBinding()]
+    [OutputType([securestring])]
+    param()
+    $a = Get-AbsApp
+    if (-not $a -or @($a.tags) -notcontains $script:TagValue) { return $null }
+    Show-AbsPlan @("Create  a new client secret for app $($a.displayName) (valid 1 year) for the Abstract destination; never shown",
+        "Store   it in Key Vault $($script:S.Settings.keyVault.name) as $($script:S.Settings.keyVault.clientSecretName)")
+    if (-not (Confirm-AbsChange "add a client secret to the app $($a.displayName)")) { return $null }
+    $pw = Invoke-AbsRest -Method POST -Path "/v1.0/applications/$($a.id)/addPassword" -Resource graph -Body @{ passwordCredential = @{ displayName = 'abstract-sentinel destination'; endDateTime = (Get-Date).ToUniversalTime().AddYears(1).ToString('o') } }
+    if ($pw.Status -ge 300) { Write-AbsFail 'Microsoft Graph refused a new client secret.'; return $null }
+    $sec = ConvertTo-AbsSecure ([string]$pw.Json.secretText)
+    $pw = $null
+    $script:S.InMemory[$script:S.Settings.keyVault.clientSecretName] = $sec
+    if ($script:S.Settings.keyVault.name) { [void](Set-AbsVaultSecret -Name $script:S.Settings.keyVault.clientSecretName -Value $sec) }
+    Add-AbsStep 'identity' 'app' 'secret' 'changed' "new client secret for $($a.appId), stored in Key Vault"
+    Write-AbsOk 'Created a new client secret and stored it in Key Vault.'
+    return $sec
+}
 function Get-AbsDestinationFields {
     # tenant, client id, endpoint, rule id and stream from Azure itself; never typed by hand.
     [CmdletBinding()]
@@ -210,6 +232,7 @@ function Install-AbsDestination {
     $s = $script:S.Settings
     $f = Get-AbsDestinationFields
     $secret = Get-AbsVaultSecret $s.keyVault.clientSecretName
+    if (-not $secret) { $secret = New-AbsClientSecret }
     if (-not $secret) { $secret = Read-AbsSecret "Client secret of app $($s.identity.clientId)" }
     if (-not $secret -or -not $secret.Length) { throw 'No client secret for the app: install the app with this tool (it keeps the secret in Key Vault), or type it when asked.' }
     $v = Invoke-AbsAbstract GET "/v2/integrations/versions/?prefixes=$script:DestinationKind"

@@ -1,0 +1,236 @@
+# abstract-sentinel lab, engine cli, 2026-12-05T05:48:13Z
+# resource group abs-cli5-cli-12050546 (scratch), workspace abs-cli5-cli-ws
+
+$ abstract-sentinel intake install --items intake --what-if
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-cli-12050546
+  Workspace        abs-cli5-cli-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T054814Z.log
+
+5. Data intake: install
+
+Data collection (endpoint, rule, tables, routes)
+  The Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule with its
+  transformations, and the vendor, ASIM and lake routes in your settings.
+  Needs: Contributor and User Access Administrator (or Owner) on the resource group.
+  Template azure-destination-sentinel-solution/azuredeploy.json (sha256 26be53d801de...), deployment
+  abstract-sentinel-intake, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     6
+  Ignore     4
+    Create  Microsoft.Insights/dataCollectionEndpoints/abstract-dce
+    Create  Microsoft.Insights/dataCollectionRules/abstract-dcr
+    Create  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Authorization/roleAssignments/448ef511-e800-568f-aaa9-7ef568092866
+    Create  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/tables/AbstractEventLogs_CL
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/tables/OktaV2_CL
+  CHECK  Preview (--what-if): nothing changed.
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T054814Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T054814Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "intake install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T05:48:37.5271560Z",
+   "section": "intake",
+   "item": "intake",
+   "action": "install",
+   "result": "preview",
+   "detail": "Create 6, Ignore 4"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel intake install --items intake --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-cli-12050546
+  Workspace        abs-cli5-cli-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T054839Z.log
+
+5. Data intake: install
+
+Data collection (endpoint, rule, tables, routes)
+  The Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule with its
+  transformations, and the vendor, ASIM and lake routes in your settings.
+  Needs: Contributor and User Access Administrator (or Owner) on the resource group.
+  Template azure-destination-sentinel-solution/azuredeploy.json (sha256 26be53d801de...), deployment
+  abstract-sentinel-intake, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     6
+  Ignore     4
+    Create  Microsoft.Insights/dataCollectionEndpoints/abstract-dce
+    Create  Microsoft.Insights/dataCollectionRules/abstract-dcr
+    Create  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Authorization/roleAssignments/448ef511-e800-568f-aaa9-7ef568092866
+    Create  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/tables/AbstractEventLogs_CL
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/tables/OktaV2_CL
+
+About to change: install Data collection (endpoint, rule, tables, routes) in abs-cli5-cli-12050546
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  OK     Data collection (endpoint, rule, tables, routes): deployment abstract-sentinel-intake succeeded in 38 s
+    workspaceName                  abs-cli5-cli-ws
+    dataCollectionEndpointUrl      https://abstract-dce-b5yr.eastus-1.ingest.monitor.azure.com
+    dataCollectionRuleImmutableId  dcr-54db613312c9461f89d79b8f5337d872
+    logStreamName                  Custom-AbstractEventLogs_CL
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T054839Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T054839Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "intake install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T05:49:39.9327200Z",
+   "section": "intake",
+   "item": "intake",
+   "action": "install",
+   "result": "changed",
+   "detail": "template sha256 26be53d801dec8789577222bd662458506b62cf9b45b46209a51003178f6a68f; Create 6, Ignore 4; 38 s"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T05:49:39.9222800Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-cli-12050546/providers/Microsoft.Resources/deployments/abstract-sentinel-intake",
+   "name": "abstract-sentinel-intake"
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel intake install --items data-connector --yes
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-cli-12050546
+  Workspace        abs-cli5-cli-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T054941Z.log
+
+5. Data intake: install
+
+Data connector page Abstract Security
+  The data connector page in Microsoft Sentinel that shows whether Abstract rows are arriving.
+  Needs: A Log Analytics workspace with Microsoft Sentinel in this resource group.
+  Template _pieces/azure-destination-sentinel-solution/data-connector/azuredeploy.json (sha256
+  2547f8d6abe1...), deployment abstract-piece-data-connector, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     2
+  Ignore     6
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/providers/Microsoft.SecurityInsights/dataConnectorDefinitions/AbstractSecurityConnector
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-cli-ws/providers/Microsoft.SecurityInsights/metadata/DataConnector-a05f654e-4beb-537f-bc76-a086be9a1df8
+
+About to change: install Data connector page Abstract Security in abs-cli5-cli-12050546
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  OK     Data connector page Abstract Security: deployment abstract-piece-data-connector succeeded in 33 s
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T054941Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T054941Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "intake install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T05:50:35.7427700Z",
+   "section": "intake",
+   "item": "data-connector",
+   "action": "install",
+   "result": "changed",
+   "detail": "template sha256 2547f8d6abe10e21398d753e8216641f989ebefa03d1b288ece21606000f7838; Create 2, Ignore 6; 33 s"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T05:50:35.7309570Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-cli-12050546/providers/Microsoft.Resources/deployments/abstract-piece-data-connector",
+   "name": "abstract-piece-data-connector"
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel intake status --items intake,data-connector,vendor-okta
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-cli-12050546
+  Workspace        abs-cli5-cli-ws
+  Log file         /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T055037Z.log
+
+5. Data intake: status
+  OK     intake                             installed         deployed 12/05/2026 05:49:21, same template as the catalog
+  OK     data-connector                     installed         deployed 12/05/2026 05:50:06, same template as the catalog
+  vendor-okta not installed no deployment record
+Report: /Users/mherbert/Documents/GitHub/aco-wizards/tools/sentinel-solution/cli/lab/runs/cli/abstract-sentinel-20261205T055037Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T055037Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "intake status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T05:50:41.2185170Z",
+   "section": "intake",
+   "item": "intake",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/05/2026 05:49:21, same template as the catalog"
+  },
+  {
+   "time": "2026-12-05T05:50:41.9364950Z",
+   "section": "intake",
+   "item": "data-connector",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/05/2026 05:50:06, same template as the catalog"
+  },
+  {
+   "time": "2026-12-05T05:50:42.3533500Z",
+   "section": "intake",
+   "item": "vendor-okta",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  }
+ ],
+ "created": [],
+ "removed": []
+}

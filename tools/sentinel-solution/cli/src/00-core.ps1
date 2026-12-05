@@ -253,11 +253,14 @@ function Select-AbsOne {
         Write-AbsLog "answer: $Question = $($Choices[$i].value)"
         return $Choices[$i].value
     }
-    for ($i = 0; $i -lt $Choices.Count; $i++) { [Console]::Out.WriteLine(('  {0,3}. {1}' -f ($i + 1), $Choices[$i].label)) }
+    # A choice can carry its own key (1-9, D, R, U, Q in the main menu); otherwise its position is its key.
+    $keys = @(for ($i = 0; $i -lt $Choices.Count; $i++) { if ($Choices[$i].PSObject.Properties['key']) { [string]$Choices[$i].key } else { [string]($i + 1) } })
+    for ($i = 0; $i -lt $Choices.Count; $i++) { [Console]::Out.WriteLine(('  {0,3}. {1}' -f $keys[$i], $Choices[$i].label)) }
     while ($true) {
-        $a = Read-AbsValue "$Question (1-$($Choices.Count))" "$Default" '^[0-9]+$' 'Type a number from the list.'
-        if ([int]$a -ge 1 -and [int]$a -le $Choices.Count) { return $Choices[[int]$a - 1].value }
-        Write-AbsFail "Type a number from 1 to $($Choices.Count)."
+        $a = (Read-AbsValue "$Question ($($keys[0])-$($keys[-1]))" $keys[$Default - 1]).Trim()
+        $i = [array]::IndexOf([string[]]@($keys | ForEach-Object { $_.ToUpperInvariant() }), $a.ToUpperInvariant())
+        if ($i -ge 0) { return $Choices[$i].value }
+        Write-AbsFail "Type one of: $($keys -join ', ')."
     }
 }
 function Select-AbsMany {
