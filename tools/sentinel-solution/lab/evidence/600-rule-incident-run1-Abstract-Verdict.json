@@ -1,0 +1,201 @@
+{
+ "workflow": "Abstract-Verdict",
+ "run": "08584050938329825306518215919CU47",
+ "status": "Failed",
+ "start": "2026-12-05T23:24:12.4996554Z",
+ "end": "2026-12-05T23:24:14.5076928Z",
+ "actions": {
+  "Abstract_key_configured": {
+   "status": "Cancelled",
+   "start": "2026-12-05T23:24:13.1447403Z",
+   "end": "2026-12-05T23:24:14.7283007Z",
+   "repetitions": null
+  },
+  "Benign_close": {
+   "status": "Skipped",
+   "start": "2026-12-05T23:24:13.685262Z",
+   "end": "2026-12-05T23:24:13.6856951Z",
+   "repetitions": null
+  },
+  "Catch": {
+   "status": "Cancelled",
+   "start": "2026-12-05T23:24:13.8674804Z",
+   "end": "2026-12-05T23:24:14.5518618Z",
+   "repetitions": null
+  },
+  "Close_incident": {
+   "status": "Skipped",
+   "start": "2026-12-05T23:24:13.662129Z",
+   "end": "2026-12-05T23:24:13.6626667Z",
+   "repetitions": null
+  },
+  "Comment_below_threshold": {
+   "status": "Skipped",
+   "start": "2026-12-05T23:24:13.7340716Z",
+   "end": "2026-12-05T23:24:13.7345992Z",
+   "repetitions": null
+  },
+  "Comment_failure": {
+   "status": "Succeeded",
+   "start": "2026-12-05T23:24:13.9370512Z",
+   "end": "2026-12-05T23:24:14.4388821Z",
+   "repetitions": null
+  },
+  "Comment_key_not_configured": {
+   "status": "Skipped",
+   "start": "2026-12-05T23:24:14.7044011Z",
+   "end": "2026-12-05T23:24:14.7047459Z",
+   "repetitions": null
+  },
+  "Comment_no_mapping": {
+   "status": "Skipped",
+   "start": "2026-12-05T23:24:14.6618452Z",
+   "end": "2026-12-05T23:24:14.6622353Z",
+   "repetitions": null
+  },
+  "Comment_not_an_insight": {
+   "status": "Skipped",
+   "start": "2026-12-05T23:24:14.5864084Z",
+   "end": "2026-12-05T23:24:14.5869349Z",
+   "repetitions": null
+  },
+  "Comment_still_running": {
+   "status": "Skipped",
+   "start": "2026-12-05T23:24:13.8023493Z",
+   "end": "2026-12-05T23:24:13.8028556Z",
+   "repetitions": null
+  },
+  "Comment_verdict": {
+   "status": "Skipped",
+   "start": "2026-12-05T23:24:13.5463161Z",
+   "end": "2026-12-05T23:24:13.5468526Z",
+   "repetitions": null
+  },
+  "Confidence_guard": {
+   "status": "Skipped",
+   "start": "2026-12-05T23:24:13.7811592Z",
+   "end": "2026-12-05T23:24:13.7816235Z",
+   "repetitions": null
+  },
+  "Delay_15s": {
+   "status": "Skipped",
+   "start": "2026-12-05T23:24:13.4315978Z",
+   "end": "2026-12-05T23:24:13.4367093Z",
+   "repetitions": null
+  },
+  "Delay_before_read": {
+   "status": "Skipped",
+   "start": "2026-12-05T23:24:12.9655249Z",
+   "end": "2026-12-05T23:24:12.971056Z",
+   "repetitions": null
+  },
+  "Fail_the_run": {
+   "status": "Succeeded",
+   "start": "2026-12-05T23:24:14.5070975Z",
+   "end": "2026-12-05T23:24:14.51862Z",
+   "repetitions": null
+  },
+  "Failed_steps": {
+   "status": "Succeeded",
+   "start": "2026-12-05T23:24:13.8881857Z",
+   "end": "2026-12-05T23:24:13.8893354Z",
+   "repetitions": null
+  },
+  "Failure_lines": {
+   "status": "Succeeded",
+   "start": "2026-12-05T23:24:13.9153979Z",
+   "end": "2026-12-05T23:24:13.9163427Z",
+   "repetitions": null
+  },
+  "Get_Abstract_insight_id": {
+   "status": "Succeeded",
+   "start": "2026-12-05T23:24:13.1005999Z",
+   "end": "2026-12-05T23:24:13.110522Z",
+   "repetitions": null,
+   "value": "r7fbInsigh"
+  },
+  "Get_verdict": {
+   "status": "Skipped",
+   "start": "2026-12-05T23:24:13.4571799Z",
+   "end": "2026-12-05T23:24:13.462232Z",
+   "repetitions": null
+  },
+  "Has_insight_id": {
+   "status": "Cancelled",
+   "start": "2026-12-05T23:24:13.1686103Z",
+   "end": "2026-12-05T23:24:14.6834555Z",
+   "repetitions": null
+  },
+  "Init_alerts": {
+   "status": "Succeeded",
+   "start": "2026-12-05T23:24:12.8265036Z",
+   "end": "2026-12-05T23:24:12.8634284Z",
+   "repetitions": null
+  },
+  "Is_insight_id": {
+   "status": "Cancelled",
+   "start": "2026-12-05T23:24:13.1908114Z",
+   "end": "2026-12-05T23:24:14.6403092Z",
+   "repetitions": null
+  },
+  "Label_below_threshold": {
+   "status": "Skipped",
+   "start": "2026-12-05T23:24:13.7574605Z",
+   "end": "2026-12-05T23:24:13.7580177Z",
+   "repetitions": null
+  },
+  "Label_verdict": {
+   "status": "Skipped",
+   "start": "2026-12-05T23:24:13.5700439Z",
+   "end": "2026-12-05T23:24:13.5706047Z",
+   "repetitions": null
+  },
+  "List_incident_alerts": {
+   "status": "Skipped",
+   "start": "2026-12-05T23:24:12.994574Z",
+   "end": "2026-12-05T23:24:13.0014745Z",
+   "repetitions": null
+  },
+  "Malicious_raise_severity": {
+   "status": "Skipped",
+   "start": "2026-12-05T23:24:13.7081616Z",
+   "end": "2026-12-05T23:24:13.7085716Z",
+   "repetitions": null
+  },
+  "Poll_until_complete": {
+   "status": "Skipped",
+   "start": "2026-12-05T23:24:13.4830942Z",
+   "end": "2026-12-05T23:24:13.4835083Z",
+   "repetitions": null
+  },
+  "Read_alerts_again": {
+   "status": "Skipped",
+   "start": "2026-12-05T23:24:13.0504348Z",
+   "end": "2026-12-05T23:24:13.0509148Z",
+   "repetitions": null
+  },
+  "Set_alerts": {
+   "status": "Skipped",
+   "start": "2026-12-05T23:24:13.0240748Z",
+   "end": "2026-12-05T23:24:13.0303719Z",
+   "repetitions": null
+  },
+  "Start_verdict_workflow": {
+   "status": "Failed",
+   "start": "2026-12-05T23:24:13.2338622Z",
+   "end": "2026-12-05T23:24:13.3693226Z",
+   "repetitions": null
+  }
+ },
+ "trigger": {
+  "incident": "7f8b71bc-0230-4912-86eb-55377e0ebe2c",
+  "alerts": 0,
+  "relatedEntities": 2,
+  "alertAdditionalDataKeys": [],
+  "alertCustomDetails": [],
+  "entityKinds": [
+   "Ip",
+   "Host"
+  ]
+ }
+}

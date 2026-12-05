@@ -276,6 +276,11 @@ def key_gate(title, skipped, actions):
 TRIGGER_ALERTS = "triggerBody()?['object']?['properties']?['Alerts']"
 TRIGGER_ENTITIES = "triggerBody()?['object']?['properties']?['relatedEntities']"
 INCIDENT_API = "2024-03-01"
+ALERT_ENTITY_API = "2024-01-01-preview"   # lab evidence 599: 2024-03-01 answers Forbidden for entities/{systemAlertId}
+LISTED = "coalesce(body('List_incident_alerts')?['value'], createArray())"
+ALERT_ENTITY_URI = ("@{concat('https://management.azure.com', first(split(toLower(" + INCIDENT[1:] + "), "
+                    "'/providers/microsoft.securityinsights/')), '/providers/Microsoft.SecurityInsights/entities/', "
+                    "first(" + LISTED + ")?['properties']?['systemAlertId'], '?api-version=" + ALERT_ENTITY_API + "')}")
 ALERT_TRIES, ALERT_DELAY_S = 6, 20
 
 
@@ -306,8 +311,21 @@ def wait_for_alerts(entities=False):
     loop = {
         "Delay_before_read": {"type": "Wait", "runAfter": {}, "inputs": {"interval": {"count": ALERT_DELAY_S, "unit": "Second"}}},
         "List_incident_alerts": dict(incident_post("alerts"), runAfter={"Delay_before_read": ["Succeeded"]}),
-        "Set_alerts": {"type": "SetVariable", "runAfter": {"List_incident_alerts": ["Succeeded", "Failed", "TimedOut"]},
-                       "inputs": {"name": "Alerts", "value": "@coalesce(body('List_incident_alerts')?['value'], createArray())"}},
+        # The incident's alert list carries no custom details (lab evidence 599: additionalData holds DetectionSource and
+        # the product names only). The alert read as a SecurityAlert entity does, under properties.additionalData
+        # ['Custom Details'], the same place as the trigger's alerts; that read needs api-version ALERT_ENTITY_API.
+        "Has_alert_now": {
+            "type": "If", "runAfter": {"List_incident_alerts": ["Succeeded", "Failed", "TimedOut"]},
+            "expression": {"greater": [f"@length({LISTED})", 0]},
+            "actions": {
+                "Get_alert_entity": {
+                    "type": "Http", "runAfter": {},
+                    "inputs": {"method": "GET", "uri": ALERT_ENTITY_URI,
+                               "authentication": {"type": "ManagedServiceIdentity", "audience": "https://management.azure.com/"},
+                               "retryPolicy": copy.deepcopy(RETRY)}},
+                "Set_alerts": {"type": "SetVariable", "runAfter": {"Get_alert_entity": ["Succeeded"]},
+                               "inputs": {"name": "Alerts", "value": "@createArray(body('Get_alert_entity'))"}}},
+            "else": {"actions": {}}},
     }
     then = {"Read_alerts_again": {"type": "Until", "runAfter": {},
                                   "expression": "@greater(length(variables('Alerts')), 0)",

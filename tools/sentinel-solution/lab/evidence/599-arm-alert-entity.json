@@ -1,0 +1,48 @@
+{
+  "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-fallback-1205/providers/Microsoft.OperationalInsights/workspaces/abs-r7-fb-ws/providers/Microsoft.SecurityInsights/entities/8b998489-2f4d-9d43-1bd9-b535705bcd82",
+  "kind": "SecurityAlert",
+  "name": "8b998489-2f4d-9d43-1bd9-b535705bcd82",
+  "properties": {
+    "additionalData": {
+      "Alert generation status": "Full alert created",
+      "Analytic Rule Ids": "[\"f1e2d3c4-0000-4000-8000-0000000007fb\"]",
+      "Analytic Rule Name": "R7 fallback proof rule",
+      "AutomationEntityCount": "2",
+      "Correlation Id": "21801476-3b9e-4909-86bd-b1b7018f50c9",
+      "Custom Details": "{\"AbstractInsightId\":[\"r7fbInsigh\"],\"SrcIpAddr\":[\"203.0.113.7\"]}",
+      "Event Grouping": "AlertPerEvent",
+      "OriginalQuery": "print AbstractInsightId='r7fbInsigh', SrcIpAddr='203.0.113.7', HostName='r7-fb-host'",
+      "ProcessedBySentinel": "True",
+      "Query": "// might contain sensitive data\nlet alertedEvent = datatable(compressedRec: string)\n['eAElizkOgCAQAP+ytRCQgsSOThobX8AhYuGRZTvj391oOTOZG1xshCGRP9q2VvIZBkBb4s/QwYzJXy5n5NArI5XU2kjLZTwbTWFfvkOUKCoLeF6LWRpA']\n| extend raw = todynamic(zlib_decompress_from_base64_string(compressedRec)) | evaluate bag_unpack(raw) | project-away compressedRec;\nalertedEvent",
+      "Query End Time UTC": "2026-12-05T23:15:14Z",
+      "Query Period": "00:05:00",
+      "Query Start Time UTC": "2026-12-05T23:10:13Z",
+      "Search Query Results Overall Count": "1",
+      "Trigger Operator": "GreaterThan",
+      "Trigger Threshold": "0"
+    },
+    "alertDisplayName": "R7 fallback proof rule",
+    "alertType": "881c42ee-93cd-4802-a011-f284aafc3a99_f1e2d3c4-0000-4000-8000-0000000007fb",
+    "confidenceLevel": "Unknown",
+    "endTimeUtc": "2026-12-05T23:15:13.0248454Z",
+    "friendlyName": "R7 fallback proof rule",
+    "processingEndTime": "2026-12-05T23:21:01.0538584Z",
+    "productComponentName": "Scheduled Alerts",
+    "productName": "Azure Sentinel",
+    "providerAlertId": "f97061b5-f930-4fe5-92a0-0ef8a2aa041e",
+    "resourceIdentifiers": [
+      {
+        "type": "LogAnalytics",
+        "workspaceId": "881c42ee-93cd-4802-a011-f284aafc3a99"
+      }
+    ],
+    "severity": "Low",
+    "startTimeUtc": "2026-12-05T23:10:13.0248454Z",
+    "status": "New",
+    "systemAlertId": "8b998489-2f4d-9d43-1bd9-b535705bcd82",
+    "tactics": [],
+    "timeGenerated": "2026-12-05T23:21:04.1687683Z",
+    "vendorName": "Microsoft"
+  },
+  "type": "Microsoft.SecurityInsights/entities"
+}

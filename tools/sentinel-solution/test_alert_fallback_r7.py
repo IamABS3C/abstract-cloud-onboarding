@@ -117,3 +117,31 @@ def test_a_failed_re_read_does_not_stop_the_playbook(name):
         for dep, states in ra.items():
             if dep.startswith("Wait_for_alerts"):
                 assert "Failed" in states, f"{name}: {'/'.join(p)} stops when the re-read fails"
+
+
+LAB = HERE / "lab" / "evidence"
+
+
+def custom_detail(alerts, key):
+    """alert_detail() in Python: the first alert's properties.additionalData['Custom Details'][key][0]."""
+    if not alerts:
+        return ""
+    cd = ((alerts[0].get("properties") or {}).get("additionalData") or {}).get("Custom Details") or "{}"
+    return (json.loads(cd).get(key) or [""])[0]
+
+
+def test_the_re_read_stores_an_alert_with_its_custom_details():
+    """Captured on a real Sentinel workspace (evidence 599): the incident's alert list has no custom details; the same
+    alert read as a SecurityAlert entity has them where the playbooks read them. So Set_alerts must store the entity."""
+    listed = json.loads((LAB / "599-arm-incident-alerts.json").read_text())["value"]
+    entity = json.loads((LAB / "599-arm-alert-entity.json").read_text())
+    assert custom_detail(listed, "AbstractInsightId") == ""
+    assert custom_detail([entity], "AbstractInsightId") == "r7fbInsigh"
+    assert custom_detail([entity], "SrcIpAddr") == "203.0.113.7"
+    assert "['properties']?['additionalData']?['Custom Details']" in bp.alert_detail("x")
+    for name in ("Abstract-Verdict", "Abstract-Tune-At-Source"):
+        sets = [a for _, a in walk(workflow(name)) if a.get("type") == "SetVariable" and a["inputs"]["name"] == "Alerts"]
+        assert sets and all(a["inputs"]["value"] == "@createArray(body('Get_alert_entity'))" for a in sets), name
+        gets = [a for _, a in walk(workflow(name)) if a.get("type") == "Http" and a["inputs"]["method"] == "GET"]
+        assert gets and "/providers/Microsoft.SecurityInsights/entities/" in gets[0]["inputs"]["uri"]
+        assert "systemAlertId" in gets[0]["inputs"]["uri"] and bp.ALERT_ENTITY_API in gets[0]["inputs"]["uri"]

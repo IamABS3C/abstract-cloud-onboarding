@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "15541409064388427625"
+      "templateHash": "18152072926772793382"
     }
   },
   "parameters": {
@@ -6984,8 +6984,8 @@
                                             }
                                           }
                                         },
-                                        "Set_alerts": {
-                                          "type": "SetVariable",
+                                        "Has_alert_now": {
+                                          "type": "If",
                                           "runAfter": {
                                             "List_incident_alerts": [
                                               "Succeeded",
@@ -6993,9 +6993,47 @@
                                               "TimedOut"
                                             ]
                                           },
-                                          "inputs": {
-                                            "name": "Alerts",
-                                            "value": "@coalesce(body('List_incident_alerts')?['value'], createArray())"
+                                          "expression": {
+                                            "greater": [
+                                              "@length(coalesce(body('List_incident_alerts')?['value'], createArray()))",
+                                              0
+                                            ]
+                                          },
+                                          "actions": {
+                                            "Get_alert_entity": {
+                                              "type": "Http",
+                                              "runAfter": {},
+                                              "inputs": {
+                                                "method": "GET",
+                                                "uri": "@{concat('https://management.azure.com', first(split(toLower(triggerBody()?['object']?['id']), '/providers/microsoft.securityinsights/')), '/providers/Microsoft.SecurityInsights/entities/', first(coalesce(body('List_incident_alerts')?['value'], createArray()))?['properties']?['systemAlertId'], '?api-version=2024-01-01-preview')}",
+                                                "authentication": {
+                                                  "type": "ManagedServiceIdentity",
+                                                  "audience": "https://management.azure.com/"
+                                                },
+                                                "retryPolicy": {
+                                                  "type": "exponential",
+                                                  "count": 3,
+                                                  "interval": "PT10S",
+                                                  "minimumInterval": "PT5S",
+                                                  "maximumInterval": "PT2M"
+                                                }
+                                              }
+                                            },
+                                            "Set_alerts": {
+                                              "type": "SetVariable",
+                                              "runAfter": {
+                                                "Get_alert_entity": [
+                                                  "Succeeded"
+                                                ]
+                                              },
+                                              "inputs": {
+                                                "name": "Alerts",
+                                                "value": "@createArray(body('Get_alert_entity'))"
+                                              }
+                                            }
+                                          },
+                                          "else": {
+                                            "actions": {}
                                           }
                                         }
                                       }
@@ -7740,8 +7778,8 @@
                                         }
                                       }
                                     },
-                                    "Set_alerts": {
-                                      "type": "SetVariable",
+                                    "Has_alert_now": {
+                                      "type": "If",
                                       "runAfter": {
                                         "List_incident_alerts": [
                                           "Succeeded",
@@ -7749,9 +7787,47 @@
                                           "TimedOut"
                                         ]
                                       },
-                                      "inputs": {
-                                        "name": "Alerts",
-                                        "value": "@coalesce(body('List_incident_alerts')?['value'], createArray())"
+                                      "expression": {
+                                        "greater": [
+                                          "@length(coalesce(body('List_incident_alerts')?['value'], createArray()))",
+                                          0
+                                        ]
+                                      },
+                                      "actions": {
+                                        "Get_alert_entity": {
+                                          "type": "Http",
+                                          "runAfter": {},
+                                          "inputs": {
+                                            "method": "GET",
+                                            "uri": "@{concat('https://management.azure.com', first(split(toLower(triggerBody()?['object']?['id']), '/providers/microsoft.securityinsights/')), '/providers/Microsoft.SecurityInsights/entities/', first(coalesce(body('List_incident_alerts')?['value'], createArray()))?['properties']?['systemAlertId'], '?api-version=2024-01-01-preview')}",
+                                            "authentication": {
+                                              "type": "ManagedServiceIdentity",
+                                              "audience": "https://management.azure.com/"
+                                            },
+                                            "retryPolicy": {
+                                              "type": "exponential",
+                                              "count": 3,
+                                              "interval": "PT10S",
+                                              "minimumInterval": "PT5S",
+                                              "maximumInterval": "PT2M"
+                                            }
+                                          }
+                                        },
+                                        "Set_alerts": {
+                                          "type": "SetVariable",
+                                          "runAfter": {
+                                            "Get_alert_entity": [
+                                              "Succeeded"
+                                            ]
+                                          },
+                                          "inputs": {
+                                            "name": "Alerts",
+                                            "value": "@createArray(body('Get_alert_entity'))"
+                                          }
+                                        }
+                                      },
+                                      "else": {
+                                        "actions": {}
                                       }
                                     }
                                   }
@@ -8819,8 +8895,8 @@
                                             }
                                           }
                                         },
-                                        "Set_alerts": {
-                                          "type": "SetVariable",
+                                        "Has_alert_now": {
+                                          "type": "If",
                                           "runAfter": {
                                             "List_incident_alerts": [
                                               "Succeeded",
@@ -8828,9 +8904,47 @@
                                               "TimedOut"
                                             ]
                                           },
-                                          "inputs": {
-                                            "name": "Alerts",
-                                            "value": "@coalesce(body('List_incident_alerts')?['value'], createArray())"
+                                          "expression": {
+                                            "greater": [
+                                              "@length(coalesce(body('List_incident_alerts')?['value'], createArray()))",
+                                              0
+                                            ]
+                                          },
+                                          "actions": {
+                                            "Get_alert_entity": {
+                                              "type": "Http",
+                                              "runAfter": {},
+                                              "inputs": {
+                                                "method": "GET",
+                                                "uri": "@{concat('https://management.azure.com', first(split(toLower(triggerBody()?['object']?['id']), '/providers/microsoft.securityinsights/')), '/providers/Microsoft.SecurityInsights/entities/', first(coalesce(body('List_incident_alerts')?['value'], createArray()))?['properties']?['systemAlertId'], '?api-version=2024-01-01-preview')}",
+                                                "authentication": {
+                                                  "type": "ManagedServiceIdentity",
+                                                  "audience": "https://management.azure.com/"
+                                                },
+                                                "retryPolicy": {
+                                                  "type": "exponential",
+                                                  "count": 3,
+                                                  "interval": "PT10S",
+                                                  "minimumInterval": "PT5S",
+                                                  "maximumInterval": "PT2M"
+                                                }
+                                              }
+                                            },
+                                            "Set_alerts": {
+                                              "type": "SetVariable",
+                                              "runAfter": {
+                                                "Get_alert_entity": [
+                                                  "Succeeded"
+                                                ]
+                                              },
+                                              "inputs": {
+                                                "name": "Alerts",
+                                                "value": "@createArray(body('Get_alert_entity'))"
+                                              }
+                                            }
+                                          },
+                                          "else": {
+                                            "actions": {}
                                           }
                                         }
                                       }
@@ -11681,8 +11795,8 @@
                                             }
                                           }
                                         },
-                                        "Set_alerts": {
-                                          "type": "SetVariable",
+                                        "Has_alert_now": {
+                                          "type": "If",
                                           "runAfter": {
                                             "List_incident_alerts": [
                                               "Succeeded",
@@ -11690,9 +11804,47 @@
                                               "TimedOut"
                                             ]
                                           },
-                                          "inputs": {
-                                            "name": "Alerts",
-                                            "value": "@coalesce(body('List_incident_alerts')?['value'], createArray())"
+                                          "expression": {
+                                            "greater": [
+                                              "@length(coalesce(body('List_incident_alerts')?['value'], createArray()))",
+                                              0
+                                            ]
+                                          },
+                                          "actions": {
+                                            "Get_alert_entity": {
+                                              "type": "Http",
+                                              "runAfter": {},
+                                              "inputs": {
+                                                "method": "GET",
+                                                "uri": "@{concat('https://management.azure.com', first(split(toLower(triggerBody()?['object']?['id']), '/providers/microsoft.securityinsights/')), '/providers/Microsoft.SecurityInsights/entities/', first(coalesce(body('List_incident_alerts')?['value'], createArray()))?['properties']?['systemAlertId'], '?api-version=2024-01-01-preview')}",
+                                                "authentication": {
+                                                  "type": "ManagedServiceIdentity",
+                                                  "audience": "https://management.azure.com/"
+                                                },
+                                                "retryPolicy": {
+                                                  "type": "exponential",
+                                                  "count": 3,
+                                                  "interval": "PT10S",
+                                                  "minimumInterval": "PT5S",
+                                                  "maximumInterval": "PT2M"
+                                                }
+                                              }
+                                            },
+                                            "Set_alerts": {
+                                              "type": "SetVariable",
+                                              "runAfter": {
+                                                "Get_alert_entity": [
+                                                  "Succeeded"
+                                                ]
+                                              },
+                                              "inputs": {
+                                                "name": "Alerts",
+                                                "value": "@createArray(body('Get_alert_entity'))"
+                                              }
+                                            }
+                                          },
+                                          "else": {
+                                            "actions": {}
                                           }
                                         }
                                       }
@@ -12423,8 +12575,8 @@
                                         }
                                       }
                                     },
-                                    "Set_alerts": {
-                                      "type": "SetVariable",
+                                    "Has_alert_now": {
+                                      "type": "If",
                                       "runAfter": {
                                         "List_incident_alerts": [
                                           "Succeeded",
@@ -12432,9 +12584,47 @@
                                           "TimedOut"
                                         ]
                                       },
-                                      "inputs": {
-                                        "name": "Alerts",
-                                        "value": "@coalesce(body('List_incident_alerts')?['value'], createArray())"
+                                      "expression": {
+                                        "greater": [
+                                          "@length(coalesce(body('List_incident_alerts')?['value'], createArray()))",
+                                          0
+                                        ]
+                                      },
+                                      "actions": {
+                                        "Get_alert_entity": {
+                                          "type": "Http",
+                                          "runAfter": {},
+                                          "inputs": {
+                                            "method": "GET",
+                                            "uri": "@{concat('https://management.azure.com', first(split(toLower(triggerBody()?['object']?['id']), '/providers/microsoft.securityinsights/')), '/providers/Microsoft.SecurityInsights/entities/', first(coalesce(body('List_incident_alerts')?['value'], createArray()))?['properties']?['systemAlertId'], '?api-version=2024-01-01-preview')}",
+                                            "authentication": {
+                                              "type": "ManagedServiceIdentity",
+                                              "audience": "https://management.azure.com/"
+                                            },
+                                            "retryPolicy": {
+                                              "type": "exponential",
+                                              "count": 3,
+                                              "interval": "PT10S",
+                                              "minimumInterval": "PT5S",
+                                              "maximumInterval": "PT2M"
+                                            }
+                                          }
+                                        },
+                                        "Set_alerts": {
+                                          "type": "SetVariable",
+                                          "runAfter": {
+                                            "Get_alert_entity": [
+                                              "Succeeded"
+                                            ]
+                                          },
+                                          "inputs": {
+                                            "name": "Alerts",
+                                            "value": "@createArray(body('Get_alert_entity'))"
+                                          }
+                                        }
+                                      },
+                                      "else": {
+                                        "actions": {}
                                       }
                                     }
                                   }
@@ -13490,8 +13680,8 @@
                                             }
                                           }
                                         },
-                                        "Set_alerts": {
-                                          "type": "SetVariable",
+                                        "Has_alert_now": {
+                                          "type": "If",
                                           "runAfter": {
                                             "List_incident_alerts": [
                                               "Succeeded",
@@ -13499,9 +13689,47 @@
                                               "TimedOut"
                                             ]
                                           },
-                                          "inputs": {
-                                            "name": "Alerts",
-                                            "value": "@coalesce(body('List_incident_alerts')?['value'], createArray())"
+                                          "expression": {
+                                            "greater": [
+                                              "@length(coalesce(body('List_incident_alerts')?['value'], createArray()))",
+                                              0
+                                            ]
+                                          },
+                                          "actions": {
+                                            "Get_alert_entity": {
+                                              "type": "Http",
+                                              "runAfter": {},
+                                              "inputs": {
+                                                "method": "GET",
+                                                "uri": "@{concat('https://management.azure.com', first(split(toLower(triggerBody()?['object']?['id']), '/providers/microsoft.securityinsights/')), '/providers/Microsoft.SecurityInsights/entities/', first(coalesce(body('List_incident_alerts')?['value'], createArray()))?['properties']?['systemAlertId'], '?api-version=2024-01-01-preview')}",
+                                                "authentication": {
+                                                  "type": "ManagedServiceIdentity",
+                                                  "audience": "https://management.azure.com/"
+                                                },
+                                                "retryPolicy": {
+                                                  "type": "exponential",
+                                                  "count": 3,
+                                                  "interval": "PT10S",
+                                                  "minimumInterval": "PT5S",
+                                                  "maximumInterval": "PT2M"
+                                                }
+                                              }
+                                            },
+                                            "Set_alerts": {
+                                              "type": "SetVariable",
+                                              "runAfter": {
+                                                "Get_alert_entity": [
+                                                  "Succeeded"
+                                                ]
+                                              },
+                                              "inputs": {
+                                                "name": "Alerts",
+                                                "value": "@createArray(body('Get_alert_entity'))"
+                                              }
+                                            }
+                                          },
+                                          "else": {
+                                            "actions": {}
                                           }
                                         }
                                       }
