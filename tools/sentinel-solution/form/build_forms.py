@@ -108,7 +108,7 @@ WS_NAME = f"if({IS_NEW_WS}, {B('workspaceNameNew')}, {B('workspaceExisting')})"
 # first() of an empty array is null, and a member of null stops the whole form ("Root object is null in path reference"),
 # measured in the sandbox 2026-11-08. Every looked-up row is therefore coalesced to an empty object.
 # The portal logs "Null value referenced" for a member of an empty fallback, so the fallback row carries the members the form reads (defensive).
-FALLBACK_ROW = '{"location":"","name":"","isAbstract":"no","properties":{"version":""}}'
+FALLBACK_ROW = '{"location":"","name":"","isAbstract":"no","retention":0,"properties":{"version":""}}'
 SAFE = lambda row: "coalesce(" + row + ", parse('" + FALLBACK_ROW + "'))"  # noqa: E731
 WS_ROW = SAFE(f"first(filter({WS_ROWS}, (w) => equals(toLower(w.name), toLower(coalesce({B('workspaceExisting')}, '')))))")
 WS_REGION = f"if({IS_NEW_WS}, @LOC@, coalesce({WS_ROW}.location, @LOC@))"
@@ -346,6 +346,27 @@ LAKE_CATEGORIES = [  # common Abstract event.category values (the ASIM route sel
     ("session", "Session start and end events."),
 ]
 SENTINEL_AUTOMATION_CONTRIBUTOR = "f4c81013-99ee-4d62-a7ee-b3f1f648599a"  # az role definition list, measured 2026-11-08
+# The analytics rules (option value, rule name in the workspace, title) and the automation rule names, from build_content.
+def _rules_for_reset():
+    import importlib.util
+    if str(HERE.parent) not in _sys.path:
+        _sys.path.insert(0, str(HERE.parent))
+    spec = importlib.util.spec_from_file_location("_bc", HERE.parent / "build_content.py")
+    bc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bc)
+    titles = {"finding": "Abstract Security - Finding", "high-or-critical": "Abstract Security - High or Critical event",
+              "repeated-auth-failures": "Abstract Security - Repeated auth failures followed by success",
+              "data-stopped": "Abstract Security - Data stopped arriving", "new-source": "Abstract Security - New source seen",
+              "ingestion-errors": "Abstract Security - Ingestion errors"}
+    keys = {**bc.RULE_KEYS, bc.FINDING_RULE_ID: "finding"}
+    return sorted((k, rid, titles[k]) for rid, k in keys.items()), sorted(bc.AUTOMATION_ORDER_OFFSET)
+
+
+RULES_FOR_RESET, AUTOMATION_RULE_IDS = _rules_for_reset()
+AZURE_SECURITY_INSIGHTS_APP = "98785600-1bb7-4fb9-b9fa-19afe2c8a360"   # Microsoft Sentinel's first-party app
+# Its object ID in this tenant, from Microsoft Graph through the portal (GraphApiControl, the signed-in user's own token).
+SENTINEL_SP_ID = ("coalesce(coalesce(first(coalesce(steps('playbooks').sentinelSpApi.value, parse('[]'))), "
+                  "parse('{\"id\":\"\"}')).id, '')")
 # The playbooks' two roles (az role definition list --name "<role>" --query "[].name", read 2026-11-12, as playbook-grants.bicep).
 SENTINEL_RESPONDER = "3e150937-b8fe-4cfb-8069-0eaf05ecd056"
 KEY_VAULT_SECRETS_USER = "4633458b-17de-408a-b874-0445c86b69e6"
@@ -763,6 +784,13 @@ def build() -> tuple[list, list, dict, str]:
                  TOOLTIP["customTableRetentionDays"],
                  days([0, 30, 90, 180, 365, 730, 1095, 1825, 2555, 4383], zero_label="Leave unchanged"),
                  default="Leave unchanged"),
+        # Round 7 (lab evidence 550-a5): a total retention below the interactive retention is refused by Azure.
+        blocker("retentionBelowBlock", "Total retention too short",
+                "Azure refuses a total retention below the table's interactive retention, which follows this workspace. "
+                "Pick a total retention at least as long as the workspace retention, or Leave unchanged.",
+                f"[and(not({IS_NEW_WS}), greater(coalesce(steps('collection').customTableRetentionDays, 0), 0), "
+                f"less(coalesce(steps('collection').customTableRetentionDays, 0), max(coalesce({WS_ROW}.retention, 0), "
+                f"coalesce(steps('collection').tableApi.properties.retentionInDays, 0))))]"),
         checkbox("excludeAsimFromAbstractTable",
                  "Store each event once (keep events a vendor table or ASim table stores out of AbstractEventLogs_CL)",
                  TOOLTIP["excludeAsimFromAbstractTable"],
@@ -1010,6 +1038,16 @@ def build() -> tuple[list, list, dict, str]:
                   {"label": "Health: a new source appeared", "value": "new-source"},
                   {"label": "Health: Azure refused Abstract events", "value": "ingestion-errors"}],
                  default=[], multiselect=True, required=False, visible="[steps('content').deployAnalyticsRules]"),
+        # Round 7 (lab evidence 550): every deployment sets each rule on or off from this list, so a rule an admin turned on
+        # in Sentinel is turned off again. The form reads the rules now in the workspace and warns about each one.
+        api("rulesNowApi", {"method": "GET", "path": ws_get("/providers/Microsoft.SecurityInsights/alertRules?api-version=2024-09-01")}),
+        *[info(f"ruleReset_{key.replace('-', '_')}",
+               f"{title} is turned on in this workspace now. It is not ticked above, so this deployment turns it off. "
+               f"Tick it to keep it on.", icon="Warning",
+               visible=f"[and(steps('content').deployAnalyticsRules, not(empty(filter(coalesce(steps('content').rulesNowApi.value, "
+                       f"parse('[]')), (r) => and(equals(r.name, '{rid}'), coalesce(r.properties.enabled, false))))), "
+                       f"not(contains(coalesce(steps('content').enabledAnalyticsRules, parse('[]')), '{key}')))]")
+          for key, rid, title in RULES_FOR_RESET],
         checkbox("deployHuntingQueries", "Hunting queries (4)",
                  TOOLTIP["deployHuntingQueries"]),
         checkbox("deployWorkbooks", "Workbook: Abstract Security for Microsoft Sentinel",
@@ -1018,6 +1056,12 @@ def build() -> tuple[list, list, dict, str]:
                  TOOLTIP["deployAutomationRules"]),
         checkbox("enableAutomationRules", "Turn the automation rules on",
                  TOOLTIP["enableAutomationRules"], default=False),
+        api("autoNowApi", {"method": "GET", "path": ws_get("/providers/Microsoft.SecurityInsights/automationRules?api-version=2024-09-01")}),
+        info("autoReset", "An Abstract automation rule is turned on in this workspace now. With the box above cleared, this "
+                          "deployment turns it off. Tick it to keep it on.", icon="Warning",
+             visible=f"[and(not(coalesce(steps('content').enableAutomationRules, false)), not(empty(filter(coalesce("
+                     f"steps('content').autoNowApi.value, parse('[]')), (r) => and(contains(parse('{json.dumps(AUTOMATION_RULE_IDS)}'), r.name), "
+                     f"coalesce(r.properties.triggeringLogic.isEnabled, false))))))]"),
     ]
 
     # -------------------------------------------------------------------------------------------- Existing data plane
@@ -1366,10 +1410,30 @@ def build() -> tuple[list, list, dict, str]:
                  default=False, visible=f"[{pb_on}]"),
         info("autoRoleOk", INFO("autoRoleOk"), icon="Info",
              visible=f"[and({pb_on}, steps('playbooks').deployPlaybookAutomationRules, {has_auto})]"),
+        # Round 7: the role can be granted here (grantSentinelAutomationRole). Without it, and with no assignment found, the
+        # form skips the two automation rules instead of blocking or failing: the playbooks and their keys still deploy.
         info("autoRoleMissing", INFO("autoRoleMissing"),
-             icon="Error", visible=f"[and({pb_on}, steps('playbooks').deployPlaybookAutomationRules, not({has_auto}))]"),
-        blocker("autoRoleBlock", "Automation role missing", "Clear the box above, or grant the role and start again.",
-                f"[and({pb_on}, steps('playbooks').deployPlaybookAutomationRules, not({has_auto}))]"),
+             icon="Warning", visible=f"[and({pb_on}, steps('playbooks').deployPlaybookAutomationRules, not({has_auto}))]"),
+        {"name": "sentinelSpApi", "type": "Microsoft.Solutions.GraphApiControl",
+         "request": {"method": "GET",
+                     "path": f"/v1.0/servicePrincipals?$filter=appId eq '{AZURE_SECURITY_INSIGHTS_APP}'&$select=id,displayName"}},
+        checkbox("grantSentinelAutomationRole", "Grant Microsoft Sentinel Automation Contributor to Azure Security Insights",
+                 TOOLTIP["grantSentinelAutomationRole"], default=False,
+                 visible=f"[and({pb_on}, steps('playbooks').deployPlaybookAutomationRules, not({has_auto}))]"),
+        info("autoRoleGrantScope", INFO("autoRoleGrantScope"), icon="Info",
+             visible=f"[and({pb_on}, steps('playbooks').deployPlaybookAutomationRules, not({has_auto}), "
+                     f"coalesce(steps('playbooks').grantSentinelAutomationRole, false))]"),
+        info("autoRoleSkipped", INFO("autoRoleSkipped"), icon="Warning",
+             visible=f"[and({pb_on}, steps('playbooks').deployPlaybookAutomationRules, not({has_auto}), "
+                     f"not(coalesce(steps('playbooks').grantSentinelAutomationRole, false)))]"),
+        textbox("sentinelSpManual", "Object ID of Azure Security Insights", TOOLTIP["sentinelSpManual"],
+                placeholder="00000000-0000-0000-0000-000000000000", required=True,
+                validations=[{"regex": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+                              "message": "Enter the object ID: 8-4-4-4-12 hexadecimal characters."}],
+                visible=f"[and({pb_on}, steps('playbooks').deployPlaybookAutomationRules, not({has_auto}), "
+                        f"coalesce(steps('playbooks').grantSentinelAutomationRole, false), empty({SENTINEL_SP_ID}))]"),
+        # Round 7: the Abstract connections of installed playbooks, so a rerun with no key leaves their key alone.
+        api("abstractConnApi", {"method": "GET", "path": f"[concat({RGID}, '/providers/Microsoft.Web/connections/abstractsecurity-Abstract-Enrich-Incident?api-version=2016-06-01')]"}),
     ]
 
     # -------------------------------------------------------------------------------------------- Review aid
@@ -1446,7 +1510,16 @@ def build() -> tuple[list, list, dict, str]:
         "enabledAnalyticsRules": "[if(steps('content').deployAnalyticsRules, coalesce(steps('content').enabledAnalyticsRules, parse('[]')), parse('[]'))]",
         "enableAutomationRules": "[steps('content').enableAutomationRules]",
         "deployPlaybooks": f"[{pb_on}]",
-        "deployPlaybookAutomationRules": f"[and({pb_on}, steps('playbooks').deployPlaybookAutomationRules)]",
+        # Skipped, not failed, when Azure Security Insights holds no automation role here and the form does not grant it.
+        "deployPlaybookAutomationRules": f"[and({pb_on}, steps('playbooks').deployPlaybookAutomationRules, or({has_auto}, "
+                                         f"coalesce(steps('playbooks').grantSentinelAutomationRole, false)))]",
+        "grantSentinelAutomationRole": f"[and({pb_on}, steps('playbooks').deployPlaybookAutomationRules, not({has_auto}), "
+                                       f"coalesce(steps('playbooks').grantSentinelAutomationRole, false))]",
+        "sentinelAutomationPrincipalId": f"[if(and({pb_on}, steps('playbooks').deployPlaybookAutomationRules, not({has_auto}), "
+                                         f"coalesce(steps('playbooks').grantSentinelAutomationRole, false)), "
+                                         f"if(empty({SENTINEL_SP_ID}), coalesce(steps('playbooks').sentinelSpManual, ''), {SENTINEL_SP_ID}), '')]",
+        "automationRuleOrder": "[900]",
+        "keepAbstractConnections": "[not(empty(coalesce(steps('playbooks').abstractConnApi.name, '')))]",
         "abstractBaseUrl": "[if(equals(steps('playbooks').baseUrlChoice, 'other'), steps('playbooks').baseUrlOther, "
                            "coalesce(steps('playbooks').baseUrlChoice, 'https://api.abstractsecurity.app'))]",
         "abstractVendorAccountId": "[coalesce(steps('playbooks').abstractVendorAccountId, '')]",

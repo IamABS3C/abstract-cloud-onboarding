@@ -160,7 +160,7 @@ def main() -> int:
 
     # Help text (help_text.py): every control a customer fills in has an entry whose four parts are filled in, and whose
     # recommendation gives its reason. The selector's tips are per sub-field; its password tip is help_text's "sp".
-    skip_types = {"Microsoft.Solutions.ArmApiControl", "Microsoft.Common.TextBlock", "Microsoft.Common.InfoBox", "Microsoft.Common.Section"}
+    skip_types = {"Microsoft.Solutions.ArmApiControl", "Microsoft.Solutions.GraphApiControl", "Microsoft.Common.TextBlock", "Microsoft.Common.InfoBox", "Microsoft.Common.Section"}
     def flat(els):
         for el in els:
             if el["type"] == "Microsoft.Common.Section":

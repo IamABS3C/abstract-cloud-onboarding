@@ -101,7 +101,7 @@ param dataCollectionRuleName string = 'abstract-dcr'
 ])
 param customTablePlan string = 'Keep'
 
-@description('Sets the total retention of AbstractEventLogs_CL in days, 0 to 4383. 0 sends no retention: an existing table keeps its own, and a new one takes the workspace\'s. Keep the default, 0, unless policy sets a value, so that an earlier setting is never overwritten. Shortening it deletes data older than the new value. Lengthening it bills each extra GB per day. You see the current value under the workspace > Tables > AbstractEventLogs_CL > Total retention, for example 365.')
+@description('Sets the total retention of AbstractEventLogs_CL in days, 0 to 4383. 0 sends no retention: an existing table keeps its own, and a new one takes the workspace\'s. Keep the default, 0, unless policy sets a value, so that an earlier setting is never overwritten. Shortening it deletes data older than the new value. Lengthening it bills each extra GB per day. It cannot be below the table\'s interactive retention, which follows the workspace: with a new workspace a lower value is raised to workspaceRetentionDays, and with an existing one the form refuses it. You see the current value under the workspace > Tables > AbstractEventLogs_CL > Total retention, for example 365.')
 @minValue(0)
 @maxValue(4383)
 param customTableRetentionDays int = 0
@@ -193,6 +193,20 @@ param deployPlaybooks bool = true
 
 @description('Installs the automation rules Run ASTRO Verdict and Tune at source, on or off as enableAutomationRules says. It needs deployPlaybooks. Azure Security Insights (app 98785600-1bb7-4fb9-b9fa-19afe2c8a360) must also hold Microsoft Sentinel Automation Contributor on this resource group, granted about 10 minutes earlier. Leave it off until that role is granted, because without it the deployment fails with Missing required permissions for Microsoft Sentinel on the playbook resource. You check the grant under this group > Access control (IAM). The default is false.')
 param deployPlaybookAutomationRules bool = false
+
+@description('Grants Microsoft Sentinel Automation Contributor on this resource group to Azure Security Insights, the Microsoft Sentinel service principal (app 98785600-1bb7-4fb9-b9fa-19afe2c8a360). Sentinel needs this role to run a playbook from an automation rule, ours or your own. It creates one role assignment with a fixed name, so a rerun updates it rather than adding another. It needs sentinelAutomationPrincipalId and an account with Owner or User Access Administrator on this resource group. We recommend it when you have that right, because the automation rules cannot start the playbooks without it. If the role is already assigned by another assignment, the deployment stops with RoleAssignmentExists, so leave it off then. The default is false.')
+param grantSentinelAutomationRole bool = false
+
+@description('Takes the object ID of Azure Security Insights in your tenant, for grantSentinelAutomationRole. It is the service principal of app 98785600-1bb7-4fb9-b9fa-19afe2c8a360, and its object ID differs in every tenant. The portal form looks it up for you. From a shell, run az ad sp show --id 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --query id -o tsv. A wrong ID grants the role to the wrong identity, or fails the deployment. The default is empty.')
+param sentinelAutomationPrincipalId string = ''
+
+@description('Sets the run order of this solution\'s automation rules: the label rule takes this number, Run ASTRO Verdict the next and Tune at source the one after. Microsoft Sentinel runs lower numbers first and does not stop two rules sharing a number, which then run in random order. Keep the default, 900, so your own automation rules run before ours. Pick a number above your highest rule if you already use numbers past 900. A rerun sets the order again. The default is 900.')
+@minValue(1)
+@maxValue(998)
+param automationRuleOrder int = 900
+
+@description('Leaves each playbook\'s existing Abstract connection, and the API key on it, as it is. Use it on a rerun with keyVaultMode None, when the key was set on the connections by hand, so the rerun does not write the connections again without a key. The portal form turns it on when it finds the connections. With keyVaultMode Create or Existing it is ignored: the deployment writes the key from Key Vault. On a new install, keep it off, because the playbooks need the connections created. The default is false.')
+param keepAbstractConnections bool = false
 
 @description('Sets the Abstract API base URL the playbooks call. It sets a parameter on each playbook and on the Abstract Security API connector. Keep the default, https://api.abstractsecurity.app, unless Abstract gives you another environment, so the calls reach your tenant. A wrong URL makes every playbook call fail.')
 param abstractBaseUrl string = 'https://api.abstractsecurity.app'
@@ -510,8 +524,12 @@ module content 'content/content.json' = if (deployContent) {
     deployWorkbooks: deployWorkbooks
     deployPlaybooks: deployPlaybooks
     deployAutomationRules: deployAutomationRules
-    deployPlaybookAutomationRules: deployPlaybookAutomationRules
     enabledAnalyticsRules: checkedEnabledAnalyticsRules
+    automationRuleOrder: automationRuleOrder
+    // Round 7 (lab evidence 550): the key goes on each playbook's Abstract connection in the same write that creates it,
+    // so a rerun never leaves the connections without a key, and a failure later in the deployment cannot either.
+    abstractApiKey: storeApiKey ? apiKeyVault.getSecret(keyVaultSecretName) : ''
+    keepAbstractConnections: !storeApiKey && keepAbstractConnections
     enableAutomationRules: enableAutomationRules
     parserReadsAsim: parserReadsAsim
     parserNativeVendors: parserNativeVendors
@@ -519,6 +537,9 @@ module content 'content/content.json' = if (deployContent) {
     // when store-once is off and parserNativeVendors is empty).
     enabledNativeVendors: map(enabledNative, vendor => vendor.name)
   }
+  dependsOn: [
+    apiKeySecret
+  ]
 }
 
 // ---------------------------------------------------------------------------
@@ -541,7 +562,7 @@ resource apiKeyVaultNew 'Microsoft.KeyVault/vaults@2026-02-01' = if (keyVaultMod
     // Learn (key-vault/general/secure-key-vault) recommends it. It cannot be turned off once on.
     enablePurgeProtection: true
     publicNetworkAccess: 'Enabled'
-    // The playbooks' connections take the key through a Key Vault reference (playbook-connections.bicep), which needs it.
+    // The playbooks' connections take the key through a Key Vault reference (the content module's abstractApiKey), which needs it.
     enabledForTemplateDeployment: true
   }
 }
@@ -580,20 +601,37 @@ module playbookGrants 'playbook-grants.bicep' = if (grantPlaybooks) {
 
 // The playbooks' Abstract connections get the stored key through a Key Vault reference, after the content made them.
 // An Existing vault needs "Azure Resource Manager for template deployment" on (Key vault > Access configuration).
-module playbookConnections 'playbook-connections.bicep' = if (deployContent && deployPlaybooks && storeApiKey) {
-  name: 'abstract-sentinel-playbook-connections'
+// Round 7: the Sentinel automation role, opt-in, and the playbook automation rules in their own template.
+// Microsoft Sentinel Automation Contributor, for Azure Security Insights, on this resource group (where the playbooks are).
+var sentinelAutomationContributorRoleId = 'f4c81013-99ee-4d62-a7ee-b3f1f648599a'
+var checkedAutomationPrincipal = grantSentinelAutomationRole && empty(sentinelAutomationPrincipalId) ? fail('grantSentinelAutomationRole needs sentinelAutomationPrincipalId: the object ID of Azure Security Insights in your tenant (az ad sp show --id 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --query id -o tsv).') : sentinelAutomationPrincipalId
+
+resource sentinelAutomationGrant 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (grantSentinelAutomationRole) {
+  name: guid(resourceGroup().id, checkedAutomationPrincipal, sentinelAutomationContributorRoleId)
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', sentinelAutomationContributorRoleId)
+    principalId: checkedAutomationPrincipal
+    principalType: 'ServicePrincipal'
+    description: 'Abstract Security for Microsoft Sentinel: lets Microsoft Sentinel run playbooks in this resource group from automation rules.'
+  }
+}
+
+// The automation rules that run Verdict and Tune at source. They deploy after the playbooks, their grants and the
+// Sentinel role, so a missing role fails these two rules and nothing else (lab evidence 550: inside the content module
+// the same failure stopped the playbooks' role grants).
+module playbookAutomation 'content/playbook-automation.json' = if (deployContent && deployPlaybooks && deployPlaybookAutomationRules) {
+  name: 'abstract-sentinel-playbook-automation'
   params: {
-    location: location
-    playbooks: [
-      'Abstract-Enrich-Incident'
-      'Abstract-Verdict'
-      'Abstract-Tune-At-Source'
-    ]
-    apiKey: apiKeyVault.getSecret(keyVaultSecretName)
+    workspace: targetWorkspaceName
+    workspaceLocation: workspaceLocation
+    deployPlaybookAutomationRules: true
+    enableAutomationRules: enableAutomationRules
+    automationRuleOrder: automationRuleOrder
   }
   dependsOn: [
     content
-    apiKeySecret
+    playbookGrants
+    sentinelAutomationGrant
   ]
 }
 

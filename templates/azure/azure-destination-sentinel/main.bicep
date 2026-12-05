@@ -121,7 +121,7 @@ param lakeCategories array = []
 @maxValue(4383)
 param lakeRetentionDays int = 365
 
-@description('Retention of the Abstract table in days. 0 (default) sends no retention, so an existing table keeps its retention and a new table uses the workspace default. A value shortens or lengthens the table\'s total retention; shortening deletes data older than the new value.')
+@description('Retention of the Abstract table in days. 0 (default) sends no retention, so an existing table keeps its retention and a new table uses the workspace default. A value shortens or lengthens the table\'s total retention; shortening deletes data older than the new value. It cannot be below the workspace retention: with a new workspace a lower value is raised to workspaceRetentionDays.')
 @minValue(0)
 @maxValue(4383)
 param customTableRetentionDays int = 0
@@ -177,7 +177,11 @@ var customTableArmColumns = [for col in effectiveTableColumns: {
 // customTablePlan 'Keep' sends no plan, so Azure keeps an existing table's plan (Analytics for a new table).
 var customTablePlanProperty = customTablePlan == 'Keep' ? {} : { plan: customTablePlan }
 // customTableRetentionDays 0 sends no retention, so a redeploy never shortens an existing table's retention.
-var customTableRetentionProperty = customTableRetentionDays > 0 ? { totalRetentionInDays: customTableRetentionDays } : {}
+// A table's total retention may not be below its interactive retention, which follows the workspace's. With a new workspace
+// the total is raised to the workspace retention (round 7, lab evidence 550-a5: 60 days on a 120-day workspace failed with
+// "The specified total retention 60 is smaller than the retention 120"). For an existing workspace the form checks it.
+var customTableTotalRetention = createWorkspace ? max(customTableRetentionDays, workspaceRetentionDays) : customTableRetentionDays
+var customTableRetentionProperty = customTableRetentionDays > 0 ? { totalRetentionInDays: customTableTotalRetention } : {}
 var effectiveStreamColumns = useGeneratedSchema ? generatedSchema.streamColumns : tableColumns
 var effectiveTransformKql = useGeneratedSchema ? generatedSchema.transformKql : transformKql
 

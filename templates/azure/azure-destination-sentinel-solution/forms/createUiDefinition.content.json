@@ -190,7 +190,7 @@
         "visible": "[and(not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), equals(basics('workspaceMode'), 'new'))), not(empty(basics('workspaceExisting'))))]",
         "options": {
           "icon": "Info",
-          "text": "[concat('Region of ', coalesce(basics('workspaceExisting'), ''), ': ', coalesce(coalesce(first(filter(coalesce(basics('wsApi').data, parse('[]')), (w) => equals(toLower(w.name), toLower(coalesce(basics('workspaceExisting'), ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).location, 'unknown'), '. Azure requires the Data Collection Endpoint and Rule to match the workspace region, so they are created there whatever region you chose above.')]"
+          "text": "[concat('Region of ', coalesce(basics('workspaceExisting'), ''), ': ', coalesce(coalesce(first(filter(coalesce(basics('wsApi').data, parse('[]')), (w) => equals(toLower(w.name), toLower(coalesce(basics('workspaceExisting'), ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"retention\":0,\"properties\":{\"version\":\"\"}}')).location, 'unknown'), '. Azure requires the Data Collection Endpoint and Rule to match the workspace region, so they are created there whatever region you chose above.')]"
         }
       },
       {
@@ -250,10 +250,10 @@
               {
                 "name": "abstractPkgNow",
                 "type": "Microsoft.Common.InfoBox",
-                "visible": "[not(empty(coalesce(first(filter(coalesce(steps('content').on_content.pkgApi.value, parse('[]')), (p) => equals(p.properties.displayName, 'Abstract Security for Microsoft Sentinel'))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).properties.version))]",
+                "visible": "[not(empty(coalesce(first(filter(coalesce(steps('content').on_content.pkgApi.value, parse('[]')), (p) => equals(p.properties.displayName, 'Abstract Security for Microsoft Sentinel'))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"retention\":0,\"properties\":{\"version\":\"\"}}')).properties.version))]",
                 "options": {
                   "icon": "Info",
-                  "text": "[concat('This workspace already has the Abstract package, version ', coalesce(coalesce(first(filter(coalesce(steps('content').on_content.pkgApi.value, parse('[]')), (p) => equals(p.properties.displayName, 'Abstract Security for Microsoft Sentinel'))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).properties.version, ''), '. Deploying updates it in place and leaves your own rules, workbooks and playbooks alone.')]"
+                  "text": "[concat('This workspace already has the Abstract package, version ', coalesce(coalesce(first(filter(coalesce(steps('content').on_content.pkgApi.value, parse('[]')), (p) => equals(p.properties.displayName, 'Abstract Security for Microsoft Sentinel'))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"retention\":0,\"properties\":{\"version\":\"\"}}')).properties.version, ''), '. Deploying updates it in place and leaves your own rules, workbooks and playbooks alone.')]"
                 }
               },
               {
@@ -321,6 +321,68 @@
                 "selectAll": true
               },
               {
+                "name": "rulesNowApi",
+                "type": "Microsoft.Solutions.ArmApiControl",
+                "request": {
+                  "method": "GET",
+                  "path": "[if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), equals(basics('workspaceMode'), 'new')), '/providers/Microsoft.OperationalInsights/operations?api-version=2022-10-01', concat(concat(concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name), '/providers/Microsoft.OperationalInsights/workspaces/', coalesce(basics('workspaceExisting'), 'none')), '/providers/Microsoft.SecurityInsights/alertRules?api-version=2024-09-01'))]"
+                }
+              },
+              {
+                "name": "ruleReset_data_stopped",
+                "type": "Microsoft.Common.InfoBox",
+                "visible": "[and(steps('content').on_content.deployAnalyticsRules, not(empty(filter(coalesce(steps('content').on_content.rulesNowApi.value, parse('[]')), (r) => and(equals(r.name, 'a8979ebf-506b-5961-8d6a-14d6c6d04cbb'), coalesce(r.properties.enabled, false))))), not(contains(coalesce(steps('content').on_content.enabledAnalyticsRules, parse('[]')), 'data-stopped')))]",
+                "options": {
+                  "icon": "Warning",
+                  "text": "Abstract Security - Data stopped arriving is turned on in this workspace now. It is not ticked above, so this deployment turns it off. Tick it to keep it on."
+                }
+              },
+              {
+                "name": "ruleReset_finding",
+                "type": "Microsoft.Common.InfoBox",
+                "visible": "[and(steps('content').on_content.deployAnalyticsRules, not(empty(filter(coalesce(steps('content').on_content.rulesNowApi.value, parse('[]')), (r) => and(equals(r.name, '39247486-937c-5d06-bb48-49211a154781'), coalesce(r.properties.enabled, false))))), not(contains(coalesce(steps('content').on_content.enabledAnalyticsRules, parse('[]')), 'finding')))]",
+                "options": {
+                  "icon": "Warning",
+                  "text": "Abstract Security - Finding is turned on in this workspace now. It is not ticked above, so this deployment turns it off. Tick it to keep it on."
+                }
+              },
+              {
+                "name": "ruleReset_high_or_critical",
+                "type": "Microsoft.Common.InfoBox",
+                "visible": "[and(steps('content').on_content.deployAnalyticsRules, not(empty(filter(coalesce(steps('content').on_content.rulesNowApi.value, parse('[]')), (r) => and(equals(r.name, 'c0543ccb-b53d-5e56-917f-9210def2c413'), coalesce(r.properties.enabled, false))))), not(contains(coalesce(steps('content').on_content.enabledAnalyticsRules, parse('[]')), 'high-or-critical')))]",
+                "options": {
+                  "icon": "Warning",
+                  "text": "Abstract Security - High or Critical event is turned on in this workspace now. It is not ticked above, so this deployment turns it off. Tick it to keep it on."
+                }
+              },
+              {
+                "name": "ruleReset_ingestion_errors",
+                "type": "Microsoft.Common.InfoBox",
+                "visible": "[and(steps('content').on_content.deployAnalyticsRules, not(empty(filter(coalesce(steps('content').on_content.rulesNowApi.value, parse('[]')), (r) => and(equals(r.name, '8c0dfe7d-54e5-5356-8616-1709a3724040'), coalesce(r.properties.enabled, false))))), not(contains(coalesce(steps('content').on_content.enabledAnalyticsRules, parse('[]')), 'ingestion-errors')))]",
+                "options": {
+                  "icon": "Warning",
+                  "text": "Abstract Security - Ingestion errors is turned on in this workspace now. It is not ticked above, so this deployment turns it off. Tick it to keep it on."
+                }
+              },
+              {
+                "name": "ruleReset_new_source",
+                "type": "Microsoft.Common.InfoBox",
+                "visible": "[and(steps('content').on_content.deployAnalyticsRules, not(empty(filter(coalesce(steps('content').on_content.rulesNowApi.value, parse('[]')), (r) => and(equals(r.name, '6126efee-c110-5e32-9653-e66192fc6c77'), coalesce(r.properties.enabled, false))))), not(contains(coalesce(steps('content').on_content.enabledAnalyticsRules, parse('[]')), 'new-source')))]",
+                "options": {
+                  "icon": "Warning",
+                  "text": "Abstract Security - New source seen is turned on in this workspace now. It is not ticked above, so this deployment turns it off. Tick it to keep it on."
+                }
+              },
+              {
+                "name": "ruleReset_repeated_auth_failures",
+                "type": "Microsoft.Common.InfoBox",
+                "visible": "[and(steps('content').on_content.deployAnalyticsRules, not(empty(filter(coalesce(steps('content').on_content.rulesNowApi.value, parse('[]')), (r) => and(equals(r.name, '7918c399-841e-5466-ade1-8dc5ac08a6c5'), coalesce(r.properties.enabled, false))))), not(contains(coalesce(steps('content').on_content.enabledAnalyticsRules, parse('[]')), 'repeated-auth-failures')))]",
+                "options": {
+                  "icon": "Warning",
+                  "text": "Abstract Security - Repeated auth failures followed by success is turned on in this workspace now. It is not ticked above, so this deployment turns it off. Tick it to keep it on."
+                }
+              },
+              {
                 "name": "deployHuntingQueries",
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Hunting queries (4)",
@@ -351,6 +413,23 @@
                 "defaultValue": false,
                 "toolTip": "Turns on the labelling rule and, when the Playbooks tab installs them, the rules that run Verdict and Tune at source. The rules then act on new incidents from this solution's rules. We recommend it once you have read what each rule does, so that nothing acts on incidents by surprise. Every deployment sets them from this box. Change it here, not in Microsoft Sentinel > Automation, or the next run turns them off.",
                 "visible": true
+              },
+              {
+                "name": "autoNowApi",
+                "type": "Microsoft.Solutions.ArmApiControl",
+                "request": {
+                  "method": "GET",
+                  "path": "[if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), equals(basics('workspaceMode'), 'new')), '/providers/Microsoft.OperationalInsights/operations?api-version=2022-10-01', concat(concat(concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name), '/providers/Microsoft.OperationalInsights/workspaces/', coalesce(basics('workspaceExisting'), 'none')), '/providers/Microsoft.SecurityInsights/automationRules?api-version=2024-09-01'))]"
+                }
+              },
+              {
+                "name": "autoReset",
+                "type": "Microsoft.Common.InfoBox",
+                "visible": "[and(not(coalesce(steps('content').on_content.enableAutomationRules, false)), not(empty(filter(coalesce(steps('content').on_content.autoNowApi.value, parse('[]')), (r) => and(contains(parse('[\"d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f\", \"e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80\", \"f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091\"]'), r.name), coalesce(r.properties.triggeringLogic.isEnabled, false))))))]",
+                "options": {
+                  "icon": "Warning",
+                  "text": "An Abstract automation rule is turned on in this workspace now. With the box above cleared, this deployment turns it off. Tick it to keep it on."
+                }
               }
             ],
             "visible": "[or(or(equals('content', 'content'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false')))]"
@@ -852,7 +931,7 @@
               {
                 "name": "kvAccessPolicies",
                 "type": "Microsoft.Common.InfoBox",
-                "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), not(empty(coalesce(steps('playbooks').on_playbooks.kvExisting, ''))), not(coalesce(coalesce(first(filter(coalesce(steps('playbooks').on_playbooks.kvListApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower(coalesce(steps('playbooks').on_playbooks.kvExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).properties.enableRbacAuthorization, bool('false'))))]",
+                "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false')))), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), not(empty(coalesce(steps('playbooks').on_playbooks.kvExisting, ''))), not(coalesce(coalesce(first(filter(coalesce(steps('playbooks').on_playbooks.kvListApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower(coalesce(steps('playbooks').on_playbooks.kvExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"retention\":0,\"properties\":{\"version\":\"\"}}')).properties.enableRbacAuthorization, bool('false'))))]",
                 "options": {
                   "icon": "Warning",
                   "text": "This vault uses access policies, not Azure RBAC, so the Key Vault Secrets User grant has no effect there. After the deployment, add an access policy with the Get secret permission for each playbook (Key vaults > the vault > Access policies). Or pick a vault that uses Azure role-based access control."
@@ -1155,7 +1234,7 @@
                     }
                   ]
                 },
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), not(empty(coalesce(steps('playbooks').on_playbooks.kvExisting, ''))), not(coalesce(coalesce(first(filter(coalesce(steps('playbooks').on_playbooks.kvListApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower(coalesce(steps('playbooks').on_playbooks.kvExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).properties.enabledForTemplateDeployment, bool('false'))))]"
+                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), not(empty(coalesce(steps('playbooks').on_playbooks.kvExisting, ''))), not(coalesce(coalesce(first(filter(coalesce(steps('playbooks').on_playbooks.kvListApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower(coalesce(steps('playbooks').on_playbooks.kvExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"retention\":0,\"properties\":{\"version\":\"\"}}')).properties.enabledForTemplateDeployment, bool('false'))))]"
               },
               {
                 "name": "raApi",
@@ -1170,7 +1249,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Automation rules that run Verdict and Tune at source",
                 "defaultValue": false,
-                "toolTip": "Installs two automation rules that run the Verdict and Tune-at-source playbooks on new incidents. It adds two automation rules, on or off as Turn the automation rules on says. Leave it off until the role below is granted, because the deployment FAILS without it. Azure Security Insights, Sentinel's own app, must hold Microsoft Sentinel Automation Contributor on this resource group, granted about 10 minutes earlier. The form checks for it below.",
+                "toolTip": "Installs two automation rules that run Verdict and Tune at source on new incidents. They deploy after the playbooks, so a problem with them never stops the playbooks or their keys. Turn it on with the role grant below, so Verdict and Tune at source run on their own. Sentinel needs Microsoft Sentinel Automation Contributor here to run them. Without the role or the grant, the form skips these two rules and says so.",
                 "visible": "[steps('playbooks').on_playbooks.deployPlaybooks]"
               },
               {
@@ -1187,26 +1266,68 @@
                 "type": "Microsoft.Common.InfoBox",
                 "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, steps('playbooks').on_playbooks.deployPlaybookAutomationRules, not(not(empty(filter(coalesce(steps('playbooks').on_playbooks.raApi.value, parse('[]')), (a) => contains(toLower(a.properties.roleDefinitionId), 'f4c81013-99ee-4d62-a7ee-b3f1f648599a'))))))]",
                 "options": {
-                  "icon": "Error",
-                  "text": "No Microsoft Sentinel Automation Contributor assignment was found on this resource group, so this deployment would fail. Clear the box, or grant the role in Cloud Shell and wait about 10 minutes before you deploy. The command is az role assignment create --assignee 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --role \"Microsoft Sentinel Automation Contributor\" --scope <this resource group's ID>."
+                  "icon": "Warning",
+                  "text": "No Microsoft Sentinel Automation Contributor assignment was found on this resource group. Sentinel needs it to run playbooks from automation rules. Tick the grant below, or grant it yourself in Cloud Shell: az role assignment create --assignee 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --role \"Microsoft Sentinel Automation Contributor\" --scope <this resource group's ID>."
                 }
               },
               {
-                "name": "autoRoleBlock",
+                "name": "sentinelSpApi",
+                "type": "Microsoft.Solutions.GraphApiControl",
+                "request": {
+                  "method": "GET",
+                  "path": "/v1.0/servicePrincipals?$filter=appId eq '98785600-1bb7-4fb9-b9fa-19afe2c8a360'&$select=id,displayName"
+                }
+              },
+              {
+                "name": "grantSentinelAutomationRole",
+                "type": "Microsoft.Common.CheckBox",
+                "label": "Grant Microsoft Sentinel Automation Contributor to Azure Security Insights",
+                "defaultValue": false,
+                "toolTip": "Lets Microsoft Sentinel run playbooks in this resource group from automation rules. It assigns Microsoft Sentinel Automation Contributor on this resource group to Azure Security Insights. A rerun updates the same assignment. Turn it on if you are Owner or User Access Administrator here, because without the role no automation rule can start a playbook. Without the right to create role assignments, the deployment fails at this step.",
+                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, steps('playbooks').on_playbooks.deployPlaybookAutomationRules, not(not(empty(filter(coalesce(steps('playbooks').on_playbooks.raApi.value, parse('[]')), (a) => contains(toLower(a.properties.roleDefinitionId), 'f4c81013-99ee-4d62-a7ee-b3f1f648599a'))))))]"
+              },
+              {
+                "name": "autoRoleGrantScope",
+                "type": "Microsoft.Common.InfoBox",
+                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, steps('playbooks').on_playbooks.deployPlaybookAutomationRules, not(not(empty(filter(coalesce(steps('playbooks').on_playbooks.raApi.value, parse('[]')), (a) => contains(toLower(a.properties.roleDefinitionId), 'f4c81013-99ee-4d62-a7ee-b3f1f648599a'))))), coalesce(steps('playbooks').on_playbooks.grantSentinelAutomationRole, false))]",
+                "options": {
+                  "icon": "Info",
+                  "text": "The deployment assigns Microsoft Sentinel Automation Contributor to Azure Security Insights, scoped to this resource group and nothing wider. Your account needs Owner or User Access Administrator here. The form found the object ID in Microsoft Graph; if it could not, enter it below."
+                }
+              },
+              {
+                "name": "autoRoleSkipped",
+                "type": "Microsoft.Common.InfoBox",
+                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, steps('playbooks').on_playbooks.deployPlaybookAutomationRules, not(not(empty(filter(coalesce(steps('playbooks').on_playbooks.raApi.value, parse('[]')), (a) => contains(toLower(a.properties.roleDefinitionId), 'f4c81013-99ee-4d62-a7ee-b3f1f648599a'))))), not(coalesce(steps('playbooks').on_playbooks.grantSentinelAutomationRole, false)))]",
+                "options": {
+                  "icon": "Warning",
+                  "text": "Without the role, the two automation rules are skipped. The playbooks, their keys and their roles still deploy, and nothing fails. Run the deployment again after the role is granted to add the rules."
+                }
+              },
+              {
+                "name": "sentinelSpManual",
                 "type": "Microsoft.Common.TextBox",
-                "label": "Automation role missing",
-                "toolTip": "Clear the box above, or grant the role and start again.",
-                "placeholder": "Clear the box above, or grant the role and start again.",
+                "label": "Object ID of Azure Security Insights",
+                "toolTip": "Takes the object ID of Azure Security Insights, when the form cannot read it from Microsoft Graph. The role assignment is made to this object ID. Copy it from Cloud Shell with az ad sp show --id 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --query id -o tsv, so the role goes to the right identity. The object ID differs in every tenant. A wrong one grants the role to another identity.",
                 "constraints": {
                   "required": true,
                   "validations": [
                     {
-                      "isValid": "[equals(1, 2)]",
-                      "message": "Clear the box above, or grant the role and start again."
+                      "regex": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+                      "message": "Enter the object ID: 8-4-4-4-12 hexadecimal characters."
                     }
                   ]
                 },
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, steps('playbooks').on_playbooks.deployPlaybookAutomationRules, not(not(empty(filter(coalesce(steps('playbooks').on_playbooks.raApi.value, parse('[]')), (a) => contains(toLower(a.properties.roleDefinitionId), 'f4c81013-99ee-4d62-a7ee-b3f1f648599a'))))))]"
+                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, steps('playbooks').on_playbooks.deployPlaybookAutomationRules, not(not(empty(filter(coalesce(steps('playbooks').on_playbooks.raApi.value, parse('[]')), (a) => contains(toLower(a.properties.roleDefinitionId), 'f4c81013-99ee-4d62-a7ee-b3f1f648599a'))))), coalesce(steps('playbooks').on_playbooks.grantSentinelAutomationRole, false), empty(coalesce(coalesce(first(coalesce(steps('playbooks').on_playbooks.sentinelSpApi.value, parse('[]'))), parse('{\"id\":\"\"}')).id, '')))]",
+                "placeholder": "00000000-0000-0000-0000-000000000000"
+              },
+              {
+                "name": "abstractConnApi",
+                "type": "Microsoft.Solutions.ArmApiControl",
+                "request": {
+                  "method": "GET",
+                  "path": "[concat(concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name), '/providers/Microsoft.Web/connections/abstractsecurity-Abstract-Enrich-Incident?api-version=2016-06-01')]"
+                }
               }
             ],
             "visible": "[or(or(equals('content', 'content'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false')))]"
@@ -1227,7 +1348,7 @@
       "createWorkspace": "[and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), equals(basics('workspaceMode'), 'new'))]",
       "workspaceName": "[coalesce(if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), equals(basics('workspaceMode'), 'new')), basics('workspaceNameNew'), basics('workspaceExisting')), '')]",
       "workspaceRetentionDays": "[if(equals(basics('depth'), 'all'), coalesce(basics('workspaceRetentionDays'), 90), 90)]",
-      "existingWorkspaceLocation": "[if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), equals(basics('workspaceMode'), 'new')), '', coalesce(coalesce(first(filter(coalesce(basics('wsApi').data, parse('[]')), (w) => equals(toLower(w.name), toLower(coalesce(basics('workspaceExisting'), ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).location, ''))]",
+      "existingWorkspaceLocation": "[if(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), equals(basics('workspaceMode'), 'new')), '', coalesce(coalesce(first(filter(coalesce(basics('wsApi').data, parse('[]')), (w) => equals(toLower(w.name), toLower(coalesce(basics('workspaceExisting'), ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"retention\":0,\"properties\":{\"version\":\"\"}}')).location, ''))]",
       "tags": "[if(equals(basics('depth'), 'all'), parse(if(contains(coalesce(basics('tags'), parse('{\"_\":\"\"}')), 'Microsoft.Insights/dataCollectionRules'), substring(string(coalesce(basics('tags'), parse('{\"_\":\"\"}'))), 42, sub(length(string(coalesce(basics('tags'), parse('{\"_\":\"\"}')))), 43)), '{}')), parse('{}'))]",
       "enableAsim": "[if(and(and(not(empty(coalesce(steps('content').on_existingDataPlane.dpRule, ''))), not(equals(coalesce(steps('content').on_existingDataPlane.dpRule, ''), 'manual'))), not(empty(if(and(not(empty(coalesce(steps('content').on_existingDataPlane.dpRule, ''))), not(equals(coalesce(steps('content').on_existingDataPlane.dpRule, ''), 'manual'))), coalesce(coalesce(steps('content').on_existingDataPlane.dpRuleApi.properties, parse('{\"dataFlows\":[]}')).dataFlows, parse('[]')), parse('[]'))))), not(empty(filter(if(and(not(empty(coalesce(steps('content').on_existingDataPlane.dpRule, ''))), not(equals(coalesce(steps('content').on_existingDataPlane.dpRule, ''), 'manual'))), coalesce(coalesce(steps('content').on_existingDataPlane.dpRuleApi.properties, parse('{\"dataFlows\":[]}')).dataFlows, parse('[]')), parse('[]')), (f) => or(equals(coalesce(f.outputStream, ''), 'Microsoft-ASimAuditEventLogs'), equals(coalesce(f.outputStream, ''), 'Microsoft-ASimAuthenticationEventLogs'), equals(coalesce(f.outputStream, ''), 'Microsoft-ASimDnsActivityLogs'), equals(coalesce(f.outputStream, ''), 'Microsoft-ASimFileEventLogs'), equals(coalesce(f.outputStream, ''), 'Microsoft-ASimNetworkSessionLogs'), equals(coalesce(f.outputStream, ''), 'Microsoft-ASimProcessEventLogs'), equals(coalesce(f.outputStream, ''), 'Microsoft-ASimRegistryEventLogs'), equals(coalesce(f.outputStream, ''), 'Microsoft-ASimWebSessionLogs'))))), steps('content').on_existingDataPlane.ctEnableAsim)]",
       "excludeAsimFromAbstractTable": "[if(and(and(not(empty(coalesce(steps('content').on_existingDataPlane.dpRule, ''))), not(equals(coalesce(steps('content').on_existingDataPlane.dpRule, ''), 'manual'))), not(empty(if(and(not(empty(coalesce(steps('content').on_existingDataPlane.dpRule, ''))), not(equals(coalesce(steps('content').on_existingDataPlane.dpRule, ''), 'manual'))), coalesce(coalesce(steps('content').on_existingDataPlane.dpRuleApi.properties, parse('{\"dataFlows\":[]}')).dataFlows, parse('[]')), parse('[]'))))), or(and(not(empty(filter(if(and(not(empty(coalesce(steps('content').on_existingDataPlane.dpRule, ''))), not(equals(coalesce(steps('content').on_existingDataPlane.dpRule, ''), 'manual'))), coalesce(coalesce(steps('content').on_existingDataPlane.dpRuleApi.properties, parse('{\"dataFlows\":[]}')).dataFlows, parse('[]')), parse('[]')), (f) => or(equals(coalesce(f.outputStream, ''), 'Microsoft-ASimAuditEventLogs'), equals(coalesce(f.outputStream, ''), 'Microsoft-ASimAuthenticationEventLogs'), equals(coalesce(f.outputStream, ''), 'Microsoft-ASimDnsActivityLogs'), equals(coalesce(f.outputStream, ''), 'Microsoft-ASimFileEventLogs'), equals(coalesce(f.outputStream, ''), 'Microsoft-ASimNetworkSessionLogs'), equals(coalesce(f.outputStream, ''), 'Microsoft-ASimProcessEventLogs'), equals(coalesce(f.outputStream, ''), 'Microsoft-ASimRegistryEventLogs'), equals(coalesce(f.outputStream, ''), 'Microsoft-ASimWebSessionLogs'))))), not(empty(filter(if(and(not(empty(coalesce(steps('content').on_existingDataPlane.dpRule, ''))), not(equals(coalesce(steps('content').on_existingDataPlane.dpRule, ''), 'manual'))), coalesce(coalesce(steps('content').on_existingDataPlane.dpRuleApi.properties, parse('{\"dataFlows\":[]}')).dataFlows, parse('[]')), parse('[]')), (f) => and(equals(coalesce(f.outputStream, ''), 'Custom-AbstractEventLogs_CL'), contains(coalesce(f.transformKql, ''), 'where not((_sel_')))))), not(empty(filter(if(and(not(empty(coalesce(steps('content').on_existingDataPlane.dpRule, ''))), not(equals(coalesce(steps('content').on_existingDataPlane.dpRule, ''), 'manual'))), coalesce(coalesce(steps('content').on_existingDataPlane.dpRuleApi.properties, parse('{\"dataFlows\":[]}')).dataFlows, parse('[]')), parse('[]')), (f) => and(equals(coalesce(f.outputStream, ''), 'Custom-AbstractEventLogs_CL'), or(contains(coalesce(f.transformKql, ''), '| where not(_lane)'), contains(coalesce(f.transformKql, ''), ' or _lane)'))))))), and(or(steps('content').on_existingDataPlane.ctEnableAsim, not(empty(coalesce(steps('content').on_existingDataPlane.ctNativeVendors, parse('[]'))))), steps('content').on_existingDataPlane.ctExcludeAsim))]",
@@ -1243,7 +1364,11 @@
       "enabledAnalyticsRules": "[if(steps('content').on_content.deployAnalyticsRules, coalesce(steps('content').on_content.enabledAnalyticsRules, parse('[]')), parse('[]'))]",
       "enableAutomationRules": "[steps('content').on_content.enableAutomationRules]",
       "deployPlaybooks": "[steps('playbooks').on_playbooks.deployPlaybooks]",
-      "deployPlaybookAutomationRules": "[and(steps('playbooks').on_playbooks.deployPlaybooks, steps('playbooks').on_playbooks.deployPlaybookAutomationRules)]",
+      "deployPlaybookAutomationRules": "[and(steps('playbooks').on_playbooks.deployPlaybooks, steps('playbooks').on_playbooks.deployPlaybookAutomationRules, or(not(empty(filter(coalesce(steps('playbooks').on_playbooks.raApi.value, parse('[]')), (a) => contains(toLower(a.properties.roleDefinitionId), 'f4c81013-99ee-4d62-a7ee-b3f1f648599a')))), coalesce(steps('playbooks').on_playbooks.grantSentinelAutomationRole, false)))]",
+      "grantSentinelAutomationRole": "[and(steps('playbooks').on_playbooks.deployPlaybooks, steps('playbooks').on_playbooks.deployPlaybookAutomationRules, not(not(empty(filter(coalesce(steps('playbooks').on_playbooks.raApi.value, parse('[]')), (a) => contains(toLower(a.properties.roleDefinitionId), 'f4c81013-99ee-4d62-a7ee-b3f1f648599a'))))), coalesce(steps('playbooks').on_playbooks.grantSentinelAutomationRole, false))]",
+      "sentinelAutomationPrincipalId": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, steps('playbooks').on_playbooks.deployPlaybookAutomationRules, not(not(empty(filter(coalesce(steps('playbooks').on_playbooks.raApi.value, parse('[]')), (a) => contains(toLower(a.properties.roleDefinitionId), 'f4c81013-99ee-4d62-a7ee-b3f1f648599a'))))), coalesce(steps('playbooks').on_playbooks.grantSentinelAutomationRole, false)), if(empty(coalesce(coalesce(first(coalesce(steps('playbooks').on_playbooks.sentinelSpApi.value, parse('[]'))), parse('{\"id\":\"\"}')).id, '')), coalesce(steps('playbooks').on_playbooks.sentinelSpManual, ''), coalesce(coalesce(first(coalesce(steps('playbooks').on_playbooks.sentinelSpApi.value, parse('[]'))), parse('{\"id\":\"\"}')).id, '')), '')]",
+      "automationRuleOrder": "[900]",
+      "keepAbstractConnections": "[not(empty(coalesce(steps('playbooks').on_playbooks.abstractConnApi.name, '')))]",
       "abstractBaseUrl": "[if(equals(basics('depth'), 'all'), if(equals(steps('playbooks').on_playbooks.baseUrlChoice, 'other'), steps('playbooks').on_playbooks.baseUrlOther, coalesce(steps('playbooks').on_playbooks.baseUrlChoice, 'https://api.abstractsecurity.app')), 'https://api.abstractsecurity.app')]",
       "abstractVendorAccountId": "[coalesce(steps('playbooks').on_playbooks.abstractVendorAccountId, '')]",
       "keyVaultSecretUri": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'later')), coalesce(coalesce(coalesce(coalesce(steps('playbooks').on_playbooks.pb_enrich.properties, parse('{\"parameters\":{\"keyVaultSecretUri\":{\"value\":\"\"}}}')).parameters, parse('{\"keyVaultSecretUri\":{\"value\":\"\"}}')).keyVaultSecretUri, parse('{\"value\":\"\"}')).value, ''), if(not(and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'secret'))), '', if(equals(steps('playbooks').on_playbooks.kvMode, 'pick'), if(empty(coalesce(steps('playbooks').on_playbooks.kvSecret, '')), '', concat(steps('playbooks').on_playbooks.kvSecret, '?api-version=7.4')), if(equals(steps('playbooks').on_playbooks.kvMode, 'manual'), steps('playbooks').on_playbooks.kvUriManual, ''))))]",

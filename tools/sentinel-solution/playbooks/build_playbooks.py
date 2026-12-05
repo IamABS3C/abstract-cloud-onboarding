@@ -471,6 +471,14 @@ def playbook_template(name):
         **extra,
         "connectorName": {"type": "string", "defaultValue": CONNECTOR_NAME},
         "location": {"type": "string", "metadata": {"description": "Region of the playbook's Logic App and API connections."}},
+        # Round 7 (lab evidence 550): the connection used to be written with no key on every deployment, which blanked a key
+        # set earlier. The key now goes on in the same write, and keepAbstractConnection leaves an existing connection alone.
+        "abstractApiKey": {"type": "securestring", "defaultValue": "", "metadata": {"description": (
+            "The Abstract API key, set on the playbook's Abstract connection as Bearer <key> in the same write that creates it. "
+            "Empty writes the connection with no key, unless keepAbstractConnection is true.")}},
+        "keepAbstractConnection": {"type": "bool", "defaultValue": False, "metadata": {"description": (
+            "True leaves the playbook's existing Abstract connection, and the key on it, as it is. Use it on a rerun that "
+            "gives no key, so the key set earlier is not wiped. False writes the connection, with abstractApiKey when given.")}},
     }
     wf_params = {"$connections": {"type": "Object"}, "abstractVendorAccountId": {"type": "string"},
                  "keyVaultSecretUri": {"type": "string"}}
@@ -492,8 +500,9 @@ def playbook_template(name):
                             "parameterValueType": "Alternative",
                             "api": {"id": "[concat('/subscriptions/', subscription().subscriptionId, '/providers/Microsoft.Web/locations/', parameters('location'), '/managedApis/azuresentinel')]"}}},
             {"type": "Microsoft.Web/connections", "apiVersion": "2016-06-01", "name": "[variables('AbstractConnectionName')]",
-             "location": "[parameters('location')]",
-             "properties": {"displayName": "[variables('AbstractConnectionName')]", "parameterValues": {},
+             "location": "[parameters('location')]", "condition": "[not(parameters('keepAbstractConnection'))]",
+             "properties": {"displayName": "[variables('AbstractConnectionName')]",
+                            "parameterValues": "[if(empty(parameters('abstractApiKey')), json('{}'), createObject('api_key', concat('Bearer ', parameters('abstractApiKey'))))]",
                             "api": {"id": "[resourceId('Microsoft.Web/customApis', parameters('connectorName'))]"}}},
             {"type": "Microsoft.Logic/workflows", "apiVersion": "2019-05-01", "name": "[parameters('PlaybookName')]",
              "location": "[parameters('location')]", "identity": {"type": "SystemAssigned"},

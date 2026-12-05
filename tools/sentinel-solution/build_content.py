@@ -81,6 +81,12 @@ RULE_VARS = {"c0543ccb-b53d-5e56-917f-9210def2c413": "ruleHighOrCritical", "7918
 RULE_KEYS = {"c0543ccb-b53d-5e56-917f-9210def2c413": "high-or-critical", "7918c399-841e-5466-ade1-8dc5ac08a6c5": "repeated-auth-failures",
              FINDING_RULE_ID: "finding"}
 PLAYBOOK_AUTOMATION = {"e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80", "f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091"}
+# Each automation rule's place after automationRuleOrder: label, then Verdict, then Tune at source.
+AUTOMATION_ORDER_OFFSET = {"d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f": 0, "e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80": 1,
+                           "f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091": 2}
+AUTOMATION_ORDER_DEFAULT = 900
+PLAYBOOK_AUTOMATION_RES: list = []   # filled by build(): the two playbook automation rules and their metadata
+PLAYBOOK_AUTOMATION_OUT = HERE / "content" / "playbook-automation.json"
 
 # Health rules (new content, built from the High or Critical rule like the finding rule). They watch the pipeline, not
 # threats, so they stay out of RULE_QUERIES: the tag, Verdict and Tune-at-source automation rules never act on them.
@@ -402,6 +408,7 @@ def build():
             by_parent[r["properties"]["contentId"]] = r
 
     out_res, templates, criteria, playbook_names = [], [], [], []
+    PLAYBOOK_AUTOMATION_RES.clear()
 
     def add_item(kind, content_id, display, live, live_meta_name, parent_id, live_condition, ct_resources,
                  ct_params=None, ct_vars=None):
@@ -486,7 +493,9 @@ def build():
                                "abstractVendorAccountId": {"value": "[parameters('abstractVendorAccountId')]"},
                                "keyVaultSecretUri": {"value": "[parameters('keyVaultSecretUri')]"},
                                **{k: {"value": f"[parameters('{k}')]"} for k in build_playbooks.PLAYBOOKS[name]["extra"]},
-                               "location": {"value": "[parameters('location')]"}}
+                               "location": {"value": "[parameters('location')]"},
+                               "abstractApiKey": {"value": "[parameters('abstractApiKey')]"},
+                               "keepAbstractConnection": {"value": "[parameters('keepAbstractConnections')]"}}
             inner = copy.deepcopy(p["template"])
             pb_name = inner["parameters"]["PlaybookName"]["defaultValue"]
             pid = f"[resourceId('Microsoft.Logic/workflows', '{pb_name}')]"
@@ -495,6 +504,8 @@ def build():
             # Content hub copy: the playbook's own template, escaped, with the deployment's values as defaults.
             ct_params = esc(inner["parameters"])
             for k, v in p["parameters"].items():
+                if k in ("abstractApiKey", "keepAbstractConnection"):
+                    continue
                 if k in ct_params and "value" in v:
                     ct_params[k]["defaultValue"] = v["value"]
             ct_params["workspace"] = {"type": "string", "defaultValue": "[parameters('workspace')]"}
@@ -510,15 +521,20 @@ def build():
         elif t.endswith("automationRules"):
             cid = r["name"].split("/")[-1].rstrip("')]")
             live = copy.deepcopy(r)
+            # Round 7: our automation rules run after the customer's (research P3: Microsoft does not check for duplicate
+            # orders, and equal orders run in random order). The order is a parameter, the base for the label rule.
+            live["properties"]["order"] = f"[add(parameters('automationRuleOrder'), {AUTOMATION_ORDER_OFFSET[cid]})]"
             if cid in PLAYBOOK_AUTOMATION:
-                live["condition"] = "[and(parameters('deployPlaybooks'), parameters('deployPlaybookAutomationRules'))]"
-                live["dependsOn"] = [f"[resourceId('Microsoft.Resources/deployments', '{d['name']}')]"
-                                     for d in res if d["type"] == "Microsoft.Resources/deployments"]
+                # Round 7 (lab evidence 550): these two rules need Microsoft Sentinel Automation Contributor for Azure
+                # Security Insights. In content.json their failure stopped the playbooks' grants and keys. They now live in
+                # their own template, playbook-automation.json, which main.bicep deploys after the playbooks are ready.
+                live["condition"] = "[parameters('deployPlaybookAutomationRules')]"
+                live.pop("dependsOn", None)
             else:
                 live["condition"] = "[parameters('deployAutomationRules')]"
-            live["dependsOn"] = live.get("dependsOn", []) + [
-                f"[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), "
-                f"'Microsoft.SecurityInsights', '{rid}')]" for rid in RULE_QUERIES]
+                live["dependsOn"] = live.get("dependsOn", []) + [
+                    f"[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), "
+                    f"'Microsoft.SecurityInsights', '{rid}')]" for rid in RULE_QUERIES]
             # Incidents from the finding rule are Abstract incidents too.
             for cond in live["properties"].get("triggeringLogic", {}).get("conditions", []):
                 cp = cond.get("conditionProperties", {})
@@ -527,11 +543,22 @@ def build():
                         "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), "
                         f"'Microsoft.SecurityInsights', '{FINDING_RULE_ID}')]"]
             live["properties"]["triggeringLogic"]["isEnabled"] = "[parameters('enableAutomationRules')]"
-            out_res.append(live)
+            target = PLAYBOOK_AUTOMATION_RES if cid in PLAYBOOK_AUTOMATION else out_res
+            target.append(live)
+            if cid in PLAYBOOK_AUTOMATION:
+                # A copy content.json never deploys (condition false), with the default order written out, for the
+                # installer's catalog: cli/build_cli.py reads the playbook automation rules from content.json. Round 6
+                # owns that reader; once it reads playbook-automation.json this copy can go.
+                legacy = copy.deepcopy(live)
+                legacy["condition"] = "[equals(1, 0)]"
+                legacy["comments"] = ("Not deployed. The live copy is in playbook-automation.json; this one is read by the "
+                                      "installer's catalog builder.")
+                legacy["properties"]["order"] = AUTOMATION_ORDER_DEFAULT + AUTOMATION_ORDER_OFFSET[cid]
+                out_res.append(legacy)
             pid = (f"[resourceId('Microsoft.OperationalInsights/workspaces/providers/automationRules', "
                    f"parameters('workspace'), 'Microsoft.SecurityInsights', '{cid}')]")
-            out_res.append(metadata("AutomationRule", cid, pid, f"AutomationRule-{cid}", depends=[pid],
-                                    condition=live["condition"]))
+            target.append(metadata("AutomationRule", cid, pid, f"AutomationRule-{cid}", depends=[pid],
+                                   condition=live["condition"]))
         else:
             raise SystemExit(f"unhandled resource type {t}")
 
@@ -672,8 +699,10 @@ def build():
             **{s: {"type": "bool", "defaultValue": True} for s in
                ["deployDataConnectors", "deployParsers", "deployAnalyticsRules", "deployHuntingQueries",
                 "deployWorkbooks", "deployPlaybooks", "deployAutomationRules", "deployApiConnector"]},
-            "deployPlaybookAutomationRules": {"type": "bool", "defaultValue": False},
             "enabledAnalyticsRules": {"type": "array", "defaultValue": []},
+            "automationRuleOrder": {"type": "int", "defaultValue": AUTOMATION_ORDER_DEFAULT, "minValue": 1, "maxValue": 998},
+            "abstractApiKey": {"type": "securestring", "defaultValue": ""},
+            "keepAbstractConnections": {"type": "bool", "defaultValue": False},
             "enableAutomationRules": {"type": "bool", "defaultValue": False},
             "parserReadsAsim": {"type": "bool", "defaultValue": False},
             "parserNativeVendors": {"type": "array", "defaultValue": []},
@@ -699,6 +728,29 @@ def build():
     return json.dumps(template, indent=2) + "\n"
 
 
+def playbook_automation_template():
+    """playbook-automation.json: the automation rules that run Verdict and Tune at source, deployed by main.bicep after the
+    playbooks, their grants and their keys, so a missing Sentinel automation role fails these rules and nothing else."""
+    if not PLAYBOOK_AUTOMATION_RES:
+        build()
+    template = {
+        "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+        "contentVersion": "1.0.0.0",
+        "metadata": {"description": f"{NAME}: the automation rules that run the Verdict and Tune at source playbooks. "
+                                    "Generated by build_content.py; do not edit."},
+        "parameters": {
+            "workspace": {"type": "string"},
+            "workspaceLocation": {"type": "string"},
+            "deployPlaybookAutomationRules": {"type": "bool", "defaultValue": True},
+            "enableAutomationRules": {"type": "bool", "defaultValue": False},
+            "automationRuleOrder": {"type": "int", "defaultValue": AUTOMATION_ORDER_DEFAULT, "minValue": 1, "maxValue": 998},
+        },
+        "variables": {"solutionId": SOLUTION_ID},
+        "resources": copy.deepcopy(PLAYBOOK_AUTOMATION_RES),
+    }
+    return json.dumps(template, indent=2) + "\n"
+
+
 def playbook_principals(names):
     """[{name, principalId}] for each playbook, empty when deployPlaybooks is false."""
     # Read from each playbook deployment's own output, not from the Logic App: a reference() to a resource outside this
@@ -720,13 +772,17 @@ def main():
     ap.add_argument("--check", action="store_true", help="exit 1 if content.json is stale")
     a = ap.parse_args()
     text = _brand_text(build())
+    auto = _brand_text(playbook_automation_template())
     if a.check:
-        if not OUT.is_file() or OUT.read_text() != text:
-            print("content/content.json is stale: run tools/sentinel-solution/build_content.py", file=sys.stderr)
+        if not OUT.is_file() or OUT.read_text() != text or not PLAYBOOK_AUTOMATION_OUT.is_file() \
+                or PLAYBOOK_AUTOMATION_OUT.read_text() != auto:
+            print("content/content.json or playbook-automation.json is stale: run tools/sentinel-solution/build_content.py",
+                  file=sys.stderr)
             sys.exit(1)
         print("content.json current")
         return
     OUT.write_text(text)
+    PLAYBOOK_AUTOMATION_OUT.write_text(auto)
     t = json.loads(text)
     print(f"content.json: {len(t['resources'])} resources, "
           f"{sum(r['type'].endswith('contentTemplates') for r in t['resources'])} contentTemplates")

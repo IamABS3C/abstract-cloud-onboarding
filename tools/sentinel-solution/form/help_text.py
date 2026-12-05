@@ -693,11 +693,26 @@ HELP: dict[str, dict[str, str]] = {
         "watch": "Turned on, incidents close with no analyst looking at them. Off, the playbook comments instead.",
     },
     "deployPlaybookAutomationRules": {
-        "does": "Installs two automation rules that run the Verdict and Tune-at-source playbooks on new incidents.",
-        "creates": "It adds two automation rules, on or off as Turn the automation rules on says.",
-        "recommend": "Leave it off until the role below is granted, because the deployment FAILS without it.",
-        "watch": "Azure Security Insights, Sentinel's own app, must hold Microsoft Sentinel Automation Contributor on "
-                   "this resource group, granted about 10 minutes earlier. The form checks for it below.",
+        "does": "Installs two automation rules that run Verdict and Tune at source on new incidents.",
+        "creates": "They deploy after the playbooks, so a problem with them never stops the playbooks or their keys.",
+        "recommend": "Turn it on with the role grant below, so Verdict and Tune at source run on their own.",
+        "watch": "Sentinel needs Microsoft Sentinel Automation Contributor here to run them. Without the role or the "
+                 "grant, the form skips these two rules and says so.",
+    },
+    "grantSentinelAutomationRole": {
+        "does": "Lets Microsoft Sentinel run playbooks in this resource group from automation rules.",
+        "creates": "It assigns Microsoft Sentinel Automation Contributor on this resource group to Azure Security "
+                   "Insights. A rerun updates the same assignment.",
+        "recommend": "Turn it on if you are Owner or User Access Administrator here, because without the role no "
+                     "automation rule can start a playbook.",
+        "watch": "Without the right to create role assignments, the deployment fails at this step.",
+    },
+    "sentinelSpManual": {
+        "does": "Takes the object ID of Azure Security Insights, when the form cannot read it from Microsoft Graph.",
+        "creates": "The role assignment is made to this object ID.",
+        "recommend": "Copy it from Cloud Shell with az ad sp show --id 98785600-1bb7-4fb9-b9fa-19afe2c8a360 "
+                     "--query id -o tsv, so the role goes to the right identity.",
+        "watch": "The object ID differs in every tenant. A wrong one grants the role to another identity.",
     },
 }
 
@@ -790,10 +805,17 @@ INFO: dict[str, str] = {
                              "on the incident. Choose a Key Vault option above to have the deployment set it.",
     "autoRoleOk": "A Microsoft Sentinel Automation Contributor assignment exists on this resource group. Check that "
                   "Azure Security Insights holds it (app ID 98785600-1bb7-4fb9-b9fa-19afe2c8a360).",
-    "autoRoleMissing": "No Microsoft Sentinel Automation Contributor assignment was found on this resource group, so "
-                       "this deployment would fail. Clear the box, or grant the role in Cloud Shell and wait about 10 "
-                       "minutes before you deploy. The command is az role assignment create --assignee 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --role "
-                       "\"Microsoft Sentinel Automation Contributor\" --scope <this resource group's ID>.",
+    "autoRoleMissing": "No Microsoft Sentinel Automation Contributor assignment was found on this resource group. "
+                       "Sentinel needs it to run playbooks from automation rules. Tick the grant below, or grant it "
+                       "yourself in Cloud Shell: az role assignment create --assignee 98785600-1bb7-4fb9-b9fa-19afe2c8a360 "
+                       "--role \"Microsoft Sentinel Automation Contributor\" --scope <this resource group's ID>.",
+    "autoRoleGrantScope": "The deployment assigns Microsoft Sentinel Automation Contributor to Azure Security Insights, "
+                          "scoped to this resource group and nothing wider. Your account needs Owner or User Access "
+                          "Administrator here. The form found the object ID in Microsoft Graph; if it could not, enter it "
+                          "below.",
+    "autoRoleSkipped": "Without the role, the two automation rules are skipped. The playbooks, their keys and their roles "
+                       "still deploy, and nothing fails. Run the deployment again after the role is granted to add the "
+                       "rules.",
     "off": "Not used by what you chose on Basics, so nothing on this tab is deployed. Go to Review + create, or go back "
            "to Basics and change the choice.",
 }

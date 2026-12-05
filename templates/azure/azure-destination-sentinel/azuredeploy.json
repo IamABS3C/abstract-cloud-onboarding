@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "16418904841232078241"
+      "templateHash": "6982408296728368717"
     }
   },
   "parameters": {
@@ -182,7 +182,7 @@
       "minValue": 0,
       "maxValue": 4383,
       "metadata": {
-        "description": "Retention of the Abstract table in days. 0 (default) sends no retention, so an existing table keeps its retention and a new table uses the workspace default. A value shortens or lengthens the table's total retention; shortening deletes data older than the new value."
+        "description": "Retention of the Abstract table in days. 0 (default) sends no retention, so an existing table keeps its retention and a new table uses the workspace default. A value shortens or lengthens the table's total retention; shortening deletes data older than the new value. It cannot be below the workspace retention: with a new workspace a lower value is raised to workspaceRetentionDays."
       }
     },
     "customTablePlan": {
@@ -1048,7 +1048,8 @@
     "useGeneratedSchema": "[empty(parameters('tableColumns'))]",
     "effectiveTableColumns": "[if(variables('useGeneratedSchema'), variables('generatedSchema').tableColumns, parameters('tableColumns'))]",
     "customTablePlanProperty": "[if(equals(parameters('customTablePlan'), 'Keep'), createObject(), createObject('plan', parameters('customTablePlan')))]",
-    "customTableRetentionProperty": "[if(greater(parameters('customTableRetentionDays'), 0), createObject('totalRetentionInDays', parameters('customTableRetentionDays')), createObject())]",
+    "customTableTotalRetention": "[if(parameters('createWorkspace'), max(parameters('customTableRetentionDays'), parameters('workspaceRetentionDays')), parameters('customTableRetentionDays'))]",
+    "customTableRetentionProperty": "[if(greater(parameters('customTableRetentionDays'), 0), createObject('totalRetentionInDays', variables('customTableTotalRetention')), createObject())]",
     "effectiveStreamColumns": "[if(variables('useGeneratedSchema'), variables('generatedSchema').streamColumns, parameters('tableColumns'))]",
     "effectiveTransformKql": "[if(variables('useGeneratedSchema'), variables('generatedSchema').transformKql, parameters('transformKql'))]",
     "asimRouteCatalog": "[variables('$fxv#1').routes]",

@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "14998975711669463014"
+      "templateHash": "1492144060253095914"
     }
   },
   "parameters": {
@@ -144,7 +144,7 @@
       "minValue": 0,
       "maxValue": 4383,
       "metadata": {
-        "description": "Sets the total retention of AbstractEventLogs_CL in days, 0 to 4383. 0 sends no retention: an existing table keeps its own, and a new one takes the workspace's. Keep the default, 0, unless policy sets a value, so that an earlier setting is never overwritten. Shortening it deletes data older than the new value. Lengthening it bills each extra GB per day. You see the current value under the workspace > Tables > AbstractEventLogs_CL > Total retention, for example 365."
+        "description": "Sets the total retention of AbstractEventLogs_CL in days, 0 to 4383. 0 sends no retention: an existing table keeps its own, and a new one takes the workspace's. Keep the default, 0, unless policy sets a value, so that an earlier setting is never overwritten. Shortening it deletes data older than the new value. Lengthening it bills each extra GB per day. It cannot be below the table's interactive retention, which follows the workspace: with a new workspace a lower value is raised to workspaceRetentionDays, and with an existing one the form refuses it. You see the current value under the workspace > Tables > AbstractEventLogs_CL > Total retention, for example 365."
       }
     },
     "enableDcrErrorLogs": {
@@ -324,6 +324,36 @@
       "defaultValue": false,
       "metadata": {
         "description": "Installs the automation rules Run ASTRO Verdict and Tune at source, on or off as enableAutomationRules says. It needs deployPlaybooks. Azure Security Insights (app 98785600-1bb7-4fb9-b9fa-19afe2c8a360) must also hold Microsoft Sentinel Automation Contributor on this resource group, granted about 10 minutes earlier. Leave it off until that role is granted, because without it the deployment fails with Missing required permissions for Microsoft Sentinel on the playbook resource. You check the grant under this group > Access control (IAM). The default is false."
+      }
+    },
+    "grantSentinelAutomationRole": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Grants Microsoft Sentinel Automation Contributor on this resource group to Azure Security Insights, the Microsoft Sentinel service principal (app 98785600-1bb7-4fb9-b9fa-19afe2c8a360). Sentinel needs this role to run a playbook from an automation rule, ours or your own. It creates one role assignment with a fixed name, so a rerun updates it rather than adding another. It needs sentinelAutomationPrincipalId and an account with Owner or User Access Administrator on this resource group. We recommend it when you have that right, because the automation rules cannot start the playbooks without it. If the role is already assigned by another assignment, the deployment stops with RoleAssignmentExists, so leave it off then. The default is false."
+      }
+    },
+    "sentinelAutomationPrincipalId": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Takes the object ID of Azure Security Insights in your tenant, for grantSentinelAutomationRole. It is the service principal of app 98785600-1bb7-4fb9-b9fa-19afe2c8a360, and its object ID differs in every tenant. The portal form looks it up for you. From a shell, run az ad sp show --id 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --query id -o tsv. A wrong ID grants the role to the wrong identity, or fails the deployment. The default is empty."
+      }
+    },
+    "automationRuleOrder": {
+      "type": "int",
+      "defaultValue": 900,
+      "minValue": 1,
+      "maxValue": 998,
+      "metadata": {
+        "description": "Sets the run order of this solution's automation rules: the label rule takes this number, Run ASTRO Verdict the next and Tune at source the one after. Microsoft Sentinel runs lower numbers first and does not stop two rules sharing a number, which then run in random order. Keep the default, 900, so your own automation rules run before ours. Pick a number above your highest rule if you already use numbers past 900. A rerun sets the order again. The default is 900."
+      }
+    },
+    "keepAbstractConnections": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Leaves each playbook's existing Abstract connection, and the API key on it, as it is. Use it on a rerun with keyVaultMode None, when the key was set on the connections by hand, so the rerun does not write the connections again without a key. The portal form turns it on when it finds the connections. With keyVaultMode Create or Existing it is ignored: the deployment writes the key from Key Vault. On a new install, keep it off, because the playbooks need the connections created. The default is false."
       }
     },
     "abstractBaseUrl": {
@@ -3457,6 +3487,8 @@
     "clientSecretNameForDest": "[if(variables('createApp'), parameters('appSecretName'), if(greater(length(variables('clientUriParts')), 2), variables('clientUriParts')[2], ''))]",
     "destinationProblems": "[filter(createArray(if(not(parameters('deployDataPlane')), 'deployDataPlane true (the destinations need the rule this deployment makes)', ''), if(not(variables('storeApiKey')), 'keyVaultMode Create or Existing with abstractApiKey (the destinations use the key the playbooks use)', ''), if(empty(parameters('abstractVendorAccountId')), 'abstractVendorAccountId', ''), if(and(not(variables('createApp')), empty(parameters('principalId'))), 'principalId, or appMode CreateWithScript', ''), if(and(not(variables('createApp')), empty(parameters('abstractClientId'))), 'abstractClientId (the existing app''s Application (client) ID)', ''), if(and(variables('createApp'), equals(parameters('appKeyVaultMode'), 'None')), 'appKeyVaultMode Create or Existing (the client secret must be in Key Vault)', ''), if(and(and(not(variables('createApp')), empty(parameters('abstractClientSecret'))), empty(parameters('abstractClientSecretUri'))), 'abstractClientSecret or abstractClientSecretUri', ''), if(not(startsWith(parameters('abstractBaseUrl'), 'https://')), 'abstractBaseUrl starting with https://', '')), lambda('x', not(empty(lambdaVariables('x')))))]",
     "checkedCreateDestination": "[if(and(parameters('createAbstractDestination'), not(empty(variables('destinationProblems')))), fail(format('createAbstractDestination needs: {0}.', join(variables('destinationProblems'), '; '))), parameters('createAbstractDestination'))]",
+    "sentinelAutomationContributorRoleId": "f4c81013-99ee-4d62-a7ee-b3f1f648599a",
+    "checkedAutomationPrincipal": "[if(and(parameters('grantSentinelAutomationRole'), empty(parameters('sentinelAutomationPrincipalId'))), fail('grantSentinelAutomationRole needs sentinelAutomationPrincipalId: the object ID of Azure Security Insights in your tenant (az ad sp show --id 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --query id -o tsv).'), parameters('sentinelAutomationPrincipalId'))]",
     "commandApiKey": "[if(not(empty(variables('playbookSecretUri'))), format(' --api-key-uri {0}', split(variables('playbookSecretUri'), '?')[0]), '')]"
   },
   "resources": [
@@ -3493,6 +3525,18 @@
       "dependsOn": [
         "[resourceId('Microsoft.KeyVault/vaults', variables('checkedApiKeyVaultName'))]"
       ]
+    },
+    {
+      "condition": "[parameters('grantSentinelAutomationRole')]",
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "name": "[guid(resourceGroup().id, variables('checkedAutomationPrincipal'), variables('sentinelAutomationContributorRoleId'))]",
+      "properties": {
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('sentinelAutomationContributorRoleId'))]",
+        "principalId": "[variables('checkedAutomationPrincipal')]",
+        "principalType": "ServicePrincipal",
+        "description": "Abstract Security for Microsoft Sentinel: lets Microsoft Sentinel run playbooks in this resource group from automation rules."
+      }
     },
     {
       "condition": "[variables('checkedCreateApp')]",
@@ -3878,7 +3922,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.47.16.16243",
-              "templateHash": "16418904841232078241"
+              "templateHash": "6982408296728368717"
             }
           },
           "parameters": {
@@ -4055,7 +4099,7 @@
               "minValue": 0,
               "maxValue": 4383,
               "metadata": {
-                "description": "Retention of the Abstract table in days. 0 (default) sends no retention, so an existing table keeps its retention and a new table uses the workspace default. A value shortens or lengthens the table's total retention; shortening deletes data older than the new value."
+                "description": "Retention of the Abstract table in days. 0 (default) sends no retention, so an existing table keeps its retention and a new table uses the workspace default. A value shortens or lengthens the table's total retention; shortening deletes data older than the new value. It cannot be below the workspace retention: with a new workspace a lower value is raised to workspaceRetentionDays."
               }
             },
             "customTablePlan": {
@@ -4921,7 +4965,8 @@
             "useGeneratedSchema": "[empty(parameters('tableColumns'))]",
             "effectiveTableColumns": "[if(variables('useGeneratedSchema'), variables('generatedSchema').tableColumns, parameters('tableColumns'))]",
             "customTablePlanProperty": "[if(equals(parameters('customTablePlan'), 'Keep'), createObject(), createObject('plan', parameters('customTablePlan')))]",
-            "customTableRetentionProperty": "[if(greater(parameters('customTableRetentionDays'), 0), createObject('totalRetentionInDays', parameters('customTableRetentionDays')), createObject())]",
+            "customTableTotalRetention": "[if(parameters('createWorkspace'), max(parameters('customTableRetentionDays'), parameters('workspaceRetentionDays')), parameters('customTableRetentionDays'))]",
+            "customTableRetentionProperty": "[if(greater(parameters('customTableRetentionDays'), 0), createObject('totalRetentionInDays', variables('customTableTotalRetention')), createObject())]",
             "effectiveStreamColumns": "[if(variables('useGeneratedSchema'), variables('generatedSchema').streamColumns, parameters('tableColumns'))]",
             "effectiveTransformKql": "[if(variables('useGeneratedSchema'), variables('generatedSchema').transformKql, parameters('transformKql'))]",
             "asimRouteCatalog": "[variables('$fxv#1').routes]",
@@ -5700,11 +5745,15 @@
           "deployAutomationRules": {
             "value": "[parameters('deployAutomationRules')]"
           },
-          "deployPlaybookAutomationRules": {
-            "value": "[parameters('deployPlaybookAutomationRules')]"
-          },
           "enabledAnalyticsRules": {
             "value": "[variables('checkedEnabledAnalyticsRules')]"
+          },
+          "automationRuleOrder": {
+            "value": "[parameters('automationRuleOrder')]"
+          },
+          "abstractApiKey": "[if(variables('storeApiKey'), createObject('reference', createObject('keyVault', createObject('id', resourceId('Microsoft.KeyVault/vaults', variables('checkedApiKeyVaultName'))), 'secretName', parameters('keyVaultSecretName'))), createObject('value', ''))]",
+          "keepAbstractConnections": {
+            "value": "[and(not(variables('storeApiKey')), parameters('keepAbstractConnections'))]"
           },
           "enableAutomationRules": {
             "value": "[parameters('enableAutomationRules')]"
@@ -5805,13 +5854,23 @@
               "type": "bool",
               "defaultValue": true
             },
-            "deployPlaybookAutomationRules": {
-              "type": "bool",
-              "defaultValue": false
-            },
             "enabledAnalyticsRules": {
               "type": "array",
               "defaultValue": []
+            },
+            "automationRuleOrder": {
+              "type": "int",
+              "defaultValue": 900,
+              "minValue": 1,
+              "maxValue": 998
+            },
+            "abstractApiKey": {
+              "type": "securestring",
+              "defaultValue": ""
+            },
+            "keepAbstractConnections": {
+              "type": "bool",
+              "defaultValue": false
             },
             "enableAutomationRules": {
               "type": "bool",
@@ -6688,6 +6747,20 @@
                       },
                       "defaultValue": "[parameters('location')]"
                     },
+                    "abstractApiKey": {
+                      "type": "securestring",
+                      "defaultValue": "",
+                      "metadata": {
+                        "description": "The Abstract API key, set on the playbook's Abstract connection as Bearer <key> in the same write that creates it. Empty writes the connection with no key, unless keepAbstractConnection is true."
+                      }
+                    },
+                    "keepAbstractConnection": {
+                      "type": "bool",
+                      "defaultValue": false,
+                      "metadata": {
+                        "description": "True leaves the playbook's existing Abstract connection, and the key on it, as it is. Use it on a rerun that gives no key, so the key set earlier is not wiped. False writes the connection, with abstractApiKey when given."
+                      }
+                    },
                     "workspace": {
                       "type": "string",
                       "defaultValue": "[parameters('workspace')]"
@@ -6718,9 +6791,10 @@
                       "apiVersion": "2016-06-01",
                       "name": "[[variables('AbstractConnectionName')]",
                       "location": "[[parameters('location')]",
+                      "condition": "[[not(parameters('keepAbstractConnection'))]",
                       "properties": {
                         "displayName": "[[variables('AbstractConnectionName')]",
-                        "parameterValues": {},
+                        "parameterValues": "[[if(empty(parameters('abstractApiKey')), json('{}'), createObject('api_key', concat('Bearer ', parameters('abstractApiKey'))))]",
                         "api": {
                           "id": "[[resourceId('Microsoft.Web/customApis', parameters('connectorName'))]"
                         }
@@ -7146,6 +7220,20 @@
                       },
                       "defaultValue": "[parameters('location')]"
                     },
+                    "abstractApiKey": {
+                      "type": "securestring",
+                      "defaultValue": "",
+                      "metadata": {
+                        "description": "The Abstract API key, set on the playbook's Abstract connection as Bearer <key> in the same write that creates it. Empty writes the connection with no key, unless keepAbstractConnection is true."
+                      }
+                    },
+                    "keepAbstractConnection": {
+                      "type": "bool",
+                      "defaultValue": false,
+                      "metadata": {
+                        "description": "True leaves the playbook's existing Abstract connection, and the key on it, as it is. Use it on a rerun that gives no key, so the key set earlier is not wiped. False writes the connection, with abstractApiKey when given."
+                      }
+                    },
                     "workspace": {
                       "type": "string",
                       "defaultValue": "[parameters('workspace')]"
@@ -7176,9 +7264,10 @@
                       "apiVersion": "2016-06-01",
                       "name": "[[variables('AbstractConnectionName')]",
                       "location": "[[parameters('location')]",
+                      "condition": "[[not(parameters('keepAbstractConnection'))]",
                       "properties": {
                         "displayName": "[[variables('AbstractConnectionName')]",
-                        "parameterValues": {},
+                        "parameterValues": "[[if(empty(parameters('abstractApiKey')), json('{}'), createObject('api_key', concat('Bearer ', parameters('abstractApiKey'))))]",
                         "api": {
                           "id": "[[resourceId('Microsoft.Web/customApis', parameters('connectorName'))]"
                         }
@@ -8051,6 +8140,20 @@
                       },
                       "defaultValue": "[parameters('location')]"
                     },
+                    "abstractApiKey": {
+                      "type": "securestring",
+                      "defaultValue": "",
+                      "metadata": {
+                        "description": "The Abstract API key, set on the playbook's Abstract connection as Bearer <key> in the same write that creates it. Empty writes the connection with no key, unless keepAbstractConnection is true."
+                      }
+                    },
+                    "keepAbstractConnection": {
+                      "type": "bool",
+                      "defaultValue": false,
+                      "metadata": {
+                        "description": "True leaves the playbook's existing Abstract connection, and the key on it, as it is. Use it on a rerun that gives no key, so the key set earlier is not wiped. False writes the connection, with abstractApiKey when given."
+                      }
+                    },
                     "workspace": {
                       "type": "string",
                       "defaultValue": "[parameters('workspace')]"
@@ -8081,9 +8184,10 @@
                       "apiVersion": "2016-06-01",
                       "name": "[[variables('AbstractConnectionName')]",
                       "location": "[[parameters('location')]",
+                      "condition": "[[not(parameters('keepAbstractConnection'))]",
                       "properties": {
                         "displayName": "[[variables('AbstractConnectionName')]",
-                        "parameterValues": {},
+                        "parameterValues": "[[if(empty(parameters('abstractApiKey')), json('{}'), createObject('api_key', concat('Bearer ', parameters('abstractApiKey'))))]",
                         "api": {
                           "id": "[[resourceId('Microsoft.Web/customApis', parameters('connectorName'))]"
                         }
@@ -10794,6 +10898,20 @@
                       "metadata": {
                         "description": "Sets the region of the playbook's Logic App and its two API connections. Keep the workspace's region, so that the playbook sits with the workspace it serves."
                       }
+                    },
+                    "abstractApiKey": {
+                      "type": "securestring",
+                      "defaultValue": "",
+                      "metadata": {
+                        "description": "The Abstract API key, set on the playbook's Abstract connection as Bearer <key> in the same write that creates it. Empty writes the connection with no key, unless keepAbstractConnection is true."
+                      }
+                    },
+                    "keepAbstractConnection": {
+                      "type": "bool",
+                      "defaultValue": false,
+                      "metadata": {
+                        "description": "True leaves the playbook's existing Abstract connection, and the key on it, as it is. Use it on a rerun that gives no key, so the key set earlier is not wiped. False writes the connection, with abstractApiKey when given."
+                      }
                     }
                   },
                   "variables": {
@@ -10821,9 +10939,10 @@
                       "apiVersion": "2016-06-01",
                       "name": "[variables('AbstractConnectionName')]",
                       "location": "[parameters('location')]",
+                      "condition": "[not(parameters('keepAbstractConnection'))]",
                       "properties": {
                         "displayName": "[variables('AbstractConnectionName')]",
-                        "parameterValues": {},
+                        "parameterValues": "[if(empty(parameters('abstractApiKey')), json('{}'), createObject('api_key', concat('Bearer ', parameters('abstractApiKey'))))]",
                         "api": {
                           "id": "[resourceId('Microsoft.Web/customApis', parameters('connectorName'))]"
                         }
@@ -11148,6 +11267,12 @@
                   },
                   "location": {
                     "value": "[parameters('location')]"
+                  },
+                  "abstractApiKey": {
+                    "value": "[parameters('abstractApiKey')]"
+                  },
+                  "keepAbstractConnection": {
+                    "value": "[parameters('keepAbstractConnections')]"
                   }
                 }
               },
@@ -11232,6 +11357,20 @@
                       "metadata": {
                         "description": "Sets the region of the playbook's Logic App and its two API connections. Keep the workspace's region, so that the playbook sits with the workspace it serves."
                       }
+                    },
+                    "abstractApiKey": {
+                      "type": "securestring",
+                      "defaultValue": "",
+                      "metadata": {
+                        "description": "The Abstract API key, set on the playbook's Abstract connection as Bearer <key> in the same write that creates it. Empty writes the connection with no key, unless keepAbstractConnection is true."
+                      }
+                    },
+                    "keepAbstractConnection": {
+                      "type": "bool",
+                      "defaultValue": false,
+                      "metadata": {
+                        "description": "True leaves the playbook's existing Abstract connection, and the key on it, as it is. Use it on a rerun that gives no key, so the key set earlier is not wiped. False writes the connection, with abstractApiKey when given."
+                      }
                     }
                   },
                   "variables": {
@@ -11259,9 +11398,10 @@
                       "apiVersion": "2016-06-01",
                       "name": "[variables('AbstractConnectionName')]",
                       "location": "[parameters('location')]",
+                      "condition": "[not(parameters('keepAbstractConnection'))]",
                       "properties": {
                         "displayName": "[variables('AbstractConnectionName')]",
-                        "parameterValues": {},
+                        "parameterValues": "[if(empty(parameters('abstractApiKey')), json('{}'), createObject('api_key', concat('Bearer ', parameters('abstractApiKey'))))]",
                         "api": {
                           "id": "[resourceId('Microsoft.Web/customApis', parameters('connectorName'))]"
                         }
@@ -12045,6 +12185,12 @@
                   },
                   "location": {
                     "value": "[parameters('location')]"
+                  },
+                  "abstractApiKey": {
+                    "value": "[parameters('abstractApiKey')]"
+                  },
+                  "keepAbstractConnection": {
+                    "value": "[parameters('keepAbstractConnections')]"
                   }
                 }
               },
@@ -12119,6 +12265,20 @@
                       "metadata": {
                         "description": "Sets the region of the playbook's Logic App and its two API connections. Keep the workspace's region, so that the playbook sits with the workspace it serves."
                       }
+                    },
+                    "abstractApiKey": {
+                      "type": "securestring",
+                      "defaultValue": "",
+                      "metadata": {
+                        "description": "The Abstract API key, set on the playbook's Abstract connection as Bearer <key> in the same write that creates it. Empty writes the connection with no key, unless keepAbstractConnection is true."
+                      }
+                    },
+                    "keepAbstractConnection": {
+                      "type": "bool",
+                      "defaultValue": false,
+                      "metadata": {
+                        "description": "True leaves the playbook's existing Abstract connection, and the key on it, as it is. Use it on a rerun that gives no key, so the key set earlier is not wiped. False writes the connection, with abstractApiKey when given."
+                      }
                     }
                   },
                   "variables": {
@@ -12146,9 +12306,10 @@
                       "apiVersion": "2016-06-01",
                       "name": "[variables('AbstractConnectionName')]",
                       "location": "[parameters('location')]",
+                      "condition": "[not(parameters('keepAbstractConnection'))]",
                       "properties": {
                         "displayName": "[variables('AbstractConnectionName')]",
-                        "parameterValues": {},
+                        "parameterValues": "[if(empty(parameters('abstractApiKey')), json('{}'), createObject('api_key', concat('Bearer ', parameters('abstractApiKey'))))]",
                         "api": {
                           "id": "[resourceId('Microsoft.Web/customApis', parameters('connectorName'))]"
                         }
@@ -12775,6 +12936,12 @@
                   },
                   "location": {
                     "value": "[parameters('location')]"
+                  },
+                  "abstractApiKey": {
+                    "value": "[parameters('abstractApiKey')]"
+                  },
+                  "keepAbstractConnection": {
+                    "value": "[parameters('keepAbstractConnections')]"
                   }
                 }
               },
@@ -12871,7 +13038,7 @@
               "location": "[parameters('workspaceLocation')]",
               "properties": {
                 "displayName": "Abstract Security - Label Abstract incidents",
-                "order": 1,
+                "order": "[add(parameters('automationRuleOrder'), 0)]",
                 "triggeringLogic": {
                   "isEnabled": "[parameters('enableAutomationRules')]",
                   "triggersOn": "Incidents",
@@ -12948,17 +13115,9 @@
               "apiVersion": "2023-02-01-preview",
               "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80')]",
               "location": "[parameters('workspaceLocation')]",
-              "dependsOn": [
-                "[resourceId('Microsoft.Resources/deployments', 'abstract-playbook-enrich')]",
-                "[resourceId('Microsoft.Resources/deployments', 'abstract-playbook-verdict')]",
-                "[resourceId('Microsoft.Resources/deployments', 'abstract-playbook-tune')]",
-                "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'c0543ccb-b53d-5e56-917f-9210def2c413')]",
-                "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '7918c399-841e-5466-ade1-8dc5ac08a6c5')]",
-                "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '39247486-937c-5d06-bb48-49211a154781')]"
-              ],
               "properties": {
                 "displayName": "Abstract Security - Run ASTRO Verdict on Abstract incidents",
-                "order": 2,
+                "order": 901,
                 "triggeringLogic": {
                   "isEnabled": "[parameters('enableAutomationRules')]",
                   "triggersOn": "Incidents",
@@ -12989,55 +13148,17 @@
                   }
                 ]
               },
-              "condition": "[and(parameters('deployPlaybooks'), parameters('deployPlaybookAutomationRules'))]"
-            },
-            {
-              "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
-              "apiVersion": "2023-04-01-preview",
-              "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/AutomationRule-e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80')]",
-              "location": "[parameters('workspaceLocation')]",
-              "properties": {
-                "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/automationRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80')]",
-                "contentId": "e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80",
-                "kind": "AutomationRule",
-                "version": "4.1.2",
-                "source": {
-                  "kind": "Solution",
-                  "name": "Abstract Security for Microsoft Sentinel",
-                  "sourceId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b"
-                },
-                "author": {
-                  "name": "Abstract Security",
-                  "email": "support@abstract.security"
-                },
-                "support": {
-                  "name": "Abstract Security",
-                  "email": "support@abstract.security",
-                  "tier": "Partner",
-                  "link": "https://www.abstract.security/contact-us"
-                }
-              },
-              "dependsOn": [
-                "[resourceId('Microsoft.OperationalInsights/workspaces/providers/automationRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80')]"
-              ],
-              "condition": "[and(parameters('deployPlaybooks'), parameters('deployPlaybookAutomationRules'))]"
+              "condition": "[equals(1, 0)]",
+              "comments": "Not deployed. The live copy is in playbook-automation.json; this one is read by the installer's catalog builder."
             },
             {
               "type": "Microsoft.OperationalInsights/workspaces/providers/automationRules",
               "apiVersion": "2023-02-01-preview",
               "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091')]",
               "location": "[parameters('workspaceLocation')]",
-              "dependsOn": [
-                "[resourceId('Microsoft.Resources/deployments', 'abstract-playbook-enrich')]",
-                "[resourceId('Microsoft.Resources/deployments', 'abstract-playbook-verdict')]",
-                "[resourceId('Microsoft.Resources/deployments', 'abstract-playbook-tune')]",
-                "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'c0543ccb-b53d-5e56-917f-9210def2c413')]",
-                "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '7918c399-841e-5466-ade1-8dc5ac08a6c5')]",
-                "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '39247486-937c-5d06-bb48-49211a154781')]"
-              ],
               "properties": {
                 "displayName": "Abstract Security - Tune at source on closed Abstract incidents",
-                "order": 3,
+                "order": 902,
                 "triggeringLogic": {
                   "isEnabled": "[parameters('enableAutomationRules')]",
                   "triggersOn": "Incidents",
@@ -13079,38 +13200,8 @@
                   }
                 ]
               },
-              "condition": "[and(parameters('deployPlaybooks'), parameters('deployPlaybookAutomationRules'))]"
-            },
-            {
-              "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
-              "apiVersion": "2023-04-01-preview",
-              "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/AutomationRule-f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091')]",
-              "location": "[parameters('workspaceLocation')]",
-              "properties": {
-                "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/automationRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091')]",
-                "contentId": "f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091",
-                "kind": "AutomationRule",
-                "version": "4.1.2",
-                "source": {
-                  "kind": "Solution",
-                  "name": "Abstract Security for Microsoft Sentinel",
-                  "sourceId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b"
-                },
-                "author": {
-                  "name": "Abstract Security",
-                  "email": "support@abstract.security"
-                },
-                "support": {
-                  "name": "Abstract Security",
-                  "email": "support@abstract.security",
-                  "tier": "Partner",
-                  "link": "https://www.abstract.security/contact-us"
-                }
-              },
-              "dependsOn": [
-                "[resourceId('Microsoft.OperationalInsights/workspaces/providers/automationRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091')]"
-              ],
-              "condition": "[and(parameters('deployPlaybooks'), parameters('deployPlaybookAutomationRules'))]"
+              "condition": "[equals(1, 0)]",
+              "comments": "Not deployed. The live copy is in playbook-automation.json; this one is read by the installer's catalog builder."
             },
             {
               "type": "Microsoft.Resources/deployments",
@@ -15808,6 +15899,7 @@
         }
       },
       "dependsOn": [
+        "[resourceId('Microsoft.KeyVault/vaults/secrets', variables('checkedApiKeyVaultName'), parameters('keyVaultSecretName'))]",
         "[resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane')]"
       ]
     },
@@ -15943,107 +16035,223 @@
       ]
     },
     {
-      "condition": "[and(and(parameters('deployContent'), parameters('deployPlaybooks')), variables('storeApiKey'))]",
+      "condition": "[and(and(parameters('deployContent'), parameters('deployPlaybooks')), parameters('deployPlaybookAutomationRules'))]",
       "type": "Microsoft.Resources/deployments",
       "apiVersion": "2025-04-01",
-      "name": "abstract-sentinel-playbook-connections",
+      "name": "abstract-sentinel-playbook-automation",
       "properties": {
         "expressionEvaluationOptions": {
           "scope": "inner"
         },
         "mode": "Incremental",
         "parameters": {
-          "location": {
-            "value": "[parameters('location')]"
+          "workspace": "[if(variables('noWorkspaceTarget'), createObject('value', fail('deployDataPlane false needs createWorkspace false and workspaceName set to an existing workspace in this resource group.')), if(parameters('deployDataPlane'), createObject('value', reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.workspaceName.value), createObject('value', parameters('workspaceName'))))]",
+          "workspaceLocation": {
+            "value": "[variables('workspaceLocation')]"
           },
-          "playbooks": {
-            "value": [
-              "Abstract-Enrich-Incident",
-              "Abstract-Verdict",
-              "Abstract-Tune-At-Source"
-            ]
+          "deployPlaybookAutomationRules": {
+            "value": true
           },
-          "apiKey": {
-            "reference": {
-              "keyVault": {
-                "id": "[resourceId('Microsoft.KeyVault/vaults', variables('checkedApiKeyVaultName'))]"
-              },
-              "secretName": "[parameters('keyVaultSecretName')]"
-            }
+          "enableAutomationRules": {
+            "value": "[parameters('enableAutomationRules')]"
+          },
+          "automationRuleOrder": {
+            "value": "[parameters('automationRuleOrder')]"
           }
         },
         "template": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "1.0.0.0",
           "metadata": {
-            "_generator": {
-              "name": "bicep",
-              "version": "0.47.16.16243",
-              "templateHash": "13878831376463507298"
-            }
+            "description": "Abstract Security for Microsoft Sentinel: the automation rules that run the Verdict and Tune at source playbooks. Generated by build_content.py; do not edit."
           },
           "parameters": {
-            "location": {
-              "type": "string",
-              "metadata": {
-                "description": "Region of the playbooks and their connections."
-              }
+            "workspace": {
+              "type": "string"
             },
-            "playbooks": {
-              "type": "array",
-              "metadata": {
-                "description": "Names of the playbooks whose connections get the key."
-              }
+            "workspaceLocation": {
+              "type": "string"
             },
-            "connectorName": {
-              "type": "string",
-              "defaultValue": "Abstract-Security-API",
-              "metadata": {
-                "description": "Name of the Abstract Security API custom connector, in this resource group."
-              }
+            "deployPlaybookAutomationRules": {
+              "type": "bool",
+              "defaultValue": true
             },
-            "apiKey": {
-              "type": "securestring",
-              "metadata": {
-                "description": "The Abstract API key, from Key Vault."
-              }
+            "enableAutomationRules": {
+              "type": "bool",
+              "defaultValue": false
+            },
+            "automationRuleOrder": {
+              "type": "int",
+              "defaultValue": 900,
+              "minValue": 1,
+              "maxValue": 998
             }
+          },
+          "variables": {
+            "solutionId": "abstractsecurity.abstract-security-sentinel"
           },
           "resources": [
             {
-              "copy": {
-                "name": "connections",
-                "count": "[length(parameters('playbooks'))]"
-              },
-              "type": "Microsoft.Web/connections",
-              "apiVersion": "2016-06-01",
-              "name": "[format('abstractsecurity-{0}', parameters('playbooks')[copyIndex()])]",
-              "location": "[parameters('location')]",
+              "type": "Microsoft.OperationalInsights/workspaces/providers/automationRules",
+              "apiVersion": "2023-02-01-preview",
+              "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80')]",
+              "location": "[parameters('workspaceLocation')]",
               "properties": {
-                "displayName": "[format('abstractsecurity-{0}', parameters('playbooks')[copyIndex()])]",
-                "api": {
-                  "id": "[resourceId('Microsoft.Web/customApis', parameters('connectorName'))]"
+                "displayName": "Abstract Security - Run ASTRO Verdict on Abstract incidents",
+                "order": "[add(parameters('automationRuleOrder'), 1)]",
+                "triggeringLogic": {
+                  "isEnabled": "[parameters('enableAutomationRules')]",
+                  "triggersOn": "Incidents",
+                  "triggersWhen": "Created",
+                  "conditions": [
+                    {
+                      "conditionType": "Property",
+                      "conditionProperties": {
+                        "propertyName": "IncidentRelatedAnalyticRuleIds",
+                        "operator": "Contains",
+                        "propertyValues": [
+                          "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'c0543ccb-b53d-5e56-917f-9210def2c413')]",
+                          "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '7918c399-841e-5466-ade1-8dc5ac08a6c5')]",
+                          "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '39247486-937c-5d06-bb48-49211a154781')]"
+                        ]
+                      }
+                    }
+                  ]
                 },
-                "parameterValues": {
-                  "api_key": "[format('Bearer {0}', parameters('apiKey'))]"
+                "actions": [
+                  {
+                    "order": 1,
+                    "actionType": "RunPlaybook",
+                    "actionConfiguration": {
+                      "logicAppResourceId": "[resourceId('Microsoft.Logic/workflows','Abstract-Verdict')]",
+                      "tenantId": "[subscription().tenantId]"
+                    }
+                  }
+                ]
+              },
+              "condition": "[parameters('deployPlaybookAutomationRules')]"
+            },
+            {
+              "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+              "apiVersion": "2023-04-01-preview",
+              "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/AutomationRule-e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80')]",
+              "location": "[parameters('workspaceLocation')]",
+              "properties": {
+                "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/automationRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80')]",
+                "contentId": "e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80",
+                "kind": "AutomationRule",
+                "version": "4.1.2",
+                "source": {
+                  "kind": "Solution",
+                  "name": "Abstract Security for Microsoft Sentinel",
+                  "sourceId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b"
+                },
+                "author": {
+                  "name": "Abstract Security",
+                  "email": "support@abstract.security"
+                },
+                "support": {
+                  "name": "Abstract Security",
+                  "email": "support@abstract.security",
+                  "tier": "Partner",
+                  "link": "https://www.abstract.security/contact-us"
                 }
-              }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.OperationalInsights/workspaces/providers/automationRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80')]"
+              ],
+              "condition": "[parameters('deployPlaybookAutomationRules')]"
+            },
+            {
+              "type": "Microsoft.OperationalInsights/workspaces/providers/automationRules",
+              "apiVersion": "2023-02-01-preview",
+              "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091')]",
+              "location": "[parameters('workspaceLocation')]",
+              "properties": {
+                "displayName": "Abstract Security - Tune at source on closed Abstract incidents",
+                "order": "[add(parameters('automationRuleOrder'), 2)]",
+                "triggeringLogic": {
+                  "isEnabled": "[parameters('enableAutomationRules')]",
+                  "triggersOn": "Incidents",
+                  "triggersWhen": "Updated",
+                  "conditions": [
+                    {
+                      "conditionType": "Property",
+                      "conditionProperties": {
+                        "propertyName": "IncidentRelatedAnalyticRuleIds",
+                        "operator": "Contains",
+                        "propertyValues": [
+                          "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'c0543ccb-b53d-5e56-917f-9210def2c413')]",
+                          "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '7918c399-841e-5466-ade1-8dc5ac08a6c5')]",
+                          "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '39247486-937c-5d06-bb48-49211a154781')]"
+                        ]
+                      }
+                    },
+                    {
+                      "conditionType": "PropertyChanged",
+                      "conditionProperties": {
+                        "propertyName": "IncidentStatus",
+                        "changeType": "ChangedTo",
+                        "operator": "Equals",
+                        "propertyValues": [
+                          "Closed"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                "actions": [
+                  {
+                    "order": 1,
+                    "actionType": "RunPlaybook",
+                    "actionConfiguration": {
+                      "logicAppResourceId": "[resourceId('Microsoft.Logic/workflows','Abstract-Tune-At-Source')]",
+                      "tenantId": "[subscription().tenantId]"
+                    }
+                  }
+                ]
+              },
+              "condition": "[parameters('deployPlaybookAutomationRules')]"
+            },
+            {
+              "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+              "apiVersion": "2023-04-01-preview",
+              "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/AutomationRule-f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091')]",
+              "location": "[parameters('workspaceLocation')]",
+              "properties": {
+                "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/automationRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091')]",
+                "contentId": "f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091",
+                "kind": "AutomationRule",
+                "version": "4.1.2",
+                "source": {
+                  "kind": "Solution",
+                  "name": "Abstract Security for Microsoft Sentinel",
+                  "sourceId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b"
+                },
+                "author": {
+                  "name": "Abstract Security",
+                  "email": "support@abstract.security"
+                },
+                "support": {
+                  "name": "Abstract Security",
+                  "email": "support@abstract.security",
+                  "tier": "Partner",
+                  "link": "https://www.abstract.security/contact-us"
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.OperationalInsights/workspaces/providers/automationRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091')]"
+              ],
+              "condition": "[parameters('deployPlaybookAutomationRules')]"
             }
-          ],
-          "outputs": {
-            "connections": {
-              "type": "array",
-              "copy": {
-                "count": "[length(parameters('playbooks'))]",
-                "input": "[format('abstractsecurity-{0}', parameters('playbooks')[copyIndex()])]"
-              }
-            }
-          }
+          ]
         }
       },
       "dependsOn": [
-        "[resourceId('Microsoft.KeyVault/vaults/secrets', variables('checkedApiKeyVaultName'), parameters('keyVaultSecretName'))]",
-        "[resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-content')]"
+        "[resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-content')]",
+        "[resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane')]",
+        "[resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-playbook-grants')]",
+        "[resourceId('Microsoft.Authorization/roleAssignments', guid(resourceGroup().id, variables('checkedAutomationPrincipal'), variables('sentinelAutomationContributorRoleId')))]"
       ]
     },
     {

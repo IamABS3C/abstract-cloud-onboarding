@@ -441,7 +441,7 @@
    "what": "The full template with the choices in your settings: Azure resources, content and playbooks, the same as the portal form.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "419492ab40f5b01bd8aa37e017f994aa937fdbc98debddca141cab3f81bb037b",
+   "sha256": "715ef3c9aa258df979a78ff6d3b85382fdf3ecef916d292f2c5ded1bdc313110",
    "deployment": "azure-destination-sentinel-solution",
    "inputs": [],
    "own": [
@@ -789,6 +789,34 @@
      "description": ""
     },
     {
+     "name": "grantSentinelAutomationRole",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "sentinelAutomationPrincipalId",
+     "type": "string",
+     "default": "",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "automationRuleOrder",
+     "type": "int",
+     "default": 900,
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "keepAbstractConnections",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "description": ""
+    },
+    {
      "name": "abstractBaseUrl",
      "type": "string",
      "default": "https://api.abstractsecurity.app",
@@ -946,7 +974,7 @@
    "what": "The Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule with its transformations, and the vendor, ASIM and lake routes in your settings.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "419492ab40f5b01bd8aa37e017f994aa937fdbc98debddca141cab3f81bb037b",
+   "sha256": "715ef3c9aa258df979a78ff6d3b85382fdf3ecef916d292f2c5ded1bdc313110",
    "deployment": "abstract-sentinel-intake",
    "inputs": [],
    "own": [
@@ -1259,6 +1287,34 @@
      "description": ""
     },
     {
+     "name": "grantSentinelAutomationRole",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "sentinelAutomationPrincipalId",
+     "type": "string",
+     "default": "",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "automationRuleOrder",
+     "type": "int",
+     "default": 900,
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "keepAbstractConnections",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "description": ""
+    },
+    {
      "name": "abstractBaseUrl",
      "type": "string",
      "default": "https://api.abstractsecurity.app",
@@ -1416,7 +1472,7 @@
    "what": "The data connector page, the ASim_AbstractEvent parser, analytics rules (installed off), hunting queries, the workbook and the incident-labelling automation rule.",
    "needs": "Contributor on the resource group, and the Data collection item installed.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "419492ab40f5b01bd8aa37e017f994aa937fdbc98debddca141cab3f81bb037b",
+   "sha256": "715ef3c9aa258df979a78ff6d3b85382fdf3ecef916d292f2c5ded1bdc313110",
    "deployment": "abstract-sentinel-content",
    "inputs": [],
    "own": [
@@ -1750,6 +1806,34 @@
     },
     {
      "name": "deployPlaybookAutomationRules",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "grantSentinelAutomationRole",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "sentinelAutomationPrincipalId",
+     "type": "string",
+     "default": "",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "automationRuleOrder",
+     "type": "int",
+     "default": 900,
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "keepAbstractConnections",
      "type": "bool",
      "default": false,
      "required": false,
@@ -4770,7 +4854,7 @@
    "what": "Installs the Logic App Abstract-Enrich-Incident with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. When an incident starts it, it searches the Abstract API for events from the last lookbackHours (24 by default) and adds up to 25 of them to the incident as a comment. The search is not filtered by the incident's entities. It uses the Microsoft Sentinel incident trigger, and this solution installs no automation rule for it. Run it from an incident or an automation rule of your own. This template grants no role and sets no key. Afterwards, set the key on its Abstract connection as Bearer <key> (API connections > abstractsecurity-Abstract-Enrich-Incident > Edit API connection), give keyVaultSecretUri so the playbook calls Abstract, and grant its managed identity Microsoft Sentinel Responder on the workspace.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/playbook-enrich/azuredeploy.json",
-   "sha256": "b359b40be70a69f43d01e62249f3e41137784381133cc247cb774a7f8f48a754",
+   "sha256": "c77c0dcea0f04d61faea9a2e495166db9722a0217e1f87ecb5271a281e504426",
    "deployment": "abstract-piece-playbook-enrich",
    "inputs": [
     "workspace",
@@ -4794,6 +4878,13 @@
    ],
    "params": [
     {
+     "name": "abstractApiKey",
+     "type": "securestring",
+     "default": "",
+     "required": false,
+     "description": ""
+    },
+    {
      "name": "abstractBaseUrl",
      "type": "string",
      "default": "https://api.abstractsecurity.app",
@@ -4804,6 +4895,13 @@
      "name": "abstractVendorAccountId",
      "type": "string",
      "default": "",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "keepAbstractConnections",
+     "type": "bool",
+     "default": false,
      "required": false,
      "description": ""
     },
@@ -4853,7 +4951,7 @@
    "what": "Installs the Logic App Abstract-Verdict with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. It reads AbstractInsightId from the incident's alert custom details, requests the verdict, and adds the verdict, confidence, summary and recommended actions as a comment. At or above verdictConfidenceThreshold (80 by default) it labels the incident. It raises severity to High on a malicious verdict. With verdictCloseBenign, it closes a benign or false positive one. Below it, it labels the incident below threshold and changes nothing else. The automation rule Run ASTRO Verdict on Abstract incidents starts it on new incidents from this solution's rules. This template grants no role and sets no key. Afterwards, set the key on its Abstract connection as Bearer <key> (API connections > abstractsecurity-Abstract-Verdict > Edit API connection), give keyVaultSecretUri so the playbook calls Abstract, and grant its managed identity Microsoft Sentinel Responder on the workspace.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/playbook-verdict/azuredeploy.json",
-   "sha256": "22dbbfd18a1a7f58c2e65365ec20ebd315058c56e67f687c940ecd31ce7b5660",
+   "sha256": "ccc757478c0f568e754160cf4bbdc447a2b8364bbab158b0a659d0178c95a59e",
    "deployment": "abstract-piece-playbook-verdict",
    "inputs": [
     "workspace",
@@ -4877,6 +4975,13 @@
    ],
    "params": [
     {
+     "name": "abstractApiKey",
+     "type": "securestring",
+     "default": "",
+     "required": false,
+     "description": ""
+    },
+    {
      "name": "abstractBaseUrl",
      "type": "string",
      "default": "https://api.abstractsecurity.app",
@@ -4887,6 +4992,13 @@
      "name": "abstractVendorAccountId",
      "type": "string",
      "default": "",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "keepAbstractConnections",
+     "type": "bool",
+     "default": false,
      "required": false,
      "description": ""
     },
@@ -4943,7 +5055,7 @@
    "what": "Installs the Logic App Abstract-Tune-At-Source with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. When an incident is closed as a false positive or benign positive, it reads SrcIpAddr from the incident's alert custom details and creates a rule tuning filter in Abstract for that address, or reuses the one it made before. It comments the result and labels the incident. Attached to a rule in Abstract, the filter stops that rule alerting on the address and keeps every other alert. Other classifications do nothing. The automation rule Tune at source on closed Abstract incidents starts it. This template grants no role and sets no key. Afterwards, set the key on its Abstract connection as Bearer <key> (API connections > abstractsecurity-Abstract-Tune-At-Source > Edit API connection), give keyVaultSecretUri so the playbook calls Abstract, and grant its managed identity Microsoft Sentinel Responder on the workspace.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/playbook-tune/azuredeploy.json",
-   "sha256": "8151380a327f334d849af7f9a823e6cc5141e8d7962b8e3eb4f4ca2adbf7be82",
+   "sha256": "002831c1da5827f126bb2f127685ba3e2811dac30e08b5b8354385e9611b50ad",
    "deployment": "abstract-piece-playbook-tune",
    "inputs": [
     "workspace",
@@ -4967,6 +5079,13 @@
    ],
    "params": [
     {
+     "name": "abstractApiKey",
+     "type": "securestring",
+     "default": "",
+     "required": false,
+     "description": ""
+    },
+    {
      "name": "abstractBaseUrl",
      "type": "string",
      "default": "https://api.abstractsecurity.app",
@@ -4977,6 +5096,13 @@
      "name": "abstractVendorAccountId",
      "type": "string",
      "default": "",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "keepAbstractConnections",
+     "type": "bool",
+     "default": false,
      "required": false,
      "description": ""
     },
@@ -6400,7 +6526,7 @@
    "id": "e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80",
    "properties": {
     "displayName": "Abstract Security - Run ASTRO Verdict on Abstract incidents",
-    "order": 2,
+    "order": 901,
     "triggeringLogic": {
      "isEnabled": false,
      "triggersOn": "Incidents",
@@ -6436,7 +6562,7 @@
    "id": "f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091",
    "properties": {
     "displayName": "Abstract Security - Tune at source on closed Abstract incidents",
-    "order": 3,
+    "order": 902,
     "triggeringLogic": {
      "isEnabled": false,
      "triggersOn": "Incidents",

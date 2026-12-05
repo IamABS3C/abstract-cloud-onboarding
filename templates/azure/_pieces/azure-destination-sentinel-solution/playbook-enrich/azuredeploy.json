@@ -5,6 +5,10 @@
     "description": "Abstract-Enrich-Incident"
   },
   "parameters": {
+    "abstractApiKey": {
+      "type": "securestring",
+      "defaultValue": ""
+    },
     "abstractBaseUrl": {
       "type": "string",
       "defaultValue": "https://api.abstractsecurity.app",
@@ -18,6 +22,10 @@
       "metadata": {
         "description": "Takes your Abstract vendor account ID, which the playbooks send as x-as-vendor-account-id to select your tenant. We recommend filling it in now, so that the playbooks work from the start. Left empty, set it later under Logic app > Parameters; until then the playbooks' Abstract calls fail."
       }
+    },
+    "keepAbstractConnections": {
+      "type": "bool",
+      "defaultValue": false
     },
     "keyVaultSecretUri": {
       "type": "string",
@@ -696,6 +704,20 @@
               "metadata": {
                 "description": "Sets the region of the playbook's Logic App and its two API connections. Keep the workspace's region, so that the playbook sits with the workspace it serves."
               }
+            },
+            "abstractApiKey": {
+              "type": "securestring",
+              "defaultValue": "",
+              "metadata": {
+                "description": "The Abstract API key, set on the playbook's Abstract connection as Bearer <key> in the same write that creates it. Empty writes the connection with no key, unless keepAbstractConnection is true."
+              }
+            },
+            "keepAbstractConnection": {
+              "type": "bool",
+              "defaultValue": false,
+              "metadata": {
+                "description": "True leaves the playbook's existing Abstract connection, and the key on it, as it is. Use it on a rerun that gives no key, so the key set earlier is not wiped. False writes the connection, with abstractApiKey when given."
+              }
             }
           },
           "variables": {
@@ -723,9 +745,10 @@
               "apiVersion": "2016-06-01",
               "name": "[variables('AbstractConnectionName')]",
               "location": "[parameters('location')]",
+              "condition": "[not(parameters('keepAbstractConnection'))]",
               "properties": {
                 "displayName": "[variables('AbstractConnectionName')]",
-                "parameterValues": {},
+                "parameterValues": "[if(empty(parameters('abstractApiKey')), json('{}'), createObject('api_key', concat('Bearer ', parameters('abstractApiKey'))))]",
                 "api": {
                   "id": "[resourceId('Microsoft.Web/customApis', parameters('connectorName'))]"
                 }
@@ -1050,6 +1073,12 @@
           },
           "location": {
             "value": "[parameters('location')]"
+          },
+          "abstractApiKey": {
+            "value": "[parameters('abstractApiKey')]"
+          },
+          "keepAbstractConnection": {
+            "value": "[parameters('keepAbstractConnections')]"
           }
         }
       },

@@ -69,6 +69,10 @@ STILL_VALID = [n for n in VALID if n not in GONE]
 # Round 3 (2026-12-04) added two playbook settings; every combination sends them, at the template defaults unless the
 # Playbooks step changes them.
 ROUND3_DEFAULTS = {"verdictConfidenceThreshold": 80, "verdictCloseBenign": False}
+# Round 7 added four: the Sentinel automation role (off unless ticked), its principal, the automation rule order and keeping
+# an existing Abstract connection (no connection in these scratch groups).
+ROUND3_DEFAULTS.update({"grantSentinelAutomationRole": False, "sentinelAutomationPrincipalId": "", "automationRuleOrder": 900,
+                        "keepAbstractConnections": False})
 
 
 def without_discovery(outs: dict) -> dict:
@@ -133,11 +137,18 @@ def f6_providers(form):
 
 def f7_error_boxes_block(form):
     """7. Each Error box is paired with a blocking control: shown together, so Create stays disabled."""
-    for d in ("d17-lake-wrong-plan", "d18-dcr-other-region", "d19-automation-role-missing"):
+    for d in ("d17-lake-wrong-plan", "d18-dcr-other-region"):
         if not run(form, d)[1]:
             return False
+    # Round 7 (owner decision 2026-12-05): a missing Sentinel automation role no longer blocks. The form skips the two
+    # playbook automation rules (or grants the role when ticked), so d19 passes and sends the rules off.
+    outs, why = run(form, "d19-automation-role-missing")
+    if why or outs["deployPlaybookAutomationRules"] is not False or outs["grantSentinelAutomationRole"] is not False:
+        return False
     els = by_name(form)
-    for box in ("dceRegionBad", "dcrRegionBad", "lakeWrongPlan", "autoRoleMissing"):
+    if els["autoRoleMissing"]["options"]["icon"] != "Warning" or "autoRoleBlock" in els:
+        return False
+    for box in ("dceRegionBad", "dcrRegionBad", "lakeWrongPlan"):
         vis = els[box]["visible"]
         if not any(e["name"].endswith("Block") and e.get("visible") == vis for e in els.values()):
             return False
@@ -278,3 +289,27 @@ def test_d14_existing_vault_without_template_deployment_is_blocked():
     template deployment access is off. The form stops there, and lets the same vault through once it is on (c18)."""
     assert run(NEW, "d14-kv-existing-no-template-deployment")[1]
     assert not run(NEW, "c18-kv-existing")[1]
+
+
+def test_r7_grant_sends_the_role_and_the_rules():
+    """Round 7: with the role missing and the grant ticked, the rules deploy and the role is granted to Azure Security
+    Insights, by the object ID Graph returned or, when Graph gave none, the one typed in."""
+    over = dict(M.C["d19-automation-role-missing"][1])
+    vals = M.defaults()
+    vals.update(json.loads(json.dumps(over)))
+    vals["playbooks.on_playbooks.grantSentinelAutomationRole"] = True
+    vals["playbooks.on_playbooks.sentinelSpApi"] = {"value": [{"id": "aaaaaaaa-0000-0000-0000-000000000001"}]}
+    outs = {k: evaluate(v, vals, M.ENV) for k, v in NEW["parameters"]["outputs"].items()
+            if k in ("deployPlaybookAutomationRules", "grantSentinelAutomationRole", "sentinelAutomationPrincipalId")}
+    assert outs == {"deployPlaybookAutomationRules": True, "grantSentinelAutomationRole": True,
+                    "sentinelAutomationPrincipalId": "aaaaaaaa-0000-0000-0000-000000000001"}
+    vals["playbooks.on_playbooks.sentinelSpApi"] = {"value": []}
+    vals["playbooks.on_playbooks.sentinelSpManual"] = "bbbbbbbb-0000-0000-0000-000000000002"
+    assert evaluate(NEW["parameters"]["outputs"]["sentinelAutomationPrincipalId"], vals, M.ENV) == "bbbbbbbb-0000-0000-0000-000000000002"
+    assert not blocks(NEW, vals, M.ENV)
+
+
+def test_r7_existing_connection_is_kept():
+    vals = M.defaults()
+    vals["playbooks.on_playbooks.abstractConnApi"] = {"name": "abstractsecurity-Abstract-Enrich-Incident"}
+    assert evaluate(NEW["parameters"]["outputs"]["keepAbstractConnections"], vals, M.ENV) is True

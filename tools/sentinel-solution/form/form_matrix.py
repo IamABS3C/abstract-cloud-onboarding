@@ -71,6 +71,11 @@ def defaults():
     vals['app.on_app.destKvListApi'] = {'value': []}
     vals['app.on_app.destKvDeletedApi'] = {'value': []}
     vals['app.on_app.destKvNameApi'] = {'nameAvailable': True}
+    # Round 7: an empty workspace has no rules or automation rules; Graph returns no service principal; no connection yet.
+    vals['content.on_content.rulesNowApi'] = {'value': []}
+    vals['content.on_content.autoNowApi'] = {'value': []}
+    vals['playbooks.on_playbooks.sentinelSpApi'] = {'value': []}
+    vals['playbooks.on_playbooks.abstractConnApi'] = {}
     vals['content.on_existingDataPlane.dpListApi'] = {'data': []}
     vals['content.on_existingDataPlane.dpFamilyApi'] = {'data': []}
     for k in ('collection.on_collection.tableApi', 'lake.on_lake.lakeApi', 'content.on_content.pkgApi',
