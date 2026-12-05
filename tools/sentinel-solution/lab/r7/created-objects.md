@@ -24,3 +24,6 @@ Subscription 507fb9e4-adf6-4813-aee4-793198e23390 (AliensFault). Scratch groups 
 | 2026-12-05 15:25 | lab subscription | scratch groups abs-r7-univ-1205, abs-r7-piece-1205, abs-r7-piece2-1205, abs-r7-ccf-1205, abs-r7-univ2-1205 | deleted (az group exists: false for each, read back) |
 | 2026-12-05 15:25 | lab subscription | residue: soft-deleted, purge-protected Key Vaults abskvs-hq2c64gpxqrwa, abskvs-6ciygosdaumty, abskvs-ssokxstgglnvk, abskvs-x3ivc2ygltfkg (scratch vaults holding the dummy key or the ACME key) | cannot be purged; Azure purges them on 2026-12-12 (az keyvault list-deleted) |
 | 2026-12-05 15:37 | lab subscription | scratch group abs-r7-merge-1205 (matrix-postmerge.json, real ACME key in its scratch Key Vault) | created |
+| 2026-12-05 15:46 | lab subscription | scratch group abs-r7-whatif-1205 (a workspace with Sentinel, for the ARM guide's what-if) | created |
+| 2026-12-05 15:47 | lab subscription | scratch group abs-r7-whatif-1205 | delete requested (read back below) |
+| 2026-12-05 15:56 | lab subscription | scratch group abs-r7-merge-1205 | delete requested (read back below) |

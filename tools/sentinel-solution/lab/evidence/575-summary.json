@@ -1,0 +1,32 @@
+[
+ {
+  "step": "m1-universal",
+  "state": "Succeeded",
+  "verdict": "as-expected",
+  "problems": {
+   "resources-added": 1
+  }
+ },
+ {
+  "step": "m2-piece-verdict-kv",
+  "state": "Succeeded",
+  "verdict": "as-expected",
+  "problems": {}
+ },
+ {
+  "step": "m3-piece-verdict-plain",
+  "state": "Succeeded",
+  "verdict": "as-expected",
+  "problems": {
+   "playbook-parameters-changed": 1
+  }
+ },
+ {
+  "step": "m4-universal-again",
+  "state": "Succeeded",
+  "verdict": "as-expected",
+  "problems": {
+   "playbook-parameters-changed": 1
+  }
+ }
+]

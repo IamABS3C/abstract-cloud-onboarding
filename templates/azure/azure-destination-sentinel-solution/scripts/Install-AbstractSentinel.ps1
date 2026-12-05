@@ -100,13 +100,14 @@ $script:ParameterGroups = @'
     "excludeNativeVendorsFromAsim", "installContentHubSolutions"]},
   {"group": "Content", "parameters": ["deployContent", "deployDataConnectors", "deployParsers", "deployAnalyticsRules",
     "enabledAnalyticsRules", "deployHuntingQueries", "deployWorkbooks", "deployAutomationRules",
-    "enableAutomationRules"]},
+    "enableAutomationRules", "automationRuleOrder", "deployApiConnector"]},
   {"group": "Playbooks, Key Vault and playbook grants", "parameters": ["deployPlaybooks", "deployPlaybookAutomationRules",
     "abstractBaseUrl", "abstractVendorAccountId", "keyVaultSecretUri", "lookbackHours", "verdictConfidenceThreshold",
     "verdictCloseBenign", "keyVaultMode", "abstractApiKey",
     "keyVaultName", "keyVaultNameSuffix", "keyVaultSecretName", "grantPlaybookRoles", "grantPlaybookResponder",
     "grantPlaybookSecretsUser", "createAbstractDestination", "abstractDestinationName", "abstractDestinationActive",
-    "abstractIntegrationId", "abstractClientId", "abstractClientSecret", "abstractClientSecretUri"]}
+    "abstractIntegrationId", "abstractClientId", "abstractClientSecret", "abstractClientSecretUri",
+    "grantSentinelAutomationRole", "sentinelAutomationPrincipalId", "keepAbstractConnections"]}
 ]
 '@ | ConvertFrom-Json
 

@@ -6850,8 +6850,8 @@
         "cli": "./Install-AbstractSentinel.ps1  |  ./Install-AbstractSentinel.ps1 -Level Advanced"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/scripts/Install-AbstractSentinel.ps1, byte for byte",
-      "sha256": "d446c230f98082ddda43fb8d8a92fc509896c89227eff3300335e2f2426068ce",
-      "bytes": 98057,
+      "sha256": "bd36932a3ba6dd695fef369afdbdf788884eaf1e9ae569adb8527b1bf90411ad",
+      "bytes": 98197,
       "shell_placeholders": [],
       "used_by": [
         "template-deploy"

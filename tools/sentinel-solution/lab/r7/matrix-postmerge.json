@@ -38,13 +38,13 @@
     "workspaceName": "@workspace",
     "principalId": "@principal",
     "abstractVendorAccountId": "k5ZkaL1zrx",
-    "keyVaultSecretUri": "@pbsecret",
+    "keyVaultSecretUri": "",
     "grantPlaybookRoles": false
    },
    "secrets": {
     "abstractApiKey": "@keychain:profile:acme:api_key"
    },
-   "what": "Verdict piece with the key given directly (plain-value branch is used when the URI is empty; here the URI is kept and the key given)"
+   "what": "Verdict piece with the key given directly and no secret URI (the plain-value branch); the playbook's URI becomes empty as asked"
   },
   {
    "do": "deploy",

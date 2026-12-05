@@ -2,7 +2,7 @@
   "location": "__LOCATION__",
   "properties": {
     "displayName": "Abstract Security",
-    "description": "Abstract Security API: search events, ASTRO verdicts and tuning filters, for the Abstract Security playbooks.",
+    "description": "Abstract Security API: event search, ASTRO verdicts and rule tuning filters, for the Abstract Security playbooks. Each connection carries the API key as Bearer <key>.",
     "iconUri": "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/abstract-logo-black.svg",
     "brandColor": "#FF216B",
     "apiType": "Rest",
