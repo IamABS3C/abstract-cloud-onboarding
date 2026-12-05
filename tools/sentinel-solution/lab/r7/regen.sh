@@ -24,4 +24,5 @@ for f in docs/public/sentinel-guide/files docs/public/sentinel-walkthrough/files
   [ -f "$f/abstract-sentinel-solution.json" ] && cp "$S/azuredeploy.json" "$f/abstract-sentinel-solution.json"
 done
 $PY -m tools.sentinel_guides.arm >/dev/null || echo "sentinel_guides.arm failed"
+$PY tools/sentinel-solution/options_catalog.py >/dev/null || echo "options_catalog: mismatches"
 echo regenerated

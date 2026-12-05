@@ -26,6 +26,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 SOL = REPO / "templates" / "azure" / "azure-destination-sentinel-solution"
 OUT = SOL / "content" / "items.json"
+PIECES = REPO / "templates" / "azure" / "_pieces" / "azure-destination-sentinel-solution"
 CONTRACT = SOL / "content" / "rerun-contract.json"
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "content" / "workbooks"))
@@ -157,7 +158,30 @@ def build() -> dict:
                             "switch": "lakeTableName and lakeCategories", "leftover": "never deleted by a rerun"})
     items["tables"].append({"name": "DCRLogErrors", "plan": "Microsoft's", "createdBy": "Azure Monitor", "switch": "enableDcrErrorLogs",
                             "leftover": "the diagnostic setting abstract-dcr-errors on each rule"})
+    # The API connector is a piece of its own (not in the solution template); it is listed so every installable item is here.
+    api = json.loads((PIECES / "api-connector" / "azuredeploy.json").read_text())
+    api_piece = next(x for x in json.loads((PIECES / "catalog.json").read_text())["pieces"] if x["id"] == "api-connector")
+    api_inner = []
+    def _walk(rs):
+        for r in rs:
+            api_inner.append(r)
+            _walk(r.get("properties", {}).get("template", {}).get("resources", []))
+            _walk(r.get("properties", {}).get("mainTemplate", {}).get("resources", []))
+    _walk(api["resources"])
+    api_vars = api["resources"][0]["properties"]["template"]["variables"]
+    items["dataConnectors"].append({"name": "Abstract Security (API connector)", "what": first_sentences(api_piece["what"], 2),
+                                    "switch": "the api-connector piece (abstract-sentinel --items api-connector); not in the solution template",
+                                    "leftover": {"type": "Microsoft.SecurityInsights/dataConnectorDefinitions",
+                                                 "name": api_vars["_dataConnectorContentIdConnectorDefinition1"]}})
+    for r in api_inner:
+        if r["type"] == "Microsoft.OperationalInsights/workspaces/tables":
+            items["tables"].append({"name": r["name"], "plan": "Analytics", "createdBy": "the api-connector piece",
+                                    "switch": "the api-connector piece", "stream": "Custom-" + r["name"],
+                                    "leftover": "never deleted by a rerun"})
+    api_dcr = next(r["name"] for r in api_inner if r["type"] == "Microsoft.Insights/dataCollectionRules")
     items["dataCollectionRules"] = [
+        {"name": api_dcr, "input": "the API connector's poller", "switch": "the api-connector piece",
+         "flows": "one per Abstract API table", "leftover": {"type": "Microsoft.Insights/dataCollectionRules", "name": api_dcr}},
         {"name": "<dataCollectionRuleName>, default abstract-dcr", "input": "Custom-AbstractEventLogs_CL",
          "flows": "1 to AbstractEventLogs_CL, plus one per ASIM schema, one for the lake, one per main-rule vendor (20 at most)"},
         {"name": "<dataCollectionRuleName>-<family>", "input": "Custom-AbstractEventLogs_CL", "switch": "laneFamilies",
