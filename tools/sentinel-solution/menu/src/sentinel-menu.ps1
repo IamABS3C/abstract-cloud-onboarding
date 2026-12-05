@@ -386,6 +386,9 @@ function Invoke-TemplateDeployment([string]$Path, [string]$Name, [string]$What, 
                 Start-Sleep -Seconds 180; continue
             }
             Write-Fail "The deployment failed: $($_.Exception.Message) In the portal: $($script:State.RG), Deployments, $Name. Fix what it names and choose Rerun or update."
+            if ($msg -match 'sending the request|token|expired|timed out') {
+                Write-Check "That error is the connection to Azure, not the deployment: it may still be running. Open $($script:State.RG), Deployments, $Name, and sign in again (Connect-AzAccount) if it asks."
+            }
             return $false
         }
     }

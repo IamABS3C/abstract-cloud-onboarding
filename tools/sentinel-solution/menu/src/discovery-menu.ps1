@@ -212,7 +212,14 @@ function Invoke-InventoryAzure {
     if (-not (Confirm-Change "run the inventory deployment in $($s.RG) (it creates a storage account, an identity with reader roles and a deployment script)")) { return $false }
     Write-Explain 'This takes 10 to 30 minutes: the identity''s reader roles take time to reach every API.'
     try { $r = New-AzResourceGroupDeployment -ResourceGroupName $s.RG -Name $pc.deployment @tpl -TemplateParameterObject $p -SkipTemplateParameterPrompt -ErrorAction Stop }
-    catch { Write-MenuLog "$_"; Write-Fail "The deployment failed: $($_.Exception.Message) In the portal: $($s.RG), Deployments, $($pc.deployment)."; return $false }
+    catch {
+        Write-MenuLog "$_"
+        Write-Fail "The deployment failed: $($_.Exception.Message) In the portal: $($s.RG), Deployments, $($pc.deployment)."
+        if ("$_" -match 'sending the request|token|expired|timed out') {
+            Write-Check "That error is the connection to Azure, not the deployment: it may still be running. Open $($s.RG), Deployments, $($pc.deployment); when it shows Succeeded, use menu item 4 to export. Sign in again (Connect-AzAccount) if it asks."
+        }
+        return $false
+    }
     Write-Ok "Inventory done. Areas read: $($r.Outputs.areasRead.Value). Export the results with menu item 4."
     return $true
 }
