@@ -385,6 +385,9 @@ def content_template(resources: list[dict], title: str, enable_rule: str | None 
     return t
 
 
+ITEMS = json.loads((Path(__file__).resolve().parents[3] / "templates/azure/azure-destination-sentinel-solution/content/items.json").read_text())["items"]
+
+
 def content_form(t: dict, title: str, rule_name: str | None = None, playbook: str | None = None) -> dict:
     p = t["parameters"]
     basics = [WS_NOTE, WS_PICK]
@@ -686,7 +689,10 @@ def build() -> tuple[dict[Path, str], dict, dict]:
         rid = re.search(r"'([a-z-]+)'\)\]$", r["properties"]["enabled"]).group(1)
         name = r["properties"]["displayName"]
         tpl = content_template(flat([(r, meta)]), name, enable_rule=rid)
-        add(f"rule-{rid}", "rule", name, f"{ct.RULES[rid]} {ct.RULE_PIECE}", tpl, content_form(tpl, name, rule_name=r["name"].split("/")[-1].rstrip("')]")), ws_needs, ["workspace", "enableRule"],
+        it = next(x for x in ITEMS["analyticsRules"] if x["id"] == rid)
+        facts = (f" Severity {it['severity']}. MITRE: {it['mitre']}. Runs every {it['frequency'].replace('PT', '').lower()}, "
+                 f"reads {', '.join(it['tables'])}.")
+        add(f"rule-{rid}", "rule", name, f"{ct.RULES[rid]}{facts} {ct.RULE_PIECE}", tpl, content_form(tpl, name, rule_name=r["name"].split("/")[-1].rstrip("')]")), ws_needs, ["workspace", "enableRule"],
             kind="analytics-rule", ruleId=rid, ruleName=r["name"].split("/")[-1].rstrip("')]"))
     for r, meta in find(pairs, lambda r: r["type"].endswith("savedSearches") and "/Abstract_" in r["name"]):
         sname = re.search(r"/(Abstract_[A-Za-z]+)'\)\]$", r["name"]).group(1)
@@ -706,8 +712,9 @@ def build() -> tuple[dict[Path, str], dict, dict]:
         short = title.split(": ", 1)[-1]
         one = content_template(with_parser([(r, meta)]), title)
         add("workbook-" + re.sub(r"[^a-z0-9]+", "-", short.lower()).strip("-"), "content", f"Workbook {short}",
-            ct.TEMPLATES["workbook:" + ct.WORKBOOK_NAMES[title]] + " Its links to the other three workbooks open once they "
-            "are installed too.",
+            ct.TEMPLATES["workbook:" + ct.WORKBOOK_NAMES[title]] + " Tabs: "
+            + ", ".join(next(w["tabs"] for w in ITEMS["workbooks"] if w["name"] == title))
+            + ". Its links to the other three workbooks open once they are installed too.",
             one, content_form(one, title), ws_needs, ["workspace"], kind="workbook")
     api = find(pairs, lambda r: r["type"] == "Microsoft.Resources/deployments" and r["name"] == "abstract-api-connector")
     tpl = content_template(flat(api), "The Abstract API connector")

@@ -59,8 +59,8 @@ RULES: dict[str, str] = {
 }
 RULE_SOLUTION = ("It is installed off. Each deployment of the solution, an identical rerun included, sets it on or off "
                  "from enabledAnalyticsRules, so a change made in Microsoft Sentinel > Analytics is reset on the next run.")
-RULE_PIECE = ("This template installs it on or off from enableRule, and a rerun of the template resets its enabled state "
-              "from that value.")
+RULE_PIECE = ("This template installs it on or off from enableRule. Its portal form keeps a rule that is on in the workspace "
+              "turned on. Called directly, a rerun sets the enabled state from enableRule, so pass true to keep it on.")
 
 
 def rule_description(key: str) -> str:

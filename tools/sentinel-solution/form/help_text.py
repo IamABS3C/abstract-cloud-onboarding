@@ -816,6 +816,12 @@ INFO: dict[str, str] = {
     "autoRoleSkipped": "Without the role, the two automation rules are skipped. The playbooks, their keys and their roles "
                        "still deploy, and nothing fails. Run the deployment again after the role is granted to add the "
                        "rules.",
+    "contentsIntro": "Everything this solution can install, by name. What you turned off on the other tabs is not "
+                     "installed. A rerun updates these items in place under fixed names, so it never makes a second copy. "
+                     "Turning a part off later does not delete what an earlier run installed: the deployment adds and "
+                     "updates, and never deletes. Remove items with the installer, abstract-sentinel remove.",
+    "listRulesNote": "Every deployment sets each rule on or off from the Content tab, so make that change there, not in "
+                     "Sentinel. A rule edited in Sentinel is reset on the next run; duplicate it to keep your own version.",
     "off": "Not used by what you chose on Basics, so nothing on this tab is deployed. Go to Review + create, or go back "
            "to Basics and change the choice.",
 }

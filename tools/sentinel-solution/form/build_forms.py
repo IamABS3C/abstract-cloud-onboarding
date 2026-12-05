@@ -1648,6 +1648,7 @@ def apply_menu(basics: list, steps: list, outputs: dict) -> tuple[list, list, di
         note = textblock(f"off_{st['name']}", INFO("off"), visible=f"[not({part})]")
         wrapped.append({"name": st["name"], "label": st["label"], "elements": [section, *st.get("after", []), note]})
 
+    wrapped.append(contents_step())
     outputs = dict(outputs)
     outputs["deployDataPlane"] = f"[{DP_ON}]"
     outputs["deployContent"] = f"[{CT_ON}]"
@@ -1656,6 +1657,46 @@ def apply_menu(basics: list, steps: list, outputs: dict) -> tuple[list, list, di
         outputs[name] = f"[if({ADV_ON}, {inner}, {_literal(p_default[name])})]"
 
     return sectioned(basics), sectioned(wrapped), sectioned(outputs)
+
+
+ITEMS = SOLUTION / "content" / "items.json"
+
+
+def contents_step() -> dict:
+    """Round 7: the last tab lists every item the solution installs, read from content/items.json (build_items.py), so the
+    list is generated, never typed. Each section names its switch; what is off is not installed."""
+    cat = json.loads(ITEMS.read_text())["items"]
+    els = [textblock("contentsIntro", INFO("contentsIntro"))]
+
+    def section(name, label, lines, note=None):
+        body = ([info(f"{name}Note", note)] if note else []) + [
+            textblock(f"{name}{i}", line) for i, line in enumerate(lines)]
+        els.append({"name": name, "type": "Microsoft.Common.Section", "label": label, "elements": body, "visible": True})
+
+    section("listRules", f"Analytics rules ({len(cat['analyticsRules'])}), installed turned off",
+            [f"{r['name']}. {r['detects']} Severity {r['severity']}. MITRE: {r['mitre']}. Reads {', '.join(r['tables'][:6])}"
+             + (" and other tables it finds." if len(r['tables']) > 6 else ".") for r in cat["analyticsRules"]],
+            INFO("listRulesNote"))
+    section("listHunts", f"Hunting queries ({len(cat['huntingQueries'])})",
+            [f"{h['name']}. {h['what']}" for h in cat["huntingQueries"]])
+    section("listWorkbooks", f"Workbooks ({len(cat['workbooks'])})",
+            [f"{w['name']}. {w['what']} Tabs: {', '.join(w['tabs'])}." for w in cat["workbooks"]])
+    section("listPlaybooks", f"Playbooks ({len(cat['playbooks'])})",
+            [f"{pb['name']}. {pb['what']} Trigger: {pb['trigger']} Permissions: {'; '.join(pb['permissions'])}."
+             for pb in cat["playbooks"]])
+    section("listAutomation", f"Automation rules ({len(cat['automationRules'])}), installed turned off",
+            [f"{a['name']}: {a['does']}, on {a['trigger'].lower()}." + (f" Needs {a['needs']}." if a["needs"] else "")
+             for a in cat["automationRules"]])
+    section("listParser", "Parser and connector page",
+            [f"{x['name']}. {x['what']}" for x in cat["parser"] + cat["dataConnectors"]])
+    created = sorted({t["name"] for t in cat["tables"] if t["createdBy"].startswith("the template")})
+    section("listTables", "Tables",
+            [f"Created by this deployment when selected: {', '.join(created)}.",
+             "Microsoft's tables it writes to when selected: the ASim tables of the chosen schemas, and the vendor tables of "
+             "the chosen vendors (CommonSecurityLog, Syslog, SecurityEvent, AWSCloudTrail, AWSVPCFlow and others).",
+             "Every event arrives on one stream, Custom-AbstractEventLogs_CL, on the Data Collection Rule. A family rule "
+             "takes the same stream."])
+    return {"name": "contents", "label": "What gets installed", "elements": els}
 
 
 def sectioned(node):

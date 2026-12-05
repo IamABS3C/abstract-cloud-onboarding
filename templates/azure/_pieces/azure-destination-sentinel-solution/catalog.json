@@ -859,7 +859,7 @@
    "id": "rule-high-or-critical",
    "group": "rule",
    "label": "Abstract Security - High or Critical event",
-   "what": "Identifies Abstract Security events of High or Critical severity wherever the routes stored them: AbstractEventLogs_CL, the ASim tables, and OktaV2_CL, CommonSecurityLog and Syslog when those vendor tables are enabled. It runs every hour over the last hour and raises one alert per event. AbstractInsightId is a custom detail for the Verdict playbook, and SrcIpAddr one for the Tune at source playbook. Source IP and account are mapped as entities, and alerts for the same IP and account within 5 hours join one incident. We recommend it when Abstract findings do not reach Sentinel, so that high-severity events still raise incidents. Its alert volume follows how many high-severity events your sources send. This template installs it on or off from enableRule, and a rerun of the template resets its enabled state from that value.",
+   "what": "Identifies Abstract Security events of High or Critical severity wherever the routes stored them: AbstractEventLogs_CL, the ASim tables, and OktaV2_CL, CommonSecurityLog and Syslog when those vendor tables are enabled. It runs every hour over the last hour and raises one alert per event. AbstractInsightId is a custom detail for the Verdict playbook, and SrcIpAddr one for the Tune at source playbook. Source IP and account are mapped as entities, and alerts for the same IP and account within 5 hours join one incident. We recommend it when Abstract findings do not reach Sentinel, so that high-severity events still raise incidents. Its alert volume follows how many high-severity events your sources send. Severity High. MITRE: none (an operational or pass-through rule). Runs every 1h, reads ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs, ASimFileEventLogs, ASimNetworkSessionLogs, ASimProcessEventLogs, ASimRegistryEventLogs, ASimWebSessionLogs, AWSVPCFlow, AbstractEventLogs_CL, CommonSecurityLog, OktaV2_CL, SecurityEvent, Syslog. This template installs it on or off from enableRule. Its portal form keeps a rule that is on in the workspace turned on. Called directly, a rerun sets the enabled state from enableRule, so pass true to keep it on.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
    "inputs": [
     "workspace",
@@ -877,7 +877,7 @@
    "id": "rule-repeated-auth-failures",
    "group": "rule",
    "label": "Abstract Security - Repeated auth failures followed by success",
-   "what": "Identifies a likely successful brute force or password spray. It looks for 10 or more failed sign-ins from one source IP within 10 minutes, followed by a success from the same IP within the next 10 minutes. It reads authentication events in AbstractEventLogs_CL and ASimAuthenticationEventLogs. It also reads OktaV2_CL and SecurityEvent (4624 and 4625) when those vendor tables are enabled. It reads the tables directly and calls no workspace function. It runs every hour over the last hour and maps to MITRE ATT&CK T1110 (Credential Access). Source IP and account are mapped as entities, and alerts for the same IP and account within 5 hours join one incident. Success and failure come from the event's outcome. Tune the EventResult terms in the query to your products, because a product that reports other words is never counted. This template installs it on or off from enableRule, and a rerun of the template resets its enabled state from that value.",
+   "what": "Identifies a likely successful brute force or password spray. It looks for 10 or more failed sign-ins from one source IP within 10 minutes, followed by a success from the same IP within the next 10 minutes. It reads authentication events in AbstractEventLogs_CL and ASimAuthenticationEventLogs. It also reads OktaV2_CL and SecurityEvent (4624 and 4625) when those vendor tables are enabled. It reads the tables directly and calls no workspace function. It runs every hour over the last hour and maps to MITRE ATT&CK T1110 (Credential Access). Source IP and account are mapped as entities, and alerts for the same IP and account within 5 hours join one incident. Success and failure come from the event's outcome. Tune the EventResult terms in the query to your products, because a product that reports other words is never counted. Severity High. MITRE: CredentialAccess, T1110. Runs every 1h, reads ASimAuthenticationEventLogs, AbstractEventLogs_CL, OktaV2_CL, SecurityEvent. This template installs it on or off from enableRule. Its portal form keeps a rule that is on in the workspace turned on. Called directly, a rerun sets the enabled state from enableRule, so pass true to keep it on.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
    "inputs": [
     "workspace",
@@ -895,7 +895,7 @@
    "id": "rule-finding",
    "group": "rule",
    "label": "Abstract Security - Finding",
-   "what": "Identifies Abstract Security findings that reach ASimAlertEventLogs through the asim-alert vendor table. It runs every hour over the last hour and raises one alert per finding, with the finding's own name, description and severity. AbstractInsightId, RuleName and AttackTechniques are custom details; the ASTRO Verdict playbook reads AbstractInsightId. Account, host and IP are mapped as entities, and alerts for the same account and host within 5 hours join one incident. It needs asim-alert in nativeVendors, or it never fires. We recommend it whenever findings reach Sentinel, because each Abstract finding then becomes an alert. With High or Critical event on as well, one finding can raise two incidents. This template installs it on or off from enableRule, and a rerun of the template resets its enabled state from that value.",
+   "what": "Identifies Abstract Security findings that reach ASimAlertEventLogs through the asim-alert vendor table. It runs every hour over the last hour and raises one alert per finding, with the finding's own name, description and severity. AbstractInsightId, RuleName and AttackTechniques are custom details; the ASTRO Verdict playbook reads AbstractInsightId. Account, host and IP are mapped as entities, and alerts for the same account and host within 5 hours join one incident. It needs asim-alert in nativeVendors, or it never fires. We recommend it whenever findings reach Sentinel, because each Abstract finding then becomes an alert. With High or Critical event on as well, one finding can raise two incidents. Severity Medium. MITRE: none (an operational or pass-through rule). Runs every 1h, reads ASimAlertEventLogs, AbstractEventLogs_CL. This template installs it on or off from enableRule. Its portal form keeps a rule that is on in the workspace turned on. Called directly, a rerun sets the enabled state from enableRule, so pass true to keep it on.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
    "inputs": [
     "workspace",
@@ -913,7 +913,7 @@
    "id": "rule-data-stopped",
    "group": "rule",
    "label": "Abstract Security - Data stopped arriving",
-   "what": "Identifies sources (vendor and product) that sent at least 20 events to a table in the last two days and have been quiet there for 3 to 4 hours. One alert per source and table, so that each silence alerts once. It reads every table the routes write, through a function inside the query. It needs no parser. Microsoft's SentinelHealth table covers connectors that poll, not data that Abstract sends, so this rule watches that data. A source that sends in bursts or pauses on purpose alerts too: raise the quiet window in the query (3 hours) if that is normal for it. This template installs it on or off from enableRule, and a rerun of the template resets its enabled state from that value.",
+   "what": "Identifies sources (vendor and product) that sent at least 20 events to a table in the last two days and have been quiet there for 3 to 4 hours. One alert per source and table, so that each silence alerts once. It reads every table the routes write, through a function inside the query. It needs no parser. Microsoft's SentinelHealth table covers connectors that poll, not data that Abstract sends, so this rule watches that data. A source that sends in bursts or pauses on purpose alerts too: raise the quiet window in the query (3 hours) if that is normal for it. Severity Medium. MITRE: none (an operational or pass-through rule). Runs every 1h, reads ASimAlertEventLogs, ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDhcpEventLogs, ASimDnsActivityLogs, ASimFileEventLogs, ASimNetworkSessionLogs, ASimProcessEventLogs, ASimRegistryEventLogs, ASimUserManagementActivityLogs, ASimWebSessionLogs, AWSCloudTrail, AWSVPCFlow, AbstractEventLogs_CL, CiscoUmbrellaCloudFirewall_CL, CiscoUmbrellaDNS_CL, CiscoUmbrellaWebTraffic_CL, CommonSecurityLog, CrowdStrikeHostsV2_CL, OktaV2_CL, SecurityEvent, Syslog. This template installs it on or off from enableRule. Its portal form keeps a rule that is on in the workspace turned on. Called directly, a rerun sets the enabled state from enableRule, so pass true to keep it on.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
    "inputs": [
     "workspace",
@@ -931,7 +931,7 @@
    "id": "rule-new-source",
    "group": "rule",
    "label": "Abstract Security - New source seen",
-   "what": "Identifies sources (vendor and product) whose earliest Abstract event in 14 days arrived in the last hour. It catches a new integration, a changed route or a newly enabled product. One alert per source, with the tables its events landed in. Severity is Informational, because a new source is a change to confirm rather than a threat. On a new workspace every source is new once, so expect a burst of alerts in the hours after the install. This template installs it on or off from enableRule, and a rerun of the template resets its enabled state from that value.",
+   "what": "Identifies sources (vendor and product) whose earliest Abstract event in 14 days arrived in the last hour. It catches a new integration, a changed route or a newly enabled product. One alert per source, with the tables its events landed in. Severity is Informational, because a new source is a change to confirm rather than a threat. On a new workspace every source is new once, so expect a burst of alerts in the hours after the install. Severity Informational. MITRE: none (an operational or pass-through rule). Runs every 1h, reads ASimAlertEventLogs, ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDhcpEventLogs, ASimDnsActivityLogs, ASimFileEventLogs, ASimNetworkSessionLogs, ASimProcessEventLogs, ASimRegistryEventLogs, ASimUserManagementActivityLogs, ASimWebSessionLogs, AWSCloudTrail, AWSVPCFlow, AbstractEventLogs_CL, CiscoUmbrellaCloudFirewall_CL, CiscoUmbrellaDNS_CL, CiscoUmbrellaWebTraffic_CL, CommonSecurityLog, CrowdStrikeHostsV2_CL, OktaV2_CL, SecurityEvent, Syslog. This template installs it on or off from enableRule. Its portal form keeps a rule that is on in the workspace turned on. Called directly, a rerun sets the enabled state from enableRule, so pass true to keep it on.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
    "inputs": [
     "workspace",
@@ -949,7 +949,7 @@
    "id": "rule-ingestion-errors",
    "group": "rule",
    "label": "Abstract Security - Ingestion errors",
-   "what": "Identifies events Azure refused on the Abstract stream in the last hour because of their schema, size or transformation, read from DCRLogErrors. One alert per Data Collection Rule, stream and operation, with the error count and a sample message. The rule is mapped as an Azure resource. It needs enableDcrErrorLogs on the rule, because DCRLogErrors stays empty without that diagnostic setting. A refused event is stored nowhere, so treat an alert as data loss until the cause is fixed. This template installs it on or off from enableRule, and a rerun of the template resets its enabled state from that value.",
+   "what": "Identifies events Azure refused on the Abstract stream in the last hour because of their schema, size or transformation, read from DCRLogErrors. One alert per Data Collection Rule, stream and operation, with the error count and a sample message. The rule is mapped as an Azure resource. It needs enableDcrErrorLogs on the rule, because DCRLogErrors stays empty without that diagnostic setting. A refused event is stored nowhere, so treat an alert as data loss until the cause is fixed. Severity Medium. MITRE: none (an operational or pass-through rule). Runs every 1h, reads AbstractEventLogs_CL, DCRLogErrors. This template installs it on or off from enableRule. Its portal form keeps a rule that is on in the workspace turned on. Called directly, a rerun sets the enabled state from enableRule, so pass true to keep it on.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
    "inputs": [
     "workspace",
@@ -1046,7 +1046,7 @@
    "id": "workbook-operations",
    "group": "content",
    "label": "Workbook Operations",
-   "what": "Workbook on whether Abstract data is arriving and healthy: ingestion delay, Data Collection Rule errors, connector, rule and playbook health, and the Abstract destination. It reads the ASim_AbstractEvent parser. It queries data when opened and costs nothing otherwise. Its links to the other three workbooks open once they are installed too.",
+   "what": "Workbook on whether Abstract data is arriving and healthy: ingestion delay, Data Collection Rule errors, connector, rule and playbook health, and the Abstract destination. It reads the ASim_AbstractEvent parser. It queries data when opened and costs nothing otherwise. Tabs: Data arriving, Connectors & automation, Abstract destination, Abstract sources, What Abstract delivered, Compare workspaces. Its links to the other three workbooks open once they are installed too.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
    "inputs": [
     "workspace"
@@ -1061,7 +1061,7 @@
    "id": "workbook-detection-response",
    "group": "content",
    "label": "Workbook Detection & Response",
-   "what": "Workbook on detection and response over Abstract data: rules with MITRE ATT&CK, firing, silent and noisy rules, MTTD and MTTR, automation and ASIM use. It reads the ASim_AbstractEvent parser. It queries data when opened and costs nothing otherwise. Its links to the other three workbooks open once they are installed too.",
+   "what": "Workbook on detection and response over Abstract data: rules with MITRE ATT&CK, firing, silent and noisy rules, MTTD and MTTR, automation and ASIM use. It reads the ASim_AbstractEvent parser. It queries data when opened and costs nothing otherwise. Tabs: Rules & MITRE, Firing, silent, noisy, MTTD & MTTR, Automation & ASIM, Abstract side, Security activity, Abstract detections. Its links to the other three workbooks open once they are installed too.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
    "inputs": [
     "workspace"
@@ -1076,7 +1076,7 @@
    "id": "workbook-cost-value",
    "group": "content",
    "label": "Workbook Cost & Value",
-   "what": "Workbook on cost and value: billable volume, table plans and retention, duplicate data, commitment tiers, routing options, scenarios and a comparison of Abstract and Sentinel. It queries data when opened and costs nothing otherwise. Its links to the other three workbooks open once they are installed too.",
+   "what": "Workbook on cost and value: billable volume, table plans and retention, duplicate data, commitment tiers, routing options, scenarios and a comparison of Abstract and Sentinel. It queries data when opened and costs nothing otherwise. Tabs: Billable volume, Plans & retention, Duplicate data, Automation cost, Commitment tier, Routing options, Scenarios, Abstract and Sentinel. Its links to the other three workbooks open once they are installed too.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
    "inputs": [
     "workspace"
@@ -1091,7 +1091,7 @@
    "id": "workbook-discovery-assessment",
    "group": "content",
    "label": "Workbook Discovery & Assessment",
-   "what": "Workbook that assesses a Sentinel workspace: inventory, a SOC scorecard and portability. It works on any Sentinel workspace, with or without Abstract data. It queries data when opened and costs nothing otherwise. Its links to the other three workbooks open once they are installed too.",
+   "what": "Workbook that assesses a Sentinel workspace: inventory, a SOC scorecard and portability. It works on any Sentinel workspace, with or without Abstract data. It queries data when opened and costs nothing otherwise. Tabs: Inventory, SOC scorecard, Portability. Its links to the other three workbooks open once they are installed too.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
    "inputs": [
     "workspace"
