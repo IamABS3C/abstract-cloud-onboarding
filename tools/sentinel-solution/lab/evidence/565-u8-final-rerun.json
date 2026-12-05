@@ -4955,5 +4955,17 @@
    "Microsoft.Web/connections/azuresentinel-Abstract-Verdict",
    "Microsoft.Web/customApis/Abstract-Security-API"
   ]
- }
+ },
+ "problems_vs_u7": [
+  {
+   "class": "playbook-parameters-changed",
+   "name": "Abstract-Verdict",
+   "diff": {
+    "verdictCloseBenign": [
+     false,
+     true
+    ]
+   }
+  }
+ ]
 }

@@ -862,6 +862,148 @@
     "classificationReason": "SuspiciousButExpected",
     "classificationComment": "Closed by Abstract Security - ASTRO Verdict: True-Positive Benign at 90% confidence (threshold 80%)."
    }
+  },
+  {
+   "case": "enrich after the UPN fix (final commit): IP and full account name",
+   "playbook": "Abstract-Enrich-Incident",
+   "requested": "2026-12-05T15:21:24+00:00",
+   "runPlaybook_status": 204,
+   "run": "08584051227957125397622963543CU86",
+   "status": "Succeeded",
+   "start": "2026-12-05T15:21:29.7989579Z",
+   "end": "2026-12-05T15:21:31.8430211Z",
+   "error_code": null,
+   "actions": [
+    {
+     "action": "Abstract_key_configured",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Add_comment_to_incident",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Catch",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_failure",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_key_not_configured",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_no_entities",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Compute_window",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Entity_conditions",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Fail_the_run",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failed_steps",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failure_lines",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Filter_Accounts",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Filter_Hosts",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Filter_IPs",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Has_entities",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Search_Abstract_events",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Select_Accounts",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Select_Hosts",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Select_IPs",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Try",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    }
+   ],
+   "incident_comments_after": [
+    {
+     "created": "2026-12-05T15:03:23.7471232Z",
+     "author": "Comment created from playbook - Abstract-Verdict",
+     "message": "<h3>Abstract Security - ASTRO Verdict</h3><p><b>Verdict:</b> True-Positive Malicious &nbsp; <b>Confidence:</b> 85% (threshold 80%)</p><p>Java on ip-10-20-1-37 (10.20.1.37) wrote the JSP artex-probe-31841.jsp into the Tomcat webroot three times. The tomcat account (UID 997) then ran whoami/id/hostname and downloaded and executed a script from webhook.site. Two related insights on the same host (JSP write by Java, Java spawning suspicious commands) fit a web-app compromise or an AI pentest tool. Nothing retrieved shows whether this was an authorized pentest.</p><p><b>Recommended actions:</b></p><pre>[]</pre><p><i>Events analyzed: 0 \u00b7 IOCs enriched: 0 \u00b7 Abstract insight 7UC6Ef8Pc9</i></p>"
+    },
+    {
+     "created": "2026-12-05T15:07:22.3929627Z",
+     "author": "Comment created from playbook - Abstract-Enrich-Incident",
+     "message": "<h3>Abstract Security - Enrich Incident</h3><p>Abstract events from the last 24 hours that share an entity with this incident (IP addresses: 198.51.100.155; accounts: quinn.lee; hosts: ): <b>25</b> returned (at most 25). First matches:</p><pre>[{\"id\":\"01m93bt6kwk1gejsxzxnva48zc\",\"@timestamp\":\"2026-12-05T15:05:27.932Z\",\"product\":\"WAF\",\"vendor\":\"AWS\",\"message\":\"AWS WAF - ALLOW\",\"source_ipv4\":\"198.51.100.155\",\"severity\":null,\"dest_ipv4\":null,\"user_name\":null,\"host_name\":null},{\"id\":\"01m93bt1per0q3r3t5j0tydca4\",\"@timestamp\":\"2026-12-05T15:05:22.894Z\",\"product\":\"WAF\",\"vendor\":\"AWS\",\"message\":\"AWS WAF - ALLOW\",\"source_ipv4\":\"198.51.100.155\",\"severity\":null,\"dest_ipv4\":null,\"user_name\":null,\"host_name\":null},{\"id\":\"01m93bspb9q3tayzjz7cjm0w2a\",\"@timestamp\":\"2026-12-05T15:05:11.273Z\",\"product\":\"Audit Logs\",\"vendor\":\"Workday\",\"message\":\"Update Compensation\",\"source_ipv4\":\"198.51.100.155\",\"user_name\":\"pturner@demo.abstract.security\",\"severity\":null,\"dest_ipv4\":null,\"host_name\":null},{\"id\":\"01m93bs6n1h83t8xkskgb2mejh\",\"@timestamp\":\"2026-12-05T15:04:55.201Z\",\"product\":\"Audit Logs\",\"vendor\":\"Workday\",\"message\":\"Remove User Access\",\"source_ipv4\":\"198.51.100.155\",\"user_name\":\"uma.pham@demo.abstract.security\",\"severity\":null,\"dest_ipv4\":null,\"host_name\":null},{\"id\":\"01m93bs2hrdeeewraxzzwzkdpe\",\"@timestamp\":\"2026-12-05T15:04:51Z\",\"product\":\"Office 365\",\"vendor\":\"Microsoft\",\"message\":\"Exchange - MailItemsAccessed\",\"source_ipv4\":\"198.51.100.155\",\"user_name\":\"sageahmed@demo.abstract.security\",\"severity\":null,\"dest_ipv4\":null,\"host_name\":null},{\"id\":\"01m93brptrbd3z8tens1cew5fb\",\"@timestamp\":\"2026-12-05T15:04:39Z\",\"product\":\"Office 365\",\"vendor\":\"Microsoft\",\"message\":\"OneDrive - FileModified\",\"source_ipv4\":\"198.51.100.155\",\"user_name\":\"byoung@demo.abstract.security\",\"severity\":null,\"dest_ipv4\":null,\"host_name\":null},{\"id\":\"01m93br9fjr6yk4wvfm2q28ahs\",\"@timestamp\":\"2026-12-05T15:04:25.33Z\",\"product\":\"Cloudtrail\",\"vendor\":\"AWS\",\"message\":\"GetCallerIdentity\",\"source_ipv4\":\"198.51.100.155\",\"user_name\":\"AbstractDemoRole\",\"severity\":null,\"dest_ipv4\":null,\"host_name\":null},{\"id\":\"01m93bmjv4qekann1w58bm583r\",\"@timestamp\":\"2026-12-05T15:02:23.844Z\",\"product\":\"WAF\",\"vendor\":\"AWS\",\"message\":\"AWS WAF - ALLOW\",\"source_ipv4\":\"198.51.100.155\",\"severity\":null,\"dest_ipv4\":null,\"user_name\":null,\"host_name\":null},{\"id\":\"01m93bhsp2yq4emyx9k8rhggtg\",\"@timestamp\":\"2026-12-05T15:00:52.546Z\",\"product\":\"Cloudtrail\",\"vendor\":\"AWS\",\"message\":\"UserAuthentication\",\"source_ipv4\":\"198.51.100.155\",\"user_name\":\"yasmin.brooks@demo.abstract.security\",\"severity\":null,\"dest_ipv4\":null,\"host_name\":null},{\"id\":\"01m93bgwtrm09nzrx6yh8gh0nq\",\"@timestamp\":\"2026-12-05T15:00:23Z\",\"product\":\"Office 365\",\"vendor\":\"Microsoft\",\"message\":\"Exchange - MailItemsAccessed\",\"source_ipv4\":\"198.51.100.155\",\"user_name\":\"ivan_garcia@demo.abstract.security\",\"severity\":null,\"dest_ipv4\":null,\"host_name\":null},{\"id\":\"01m93b88wr2ebfxkncf13ey4m0\",\"@timestamp\":\"2026-12-05T14:55:40.44Z\",\"product\":\"WAF\",\"vendor\":\"AWS\",\"message\":\"AWS WAF - ALLOW\",\"source_ipv4\":\"198.51.100.155\",\"se</pre>"
+    },
+    {
+     "created": "2026-12-05T15:11:02.0860502Z",
+     "author": "Comment created from playbook - Abstract-Tune-At-Source",
+     "message": "<h3>Abstract Security - Tune at Source</h3><p>Incident classified <b>FalsePositive</b>. Abstract tuning filter <b>FQUJB8Gjiq</b> was created. A rule it is attached to stops creating findings for source address 198.51.100.155 and keeps alerting on every other address and on events with no address. It changes nothing until it is attached to a rule in Abstract (Rules &gt; the rule &gt; Tuning filters).</p>"
+    },
+    {
+     "created": "2026-12-05T15:21:31.2543994Z",
+     "author": "Comment created from playbook - Abstract-Enrich-Incident",
+     "message": "<h3>Abstract Security - Enrich Incident</h3><p>Abstract events from the last 24 hours that share an entity with this incident (IP addresses: 198.51.100.155; accounts: quinn.lee@demo.abstract.security; hosts: ): <b>25</b> returned (at most 25). First matches:</p><pre>[{\"id\":\"01m93cjh7pyza37ptgyexce395\",\"@timestamp\":\"2026-12-05T15:18:45.238Z\",\"product\":\"WAF\",\"vendor\":\"AWS\",\"message\":\"AWS WAF - ALLOW\",\"source_ipv4\":\"198.51.100.155\",\"severity\":null,\"dest_ipv4\":null,\"user_name\":null,\"host_name\":null},{\"id\":\"01m93cdza32ep4f9xt3tnbh3mt\",\"@timestamp\":\"2026-12-05T15:16:15.811Z\",\"product\":\"WAF\",\"vendor\":\"AWS\",\"message\":\"AWS WAF - ALLOW\",\"source_ipv4\":\"198.51.100.155\",\"severity\":null,\"dest_ipv4\":null,\"user_name\":null,\"host_name\":null},{\"id\":\"01m93cbn90w0qzkkjejy6j4fqj\",\"@timestamp\":\"2026-12-05T15:15:00Z\",\"product\":\"Office 365\",\"vendor\":\"Microsoft\",\"message\":\"OneDrive - FileModified\",\"source_ipv4\":\"198.51.100.155\",\"user_name\":\"usilva@demo.abstract.security\",\"severity\":null,\"dest_ipv4\":null,\"host_name\":null},{\"id\":\"01m93cb2q8xcbyr6q0jvaaa0pc\",\"@timestamp\":\"2026-12-05T15:14:41Z\",\"product\":\"Office 365\",\"vendor\":\"Microsoft\",\"message\":\"Exchange - MailItemsAccessed\",\"source_ipv4\":\"198.51.100.155\",\"user_name\":\"kira_hussain@demo.abstract.security\",\"severity\":null,\"dest_ipv4\":null,\"host_name\":null},{\"id\":\"01m93c4b42d2a5ndtgdwqqe652\",\"@timestamp\":\"2026-12-05T15:11:00.226Z\",\"product\":\"Audit Logs\",\"vendor\":\"okta\",\"message\":\"User login to Okta\",\"source_ipv4\":\"198.51.100.155\",\"user_name\":\"zevans@demo.abstract.security\",\"severity\":null,\"dest_ipv4\":null,\"host_name\":null},{\"id\":\"01m93c3ssk9qqh9drwgr68tkwm\",\"@timestamp\":\"2026-12-05T15:10:42.483Z\",\"product\":\"Audit Logs\",\"vendor\":\"Workday\",\"message\":\"View Employee Profile\",\"source_ipv4\":\"198.51.100.155\",\"user_name\":\"alex.garcia@demo.abstract.security\",\"severity\":null,\"dest_ipv4\":null,\"host_name\":null},{\"id\":\"01m93c2k3yhe2h8gp58pwghmbe\",\"@timestamp\":\"2026-12-05T15:10:02.878Z\",\"product\":\"Audit Logs\",\"vendor\":\"okta\",\"message\":\"Verify user credential\",\"source_ipv4\":\"198.51.100.155\",\"user_name\":\"morgan_xiong@demo.abstract.security\",\"severity\":null,\"dest_ipv4\":null,\"host_name\":null},{\"id\":\"01m93c2aeg4hhncbrhyckfqfps\",\"@timestamp\":\"2026-12-05T15:09:54Z\",\"product\":\"Office 365\",\"vendor\":\"Microsoft\",\"message\":\"OneDrive - FileModified\",\"source_ipv4\":\"198.51.100.155\",\"user_name\":\"drewgarcia@demo.abstract.security\",\"severity\":null,\"dest_ipv4\":null,\"host_name\":null},{\"id\":\"01m93c1e48zdnfpensjxfdp3ay\",\"@timestamp\":\"2026-12-05T15:09:25Z\",\"product\":\"Office 365\",\"vendor\":\"Microsoft\",\"message\":\"OneDrive - FileModified\",\"source_ipv4\":\"198.51.100.155\",\"user_name\":\"skowalski@demo.abstract.security\",\"severity\":null,\"dest_ipv4\":null,\"host_name\":null},{\"id\":\"01m93c14brqqskqfpgqfmx7e8q\",\"@timestamp\":\"2026-12-05T15:09:15Z\",\"product\":\"Office 365\",\"vendor\":\"Microsoft\",\"message\":\"AzureActiveDirectory - UserLoggedIn\",\"source_ipv4\":\"198.51.100.155\",\"user_name\":\"kferreira@demo.abstract.security\",\"severity\":null,\"dest_ipv4\":null,\"host_name\":null},{\"id\":\"01m93bzyeetkjjmpmegnfk9601\",\"@timestamp\":\"2026-12-05T15:08:36.174Z\",\"produ</pre>"
+    }
+   ],
+   "incident_after": {
+    "severity": "High",
+    "status": "Closed",
+    "classification": "FalsePositive",
+    "classificationReason": "IncorrectAlertLogic",
+    "classificationComment": "Round 4 playbook lab: closed to drive Tune at Source."
+   }
   }
  ],
  "parameter_changes": [
