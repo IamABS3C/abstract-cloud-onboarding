@@ -20,7 +20,7 @@
  "files": [
   {
    "path": "AbstractSentinel.psm1",
-   "sha256": "bdbd8ffeacca3769216b5b0379ab1ae0327ddbc04c46d2e95123a6588d30b059"
+   "sha256": "2f06a19306b5f145fb31ecf3253fbf4f42c24963e580172ee1137edb9e4ca2ac"
   },
   {
    "path": "AbstractSentinel.psd1",
@@ -6302,7 +6302,7 @@
    "section": "playbooks",
    "kind": "rest",
    "label": "Key Vault for the Abstract API key",
-   "what": "A Key Vault (Azure RBAC, soft delete on) that holds the Abstract API key and the app's client secret. The playbooks read the key from it when they run.",
+   "what": "A Key Vault (Azure RBAC, soft delete on) that holds the Abstract API key and the app's client secret. The deployment writes the key from it onto each playbook's abstractsecurity-<playbook> connection, so the playbooks never read the vault when they run, and a rotated key needs a rerun of the playbooks.",
    "needs": "Contributor on the resource group.",
    "aliases": [
     "playbooks"

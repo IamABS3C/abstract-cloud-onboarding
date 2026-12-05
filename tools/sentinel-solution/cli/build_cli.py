@@ -327,7 +327,8 @@ def items() -> list[dict]:
     out += [
         {"id": "keyvault", "section": "playbooks", "kind": "rest", "label": "Key Vault for the Abstract API key",
          "what": "A Key Vault (Azure RBAC, soft delete on) that holds the Abstract API key and the app's client secret. The "
-                 "playbooks read the key from it when they run.", "needs": "Contributor on the resource group.", "aliases": ["playbooks"]},
+                 "deployment writes the key from it onto each playbook's abstractsecurity-<playbook> connection, so the "
+                 "playbooks never read the vault when they run, and a rotated key needs a rerun of the playbooks.", "needs": "Contributor on the resource group.", "aliases": ["playbooks"]},
         {"id": "automation-rules", "section": "playbooks", "kind": "rest", "label": "Automation rules that run the playbooks",
          "what": "Run ASTRO Verdict on new Abstract incidents and Tune at source on closed ones. Installed off.",
          "needs": "Microsoft Sentinel Automation Contributor for Azure Security Insights on the resource group (this tool "

@@ -232,6 +232,9 @@ function Install-AbsDestination {
     Connect-AbsAzure | Out-Null
     $s = $script:S.Settings
     $f = Get-AbsDestinationFields
+    # The Abstract key first: without it nothing below can reach Abstract, and a client secret made before finding that
+    # out would stay on the app unused (round 6, evidence 557).
+    [void](Get-AbsApiKey)
     $secret = Get-AbsVaultSecret $s.keyVault.clientSecretName
     if (-not $secret) { $secret = New-AbsClientSecret }
     if (-not $secret) { $secret = Read-AbsSecret "Client secret of app $($s.identity.clientId)" }

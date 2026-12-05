@@ -683,3 +683,31 @@ Describe 'the legacy --content list refuses a part it does not know (round 6, ev
         }
     }
 }
+
+Describe 'the keyvault item says where the playbooks key really sits (playbook-connections.bicep)' {
+    BeforeEach { New-TestState }
+    It 'names the abstractsecurity connection and the rerun, and no longer says the playbooks read the vault when they run' {
+        InModuleScope AbstractSentinel {
+            $w = [string](Get-AbsItem -Id 'keyvault').what
+            $w | Should -Not -Match 'read the key from it when they run'
+            $w | Should -Match 'abstractsecurity-'
+            $w | Should -Match 'rerun'
+        }
+    }
+}
+
+Describe 'the destination step gets the Abstract key before it makes a client secret (evidence 557)' {
+    BeforeEach { New-TestState }
+    It 'with no Abstract key it stops before any client secret is made' {
+        InModuleScope AbstractSentinel {
+            $script:S.Settings.abstract.vendorAccountId = 'lab'
+            Mock Connect-AbsAzure { }
+            Mock Get-AbsDestinationFields { [ordered]@{ tenant_id = 't' } }
+            Mock Get-AbsVaultSecret { $null }
+            Mock New-AbsClientSecret { ConvertTo-AbsSecure 'x' }
+            Mock Get-AbsApiKey { throw 'No Abstract API key: store one in Key Vault' }
+            { Install-AbsDestination } | Should -Throw '*No Abstract API key*'
+            Should -Invoke New-AbsClientSecret -Times 0 -Exactly
+        }
+    }
+}
