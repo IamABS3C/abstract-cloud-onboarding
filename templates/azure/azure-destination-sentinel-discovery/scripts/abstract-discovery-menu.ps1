@@ -208,8 +208,9 @@ function Invoke-InventoryHere {
     Write-Heading 'Running the inventory here'
     Write-Explain 'It only reads. It takes a few minutes and ends by naming the zip it wrote.'
     Write-MenuLog "Get-SentinelInventory.ps1 -SubscriptionId $($s.Sub) -ResourceGroup $($s.WSRG) -WorkspaceName $($s.WS) -Days $Days"
+    $full = (Resolve-Path $dest).Path   # before Push-Location: a relative path would point inside the folder
     Push-Location $OutputFolder
-    try { & (Resolve-Path $dest).Path -SubscriptionId $s.Sub -ResourceGroup $s.WSRG -WorkspaceName $s.WS -Days $Days *>&1 | Tee-Object -FilePath $script:Log -Append }
+    try { & $full -SubscriptionId $s.Sub -ResourceGroup $s.WSRG -WorkspaceName $s.WS -Days $Days *>&1 | Tee-Object -FilePath $script:Log -Append }
     catch { Pop-Location; Write-Fail "The inventory stopped: $($_.Exception.Message)"; return $false }
     Pop-Location
     Write-Ok "Inventory done. The zip is in $OutputFolder (Cloud Shell: Manage files, Download)."

@@ -83,7 +83,9 @@ def test_every_link_is_relative_or_on_an_allowed_public_host():
         assert u.scheme == "https" and u.netloc in page.ALLOWED_HOSTS, r
         if u.netloc == "portal.azure.com":   # the Deploy to Azure button loads the template and its form from the public mirror
             loaded = [unquote(x) for x in re.findall(r"https%3A%2F%2F[^/]+", r)]
-            assert loaded == [mirror + "azuredeploy.json", mirror + "createUiDefinition.json"], r
+            wb = mirror + "pieces/inventory-workbook/"   # the inventory workbook's own button (round 4A)
+            assert loaded in ([mirror + "azuredeploy.json", mirror + "createUiDefinition.json"],
+                              [wb + "azuredeploy.json", wb + "createUiDefinition.json"]), r
             seen_button = True
     assert seen_button
     for bad in ("claude.ai", "localhost", "file://", "abstract-cloud-onboarding"):
@@ -132,7 +134,7 @@ def test_every_printed_block_has_a_passing_run():
 
 def test_each_method_on_the_page_has_its_blocks_proven():
     ctx = page.Ctx()
-    shown = re.findall(r'name="method" value="([a-z]+)"', PAGE)
+    shown = re.findall(r'name="method" value="([a-z-]+)"', PAGE)   # menu-cli, menu-ps (round 4A)
     assert shown == [m[0] for m in ctx.methods] and shown[0] == "form"
     for m in shown:
         assert all(B.proven(b) for b in page.METHOD_BLOCKS[m]), m

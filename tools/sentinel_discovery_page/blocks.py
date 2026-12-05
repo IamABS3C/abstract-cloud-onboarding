@@ -13,6 +13,7 @@ REPO = Path(__file__).resolve().parents[2]
 PROOF = REPO / "tools/sentinel-discovery/proof.json"
 FOLDER = "sentinel-discovery"   # the one folder the zip unpacks to
 DEPLOYMENT = "azure-destination-sentinel-discovery"   # the name template.yml's verify command reads
+MENU_RAW = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-discovery/scripts/"
 
 BLOCKS: dict[str, dict] = {
     "cli-signin": {"method": "cli", "shell": "bash", "code": (
@@ -33,6 +34,11 @@ BLOCKS: dict[str, dict] = {
         f'az storage blob download --auth-mode login --account-name "$SA" -c sentinel-discovery -n "$RUN/inventory.zip" -f inventory.zip')},
     "ps-run": {"method": "ps", "shell": "PowerShell", "code": (
         "./Get-SentinelInventory.ps1 -SubscriptionId <subscription-id> -ResourceGroup <workspace-resource-group> -WorkspaceName <workspace-name>")},
+    # the guided menus (tools/sentinel-solution/menu): one line downloads the menu and starts it
+    "menu-cli-launch": {"method": "menu-cli", "shell": "bash", "code": (
+        f"curl -fsSLO {MENU_RAW}abstract-discovery-menu.sh && bash abstract-discovery-menu.sh")},
+    "menu-ps-launch": {"method": "menu-ps", "shell": "PowerShell", "code": (
+        f"Invoke-WebRequest {MENU_RAW}abstract-discovery-menu.ps1 -OutFile abstract-discovery-menu.ps1; ./abstract-discovery-menu.ps1")},
     "cleanup-preview": {"method": "*", "shell": "bash", "code": (
         "./teardown.sh <discovery-resource-group>")},
     "cleanup": {"method": "*", "shell": "bash", "code": (

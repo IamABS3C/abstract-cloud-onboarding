@@ -162,7 +162,6 @@ def bash_data(d: dict) -> str:
            bash_array("PIECE_TEXT", [f"{p['id']}:{k}|{p[k]}" for p in d["pieces"] for k in ("what", "needs")]),
            "# piece:parameter|type|default|description",
            bash_array("PIECE_PARAMS_SPEC", [f"{p['id']}:{x['name']}|{x['type']}|{clean(x['default'])}|{x['description']}" for p in d["pieces"] for x in p["params"]]),
-           bash_array("CONTENT_IDS", [f"{c['path']}|{c['api']}" for c in d["contentIds"]]),
            bash_array("TEXTS", [f"{k}|{v}" for k, v in d["texts"].items()])]
     return "\n".join(out)
 

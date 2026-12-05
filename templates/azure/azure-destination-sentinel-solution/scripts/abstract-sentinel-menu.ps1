@@ -359,10 +359,6 @@ $script:Data = @'
   {
    "id": "abstract",
    "label": "The Abstract destination"
-  },
-  {
-   "id": "discovery",
-   "label": "Sentinel Discovery"
   }
  ],
  "pieces": [
@@ -3133,19 +3129,6 @@ $script:Data = @'
      "description": "The app's client secret, when it is not in Key Vault. Never written to the deployment's history."
     }
    ]
-  },
-  {
-   "id": "discovery",
-   "group": "discovery",
-   "label": "Sentinel Discovery",
-   "template": "azure-destination-sentinel-discovery/azuredeploy.json",
-   "deployment": "azure-destination-sentinel-discovery",
-   "inputs": [
-    "workspaceName"
-   ],
-   "what": "Runs the read-only Sentinel inventory inside Azure and writes the report to a storage account in this resource group.",
-   "needs": "Reader roles on the workspace and its subscription; Owner or User Access Administrator on this resource group.",
-   "params": []
   }
  ],
  "contentIds": [

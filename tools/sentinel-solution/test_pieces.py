@@ -62,7 +62,7 @@ def test_every_button_template_exists_parses_and_is_published(piece):
     assert unquote(tpl) == bp.RAW + piece["template"] and unquote(form) == bp.RAW + piece["form"]
 
 
-@pytest.mark.parametrize("piece", [p for p in PIECES if p["id"] != "discovery"], ids=lambda p: p["id"])
+@pytest.mark.parametrize("piece", PIECES, ids=lambda p: p["id"])
 def test_form_sets_every_parameter_without_a_default(piece):
     t = json.loads((AZURE / piece["template"]).read_text())
     ui = json.loads((AZURE / piece["form"]).read_text())["parameters"]

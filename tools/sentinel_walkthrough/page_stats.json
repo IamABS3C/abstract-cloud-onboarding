@@ -6,10 +6,12 @@
   "manual-portal": 22,
   "manual-cli": 22,
   "template-powershell": 12,
-  "manual-powershell": 22
+  "manual-powershell": 22,
+  "menu-cli": 8,
+  "menu-powershell": 8
  },
- "steps": 31,
- "files": 91,
+ "steps": 33,
+ "files": 93,
  "fields": 87,
  "settings": 63,
  "shots": [
@@ -96,5 +98,5 @@
   "steps.content-playbooks.do.manual-powershell"
  ],
  "gate": [],
- "bytes": 948614
+ "bytes": 1944286
 }

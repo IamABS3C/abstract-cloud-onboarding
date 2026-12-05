@@ -82,7 +82,7 @@ def test_one_flow_choose_then_steps_then_check_then_reference():
     order = [PAGE.index(x) for x in ('class="hero onehero"', 'id="chooser"', 'id="steps"', 'class="flow"', 'id="check"', 'id="reference"', "</main>")]
     assert order == sorted(order)
     cards = re.findall(r'<label class="card"><input type="radio" name="method" value="([a-z-]+)" data-hash="([a-z-]+)"( checked)?>', PAGE)
-    assert [(c, h) for c, h, _ in cards] == [(x[0], x[1]) for x in T.CARDS] and 4 <= len(cards) <= 7
+    assert [(c, h) for c, h, _ in cards] == [(x[0], x[1]) for x in T.CARDS] and 4 <= len(cards) <= 9   # 9 with the two menu installers (round 4A)
     assert [c for c, _, chk in cards if chk] == ["template-portal"] and PAGE.count('class="rec"') == 1
     assert PAGE.index('class="rec"') < PAGE.index('value="template-cli"')                 # Recommended sits on the form's card
     best = {w[0]: w[2] for w in T.WAYS}
@@ -94,13 +94,14 @@ def test_one_flow_choose_then_steps_then_check_then_reference():
     assert re.search(r'<details class="opts" id="options"><summary><b>Options</b><span id="optsum">Vendors: CEF sources · Workspace: create a new one · The template also: nothing extra</span>', PAGE)
     assert '<details class="refall">' in PAGE and "<details open" not in PAGE             # the Reference is closed by default
     groups = re.findall(r'<details class="qgroup" id="(r-[a-z]+)">', PAGE)
-    assert groups == [g[0] for g in page.REF_GROUPS]
+    assert groups == [g[0] for g in page.REF_GROUPS + page.WEB_REF_GROUPS]   # the web-only groups (round 4A) come last
     assert 'class="rail"' in PAGE and PAGE.count('class="nextlink"') == len(WT["steps"]) - 1 - len(page.PAGE_HIDDEN_STEPS)
 
 
 def test_no_block_or_query_is_printed_without_proof():
     proof = blocks.load_proof()
-    printed = {html.unescape(x) for x in re.findall(r"<pre><code>(.*?)</code></pre>", PAGE, re.S)}
+    # The Reference's full queries (Every query, in full) are the deployed content, shown as installed, not commands to run.
+    printed = {html.unescape(x) for x in re.findall(r"<pre><code>(.*?)</code></pre>", re.sub(r'<div class="codewrap kqlref">.*?</pre></div>', "", PAGE, flags=re.S), re.S)}
     known = {b["code"]: b for b in blocks.code_blocks(WT)}
     queries = {q["kql"]: q for q in blocks.queries(WT)}
     params_file = json.dumps(m.params_file(page.page_default(WT)), indent=2)
@@ -409,7 +410,8 @@ def test_recorded_proofs_point_at_their_evidence():
 # ---------------------------------------------------------------------------------------------------------------------
 def test_every_link_is_relative_or_on_an_allowed_public_host():
     from urllib.parse import urlparse, unquote
-    refs = re.findall(r'(?:href|src)="([^"]+)"', PAGE) + re.findall(r"url\(([^)]+)\)", PAGE)
+    css_page = re.sub(r"<pre>.*?</pre>", "", PAGE, flags=re.S)   # parse_url( in a query is KQL, not a CSS url()
+    refs = re.findall(r'(?:href|src)="([^"]+)"', PAGE) + re.findall(r"url\(([^)]+)\)", css_page)
     assert len(refs) > 500
     mirror = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/"
     for r in refs:
@@ -769,7 +771,8 @@ def test_every_powershell_block_shown_has_a_proof_entry():
     """PowerShell is back on the page (2026-12-04): each block printed has a passing run of its exact text in proof.json,
     and the two PowerShell methods have their cards. A block without one stays off; the guided installer script has none."""
     proof = blocks.load_proof()
-    printed = {html.unescape(x) for x in re.findall(r"<pre><code>(.*?)</code></pre>", PAGE, re.S)}
+    # The Reference's full queries (Every query, in full) are the deployed content, shown as installed, not commands to run.
+    printed = {html.unescape(x) for x in re.findall(r"<pre><code>(.*?)</code></pre>", re.sub(r'<div class="codewrap kqlref">.*?</pre></div>', "", PAGE, flags=re.S), re.S)}
     ps = [b for b in blocks.code_blocks(WT) if b["kind"] == "powershell"]
     shown = [b for b in ps if b["code"] in printed]
     assert len(shown) >= 20, len(shown)

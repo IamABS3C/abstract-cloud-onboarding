@@ -1,8 +1,8 @@
 {
  "what": "The guides' one-line menu launch commands, run as printed",
- "recorded": "2026-12-04T23:47Z",
- "commit": "a1788a2",
- "where": "this Mac (bash 3.2.57(1)-release, /usr/local/microsoft/powershell/7/pwsh), an empty folder per run, menu answered 0; scripts from commit a1788a2",
+ "recorded": "2026-12-05T00:18Z",
+ "commit": "ac709a6",
+ "where": "this Mac (bash 3.2.57(1)-release, /usr/local/microsoft/powershell/7/pwsh), an empty scratch (temporary) folder per run, menu answered 0; scripts from commit ac709a6",
  "replaced": [
   [
    "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/",
@@ -25,7 +25,7 @@
     " / ___ \\| |_) \\__ \\ |_| | | (_| | (__| |_   ",
     "/_/   \\_\\_.__/|___/\\__|_|  \\__,_|\\___|\\__|  ",
     "Abstract Security for Microsoft Sentinel  guided installer 4.1.2",
-    "Log file: ./abstract-sentinel-menu-20261204T234751Z.log",
+    "Log file: ./abstract-sentinel-menu-20261205T001809Z.log",
     ""
    ],
    "key": "726701fd160f5c320471f82487094e6d9bcffe9932b2fc5d68a9402273fb5a4f"
@@ -45,7 +45,7 @@
     " / ___ \\| |_) \\__ \\ |_| | | (_| | (__| |_   ",
     "/_/   \\_\\_.__/|___/\\__|_|  \\__,_|\\___|\\__|  ",
     "Abstract Security for Microsoft Sentinel  guided installer 4.1.2",
-    "Log file: /private/var/folders/p_/8mmgpqx54q72y6k67qnd2r3r0000gn/T/menu-launch-j1fvtwza/abstract-sentinel-menu-20261204T234753Z.log",
+    "Log file: /private/var/folders/p_/8mmgpqx54q72y6k67qnd2r3r0000gn/T/menu-launch-plotc2z6/abstract-sentinel-menu-20261205T001810Z.log",
     ""
    ],
    "key": "5cbe6f2faf6e87dcd842037b77733770e1e5ea81baa646c50176e044616ea36e"
@@ -65,7 +65,7 @@
     " / ___ \\| |_) \\__ \\ |_| | | (_| | (__| |_   ",
     "/_/   \\_\\_.__/|___/\\__|_|  \\__,_|\\___|\\__|  ",
     "Sentinel Discovery  guided menu 4.1.2",
-    "Log file: ./abstract-discovery-menu-20261204T234753Z.log",
+    "Log file: ./abstract-discovery-menu-20261205T001811Z.log",
     ""
    ],
    "key": "88a5113530fa3882c9ae54b49429aee1eedde99d5ba459f2af0a21516edbc521"
@@ -85,7 +85,7 @@
     " / ___ \\| |_) \\__ \\ |_| | | (_| | (__| |_   ",
     "/_/   \\_\\_.__/|___/\\__|_|  \\__,_|\\___|\\__|  ",
     "Sentinel Discovery  guided menu 4.1.2",
-    "Log file: /private/var/folders/p_/8mmgpqx54q72y6k67qnd2r3r0000gn/T/menu-launch-jsvr4a2k/abstract-discovery-menu-20261204T234755Z.log",
+    "Log file: /private/var/folders/p_/8mmgpqx54q72y6k67qnd2r3r0000gn/T/menu-launch-xdod1d6a/abstract-discovery-menu-20261205T001812Z.log",
     ""
    ],
    "key": "849c62fd32f4ec7e0a95e6afd58ccf03d996975a04b26c8048d1179bded573eb"

@@ -26,7 +26,7 @@ from pathlib import Path
 
 from tools.sentinel_guides import arm
 from tools.sentinel_playbook import settings_ref
-from tools.sentinel_walkthrough import blocks, model as m, page_text as T, vendor_content as vc
+from tools.sentinel_walkthrough import blocks, kql_ref, model as m, page_text as T, vendor_content as vc
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -49,8 +49,9 @@ ALLOWED_HOSTS = {"learn.microsoft.com", "portal.azure.com"}
 FOLDER = "abstract-manual"   # the one folder the zip unpacks to; every command reads its files from it
 EXPOSED = {"method", "sources", "options.workspace", "options.appMode", "options.installContentHub", "options.createDestination"}
 METHOD_TAB = {"template-portal": "Form", "template-cli": "Azure CLI", "template-powershell": "PowerShell", "bicep": "Bicep",
-              "manual-portal": "Portal", "manual-cli": "Azure CLI", "manual-powershell": "PowerShell"}
-FALLBACK = {"template-powershell": "template-cli", "manual-powershell": "manual-cli", "bicep": "template-cli"}
+              "manual-portal": "Portal", "manual-cli": "Azure CLI", "manual-powershell": "PowerShell", "menu-cli": "Menu, Azure CLI",
+              "menu-powershell": "Menu, PowerShell"}
+FALLBACK = {"template-powershell": "template-cli", "manual-powershell": "manual-cli", "bicep": "template-cli", "menu-powershell": "menu-cli"}
 # wording the house rules keep off a customer page (checked on the visible text, outside code blocks)
 BANNED = re.compile(
     r"Run in the lab|\blabs?\b|\btested\b|\bverified\b|\bmeasured\b|\bwe ran\b|Not run\b|\bbeats\b|Cribl|DataBahn|Bindplane|"
@@ -676,7 +677,7 @@ def check_section(ctx: Ctx) -> str:
 
 def reference(ctx: Ctx, parts: dict) -> str:
     groups = []
-    for gid, title, line, pids in REF_GROUPS:
+    for gid, title, line, pids in REF_GROUPS + WEB_REF_GROUPS:
         body = "".join(rpart(pid.replace("@", "-"), *parts[pid.split("@")[0]]) for pid in pids)   # x@all: a second copy of a step's block
         groups.append(expander(f"<span>{E(title)}</span>", f'<p class="muted">{E(line)}</p>' + body, eid=gid))
     return ('<section class="refsec" id="reference"><details class="refall"><summary><span class="sh">Reference</span>'
@@ -1431,6 +1432,80 @@ def content_ref_parts(ctx: Ctx) -> dict[str, Part]:
                    ("ref-portal-shots", "In the portal", "Content hub, the data connector, analytics, logs and Entra, as they look once set up.", shots_part)])
 
 
+PIECES = json.loads((m.SOLUTION / "pieces/catalog.json").read_text())
+
+
+def deploy_btn(piece_id: str | None, label: str = "Deploy to Azure") -> str:
+    p = next((x for x in PIECES["pieces"] if x["id"] == piece_id), None) if piece_id else None
+    if not p:
+        return ""
+    return (f'<a class="btn ghost deploybtn" href="{E(p["button"])}" target="_blank" rel="noopener" '
+            f'aria-label="{E(label)}: {E(p["label"])}">{E(label)}</a>')
+
+
+def _plain_title(t: str) -> str:
+    """A workbook tile's title in the guide's words: the house wording keeps lab words such as (measured) out of prose."""
+    return re.sub(r"\s*\((?:measured|estimate)\)", "", t)
+
+
+def _kql_item(it: dict) -> str:
+    it = dict(it, title=_plain_title(it["title"]), what=_plain_title(it["what"]))
+    tbl = ", ".join(f"<code>{E(t)}</code>" for t in it["tables"]) or "None: it reads its input stream"
+    fld = ", ".join(f"<code>{E(f)}</code>" for f in it["fields"][:40]) + (f" and {len(it['fields']) - 40} more" if len(it["fields"]) > 40 else "")
+    hit_label = "What a hit means" if it["kind"] in ("Analytics rule", "Hunting query") else "What a row means"
+    body = (f'<p><b>What it {"detects" if it["kind"] == "Analytics rule" else "shows" if it["kind"] != "Transformation" else "does"}.</b> {et(it["what"])}</p>'
+            + (f'<p><b>When it runs.</b> {et(it["schedule"])}</p>' if it.get("schedule") else "")
+            + f"<p><b>Tables it reads.</b> {tbl}</p>"
+            + (f"<p><b>Fields it uses.</b> {fld}</p>" if it["fields"] else "")
+            + f'<p><b>{hit_label}.</b> {et(it["hit"])}</p><p><b>Tuning.</b> {et(it["tuning"])}</p>'
+            + (f'<p class="deployrow">{deploy_btn(it["piece"])} <span class="muted small">Deploys this item on its own.</span></p>' if it.get("piece") else "")
+            + code(it["kql"], "KQL").replace('class="codewrap"', 'class="codewrap kqlref"', 1))
+    return expander(f"<span>{E(it['title'])}</span>", body, meta=f"{len(it['kql'].splitlines())} lines")
+
+
+def kql_parts(ctx: Ctx) -> dict[str, Part]:
+    by_value = {t["key"]: (t["label"], t["what"]) for t in workbook_tabs()}
+    tab_words = {i["name"]: by_value[i["conditionalVisibility"]["value"]] for i in hub_workbook()["items"]
+                 if i["type"] == 12 and i.get("conditionalVisibility", {}).get("value") in by_value}
+    tab_words["top"] = ("Filters at the top", "")
+    g = kql_ref.all_items(tab_words)
+    out = {}
+    lede = {"Analytics rules": "Each rule installs switched off. Turn on the ones you want in Microsoft Sentinel, Analytics.",
+            "Hunting queries": "Saved under Hunting. Run them from Microsoft Sentinel, Hunting, Queries.",
+            "Parser": "A workspace function the hunting queries and the workbook call.",
+            "Workbook queries": "Every tile and filter of the workbook Abstract Security for Microsoft Sentinel, by tab.",
+            "Transformations": "What each Data Collection Rule runs on the events Abstract sends: each vendor's and each family's rule, then the main rule."}
+    for name, items in g.items():
+        if name == "Workbook queries":
+            tabs: dict[str, list] = {}
+            for it in items:
+                tabs.setdefault(it["tab"], []).append(it)
+            body = "".join(expander(f"<span>{E(t)}</span>", "".join(_kql_item(i) for i in its), meta=f"{len(its)} queries") for t, its in tabs.items())
+            body = f'<p class="deployrow">{deploy_btn("workbook")} <span class="muted small">Deploys the workbook and the parser it calls.</span></p>' + body
+        elif name == "Transformations":
+            grp = {"vendor": "One vendor's rule", "family": "One family rule", "main": "The main rule"}
+            parts: dict[str, list] = {}
+            for it in items:
+                parts.setdefault(grp[it["group"]], []).append(it)
+            body = "".join(expander(f"<span>{E(k)}</span>", "".join(_kql_item(i) for i in v), meta=f"{len(v)} dataflows") for k, v in parts.items())
+        else:
+            body = "".join(_kql_item(i) for i in items)
+        out["kql-" + re.sub(r"[^a-z]+", "-", name.lower()).strip("-")] = (name, f"{lede[name]} {len(items)} in all, each in full.", body)
+    return out
+
+
+def pieces_parts(ctx: Ctx) -> dict[str, Part]:
+    groups = {g["id"]: g["label"] for g in PIECES["groups"]}
+    rows: dict[str, list] = {}
+    for p in PIECES["pieces"]:
+        rows.setdefault(p["group"], []).append([f"<b>{E(p['label'])}</b>", et(p["what"]), et(p["needs"]), deploy_btn(p["id"])])
+    body = ('<p>Each item of the solution is also a small template of its own, built from the same files as the full template. Its button opens the '
+            "Azure portal with a short form: pick the workspace, check the values, Review + create. The menu installers deploy the same templates (menu item 4).</p>"
+            + "".join(expander(f"<span>{E(groups[g])}</span>", table(["Item", "What it deploys", "What it needs first", ""], r, cls="stack wrapcode"),
+                               meta=f"{len(r)} buttons") for g, r in rows.items()))
+    return {"pieces-all": ("Deploy one item", f"{len(PIECES['pieces'])} Deploy to Azure buttons, one for each item.", body)}
+
+
 def all_parts_cache(ctx: Ctx) -> dict[str, Part]:
     if not hasattr(ctx, "_parts"):
         ctx._parts = all_parts(ctx)
@@ -1439,7 +1514,8 @@ def all_parts_cache(ctx: Ctx) -> dict[str, Part]:
 
 def all_parts(ctx: Ctx) -> dict[str, Part]:
     out: dict[str, Part] = {}
-    for fn in (overview_parts, arm_parts, sources_parts, ingestion_parts, content_parts, connect_parts, reference_parts, content_ref_parts):
+    for fn in (overview_parts, arm_parts, sources_parts, ingestion_parts, content_parts, connect_parts, reference_parts, content_ref_parts, kql_parts,
+               pieces_parts):
         got = fn(ctx)
         assert not set(got) & set(out), set(got) & set(out)
         out.update(got)
@@ -1470,6 +1546,15 @@ REF_GROUPS = [   # id, title, one line, the parts inside
     ("r-scenarios", "Scenarios", "What the deployment does with what you already have.", ["arm-scenarios"]),
     ("r-files", "Every file", "What each file is, where it goes and the step that uses it.", ["ref-files"]),
     ("r-settings", "Every setting", "Each parameter of the template, grouped by the form tab that sets it.", ["ref-settings"]),
+]
+
+
+# Web edition only: the full queries and the Deploy to Azure buttons (the PDF edition keeps REF_GROUPS).
+WEB_REF_GROUPS = [
+    ("r-pieces", "Deploy one item", "A Deploy to Azure button for every vendor, family rule, analytics rule, hunting query, the workbook, each playbook, "
+     "Content hub solutions and the Abstract destination.", ["pieces-all"]),
+    ("r-kql", "Every query, in full", "Each analytics rule, hunting query, the parser, every workbook query and every transformation, with what it does, "
+     "the tables and fields it reads, and tuning.", ["kql-analytics-rules", "kql-hunting-queries", "kql-parser", "kql-workbook-queries", "kql-transformations"]),
 ]
 
 

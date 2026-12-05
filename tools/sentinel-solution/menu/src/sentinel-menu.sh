@@ -661,7 +661,20 @@ remove_created() {
   read_workspace
   local urls=()   # workspace content: deleted through the REST API, each with its own API version
   if in_csv content "$what" && [ "$WS_EXISTS" -eq 1 ]; then
-    for line in "${CONTENT_IDS[@]}"; do urls+=("https://management.azure.com${WS_ID}/${line%%|*}?api-version=${line#*|}"); done
+    # the content is found by its names, never by id: each kind is listed and filtered to the Abstract items, the items
+    # first and their metadata, templates and package last (Azure lists saved searches in lower case)
+    local kind api filt n2 si="providers/Microsoft.SecurityInsights" pkg="Abstract Security for Microsoft Sentinel"
+    for line in "$si/alertRules|2023-02-01-preview|value[?starts_with(properties.displayName,'Abstract Security')].name" \
+                "$si/automationRules|2023-02-01-preview|value[?starts_with(properties.displayName,'Abstract Security')].name" \
+                "$si/dataConnectorDefinitions|2022-09-01-preview|value[?name=='AbstractSecurityConnector'].name" \
+                "savedSearches|2022-10-01|value[?name=='ASim_AbstractEvent' || starts_with(name,'Abstract_') || name=='asim_abstractevent' || starts_with(name,'abstract_')].name" \
+                "$si/metadata|2023-04-01-preview|value[?properties.source.name=='$pkg'].name" \
+                "$si/contentTemplates|2023-04-01-preview|value[?properties.source.name=='$pkg'].name" \
+                "$si/contentPackages|2024-09-01|value[?properties.displayName=='$pkg'].name"; do
+      IFS='|' read -r kind api filt <<<"$line"
+      while IFS= read -r n2; do [ -n "$n2" ] && urls+=("https://management.azure.com${WS_ID}/${kind}/${n2##*/}?api-version=${api}"); done < <(
+        az rest --method get --url "https://management.azure.com${WS_ID}/${kind}?api-version=${api}" --query "$filt" -o tsv 2>>"$LOG")
+    done
     while IFS= read -r id; do [ -n "$id" ] && ids+=("$id"); done < <(
       az resource list -g "$RG" --resource-type Microsoft.Logic/workflows --query "[?starts_with(name,'Abstract-')].id" -o tsv 2>/dev/null
       az resource list -g "$RG" --resource-type Microsoft.Web/connections --query "[?starts_with(name,'abstractsecurity-') || starts_with(name,'azuresentinel-Abstract-')].id" -o tsv 2>/dev/null

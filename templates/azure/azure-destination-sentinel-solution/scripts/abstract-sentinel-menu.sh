@@ -91,7 +91,6 @@ GROUPS=(
   'playbook|Playbooks and the Abstract API connector'
   'hub|Microsoft Content hub solutions'
   'abstract|The Abstract destination'
-  'discovery|Sentinel Discovery'
 )
 # id|group|label|template|deployment|inputs
 PIECES=(
@@ -146,7 +145,6 @@ PIECES=(
   'hub-syslog-appliances|hub|Content hub solutions for Syslog (ISC BIND, Sophos XG, Veeam)|azure-destination-sentinel-solution/pieces/hub-syslog-appliances/azuredeploy.json|abstract-piece-hub-syslog-appliances|workspaceName'
   'hub-cisco-umbrella|hub|Content hub solutions for Cisco Umbrella (web, DNS, firewall)|azure-destination-sentinel-solution/pieces/hub-cisco-umbrella/azuredeploy.json|abstract-piece-hub-cisco-umbrella|workspaceName'
   'abstract-destination|abstract|Abstract destination (Azure Sentinel Destination)|azure-destination-sentinel-solution/pieces/abstract-destination/azuredeploy.json|abstract-piece-abstract-destination|dataCollectionRuleName,destinationName,abstractVendorAccountId,abstractClientId,apiKeyVaultName'
-  'discovery|discovery|Sentinel Discovery|azure-destination-sentinel-discovery/azuredeploy.json|azure-destination-sentinel-discovery|workspaceName'
 )
 PIECE_TEXT=(
   'vendor-okta:what|A Data Collection Rule, abstract-dcr-okta, for Okta. It writes the matching Abstract events into OktaV2_CL.'
@@ -251,8 +249,6 @@ PIECE_TEXT=(
   'hub-cisco-umbrella:needs|A Log Analytics workspace with Microsoft Sentinel in this resource group. Owner, or User Access Administrator, on the resource group.'
   'abstract-destination:what|Creates the Azure Sentinel Destination in Abstract for one Data Collection Rule, through the Abstract API, with no routes. Run it once for each rule Abstract sends to.'
   'abstract-destination:needs|The Data Collection Rule and endpoint, the Abstract API key in a Key Vault in this resource group (Azure RBAC), and Owner or User Access Administrator on the resource group.'
-  'discovery:what|Runs the read-only Sentinel inventory inside Azure and writes the report to a storage account in this resource group.'
-  'discovery:needs|Reader roles on the workspace and its subscription; Owner or User Access Administrator on this resource group.'
 )
 # piece:parameter|type|default|description
 PIECE_PARAMS_SPEC=(
@@ -585,61 +581,6 @@ PIECE_PARAMS_SPEC=(
   'abstract-destination:clientSecretVaultName|string||Key Vault in this resource group that holds the app'\''s client secret. Empty: give abstractClientSecret instead.'
   'abstract-destination:clientSecretName|string||Name of the client secret in that vault.'
   'abstract-destination:abstractClientSecret|securestring||The app'\''s client secret, when it is not in Key Vault. Never written to the deployment'\''s history.'
-)
-CONTENT_IDS=(
-  'providers/Microsoft.SecurityInsights/alertRules/39247486-937c-5d06-bb48-49211a154781|2023-02-01-preview'
-  'providers/Microsoft.SecurityInsights/alertRules/6126efee-c110-5e32-9653-e66192fc6c77|2023-02-01-preview'
-  'providers/Microsoft.SecurityInsights/alertRules/7918c399-841e-5466-ade1-8dc5ac08a6c5|2023-02-01-preview'
-  'providers/Microsoft.SecurityInsights/alertRules/8c0dfe7d-54e5-5356-8616-1709a3724040|2023-02-01-preview'
-  'providers/Microsoft.SecurityInsights/alertRules/a8979ebf-506b-5961-8d6a-14d6c6d04cbb|2023-02-01-preview'
-  'providers/Microsoft.SecurityInsights/alertRules/c0543ccb-b53d-5e56-917f-9210def2c413|2023-02-01-preview'
-  'providers/Microsoft.SecurityInsights/automationRules/d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f|2023-02-01-preview'
-  'providers/Microsoft.SecurityInsights/automationRules/e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80|2023-02-01-preview'
-  'providers/Microsoft.SecurityInsights/automationRules/f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091|2023-02-01-preview'
-  'providers/Microsoft.SecurityInsights/dataConnectorDefinitions/AbstractSecurityConnector|2022-09-01-preview'
-  'savedSearches/ASim_AbstractEvent|2022-10-01'
-  'savedSearches/Abstract_DailyValueSummary|2022-10-01'
-  'savedSearches/Abstract_HighRiskIdentities|2022-10-01'
-  'savedSearches/Abstract_RareProduct|2022-10-01'
-  'savedSearches/Abstract_SourcesOnlyInAbstractTable|2022-10-01'
-  'providers/Microsoft.SecurityInsights/contentPackages/ffb59bbb-ab7c-5964-8c86-22d7b5df331b|2024-09-01'
-  'providers/Microsoft.SecurityInsights/contentTemplates/ar-39247486-937c-5d06-bb48-49211a154781|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/contentTemplates/ar-6126efee-c110-5e32-9653-e66192fc6c77|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/contentTemplates/ar-7918c399-841e-5466-ade1-8dc5ac08a6c5|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/contentTemplates/ar-8c0dfe7d-54e5-5356-8616-1709a3724040|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/contentTemplates/ar-a8979ebf-506b-5961-8d6a-14d6c6d04cbb|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/contentTemplates/ar-c0543ccb-b53d-5e56-917f-9210def2c413|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/contentTemplates/dc-a05f654e-4beb-537f-bc76-a086be9a1df8|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/contentTemplates/hq-880d9fb9-9f9a-532c-b9a2-78ebb936f374|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/contentTemplates/hq-b0622120-583b-52dd-ad91-584ac3d09df4|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/contentTemplates/hq-c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/contentTemplates/hq-c787d922-ea2c-587f-9fb4-faa4c898a4fd|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/contentTemplates/lc-02d74bbc-67a2-54b0-96af-3c883a31ceb2|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/contentTemplates/pl-1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/contentTemplates/pl-2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/contentTemplates/pl-3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/contentTemplates/pr-a747a581-030c-585b-b7fe-0d56a851727b|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/contentTemplates/wb-8035733e-31c0-5561-b0b0-121fafff0c54|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-39247486-937c-5d06-bb48-49211a154781|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-6126efee-c110-5e32-9653-e66192fc6c77|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-7918c399-841e-5466-ade1-8dc5ac08a6c5|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-8c0dfe7d-54e5-5356-8616-1709a3724040|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-a8979ebf-506b-5961-8d6a-14d6c6d04cbb|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-c0543ccb-b53d-5e56-917f-9210def2c413|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/metadata/AutomationRule-d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/metadata/AutomationRule-e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/metadata/AutomationRule-f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/metadata/DataConnector-a05f654e-4beb-537f-bc76-a086be9a1df8|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/metadata/HuntingQuery-880d9fb9-9f9a-532c-b9a2-78ebb936f374|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/metadata/HuntingQuery-b0622120-583b-52dd-ad91-584ac3d09df4|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/metadata/HuntingQuery-c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/metadata/HuntingQuery-c787d922-ea2c-587f-9fb4-faa4c898a4fd|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/metadata/LogicAppsCustomConnector-02d74bbc-67a2-54b0-96af-3c883a31ceb2|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/metadata/Parser-a747a581-030c-585b-b7fe-0d56a851727b|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/metadata/Playbook-1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/metadata/Playbook-2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/metadata/Playbook-3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718|2023-04-01-preview'
-  'providers/Microsoft.SecurityInsights/metadata/Workbook-8035733e-31c0-5561-b0b0-121fafff0c54|2023-04-01-preview'
 )
 TEXTS=(
   'TT_choice|The parts this deployment sets up; tabs and fields the choice does not use are hidden and not deployed.'
@@ -1295,7 +1236,20 @@ remove_created() {
   read_workspace
   local urls=()   # workspace content: deleted through the REST API, each with its own API version
   if in_csv content "$what" && [ "$WS_EXISTS" -eq 1 ]; then
-    for line in "${CONTENT_IDS[@]}"; do urls+=("https://management.azure.com${WS_ID}/${line%%|*}?api-version=${line#*|}"); done
+    # the content is found by its names, never by id: each kind is listed and filtered to the Abstract items, the items
+    # first and their metadata, templates and package last (Azure lists saved searches in lower case)
+    local kind api filt n2 si="providers/Microsoft.SecurityInsights" pkg="Abstract Security for Microsoft Sentinel"
+    for line in "$si/alertRules|2023-02-01-preview|value[?starts_with(properties.displayName,'Abstract Security')].name" \
+                "$si/automationRules|2023-02-01-preview|value[?starts_with(properties.displayName,'Abstract Security')].name" \
+                "$si/dataConnectorDefinitions|2022-09-01-preview|value[?name=='AbstractSecurityConnector'].name" \
+                "savedSearches|2022-10-01|value[?name=='ASim_AbstractEvent' || starts_with(name,'Abstract_') || name=='asim_abstractevent' || starts_with(name,'abstract_')].name" \
+                "$si/metadata|2023-04-01-preview|value[?properties.source.name=='$pkg'].name" \
+                "$si/contentTemplates|2023-04-01-preview|value[?properties.source.name=='$pkg'].name" \
+                "$si/contentPackages|2024-09-01|value[?properties.displayName=='$pkg'].name"; do
+      IFS='|' read -r kind api filt <<<"$line"
+      while IFS= read -r n2; do [ -n "$n2" ] && urls+=("https://management.azure.com${WS_ID}/${kind}/${n2##*/}?api-version=${api}"); done < <(
+        az rest --method get --url "https://management.azure.com${WS_ID}/${kind}?api-version=${api}" --query "$filt" -o tsv 2>>"$LOG")
+    done
     while IFS= read -r id; do [ -n "$id" ] && ids+=("$id"); done < <(
       az resource list -g "$RG" --resource-type Microsoft.Logic/workflows --query "[?starts_with(name,'Abstract-')].id" -o tsv 2>/dev/null
       az resource list -g "$RG" --resource-type Microsoft.Web/connections --query "[?starts_with(name,'abstractsecurity-') || starts_with(name,'azuresentinel-Abstract-')].id" -o tsv 2>/dev/null

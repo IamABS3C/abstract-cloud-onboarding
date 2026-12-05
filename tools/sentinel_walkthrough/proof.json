@@ -793,7 +793,7 @@
    "errors": [],
    "id": "steps.menu-get.do.menu-powershell",
    "read_back": "downloaded abstract-sentinel-menu.ps1; the menu showed What would you like to do? with items 0 to 9",
-   "recorded": "2026-12-04T23:47Z",
+   "recorded": "2026-12-05T00:18Z",
    "replaced": [
     [
      "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/",
@@ -802,7 +802,7 @@
    ],
    "source": "tools/sentinel-solution/lab/prove_menu_launch.py",
    "status": "passed",
-   "where": "this Mac (bash 3.2.57(1)-release, /usr/local/microsoft/powershell/7/pwsh), an empty folder per run, menu answered 0; scripts from commit a1788a2"
+   "where": "this Mac (bash 3.2.57(1)-release, /usr/local/microsoft/powershell/7/pwsh), an empty scratch (temporary) folder per run, menu answered 0; scripts from commit ac709a6"
   },
   "63c1448ab65b38e5201cedc3d2bd2aa75e0a693d1448416b29c3ea1491e776f6": {
    "also": [],
@@ -884,7 +884,7 @@
    "errors": [],
    "id": "steps.menu-get.do.menu-cli",
    "read_back": "downloaded abstract-sentinel-menu.sh; the menu showed What would you like to do? with items 0 to 9",
-   "recorded": "2026-12-04T23:47Z",
+   "recorded": "2026-12-05T00:18Z",
    "replaced": [
     [
      "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/",
@@ -893,7 +893,7 @@
    ],
    "source": "tools/sentinel-solution/lab/prove_menu_launch.py",
    "status": "passed",
-   "where": "this Mac (bash 3.2.57(1)-release, /usr/local/microsoft/powershell/7/pwsh), an empty folder per run, menu answered 0; scripts from commit a1788a2"
+   "where": "this Mac (bash 3.2.57(1)-release, /usr/local/microsoft/powershell/7/pwsh), an empty scratch (temporary) folder per run, menu answered 0; scripts from commit ac709a6"
   },
   "731a13c7f43714f272a5d7d651e41b93c733805c69c1ff6ce32c61eebc1ac824": {
    "also": [],

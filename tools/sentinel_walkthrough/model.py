@@ -52,7 +52,13 @@ from tools.sentinel_playbook import families  # noqa: E402
 from tools.sentinel_playbook import manual_steps as ms  # noqa: E402
 from tools.sentinel_playbook import settings_ref  # noqa: E402
 
-METHODS = ["template-portal", "template-cli", "template-powershell", "bicep", "manual-portal", "manual-cli", "manual-powershell"]
+METHODS = ["template-portal", "template-cli", "template-powershell", "bicep", "manual-portal", "manual-cli", "manual-powershell", "menu-cli", "menu-powershell"]
+MENU = ["menu-cli", "menu-powershell"]   # the guided menu installers (tools/sentinel-solution/menu); they deploy the template
+RAW_SCRIPTS = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/scripts/"
+MENU_LAUNCH = {
+    "menu-cli": f"curl -fsSLO {RAW_SCRIPTS}abstract-sentinel-menu.sh && bash abstract-sentinel-menu.sh",
+    "menu-powershell": f"Invoke-WebRequest {RAW_SCRIPTS}abstract-sentinel-menu.ps1 -OutFile abstract-sentinel-menu.ps1; ./abstract-sentinel-menu.ps1",
+}
 MANUAL = ["manual-portal", "manual-cli", "manual-powershell"]
 TEMPLATED = ["template-portal", "template-cli", "template-powershell", "bicep"]
 PHASES = ["Prepare", "Azure resources", "Tables and mappings", "Data collection rules", "Content", "Connect Abstract", "Verify"]
@@ -341,7 +347,8 @@ def build_files(out: Path) -> None:
     shutil.rmtree(tmp)
 
     # --- template, form, scripts: copied byte for byte -----------------------------------------------------------------
-    for src in [TEMPLATE, UI, SOLUTION / "scripts/connect-abstract.sh", SOLUTION / "scripts/Install-AbstractSentinel.ps1"]:
+    for src in [TEMPLATE, UI, SOLUTION / "scripts/connect-abstract.sh", SOLUTION / "scripts/Install-AbstractSentinel.ps1",
+                SOLUTION / "scripts/abstract-sentinel-menu.sh", SOLUTION / "scripts/abstract-sentinel-menu.ps1"]:
         shutil.copyfile(src, out / src.name)
     (out / "parameters").mkdir()
     shutil.copyfile(SOLUTION / "parameters.example.json", out / "parameters/parameters.example.json")
@@ -407,6 +414,15 @@ def _register_files(out: Path) -> None:
          "Reads a template deployment's outputs and creates or updates the Azure Sentinel Destination through the Abstract API. Takes the Abstract API key and the client secret from Key Vault or environment variables, never from the command line.",
          "Azure Cloud Shell (Bash) › Manage files › Upload", "bash connect-abstract.sh --resource-group <resource-group> --deployment azure-destination-sentinel-solution --name \"Microsoft Sentinel\" --vendor-account <abstract-vendor-account-id> --dry-run",
          "templates/azure/azure-destination-sentinel-solution/scripts/connect-abstract.sh, byte for byte")
+    _reg("abstract-sentinel-menu.sh", "script",
+         "The guided menu installer for Bash and the Azure CLI: prerequisites, the workspace, the full deployment with the form's choices, one piece at a "
+         "time, the Abstract settings, Check it worked, rerun, and removing what it created. It previews every change and asks before it.",
+         "Azure Cloud Shell (Bash): run the one-line command of the step Get the menu installer", MENU_LAUNCH["menu-cli"],
+         "templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.sh, byte for byte")
+    _reg("abstract-sentinel-menu.ps1", "script",
+         "The guided menu installer for PowerShell 7 and the Az module, with the same menu as the Bash one.",
+         "Azure Cloud Shell (PowerShell): run the one-line command of the step Get the menu installer", MENU_LAUNCH["menu-powershell"],
+         "templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.ps1, byte for byte")
     _reg("Install-AbstractSentinel.ps1", "script",
          "The solution's guided installer (PowerShell 7.2 with the Azure CLI signed in): it deploys azuredeploy.json, asking Quick, Standard or Advanced questions, previews with what-if, and writes the settings Abstract needs. Upload azuredeploy.json beside it in a folder named for the script's ../azuredeploy.json path.",
          "Azure Cloud Shell (PowerShell) › Manage files › Upload",
@@ -976,8 +992,26 @@ def steps() -> list[dict]:
             "template-portal": before["manual-portal"],
             "template-cli": dict(before["manual-cli"], note="The settings block of the step-by-step guide; the app step below reads $APP_NAME and $KV from it."),
             "bicep": dict(before["manual-cli"], note="The settings block of the step-by-step guide; the app step below reads $APP_NAME and $KV from it."),
-            "template-powershell": dict(before["manual-powershell"], note="The settings block of the step-by-step guide; the app step below reads $AppName and $Kv from it.")},
+            "template-powershell": dict(before["manual-powershell"], note="The settings block of the step-by-step guide; the app step below reads $AppName and $Kv from it."),
+            **{k: new_variant("portal", clicks=[
+                "Open the Azure portal and select <b>Cloud Shell</b> in the top bar. Choose <b>" + ("Bash" if k == "menu-cli" else "PowerShell") + "</b>.",
+                "Cloud Shell is signed in as you. On your own machine instead, sign in first with " + ("<code>az login</code>" if k == "menu-cli" else "<code>Connect-AzAccount</code>") + ".",
+                "Check you hold Owner, or Contributor and User Access Administrator, on the resource group: menu item 1 checks it for you."],
+                source="tools/sentinel-solution/menu (the menu's prerequisites check)", done="Cloud Shell is open and signed in.",
+                why_new="Written for the menu installers.") for k in MENU}},
         advanced=m["before"]["intro"])
+
+    add(id="menu-get", title="Get the menu installer", phase="Prepare", applies_when=M(*MENU), needs=["before"],
+        why="One command downloads the menu installer and starts it. It shows the Abstract Security banner and a numbered menu; every question explains itself and offers a default.",
+        do={k: {"kind": "cli" if k == "menu-cli" else "powershell", "shell": "bash" if k == "menu-cli" else "pwsh", "code": MENU_LAUNCH[k],
+                "provenance": NOT_RUN, "verified": False, "source": "tools/sentinel-solution/menu/build_menus.py",
+                "why_unverified": "Proven by proof.json.", "done_when": "the menu shows <b>What would you like to do?</b> with items 0 to 9."} for k in MENU},
+        downloads=[_dl("abstract-sentinel-menu.sh", applies_when=M("menu-cli")), _dl("abstract-sentinel-menu.ps1", applies_when=M("menu-powershell"))],
+        advanced=("<p>The menu works from the one file: it reads the templates from the public repository. A clone of the repository, or a downloaded "
+                  "templates folder, works too: run the script from its scripts folder and it uses the templates beside it.</p>"
+                  "<p>Every item can also run without questions, for a pipeline: <code>--non-interactive --yes --action deploy</code> with the choices as "
+                  "options (<code>-NonInteractive -Yes -Action deploy</code> in PowerShell). <code>--help</code> lists every option. Each run writes a log "
+                  "file beside you; no secret is written to it.</p>"))
 
     s2 = arm_h["s2"]
     add(id="get-template", title="Get the template", phase="Prepare", applies_when=M(*FILE_METHODS),
@@ -1015,10 +1049,29 @@ def steps() -> list[dict]:
     add(id="app", title="Register the Abstract app in Entra and create its secret", phase="Prepare", applies_when=True, needs=["before"],
         why=m["app"]["why"],
         do={**app, "template-portal": app["manual-portal"], "template-cli": app["manual-cli"], "bicep": app["manual-cli"],
-            "template-powershell": app["manual-powershell"]},
+            "template-powershell": app["manual-powershell"], "menu-cli": app["manual-cli"], "menu-powershell": app["manual-powershell"]},
         screenshots=_shots(m["app"]["portal"], "sentinel-manual"), sets=["principalId"],
         advanced="".join(f"<p>{n}</p>" for n in m["app"].get("notes", [])) + f"<p>{obj_id}</p>",
-        done_extra={"methods": TEMPLATED, "text": obj_id})
+        done_extra={"methods": TEMPLATED + MENU, "text": obj_id})
+
+    menu_items = [
+        "Choose <b>1</b>, Check prerequisites: sign-in, the subscription, your roles and the resource providers. It offers to register a provider that is missing.",
+        "Choose <b>3</b>, Full deployment. It asks for the resource group (created if new) and the workspace (an existing one with Microsoft Sentinel, or a new one).",
+        "Answer each question: what to set up, the Abstract app's Object ID, the vendors, the families with their own rule, Store each event once, ASIM, the data lake, "
+        "the Content hub solutions, the content and the playbooks. Each says what it does and offers a default; press Enter to keep it.",
+        "Read the summary and the preview (what-if): Azure lists what it would create or change. Nothing changes until you answer <b>y</b> to Go ahead.",
+        "The menu deploys and prints the endpoint, the rule ID and the stream. Choose <b>6</b>, Check it worked, once Abstract sends.",
+        "Choose <b>4</b>, Deploy one piece, to add one vendor or family rule, an analytics rule, a hunting query, the workbook, a playbook, Content hub solutions or "
+        "the Abstract destination later. Choose <b>8</b> to remove what it created."]
+    add(id="menu-deploy", title="Run the full deployment from the menu", phase="Azure resources", applies_when=M(*MENU), needs=["menu-get", "app"],
+        why="The menu asks the same questions as the Deploy to Azure form, previews the changes, and deploys the same template.",
+        do={k: new_variant("portal", clicks=menu_items, source="tools/sentinel-solution/menu/src", done="the menu prints Deployment azure-destination-sentinel-solution succeeded.",
+                           why_new="Written for the menu installers.") for k in MENU},
+        sets=[e["parameter"] for e in param_map()],
+        advanced=("<p>The deployment is named <code>azure-destination-sentinel-solution</code>, as with the form, so menu item 7, Rerun or update, reads your last "
+                  "answers back as the defaults. Item 5 writes the Abstract settings file from the rules it finds.</p>"
+                  "<p>Scripted, the same deployment is one line, for example <code>bash abstract-sentinel-menu.sh --non-interactive --yes --action deploy "
+                  "--resource-group &lt;resource-group&gt; --workspace &lt;workspace&gt; --vendors okta,csl-cef --store-once</code>.</p>"))
 
     # appMode CreateWithScript: the identity the deployment script registers the app as. Shown only with that option.
     is_cws = {"all": [IS_TEMPLATE, {"options.appMode": ["CreateWithScript"]}]}
@@ -1342,11 +1395,15 @@ def steps() -> list[dict]:
             "template-portal": dict(manual_variant("destination", "portal"), note="Use the deployment's Outputs page for the endpoint and the rule ID."),
             "template-cli": arm_variant("cli", "s6", 0, "the script ends with Wrote ./abstract-sentinel-settings.csv and ./abstract-sentinel-settings.json; with lane families it reports one destination per rule.", LAB),
             "bicep": arm_variant("cli", "s6", 0, "the script ends with Wrote ./abstract-sentinel-settings.csv and ./abstract-sentinel-settings.json; with lane families it reports one destination per rule.", LAB),
-            "template-powershell": arm_variant("powershell", "s7", 1, "the cmdlet prints tenant_id, data_collection_endpoint, data_collection_rule_id and log_stream_name.", LEARN)},
+            "template-powershell": arm_variant("powershell", "s7", 1, "the cmdlet prints tenant_id, data_collection_endpoint, data_collection_rule_id and log_stream_name.", LEARN),
+            **{k: new_variant("portal", clicks=["In the menu, choose <b>5</b>, Print the Abstract settings.",
+                                                 "Give the Abstract app's name or its Application (client) ID when it asks."],
+                              source="tools/sentinel-solution/menu/src", done="the menu writes abstract-sentinel-settings.csv and .json, one set of six values per rule.",
+                              why_new="Written for the menu installers.") for k in MENU}},
         downloads=[_dl("get-abstract-settings.sh", applies_when={"method": ["manual-cli", "template-cli", "bicep"]})],
         screenshots=_shots(dest["portal"], "sentinel-manual"),
         advanced=(dest.get("after", "") + "<p>For a lane family rule add <code>--dcr abstract-dcr-&lt;family&gt;</code> to the by-hand script: the files then hold one set of six rows per rule.</p>"))
-    S[-1]["needs_by_method"] = {k: ["template-outputs"] for k in TEMPLATED}
+    S[-1]["needs_by_method"] = {**{k: ["template-outputs"] for k in TEMPLATED}, **{k: ["menu-deploy"] for k in MENU}}
     console = _lis(m["route"]["intro"])
     dest_intro = re.search(r"<p>In Abstract: (.*?)</p>", dest["intro"], re.S).group(1)
     add(id="abstract-destination", title="Create the Azure Sentinel Destination in Abstract", phase="Connect Abstract", applies_when=True,
@@ -1671,7 +1728,9 @@ def ingestion_modes() -> list[dict]:
                 "template-cli": f'parameters file: "{param}": {{"value": ...}}', "template-powershell": f'parameters file: "{param}": {{"value": ...}}',
                 "bicep": f'parameters file: "{param}": {{"value": ...}}',
                 "manual-portal": f"step {manual_step}: {manual_note}", "manual-cli": f"step {manual_step}: {manual_note}",
-                "manual-powershell": f"step {manual_step}: {manual_note}"}
+                "manual-powershell": f"step {manual_step}: {manual_note}",
+                **{k: ("the menu's Data lake question in the full deployment" if param in ("lakeTableName", "lakeCategories") else
+                       "not asked by the menu, which keeps the template default; set it with the form or a parameters file") for k in MENU}}
     for v in t["customTablePlan"]["allowedValues"]:
         out.append({"id": f"table-plan-{v.lower()}", "what": f"AbstractEventLogs_CL on table plan {v}", "parameter": "customTablePlan", "value": v,
                     "stated": _desc("customTablePlan"),
@@ -1821,7 +1880,7 @@ def build(out: Path = OUT) -> Path:
         "schema_version": 1,
         "title": "Set up Abstract in Microsoft Sentinel",
         "generated_by": "python -m tools.sentinel_walkthrough.model",
-        "methods": METHODS, "method_groups": {"manual": MANUAL, "template": TEMPLATED}, "phases": PHASES,
+        "methods": METHODS, "method_groups": {"manual": MANUAL, "template": TEMPLATED, "menu": MENU}, "phases": PHASES,
         "questions": questions(), "default_answers": default_answers(), "param_map": param_map(),
         "steps": S, "files": files, "assembly": assembly(),
         "content_fills": {"tokens": {NATIVE_TOKEN: "compact JSON array of lane names", ASIM_TOKEN: "true or false"},

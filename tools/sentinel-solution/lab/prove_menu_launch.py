@@ -78,7 +78,7 @@ def main(argv=None) -> int:
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{srv.server_address[1]}"
     commit = subprocess.run(["git", "-C", str(REPO), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
-    where = f"this Mac (bash {platform_bash()}, {a.pwsh}), an empty folder per run, menu answered 0; scripts from commit {commit}"
+    where = f"this Mac (bash {platform_bash()}, {a.pwsh}), an empty scratch (temporary) folder per run, menu answered 0; scripts from commit {commit}"
     replaced = [["https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/", "a local web server serving this checkout at the same paths "
                  "(the public repository gets the menus when the owner publishes it)"]]
     results = {}
