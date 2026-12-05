@@ -711,3 +711,52 @@ Describe 'the destination step gets the Abstract key before it makes a client se
         }
     }
 }
+
+Describe 'content remove of an item whose deployment made more than one resource (evidence 558)' {
+    BeforeEach { New-TestState }
+    It 'previews and deletes each resource instead of stopping on a nested list of ids' {
+        InModuleScope AbstractSentinel {
+            $rg = '/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.OperationalInsights/workspaces/ws'
+            $a = "$rg/savedSearches/AbstractSecurityParserA"; $b = "$rg/savedSearches/AbstractSecurityParserB"
+            $item = [pscustomobject]@{ id = 'parser'; label = 'Parser'; section = 'content'; deployment = 'abstract-piece-parser'; kind = 'template'
+                own = @([pscustomobject]@{ type = 'Microsoft.OperationalInsights/workspaces/savedSearches' }) }
+            $dep = [pscustomobject]@{ properties = [pscustomobject]@{ outputResources = @([pscustomobject]@{ id = $a }, [pscustomobject]@{ id = $b }) } }
+            Mock Connect-AbsAzure { }
+            Mock Get-AbsTemplateStatus { [pscustomobject]@{ State = 'installed'; Deployment = $dep } }
+            Mock Get-AbsArm { [pscustomobject]@{ id = 'x' } }
+            Mock Confirm-AbsChange { $true }
+            Mock Get-AbsDeploymentPath { '/dep' }
+            Mock Invoke-AbsRest { [pscustomobject]@{ Status = 200; Text = '' } }
+            Remove-AbsTemplateItem $item | Should -BeTrue
+            Should -Invoke Invoke-AbsRest -ParameterFilter { $Method -eq 'DELETE' -and $Path -like '*savedSearches*' } -Times 2 -Exactly
+        }
+    }
+}
+
+Describe 'uninstall leaves the data stack whole, as its help says (evidence 558)' {
+    BeforeEach { New-TestState }
+    It 'deletes the content stack and never touches the record of abstract-sentinel-data' {
+        InModuleScope AbstractSentinel {
+            $script:S.NonInteractive = $true
+            $script:S.Settings.resourceGroup = 'rg'
+            Mock Connect-AbsAzure { }
+            Mock Get-AbsStack { if ($Name -eq 'abstract-sentinel-data') { [pscustomobject]@{ properties = [pscustomobject]@{ resources = @() } } } else { [pscustomobject]@{ properties = [pscustomobject]@{ resources = @([pscustomobject]@{ id = '/x/providers/Microsoft.Insights/workbooks/w' }) } } } }
+            Mock Confirm-AbsChange { $true }
+            Mock Invoke-AbsBusy { & $Script }
+            Mock Invoke-AbsRest { [pscustomobject]@{ Status = 200; Text = '' } }
+            Remove-AbsStacks | Should -BeTrue
+            Should -Invoke Invoke-AbsRest -ParameterFilter { $Path -like '*deploymentStacks/abstract-sentinel-data*' } -Times 0 -Exactly
+            Should -Invoke Invoke-AbsRest -ParameterFilter { $Method -eq 'DELETE' -and $Path -like '*deploymentStacks/abstract-sentinel-content-stack*' } -Times 1 -Exactly
+        }
+    }
+    It 'with only the data stack it removes nothing and says the data stack stays' {
+        InModuleScope AbstractSentinel {
+            $script:S.NonInteractive = $true
+            Mock Connect-AbsAzure { }
+            Mock Get-AbsStack { if ($Name -eq 'abstract-sentinel-data') { [pscustomobject]@{ properties = [pscustomobject]@{ resources = @() } } } }
+            Mock Invoke-AbsRest { [pscustomobject]@{ Status = 200; Text = '' } }
+            Remove-AbsStacks | Should -BeTrue
+            Should -Invoke Invoke-AbsRest -Times 0 -Exactly
+        }
+    }
+}

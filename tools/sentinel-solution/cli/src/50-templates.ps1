@@ -241,7 +241,9 @@ function Remove-AbsTemplateItem {
     param([object]$Item)
     Connect-AbsAzure | Out-Null
     $st = Get-AbsTemplateStatus $Item
-    $ids = @(if ($st.Deployment) { Get-AbsOutputResource $st.Deployment })
+    # Get-AbsOutputResource returns its list as one object; unroll it, or a deployment with two or more resources becomes a
+    # single nested entry that a [string] parameter refuses (round 6, evidence 558).
+    [string[]]$ids = @(if ($st.Deployment) { Get-AbsOutputResource $st.Deployment | ForEach-Object { $_ } })
     if (-not $ids.Count) { $ids = @(Get-AbsStackHeld $Item) }
     if ($st.State -eq 'not installed' -and -not $ids.Count) { Write-AbsOk "$($Item.label): no deployment record, nothing to remove."; Add-AbsStep $Item.section $Item.id 'remove' 'ok' 'not installed'; return $true }
     $own = Select-AbsOwned $Item $ids
@@ -331,28 +333,33 @@ function Show-AbsStackDiff {
     $script:S.InMemory["stack-diff:$($Stack.Name)"] = $kept
 }
 function Remove-AbsStacks {
-    # Uninstall: the content stack and what it holds; the data stack is let go (its resources and tables stay).
+    # Uninstall: the content stack and what it holds. The data stack is left whole, record and resources: removing its record
+    # (round 6, evidence 558) left the endpoint and rules with no record that intake remove could delete them through.
     [CmdletBinding(SupportsShouldProcess)]
     param([switch]$Tables)
     Connect-AbsAzure | Out-Null
     $content = Get-AbsStack 'abstract-sentinel-content-stack'; $data = Get-AbsStack 'abstract-sentinel-data'
+    $keepData = 'Keep    stack abstract-sentinel-data and everything it holds (workspace tables, endpoint, rules); intake remove deletes the endpoint and rules'
+    if (-not $content) {
+        if ($data) { Write-AbsInfo 'No content stack in this resource group: nothing to uninstall.'; Write-AbsInfo $keepData.Substring(8) }
+        else { Write-AbsOk 'No Abstract deployment stack in this resource group.' }
+        Add-AbsStep 'intake' 'stacks' 'remove' 'ok' 'no content stack'
+        if ($Tables) { [void](Remove-AbsTables) }
+        return $true
+    }
     $lines = @()
-    if ($content -and $content.properties.PSObject.Properties['resources']) { $lines += @(@($content.properties.resources) | ForEach-Object { 'Delete  ' + ($_.id -replace '^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/', '') }) }
-    if ($data) { $lines += "Keep    every resource of stack abstract-sentinel-data (the stack record is removed, the workspace, tables, endpoint and rules stay)" }
-    if (-not $content -and -not $data) { Write-AbsOk 'No Abstract deployment stack in this resource group.'; return $true }
+    if ($content.properties.PSObject.Properties['resources']) { $lines += @(@($content.properties.resources) | ForEach-Object { 'Delete  ' + ($_.id -replace '^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/', '') }) }
+    if ($data) { $lines += $keepData }
     Show-AbsPlan $lines 'Preview: uninstall (content stack)'
     Write-AbsCheck 'Any change made to these items in Azure (an edited query, tuning, a renamed workbook) is lost with them.'
     if (-not (Confirm-AbsChange 'delete the content stack and its resources')) { return $false }
     if (-not $PSCmdlet.ShouldProcess('abstract-sentinel-content-stack', 'delete stack')) { return $false }
-    $ok = $true
-    foreach ($pair in @(@($content, 'abstract-sentinel-content-stack', 'deleteResources'), @($data, 'abstract-sentinel-data', 'detachAll'))) {
-        if (-not $pair[0]) { continue }
-        $path = "$(Get-AbsRgPath)/providers/Microsoft.Resources/deploymentStacks/$($pair[1])?api-version=2024-03-01&unmanageAction.Resources=$(if ($pair[2] -eq 'deleteResources') { 'delete' } else { 'detach' })"
-        $r = Invoke-AbsBusy "Removing stack $($pair[1])" { Invoke-AbsRest -Method DELETE -Path $path -Wait }
-        if ($r.Status -lt 300 -or $r.Status -eq 404) { Add-AbsRemoved 'deployment-stack' $pair[1]; Write-AbsOk "Stack $($pair[1]) removed ($($pair[2]))" } else { $ok = $false; Write-AbsFail "Stack $($pair[1]): $($r.Status) $($r.Text)" }
-    }
+    $path = "$(Get-AbsRgPath)/providers/Microsoft.Resources/deploymentStacks/abstract-sentinel-content-stack?api-version=2024-03-01&unmanageAction.Resources=delete"
+    $r = Invoke-AbsBusy 'Removing stack abstract-sentinel-content-stack' { Invoke-AbsRest -Method DELETE -Path $path -Wait }
+    $ok = ($r.Status -lt 300 -or $r.Status -eq 404)
+    if ($ok) { Add-AbsRemoved 'deployment-stack' 'abstract-sentinel-content-stack'; Write-AbsOk 'Stack abstract-sentinel-content-stack removed (deleteResources)' } else { Write-AbsFail "Stack abstract-sentinel-content-stack: $($r.Status) $($r.Text)" }
     $script:S.InMemory.Remove('stack-cache') | Out-Null
-    Add-AbsStep 'intake' 'stacks' 'remove' $(if ($ok) { 'changed' } else { 'failed' }) 'content stack deleted, data stack detached'
+    Add-AbsStep 'intake' 'stacks' 'remove' $(if ($ok) { 'changed' } else { 'failed' }) 'content stack deleted, data stack kept'
     if ($Tables) { [void](Remove-AbsTables) }
     return $ok
 }
