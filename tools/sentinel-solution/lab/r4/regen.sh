@@ -7,6 +7,7 @@ PY=.venv/bin/python
 bash tools/sentinel-solution/lab/r3/regen.sh
 $PY tools/sentinel-solution/pieces/build_pieces.py >/dev/null
 $PY tools/sentinel-solution/menu/build_menus.py >/dev/null
+$PY -m tools.sentinel_discovery_page.page >/dev/null
 $PY -m tools.sentinel_walkthrough.model >/dev/null
 $PY -m tools.sentinel_walkthrough.page >/dev/null
 DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib ~/.claude/.venvs/abstract-doc/bin/python -m tools.sentinel_walkthrough.pdf_edition >/dev/null

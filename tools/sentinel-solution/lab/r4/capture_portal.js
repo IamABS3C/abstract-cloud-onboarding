@@ -52,5 +52,6 @@ if (which === 'logicapps') { await page.goto('https://portal.azure.com/#browse/M
   out.push(await fill('Filter for any field...', RG)); await S('logicapps', 10000); return out; }
 if (which === 'wb') { await page.goto(`https://portal.azure.com/#@/resource${args[1]}/workbook`, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(45000);
   await S('wb-first', 3000);
-  for (const t of (args[2] || '').split(',').filter(Boolean)) { const [label, name] = t.split('='); out.push(label + ':' + await click(label)); await S(name, 30000); } return out; }
+  for (const t of (args[2] || '').split(',').filter(Boolean)) { const [label, name] = t.split('='); if (label.startsWith('...')) { await page.mouse.click(1433, 523); await page.waitForTimeout(2500); await page.mouse.click(1366, 748); out.push(label); } else out.push(label + ':' + await click(label)); await S(name, 30000); } return out; }
 if (which === 'wblist') { await sentinel('WorkbooksGallery'); await waitText('My workbooks'); await page.waitForTimeout(12000); out.push(await click('My workbooks')); await S('workbooks-list', 10000); return out; }
+if (which === 'autorules') { await sentinel('Automation'); await waitText('Automation rules'); await page.waitForTimeout(15000); await S('automation-rules', 3000); return out; }
