@@ -1137,12 +1137,13 @@
    "id": "playbook-enrich",
    "group": "playbook",
    "label": "Playbook Abstract-Enrich-Incident",
-   "what": "The Logic App Abstract-Enrich-Incident with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. Set the Abstract API key on its Abstract connection afterwards (API connections, abstractsecurity-Abstract-Enrich-Incident, Edit API connection), and grant its managed identity Microsoft Sentinel Responder on the workspace.",
-   "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
+   "what": "The Logic App Abstract-Enrich-Incident with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. Its managed identity gets Microsoft Sentinel Responder on the workspace. With the Key Vault secret URI of the Abstract API key (a vault in this resource group), the deployment also sets the key on its Abstract connection, abstractsecurity-Abstract-Enrich-Incident, and gives the identity Key Vault Secrets User on that secret.",
+   "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group. Owner, or User Access Administrator, on the resource group for the role grants.",
    "inputs": [
     "workspace",
     "abstractVendorAccountId",
-    "keyVaultSecretUri"
+    "keyVaultSecretUri",
+    "grantPlaybookRoles"
    ],
    "template": "_pieces/azure-destination-sentinel-solution/playbook-enrich/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/playbook-enrich/createUiDefinition.json",
@@ -1155,12 +1156,13 @@
    "id": "playbook-verdict",
    "group": "playbook",
    "label": "Playbook Abstract-Verdict",
-   "what": "The Logic App Abstract-Verdict with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. Set the Abstract API key on its Abstract connection afterwards (API connections, abstractsecurity-Abstract-Verdict, Edit API connection), and grant its managed identity Microsoft Sentinel Responder on the workspace.",
-   "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
+   "what": "The Logic App Abstract-Verdict with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. Its managed identity gets Microsoft Sentinel Responder on the workspace. With the Key Vault secret URI of the Abstract API key (a vault in this resource group), the deployment also sets the key on its Abstract connection, abstractsecurity-Abstract-Verdict, and gives the identity Key Vault Secrets User on that secret.",
+   "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group. Owner, or User Access Administrator, on the resource group for the role grants.",
    "inputs": [
     "workspace",
     "abstractVendorAccountId",
-    "keyVaultSecretUri"
+    "keyVaultSecretUri",
+    "grantPlaybookRoles"
    ],
    "template": "_pieces/azure-destination-sentinel-solution/playbook-verdict/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/playbook-verdict/createUiDefinition.json",
@@ -1173,12 +1175,13 @@
    "id": "playbook-tune",
    "group": "playbook",
    "label": "Playbook Abstract-Tune-At-Source",
-   "what": "The Logic App Abstract-Tune-At-Source with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. Set the Abstract API key on its Abstract connection afterwards (API connections, abstractsecurity-Abstract-Tune-At-Source, Edit API connection), and grant its managed identity Microsoft Sentinel Responder on the workspace.",
-   "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
+   "what": "The Logic App Abstract-Tune-At-Source with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. Its managed identity gets Microsoft Sentinel Responder on the workspace. With the Key Vault secret URI of the Abstract API key (a vault in this resource group), the deployment also sets the key on its Abstract connection, abstractsecurity-Abstract-Tune-At-Source, and gives the identity Key Vault Secrets User on that secret.",
+   "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group. Owner, or User Access Administrator, on the resource group for the role grants.",
    "inputs": [
     "workspace",
     "abstractVendorAccountId",
-    "keyVaultSecretUri"
+    "keyVaultSecretUri",
+    "grantPlaybookRoles"
    ],
    "template": "_pieces/azure-destination-sentinel-solution/playbook-tune/azuredeploy.json",
    "form": "_pieces/azure-destination-sentinel-solution/playbook-tune/createUiDefinition.json",

@@ -362,10 +362,18 @@ def content_form(t: dict, title: str) -> dict:
         els += [text_box("vendorAccount", "Abstract vendor account ID", "Selects your tenant in Abstract. Leave empty to set it later in the playbook's parameters.", "",
                          False, "^[A-Za-z0-9_-]{0,64}$", "Letters, digits, hyphens or underscores."),
                 text_box("secretUri", "Key Vault secret URI of the Abstract API key (optional)",
-                         "For example https://<vault>.vault.azure.net/secrets/abstract-api-key?api-version=7.4. Leave empty to set it later.", "", False,
+                         "For example https://<vault>.vault.azure.net/secrets/abstract-api-key?api-version=7.4. "
+                         + ("The vault must be in this resource group with Azure Resource Manager for template deployment on; the deployment "
+                            "sets the key on the playbook's Abstract connection from it. " if "grantPlaybookRoles" in p else "")
+                         + "Leave empty to set it later.", "", False,
                          "^$|^https://.+/secrets/.+$", "Paste the secret's URI, or leave it empty.")]
         out["abstractVendorAccountId"] = "[steps('options').vendorAccount]"
         out["keyVaultSecretUri"] = "[steps('options').secretUri]"
+    if "grantPlaybookRoles" in p:
+        els.append(check_box("grantRoles", "Grant the playbook's roles",
+                             "Microsoft Sentinel Responder on the workspace and, with a secret URI, Key Vault Secrets User on that secret, for the "
+                             "playbook's managed identity. Needs Owner or User Access Administrator. Off when it already holds them.", True))
+        out["grantPlaybookRoles"] = "[steps('options').grantRoles]"
     if "abstractBaseUrl" in p:
         els.append(text_box("baseUrl", "Abstract API address", "The address of the Abstract API. Keep the default unless Abstract gives you another.",
                             "https://api.abstractsecurity.app", True, "^https://[^\\s]+$", "Use an https:// address."))
@@ -395,6 +403,55 @@ def hub_piece(option: str, ids: list[str], names: list[str]) -> dict:
     p["workspaceLocation"]["defaultValue"] = "[resourceGroup().location]"
     p["workspaceName"]["metadata"] = {"description": "Name of the Microsoft Sentinel workspace, in this resource group."}
     t["metadata"] = {"description": f"Installs the Microsoft Content hub solutions for {label_of(option)}: {', '.join(names)}."}
+    return t
+
+
+def playbook_access(t: dict, key: str, pname: str) -> dict:
+    """What the universal template gives a playbook beyond its content, cut from the same compiled modules
+    (playbook-grants.bicep, playbook-connections.bicep):
+      - Microsoft Sentinel Responder on the workspace for its managed identity, so it can comment on and update incidents;
+      - with keyVaultSecretUri naming a vault in this resource group: Key Vault Secrets User on that secret, and the Abstract
+        API key set on its Abstract connection through a Key Vault reference (the value never enters the deployment's
+        inputs, outputs or history; the vault needs Azure Resource Manager for template deployment on).
+    Without both, a test run fails at its first Abstract call (401) and cannot write its failure comment (lab evidence 307, 329)."""
+    t = copy.deepcopy(t)
+    p = t["parameters"]
+    p["grantPlaybookRoles"] = {"type": "bool", "defaultValue": True, "metadata": {"description": (
+        "Grant the playbook's managed identity Microsoft Sentinel Responder on the workspace and, with keyVaultSecretUri, Key Vault "
+        "Secrets User on that secret. Needs Owner or User Access Administrator here. Turn it off when the identity already holds them.")}}
+    p["keyVaultSecretUri"]["metadata"] = {"description": (
+        "Key Vault secret URI of the Abstract API key, for example https://<vault>.vault.azure.net/secrets/abstract-api-key?api-version=7.4. "
+        "The vault must be in this resource group with Azure Resource Manager for template deployment on: the deployment sets the key on "
+        "the playbook's Abstract connection from it. Empty: the playbook only adds an incident comment that no key is set.")}
+    v = t.setdefault("variables", {})
+    uri = "parameters('keyVaultSecretUri')"
+    v["playbookKeyGiven"] = f"[not(empty({uri}))]"
+    v["playbookKeyVaultName"] = f"[if(empty({uri}), 'unused-key-vault', first(split(last(split({uri}, '://')), '.')))]"
+    v["playbookKeySecretName"] = f"[if(empty({uri}), 'unused-secret', first(split(first(split(last(split({uri}, '/secrets/')), '?')), '/')))]"
+    deployment = f"abstract-playbook-{key}"
+    principal = f"[reference(resourceId('Microsoft.Resources/deployments', '{deployment}'), '2021-04-01').outputs.principalId.value]"
+    t["resources"].append({
+        "type": "Microsoft.Resources/deployments", "apiVersion": "2021-04-01", "name": f"{deployment}-grants",
+        "condition": "[parameters('grantPlaybookRoles')]",
+        "dependsOn": [f"[resourceId('Microsoft.Resources/deployments', '{deployment}')]"],
+        "properties": {"mode": "Incremental", "expressionEvaluationOptions": {"scope": "inner"},
+                       "parameters": {"workspaceName": {"value": "[parameters('workspace')]"},
+                                      "keyVaultName": {"value": "[variables('playbookKeyVaultName')]"},
+                                      "secretName": {"value": "[variables('playbookKeySecretName')]"},
+                                      "grantResponder": {"value": True},
+                                      "grantSecretsUser": {"value": "[variables('playbookKeyGiven')]"},
+                                      "playbooks": {"value": f"[createArray(createObject('name', '{pname}', 'principalId', {principal[1:-1]}))]"}},
+                       "template": module("abstract-sentinel-playbook-grants")}})
+    t["resources"].append({
+        "type": "Microsoft.Resources/deployments", "apiVersion": "2021-04-01", "name": f"{deployment}-key",
+        "condition": "[variables('playbookKeyGiven')]",
+        "dependsOn": [f"[resourceId('Microsoft.Resources/deployments', '{deployment}')]"],
+        "properties": {"mode": "Incremental", "expressionEvaluationOptions": {"scope": "inner"},
+                       "parameters": {"location": {"value": f"[parameters('{'location' if 'location' in p else 'workspaceLocation'}')]"},
+                                      "playbooks": {"value": [pname]},
+                                      "apiKey": {"reference": {"keyVault": {"id": "[resourceId('Microsoft.KeyVault/vaults', variables('playbookKeyVaultName'))]"},
+                                                               "secretName": "[variables('playbookKeySecretName')]"}}},
+                       "template": module("abstract-sentinel-playbook-connections")}})
     return t
 
 
@@ -613,12 +670,14 @@ def build() -> tuple[dict[Path, str], dict, dict]:
         "A resource group. No workspace needed.", ["location", "abstractBaseUrl"], kind="connector")
     for key, pname in bf.PLAYBOOKS:
         pb = find(pairs, lambda r, k=key: r["type"] == "Microsoft.Resources/deployments" and r["name"] == f"abstract-playbook-{k}")
-        tpl = content_template(flat(connector + pb), pname)
+        tpl = playbook_access(content_template(flat(connector + pb), pname), key, pname)
         add(f"playbook-{key}", "playbook", f"Playbook {pname}",
             f"The Logic App {pname} with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. "
-            "Set the Abstract API key on its Abstract connection afterwards (API connections, abstractsecurity-" + pname + ", Edit API connection), "
-            "and grant its managed identity Microsoft Sentinel Responder on the workspace.",
-            tpl, content_form(tpl, pname), ws_needs, ["workspace", "abstractVendorAccountId", "keyVaultSecretUri"], kind="playbook", playbook=pname)
+            "Its managed identity gets Microsoft Sentinel Responder on the workspace. With the Key Vault secret URI of the Abstract API key "
+            "(a vault in this resource group), the deployment also sets the key on its Abstract connection, abstractsecurity-" + pname
+            + ", and gives the identity Key Vault Secrets User on that secret.",
+            tpl, content_form(tpl, pname), ws_needs + " Owner, or User Access Administrator, on the resource group for the role grants.",
+            ["workspace", "abstractVendorAccountId", "keyVaultSecretUri", "grantPlaybookRoles"], kind="playbook", playbook=pname)
     # Content hub sets
     for opt, entry in HUB.items():
         ids = entry.get("contentIds") or []

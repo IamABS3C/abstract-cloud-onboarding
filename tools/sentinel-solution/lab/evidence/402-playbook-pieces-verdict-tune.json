@@ -1,0 +1,10 @@
+{
+  "piece": "abstract-piece-playbook-verdict",
+  "roleAssignments": 2,
+  "state": "Succeeded"
+}
+{
+  "piece": "abstract-piece-playbook-tune",
+  "roleAssignments": 2,
+  "state": "Succeeded"
+}

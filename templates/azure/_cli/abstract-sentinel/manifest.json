@@ -15,7 +15,7 @@
  "files": [
   {
    "path": "AbstractSentinel.psm1",
-   "sha256": "449b70953a0d15f8266810e4e20ae97743643b4e595306416ec94aa0fe327733"
+   "sha256": "020f5f4dd6d13030792d750ad922ac73f2880d359a09e63edb365c9fb8e2baf3"
   },
   {
    "path": "AbstractSentinel.psd1",
@@ -441,7 +441,7 @@
    "what": "The full template with the choices in your settings: Azure resources, content and playbooks, the same as the portal form.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "4497aed312e8e9547fc7aaae269373215945e5b0daa6a8852b5d8da2b45d24c7",
+   "sha256": "d3a4b47052a03c7c21147fd944a49492e6c7acd7c8804f946127d292f57fe3cd",
    "deployment": "azure-destination-sentinel-solution",
    "inputs": [],
    "own": [
@@ -946,7 +946,7 @@
    "what": "The Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule with its transformations, and the vendor, ASIM and lake routes in your settings.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "4497aed312e8e9547fc7aaae269373215945e5b0daa6a8852b5d8da2b45d24c7",
+   "sha256": "d3a4b47052a03c7c21147fd944a49492e6c7acd7c8804f946127d292f57fe3cd",
    "deployment": "abstract-sentinel-intake",
    "inputs": [],
    "own": [
@@ -1416,7 +1416,7 @@
    "what": "The data connector page, the ASim_AbstractEvent parser, analytics rules (installed off), hunting queries, the workbook and the incident-labelling automation rule.",
    "needs": "Contributor on the resource group, and the Data collection item installed.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "4497aed312e8e9547fc7aaae269373215945e5b0daa6a8852b5d8da2b45d24c7",
+   "sha256": "d3a4b47052a03c7c21147fd944a49492e6c7acd7c8804f946127d292f57fe3cd",
    "deployment": "abstract-sentinel-content",
    "inputs": [],
    "own": [
@@ -4421,7 +4421,7 @@
    "what": "The four Abstract workbooks, linked to each other: Operations, Detection & Response, Cost & Value, and Discovery & Assessment. Installs the parser the beforehand two call.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/workbook/azuredeploy.json",
-   "sha256": "d9ee17347eadd002c80577767b2f983a2f7efd250674cecbec6c6e40f14695c8",
+   "sha256": "c4c269bd8675c08a67619171c8b6fe72528ddf72656975b275b19eedaa0118ef",
    "deployment": "abstract-piece-workbook",
    "inputs": [
     "workspace"
@@ -4586,7 +4586,7 @@
    "what": "The Abstract Cost & Value workbook on its own. Links to the other three open once they are installed too.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/workbook-cost-value/azuredeploy.json",
-   "sha256": "359da5ee14186b69b4b6895201e8624101e7ca2737f5b90f8e555f3ffcf22831",
+   "sha256": "a7fa6fe307dff1ee6f59cf46c6a3268f4a0e85b6fbbdbed358f5957767e8c30e",
    "deployment": "abstract-piece-workbook-cost-value",
    "inputs": [
     "workspace"
@@ -4668,7 +4668,7 @@
    "what": "The codeless connector that polls the Abstract API into AbstractInsights_CL, AbstractRules_CL, AbstractVolume_CL and AbstractMttx_CL. After it installs, open Data connectors, pick Abstract Security (API connector) and add your Abstract vendor account and API key.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/api-connector/azuredeploy.json",
-   "sha256": "12295fc58e6a86bbe63bfeaa8b7df59024ab8ace748f82974b0e47772b0952dd",
+   "sha256": "a62432e45da580f8cf9f077230a850b823752c3ba397be1c6019af76afb08bb3",
    "deployment": "abstract-piece-api-connector",
    "inputs": [
     "workspace"
@@ -4767,15 +4767,16 @@
    "kind": "template",
    "group": "playbook",
    "label": "Playbook Abstract-Enrich-Incident",
-   "what": "The Logic App Abstract-Enrich-Incident with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. Set the Abstract API key on its Abstract connection afterwards (API connections, abstractsecurity-Abstract-Enrich-Incident, Edit API connection), and grant its managed identity Microsoft Sentinel Responder on the workspace.",
-   "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
+   "what": "The Logic App Abstract-Enrich-Incident with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. Its managed identity gets Microsoft Sentinel Responder on the workspace. With the Key Vault secret URI of the Abstract API key (a vault in this resource group), the deployment also sets the key on its Abstract connection, abstractsecurity-Abstract-Enrich-Incident, and gives the identity Key Vault Secrets User on that secret.",
+   "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group. Owner, or User Access Administrator, on the resource group for the role grants.",
    "template": "_pieces/azure-destination-sentinel-solution/playbook-enrich/azuredeploy.json",
-   "sha256": "defab77e88cb448998fe0d1af125b42aa768fa0602982c55394c912043f21dd5",
+   "sha256": "79fa43db468fffc62387d92e5dff932b83c20f4a82d753e3ab31e029887d6949",
    "deployment": "abstract-piece-playbook-enrich",
    "inputs": [
     "workspace",
     "abstractVendorAccountId",
-    "keyVaultSecretUri"
+    "keyVaultSecretUri",
+    "grantPlaybookRoles"
    ],
    "own": [
     {
@@ -4784,6 +4785,9 @@
     },
     {
      "type": "Microsoft.Logic/workflows"
+    },
+    {
+     "type": "Microsoft.Authorization/roleAssignments"
     },
     {
      "type": "Microsoft.Web/connections"
@@ -4841,6 +4845,13 @@
      "default": null,
      "required": false,
      "description": ""
+    },
+    {
+     "name": "grantPlaybookRoles",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "description": ""
     }
    ]
   },
@@ -4850,15 +4861,16 @@
    "kind": "template",
    "group": "playbook",
    "label": "Playbook Abstract-Verdict",
-   "what": "The Logic App Abstract-Verdict with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. Set the Abstract API key on its Abstract connection afterwards (API connections, abstractsecurity-Abstract-Verdict, Edit API connection), and grant its managed identity Microsoft Sentinel Responder on the workspace.",
-   "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
+   "what": "The Logic App Abstract-Verdict with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. Its managed identity gets Microsoft Sentinel Responder on the workspace. With the Key Vault secret URI of the Abstract API key (a vault in this resource group), the deployment also sets the key on its Abstract connection, abstractsecurity-Abstract-Verdict, and gives the identity Key Vault Secrets User on that secret.",
+   "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group. Owner, or User Access Administrator, on the resource group for the role grants.",
    "template": "_pieces/azure-destination-sentinel-solution/playbook-verdict/azuredeploy.json",
-   "sha256": "ba2fea21faf38a69f171af0c96b959f42aec7940d3186474e712dcae026438c2",
+   "sha256": "6fd7950505d7d81c2582593466a70acb69aacba97f641c19eb8a3c3b574906e4",
    "deployment": "abstract-piece-playbook-verdict",
    "inputs": [
     "workspace",
     "abstractVendorAccountId",
-    "keyVaultSecretUri"
+    "keyVaultSecretUri",
+    "grantPlaybookRoles"
    ],
    "own": [
     {
@@ -4867,6 +4879,9 @@
     },
     {
      "type": "Microsoft.Logic/workflows"
+    },
+    {
+     "type": "Microsoft.Authorization/roleAssignments"
     },
     {
      "type": "Microsoft.Web/connections"
@@ -4931,6 +4946,13 @@
      "default": null,
      "required": false,
      "description": ""
+    },
+    {
+     "name": "grantPlaybookRoles",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "description": ""
     }
    ]
   },
@@ -4940,15 +4962,16 @@
    "kind": "template",
    "group": "playbook",
    "label": "Playbook Abstract-Tune-At-Source",
-   "what": "The Logic App Abstract-Tune-At-Source with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. Set the Abstract API key on its Abstract connection afterwards (API connections, abstractsecurity-Abstract-Tune-At-Source, Edit API connection), and grant its managed identity Microsoft Sentinel Responder on the workspace.",
-   "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group.",
+   "what": "The Logic App Abstract-Tune-At-Source with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. Its managed identity gets Microsoft Sentinel Responder on the workspace. With the Key Vault secret URI of the Abstract API key (a vault in this resource group), the deployment also sets the key on its Abstract connection, abstractsecurity-Abstract-Tune-At-Source, and gives the identity Key Vault Secrets User on that secret.",
+   "needs": "A Log Analytics workspace with Microsoft Sentinel in this resource group. Owner, or User Access Administrator, on the resource group for the role grants.",
    "template": "_pieces/azure-destination-sentinel-solution/playbook-tune/azuredeploy.json",
-   "sha256": "a169007f5dbddc4fd4a7f5e99110cd833cc457f3a660c5a601ec15c216607ab9",
+   "sha256": "51c6a08eec86517412ca379a71738e4319d097e981a7c14f35a0c9819e6caa8f",
    "deployment": "abstract-piece-playbook-tune",
    "inputs": [
     "workspace",
     "abstractVendorAccountId",
-    "keyVaultSecretUri"
+    "keyVaultSecretUri",
+    "grantPlaybookRoles"
    ],
    "own": [
     {
@@ -4957,6 +4980,9 @@
     },
     {
      "type": "Microsoft.Logic/workflows"
+    },
+    {
+     "type": "Microsoft.Authorization/roleAssignments"
     },
     {
      "type": "Microsoft.Web/connections"
@@ -5005,6 +5031,13 @@
      "name": "workspaceLocation",
      "type": "string",
      "default": null,
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "grantPlaybookRoles",
+     "type": "bool",
+     "default": true,
      "required": false,
      "description": ""
     }

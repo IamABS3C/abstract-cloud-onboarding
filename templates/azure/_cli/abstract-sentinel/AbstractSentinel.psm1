@@ -1200,12 +1200,25 @@ function Install-AbsVault {
         $s.keyVault.name = Read-AbsValue 'Key Vault name (3-24 letters, digits, hyphens; unique in Azure)' "abs-sentinel-$seed" '^[A-Za-z][A-Za-z0-9-]{1,22}[A-Za-z0-9]$' 'Use 3 to 24 letters, digits or hyphens, starting with a letter.'
     }
     $v = Get-AbsArm "$(Get-AbsVaultPath)?api-version=2023-07-01"
-    if ($v) { Write-AbsOk "Key Vault $($v.name) is there; it is used as it is."; Add-AbsStep 'playbooks' 'keyvault' 'install' 'ok' 'existing'; return $true }
+    if ($v) {
+        # The playbook pieces set the API key on each playbook's Abstract connection through a Key Vault reference, which
+        # needs Azure Resource Manager for template deployment on the vault.
+        if (-not $v.properties.enabledForTemplateDeployment) {
+            if (Get-AbsTagged $v) {
+                $pr = Invoke-AbsRest -Method PATCH -Path "$(Get-AbsVaultPath)?api-version=2023-07-01" -Body @{ properties = @{ enabledForTemplateDeployment = $true } } -Wait
+                if ($pr.Status -ge 300) { Write-AbsFail "Azure refused template deployment access on $($v.name): $($pr.Text)"; Add-AbsStep 'playbooks' 'keyvault' 'install' 'failed' 'template deployment access refused'; return $false }
+                Write-AbsOk "Key Vault $($v.name): turned on Azure Resource Manager for template deployment, so the playbooks get the API key."
+            } else {
+                Write-AbsCheck "Key Vault $($v.name) has Azure Resource Manager for template deployment off: the playbooks cannot get the API key from it. Turn it on in the vault's Access configuration."
+            }
+        }
+        Write-AbsOk "Key Vault $($v.name) is there; it is used as it is."; Add-AbsStep 'playbooks' 'keyvault' 'install' 'ok' 'existing'; return $true
+    }
     $chk = Invoke-AbsRest -Method POST -Path "/subscriptions/$($script:S.Account.SubscriptionId)/providers/Microsoft.KeyVault/checkNameAvailability?api-version=2023-07-01" -Body @{ name = $s.keyVault.name; type = 'Microsoft.KeyVault/vaults' }
     if ($chk.Status -eq 200 -and -not $chk.Json.nameAvailable) { Write-AbsFail "The Key Vault name $($s.keyVault.name) is taken ($($chk.Json.reason)). Choose another name."; Add-AbsStep 'playbooks' 'keyvault' 'install' 'failed' 'name taken'; return $false }
-    Show-AbsPlan @("Create  Key Vault $($s.keyVault.name) in $($s.location): Azure RBAC, soft delete 7 days, tag $($script:TagKey)")
+    Show-AbsPlan @("Create  Key Vault $($s.keyVault.name) in $($s.location): Azure RBAC, soft delete 7 days, template deployment access (for the playbooks' API key), tag $($script:TagKey)")
     if (-not (Confirm-AbsChange "create the Key Vault $($s.keyVault.name)")) { Add-AbsStep 'playbooks' 'keyvault' 'install' 'skipped'; return $false }
-    $body = @{ location = $s.location; tags = @{ $script:TagKey = $script:TagValue }; properties = @{ tenantId = $script:S.Account.TenantId; sku = @{ family = 'A'; name = 'standard' }; enableRbacAuthorization = $true; enableSoftDelete = $true; softDeleteRetentionInDays = 7 } }
+    $body = @{ location = $s.location; tags = @{ $script:TagKey = $script:TagValue }; properties = @{ tenantId = $script:S.Account.TenantId; sku = @{ family = 'A'; name = 'standard' }; enableRbacAuthorization = $true; enableSoftDelete = $true; softDeleteRetentionInDays = 7; enabledForTemplateDeployment = $true } }
     $r = Invoke-AbsRest -Method PUT -Path "$(Get-AbsVaultPath)?api-version=2023-07-01" -Body $body -Wait
     if ($r.Status -ge 300) { Add-AbsStep 'playbooks' 'keyvault' 'install' 'failed' $r.Text; Write-AbsFail "Azure refused the Key Vault: $($r.Text)"; return $false }
     Add-AbsCreated 'keyVault' (Get-AbsVaultPath) $s.keyVault.name

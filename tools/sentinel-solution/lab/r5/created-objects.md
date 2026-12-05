@@ -9,3 +9,7 @@
 | 2026-12-05 06:01 | Azure lab subscription | scratch group abs-r5-ccf-1205 | deleted (az group exists: false) |
 | 2026-12-05 06:05 | Azure lab subscription | scratch group abs-r5-paging-1205 (workspace, Sentinel, API connector package, DCE, DCR, 4 tables, one paging rules poller) | created |
 | 2026-12-05 06:22 | Azure lab subscription | scratch group abs-r5-paging-1205 | deleted (az group exists: false) |
+| 2026-12-05 07:45 | Azure lab subscription | scratch group abs-r5-pb-1205 (playbook piece proof, round 5 finish) | created |
+| 2026-12-05 07:47 | Azure lab subscription | in abs-r5-pb-1205: workspace abs-r5-pb-ws with Sentinel, Key Vault abs5pb8b684a (RBAC, template deployment on), Key Vault Secrets Officer for the signed-in user on it | created (go with the group; the vault is then purged) |
+| 2026-12-05 07:49 | Azure lab subscription | in abs-r5-pb-1205: the playbook-enrich piece alone (deployment abstract-piece-playbook-enrich: Logic App, two connections, the custom connector, two role assignments), Microsoft Sentinel Automation Contributor for Azure Security Insights on the group, a lab analytics rule and its incident | created (go with the group) |
+| 2026-12-05 07:49 | Azure lab subscription | scratch group abs-r5-page-1205 | created |

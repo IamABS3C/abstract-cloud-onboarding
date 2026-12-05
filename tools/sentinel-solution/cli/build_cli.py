@@ -80,7 +80,7 @@ OWN = {
     "workbook": [{"type": "Microsoft.SecurityInsights/metadata", "prefix": "Workbook-"}, {"type": "Microsoft.Insights/workbooks"}],
     "data-connector": [{"type": "Microsoft.SecurityInsights/metadata", "prefix": "DataConnector-"},
                        {"type": "Microsoft.SecurityInsights/dataConnectorDefinitions"}],
-    "playbook": [{"type": "Microsoft.SecurityInsights/metadata", "prefix": "Playbook-"}, {"type": "Microsoft.Logic/workflows"},
+    "playbook": [{"type": "Microsoft.SecurityInsights/metadata", "prefix": "Playbook-"}, {"type": "Microsoft.Logic/workflows"}, {"type": "Microsoft.Authorization/roleAssignments"},
                  {"type": "Microsoft.Web/connections"}],
     "api-connector": [{"type": "Microsoft.SecurityInsights/metadata", "prefix": "DataConnector-"},
                       {"type": "Microsoft.SecurityInsights/dataConnectorDefinitions"}, {"type": "Microsoft.SecurityInsights/contentTemplates"}],
