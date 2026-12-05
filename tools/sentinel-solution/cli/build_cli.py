@@ -300,6 +300,12 @@ def items() -> list[dict]:
          "what": "Run ASTRO Verdict on new Abstract incidents and Tune at source on closed ones. Installed off.",
          "needs": "Microsoft Sentinel Automation Contributor for Azure Security Insights on the resource group (this tool "
                   "reports it when missing and never grants it).", "aliases": []},
+        {"id": "automation-grant", "section": "playbooks", "kind": "rest", "label": "Grant Sentinel permission to run playbooks",
+         "what": "Grants Microsoft Sentinel Automation Contributor to the Azure Security Insights service principal on this "
+                 "resource group, so automation rules can run the playbooks. An opt-in, off by default: the role, principal and "
+                 "scope are shown, your right to assign roles is checked, and it asks before it grants; it is read back after. "
+                 "This tool grants no other role.", "needs": "Owner or User Access Administrator on the resource group, or an "
+                 "administrator runs the az command it prints.", "aliases": []},
         {"id": "playbook-test", "section": "playbooks", "kind": "action", "label": "Test a playbook on a test incident",
          "what": "Creates a test analytics rule that raises one incident, runs the playbook you choose on it, shows the run "
                  "history, then closes the incident and removes the test rule.", "needs": "Microsoft Sentinel Contributor on the workspace.",
@@ -467,8 +473,22 @@ LEGACY = {
 }
 
 
+# The Discovery template's own scripts that became commands of this tool (round 6): same arguments, the same preview
+# without --yes. scripts/build-report.sh stays as it is: it is the code the template's report deployment script runs inside
+# Azure, loaded by main.bicep, not a script a person runs.
+DISCOVERY_SCRIPTS = {
+    bp.DISCOVERY / "deploy.sh": ("discovery deploy", "./deploy.sh RESOURCE_GROUP [--yes] [--parameters workspaceName=NAME | --parameters @file.json]\n"
+                                                "#   parameters.example.json shows one value for each parameter: copy it and pass --parameters @your.json"),
+    bp.DISCOVERY / "scripts" / "teardown.sh": ("discovery remove", "./teardown.sh RESOURCE_GROUP [--yes]"),
+}
+
+
 def legacy() -> dict[Path, str]:
     out = {}
+    src = (SRC / "legacy" / "discovery-script.sh").read_text()
+    for dst, (cmd, usage) in DISCOVERY_SCRIPTS.items():
+        out[dst] = (src.replace("@@NAME@@", dst.name).replace("@@COMMAND@@", cmd).replace("@@USAGE@@", usage)
+                    .replace("@@RAWHOST@@", RAW_HOST).replace("@@RAWPATH@@", RAW_PATH).replace("@@GENERATED@@", GENERATED))
     for dst, (src, menu, what) in LEGACY.items():
         t = (SRC / "legacy" / src).read_text()
         out[dst] = (t.replace("@@NAME@@", dst.name).replace("@@MENU@@", menu).replace("@@WHAT@@", what)

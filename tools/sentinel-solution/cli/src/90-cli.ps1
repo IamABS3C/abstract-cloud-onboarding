@@ -18,9 +18,12 @@ Sections and actions
   workspace  status | install | remove [--items resource-group,workspace,sentinel]
   intake     status | install | update | remove [--items intake,vendor-okta,family-csl,data-connector,solution,...]
   content    status | install | update | remove [--items content,parser,workbook,rules,hunting,hub,...]
-  playbooks  status | install | update | remove | test [--items keyvault,playbook-connector,playbooks,automation-rules] [--playbook NAME]
+  playbooks  status | install | update | remove | test [--items keyvault,playbook-connector,playbooks,automation-rules,automation-grant] [--playbook NAME]
   abstract   status | install | remove | fields [--items abstract-key,abstract-key-new,destination]
-  discovery  status | inventory | assessment | compare | export | install | remove [--items discovery-azure,inventory-workbook]
+  discovery  status | inventory | assessment | compare | export | deploy | report | remove | install [--items ...]
+             deploy: runs the inventory inside Azure (the Discovery template; what-if, then asks). report: downloads the
+             run's report.html, inventory.zip and log. remove: deletes the run, its role assignments and records outside
+             the group, then the group (the old teardown.sh). remove --items discovery-azure,inventory-workbook: one item
   diagnose   reads every part and reports what is installed, data flowing, errors, rule health and playbook runs
              [--defender] also the Defender XDR incidents and alerts that name Abstract
   bundle     zips the logs, the settings (no secrets), every call's correlation id and the deployments' operations
@@ -48,9 +51,12 @@ Options
   --verbose | --debug      say more; --debug shows every Azure call and its correlation id (stderr, and the log)
   --transcript             also write a transcript of the session (secrets removed) beside the log
   --banner compact|default|full   the banner layout (default: by terminal width)
+  --start SECTION          open the menu at a section, for example --start discovery (the Discovery one-line start)
   --input-file FILE        answer the menu's questions from FILE, one answer per line (for scripted runs)
   --fallback-table whenNeeded|always|off   which events also go to AbstractEventLogs_CL (default for a new setup:
                            whenNeeded). off stores nothing that no vendor, family, ASim or lake table takes
+  --grant-automation-role  allow the one role grant this tool makes: Microsoft Sentinel Automation Contributor for Azure
+                           Security Insights on the resource group, so automation rules can run the playbooks (off by default)
   --incremental            install the full template as plain deployments, not as the two deployment stacks
                            (both stacks let go of what is turned off; nothing is deleted by an install)
   --report-dir DIR         where the log, JSON record and HTML summary go (default ./abstract-sentinel-reports)
@@ -73,9 +79,9 @@ $script:ValueFlags = @('settings', 'engine', 'report-dir', 'base', 'subscription
     'asim', 'lake-table', 'lake-categories', 'vendor-account', 'destination-name', 'app-name', 'client-id', 'principal-id', 'key-vault', 'playbook', 'days',
     'param', 'items', 'file', 'out', 'action', 'piece', 'content', 'playbooks', 'remove', 'list', 'template-base', 'log', 'run-in', 'workspace-group',
     'subscription-reader', 'output-folder', 'key-days', 'log-file', 'piece-parameters', 'legacy-menu', 'fallback-table', 'banner',
-    'input-file', 'width')
+    'input-file', 'width', 'start', 'parameters-file')
 $script:SwitchFlags = @('yes', 'what-if', 'non-interactive', 'no-color', 'no-update-check', 'create-workspace', 'store-once', 'content-hub', 'inactive', 'check', 'what-if-only', 'help', 'debug', 'verbose',
-    'transcript', 'incremental', 'defender', 'tables')
+    'transcript', 'incremental', 'defender', 'tables', 'grant-automation-role')
 
 function ConvertFrom-AbsArgs {
     # GNU-style arguments into {Command, Action, Flags (hashtable), Params (list)}. Also takes -Name value (PowerShell style).
@@ -165,8 +171,16 @@ function Set-AbsFromFlags {
         $s.intake.fallbackTable = $m; $s.intake.storeOnce = $m -eq 'whenNeeded'
     }
     if ($Flags['incremental']) { $s.install.mode = 'incremental' }
+    if ($Flags['grant-automation-role']) { $s.playbooks.grantSentinelAutomationRole = $true; $script:S.InMemory['flag:grant'] = $true }
     if ($Flags['content-hub']) { $s.intake.contentHub = $true }
     if ($Flags['inactive']) { $s.abstract.active = $false }
+    if ($Flags['parameters-file']) {
+        # An ARM parameters file for one template item (--piece ITEM): every value goes in pieceParameters.ITEM.
+        if (-not $Flags['piece']) { throw [System.ArgumentException]::new('--parameters-file needs --piece ITEM.') }
+        $pf = Get-Content -LiteralPath $Flags['parameters-file'] -Raw | ConvertFrom-Json -Depth 50
+        $pp = if ($pf.PSObject.Properties['parameters']) { $pf.parameters } else { $pf }
+        foreach ($x in $pp.PSObject.Properties) { $Params = @($Params) + "$($Flags['piece']).$($x.Name)=$(if ($x.Value.PSObject.Properties['value']) { $x.Value.value } else { $x.Value })" }
+    }
     foreach ($p in $Params) {
         if ($p -notmatch '^([A-Za-z0-9_-]+)\.([A-Za-z0-9_]+)=(.*)$') {
             if ($p -match '^([A-Za-z0-9_]+)=(.*)$' -and $Flags['piece']) { $p = "$($Flags['piece']).$p" } else { throw "--param takes ITEM.NAME=VALUE, for example --param rule-finding.enableRule=true (got '$p')." }
@@ -193,6 +207,7 @@ function Initialize-AbsRun {
     if ($Flags['banner']) { if ($Flags['banner'] -notin 'compact', 'default', 'full') { throw '--banner is compact, default or full.' }; $s.Banner = $Flags['banner'] }
     if ($Flags['width']) { $s.Width = [int]$Flags['width'] }
     if ($Flags['defender']) { $s.InMemory['flag:defender'] = $true }
+    if ($Flags['start']) { $s.InMemory['flag:start'] = ([string]$Flags['start']).ToLowerInvariant() }
     if ($Flags['input-file']) { foreach ($l in (Get-Content -LiteralPath $Flags['input-file'])) { $s.Input.Enqueue($l) } }
     if ($Flags['report-dir']) { $s.ReportDir = $Flags['report-dir'] }
     $s.SettingsPath = if ($Flags['settings']) { $Flags['settings'] } elseif (Test-Path -LiteralPath './abstract-sentinel.settings.json') { './abstract-sentinel.settings.json' } else { '' }
@@ -216,6 +231,7 @@ $script:RestHandlers = @{
     keyvault = @('Get-AbsVaultStatus', 'Install-AbsVault', 'Remove-AbsVault'); 'automation-rules' = @('Get-AbsAutomationStatus', 'Install-AbsAutomation', 'Remove-AbsAutomation')
     'abstract-key' = @('Get-AbsKeyStatus', 'Install-AbsKey', 'Remove-AbsKey'); 'abstract-key-new' = @('Get-AbsNewKeyStatus', 'Install-AbsNewKey', 'Remove-AbsNewKey')
     destination = @('Get-AbsDestinationStatus', 'Install-AbsDestination', 'Remove-AbsDestination')
+    'automation-grant' = @('Get-AbsAutomationGrantStatus', 'Install-AbsAutomationGrant', 'Remove-AbsAutomationGrant')
 }
 function Get-AbsItemStatus {
     [CmdletBinding()]
@@ -358,6 +374,9 @@ function Invoke-AbsCommand {
             if ($sec -eq 'playbooks' -and $act -eq 'test') { return (Invoke-AbsPlaybookTest -Playbook ([string]$f['playbook'])) }
             if ($sec -eq 'abstract' -and $act -eq 'fields') { return (Export-AbsDestinationSheet) }
             if ($sec -eq 'discovery' -and $act -in 'inventory', 'assessment', 'compare', 'export') { return (Invoke-AbsItem -Item (Get-AbsItem -Id $act) -Action 'run') }
+            if ($sec -eq 'discovery' -and $act -eq 'deploy') { Connect-AbsAzure | Out-Null; return (Invoke-AbsDiscoveryDeploy) }
+            if ($sec -eq 'discovery' -and $act -eq 'report') { return (Get-AbsDiscoveryReport) }
+            if ($sec -eq 'discovery' -and $act -eq 'remove' -and -not $f['items']) { return (Remove-AbsDiscoveryAzure) }
             if ($act -notin 'status', 'install', 'update', 'remove') { throw "$sec takes status, install, update or remove (not '$act')." }
             $default = switch ($sec) { 'intake' { if ($act -eq 'status') { '' } else { 'intake' } } 'content' { if ($act -eq 'status') { '' } else { 'content' } } 'discovery' { if ($act -eq 'status') { 'discovery-azure,inventory-workbook' } else { '' } } default { '' } }
             $items = @(Get-AbsSectionItems $sec $f $default | Where-Object { $act -eq 'status' -or $_.kind -ne 'action' })
@@ -548,6 +567,12 @@ function Show-AbsMenu {
     [Console]::Out.WriteLine('')
     Show-AbsHeader
     $script:S.Nav.Clear(); $script:S.Nav.Add('Main menu')
+    $start = [string]$script:S.InMemory['flag:start']
+    if ($start) {
+        $script:S.InMemory['flag:start'] = ''
+        if (-not $script:Sections.Contains($start)) { Write-AbsCheck "--start takes a section: $(@($script:Sections.Keys) -join ', ')." }
+        else { try { Show-AbsSectionMenu $start } catch { if (Test-AbsNav $_ 'quit') { return }; if (-not (Test-AbsNav $_)) { Write-AbsFail $_.Exception.Message } } }
+    }
     while ($true) {
         $entries = @(foreach ($k in $script:Sections.Keys) { if ($k -ne 'settings') { [pscustomobject]@{ value = $k; key = $script:Sections[$k].key; label = $script:Sections[$k].label } } })
         $entries += [pscustomobject]@{ value = 'browse'; key = 'A'; label = 'Azure resources (pick lists, create, view, update, delete)' }

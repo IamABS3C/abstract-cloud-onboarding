@@ -74,6 +74,7 @@ function Get-AbsItemParameters {
             'abstractDestinationActive' { $val = [bool]$s.abstract.active }
             'oktaDomain' { $val = $null }
             'fallbackTable' { $val = Get-AbsEffectiveFallback $s }
+            'grantSentinelAutomationRole' { $val = [bool]$s.playbooks.grantSentinelAutomationRole }
             'days' { $val = [int]$s.discovery.days }
             'assignSubscriptionReader' { $val = [bool]$s.discovery.subscriptionReader }
             'workspaceResourceGroup' { if ($s.discovery.workspaceResourceGroup) { $val = $s.discovery.workspaceResourceGroup } }

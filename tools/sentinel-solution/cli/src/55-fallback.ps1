@@ -65,7 +65,7 @@ function Get-AbsFallbackWarning {
     foreach ($r in (Get-AbsRouting $Settings)) { if ($r.dropped) { $lines += "  - $($r.source): $($r.dropped)" } }
     if (-not @($Settings.intake.asim | Where-Object { $_ -and $_ -ne 'none' }).Count) { $lines += '  - No ASIM schema is selected, so no event is mapped to an ASim table.' }
     if (-not (@($Settings.intake.vendors) -contains 'asim-alert')) { $lines += '  - Abstract findings: ASIM Alert is not selected.' }
-    return , $lines
+    return $lines
 }
 function Test-AbsFallbackStores {
     # Off with nothing else on the main rule: the template refuses it, so the tool refuses it first, with the same words.

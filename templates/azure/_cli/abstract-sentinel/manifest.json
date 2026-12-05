@@ -15,7 +15,7 @@
  "files": [
   {
    "path": "AbstractSentinel.psm1",
-   "sha256": "28ddee116e5b9cd38ac24cca72de1da1ab2106d96aeec79fc3bc3be687887336"
+   "sha256": "512962d73cb30027c7a0bdf9f8d844b57492c97b5a15b53c6bc8d19176ae61ac"
   },
   {
    "path": "AbstractSentinel.psd1",
@@ -31,11 +31,11 @@
   },
   {
    "path": "install.ps1",
-   "sha256": "f51973953edbcc6a2bad7d9c051bc0ca6e0b7c5cd77a80b05ce536201f8de433"
+   "sha256": "b837b4f284773137ccecb6cef5b891237a7e82dec108955f5d0e8961a6e2d1a4"
   },
   {
    "path": "install.sh",
-   "sha256": "c57b1fc79e35aaa23e4428a6c637a7887e6e58842dd1b699a3d9c30d2d28a47b"
+   "sha256": "45032f014554c282143ca62dc9a1afb7e8e6a05510f509e9192c3fee0715c445"
   }
  ],
  "pins": {
@@ -6311,6 +6311,16 @@
    "label": "Automation rules that run the playbooks",
    "what": "Run ASTRO Verdict on new Abstract incidents and Tune at source on closed ones. Installed off.",
    "needs": "Microsoft Sentinel Automation Contributor for Azure Security Insights on the resource group (this tool reports it when missing and never grants it).",
+   "aliases": [],
+   "group": "playbooks"
+  },
+  {
+   "id": "automation-grant",
+   "section": "playbooks",
+   "kind": "rest",
+   "label": "Grant Sentinel permission to run playbooks",
+   "what": "Grants Microsoft Sentinel Automation Contributor to the Azure Security Insights service principal on this resource group, so automation rules can run the playbooks. An opt-in, off by default: the role, principal and scope are shown, your right to assign roles is checked, and it asks before it grants; it is read back after. This tool grants no other role.",
+   "needs": "Owner or User Access Administrator on the resource group, or an administrator runs the az command it prints.",
    "aliases": [],
    "group": "playbooks"
   },

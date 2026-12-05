@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Abstract Security for Microsoft Sentinel: the Bash start for abstract-sentinel @@VERSION@@.
 #
-#   curl -sL <base>/_cli/abstract-sentinel/install.sh | bash
+#   curl -sL <base>/_cli/abstract-sentinel/install.sh | bash                          the menu
+#   curl -sL <base>/_cli/abstract-sentinel/install.sh | bash -s -- --start discovery  the same tool, at Discovery
 #
 # It checks for PowerShell 7.2 or later. When there is none, it installs PowerShell 7.6.2 for this user only (no sudo):
 # the release archive from the PowerShell project on GitHub, checked against its sha256, unpacked into
@@ -13,6 +14,17 @@
 #
 # @@GENERATED@@
 set -euo pipefail
+
+START="${ABSTRACT_SENTINEL_START:-}"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --start) START="${2:-}"; shift 2 ;;
+    --start=*) START="${1#--start=}"; shift ;;
+    *) printf 'abstract-sentinel: unknown option %s (the start takes --start SECTION)\n' "$1" >&2; exit 2 ;;
+  esac
+done
+case "$START" in ''|[a-z]*) ;; *) printf 'abstract-sentinel: --start takes a section name\n' >&2; exit 2 ;; esac
+case "$START" in *[!a-z-]*) printf 'abstract-sentinel: --start takes a section name\n' >&2; exit 2 ;; esac
 
 PS_VERSION="7.6.2"
 RAW_HOST="@@RAWHOST@@"
@@ -75,8 +87,8 @@ say "Using PowerShell: $PWSH"
 
 export ABSTRACT_SENTINEL_BASE="$BASE"
 case "$BASE" in
-  http://*|https://*) BOOT="\$s = Invoke-RestMethod -Uri '$BASE/_cli/abstract-sentinel/install.ps1'; & ([scriptblock]::Create(\$s))" ;;
-  *) BOOT="& ([scriptblock]::Create((Get-Content -Raw -LiteralPath '$BASE/_cli/abstract-sentinel/install.ps1')))" ;;
+  http://*|https://*) BOOT="\$s = Invoke-RestMethod -Uri '$BASE/_cli/abstract-sentinel/install.ps1'; & ([scriptblock]::Create(\$s)) -Start '$START'" ;;
+  *) BOOT="& ([scriptblock]::Create((Get-Content -Raw -LiteralPath '$BASE/_cli/abstract-sentinel/install.ps1'))) -Start '$START'" ;;
 esac
 # A piped script has no keyboard on stdin: give the menu the terminal when there is one.
 if [ -r /dev/tty ] && [ -z "${ABSTRACT_SENTINEL_NO_TTY:-}" ] && { : < /dev/tty; } 2>/dev/null; then

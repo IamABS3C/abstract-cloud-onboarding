@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# @@NAME@@: this script is now a command of abstract-sentinel, the one tool for Bash and PowerShell, for the
+# Sentinel solution and for Discovery: abstract-sentinel @@COMMAND@@.
+#
+#   @@USAGE@@
+#
+# It installs abstract-sentinel for this user (each file checked against the sha256 in the published manifest; PowerShell 7
+# is installed for this user first when it is missing), then runs that command with the same arguments. Without --yes it
+# previews and changes nothing, as this script always did.
+#
+# @@GENERATED@@
+set -euo pipefail
+RAW_HOST="@@RAWHOST@@"
+RAW_PATH="@@RAWPATH@@"
+[ $# -ge 1 ] || { sed -n '5p' "$0" >&2; exit 2; }
+rg="$1"; shift
+args=(@@COMMAND@@ --resource-group "$rg" --piece discovery-azure --no-update-check)
+yes=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --yes) yes=1; shift ;;
+    --parameters) v="${2:-}"; shift 2
+      case "$v" in @*) args+=(--parameters-file "${v#@}") ;; *) args+=(--param "$v") ;; esac ;;
+    *) args+=("$1"); shift ;;
+  esac
+done
+if [ "$yes" -eq 1 ]; then args+=(--yes --non-interactive); else args+=(--what-if --non-interactive); fi
+if ! HERE="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)"; then HERE="$(pwd)"; fi
+for up in "$HERE/.." "$HERE/../.."; do
+  if [ -z "${ABSTRACT_SENTINEL_BASE:-}" ] && [ -f "$up/_cli/abstract-sentinel/manifest.json" ]; then ABSTRACT_SENTINEL_BASE="$(cd "$up" && pwd)"; fi
+done
+export ABSTRACT_SENTINEL_BASE="${ABSTRACT_SENTINEL_BASE:-$RAW_HOST$RAW_PATH}"
+LAUNCH="$HOME/.local/bin/abstract-sentinel"
+case "$ABSTRACT_SENTINEL_BASE" in
+  http://*|https://*) curl -fsSL "$ABSTRACT_SENTINEL_BASE/_cli/abstract-sentinel/install.sh" | ABSTRACT_SENTINEL_NO_START=1 bash >&2 ;;
+  *) ABSTRACT_SENTINEL_NO_START=1 bash "$ABSTRACT_SENTINEL_BASE/_cli/abstract-sentinel/install.sh" >&2 ;;
+esac
+[ -x "$LAUNCH" ] || { echo "abstract-sentinel did not install; see the messages above." >&2; exit 4; }
+exec "$LAUNCH" "${args[@]}"

@@ -262,6 +262,9 @@ function Invoke-AbsDiagnose {
     $health = @(Invoke-AbsLogQuery -WorkspaceId $w.id -CustomerId $w.properties.customerId -Query "SentinelHealth | where TimeGenerated > ago(24h) and SentinelResourceKind == 'AnalyticsRule' and SentinelResourceName startswith 'Abstract Security' | summarize Runs=count(), Failures=countif(Status != 'Success') by SentinelResourceName")
     if ($health.Count) { foreach ($h in $health) { if ([long]$h.Failures -gt 0) { Write-AbsCheck "$($h.SentinelResourceName): $($h.Failures) failed of $($h.Runs) runs" } else { Write-AbsOk "$($h.SentinelResourceName): $($h.Runs) runs, none failed" } } }
     else { Write-AbsInfo 'SentinelHealth has no rule runs for Abstract rules in 24 hours (health monitoring may be off, or the rules are off).' }
+    Write-AbsHeading 'Permission to run playbooks'
+    $g = Get-AbsAutomationGrantStatus
+    if ($g.State -eq 'installed') { Write-AbsOk $g.Detail } else { Write-AbsCheck "$($g.Detail). Grant it: menu 7, Grant Sentinel permission to run playbooks, or --grant-automation-role." }
     Write-AbsHeading 'Playbook runs'
     foreach ($p in 'Abstract-Enrich-Incident', 'Abstract-Verdict', 'Abstract-Tune-At-Source') {
         $runs = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Logic/workflows/$p/runs?api-version=2019-05-01&`$top=5"

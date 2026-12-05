@@ -35,7 +35,7 @@ function Install-AbsAutomation {
     Connect-AbsAzure | Out-Null
     if (-not (Test-AbsAutomationGrant)) {
         Write-AbsFail 'Azure Security Insights has no Microsoft Sentinel Automation Contributor role on this resource group, so automation rules cannot run playbooks here.'
-        Write-AbsInfo "Ask an Owner to grant it: az role assignment create --assignee $script:SecurityInsightsApp --role 'Microsoft Sentinel Automation Contributor' --scope $(Get-AbsRgPath), then wait about 10 minutes. This tool never grants roles."
+        Write-AbsInfo "Ask an Owner to grant it: az role assignment create --assignee $script:SecurityInsightsApp --role 'Microsoft Sentinel Automation Contributor' --scope $(Get-AbsRgPath), then wait about 10 minutes. Or grant it here, as an opt-in: abstract-sentinel playbooks install --items automation-grant --grant-automation-role (menu 7, Grant Sentinel permission to run playbooks)."
         Add-AbsStep 'playbooks' 'automation-rules' 'install' 'failed' 'missing Microsoft Sentinel Automation Contributor for Azure Security Insights'
         return $false
     }
@@ -85,7 +85,7 @@ function Invoke-AbsPlaybookTest {
     if (-not (Get-AbsArm "$wf`?api-version=2019-05-01")) { Write-AbsFail "Playbook $Playbook is not installed in $($script:S.Settings.resourceGroup)."; Add-AbsStep 'playbooks' 'playbook-test' 'run' 'failed' 'playbook not installed'; return $false }
     if (-not (Test-AbsAutomationGrant)) {
         Write-AbsFail 'Microsoft Sentinel cannot run playbooks in this resource group: Azure Security Insights has no Microsoft Sentinel Automation Contributor role on it.'
-        Write-AbsInfo "Ask an Owner to grant it: az role assignment create --assignee $script:SecurityInsightsApp --role 'Microsoft Sentinel Automation Contributor' --scope $(Get-AbsRgPath), then wait about 10 minutes. This tool never grants roles."
+        Write-AbsInfo "Ask an Owner to grant it: az role assignment create --assignee $script:SecurityInsightsApp --role 'Microsoft Sentinel Automation Contributor' --scope $(Get-AbsRgPath), then wait about 10 minutes. Or grant it here, as an opt-in: abstract-sentinel playbooks install --items automation-grant --grant-automation-role (menu 7, Grant Sentinel permission to run playbooks)."
         Add-AbsStep 'playbooks' 'playbook-test' 'run' 'failed' 'missing Microsoft Sentinel Automation Contributor for Azure Security Insights'
         return $false
     }
@@ -153,4 +153,83 @@ function Invoke-AbsPlaybookTest {
         if ($d.Status -lt 300) { Add-AbsRemoved 'alertRule' $rulePath; Write-AbsOk 'Deleted the test rule' } else { Write-AbsCheck "Delete the test rule by hand: $title" }
     }
     return $result
+}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The one role this tool grants, and only as an opt-in (settings playbooks.grantSentinelAutomationRole, the flag
+# --grant-automation-role, or the menu item): Microsoft Sentinel Automation Contributor for Azure Security Insights on the
+# playbooks' resource group, so automation rules can run the playbooks. Every other role is still refused.
+# ---------------------------------------------------------------------------------------------------------------------
+function Get-AbsAutomationGrantPlan {
+    [CmdletBinding()]
+    param()
+    $sp = Invoke-AbsRest -Method GET -Path "/v1.0/servicePrincipals(appId='$script:SecurityInsightsApp')?`$select=id,displayName" -Resource graph
+    $oid = if ($sp.Status -eq 200) { [string]$sp.Json.id } else { '' }
+    $scope = Get-AbsRgPath
+    return [pscustomobject]@{ Role = 'Microsoft Sentinel Automation Contributor'; RoleId = $script:AutomationContributor; Principal = 'Azure Security Insights'
+        AppId = $script:SecurityInsightsApp; ObjectId = $oid; Scope = $scope
+        AdminCommand = "az role assignment create --assignee-object-id $(if ($oid) { $oid } else { '<object id of Azure Security Insights>' }) --assignee-principal-type ServicePrincipal --role 'Microsoft Sentinel Automation Contributor' --scope $scope" }
+}
+function Test-AbsCanAssignRoles {
+    # Can the signed-in user create role assignments on the resource group (Owner, User Access Administrator or the like)?
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param()
+    $perm = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Authorization/permissions?api-version=2022-04-01"
+    foreach ($x in @($perm.value)) {
+        $acts = @($x.actions); $not = @($x.notActions)
+        if (($acts -contains '*' -or $acts -contains 'Microsoft.Authorization/*' -or $acts -contains 'Microsoft.Authorization/roleAssignments/write' -or $acts -contains 'Microsoft.Authorization/roleAssignments/*') -and
+            -not ($not -contains 'Microsoft.Authorization/*/Write' -or $not -contains 'Microsoft.Authorization/roleAssignments/write')) { return $true }
+    }
+    return $false
+}
+function Get-AbsAutomationGrantStatus {
+    $has = Test-AbsAutomationGrant
+    $p = Get-AbsAutomationGrantPlan
+    return [pscustomobject]@{ State = $(if ($has) { 'installed' } else { 'not installed' }); Detail = "$($p.Role) for $($p.Principal) on $($script:S.Settings.resourceGroup)$(if (-not $has) { '; automation rules cannot run playbooks until it is granted' })" }
+}
+function Install-AbsAutomationGrant {
+    [CmdletBinding(SupportsShouldProcess)]
+    param()
+    Connect-AbsAzure | Out-Null
+    $p = Get-AbsAutomationGrantPlan
+    if (Test-AbsAutomationGrant) { Write-AbsOk "$($p.Principal) already holds $($p.Role) on $($script:S.Settings.resourceGroup)."; Add-AbsStep 'playbooks' 'automation-grant' 'install' 'ok' 'already granted'; return $true }
+    Write-AbsPanel -Title 'Grant Sentinel permission to run playbooks' -Rows ([ordered]@{ Role = $p.Role; Principal = "$($p.Principal) (app $($p.AppId), object $($p.ObjectId))"; Scope = $p.Scope })
+    if (-not $script:S.Settings.playbooks.grantSentinelAutomationRole -and -not $script:S.InMemory['flag:grant']) {
+        if ($script:S.NonInteractive) { Write-AbsCheck 'Not granted: add --grant-automation-role (or set playbooks.grantSentinelAutomationRole) to allow it.'; Write-AbsInfo 'Or an administrator runs:'; Write-AbsOut "    $($p.AdminCommand)"; Add-AbsStep 'playbooks' 'automation-grant' 'install' 'skipped' 'opt-in not given'; return $false }
+        if (-not (Read-AbsYesNo 'Grant this one role (an opt-in; this tool grants no other role)' $false)) { Write-AbsInfo 'Not granted. An administrator can run:'; Write-AbsOut "    $($p.AdminCommand)"; Add-AbsStep 'playbooks' 'automation-grant' 'install' 'skipped' 'declined'; return $false }
+        $script:S.Settings.playbooks.grantSentinelAutomationRole = $true
+    }
+    if (-not $p.ObjectId) { Write-AbsFail 'Azure Security Insights was not found in Microsoft Entra ID (Microsoft Sentinel registers it).'; return $false }
+    if (-not (Test-AbsCanAssignRoles)) {
+        Write-AbsFail "You cannot create role assignments on $($script:S.Settings.resourceGroup) (it needs Owner or User Access Administrator). An administrator can run:"
+        Write-AbsOut "    $($p.AdminCommand)"; Add-AbsStep 'playbooks' 'automation-grant' 'install' 'failed' 'no right to assign roles'; return $false
+    }
+    if (-not (Confirm-AbsChange "grant $($p.Role) to $($p.Principal) on $($p.Scope)")) { Add-AbsStep 'playbooks' 'automation-grant' 'install' 'skipped' 'not confirmed'; return $false }
+    if (-not $PSCmdlet.ShouldProcess($p.Scope, 'grant role')) { return $false }
+    $name = [guid]::NewGuid().ToString()
+    $id = "$($p.Scope)/providers/Microsoft.Authorization/roleAssignments/$name"
+    $r = Invoke-AbsRest -Method PUT -Path "$id`?api-version=2022-04-01" -Body @{ properties = @{ roleDefinitionId = "/subscriptions/$($script:S.Account.SubscriptionId)/providers/Microsoft.Authorization/roleDefinitions/$($p.RoleId)"; principalId = $p.ObjectId; principalType = 'ServicePrincipal' } }
+    if ($r.Status -ge 300) { Write-AbsFail "Azure refused the grant ($($r.Status)). An administrator can run:"; Write-AbsOut "    $($p.AdminCommand)"; Add-AbsStep 'playbooks' 'automation-grant' 'install' 'failed' $r.Text; return $false }
+    $back = $false
+    for ($i = 0; $i -lt 6 -and -not $back; $i++) { if ($i) { Start-Sleep -Seconds 10 }; $back = Test-AbsAutomationGrant }
+    if (-not $back) { Write-AbsCheck 'The grant was accepted but does not read back yet; role assignments can take a few minutes to show.' }
+    Add-AbsCreated 'role-assignment' $id "$($p.Role) for $($p.Principal)"
+    Add-AbsStep 'playbooks' 'automation-grant' 'install' 'changed' "$id; read back $back"
+    Write-AbsOk "Granted $($p.Role) to $($p.Principal) on $($script:S.Settings.resourceGroup)$(if ($back) { ', read back' })"
+    return $true
+}
+function Remove-AbsAutomationGrant {
+    [CmdletBinding(SupportsShouldProcess)]
+    param()
+    Connect-AbsAzure | Out-Null
+    $p = Get-AbsAutomationGrantPlan
+    $ra = Invoke-AbsRest -Method GET -Path "$($p.Scope)/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&`$filter=assignedTo('$($p.ObjectId)')"
+    $mine = @(@($ra.Json.value) | Where-Object { $_.properties.roleDefinitionId -like "*/$($p.RoleId)" -and $_.properties.scope -eq $p.Scope })
+    if (-not $mine.Count) { Write-AbsOk 'No such grant on the resource group.'; return $true }
+    Show-AbsPlan @($mine | ForEach-Object { "Delete  role assignment $($_.name): $($p.Role) for $($p.Principal)" }) 'Preview: removing the grant'
+    if (-not (Confirm-AbsChange 'remove the grant (automation rules stop running playbooks here)')) { return $false }
+    foreach ($m in $mine) { if ($PSCmdlet.ShouldProcess($m.id, 'delete')) { $d = Invoke-AbsRest -Method DELETE -Path "$($m.id)?api-version=2022-04-01"; if ($d.Status -lt 300) { Add-AbsRemoved 'role-assignment' $m.id } } }
+    Add-AbsStep 'playbooks' 'automation-grant' 'remove' 'changed' "$($mine.Count) removed"
+    return $true
 }

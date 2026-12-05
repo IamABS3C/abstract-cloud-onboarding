@@ -229,3 +229,78 @@ Describe 'navigation: every screen has Back and Main menu, driven by scripted in
         $r.Out | Should -Match 'rg-one'
     }
 }
+
+Describe 'the one opt-in role grant: Sentinel permission to run playbooks' {
+    BeforeEach { New-TestState }
+    It 'without the opt-in, a non-interactive run grants nothing and prints the az command for an administrator' {
+        InModuleScope AbstractSentinel {
+            $script:S.NonInteractive = $true; $script:S.Settings.resourceGroup = 'rg-pb'
+            Mock Invoke-AbsRest {
+                if ($Path -like "/v1.0/servicePrincipals*") { return [pscustomobject]@{ Status = 200; Json = [pscustomobject]@{ id = '11111111-2222-3333-4444-555555555555'; displayName = 'Azure Security Insights' }; Text = '{}'; Headers = @{} } }
+                if ($Method -eq 'PUT') { throw 'must not grant without the opt-in' }
+                return [pscustomobject]@{ Status = 200; Json = [pscustomobject]@{ value = @() }; Text = '{}'; Headers = @{} }
+            }
+            $sw = [IO.StringWriter]::new(); $old = [Console]::Out; [Console]::SetOut($sw)
+            try { $r = Install-AbsAutomationGrant } finally { [Console]::SetOut($old) }
+            $r | Should -BeFalse
+            $o = $sw.ToString()
+            $o | Should -Match 'Microsoft Sentinel Automation Contributor'
+            $o | Should -Match 'Azure Security Insights'
+            $o | Should -Match "az role assignment create --assignee-object-id 11111111-2222-3333-4444-555555555555 --assignee-principal-type ServicePrincipal --role 'Microsoft Sentinel Automation Contributor' --scope /subscriptions/[-0]+/resourceGroups/rg-pb"
+        }
+    }
+    It 'with --grant-automation-role but no right to assign roles, it refuses and prints the command' {
+        InModuleScope AbstractSentinel {
+            $script:S.NonInteractive = $true; $script:S.Yes = $true; $script:S.Settings.resourceGroup = 'rg-pb'
+            Set-AbsFromFlags -Flags @{ 'grant-automation-role' = $true } -Params @()
+            $script:S.Settings.playbooks.grantSentinelAutomationRole | Should -BeTrue
+            Mock Invoke-AbsRest {
+                if ($Path -like "/v1.0/servicePrincipals*") { return [pscustomobject]@{ Status = 200; Json = [pscustomobject]@{ id = 'sp1' }; Text = '{}'; Headers = @{} } }
+                if ($Path -like '*Microsoft.Authorization/permissions*') { return [pscustomobject]@{ Status = 200; Json = [pscustomobject]@{ value = @([pscustomobject]@{ actions = @('*'); notActions = @('Microsoft.Authorization/*/Write') }) }; Text = '{}'; Headers = @{} } }
+                if ($Method -eq 'PUT') { throw 'must not grant without the right' }
+                return [pscustomobject]@{ Status = 200; Json = [pscustomobject]@{ value = @() }; Text = '{}'; Headers = @{} }
+            }
+            $sw = [IO.StringWriter]::new(); $old = [Console]::Out; [Console]::SetOut($sw)
+            try { $r = Install-AbsAutomationGrant } finally { [Console]::SetOut($old) }
+            $r | Should -BeFalse
+            $sw.ToString() | Should -Match 'cannot create role assignments'
+            $sw.ToString() | Should -Match 'az role assignment create'
+        }
+    }
+}
+
+Describe 'Discovery through the same tool' {
+    BeforeEach { New-TestState }
+    It 'discovery remove previews the role assignments, records and the group, and changes nothing under --what-if' {
+        InModuleScope AbstractSentinel {
+            $script:S.WhatIf = $true; $script:S.Settings.resourceGroup = 'rg-disc'
+            Mock Invoke-AbsRest {
+                if ($Method -ne 'GET') { throw "must not $Method under --what-if" }
+                if ($Path -like '*/resources?*') { return [pscustomobject]@{ Status = 200; Json = [pscustomobject]@{ value = @([pscustomobject]@{ id = '/subscriptions/0/resourceGroups/rg-disc/providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-sentinel-discovery-ab12'; type = 'Microsoft.ManagedIdentity/userAssignedIdentities'; name = 'abstract-sentinel-discovery-ab12' }) }; Text = '{}'; Headers = @{} } }
+                if ($Path -like '*userAssignedIdentities/*') { return [pscustomobject]@{ Status = 200; Json = [pscustomobject]@{ properties = [pscustomobject]@{ principalId = 'p1' } }; Text = '{}'; Headers = @{} } }
+                if ($Path -like '*roleAssignments*') { return [pscustomobject]@{ Status = 200; Json = [pscustomobject]@{ value = @([pscustomobject]@{ id = '/subscriptions/0/resourceGroups/ws-rg/providers/Microsoft.Authorization/roleAssignments/r1'; properties = [pscustomobject]@{ scope = '/subscriptions/0/resourceGroups/ws-rg' } }, [pscustomobject]@{ id = '/subscriptions/0/providers/Microsoft.Authorization/roleAssignments/r2'; properties = [pscustomobject]@{ scope = '/subscriptions/0' } }) }; Text = '{}'; Headers = @{} } }
+                return [pscustomobject]@{ Status = 404; Json = $null; Text = ''; Headers = @{} }
+            }
+            $sw = [IO.StringWriter]::new(); $old = [Console]::Out; [Console]::SetOut($sw)
+            try { $r = Remove-AbsDiscoveryAzure } finally { [Console]::SetOut($old) }
+            $r | Should -BeTrue
+            $o = $sw.ToString()
+            $o | Should -Match 'role assignment of abstract-sentinel-discovery-ab12 on /subscriptions/0/resourceGroups/ws-rg'
+            $o | Should -Match 'deployments/sentinel-discovery-roles-ab12'
+            $o | Should -Match 'deployments/sentinel-discovery-reader-ab12'
+            $o | Should -Match 'Delete  resource group rg-disc'
+        }
+    }
+    It '--start discovery opens the menu at the Discovery section' {
+        $dir = Join-Path ([IO.Path]::GetTempPath()) ('abs-start-' + [guid]::NewGuid().ToString('n'))
+        New-Item -ItemType Directory -Path $dir | Out-Null
+        'Q' | Set-Content (Join-Path $dir 'in.txt')
+        InModuleScope AbstractSentinel { Mock Get-AbsAccount { [pscustomobject]@{ User = 'tester'; SubscriptionId = '0'; SubscriptionName = 'Lab'; TenantId = 't' } } }
+        $sw = [IO.StringWriter]::new(); $old = [Console]::Out; [Console]::SetOut($sw)
+        try { $code = Invoke-AbstractSentinel -PassThru -Arguments @('--start', 'discovery', '--input-file', (Join-Path $dir 'in.txt'), '--no-update-check', '--report-dir', $dir, '--base', $script:Base) } finally { [Console]::SetOut($old) }
+        $code | Should -Be 0
+        $sw.ToString() | Should -Match "9\. Discovery"
+        $sw.ToString() | Should -Match "Main menu $([char]0x203A) 9\. Discovery|Main menu > 9\. Discovery"
+        Remove-Item $dir -Recurse -Force
+    }
+}

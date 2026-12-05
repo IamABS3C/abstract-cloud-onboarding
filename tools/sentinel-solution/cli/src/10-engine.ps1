@@ -5,7 +5,7 @@
 # =====================================================================================================================
 $script:Resources = @{
     arm = 'https://management.azure.com/'; graph = 'https://graph.microsoft.com/'; vault = 'https://vault.azure.net'
-    loganalytics = 'https://api.loganalytics.io'
+    loganalytics = 'https://api.loganalytics.io'; storage = 'https://storage.azure.com'
 }
 function Get-AbsEngineLabel { if ($script:S -and $script:S.Engine -eq 'az') { 'Az PowerShell' } else { 'Azure CLI' } }
 
@@ -97,7 +97,7 @@ function Connect-AbsAzure {
 function Get-AbsToken {
     [CmdletBinding()]
     [OutputType([string])]
-    param([ValidateSet('arm', 'graph', 'vault', 'loganalytics')][string]$Resource = 'arm')
+    param([ValidateSet('arm', 'graph', 'vault', 'loganalytics', 'storage')][string]$Resource = 'arm')
     $c = $script:S.Tokens[$Resource]
     if ($c -and $c.Expires -gt (Get-Date).ToUniversalTime().AddMinutes(5)) { return (ConvertFrom-AbsSecure $c.Token) }
     $url = $script:Resources[$Resource]
@@ -105,7 +105,7 @@ function Get-AbsToken {
         Import-AbsAzModule
         # By type name: it works for an interactive sign-in and for one made with access tokens alike.
         $type = @{ arm = 'Arm'; graph = 'MSGraph'; vault = 'KeyVault'; loganalytics = 'OperationalInsightsEndpointResourceId' }[$Resource]
-        $t = if ($Resource -eq 'loganalytics') { Get-AzAccessToken -ResourceUrl $url -ErrorAction Stop -WarningAction SilentlyContinue } else { Get-AzAccessToken -ResourceTypeName $type -ErrorAction Stop -WarningAction SilentlyContinue }
+        $t = if ($Resource -in 'loganalytics', 'storage') { Get-AzAccessToken -ResourceUrl $url -ErrorAction Stop -WarningAction SilentlyContinue } else { Get-AzAccessToken -ResourceTypeName $type -ErrorAction Stop -WarningAction SilentlyContinue }
         $plain = if ($t.Token -is [securestring]) { ConvertFrom-AbsSecure $t.Token } else { [string]$t.Token }
         $exp = if ($t.ExpiresOn) { $t.ExpiresOn.UtcDateTime } else { (Get-Date).ToUniversalTime().AddMinutes(30) }
     } else {

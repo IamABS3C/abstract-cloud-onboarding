@@ -1,0 +1,8 @@
+# r6always1205c, sent 3.5 min after the DCR update: the okta event followed the earlier (whenNeeded) definition
+AbstractEventLogs_CL: [{"TableName": "PrimaryResult", "ids": "[\"r6always1205c-auth\",\"r6always1205c-netsession\",\"r6always1205c-lake\",\"r6always1205c-nolane\"]", "rows": "4"}]
+OktaV2_CL:            [{"TableName": "PrimaryResult", "rows": "2", "uuids": "[\"\"]"}]
+DCRLogErrors:         [{"TableName": "PrimaryResult", "msg": "", "ops": "[]", "rows": "0"}]
+# r6always1205d, sent 16 min after the update
+AbstractEventLogs_CL: [{"TableName": "PrimaryResult", "ids": "[\"r6always1205d-auth\",\"r6always1205d-netsession\",\"r6always1205d-lake\",\"r6always1205d-okta\",\"r6always1205d-nolane\"]", "rows": "5"}]
+OktaV2_CL:            [{"TableName": "PrimaryResult", "rows": "1", "uuids": "[\"\"]"}]
+DCRLogErrors:         [{"TableName": "PrimaryResult", "msg": "", "ops": "[]", "rows": "0"}]

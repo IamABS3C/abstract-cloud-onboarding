@@ -29,7 +29,7 @@ FILES: dict[str, tuple[Path, str, str]] = {
                                 "A parameters file with the one required value. Copy it, add the parameters you want to change and pass it with --parameters @file.",
                                 "Azure CLI"),
     "teardown.sh": (TEMPLATE / "scripts/teardown.sh",
-                    "Removes what the template created: the identity's role assignments, then the discovery resource group with every report in it.",
+                    "Removes what the template created: the identity's role assignments, then the discovery resource group with every report in it. It runs abstract-sentinel discovery remove, the same tool as everything else here.",
                     "Deploy to Azure, Azure CLI"),
     "Get-SentinelInventory.ps1": (KIT / "Get-SentinelInventory.ps1",
                                   "The inventory script. The template runs this same file inside Azure.", "PowerShell"),

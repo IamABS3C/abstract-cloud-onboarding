@@ -370,3 +370,27 @@ def test_fallback_choice_is_in_the_manifest_with_each_vendor_gap():
     assert [c["value"] for c in f["fallback"]] == ["whenNeeded", "always", "off"]
     assert all(v["gap"] and v["select"] for v in f["vendors"])
     assert all("ago(2d)" not in v["select"] and "['type']" not in v["select"] for v in f["vendors"])
+
+
+def test_one_inventory_script_for_the_local_run_and_the_run_inside_azure():
+    """Discovery runs the same Get-SentinelInventory.ps1 everywhere: the kit's file is the one the installer ships and the one
+    the Discovery template's payload carries inside Azure, byte for byte."""
+    import base64
+    import io
+    import tarfile
+    kit = (REPO / "tools" / "sentinel-discovery" / "Get-SentinelInventory.ps1").read_bytes()
+    assert (OUT / "Get-SentinelInventory.ps1").read_bytes() == kit
+    blob = base64.b64decode((AZURE / "azure-destination-sentinel-discovery" / "payload" / "kit.tgz.b64").read_text())
+    with tarfile.open(fileobj=io.BytesIO(blob)) as t:
+        assert t.extractfile("Get-SentinelInventory.ps1").read() == kit
+
+
+def test_discovery_scripts_hand_over_to_the_one_tool():
+    for rel, cmd in (("azure-destination-sentinel-discovery/deploy.sh", "discovery deploy"),
+                     ("azure-destination-sentinel-discovery/scripts/teardown.sh", "discovery remove")):
+        text = (AZURE / rel).read_text()
+        assert f"args=({cmd} " in text and 'exec "$LAUNCH" "${args[@]}"' in text, rel
+    psm1 = PSM1.read_text()
+    for f in ("Invoke-AbsDiscoveryDeploy", "Get-AbsDiscoveryReport", "Remove-AbsDiscoveryAzure"):
+        assert f"function {f} " in psm1
+    assert "--start discovery" in (OUT / "install.sh").read_text() and "-Start discovery" in (OUT / "install.ps1").read_text()

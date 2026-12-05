@@ -422,7 +422,7 @@ function Confirm-AbsChange {
 # =====================================================================================================================
 $script:Resources = @{
     arm = 'https://management.azure.com/'; graph = 'https://graph.microsoft.com/'; vault = 'https://vault.azure.net'
-    loganalytics = 'https://api.loganalytics.io'
+    loganalytics = 'https://api.loganalytics.io'; storage = 'https://storage.azure.com'
 }
 function Get-AbsEngineLabel { if ($script:S -and $script:S.Engine -eq 'az') { 'Az PowerShell' } else { 'Azure CLI' } }
 
@@ -514,7 +514,7 @@ function Connect-AbsAzure {
 function Get-AbsToken {
     [CmdletBinding()]
     [OutputType([string])]
-    param([ValidateSet('arm', 'graph', 'vault', 'loganalytics')][string]$Resource = 'arm')
+    param([ValidateSet('arm', 'graph', 'vault', 'loganalytics', 'storage')][string]$Resource = 'arm')
     $c = $script:S.Tokens[$Resource]
     if ($c -and $c.Expires -gt (Get-Date).ToUniversalTime().AddMinutes(5)) { return (ConvertFrom-AbsSecure $c.Token) }
     $url = $script:Resources[$Resource]
@@ -522,7 +522,7 @@ function Get-AbsToken {
         Import-AbsAzModule
         # By type name: it works for an interactive sign-in and for one made with access tokens alike.
         $type = @{ arm = 'Arm'; graph = 'MSGraph'; vault = 'KeyVault'; loganalytics = 'OperationalInsightsEndpointResourceId' }[$Resource]
-        $t = if ($Resource -eq 'loganalytics') { Get-AzAccessToken -ResourceUrl $url -ErrorAction Stop -WarningAction SilentlyContinue } else { Get-AzAccessToken -ResourceTypeName $type -ErrorAction Stop -WarningAction SilentlyContinue }
+        $t = if ($Resource -in 'loganalytics', 'storage') { Get-AzAccessToken -ResourceUrl $url -ErrorAction Stop -WarningAction SilentlyContinue } else { Get-AzAccessToken -ResourceTypeName $type -ErrorAction Stop -WarningAction SilentlyContinue }
         $plain = if ($t.Token -is [securestring]) { ConvertFrom-AbsSecure $t.Token } else { [string]$t.Token }
         $exp = if ($t.ExpiresOn) { $t.ExpiresOn.UtcDateTime } else { (Get-Date).ToUniversalTime().AddMinutes(30) }
     } else {
@@ -957,7 +957,7 @@ function New-AbsSettings {
         keyVault = [ordered]@{ name = ''; apiKeySecretName = 'abstract-api-key'; clientSecretName = 'abstract-sentinel-client-secret' }
         intake = [ordered]@{ dataCollectionEndpointName = 'abstract-dce'; dataCollectionRuleName = 'abstract-dcr'; vendors = @(); families = @(); storeOnce = $true; fallbackTable = 'whenNeeded'; asim = @(); lakeTable = ''; lakeCategories = @(); contentHub = $false }
         content = [ordered]@{ choice = 'dataplane-content'; parts = @('connector', 'parsers', 'analytics-rules', 'hunting-queries', 'workbooks', 'automation-rules'); enableRules = $false }
-        playbooks = [ordered]@{ install = $true; lookbackHours = 24 }
+        playbooks = [ordered]@{ install = $true; lookbackHours = 24; grantSentinelAutomationRole = $false }
         abstract = [ordered]@{ baseUrl = 'https://api.abstractsecurity.app'; vendorAccountId = ''; destinationName = 'Microsoft Sentinel'; integrationId = 'default.azure_sentinel_destination.0_1_1'; active = $true; apiKeyDays = 90; destinationId = ''; createdKeyId = '' }
         discovery = [ordered]@{ days = 30; outputFolder = 'abstract-sentinel-discovery'; subscriptionReader = $true; workspaceResourceGroup = '' }
         pieceParameters = [ordered]@{}
@@ -1059,6 +1059,8 @@ function ConvertTo-AbsSolutionParameters {
         $map = @{ connector = 'deployDataConnectors'; parsers = 'deployParsers'; 'analytics-rules' = 'deployAnalyticsRules'; 'hunting-queries' = 'deployHuntingQueries'; workbooks = 'deployWorkbooks'; 'automation-rules' = 'deployAutomationRules' }
         foreach ($k in $map.Keys) { $P[$map[$k]] = $k -in @($s.content.parts) }
         $P.deployPlaybooks = [bool]$s.playbooks.install
+        # Round 7's template parameter: granted only when the settings opt in, and sent only when the template has it.
+        if ($script:S -and $script:S.Manifest -and (@((Get-AbsItem -Id 'solution').params | ForEach-Object name) -contains 'grantSentinelAutomationRole')) { $P.grantSentinelAutomationRole = [bool]$s.playbooks.grantSentinelAutomationRole }
         $P.lookbackHours = [int]$s.playbooks.lookbackHours
         if ($s.abstract.vendorAccountId) { $P.abstractVendorAccountId = $s.abstract.vendorAccountId }
         if ($s.abstract.baseUrl) { $P.abstractBaseUrl = $s.abstract.baseUrl }
@@ -2003,6 +2005,7 @@ function Get-AbsItemParameters {
             'abstractDestinationActive' { $val = [bool]$s.abstract.active }
             'oktaDomain' { $val = $null }
             'fallbackTable' { $val = Get-AbsEffectiveFallback $s }
+            'grantSentinelAutomationRole' { $val = [bool]$s.playbooks.grantSentinelAutomationRole }
             'days' { $val = [int]$s.discovery.days }
             'assignSubscriptionReader' { $val = [bool]$s.discovery.subscriptionReader }
             'workspaceResourceGroup' { if ($s.discovery.workspaceResourceGroup) { $val = $s.discovery.workspaceResourceGroup } }
@@ -2418,7 +2421,7 @@ function Get-AbsFallbackWarning {
     foreach ($r in (Get-AbsRouting $Settings)) { if ($r.dropped) { $lines += "  - $($r.source): $($r.dropped)" } }
     if (-not @($Settings.intake.asim | Where-Object { $_ -and $_ -ne 'none' }).Count) { $lines += '  - No ASIM schema is selected, so no event is mapped to an ASim table.' }
     if (-not (@($Settings.intake.vendors) -contains 'asim-alert')) { $lines += '  - Abstract findings: ASIM Alert is not selected.' }
-    return , $lines
+    return $lines
 }
 function Test-AbsFallbackStores {
     # Off with nothing else on the main rule: the template refuses it, so the tool refuses it first, with the same words.
@@ -2538,7 +2541,7 @@ function Install-AbsAutomation {
     Connect-AbsAzure | Out-Null
     if (-not (Test-AbsAutomationGrant)) {
         Write-AbsFail 'Azure Security Insights has no Microsoft Sentinel Automation Contributor role on this resource group, so automation rules cannot run playbooks here.'
-        Write-AbsInfo "Ask an Owner to grant it: az role assignment create --assignee $script:SecurityInsightsApp --role 'Microsoft Sentinel Automation Contributor' --scope $(Get-AbsRgPath), then wait about 10 minutes. This tool never grants roles."
+        Write-AbsInfo "Ask an Owner to grant it: az role assignment create --assignee $script:SecurityInsightsApp --role 'Microsoft Sentinel Automation Contributor' --scope $(Get-AbsRgPath), then wait about 10 minutes. Or grant it here, as an opt-in: abstract-sentinel playbooks install --items automation-grant --grant-automation-role (menu 7, Grant Sentinel permission to run playbooks)."
         Add-AbsStep 'playbooks' 'automation-rules' 'install' 'failed' 'missing Microsoft Sentinel Automation Contributor for Azure Security Insights'
         return $false
     }
@@ -2588,7 +2591,7 @@ function Invoke-AbsPlaybookTest {
     if (-not (Get-AbsArm "$wf`?api-version=2019-05-01")) { Write-AbsFail "Playbook $Playbook is not installed in $($script:S.Settings.resourceGroup)."; Add-AbsStep 'playbooks' 'playbook-test' 'run' 'failed' 'playbook not installed'; return $false }
     if (-not (Test-AbsAutomationGrant)) {
         Write-AbsFail 'Microsoft Sentinel cannot run playbooks in this resource group: Azure Security Insights has no Microsoft Sentinel Automation Contributor role on it.'
-        Write-AbsInfo "Ask an Owner to grant it: az role assignment create --assignee $script:SecurityInsightsApp --role 'Microsoft Sentinel Automation Contributor' --scope $(Get-AbsRgPath), then wait about 10 minutes. This tool never grants roles."
+        Write-AbsInfo "Ask an Owner to grant it: az role assignment create --assignee $script:SecurityInsightsApp --role 'Microsoft Sentinel Automation Contributor' --scope $(Get-AbsRgPath), then wait about 10 minutes. Or grant it here, as an opt-in: abstract-sentinel playbooks install --items automation-grant --grant-automation-role (menu 7, Grant Sentinel permission to run playbooks)."
         Add-AbsStep 'playbooks' 'playbook-test' 'run' 'failed' 'missing Microsoft Sentinel Automation Contributor for Azure Security Insights'
         return $false
     }
@@ -2656,6 +2659,85 @@ function Invoke-AbsPlaybookTest {
         if ($d.Status -lt 300) { Add-AbsRemoved 'alertRule' $rulePath; Write-AbsOk 'Deleted the test rule' } else { Write-AbsCheck "Delete the test rule by hand: $title" }
     }
     return $result
+}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The one role this tool grants, and only as an opt-in (settings playbooks.grantSentinelAutomationRole, the flag
+# --grant-automation-role, or the menu item): Microsoft Sentinel Automation Contributor for Azure Security Insights on the
+# playbooks' resource group, so automation rules can run the playbooks. Every other role is still refused.
+# ---------------------------------------------------------------------------------------------------------------------
+function Get-AbsAutomationGrantPlan {
+    [CmdletBinding()]
+    param()
+    $sp = Invoke-AbsRest -Method GET -Path "/v1.0/servicePrincipals(appId='$script:SecurityInsightsApp')?`$select=id,displayName" -Resource graph
+    $oid = if ($sp.Status -eq 200) { [string]$sp.Json.id } else { '' }
+    $scope = Get-AbsRgPath
+    return [pscustomobject]@{ Role = 'Microsoft Sentinel Automation Contributor'; RoleId = $script:AutomationContributor; Principal = 'Azure Security Insights'
+        AppId = $script:SecurityInsightsApp; ObjectId = $oid; Scope = $scope
+        AdminCommand = "az role assignment create --assignee-object-id $(if ($oid) { $oid } else { '<object id of Azure Security Insights>' }) --assignee-principal-type ServicePrincipal --role 'Microsoft Sentinel Automation Contributor' --scope $scope" }
+}
+function Test-AbsCanAssignRoles {
+    # Can the signed-in user create role assignments on the resource group (Owner, User Access Administrator or the like)?
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param()
+    $perm = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Authorization/permissions?api-version=2022-04-01"
+    foreach ($x in @($perm.value)) {
+        $acts = @($x.actions); $not = @($x.notActions)
+        if (($acts -contains '*' -or $acts -contains 'Microsoft.Authorization/*' -or $acts -contains 'Microsoft.Authorization/roleAssignments/write' -or $acts -contains 'Microsoft.Authorization/roleAssignments/*') -and
+            -not ($not -contains 'Microsoft.Authorization/*/Write' -or $not -contains 'Microsoft.Authorization/roleAssignments/write')) { return $true }
+    }
+    return $false
+}
+function Get-AbsAutomationGrantStatus {
+    $has = Test-AbsAutomationGrant
+    $p = Get-AbsAutomationGrantPlan
+    return [pscustomobject]@{ State = $(if ($has) { 'installed' } else { 'not installed' }); Detail = "$($p.Role) for $($p.Principal) on $($script:S.Settings.resourceGroup)$(if (-not $has) { '; automation rules cannot run playbooks until it is granted' })" }
+}
+function Install-AbsAutomationGrant {
+    [CmdletBinding(SupportsShouldProcess)]
+    param()
+    Connect-AbsAzure | Out-Null
+    $p = Get-AbsAutomationGrantPlan
+    if (Test-AbsAutomationGrant) { Write-AbsOk "$($p.Principal) already holds $($p.Role) on $($script:S.Settings.resourceGroup)."; Add-AbsStep 'playbooks' 'automation-grant' 'install' 'ok' 'already granted'; return $true }
+    Write-AbsPanel -Title 'Grant Sentinel permission to run playbooks' -Rows ([ordered]@{ Role = $p.Role; Principal = "$($p.Principal) (app $($p.AppId), object $($p.ObjectId))"; Scope = $p.Scope })
+    if (-not $script:S.Settings.playbooks.grantSentinelAutomationRole -and -not $script:S.InMemory['flag:grant']) {
+        if ($script:S.NonInteractive) { Write-AbsCheck 'Not granted: add --grant-automation-role (or set playbooks.grantSentinelAutomationRole) to allow it.'; Write-AbsInfo 'Or an administrator runs:'; Write-AbsOut "    $($p.AdminCommand)"; Add-AbsStep 'playbooks' 'automation-grant' 'install' 'skipped' 'opt-in not given'; return $false }
+        if (-not (Read-AbsYesNo 'Grant this one role (an opt-in; this tool grants no other role)' $false)) { Write-AbsInfo 'Not granted. An administrator can run:'; Write-AbsOut "    $($p.AdminCommand)"; Add-AbsStep 'playbooks' 'automation-grant' 'install' 'skipped' 'declined'; return $false }
+        $script:S.Settings.playbooks.grantSentinelAutomationRole = $true
+    }
+    if (-not $p.ObjectId) { Write-AbsFail 'Azure Security Insights was not found in Microsoft Entra ID (Microsoft Sentinel registers it).'; return $false }
+    if (-not (Test-AbsCanAssignRoles)) {
+        Write-AbsFail "You cannot create role assignments on $($script:S.Settings.resourceGroup) (it needs Owner or User Access Administrator). An administrator can run:"
+        Write-AbsOut "    $($p.AdminCommand)"; Add-AbsStep 'playbooks' 'automation-grant' 'install' 'failed' 'no right to assign roles'; return $false
+    }
+    if (-not (Confirm-AbsChange "grant $($p.Role) to $($p.Principal) on $($p.Scope)")) { Add-AbsStep 'playbooks' 'automation-grant' 'install' 'skipped' 'not confirmed'; return $false }
+    if (-not $PSCmdlet.ShouldProcess($p.Scope, 'grant role')) { return $false }
+    $name = [guid]::NewGuid().ToString()
+    $id = "$($p.Scope)/providers/Microsoft.Authorization/roleAssignments/$name"
+    $r = Invoke-AbsRest -Method PUT -Path "$id`?api-version=2022-04-01" -Body @{ properties = @{ roleDefinitionId = "/subscriptions/$($script:S.Account.SubscriptionId)/providers/Microsoft.Authorization/roleDefinitions/$($p.RoleId)"; principalId = $p.ObjectId; principalType = 'ServicePrincipal' } }
+    if ($r.Status -ge 300) { Write-AbsFail "Azure refused the grant ($($r.Status)). An administrator can run:"; Write-AbsOut "    $($p.AdminCommand)"; Add-AbsStep 'playbooks' 'automation-grant' 'install' 'failed' $r.Text; return $false }
+    $back = $false
+    for ($i = 0; $i -lt 6 -and -not $back; $i++) { if ($i) { Start-Sleep -Seconds 10 }; $back = Test-AbsAutomationGrant }
+    if (-not $back) { Write-AbsCheck 'The grant was accepted but does not read back yet; role assignments can take a few minutes to show.' }
+    Add-AbsCreated 'role-assignment' $id "$($p.Role) for $($p.Principal)"
+    Add-AbsStep 'playbooks' 'automation-grant' 'install' 'changed' "$id; read back $back"
+    Write-AbsOk "Granted $($p.Role) to $($p.Principal) on $($script:S.Settings.resourceGroup)$(if ($back) { ', read back' })"
+    return $true
+}
+function Remove-AbsAutomationGrant {
+    [CmdletBinding(SupportsShouldProcess)]
+    param()
+    Connect-AbsAzure | Out-Null
+    $p = Get-AbsAutomationGrantPlan
+    $ra = Invoke-AbsRest -Method GET -Path "$($p.Scope)/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&`$filter=assignedTo('$($p.ObjectId)')"
+    $mine = @(@($ra.Json.value) | Where-Object { $_.properties.roleDefinitionId -like "*/$($p.RoleId)" -and $_.properties.scope -eq $p.Scope })
+    if (-not $mine.Count) { Write-AbsOk 'No such grant on the resource group.'; return $true }
+    Show-AbsPlan @($mine | ForEach-Object { "Delete  role assignment $($_.name): $($p.Role) for $($p.Principal)" }) 'Preview: removing the grant'
+    if (-not (Confirm-AbsChange 'remove the grant (automation rules stop running playbooks here)')) { return $false }
+    foreach ($m in $mine) { if ($PSCmdlet.ShouldProcess($m.id, 'delete')) { $d = Invoke-AbsRest -Method DELETE -Path "$($m.id)?api-version=2022-04-01"; if ($d.Status -lt 300) { Add-AbsRemoved 'role-assignment' $m.id } } }
+    Add-AbsStep 'playbooks' 'automation-grant' 'remove' 'changed' "$($mine.Count) removed"
+    return $true
 }
 
 
@@ -3212,6 +3294,9 @@ function Invoke-AbsDiagnose {
     $health = @(Invoke-AbsLogQuery -WorkspaceId $w.id -CustomerId $w.properties.customerId -Query "SentinelHealth | where TimeGenerated > ago(24h) and SentinelResourceKind == 'AnalyticsRule' and SentinelResourceName startswith 'Abstract Security' | summarize Runs=count(), Failures=countif(Status != 'Success') by SentinelResourceName")
     if ($health.Count) { foreach ($h in $health) { if ([long]$h.Failures -gt 0) { Write-AbsCheck "$($h.SentinelResourceName): $($h.Failures) failed of $($h.Runs) runs" } else { Write-AbsOk "$($h.SentinelResourceName): $($h.Runs) runs, none failed" } } }
     else { Write-AbsInfo 'SentinelHealth has no rule runs for Abstract rules in 24 hours (health monitoring may be off, or the rules are off).' }
+    Write-AbsHeading 'Permission to run playbooks'
+    $g = Get-AbsAutomationGrantStatus
+    if ($g.State -eq 'installed') { Write-AbsOk $g.Detail } else { Write-AbsCheck "$($g.Detail). Grant it: menu 7, Grant Sentinel permission to run playbooks, or --grant-automation-role." }
     Write-AbsHeading 'Playbook runs'
     foreach ($p in 'Abstract-Enrich-Incident', 'Abstract-Verdict', 'Abstract-Tune-At-Source') {
         $runs = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Logic/workflows/$p/runs?api-version=2019-05-01&`$top=5"
@@ -3308,6 +3393,106 @@ function Show-AbsDefenderIncidents {
         Add-AbsStep 'diagnose' 'defender' 'status' 'ok' "$($inc.Count) incidents, $($al.Count) alerts"
         return $true
     } catch { Write-AbsCheck "Defender XDR could not be read: $($_.Exception.Message)"; Add-AbsStep 'diagnose' 'defender' 'status' 'warning' $_.Exception.Message; return $false }
+}
+
+# =====================================================================================================================
+# 9. Discovery inside Azure, as subcommands of this one tool (they replace the template's deploy.sh, scripts/teardown.sh
+# and the manual download of the report; scripts/build-report.sh stays: it is the code the template's report deployment
+# script runs inside Azure, as payload/run-inventory.ps1 is for the inventory).
+#   discovery deploy   the Discovery template in the resource group: a what-if preview, then the deployment (= deploy.sh)
+#   discovery report   downloads the run's report.html, prices.json, report.log and inventory.zip from its storage account
+#   discovery remove   what teardown.sh did: each discovery identity's role assignments and module records outside the
+#                      group, then the discovery resource group itself, after a preview and the group's name typed back
+# =====================================================================================================================
+function Invoke-AbsDiscoveryDeploy {
+    [CmdletBinding()]
+    param()
+    return (Invoke-AbsItem -Item (Get-AbsItem -Id 'discovery-azure') -Action 'install')
+}
+function Get-AbsDiscoveryOutputs {
+    # The outputs of the last Discovery deployment in the resource group (plain or through this tool).
+    [CmdletBinding()]
+    param()
+    $item = Get-AbsItem -Id 'discovery-azure'
+    foreach ($name in @($item.deployment, 'azure-destination-sentinel-discovery')) {
+        $d = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Resources/deployments/$name`?api-version=2021-04-01"
+        if ($d -and $d.properties.PSObject.Properties['outputs'] -and $d.properties.outputs) {
+            $o = @{}; foreach ($x in $d.properties.outputs.PSObject.Properties) { $o[$x.Name] = $x.Value.value }
+            return $o
+        }
+    }
+    return $null
+}
+function Get-AbsDiscoveryReport {
+    # The files the in-Azure run wrote, downloaded beside the reports of this tool. Uses the signed-in identity (the template
+    # grants the deployer Storage Blob Data Reader on the account by default: grantDeployerBlobRead).
+    [CmdletBinding(SupportsShouldProcess)]
+    param()
+    Connect-AbsAzure | Out-Null
+    $o = Get-AbsDiscoveryOutputs
+    if (-not $o -or -not $o['storageAccountName']) { Write-AbsFail "No Discovery run in $($script:S.Settings.resourceGroup): run discovery deploy, then this."; Add-AbsStep 'discovery' 'report' 'run' 'failed' 'no run'; return $false }
+    $acct = $o['storageAccountName']; $cont = $o['containerName']; $pre = $o['runPrefix']
+    $dir = Join-Path (Get-AbsReportDir) "discovery-$($pre -replace '[^\w\-]', '_')"
+    if (-not $PSCmdlet.ShouldProcess($dir, 'download the Discovery report')) { return $false }
+    New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    $got = 0
+    foreach ($f in 'report.html', 'prices.json', 'report.log', 'inventory.zip') {
+        $uri = "https://$acct.blob.core.windows.net/$cont/$pre/$f"
+        $tok = Get-AbsToken -Resource 'storage'
+        $out = Join-Path $dir $f
+        try {
+            $r = Invoke-WebRequest -Uri $uri -Headers @{ Authorization = "Bearer $tok"; 'x-ms-version' = '2021-08-06' } -OutFile $out -SkipHttpErrorCheck -PassThru -ErrorAction Stop
+            if ([int]$r.StatusCode -eq 200) { $got++; Write-AbsOk "$f -> $out" } else { Remove-Item -LiteralPath $out -ErrorAction SilentlyContinue; Write-AbsCheck "${f}: HTTP $($r.StatusCode)" }
+        } catch { Write-AbsCheck "${f}: $($_.Exception.Message)" }
+    }
+    Add-AbsStep 'discovery' 'report' 'run' $(if ($got) { 'changed' } else { 'failed' }) "$got file(s) in $dir"
+    if ($got) { Write-AbsInfo "Open $dir/report.html in a browser. In Cloud Shell: download $dir/report.html" }
+    return [bool]$got
+}
+function Remove-AbsDiscoveryAzure {
+    # What teardown.sh did. Deleting the group alone would leave the identity's role assignments on the workspace's group
+    # and subscription, and its modules' deployment records there.
+    [CmdletBinding(SupportsShouldProcess)]
+    param()
+    Connect-AbsAzure | Out-Null
+    $rg = $script:S.Settings.resourceGroup
+    $sub = $script:S.Account.SubscriptionId
+    $res = Get-AbsArm "$(Get-AbsRgPath)/resources?api-version=2021-04-01"
+    if (-not $res) { Write-AbsOk "Resource group $rg does not exist; nothing to remove."; return $true }
+    $ids = @(@($res.value) | Where-Object { $_.type -eq 'Microsoft.ManagedIdentity/userAssignedIdentities' -and $_.name -like 'abstract-sentinel-discovery-*' })
+    if (@($res.value) | Where-Object { $_.type -like 'Microsoft.OperationalInsights/workspaces' }) {
+        Write-AbsFail "$rg holds a Log Analytics workspace: discovery remove deletes the whole group, so it refuses a group with a workspace in it."
+        Add-AbsStep 'discovery' 'remove' 'remove' 'failed' 'workspace in the group'; return $false
+    }
+    $plan = @(@($res.value) | ForEach-Object { "Delete  $($_.type)/$($_.name) (with the group)" })
+    $work = @()
+    foreach ($i in $ids) {
+        $full = Get-AbsArm "$($i.id)?api-version=2023-01-31"
+        $principal = [string]$full.properties.principalId; $suffix = ($i.name -split '-')[-1]
+        $ra = Invoke-AbsRest -Method GET -Path "/subscriptions/$sub/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&`$filter=assignedTo('$principal')"
+        foreach ($a in @($ra.Json.value)) {
+            $plan += "Delete  role assignment of $($i.name) on $($a.properties.scope)"
+            $work += [pscustomobject]@{ kind = 'role'; id = $a.id }
+            if ($a.properties.scope -match '(?i)^/subscriptions/([^/]+)/resourcegroups/([^/]+)$') { $work += [pscustomobject]@{ kind = 'record'; id = "/subscriptions/$($Matches[1])/resourceGroups/$($Matches[2])/providers/Microsoft.Resources/deployments/sentinel-discovery-roles-$suffix" } }
+            elseif ($a.properties.scope -match '(?i)^/subscriptions/([^/]+)$') { $work += [pscustomobject]@{ kind = 'record'; id = "/subscriptions/$($Matches[1])/providers/Microsoft.Resources/deployments/sentinel-discovery-reader-$suffix" } }
+        }
+    }
+    $plan += @($work | Where-Object kind -EQ 'record' | Select-Object -ExpandProperty id -Unique | ForEach-Object { "Delete  deployment record $_" })
+    $plan += "Delete  resource group $rg (the storage account and every report in it)"
+    Show-AbsPlan $plan "Preview: removing the Discovery run in $rg"
+    if ($script:S.WhatIf) { Add-AbsStep 'discovery' 'remove' 'remove' 'preview' "$($plan.Count) lines"; return $true }
+    if (-not $script:S.NonInteractive -and (Read-AbsValue "Type the group's name ($rg) to delete it, or press Enter to keep it" '') -ne $rg) { Write-AbsInfo 'Kept.'; return $false }
+    if (-not (Confirm-AbsChange "delete the Discovery run and resource group $rg")) { return $false }
+    if (-not $PSCmdlet.ShouldProcess($rg, 'delete')) { return $false }
+    foreach ($w in $work) {
+        $v = if ($w.kind -eq 'role') { '2022-04-01' } else { '2021-04-01' }
+        $r = Invoke-AbsRest -Method DELETE -Path "$($w.id)?api-version=$v"
+        if ($r.Status -lt 300 -or $r.Status -eq 404) { Add-AbsRemoved $w.kind $w.id } else { Write-AbsCheck "$($w.id): $($r.Status)" }
+    }
+    $g = Invoke-AbsRest -Method DELETE -Path "$(Get-AbsRgPath)?api-version=2021-04-01"
+    if ($g.Status -in 200, 202) { Add-AbsRemoved 'resource-group' (Get-AbsRgPath); Write-AbsOk "Deletion of $rg started." ; Add-AbsStep 'discovery' 'remove' 'remove' 'changed' "$($work.Count) role/record item(s), group $rg"; return $true }
+    Write-AbsFail "Azure refused the group delete ($($g.Status)): $($g.Text)"; Add-AbsStep 'discovery' 'remove' 'remove' 'failed' $g.Text
+    return $false
 }
 
 
@@ -3788,9 +3973,12 @@ Sections and actions
   workspace  status | install | remove [--items resource-group,workspace,sentinel]
   intake     status | install | update | remove [--items intake,vendor-okta,family-csl,data-connector,solution,...]
   content    status | install | update | remove [--items content,parser,workbook,rules,hunting,hub,...]
-  playbooks  status | install | update | remove | test [--items keyvault,playbook-connector,playbooks,automation-rules] [--playbook NAME]
+  playbooks  status | install | update | remove | test [--items keyvault,playbook-connector,playbooks,automation-rules,automation-grant] [--playbook NAME]
   abstract   status | install | remove | fields [--items abstract-key,abstract-key-new,destination]
-  discovery  status | inventory | assessment | compare | export | install | remove [--items discovery-azure,inventory-workbook]
+  discovery  status | inventory | assessment | compare | export | deploy | report | remove | install [--items ...]
+             deploy: runs the inventory inside Azure (the Discovery template; what-if, then asks). report: downloads the
+             run's report.html, inventory.zip and log. remove: deletes the run, its role assignments and records outside
+             the group, then the group (the old teardown.sh). remove --items discovery-azure,inventory-workbook: one item
   diagnose   reads every part and reports what is installed, data flowing, errors, rule health and playbook runs
              [--defender] also the Defender XDR incidents and alerts that name Abstract
   bundle     zips the logs, the settings (no secrets), every call's correlation id and the deployments' operations
@@ -3818,9 +4006,12 @@ Options
   --verbose | --debug      say more; --debug shows every Azure call and its correlation id (stderr, and the log)
   --transcript             also write a transcript of the session (secrets removed) beside the log
   --banner compact|default|full   the banner layout (default: by terminal width)
+  --start SECTION          open the menu at a section, for example --start discovery (the Discovery one-line start)
   --input-file FILE        answer the menu's questions from FILE, one answer per line (for scripted runs)
   --fallback-table whenNeeded|always|off   which events also go to AbstractEventLogs_CL (default for a new setup:
                            whenNeeded). off stores nothing that no vendor, family, ASim or lake table takes
+  --grant-automation-role  allow the one role grant this tool makes: Microsoft Sentinel Automation Contributor for Azure
+                           Security Insights on the resource group, so automation rules can run the playbooks (off by default)
   --incremental            install the full template as plain deployments, not as the two deployment stacks
                            (both stacks let go of what is turned off; nothing is deleted by an install)
   --report-dir DIR         where the log, JSON record and HTML summary go (default ./abstract-sentinel-reports)
@@ -3843,9 +4034,9 @@ $script:ValueFlags = @('settings', 'engine', 'report-dir', 'base', 'subscription
     'asim', 'lake-table', 'lake-categories', 'vendor-account', 'destination-name', 'app-name', 'client-id', 'principal-id', 'key-vault', 'playbook', 'days',
     'param', 'items', 'file', 'out', 'action', 'piece', 'content', 'playbooks', 'remove', 'list', 'template-base', 'log', 'run-in', 'workspace-group',
     'subscription-reader', 'output-folder', 'key-days', 'log-file', 'piece-parameters', 'legacy-menu', 'fallback-table', 'banner',
-    'input-file', 'width')
+    'input-file', 'width', 'start', 'parameters-file')
 $script:SwitchFlags = @('yes', 'what-if', 'non-interactive', 'no-color', 'no-update-check', 'create-workspace', 'store-once', 'content-hub', 'inactive', 'check', 'what-if-only', 'help', 'debug', 'verbose',
-    'transcript', 'incremental', 'defender', 'tables')
+    'transcript', 'incremental', 'defender', 'tables', 'grant-automation-role')
 
 function ConvertFrom-AbsArgs {
     # GNU-style arguments into {Command, Action, Flags (hashtable), Params (list)}. Also takes -Name value (PowerShell style).
@@ -3935,8 +4126,16 @@ function Set-AbsFromFlags {
         $s.intake.fallbackTable = $m; $s.intake.storeOnce = $m -eq 'whenNeeded'
     }
     if ($Flags['incremental']) { $s.install.mode = 'incremental' }
+    if ($Flags['grant-automation-role']) { $s.playbooks.grantSentinelAutomationRole = $true; $script:S.InMemory['flag:grant'] = $true }
     if ($Flags['content-hub']) { $s.intake.contentHub = $true }
     if ($Flags['inactive']) { $s.abstract.active = $false }
+    if ($Flags['parameters-file']) {
+        # An ARM parameters file for one template item (--piece ITEM): every value goes in pieceParameters.ITEM.
+        if (-not $Flags['piece']) { throw [System.ArgumentException]::new('--parameters-file needs --piece ITEM.') }
+        $pf = Get-Content -LiteralPath $Flags['parameters-file'] -Raw | ConvertFrom-Json -Depth 50
+        $pp = if ($pf.PSObject.Properties['parameters']) { $pf.parameters } else { $pf }
+        foreach ($x in $pp.PSObject.Properties) { $Params = @($Params) + "$($Flags['piece']).$($x.Name)=$(if ($x.Value.PSObject.Properties['value']) { $x.Value.value } else { $x.Value })" }
+    }
     foreach ($p in $Params) {
         if ($p -notmatch '^([A-Za-z0-9_-]+)\.([A-Za-z0-9_]+)=(.*)$') {
             if ($p -match '^([A-Za-z0-9_]+)=(.*)$' -and $Flags['piece']) { $p = "$($Flags['piece']).$p" } else { throw "--param takes ITEM.NAME=VALUE, for example --param rule-finding.enableRule=true (got '$p')." }
@@ -3963,6 +4162,7 @@ function Initialize-AbsRun {
     if ($Flags['banner']) { if ($Flags['banner'] -notin 'compact', 'default', 'full') { throw '--banner is compact, default or full.' }; $s.Banner = $Flags['banner'] }
     if ($Flags['width']) { $s.Width = [int]$Flags['width'] }
     if ($Flags['defender']) { $s.InMemory['flag:defender'] = $true }
+    if ($Flags['start']) { $s.InMemory['flag:start'] = ([string]$Flags['start']).ToLowerInvariant() }
     if ($Flags['input-file']) { foreach ($l in (Get-Content -LiteralPath $Flags['input-file'])) { $s.Input.Enqueue($l) } }
     if ($Flags['report-dir']) { $s.ReportDir = $Flags['report-dir'] }
     $s.SettingsPath = if ($Flags['settings']) { $Flags['settings'] } elseif (Test-Path -LiteralPath './abstract-sentinel.settings.json') { './abstract-sentinel.settings.json' } else { '' }
@@ -3986,6 +4186,7 @@ $script:RestHandlers = @{
     keyvault = @('Get-AbsVaultStatus', 'Install-AbsVault', 'Remove-AbsVault'); 'automation-rules' = @('Get-AbsAutomationStatus', 'Install-AbsAutomation', 'Remove-AbsAutomation')
     'abstract-key' = @('Get-AbsKeyStatus', 'Install-AbsKey', 'Remove-AbsKey'); 'abstract-key-new' = @('Get-AbsNewKeyStatus', 'Install-AbsNewKey', 'Remove-AbsNewKey')
     destination = @('Get-AbsDestinationStatus', 'Install-AbsDestination', 'Remove-AbsDestination')
+    'automation-grant' = @('Get-AbsAutomationGrantStatus', 'Install-AbsAutomationGrant', 'Remove-AbsAutomationGrant')
 }
 function Get-AbsItemStatus {
     [CmdletBinding()]
@@ -4128,6 +4329,9 @@ function Invoke-AbsCommand {
             if ($sec -eq 'playbooks' -and $act -eq 'test') { return (Invoke-AbsPlaybookTest -Playbook ([string]$f['playbook'])) }
             if ($sec -eq 'abstract' -and $act -eq 'fields') { return (Export-AbsDestinationSheet) }
             if ($sec -eq 'discovery' -and $act -in 'inventory', 'assessment', 'compare', 'export') { return (Invoke-AbsItem -Item (Get-AbsItem -Id $act) -Action 'run') }
+            if ($sec -eq 'discovery' -and $act -eq 'deploy') { Connect-AbsAzure | Out-Null; return (Invoke-AbsDiscoveryDeploy) }
+            if ($sec -eq 'discovery' -and $act -eq 'report') { return (Get-AbsDiscoveryReport) }
+            if ($sec -eq 'discovery' -and $act -eq 'remove' -and -not $f['items']) { return (Remove-AbsDiscoveryAzure) }
             if ($act -notin 'status', 'install', 'update', 'remove') { throw "$sec takes status, install, update or remove (not '$act')." }
             $default = switch ($sec) { 'intake' { if ($act -eq 'status') { '' } else { 'intake' } } 'content' { if ($act -eq 'status') { '' } else { 'content' } } 'discovery' { if ($act -eq 'status') { 'discovery-azure,inventory-workbook' } else { '' } } default { '' } }
             $items = @(Get-AbsSectionItems $sec $f $default | Where-Object { $act -eq 'status' -or $_.kind -ne 'action' })
@@ -4318,6 +4522,12 @@ function Show-AbsMenu {
     [Console]::Out.WriteLine('')
     Show-AbsHeader
     $script:S.Nav.Clear(); $script:S.Nav.Add('Main menu')
+    $start = [string]$script:S.InMemory['flag:start']
+    if ($start) {
+        $script:S.InMemory['flag:start'] = ''
+        if (-not $script:Sections.Contains($start)) { Write-AbsCheck "--start takes a section: $(@($script:Sections.Keys) -join ', ')." }
+        else { try { Show-AbsSectionMenu $start } catch { if (Test-AbsNav $_ 'quit') { return }; if (-not (Test-AbsNav $_)) { Write-AbsFail $_.Exception.Message } } }
+    }
     while ($true) {
         $entries = @(foreach ($k in $script:Sections.Keys) { if ($k -ne 'settings') { [pscustomobject]@{ value = $k; key = $script:Sections[$k].key; label = $script:Sections[$k].label } } })
         $entries += [pscustomobject]@{ value = 'browse'; key = 'A'; label = 'Azure resources (pick lists, create, view, update, delete)' }
