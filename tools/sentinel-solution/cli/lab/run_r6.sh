@@ -31,7 +31,7 @@ mkdir -p "$RUNS"
 [ "$RG" != "abstract-sentinel-solution-lab" ] || { echo "read-only group"; exit 1; }
 as() {
   if [ "$ENGINE" = az ]; then "$PWSH" -NoProfile -File "$HERE/azps-login.ps1" >/dev/null 2>&1; fi
-  "$PWSH" -NoProfile -File "$HERE/as.ps1" "$@" --engine "$ENGINE" --settings "$SET" --report-dir "$RUNS" --no-update-check --no-color
+  "$PWSH" -NoProfile -File "$HERE/as.ps1" "$@" --engine "$ENGINE" --settings "$SET" --report-dir "$RUNS" --no-update-check --no-color --non-interactive
 }
 step() {  # step NUMBER NAME -- command...   (a command starting KEY: gets the tenant's API key for that one run)
   local num="$1" name="$2"; shift 3
