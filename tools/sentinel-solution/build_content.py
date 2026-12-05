@@ -48,7 +48,7 @@ sys.path.insert(0, str(WORKBOOK_DIR))
 import hub as hub_workbook  # noqa: E402  (the workbook is split into variables under ARM's literal limit)
 HUB_DATA = hub_workbook.HUB_DATA
 import suite as wb_suite  # noqa: E402  (round 5: the four workbooks, each its own variable)
-WB_VARS = {"operations": "wbOperations", "detection": "wbDetection", "cost": "wbCost", "discovery": "wbDiscovery"}
+WB_VARS = {"operations": "wbOperations", "detection": "wbDetection", "cost": "wbCost", "assessment": "wbAssessment"}
 
 
 def wb_id_expr(key):

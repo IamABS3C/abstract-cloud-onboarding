@@ -54,10 +54,12 @@ WORKBOOKS = {
                   "file": "abstract-detection.json", "placeholder": "__WB_DETECTION__"},
     "cost": {"title": "Abstract Security for Microsoft Sentinel: Cost & Value", "id": str(uuid.uuid5(NS, "workbook/abstract-cost")),
              "file": "abstract-cost.json", "placeholder": "__WB_COST__"},
-    "discovery": {"title": "Abstract Security for Microsoft Sentinel: Discovery & Assessment", "id": str(uuid.uuid5(NS, "workbook/abstract-discovery")),
-                  "file": "abstract-discovery.json", "placeholder": "__WB_DISCOVERY__"},
+    # Internal names say "assessment": the solution template names no Discovery feature (tools/templates/tests/
+    # test_sentinel_no_discovery.py); only the title Matt asked for carries the word.
+    "assessment": {"title": "Abstract Security for Microsoft Sentinel: Discovery & Assessment", "id": str(uuid.uuid5(NS, "workbook/abstract-discovery")),
+                   "file": "abstract-assessment.json", "placeholder": "__WB_ASSESSMENT__"},
 }
-SHORT = {"operations": "Operations", "detection": "Detection & Response", "cost": "Cost & Value", "discovery": "Discovery & Assessment"}
+SHORT = {"operations": "Operations", "detection": "Detection & Response", "cost": "Cost & Value", "assessment": "Discovery & Assessment"}
 
 ENTRIES: list[dict] = []          # the catalog
 
@@ -781,8 +783,8 @@ datatable(Order:int, Scenario:string, Changes:string)[
 ])
 COMPARE = group("tab-compare", "compare", [
     hub.guide("**Abstract and Sentinel, side by side**, in four roles. Sentinel figures are Measured from this workspace; Abstract figures "
-              "are Measured from the Abstract API connector when it is connected; costs are Modelled. The installer writes the same "
-              "comparison as JSON and HTML (`tools/sentinel-discovery/compare.py`).", "g-cmp", "compare"),
+              "are Measured from the Abstract API connector when it is connected; costs are Modelled. The Abstract installer writes the same "
+              "comparison as JSON and HTML.", "g-cmp", "compare"),
     T(COST, "compare", "c-compare", "Four roles (Measured where a source exists, Modelled for cost)", f"""{DAYS}
 let gb = toscalar(Usage | where TimeGenerated {{TimeRange}} and IsBillable | summarize sum(Quantity) / 1000.0 / days);
 let sentinelAlerts = toscalar(SecurityAlert | where TimeGenerated {{TimeRange}} | summarize dcount(SystemAlertId));
@@ -821,12 +823,12 @@ COST_WB = doc([header(COST, "What the workspace costs, what is stored twice, and
                COST_SCENARIOS, COMPARE])
 
 # ======================================================================================== DISCOVERY & ASSESSMENT
-DISC = "discovery"
+DISC = "assessment"
 DISC_TABS = [("inventory", "Inventory"), ("scorecard", "SOC scorecard"), ("portability", "Portability")]
 DISC_INVENTORY = group("tab-inventory", "inventory", [
     hub.guide("**Inventory.** What is in this workspace: tables and volume, analytics rules, hunting queries, automation, Content hub "
-              "solutions, data connectors, Logic Apps and the licensing signals Microsoft leaves in the data. The installer runs the "
-              "same reads and writes them to one file (`tools/sentinel-discovery/assessment-catalog.json`).", "g-inv", "inventory"),
+              "solutions, data connectors, Logic Apps and the licensing signals Microsoft leaves in the data. The Abstract installer "
+              "runs the same reads and writes them to one file.", "g-inv", "inventory"),
     T(DISC, "inventory", "a-inv-kpi", "", f"""{DAYS}
 let u = Usage | where TimeGenerated {{TimeRange}};
 union (u | summarize Value = todouble(dcount(DataType)) | extend Order = 1, Metric = 'Tables with data', Detail = 'Measured'),
@@ -932,11 +934,11 @@ union (u | where DataType in ({DEFENDER_TABLES}) | summarize Count = dcount(Data
       [("$.properties.displayName", "Rule"), ("$.kind", "Kind"), ("$.properties.enabled", "Enabled")],
       "No analytics rule.", "Fusion, ML and Microsoft security rules stay with Microsoft; scheduled and NRT rules can be rewritten.", width=50),
 ])
-DISCOVERY = doc([header(DISC, "What is in this workspace, how the SOC scores, and what depends on Microsoft-only features. Works on any "
+ASSESSMENT_WB = doc([header(DISC, "What is in this workspace, how the SOC scores, and what depends on Microsoft-only features. Works on any "
                               "Sentinel workspace, with or without Abstract."),
                  links(DISC), LEAN_PARAMS, tabs(DISC_TABS), DISC_INVENTORY, DISC_SCORE, DISC_PORT])
 
-ALL = {OPS: OPERATIONS, DET: DETECTION, COST: COST_WB, DISC: DISCOVERY}
+ALL = {OPS: OPERATIONS, DET: DETECTION, COST: COST_WB, DISC: ASSESSMENT_WB}
 
 
 # ------------------------------------------------------------------------------------------------------- build

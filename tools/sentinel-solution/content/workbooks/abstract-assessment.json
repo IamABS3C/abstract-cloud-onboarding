@@ -61,7 +61,7 @@
             }
           },
           {
-            "id": "open-discovery",
+            "id": "open-assessment",
             "linkTarget": "WorkbookTemplate",
             "linkLabel": "> Discovery & Assessment",
             "style": "link",
@@ -69,7 +69,7 @@
               "componentIdSource": "workbook",
               "resourceIdsSource": "workbook",
               "templateIdSource": "static",
-              "templateId": "__WB_DISCOVERY__",
+              "templateId": "__WB_ASSESSMENT__",
               "typeSource": "workbook",
               "gallerySource": "workbook"
             }
@@ -235,7 +235,7 @@
           {
             "type": 1,
             "content": {
-              "json": "**Inventory.** What is in this workspace: tables and volume, analytics rules, hunting queries, automation, Content hub solutions, data connectors, Logic Apps and the licensing signals Microsoft leaves in the data. The installer runs the same reads and writes them to one file (`tools/sentinel-discovery/assessment-catalog.json`).",
+              "json": "**Inventory.** What is in this workspace: tables and volume, analytics rules, hunting queries, automation, Content hub solutions, data connectors, Logic Apps and the licensing signals Microsoft leaves in the data. The Abstract installer runs the same reads and writes them to one file.",
               "style": "info"
             },
             "name": "g-inv",

@@ -61,7 +61,7 @@
             }
           },
           {
-            "id": "open-discovery",
+            "id": "open-assessment",
             "linkTarget": "WorkbookTemplate",
             "linkLabel": "Discovery & Assessment",
             "style": "link",
@@ -69,7 +69,7 @@
               "componentIdSource": "workbook",
               "resourceIdsSource": "workbook",
               "templateIdSource": "static",
-              "templateId": "__WB_DISCOVERY__",
+              "templateId": "__WB_ASSESSMENT__",
               "typeSource": "workbook",
               "gallerySource": "workbook"
             }

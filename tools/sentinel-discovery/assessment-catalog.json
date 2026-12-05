@@ -34,9 +34,9 @@
    "file": "abstract-cost.json",
    "content_id": "e6ac7df5-deb4-5021-bcfa-4407638d801c"
   },
-  "discovery": {
+  "assessment": {
    "title": "Abstract Security for Microsoft Sentinel: Discovery & Assessment",
-   "file": "abstract-discovery.json",
+   "file": "abstract-assessment.json",
    "content_id": "59e94ace-6acd-5732-a851-b59b4736b6f0"
   }
  },
@@ -1074,7 +1074,7 @@
   },
   {
    "id": "a-inv-kpi",
-   "workbook": "discovery",
+   "workbook": "assessment",
    "tab": "inventory",
    "title": "a-inv-kpi",
    "engine": "la",
@@ -1089,7 +1089,7 @@
   },
   {
    "id": "a-solutions",
-   "workbook": "discovery",
+   "workbook": "assessment",
    "tab": "inventory",
    "title": "Content hub solutions installed",
    "engine": "arm",
@@ -1147,7 +1147,7 @@
   },
   {
    "id": "a-connectors",
-   "workbook": "discovery",
+   "workbook": "assessment",
    "tab": "inventory",
    "title": "Data connectors",
    "engine": "arm",
@@ -1193,7 +1193,7 @@
   },
   {
    "id": "a-rules",
-   "workbook": "discovery",
+   "workbook": "assessment",
    "tab": "inventory",
    "title": "Analytics rules",
    "engine": "arm",
@@ -1263,7 +1263,7 @@
   },
   {
    "id": "a-automation",
-   "workbook": "discovery",
+   "workbook": "assessment",
    "tab": "inventory",
    "title": "Automation rules",
    "engine": "arm",
@@ -1313,7 +1313,7 @@
   },
   {
    "id": "a-watchlists",
-   "workbook": "discovery",
+   "workbook": "assessment",
    "tab": "inventory",
    "title": "Watchlists (definitions only)",
    "engine": "arm",
@@ -1363,7 +1363,7 @@
   },
   {
    "id": "a-settings",
-   "workbook": "discovery",
+   "workbook": "assessment",
    "tab": "inventory",
    "title": "Sentinel settings (UEBA, anomalies, entity analytics)",
    "engine": "arm",
@@ -1417,7 +1417,7 @@
   },
   {
    "id": "a-licensing",
-   "workbook": "discovery",
+   "workbook": "assessment",
    "tab": "inventory",
    "title": "Licensing signals in the data (Measured)",
    "engine": "la",
@@ -1432,7 +1432,7 @@
   },
   {
    "id": "a-score",
-   "workbook": "discovery",
+   "workbook": "assessment",
    "tab": "scorecard",
    "title": "Scorecard (Measured)",
    "engine": "la",
@@ -1447,7 +1447,7 @@
   },
   {
    "id": "a-port-data",
-   "workbook": "discovery",
+   "workbook": "assessment",
    "tab": "portability",
    "title": "Data that depends on Microsoft features (Measured)",
    "engine": "la",
@@ -1462,7 +1462,7 @@
   },
   {
    "id": "a-port-hunting",
-   "workbook": "discovery",
+   "workbook": "assessment",
    "tab": "portability",
    "title": "Hunting queries and functions (Azure Resource Manager)",
    "engine": "arm",
@@ -1512,7 +1512,7 @@
   },
   {
    "id": "a-port-rules",
-   "workbook": "discovery",
+   "workbook": "assessment",
    "tab": "portability",
    "title": "Analytics rules by kind (Azure Resource Manager)",
    "engine": "arm",

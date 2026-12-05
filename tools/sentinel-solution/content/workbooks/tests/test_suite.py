@@ -160,7 +160,7 @@ def test_solution_ships_the_four_workbooks_and_the_connector():
     assert sorted(r["properties"]["displayName"] for r in wbs) == sorted(w["title"] for w in suite.WORKBOOKS.values())
     ops = next(r for r in wbs if r["properties"]["displayName"].endswith("Operations"))
     assert suite.WORKBOOKS["operations"]["id"] in ops["name"]          # the tabbed workbook's id: updated in place
-    for k in ("wbOperations", "wbDetection", "wbCost", "wbDiscovery"):
+    for k in ("wbOperations", "wbDetection", "wbCost", "wbAssessment"):
         assert len(CONTENT["variables"][k]) < hub.ARM_STRING_LIMIT - 2000
     for r in wbs:
         for w in suite.WORKBOOKS.values():

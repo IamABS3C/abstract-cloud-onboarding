@@ -61,7 +61,7 @@
             }
           },
           {
-            "id": "open-discovery",
+            "id": "open-assessment",
             "linkTarget": "WorkbookTemplate",
             "linkLabel": "Discovery & Assessment",
             "style": "link",
@@ -69,7 +69,7 @@
               "componentIdSource": "workbook",
               "resourceIdsSource": "workbook",
               "templateIdSource": "static",
-              "templateId": "__WB_DISCOVERY__",
+              "templateId": "__WB_ASSESSMENT__",
               "typeSource": "workbook",
               "gallerySource": "workbook"
             }
@@ -1025,7 +1025,7 @@
           {
             "type": 1,
             "content": {
-              "json": "**Abstract and Sentinel, side by side**, in four roles. Sentinel figures are Measured from this workspace; Abstract figures are Measured from the Abstract API connector when it is connected; costs are Modelled. The installer writes the same comparison as JSON and HTML (`tools/sentinel-discovery/compare.py`).",
+              "json": "**Abstract and Sentinel, side by side**, in four roles. Sentinel figures are Measured from this workspace; Abstract figures are Measured from the Abstract API connector when it is connected; costs are Modelled. The Abstract installer writes the same comparison as JSON and HTML.",
               "style": "info"
             },
             "name": "g-cmp",

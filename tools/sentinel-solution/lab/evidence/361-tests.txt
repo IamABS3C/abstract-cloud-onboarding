@@ -1,3 +1,37 @@
-26 passed in 0.36s
-64/64 checks passed
-arm-ttk 0ec9a41 (CI lock) on azure-destination-sentinel-solution: 36 tests, 0 failed (2026-12-05). Pieces and CCF packages: the same two arm-ttk findings as the pre-change pieces (IDs Should Be Derived From ResourceIDs; Template Should Not Contain Blanks), not run by CI.
+Round 5 test record, 2026-12-05
+
+Owned suites (after the last change):
+  pytest tools/sentinel-solution/content/workbooks/tests tools/sentinel-discovery tools/sentinel-solution/brand
+         tools/sentinel-solution/test_pieces.py tools/sentinel-solution/test_content_contracts.py
+         tools/templates/tests/test_sentinel_no_discovery.py            -> 235 passed, 3 skipped
+  tools/sentinel-solution/test_solution.py                              -> 64/64 checks passed
+  python -m tools.templates generate --check                            -> 0 file(s) stale
+  python -m tools.templates validate                                    -> 54 template(s) valid
+  arm-ttk 0ec9a41 (the CI lock) on azure-destination-sentinel-solution  -> 36 tests, 0 failed
+  arm-ttk on the CCF packages and the new pieces: the same two findings the pre-change pieces already had
+  (IDs Should Be Derived From ResourceIDs; Template Should Not Contain Blanks); pieces are not in CI's arm-ttk run.
+
+Full repository pytest (CI's `python -m pytest -q`), run on the working tree before the rename of the assessment workbook's
+internal names: 2743 passed, 211 skipped, 28 failed, 24 errors (29m45s). After the fixes in this round, still failing:
+
+  Caused by this round, blocked on docs/public (round 5 must not regenerate docs/public):
+    tools/templates/tests/test_sentinel_arm_guide.py (3)        guide walk expects 110 resource types and 1 workbook
+    tools/templates/tests/test_sentinel_guide.py (3)            docs/public/sentinel-guide/files/* copies differ from the
+                                                                rebuilt push connector and solution templates
+    tools/templates/tests/test_sentinel_manual_guide.py (1)     tools/sentinel_playbook/manual_steps.py reads content.json
+                                                                variable hubWorkbook (now wbOperations/wbDetection/wbCost/wbAssessment)
+    tools/templates/tests/test_sentinel_playbook_shell.py (1)   same reader
+    tools/templates/tests/test_sentinel_walkthrough*.py (14)    tools/sentinel_walkthrough/page.py and kql_ref.py read hubWorkbook
+                                                                and expect eight tabs; the committed walkthrough is no longer fresh
+    tools/templates/tests/test_sentinel_guide_routes.py, test_sentinel_playbook_guide.py, test_sentinel_playbook_views.py,
+    test_sentinel_playbook_wizard.py (24 errors)               setup builds the guide, which hits the same hubWorkbook reader
+    All of these passed on 75d2644 (export of the base, run 2026-12-05).
+
+  Owned by the installer agent (menu/ and cli/):
+    tools/sentinel-solution/test_menus.py (2)                   menu scripts stale against the new pieces catalog:
+                                                                python tools/sentinel-solution/menu/build_menus.py
+    tools/sentinel-solution/test_cli.py (1+)                    manifest sha256 of templates; also failing on 75d2644
+                                                                (test_build_is_current, test_manifest..., test_pester_suite)
+
+Fixed in this round: form/build_forms.py template-spec installer regenerated (test_form_matrix static checks);
+test_sentinel_no_discovery (internal names renamed to "assessment", the exact title allowed).
