@@ -1,0 +1,78 @@
+{
+ "what": "ARM acceptance in scratch group abs-r5-ccf-1205 (workspace abs-r5-ccf-1205-ws), built from the working tree on top of 75d2644cbc19f6b79286ef9b0847d8e1b4335c5a",
+ "pull_package_install": "tools/sentinel-ccf/pull/mainTemplate.json deployed as abstract-api-connector-package: Succeeded (prove_api_connector.py setup, 2026-12-05 05:12Z)",
+ "workbook_piece_validate": [
+  "Succeeded",
+  "2026-12-05T05:40:31.225151+00:00"
+ ],
+ "workbook_piece_deploy (four workbooks + parser)": [
+  "Succeeded",
+  "2026-12-05T05:40:37.087802+00:00"
+ ],
+ "api_connector_piece_deploy": [
+  "Succeeded",
+  "2026-12-05T05:41:13.722329+00:00"
+ ],
+ "solution_azuredeploy_validate (createWorkspace=false, existing scratch workspace)": [
+  "Succeeded",
+  "2026-12-05T05:44:32.137942+00:00"
+ ],
+ "deployed_workbooks_read_back": [
+  {
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-ccf-1205/providers/Microsoft.Insights/workbooks/a3fbb9db-ecc5-594b-be0b-99dcd36fb920",
+   "displayName": "Abstract Security for Microsoft Sentinel: Discovery & Assessment",
+   "chars": 28001,
+   "placeholders_left": [],
+   "links_resolve_to_deployed": true,
+   "links": [
+    "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-ccf-1205/providers/Microsoft.Insights/workbooks/cf29a817-626a-5a3b-ae48-78eab6ec426a",
+    "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-ccf-1205/providers/Microsoft.Insights/workbooks/46eab0eb-310d-5ff6-ab1b-435b15e1ee6e",
+    "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-ccf-1205/providers/Microsoft.Insights/workbooks/bde9a320-e8ee-58f5-b8d8-699f7fd0ed42",
+    "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-ccf-1205/providers/Microsoft.Insights/workbooks/a3fbb9db-ecc5-594b-be0b-99dcd36fb920"
+   ]
+  },
+  {
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-ccf-1205/providers/Microsoft.Insights/workbooks/46eab0eb-310d-5ff6-ab1b-435b15e1ee6e",
+   "displayName": "Abstract Security for Microsoft Sentinel: Detection & Response",
+   "chars": 75771,
+   "placeholders_left": [],
+   "links_resolve_to_deployed": true,
+   "links": [
+    "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-ccf-1205/providers/Microsoft.Insights/workbooks/cf29a817-626a-5a3b-ae48-78eab6ec426a",
+    "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-ccf-1205/providers/Microsoft.Insights/workbooks/46eab0eb-310d-5ff6-ab1b-435b15e1ee6e",
+    "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-ccf-1205/providers/Microsoft.Insights/workbooks/bde9a320-e8ee-58f5-b8d8-699f7fd0ed42",
+    "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-ccf-1205/providers/Microsoft.Insights/workbooks/a3fbb9db-ecc5-594b-be0b-99dcd36fb920"
+   ]
+  },
+  {
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-ccf-1205/providers/Microsoft.Insights/workbooks/cf29a817-626a-5a3b-ae48-78eab6ec426a",
+   "displayName": "Abstract Security for Microsoft Sentinel: Operations",
+   "chars": 94067,
+   "placeholders_left": [],
+   "links_resolve_to_deployed": true,
+   "links": [
+    "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-ccf-1205/providers/Microsoft.Insights/workbooks/cf29a817-626a-5a3b-ae48-78eab6ec426a",
+    "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-ccf-1205/providers/Microsoft.Insights/workbooks/46eab0eb-310d-5ff6-ab1b-435b15e1ee6e",
+    "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-ccf-1205/providers/Microsoft.Insights/workbooks/bde9a320-e8ee-58f5-b8d8-699f7fd0ed42",
+    "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-ccf-1205/providers/Microsoft.Insights/workbooks/a3fbb9db-ecc5-594b-be0b-99dcd36fb920"
+   ]
+  },
+  {
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-ccf-1205/providers/Microsoft.Insights/workbooks/bde9a320-e8ee-58f5-b8d8-699f7fd0ed42",
+   "displayName": "Abstract Security for Microsoft Sentinel: Cost & Value",
+   "chars": 52150,
+   "placeholders_left": [],
+   "links_resolve_to_deployed": true,
+   "links": [
+    "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-ccf-1205/providers/Microsoft.Insights/workbooks/cf29a817-626a-5a3b-ae48-78eab6ec426a",
+    "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-ccf-1205/providers/Microsoft.Insights/workbooks/46eab0eb-310d-5ff6-ab1b-435b15e1ee6e",
+    "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-ccf-1205/providers/Microsoft.Insights/workbooks/bde9a320-e8ee-58f5-b8d8-699f7fd0ed42",
+    "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-ccf-1205/providers/Microsoft.Insights/workbooks/a3fbb9db-ecc5-594b-be0b-99dcd36fb920"
+   ]
+  }
+ ],
+ "not_done": [
+  "arm-ttk was not run locally (not installed on this Mac); it runs in the templates CI job",
+  "Portal render: the Playwright browser on this Mac is not signed in to Azure (redirected to login), so no portal screenshot was taken. Every tile query was run against real data instead (evidence 356, 357)."
+ ]
+}

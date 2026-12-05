@@ -1,0 +1,51 @@
+{
+ "request": "GET /v1/dashboard/metrics?timeframe=1D",
+ "status": 200,
+ "captured_utc": "2026-12-05T05:10:06Z",
+ "series": {
+  "data_reduction": {
+   "points": 24,
+   "total": 7671007414.747672,
+   "rate": 319625308.94781965,
+   "first": [
+    {
+     "id": "1796364000.0",
+     "type": "Data Reduction",
+     "key": "2026-12-04T06:00:00",
+     "data": 264480024.20168066
+    }
+   ]
+  },
+  "total_findings": {
+   "points": 24,
+   "total": 28299.92220793434,
+   "rate": 1179.1634253305976,
+   "first": [
+    {
+     "id": "1796364000.0",
+     "type": "Total Findings",
+     "key": "2026-12-04T06:00:00",
+     "data": 2053.1092436974786
+    }
+   ]
+  },
+  "data_volume": {
+   "points": 24,
+   "total": 6705767306.218488,
+   "rate": 279406971.09243697,
+   "first": [
+    {
+     "id": "1796364000.0",
+     "type": "Data Volume",
+     "key": "2026-12-04T06:00:00",
+     "data": 258058539.83193275
+    }
+   ]
+  }
+ },
+ "array_paths": [
+  "$.dashboard_metrics.data_volume.value",
+  "$.dashboard_metrics.data_reduction.value",
+  "$.dashboard_metrics.total_findings.value"
+ ]
+}

@@ -1,0 +1,208 @@
+{
+ "purpose": "Every capability statement the Cost & Value workbook, the comparison output and the README make about Abstract, and every Microsoft billing fact they quote, with its source line. A statement not in 'made' is not shipped. Read before adding any wording.",
+ "rules": [
+  "Abstract claims come only from INTEGRATION-INDEX.md or customer-hosted-co-managed.md (its CORRECTIONS, held in FACTS.md, read first).",
+  "Microsoft facts come only from learn.microsoft.com pages fetched on the retrieval date given.",
+  "No vendor other than Microsoft and Abstract is named in shipped_text; the vendor rows behind a count are named only in 'source'.",
+  "No only/first/best/beats wording; no lock-in slogans."
+ ],
+ "abstract_claims": [
+  {
+   "id": "abstract-integrations-count",
+   "status": "made",
+   "shipped_text": "Abstract documents 210 integrations: 175 sources, 26 destinations, 7 data-enrichment and 2 action integrations.",
+   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md line 3 ('**210 integrations**') and lines 7-10 (kind counts: action 2, data-enrichment 7, destination 26, source 175)."
+  },
+  {
+   "id": "abstract-collection-methods",
+   "status": "made",
+   "shipped_text": "It collects by API polling (44 integrations, plus 34 more inferred), syslog (35), webhook (19), cloud storage notifications and message queues (33), forwarder (12), HTTP collector (7), Azure Event Hub (3) and OpenTelemetry (3).",
+   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 16-28, the Collection methods table: API poll 44, Syslog 35, API poll (inferred) 34, S3 + SQS 24, Webhook 19, Forwarder 12, HTTP collector 7, GCP Pub/Sub 5, Azure Event Hub 3, OpenTelemetry 3, Kinesis 1 (24+5+1 = 30 queue-based plus Azure Event Hub 3 = 33 is the arithmetic behind 'message queues (33)')."
+  },
+  {
+   "id": "abstract-microsoft-sources",
+   "status": "made",
+   "shipped_text": "Microsoft sources include Microsoft 365, the Microsoft Graph API, Microsoft Defender Vulnerability Management, Azure Activity Logs through Event Hub, Windows event logs (forwarder or OpenTelemetry), Microsoft DNS and Microsoft DHCP.",
+   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 122, 199-203, 263-264."
+  },
+  {
+   "id": "abstract-microsoft-destinations",
+   "status": "made",
+   "shipped_text": "Destinations include Microsoft Sentinel, Azure Event Hub and Azure Blob Storage, so data can go to Sentinel and to Azure storage from one pipeline configuration each.",
+   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 66-68 (Azure Blob Storage Integration, Azure EventHub Destination, Azure Sentinel Destination). 'one pipeline configuration each' is the index's one destination integration per target, not a measured routing feature."
+  },
+  {
+   "id": "abstract-itsm-notify",
+   "status": "made",
+   "shipped_text": "For ticketing and notification: an ITSM destination that creates incident records, Microsoft Teams, a chat workspace destination and a generic webhook.",
+   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md line 85 (ITSM destination, endpoint POST /api/now/v1/table/incident), line 78 (Microsoft Teams Integration), line 86 (chat destination), line 90 (Webhook)."
+  },
+  {
+   "id": "abstract-enrichment-ti",
+   "status": "made",
+   "shipped_text": "Seven data-enrichment integrations add threat intelligence and lookups to events.",
+   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 49-59 (data-enrichment integrations, 7 rows; five are threat-intelligence feeds by name, line 55 is titled 'Threat Intel Integration')."
+  },
+  {
+   "id": "abstract-actions",
+   "status": "made",
+   "shipped_text": "Two action integrations act on other security products from Abstract.",
+   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 42-47 (action integrations, 2 rows)."
+  },
+  {
+   "id": "abstract-detections",
+   "status": "made",
+   "shipped_text": "Abstract runs detections itself, before data reaches Sentinel; the rules and insights it ran are counted on the Abstract side tab when the API connector is connected.",
+   "source": "~/.claude/skills/abstract-knowledge/references/customer-hosted-co-managed.md line 29-30 ('the data plane (collection, processing, detections, search index, database, backups, archives)'); the counts are Measured by the API connector (lab evidence 350-351, ACME: 1000 rules, 838 enabled)."
+  },
+  {
+   "id": "abstract-storage",
+   "status": "made",
+   "shipped_text": "Abstract keeps its own search index and archives.",
+   "source": "~/.claude/skills/abstract-knowledge/references/customer-hosted-co-managed.md line 29-30 (search index, database, backups, archives)."
+  },
+  {
+   "id": "abstract-hosting",
+   "status": "made",
+   "shipped_text": "It runs as Abstract SaaS, or customer-hosted and co-managed in a dedicated network in the customer's own cloud account, Azure included: Abstract runs the platform, the customer's team runs its security operations.",
+   "source": "~/.claude/skills/abstract-knowledge/references/customer-hosted-co-managed.md §1 lines 28-37. Cloud names other than Azure are left out of shipped text by the vendor rule."
+  }
+ ],
+ "abstract_not_provable": [
+  {
+   "asked": "CMDB lookup integrations",
+   "why": "No CMDB integration in INTEGRATION-INDEX.md; not mentioned in customer-hosted-co-managed.md."
+  },
+  {
+   "asked": "Identity and asset models (Abstract models)",
+   "why": "Neither source file mentions models."
+  },
+  {
+   "asked": "Reduce, shape and route by condition before ingest",
+   "why": "Neither file states reduction, shaping or conditional routing. The reduction figure shown comes from the tenant's own API (Measured), not a claim; scenario 1 and 2 rates are entered by the user (Modelled)."
+  },
+  {
+   "asked": "Forward after triage by severity",
+   "why": "No source line describes severity-based forwarding."
+  },
+  {
+   "asked": "SOC automation beyond the two action integrations (playbooks, case automation)",
+   "why": "Not in either file."
+  },
+  {
+   "asked": "Ticketing integrations other than the one ITSM incident destination",
+   "why": "The index lists ticketing products only as sources (audit records, HTTP collector)."
+  },
+  {
+   "asked": "Abstract's price",
+   "why": "Not in either file; never modelled here."
+  },
+  {
+   "asked": "Inline detection latency figures",
+   "why": "The ACME MTTD (1.9 s, 49 insights, 30 days) is a Measured tenant figure from /v1/insights/dashboard/mttx, not a product claim, and is shown only as data."
+  }
+ ],
+ "microsoft_facts": [
+  {
+   "id": "ms-free-sources",
+   "fact": "Free with Microsoft Sentinel: Azure Activity Logs; Microsoft Sentinel Health; Office 365 Audit Logs including SharePoint activity, Exchange admin activity and Teams; security alerts from Microsoft Defender XDR, Defender for Cloud, Defender for Office 365, Defender for Identity, Defender for Cloud Apps and Defender for Endpoint. SecurityIncident and SecurityAlert from the Defender XDR connector are free data types.",
+   "url": "https://learn.microsoft.com/azure/sentinel/billing",
+   "page_date": "ms.date 2026-04-01",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-raw-defender-paid",
+   "fact": "Although alerts are free, the raw logs for some Microsoft Defender XDR, Defender for Endpoint/Identity/Office 365/Cloud Apps, Microsoft Entra ID and Azure Information Protection data types are paid.",
+   "url": "https://learn.microsoft.com/azure/sentinel/billing",
+   "page_date": "ms.date 2026-04-01",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-defender-servers-allowance",
+   "fact": "Defender for Servers provides 500 MB per server per day of data allocation applied to SecurityAlert, SecurityBaseline, SecurityBaselineSummary, SecurityDetection, SecurityEvent, WindowsFirewall, ProtectionStatus, Update and UpdateSummary (conditions apply), MDCFileIntegrityMonitoringEvents, WindowsEvent, LinuxAuditLog, DeviceCustomFileEvents and DeviceCustomRegistryEvents; the Security solution must be created on the workspace. With a simplified Sentinel pricing tier the allocation applies to the unified Sentinel billing.",
+   "url": "https://learn.microsoft.com/azure/azure-monitor/logs/cost-logs",
+   "page_date": "ms.date 2026-09-02",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-excluded-tables",
+   "fact": "Some tables are free from ingestion charges, for example AzureActivity, Heartbeat, Usage and Operation; the _IsBillable column shows it.",
+   "url": "https://learn.microsoft.com/azure/azure-monitor/logs/cost-logs",
+   "page_date": "ms.date 2026-09-02",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-gb-definition",
+   "fact": "Azure Monitor Logs bills in GB (10^9 bytes).",
+   "url": "https://learn.microsoft.com/azure/azure-monitor/logs/cost-logs",
+   "page_date": "ms.date 2026-09-02",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-commitment-tiers",
+   "fact": "Commitment tiers apply only to Analytics Logs ingestion; usage above the commitment is billed at the tier's effective rate; a tier has a 31-day commitment period; Basic and Auxiliary are billed at flat per-GB rates.",
+   "url": "https://learn.microsoft.com/azure/azure-monitor/logs/cost-logs",
+   "page_date": "ms.date 2026-09-02",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-plan-features",
+   "fact": "Analytics: alerts, query price included. Basic: simple log alerts, queries charged. Auxiliary / Lake: no alerts, slower queries, queries charged; all three support Microsoft Sentinel and up to 12 years total retention.",
+   "url": "https://learn.microsoft.com/azure/azure-monitor/logs/data-platform-logs",
+   "page_date": "ms.date 2026-09-02",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-plan-switch",
+   "fact": "Moving a table from Analytics to Auxiliary / Lake stops alerts for that table; plan changes are limited to one per table per week.",
+   "url": "https://learn.microsoft.com/azure/azure-monitor/logs/logs-table-plans",
+   "page_date": "ms.date 2026-09-21",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-lake-mirror",
+   "fact": "Data in the analytics tier is mirrored to the data lake tier, preserving a single copy; the data lake tier keeps data up to 12 years.",
+   "url": "https://learn.microsoft.com/azure/sentinel/datalake/sentinel-lake-overview",
+   "page_date": "ms.date 2025-08-11",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-lake-charges",
+   "fact": "Data lake ingestion and data processing charges do not apply when a table's retention includes both analytics and data lake tiers; data lake storage is billed at a 6:1 compression rate.",
+   "url": "https://learn.microsoft.com/azure/sentinel/billing",
+   "page_date": "ms.date 2026-04-01",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-retention-90",
+   "fact": "Data ingested into a Sentinel workspace is retained at no charge for the first 90 days.",
+   "url": "https://learn.microsoft.com/azure/sentinel/billing",
+   "page_date": "ms.date 2026-04-01",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-azure-portal-retirement",
+   "fact": "After March 31, 2027, Microsoft Sentinel is no longer supported in the Azure portal and is available only in the Microsoft Defender portal.",
+   "url": "https://learn.microsoft.com/azure/sentinel/billing",
+   "page_date": "ms.date 2026-04-01",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-logic-apps-billed",
+   "fact": "Automation (Logic Apps) and Azure Functions used by connectors are billed separately from Sentinel.",
+   "url": "https://learn.microsoft.com/azure/sentinel/billing",
+   "page_date": "ms.date 2026-04-01",
+   "retrieved": "2026-12-05"
+  }
+ ],
+ "microsoft_not_provable": [
+  {
+   "asked": "Microsoft 365 E5/A5/F5/G5 data grant amount per user per day",
+   "why": "The fetched billing pages name only the 'Free Benefit - M365 Defender' meter; no fetched page states the grant size, so no number is shown."
+  }
+ ],
+ "prices": {
+  "file": "tools/sentinel_playbook/prices.json (retrieved 2026-11-08) and content/workbooks/commitment-tiers.json (retrieved 2026-12-05)",
+  "source": "Azure Retail Prices API, eastus, list prices before discounts"
+ }
+}

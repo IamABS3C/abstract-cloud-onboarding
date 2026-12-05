@@ -1,0 +1,7 @@
+{
+ "azure": {"created": ["scratch group abs-r5-ccf-1205 (workspace, Sentinel, API connector package and pieces, DCE, DCR, 4 tables, 4 pollers, 4 workbooks, parser, one role assignment on the DCR)"],
+           "deleted": "abs-r5-ccf-1205, 2026-12-05 06:01 UTC, az group exists: false",
+           "read_only": "abstract-sentinel-solution-lab was only queried (evidence 356, 358); nothing written"},
+ "acme_k5ZkaL1zrx": {"created": [], "deleted": [], "reads": "GET /v1/insights/, /v3/rules/, /v2/rules/metrics, /v2/pipelines/, /v2 and /v3 pipelines metrics, /v1/dashboard/metrics, /v1/insights/dashboard/mttx; and the four pollers' GETs while the scratch group existed. POST /v1/metrics/ was called once with an empty body and refused 422 (no effect)."},
+ "log": "tools/sentinel-solution/lab/r5/created-objects.md"
+}

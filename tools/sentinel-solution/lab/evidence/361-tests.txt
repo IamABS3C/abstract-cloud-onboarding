@@ -1,0 +1,3 @@
+26 passed in 0.36s
+64/64 checks passed
+arm-ttk 0ec9a41 (CI lock) on azure-destination-sentinel-solution: 36 tests, 0 failed (2026-12-05). Pieces and CCF packages: the same two arm-ttk findings as the pre-change pieces (IDs Should Be Derived From ResourceIDs; Template Should Not Contain Blanks), not run by CI.

@@ -136,6 +136,11 @@ def main():
           f"missing={sorted(set(ids) - listed)} extra={sorted(listed - set(ids))}")
     nested = [r for r in walk(main_t) if isinstance(r.get("type"), str) and r["type"].endswith("contentTemplates")]
     nested_ids = [r["properties"]["contentId"] for r in nested]
+    # The Abstract API connector (round 5) is its own Content hub package, deployed by content.json as a nested template:
+    # its two contentTemplates are not the solution's.
+    api_pkg = json.loads((REPO / "tools" / "sentinel-ccf" / "pull" / "mainTemplate.json").read_text())
+    api_ids = {r["properties"]["contentId"] for r in walk(api_pkg) if isinstance(r.get("type"), str) and r["type"].endswith("contentTemplates")}
+    nested_ids = [i for i in nested_ids if i not in api_ids]
     check("compiled azuredeploy.json carries the same unique contentIds",
           sorted(nested_ids) == sorted(ids) and len(set(nested_ids)) == len(nested_ids), f"{len(nested_ids)} in azuredeploy.json")
 
@@ -194,18 +199,17 @@ def main():
     # 6b. The tabbed workbook (replaced Pipeline Overview, Value & ROI, Data Health and Cost by Table), and the Terraform wrapper.
     prices = json.loads((REPO / "tools" / "sentinel_playbook" / "prices.json").read_text())["tiers"]
     wbs = {r["properties"]["displayName"]: r for r in content["resources"] if r["type"] == "Microsoft.Insights/workbooks"}
-    hub_name = "Abstract Security for Microsoft Sentinel"
+    names = ["Abstract Security for Microsoft Sentinel: " + n for n in ("Operations", "Detection & Response", "Cost & Value", "Discovery & Assessment")]
     retired = ["Abstract Security - Pipeline Overview", "Abstract Security - Value & ROI", "Abstract Security - Data Health",
-               "Abstract Security - Cost by Table"]
-    check("one tabbed workbook installed behind deployWorkbooks, with one Content hub template; the four old ones gone",
-          hub_name in wbs and wbs[hub_name].get("condition") == "[parameters('deployWorkbooks')]"
-          and sum(1 for r in content["resources"] if r["type"].endswith("contentTemplates")
-                  and r["properties"]["displayName"] == hub_name) == 1
+               "Abstract Security - Cost by Table", "Abstract Security for Microsoft Sentinel"]
+    check("four linked workbooks installed behind deployWorkbooks, one Content hub template each; the old ones gone",
+          all(n in wbs and wbs[n].get("condition") == "[parameters('deployWorkbooks')]" for n in names)
+          and all(sum(1 for r in content["resources"] if r["type"].endswith("contentTemplates") and r["properties"]["displayName"] == n) == 1 for n in names)
           and not any(n in wbs for n in retired), str(sorted(wbs)))
-    hub = "".join(v for k, v in sorted(content.get("variables", {}).items()) if k.startswith("hubWorkbook"))
-    check("tabbed workbook reads ASim_AbstractEvent, DCRLogErrors and Usage, prices every tier from prices.json and says estimate",
-          all(s in hub for s in ["ASim_AbstractEvent", "DCRLogErrors", "Usage", "IsBillable", "SecurityIncident", "__WORKSPACE_ID__"])
-          and all(str(v["ingest_per_gb"]) in hub for v in prices.values()) and hub.lower().count("estimate") >= 3)
+    wbtext = "".join(v for k, v in sorted(content.get("variables", {}).items()) if k.startswith("wb"))
+    check("the workbooks read ASim_AbstractEvent, DCRLogErrors and Usage, price from prices.json and label Modelled figures",
+          all(s in wbtext for s in ["ASim_AbstractEvent", "DCRLogErrors", "Usage", "IsBillable", "SecurityIncident", "__WORKSPACE_ID__"])
+          and all(str(v["ingest_per_gb"]) in wbtext for v in prices.values()) and wbtext.count("Modelled") >= 3)
     tfd = HERE / "terraform"
     tf_ok = all((tfd / f).is_file() for f in ["main.tf", "variables.tf", "outputs.tf", "tests/plan.tftest.hcl"])
     tf_text = "".join((tfd / f).read_text() for f in ["main.tf", "variables.tf", "outputs.tf"]) if tf_ok else ""

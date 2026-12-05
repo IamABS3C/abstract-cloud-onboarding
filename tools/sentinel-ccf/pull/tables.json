@@ -1,0 +1,298 @@
+[
+  {
+    "name": "AbstractInsights_CL",
+    "apiVersion": "2025-07-01",
+    "type": "Microsoft.OperationalInsights/workspaces/tables",
+    "location": "[parameters('workspace-location')]",
+    "kind": null,
+    "properties": {
+      "schema": {
+        "name": "AbstractInsights_CL",
+        "columns": [
+          {
+            "name": "TimeGenerated",
+            "type": "dateTime"
+          },
+          {
+            "name": "InsightId_s",
+            "type": "string"
+          },
+          {
+            "name": "InsightNumericId_d",
+            "type": "real"
+          },
+          {
+            "name": "Title_s",
+            "type": "string"
+          },
+          {
+            "name": "Status_s",
+            "type": "string"
+          },
+          {
+            "name": "Severity_s",
+            "type": "string"
+          },
+          {
+            "name": "PriorityScore_s",
+            "type": "string"
+          },
+          {
+            "name": "Summary_s",
+            "type": "string"
+          },
+          {
+            "name": "Categories_s",
+            "type": "string"
+          },
+          {
+            "name": "MitreTechniques_s",
+            "type": "string"
+          },
+          {
+            "name": "CountEvents_d",
+            "type": "real"
+          },
+          {
+            "name": "Resolution_s",
+            "type": "string"
+          },
+          {
+            "name": "CreatedBy_s",
+            "type": "string"
+          },
+          {
+            "name": "CreatedByEntityType_s",
+            "type": "string"
+          },
+          {
+            "name": "CreatedByEntityId_s",
+            "type": "string"
+          },
+          {
+            "name": "AbstractCreatedAt_t",
+            "type": "dateTime"
+          },
+          {
+            "name": "AbstractUpdatedAt_t",
+            "type": "dateTime"
+          },
+          {
+            "name": "DetectedAt_t",
+            "type": "dateTime"
+          },
+          {
+            "name": "InvestigationStartedAt_t",
+            "type": "dateTime"
+          },
+          {
+            "name": "VerdictAt_t",
+            "type": "dateTime"
+          },
+          {
+            "name": "ClosedAt_t",
+            "type": "dateTime"
+          },
+          {
+            "name": "ReopenedAt_t",
+            "type": "dateTime"
+          },
+          {
+            "name": "Tags_s",
+            "type": "string"
+          },
+          {
+            "name": "Raw",
+            "type": "dynamic"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "AbstractRules_CL",
+    "apiVersion": "2025-07-01",
+    "type": "Microsoft.OperationalInsights/workspaces/tables",
+    "location": "[parameters('workspace-location')]",
+    "kind": null,
+    "properties": {
+      "schema": {
+        "name": "AbstractRules_CL",
+        "columns": [
+          {
+            "name": "TimeGenerated",
+            "type": "dateTime"
+          },
+          {
+            "name": "RuleId_s",
+            "type": "string"
+          },
+          {
+            "name": "EngineRuleId_s",
+            "type": "string"
+          },
+          {
+            "name": "Name_s",
+            "type": "string"
+          },
+          {
+            "name": "Description_s",
+            "type": "string"
+          },
+          {
+            "name": "Severity_s",
+            "type": "string"
+          },
+          {
+            "name": "State_s",
+            "type": "string"
+          },
+          {
+            "name": "Type_s",
+            "type": "string"
+          },
+          {
+            "name": "RuleType_s",
+            "type": "string"
+          },
+          {
+            "name": "Enabled_b",
+            "type": "boolean"
+          },
+          {
+            "name": "Applied_b",
+            "type": "boolean"
+          },
+          {
+            "name": "ExecutionMode_s",
+            "type": "string"
+          },
+          {
+            "name": "RunOn_s",
+            "type": "string"
+          },
+          {
+            "name": "Managed_b",
+            "type": "boolean"
+          },
+          {
+            "name": "Tags_s",
+            "type": "string"
+          },
+          {
+            "name": "EventCategories_s",
+            "type": "string"
+          },
+          {
+            "name": "MitreTechniques",
+            "type": "dynamic"
+          },
+          {
+            "name": "TuningFilterCount_d",
+            "type": "real"
+          },
+          {
+            "name": "RuleVersion_d",
+            "type": "real"
+          },
+          {
+            "name": "AbstractCreatedAt_t",
+            "type": "dateTime"
+          },
+          {
+            "name": "AbstractUpdatedAt_t",
+            "type": "dateTime"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "AbstractVolume_CL",
+    "apiVersion": "2025-07-01",
+    "type": "Microsoft.OperationalInsights/workspaces/tables",
+    "location": "[parameters('workspace-location')]",
+    "kind": null,
+    "properties": {
+      "schema": {
+        "name": "AbstractVolume_CL",
+        "columns": [
+          {
+            "name": "TimeGenerated",
+            "type": "dateTime"
+          },
+          {
+            "name": "Metric_s",
+            "type": "string"
+          },
+          {
+            "name": "Hour_t",
+            "type": "dateTime"
+          },
+          {
+            "name": "Value_d",
+            "type": "real"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "AbstractMttx_CL",
+    "apiVersion": "2025-07-01",
+    "type": "Microsoft.OperationalInsights/workspaces/tables",
+    "location": "[parameters('workspace-location')]",
+    "kind": null,
+    "properties": {
+      "schema": {
+        "name": "AbstractMttx_CL",
+        "columns": [
+          {
+            "name": "TimeGenerated",
+            "type": "dateTime"
+          },
+          {
+            "name": "Timeframe_s",
+            "type": "string"
+          },
+          {
+            "name": "MttdSeconds_d",
+            "type": "real"
+          },
+          {
+            "name": "MttdCount_d",
+            "type": "real"
+          },
+          {
+            "name": "MttaSeconds_d",
+            "type": "real"
+          },
+          {
+            "name": "MttaCount_d",
+            "type": "real"
+          },
+          {
+            "name": "MttiSeconds_d",
+            "type": "real"
+          },
+          {
+            "name": "MttiCount_d",
+            "type": "real"
+          },
+          {
+            "name": "MttrSeconds_d",
+            "type": "real"
+          },
+          {
+            "name": "MttrCount_d",
+            "type": "real"
+          },
+          {
+            "name": "Investigations_d",
+            "type": "real"
+          }
+        ]
+      }
+    }
+  }
+]

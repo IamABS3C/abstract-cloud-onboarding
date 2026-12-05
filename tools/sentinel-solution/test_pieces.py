@@ -114,7 +114,9 @@ def test_items_that_call_the_parser_bring_it():
             has = len(mine) < len(t["resources"])
             assert has == bp.calls_parser(mine), p["id"]
             seen += has
-    assert seen == 4   # three hunting queries and the workbook call it; Sources stored only in the Abstract table does not
+    # three hunting queries call it, and of the workbook pieces: all four together, Operations and Detection & Response
+    # (Cost & Value and Discovery & Assessment run on any workspace); Sources stored only in the Abstract table does not
+    assert seen == 6
 
 
 def _arm_ttk():

@@ -5,7 +5,7 @@ Assessment and build for three optional packages. See `ASSESSMENT.md` for what i
 | Folder | What it is |
 |---|---|
 | `push/` | CCF Push connector package: one Deploy button that creates the Entra app, DCR, tables and role |
-| `pull/` | CCF RestApiPoller package for `GET /v1/insights/` into `AbstractInsights_CL` and `ASimAlertEventLogs` |
+| `pull/` | Abstract API connector (CCF RestApiPoller): insights, rules, hourly volume and mean times into `AbstractInsights_CL`, `AbstractRules_CL`, `AbstractVolume_CL`, `AbstractMttx_CL` and `ASimAlertEventLogs`. Source: `api_connector.py`. Also installed by the solution (`deployApiConnector`) and as the `api-connector` piece |
 | `ti/` | Threat intelligence upload script and its Logs Ingestion DCR |
 
 These live under tools/, not templates/: the template contract is one deployable template per folder with its own

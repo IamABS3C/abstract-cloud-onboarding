@@ -147,12 +147,12 @@ LOGO = json.loads((AZ / "azure-destination-sentinel-content-pack/content/connect
 asim_tables = [r["table"] for r in ASIM]
 ui = {
     "id": DEF_ID,
-    "title": "Abstract Security (Push, one-click lanes)",
+    "title": "Abstract Security (Push, one click)",
     "publisher": "Abstract Security",
     "logo": LOGO,
     "descriptionMarkdown": (
         "**Abstract Security** pushes normalized, enriched, reduced security telemetry into Microsoft Sentinel. "
-        "**Deploy** creates the Entra app and secret, the Data Collection Rule with every Abstract lane, the tables "
+        "**Deploy** creates the Entra app and secret, the Data Collection Rule with every Abstract route, the tables "
         "and the Monitoring Metrics Publisher role, in one click. One input stream "
         f"(`{STREAM}`) feeds: the Abstract table, eight ASIM tables (" + ", ".join(asim_tables) + "), "
         "CommonSecurityLog for CEF-native vendors, OktaV2_CL for Okta, and a lake-only table on the Auxiliary plan."),
@@ -163,7 +163,7 @@ ui = {
     ],
     "sampleQueries": [
         {"description": "Abstract events, last 24h", "query": f"{TABLE}\n| where TimeGenerated > ago(24h)\n| sort by TimeGenerated desc"},
-        {"description": "Where Abstract events landed (every lane)", "query": "union withsource=Table " + ", ".join([TABLE, "CommonSecurityLog", "OktaV2_CL"] + asim_tables) + "\n| where TimeGenerated > ago(24h)\n| summarize Events = count() by Table"},
+        {"description": "Where Abstract events landed (every table)", "query": "union withsource=Table " + ", ".join([TABLE, "CommonSecurityLog", "OktaV2_CL"] + asim_tables) + "\n| where TimeGenerated > ago(24h)\n| summarize Events = count() by Table"},
     ],
     "dataTypes": [{"name": TABLE, "lastDataReceivedQuery": f"{TABLE}\n| summarize Time = max(TimeGenerated)\n| where isnotempty(Time)"}],
     "connectivityCriteria": [{"type": "IsConnectedQuery", "value": [f"{TABLE}\n| summarize LastLogReceived = max(TimeGenerated)\n| project IsConnected = LastLogReceived > ago(7d)"]}],
@@ -176,8 +176,8 @@ ui = {
             {"name": "Microsoft Azure", "description": "Permission to assign Monitoring Metrics Publisher on the data collection rule (Owner or User Access Administrator)."},
         ]},
     "instructionSteps": [
-        {"title": "1. Create the Abstract lanes and the Entra app",
-         "description": "Deploy creates the tables, the Data Collection Rule with every Abstract lane, an Entra application with a secret, and Monitoring Metrics Publisher for it on the rule.",
+        {"title": "1. Create the Abstract routes and the Entra app",
+         "description": "Deploy creates the tables, the Data Collection Rule with every Abstract route, an Entra application with a secret, and Monitoring Metrics Publisher for it on the rule.",
          "instructions": [
              {"type": "Markdown", "parameters": {"content": "#### One click\nSelect **Deploy**. Use the Microsoft Sentinel experience in the **Azure portal**: Microsoft documents that this step can fail from the Defender portal."}},
              {"type": "DeployPushConnectorButton", "parameters": {"label": "Deploy Abstract Security push connector resources",
@@ -222,7 +222,6 @@ def package(def_content_id, conn_content_id, ui_config, dcr, tables, data_connec
         "_dataConnectorContentIdConnections1": conn_content_id,
         "dataConnectorTemplateNameConnections1": f"[concat(parameters('workspace'),'-dc-',uniquestring(variables('_dataConnectorContentIdConnections1')))]",
         "dataCollectionEndpointId1": "[concat('/subscriptions/',parameters('subscription'),'/resourceGroups/',parameters('resourceGroupName'),'/providers/Microsoft.Insights/dataCollectionEndpoints/',parameters('workspace'))]",
-        "blanks": "[replace('b', 'b', '')]",
         "_solutioncontentProductId": "[concat(take(variables('_solutionId'),50),'-','sl','-', uniqueString(concat(variables('_solutionId'),'-','Solution','-',variables('_solutionId'),'-', variables('_solutionVersion'))))]",
     }
     definition = {
@@ -290,7 +289,7 @@ def package(def_content_id, conn_content_id, ui_config, dcr, tables, data_connec
                 "contentVersion": "[variables('dataConnectorCCPVersion')]",
                 "parameters": conn_params,
                 "variables": {"_dataConnectorContentIdConnections1": "[variables('_dataConnectorContentIdConnections1')]"},
-                "resources": [conn_meta, data_connector],
+                "resources": [conn_meta] + (data_connector if isinstance(data_connector, list) else [data_connector]),
             },
             "packageKind": "Solution", "packageVersion": "[variables('_solutionVersion')]", "packageName": "[variables('_solutionName')]",
             "contentProductId": "[concat(take(variables('_solutionId'), 50),'-','rdc','-', uniqueString(concat(variables('_solutionId'),'-','ResourcesDataConnector','-',variables('_dataConnectorContentIdConnections1'),'-', variables('dataConnectorCCPVersion'))))]",
@@ -351,7 +350,7 @@ push_conn_params = {
     "dcrConfig": {"defaultValue": {"dataCollectionEndpoint": "data collection Endpoint", "dataCollectionRuleImmutableId": "data collection rule immutableId"}, "type": "object"},
 }
 push_pkg = package(DEF_ID, CONN_ID, ui, push_dcr, push_tables, push_connector, push_conn_params,
-                   "<p>Abstract Security push connector (CCF Push, preview). Deploy creates the Entra app, secret, DCR with every Abstract lane, tables and role.</p>")
+                   "<p>Abstract Security push connector (CCF Push, preview). Deploy creates the Entra app, secret, DCR with every Abstract route, tables and role.</p>")
 # Measured 2026-11-08: the portal's Deploy PUTs the tables and then submits the DCR immediately. An Auxiliary table PUT
 # answers 202 (asynchronous), so the DCR is rejected with InvalidOutputTable on the lake dataflow on the first click.
 # Creating the Auxiliary table when the solution is installed means it exists before anyone clicks Deploy.
@@ -362,144 +361,9 @@ lake_install = {
 }
 push_pkg["resources"].insert(0, lake_install)
 
-# ---------------------------------------------------------------- pull (RestApiPoller) : Abstract insights
-PULL_DEF = "AbstractSecurityInsightsPoller"
-PULL_CONN = "AbstractSecurityInsightsPollerConnections"
-PULL_STREAM = "Custom-AbstractInsightsRaw"
-INSIGHTS = "AbstractInsights_CL"
-# Raw columns are the InsightRead fields seen in the captured QA1 response (spec x-abstract-live-example, 2026-09-12).
-raw_cols = [("id", "long"), ("nanoid", "string"), ("title", "string"), ("status", "string"), ("created_at", "datetime"),
-            ("updated_at", "datetime"), ("created_by_entity_type", "string"), ("created_by_entity_id", "string"),
-            ("created_by_user", "dynamic"), ("updated_by_user", "dynamic"), ("assignees", "dynamic"), ("severity", "string"),
-            ("summary", "string"), ("categories", "dynamic"), ("mitre_attack_techniques", "dynamic"), ("count_events", "int"),
-            ("priority_score", "dynamic"), ("resolution", "string"), ("verdict", "dynamic"), ("tags", "dynamic")]
-# Column names keep the HTTP Data Collector suffixes the shipped workbook already reads (Severity_s, InsightId_s, ...),
-# so moving from the Logic App to CCF does not break content.
-insights_cols = [("TimeGenerated", "datetime"), ("InsightId_s", "string"), ("InsightNumericId_d", "real"), ("Title_s", "string"),
-                 ("Status_s", "string"), ("Severity_s", "string"), ("PriorityScore_s", "string"), ("Summary_s", "string"),
-                 ("Categories_s", "string"), ("MitreTechniques_s", "string"), ("CountEvents_d", "real"), ("Resolution_s", "string"),
-                 ("CreatedBy_s", "string"), ("CreatedByEntityType_s", "string"), ("AbstractCreatedAt_t", "datetime"),
-                 ("AbstractUpdatedAt_t", "datetime"), ("Raw", "dynamic")]
-insights_kql = "\n".join([
-    "source",
-    "| project TimeGenerated = now(), InsightId_s = tostring(nanoid), InsightNumericId_d = todouble(['id']), Title_s = tostring(['title']),",
-    "  Status_s = tostring(status), Severity_s = tostring(severity), PriorityScore_s = tostring(priority_score.score),",
-    "  Summary_s = tostring(summary), Categories_s = strcat_array(categories, ','), MitreTechniques_s = tostring(mitre_attack_techniques),",
-    "  CountEvents_d = todouble(count_events), Resolution_s = tostring(resolution), CreatedBy_s = tostring(created_by_user.username),",
-    "  CreatedByEntityType_s = tostring(created_by_entity_type), AbstractCreatedAt_t = todatetime(created_at),",
-    "  AbstractUpdatedAt_t = todatetime(updated_at),",
-    "  Raw = bag_pack('id', ['id'], 'nanoid', nanoid, 'title', ['title'], 'status', status, 'severity', severity, 'categories', categories, 'mitre_attack_techniques', mitre_attack_techniques, 'resolution', resolution, 'verdict', verdict, 'tags', tags)",
-])
-# ASIM AlertEvent (schema 0.1, preview). EventUid stays empty: Azure assigns it.
-alert_kql = "\n".join([
-    "source",
-    "| extend _sev = tolower(tostring(severity))",
-    "| project TimeGenerated = todatetime(updated_at), EventStartTime = todatetime(created_at), EventEndTime = todatetime(updated_at),",
-    "  EventCount = toint(1), EventType = 'Alert', EventSubType = 'Threat', EventResult = 'NA', EventSchemaVersion = '0.1',",
-    "  EventProduct = 'Abstract Security', EventVendor = 'Abstract Security', EventOriginalUid = tostring(nanoid),",
-    "  EventOriginalType = tostring(created_by_entity_type), EventOriginalSeverity = tostring(severity),",
-    "  EventSeverity = case(_sev in ('critical', 'high'), 'High', _sev == 'medium', 'Medium', _sev == 'low', 'Low', 'Informational'),",
-    "  EventMessage = tostring(summary), AlertId = tostring(nanoid), AlertName = tostring(['title']), AlertDescription = tostring(summary),",
-    "  AlertOriginalStatus = tostring(status),",
-    "  AlertStatus = case(tolower(tostring(status)) == 'open', 'New', tolower(tostring(status)) in ('closed', 'resolved'), 'Closed', 'In Progress'),",
-    "  AlertVerdict = tostring(verdict), AttackTechniques = tostring(mitre_attack_techniques),",
-    "  DetectionMethod = tostring(created_by_entity_type), RuleName = tostring(created_by_entity_id),",
-    "  AdditionalFields = bag_pack('categories', categories, 'count_events', count_events, 'resolution', resolution, 'priority_score', priority_score, 'tags', tags)",
-])
-pull_dcr = {
-    "name": "Abstract-Insights-DCR",
-    "apiVersion": "2022-06-01",
-    "type": "Microsoft.Insights/dataCollectionRules",
-    "location": "[parameters('workspace-location')]",
-    "kind": None,
-    "properties": {
-        "dataCollectionEndpointId": DCE_ID,
-        "streamDeclarations": {PULL_STREAM: {"columns": [{"name": n, "type": t} for n, t in raw_cols]}},
-        "destinations": {"logAnalytics": [{"workspaceResourceId": WS_ID, "name": DEST}]},
-        "dataFlows": [
-            {"streams": [PULL_STREAM], "destinations": [DEST], "transformKql": insights_kql, "outputStream": f"Custom-{INSIGHTS}"},
-            {"streams": [PULL_STREAM], "destinations": [DEST], "transformKql": alert_kql, "outputStream": "Microsoft-ASimAlertEventLogs"},
-        ],
-    },
-}
-pull_tables = [table(INSIGHTS, [{"name": n, "type": t} for n, t in insights_cols])]
-pull_ui = {
-    "id": PULL_DEF,
-    "title": "Abstract Security Insights (API poller)",
-    "publisher": "Abstract Security",
-    "logo": LOGO,
-    "descriptionMarkdown": ("Polls Abstract Security **insights** (GET /v1/insights/) into `AbstractInsights_CL` (column names compatible with "
-                            "the Abstract workbooks) and the ASIM `ASimAlertEventLogs` table. Microsoft runs the poller: nothing to host. "
-                            "Replaces the Logic App that used the HTTP Data Collector API, whose support ended 2026-09-14."),
-    "graphQueries": [{"metricName": "Abstract insights", "legend": INSIGHTS, "baseQuery": INSIGHTS}],
-    "sampleQueries": [{"description": "Latest state of each insight", "query": f"{INSIGHTS}\n| summarize arg_max(TimeGenerated, *) by InsightId_s"}],
-    "dataTypes": [{"name": INSIGHTS, "lastDataReceivedQuery": f"{INSIGHTS}\n| summarize Time = max(TimeGenerated)\n| where isnotempty(Time)"}],
-    "connectivityCriteria": [{"type": "HasDataConnectors"}],
-    "availability": {"status": 1, "isPreview": True},
-    "permissions": {
-        "resourceProvider": [{"provider": "Microsoft.OperationalInsights/workspaces", "permissionsDisplayText": "read and write permissions are required.",
-                              "providerDisplayName": "Workspace", "scope": "Workspace", "requiredPermissions": {"write": True, "read": True, "delete": True}}],
-        "customs": [{"name": "Abstract API key", "description": "An Abstract API key (POST /v1/api-keys/) and the vendor account id it belongs to."}]},
-    "instructionSteps": [
-        {"title": "Connect Abstract Security",
-         "description": "Add one connection per Abstract vendor account.",
-         "instructions": [
-             {"type": "DataConnectorsGrid", "parameters": {"mapping": [{"columnName": "Endpoint", "columnValue": "properties.request.apiEndpoint"}], "menuItems": ["DeleteConnector"]}},
-             {"type": "ContextPane", "parameters": {"isPrimary": True, "label": "Add Abstract account", "title": "Add Abstract account", "subtitle": "Abstract API key", "contextPaneType": "DataConnectorsContextPane",
-                                                    "instructionSteps": [{"instructions": [
-                 {"type": "Textbox", "parameters": {"label": "Abstract API base URL", "placeholder": "https://api.abstractsecurity.app", "type": "text", "name": "baseUrl"}},
-                 {"type": "Textbox", "parameters": {"label": "Vendor account id (X-AS-Vendor-Account-ID)", "placeholder": "vendor account id", "type": "text", "name": "vendorAccountId"}},
-                 {"type": "Textbox", "parameters": {"label": "API key", "placeholder": "API key", "type": "password", "name": "apiKey"}},
-             ]}]}},
-         ]},
-    ],
-}
-pull_connector = {
-    "name": "[[concat(parameters('innerWorkspace'),'/Microsoft.SecurityInsights/', 'AbstractInsightsPoller', parameters('guidValue'))]",
-    "apiVersion": "2023-02-01-preview",
-    "type": "Microsoft.OperationalInsights/workspaces/providers/dataConnectors",
-    "location": "[parameters('workspace-location')]",
-    "kind": "RestApiPoller",
-    "properties": {
-        "connectorDefinitionName": PULL_DEF,
-        "isActive": True,
-        "dataType": INSIGHTS,
-        "dcrConfig": {"streamName": PULL_STREAM,
-                      "dataCollectionEndpoint": "[[parameters('dcrConfig').dataCollectionEndpoint]",
-                      "dataCollectionRuleImmutableId": "[[parameters('dcrConfig').dataCollectionRuleImmutableId]"},
-        "auth": {"type": "APIKey", "ApiKey": "[[parameters('apiKey')]", "ApiKeyName": "Authorization", "ApiKeyIdentifier": "Bearer"},
-        "request": {
-            "apiEndpoint": "[[concat(parameters('baseUrl'), '/v1/insights/')]",
-            "httpMethod": "GET",
-            "headers": {"Accept": "application/json", "X-AS-Vendor-Account-ID": "[[parameters('vendorAccountId')]", "User-Agent": "Abstract-Sentinel-CCF"},
-            # /v1/insights/ has no start/end timestamp filter, only day-granular created_date (spec, 2026-11-07 pull).
-            "queryTimeFormat": "yyyy-MM-dd",
-            "queryWindowInMin": 60,
-            "queryParameters": {"created_date": "{_QueryWindowStartTime}", "sort": "-created_at", "page_size": "500"},
-            "rateLimitQPS": 1,
-            "paginatedCallsPerSecond": 1.0,
-            "rateLimitConfig": {"evaluation": {"checkMode": "OnlyWhen429"}, "extraction": {"source": "DefaultHeaders"},
-                                "retryStrategy": {"useResetOrRetryAfterHeaders": True}},
-            "retryCount": 3,
-            "timeoutInSeconds": 60,
-        },
-        # Measured: CountBasedPaging sends a first request with no page number, then page 1, then page 2, and /v1/insights/
-        # treats "no page_number" as page 1. The lab poll that used it stored each of the 2 records twice, and with paging off once
-        # (measured). Paging is therefore off; one call per poll returns the newest page_size records
-        # of the day (sort=-created_at), so a day with more than page_size new insights loses the overflow.
-        "response": {"eventsJsonPaths": ["$.insights"], "format": "json"},
-    },
-}
-pull_conn_params = {
-    "guidValue": {"defaultValue": "[[newGuid()]", "type": "securestring"},
-    "innerWorkspace": {"defaultValue": "[parameters('workspace')]", "type": "securestring"},
-    "connectorDefinitionName": {"defaultValue": PULL_DEF, "type": "securestring", "minLength": 1},
-    "workspace": {"defaultValue": "[parameters('workspace')]", "type": "securestring"},
-    "dcrConfig": {"defaultValue": {"dataCollectionEndpoint": "data collection Endpoint", "dataCollectionRuleImmutableId": "data collection rule immutableId"}, "type": "object"},
-    "baseUrl": {"defaultValue": "https://api.abstractsecurity.app", "type": "string", "minLength": 1},
-    "vendorAccountId": {"defaultValue": "vendorAccountId", "type": "securestring", "minLength": 1},
-    "apiKey": {"defaultValue": "apiKey", "type": "securestring", "minLength": 1},
-}
+import api_connector as api  # noqa: E402  (the pull package: Abstract API connector, several pollers)
+api.UI["logo"] = LOGO
+
 
 def _brand(doc):
     import sys
@@ -518,15 +382,23 @@ if __name__ == "__main__":
     (out / "connectorDefinition.json").write_text(json.dumps(_brand({"kind": "Customizable", "properties": {"connectorUiConfig": ui}}), indent=2) + "\n")
     (out / "dataConnector.json").write_text(json.dumps(push_connector, indent=2) + "\n")
 
-    pull = package(PULL_DEF, PULL_CONN, pull_ui, pull_dcr, pull_tables, pull_connector, pull_conn_params,
-                   "<p>Abstract Security insights poller (CCF RestApiPoller).</p>")
+    pull = package(api.DEF_ID, api.CONN_ID, api.UI, api.DCR, api.TABLES, api.POLLERS, api.CONN_PARAMS,
+                   api.DESCRIPTION_HTML)
+    # arm-ttk runs on the solution, which nests this package: no parameter it does not use (the push package keeps
+    # location, which the push connector's portal form passes).
+    pull["parameters"].pop("location")
     # The pull package must not share contentPackage ids with the push package when both go in one workspace.
-    pull["variables"]["solutionId"] = SOLUTION_ID + "-insights"
-    pull["variables"]["_solutionName"] = SOLUTION_NAME + " Insights"
+    pull["variables"]["solutionId"] = SOLUTION_ID + "-api"
+    pull["variables"]["_solutionName"] = api.SOLUTION_NAME
+    pull["resources"][-1]["properties"]["displayName"] = api.SOLUTION_NAME
+    pull["resources"][-1]["properties"]["source"]["name"] = api.SOLUTION_NAME
     out = HERE / "pull"
     out.mkdir(exist_ok=True)
     (out / "mainTemplate.json").write_text(json.dumps(_brand(pull), indent=2) + "\n")
-    (out / "DCR.json").write_text(json.dumps(pull_dcr, indent=2) + "\n")
-    (out / "dataConnector.json").write_text(json.dumps(pull_connector, indent=2) + "\n")
+    (out / "DCR.json").write_text(json.dumps(api.DCR, indent=2) + "\n")
+    (out / "tables.json").write_text(json.dumps(api.TABLES, indent=2) + "\n")
+    (out / "dataConnector.json").write_text(json.dumps(api.POLLERS, indent=2) + "\n")
+    (out / "connectorDefinition.json").write_text(json.dumps(_brand({"kind": "Customizable", "properties": {"connectorUiConfig": api.UI}}), indent=2) + "\n")
     print(f"push: {len(flows)} dataflows -> " + ", ".join(f['outputStream'] for f in flows))
-    print("pull: 2 dataflows -> Custom-AbstractInsights_CL, Microsoft-ASimAlertEventLogs")
+    print(f"pull: {len(api.POLLERS)} pollers, {len(api.DCR['properties']['dataFlows'])} dataflows -> "
+          + ", ".join(sorted({f['outputStream'] for f in api.DCR['properties']['dataFlows']})))

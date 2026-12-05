@@ -1,0 +1,45 @@
+"""compare.py: the assessment page and JSON, checked on the real lab output (lab/evidence/358, captured from the lab workspace)."""
+import json
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import compare  # noqa: E402
+
+LAB = HERE.parents[0] / "sentinel-solution" / "lab" / "evidence" / "358-assessment-lab-workspace" / "assessment.json"
+A = json.loads(LAB.read_text())
+
+
+def test_every_number_is_labelled():
+    def walk(o):
+        if isinstance(o, dict):
+            if "value" in o and isinstance(o["value"], (int, float)) and not isinstance(o["value"], bool):
+                assert o.get("label"), o
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+    walk({k: v for k, v in A.items() if k not in ("duplication", "microsoft_facts")})
+    assert all(r["label"] in ("Measured", "Modelled") or r["label"].startswith("No source") for r in A["comparison"])
+
+
+def test_page_renders_brand_and_labels():
+    page = compare.page(A)
+    assert compare.LOGO in page and "#FF216B" in page and "Barlow" in page
+    assert page.count("Measured") > 5 and "Modelled" in page
+    for bad in (r"\blanes?\b", r"catch-all", r"data plane", r"\bthe only\b", r"lock-?in", r"Azure Sentinel(?! Destination)"):
+        assert not re.search(bad, page), bad
+
+
+def test_breadth_comes_from_the_facts_file():
+    made = [c["shipped_text"] for c in compare.FACTS["abstract_claims"] if c["status"] == "made"]
+    assert [b["text"] for b in A["abstract_breadth"]] == made
+
+
+def test_four_roles_and_four_scenarios():
+    assert {r["role"] for r in A["comparison"]} == {"Data pipeline", "Detections", "SIEM storage", "SOC automation"}
+    assert len(A["scenarios"]) == 5 and len(A["phased"]) == 3
+    assert A["errors"] == {}

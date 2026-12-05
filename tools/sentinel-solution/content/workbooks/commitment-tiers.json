@@ -1,0 +1,82 @@
+{
+ "source": "Azure Retail Prices API, https://prices.azure.com/api/retail/prices, filter armRegionName eq 'eastus' and serviceName eq 'Sentinel' and priceType eq 'Consumption'",
+ "retrieved_utc": "2026-12-05T05:15:09Z",
+ "region": "eastus",
+ "currency": "USD",
+ "note": "List prices before any discount. A commitment tier is billed per day whether or not the GB are used; ingestion above the tier is billed at the tier's effective per-GB price.",
+ "pay_as_you_go_usd_per_gb": 4.3,
+ "tiers": [
+  {
+   "gb_per_day": 50,
+   "usd_per_day": 161.25,
+   "effective": "2025-10-01",
+   "usd_per_gb": 3.225
+  },
+  {
+   "gb_per_day": 100,
+   "usd_per_day": 296.0,
+   "effective": "2023-07-01",
+   "usd_per_gb": 2.96
+  },
+  {
+   "gb_per_day": 200,
+   "usd_per_day": 548.0,
+   "effective": "2023-07-01",
+   "usd_per_gb": 2.74
+  },
+  {
+   "gb_per_day": 300,
+   "usd_per_day": 800.0,
+   "effective": "2023-07-01",
+   "usd_per_gb": 2.6667
+  },
+  {
+   "gb_per_day": 400,
+   "usd_per_day": 1037.33,
+   "effective": "2023-07-01",
+   "usd_per_gb": 2.5933
+  },
+  {
+   "gb_per_day": 500,
+   "usd_per_day": 1265.0,
+   "effective": "2023-07-01",
+   "usd_per_gb": 2.53
+  },
+  {
+   "gb_per_day": 1000,
+   "usd_per_day": 2480.0,
+   "effective": "2023-07-01",
+   "usd_per_gb": 2.48
+  },
+  {
+   "gb_per_day": 2000,
+   "usd_per_day": 4800.0,
+   "effective": "2023-07-01",
+   "usd_per_gb": 2.4
+  },
+  {
+   "gb_per_day": 5000,
+   "usd_per_day": 11550.0,
+   "effective": "2023-07-01",
+   "usd_per_gb": 2.31
+  },
+  {
+   "gb_per_day": 10000,
+   "usd_per_day": 22240.0,
+   "effective": "2023-09-01",
+   "usd_per_gb": 2.224
+  },
+  {
+   "gb_per_day": 25000,
+   "usd_per_day": 53450.0,
+   "effective": "2023-09-01",
+   "usd_per_gb": 2.138
+  },
+  {
+   "gb_per_day": 50000,
+   "usd_per_day": 102600.0,
+   "effective": "2023-09-01",
+   "usd_per_gb": 2.052
+  }
+ ]
+}

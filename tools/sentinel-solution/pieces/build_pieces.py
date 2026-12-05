@@ -588,11 +588,24 @@ def build() -> tuple[dict[Path, str], dict, dict]:
         tpl = content_template(with_parser([(r, meta)]), name)
         add(hid, "hunting", name, "A hunting query, saved in the workspace under Hunting." + (" Installs the parser it calls with it." if "ASim_AbstractEvent'" in json.dumps(tpl) else ""),
             tpl, content_form(tpl, name), ws_needs, ["workspace"], kind="hunting-query", savedSearch=sname)
-    wb = find(pairs, lambda r: r["type"] == "Microsoft.Insights/workbooks")
-    tpl = content_template(with_parser(wb), "The Abstract workbook")
-    add("workbook", "content", "Workbook Abstract Security for Microsoft Sentinel",
-        "The tabbed Abstract workbook: the case for Abstract, sources and coverage, data health, security activity and more. Installs the parser it calls.",
-        tpl, content_form(tpl, "The Abstract workbook"), ws_needs, ["workspace"], kind="workbook")
+    wbs = find(pairs, lambda r: r["type"] == "Microsoft.Insights/workbooks")
+    tpl = content_template(with_parser(wbs), "The four Abstract workbooks")
+    add("workbook", "content", "Workbooks Abstract Security for Microsoft Sentinel (all four)",
+        "The four Abstract workbooks, linked to each other: Operations, Detection & Response, Cost & Value, and Discovery & Assessment. "
+        "Installs the parser the first two call.", tpl, content_form(tpl, "The four Abstract workbooks"), ws_needs, ["workspace"], kind="workbook")
+    for r, meta in wbs:
+        title = r["properties"]["displayName"]
+        short = title.split(": ", 1)[-1]
+        one = content_template(with_parser([(r, meta)]), title)
+        add("workbook-" + re.sub(r"[^a-z0-9]+", "-", short.lower()).strip("-"), "content", f"Workbook {short}",
+            f"The Abstract {short} workbook on its own. Links to the other three open only once they are installed too.",
+            one, content_form(one, title), ws_needs, ["workspace"], kind="workbook")
+    api = find(pairs, lambda r: r["type"] == "Microsoft.Resources/deployments" and r["name"] == "abstract-api-connector")
+    tpl = content_template(flat(api), "The Abstract API connector")
+    add("api-connector", "content", "Data connector Abstract Security (API connector)",
+        "The codeless connector that polls the Abstract API into AbstractInsights_CL, AbstractRules_CL, AbstractVolume_CL and "
+        "AbstractMttx_CL. After it installs, open Data connectors, pick Abstract Security (API connector) and add your Abstract "
+        "vendor account and API key.", tpl, content_form(tpl, "The Abstract API connector"), ws_needs, ["workspace"], kind="api-connector")
     connector = find(pairs, lambda r: r["type"] == "Microsoft.Resources/deployments" and r["name"] == "abstract-playbook-connector")
     tpl = content_template(flat(connector), "The Abstract Security API connector")
     add("playbook-connector", "playbook", "Abstract Security API connector",

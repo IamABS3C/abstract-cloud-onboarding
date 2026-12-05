@@ -47,6 +47,24 @@ HUB_TITLE = "Abstract Security for Microsoft Sentinel"
 sys.path.insert(0, str(WORKBOOK_DIR))
 import hub as hub_workbook  # noqa: E402  (the workbook is split into variables under ARM's literal limit)
 HUB_DATA = hub_workbook.HUB_DATA
+import suite as wb_suite  # noqa: E402  (round 5: the four workbooks, each its own variable)
+WB_VARS = {"operations": "wbOperations", "detection": "wbDetection", "cost": "wbCost", "discovery": "wbDiscovery"}
+
+
+def wb_id_expr(key):
+    return f"resourceId('Microsoft.Insights/workbooks', guid(parameters('workspace'),'{wb_suite.WORKBOOKS[key]['id']}'))"
+
+
+def wb_data(key):
+    """serializedData: the workbook's variable with this deployment's workspace, subscription and the four workbooks' ids."""
+    expr = f"variables('{WB_VARS[key]}')"
+    expr = f"replace(replace({expr}, '__WORKSPACE_ID__', resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace'))), '__SUBSCRIPTION_ID__', subscription().subscriptionId)"
+    for k, v in wb_suite.WORKBOOKS.items():
+        expr = f"replace({expr}, '{v['placeholder']}', {wb_id_expr(k)})"
+    return f"[{expr}]"
+
+
+CCF_PULL = REPO / "tools" / "sentinel-ccf" / "pull" / "mainTemplate.json"
 CONNECTOR_ID = "a05f654e-4beb-537f-bc76-a086be9a1df8"
 CUSTOM_CONNECTOR_ID = str(uuid.uuid5(NS, "connector/abstract-security-api"))
 
@@ -625,15 +643,27 @@ def build():
     add_item("HuntingQuery", hq_id, hq["properties"]["displayName"], [copy.deepcopy(hq)], f"HuntingQuery-{hq_id}", hq_pid,
              "[parameters('deployHuntingQueries')]", [copy.deepcopy(hq), metadata("HuntingQuery", hq_id, hq_pid, f"HuntingQuery-{hq_id}")])
 
-    # The tabbed workbook (new content, behind deployWorkbooks).
-    w_res = {"type": "Microsoft.Insights/workbooks", "apiVersion": "2022-04-01",
-             "name": f"[guid(parameters('workspace'),'{HUB_WB_ID}')]",
-             "location": "[parameters('workspaceLocation')]", "kind": "shared",
-             "properties": {"displayName": HUB_TITLE, "serializedData": HUB_DATA, "version": "1.0", "category": "sentinel",
-                            "sourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace'))]"}}
-    w_pid = f"[resourceId('Microsoft.Insights/workbooks', guid(parameters('workspace'),'{HUB_WB_ID}'))]"
-    add_item("Workbook", HUB_WB_ID, HUB_TITLE, [copy.deepcopy(w_res)], f"Workbook-{HUB_WB_ID}", w_pid, "[parameters('deployWorkbooks')]",
-             [w_res, metadata("Workbook", HUB_WB_ID, w_pid, f"Workbook-{HUB_WB_ID}")])
+    # The four workbooks (round 5), behind deployWorkbooks. Operations keeps the tabbed workbook's content id and
+    # resource name, so an existing deployment updates that workbook in place instead of leaving it beside the new ones.
+    for key, w in wb_suite.WORKBOOKS.items():
+        w_res = {"type": "Microsoft.Insights/workbooks", "apiVersion": "2022-04-01",
+                 "name": f"[guid(parameters('workspace'),'{w['id']}')]",
+                 "location": "[parameters('workspaceLocation')]", "kind": "shared",
+                 "properties": {"displayName": w["title"], "serializedData": wb_data(key), "version": "1.0", "category": "sentinel",
+                                "sourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace'))]"}}
+        w_pid = f"[{wb_id_expr(key)}]"
+        add_item("Workbook", w["id"], w["title"], [copy.deepcopy(w_res)], f"Workbook-{w['id']}", w_pid, "[parameters('deployWorkbooks')]",
+                 [w_res, metadata("Workbook", w["id"], w_pid, f"Workbook-{w['id']}")])
+
+    # The Abstract API connector (CCF RestApiPoller), behind deployApiConnector: the package tools/sentinel-ccf/build.py
+    # writes, deployed as it is (its own inner-scope template, so its escaped [[ expressions stay for Content hub).
+    pull = json.loads(CCF_PULL.read_text())
+    out_res.append({"type": "Microsoft.Resources/deployments", "apiVersion": "2022-09-01", "name": "abstract-api-connector",
+                    "condition": "[parameters('deployApiConnector')]",
+                    "properties": {"mode": "Incremental", "expressionEvaluationOptions": {"scope": "inner"},
+                                   "parameters": {"workspace": {"value": "[parameters('workspace')]"},
+                                                  "workspace-location": {"value": "[parameters('workspaceLocation')]"}},
+                                   "template": pull}})
 
     # The package record.
     pkg = copy.deepcopy(package)
@@ -652,9 +682,13 @@ def build():
                    "tables, the ASim_AbstractEvent parser, six analytics rules that read the tables directly and call no "
                    "workspace function (Defender custom detections cannot call one): high or critical events, repeated sign-in failures followed by a success, "
                    "Abstract findings, and three health rules (data stopped arriving, new source seen, ingestion errors); "
-                   "four hunting queries, one workbook (Abstract "
-                   "Security for Microsoft Sentinel, with eight tabs: the case (what Abstract delivered, store-once savings, coverage, delivery lag, rules firing, verdicts), sources and coverage, data health, security activity, detections "
-                   "and response, cost and volume, compare workspaces, and how to use), three playbooks and three automation rules.</p>"),
+                   "four hunting queries, four workbooks that link to each other (Operations: data arriving, ingestion delay, "
+                   "collection rule errors, connector, rule and playbook health, the Abstract destination; Detection &amp; Response: "
+                   "rules with MITRE, firing, silent and noisy rules, MTTD and MTTR, automation and ASIM use; Cost &amp; Value: "
+                   "billable volume, plans and retention, duplicate data, commitment tiers, routing options, scenarios and a "
+                   "comparison of Abstract and Sentinel; Discovery &amp; Assessment: inventory, a SOC scorecard and portability), "
+                   "the Abstract API connector (insights, rules, volume and mean times into four tables), three playbooks and "
+                   "three automation rules.</p>"),
                "dependencies": {"operator": "AND", "criteria": criteria}})
     pkg["properties"] = pp
 
@@ -674,7 +708,7 @@ def build():
             "verdictCloseBenign": {"type": "bool", "defaultValue": False},
             **{s: {"type": "bool", "defaultValue": True} for s in
                ["deployDataConnectors", "deployParsers", "deployAnalyticsRules", "deployHuntingQueries",
-                "deployWorkbooks", "deployPlaybooks", "deployAutomationRules"]},
+                "deployWorkbooks", "deployPlaybooks", "deployAutomationRules", "deployApiConnector"]},
             "deployPlaybookAutomationRules": {"type": "bool", "defaultValue": False},
             "enabledAnalyticsRules": {"type": "array", "defaultValue": []},
             "enableAutomationRules": {"type": "bool", "defaultValue": False},
@@ -683,7 +717,7 @@ def build():
             "enabledNativeVendors": {"type": "array", "defaultValue": []},
         },
         "variables": {"solutionId": SOLUTION_ID, "logo": logo, "parserQuery": PARSER_KQL.read_text(),
-                      **hub_workbook.workbook_variables(hub_workbook.compact(own_workbook("abstract-sentinel.json"))),
+                      **{WB_VARS[k]: hub_workbook.workbook_variables(hub_workbook.compact(d))["hubWorkbook"] for k, d in wb_suite.built().items()},
                       "connectorBase": ABSTRACT_ROWS,
                       "connectorLast": ABSTRACT_ROWS + "\n| summarize Time = max(TimeGenerated)\n| where isnotempty(Time)",
                       "connectorConnected": ABSTRACT_ROWS + "\n| where TimeGenerated > ago(7d)\n| summarize LastLogReceived = max(TimeGenerated)"

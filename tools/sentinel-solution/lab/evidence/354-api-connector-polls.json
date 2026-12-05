@@ -1,0 +1,166 @@
+{
+ "measured_utc": "2026-12-05T05:35:55.946153+00:00",
+ "workspace": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-ccf-1205/providers/Microsoft.OperationalInsights/workspaces/abs-r5-ccf-1205-ws",
+ "tables": [
+  {
+   "Distinct": "4",
+   "First": "2026-12-05T05:14:03.7830466Z",
+   "Last": "2026-12-05T05:32:02.1651898Z",
+   "Polls": "4",
+   "Rows": "4",
+   "Table": "AbstractMttx_CL",
+   "TableName": "PrimaryResult"
+  },
+  {
+   "Distinct": "200",
+   "First": "2026-12-05T05:14:03.989104Z",
+   "Last": "2026-12-05T05:32:02.2722419Z",
+   "Polls": "5",
+   "Rows": "801",
+   "Table": "AbstractInsights_CL",
+   "TableName": "PrimaryResult"
+  },
+  {
+   "Distinct": "1000",
+   "First": "2026-12-05T05:14:04.7752774Z",
+   "Last": "2026-12-05T05:32:04.2875626Z",
+   "Polls": "4",
+   "Rows": "4000",
+   "Table": "AbstractRules_CL",
+   "TableName": "PrimaryResult"
+  },
+  {
+   "Distinct": "1",
+   "First": "2026-12-05T05:31:41.916818Z",
+   "Last": "2026-12-05T05:31:41.916818Z",
+   "Polls": "1",
+   "Rows": "1",
+   "Table": "ASimAlertEventLogs",
+   "TableName": "PrimaryResult"
+  },
+  {
+   "Distinct": "72",
+   "First": "2026-12-05T05:14:03.7680996Z",
+   "Last": "2026-12-05T05:32:02.2564398Z",
+   "Polls": "5",
+   "Rows": "290",
+   "Table": "AbstractVolume_CL",
+   "TableName": "PrimaryResult"
+  }
+ ],
+ "rows_per_poll": [
+  {
+   "Poll": "2026-12-05T05:14:00Z",
+   "Rows": "200",
+   "T": "AbstractInsights_CL",
+   "TableName": "PrimaryResult"
+  },
+  {
+   "Poll": "2026-12-05T05:22:00Z",
+   "Rows": "200",
+   "T": "AbstractInsights_CL",
+   "TableName": "PrimaryResult"
+  },
+  {
+   "Poll": "2026-12-05T05:27:00Z",
+   "Rows": "200",
+   "T": "AbstractInsights_CL",
+   "TableName": "PrimaryResult"
+  },
+  {
+   "Poll": "2026-12-05T05:31:00Z",
+   "Rows": "1",
+   "T": "AbstractInsights_CL",
+   "TableName": "PrimaryResult"
+  },
+  {
+   "Poll": "2026-12-05T05:32:00Z",
+   "Rows": "200",
+   "T": "AbstractInsights_CL",
+   "TableName": "PrimaryResult"
+  },
+  {
+   "Poll": "2026-12-05T05:14:00Z",
+   "Rows": "1",
+   "T": "AbstractMttx_CL",
+   "TableName": "PrimaryResult"
+  },
+  {
+   "Poll": "2026-12-05T05:22:00Z",
+   "Rows": "1",
+   "T": "AbstractMttx_CL",
+   "TableName": "PrimaryResult"
+  },
+  {
+   "Poll": "2026-12-05T05:27:00Z",
+   "Rows": "1",
+   "T": "AbstractMttx_CL",
+   "TableName": "PrimaryResult"
+  },
+  {
+   "Poll": "2026-12-05T05:32:00Z",
+   "Rows": "1",
+   "T": "AbstractMttx_CL",
+   "TableName": "PrimaryResult"
+  },
+  {
+   "Poll": "2026-12-05T05:14:00Z",
+   "Rows": "1000",
+   "T": "AbstractRules_CL",
+   "TableName": "PrimaryResult"
+  },
+  {
+   "Poll": "2026-12-05T05:22:00Z",
+   "Rows": "1000",
+   "T": "AbstractRules_CL",
+   "TableName": "PrimaryResult"
+  },
+  {
+   "Poll": "2026-12-05T05:27:00Z",
+   "Rows": "1000",
+   "T": "AbstractRules_CL",
+   "TableName": "PrimaryResult"
+  },
+  {
+   "Poll": "2026-12-05T05:32:00Z",
+   "Rows": "1000",
+   "T": "AbstractRules_CL",
+   "TableName": "PrimaryResult"
+  },
+  {
+   "Poll": "2026-12-05T05:14:00Z",
+   "Rows": "72",
+   "T": "AbstractVolume_CL",
+   "TableName": "PrimaryResult"
+  },
+  {
+   "Poll": "2026-12-05T05:22:00Z",
+   "Rows": "72",
+   "T": "AbstractVolume_CL",
+   "TableName": "PrimaryResult"
+  },
+  {
+   "Poll": "2026-12-05T05:27:00Z",
+   "Rows": "72",
+   "T": "AbstractVolume_CL",
+   "TableName": "PrimaryResult"
+  },
+  {
+   "Poll": "2026-12-05T05:31:00Z",
+   "Rows": "2",
+   "T": "AbstractVolume_CL",
+   "TableName": "PrimaryResult"
+  },
+  {
+   "Poll": "2026-12-05T05:32:00Z",
+   "Rows": "72",
+   "T": "AbstractVolume_CL",
+   "TableName": "PrimaryResult"
+  }
+ ],
+ "sentinel_health": [],
+ "api_totals_same_time": {
+  "insights_total_count": 451,
+  "rules_total_count": 1000
+ }
+}
