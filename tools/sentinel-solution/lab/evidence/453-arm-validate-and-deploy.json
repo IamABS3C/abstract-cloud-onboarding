@@ -1,27 +1,27 @@
 {
- "what": "ARM acceptance of the Source coverage tab in scratch group abs-r5-cov2-1205 (workspace abs-r5-cov2-1205-ws); the lab view reads abstract-sentinel-rdkarswaom2d2 read-only",
- "commit": "682ac9a91cba56afdf9d1621f32aeed9631af20d",
+ "what": "ARM acceptance of the Source coverage tab in scratch group abs-r5-cov3-1205 (workspace abs-r5-cov3-1205-ws); the lab view reads abstract-sentinel-rdkarswaom2d2 read-only",
+ "commit": "39635d6c7540f3786ca9f738157280357d5ce004",
  "piece_validate": [
   "Succeeded",
-  "2026-12-05T11:09:29+00:00"
+  "2026-12-05T12:03:32+00:00"
  ],
  "piece_deploy": [
   "Succeeded",
-  "2026-12-05T11:10:03+00:00"
+  "2026-12-05T12:04:06+00:00"
  ],
  "solution_validate (createWorkspace=false, existing scratch workspace)": [
   "Succeeded",
-  "2026-12-05T11:10:08+00:00"
+  "2026-12-05T12:04:12+00:00"
  ],
  "lab_view_deploy": [
   "Succeeded",
-  "2026-12-05T11:10:41+00:00"
+  "2026-12-05T12:04:46+00:00"
  ],
  "deployed_workbooks_read_back": [
   {
-   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-cov2-1205/providers/Microsoft.Insights/workbooks/ec7f5b97-4b4a-590b-8162-02483aeba9f5",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-cov3-1205/providers/Microsoft.Insights/workbooks/44812a44-1dc2-50b7-8b8c-a798dbc7bc65",
    "displayName": "Abstract Security for Microsoft Sentinel: Discovery & Assessment",
-   "chars": 93279,
+   "chars": 95750,
    "under_arm_limit": true,
    "placeholders_left": [],
    "tabs": [
@@ -41,13 +41,15 @@
     "a-cov-blast",
     "a-cov-partial",
     "a-cov-silent",
+    "coverage-classic-text",
+    "a-cov-classic",
     "a-cov-parsers"
    ]
   },
   {
-   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-cov2-1205/providers/Microsoft.Insights/workbooks/59d235d7-1325-5262-8764-198e609d5e9d",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r5-cov3-1205/providers/Microsoft.Insights/workbooks/d1ee888b-083b-5c8e-8736-47bae2d0a5ab",
    "displayName": "Source coverage lab view: Discovery & Assessment",
-   "chars": 94378,
+   "chars": 96879,
    "under_arm_limit": true,
    "placeholders_left": [],
    "tabs": [
@@ -67,6 +69,8 @@
     "a-cov-blast",
     "a-cov-partial",
     "a-cov-silent",
+    "coverage-classic-text",
+    "a-cov-classic",
     "a-cov-parsers"
    ]
   }

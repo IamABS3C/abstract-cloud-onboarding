@@ -8,17 +8,17 @@ Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure 
   Subscription     lab subscription (507fb9e4-adf6-4813-aee4-793198e23390)
   Resource group   abstract-sentinel-solution-lab
   Workspace        abstract-sentinel-rdkarswaom2d2
-  Log file         /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/sc/cli-run2/abstract-sentinel-reports/abstract-sentinel-20261205T110207Z.log
+  Log file         /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/sc/cli-run3/abstract-sentinel-reports/abstract-sentinel-20261205T120523Z.log
 
 SOC assessment
-  66 queries (Log Analytics, Resource Graph and Azure reads) on abstract-sentinel-rdkarswaom2d2; they
+  67 queries (Log Analytics, Resource Graph and Azure reads) on abstract-sentinel-rdkarswaom2d2; they
   read and change nothing. Results:
-  /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/sc/cli-run2/abstract-sentinel-discovery/assessment-20261205T110211Z
+  /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/sc/cli-run3/abstract-sentinel-discovery/assessment-20261205T120528Z
   2 workbook-only step(s) that join other results are left to the workbook.
   OK     o-tables               29 rows  Tables: volume, last record and trend (Measured)
   OK     o-delay                2 rows  Ingestion delay by table, last hour (Measured)
   OK     o-dcr-errors           8 rows  Data Collection Rule and transformation errors (Measured)
-  OK     o-dcr-logging          22 rows  Data Collection Rules and where their errors go
+  OK     o-dcr-logging          27 rows  Data Collection Rules and where their errors go
   OK     o-conn-health          2 rows  Data connectors: last status (Measured)
   OK     o-rule-health          6 rows  Analytics rule runs: failures and partial runs (Measured)
   OK     o-automation-runs      4 rows  Automation rules and the playbooks they started (Measured)
@@ -26,7 +26,7 @@ SOC assessment
   the control query answered: No Logic App run records. Logic Apps do not send run history to a
   workspace unless a diagnostic setting sends WorkflowRuntime here; add one to each playbook to see
   failures.)
-  OK     o-logic-apps           16 rows  Logic Apps in the picked subscriptions
+  OK     o-logic-apps           22 rows  Logic Apps in the picked subscriptions
   OK     d-rules                7 rows  Analytics rules (Microsoft Sentinel)
   OK     d-mitre                4 rows  Alerts by MITRE tactic (Measured)
   OK     d-hunting              56 rows  Hunting queries and saved searches
@@ -55,7 +55,7 @@ SOC assessment
   OK     c-vol-tables           29 rows  Billable GB per table and source family
   OK     c-vol-trend            87 rows  Billable GB per day by family
   OK     c-plans                868 rows  Every table: plan, retention and total retention
-  OK     c-workspace            13 rows  Workspace pricing, cap and data lake marker
+  OK     c-workspace            16 rows  Workspace pricing, cap and data lake marker
   OK     c-plan-split           2 rows  Billable GB by plan (Measured)
   OK     c-dup-within           23 rows  Exact copies inside one table, in the last hour that holds data (Measured)
   OK     c-dup-pairs            6 rows  Overlapping pairs, last day (Measured)
@@ -65,7 +65,7 @@ SOC assessment
   OK     c-dup-alerts           1 rows  Alerts from more than one provider for the same activity (Measured)
   OK     c-dup-portal           1 rows  Incidents by provider: is the workspace in the Defender portal? (Measured)
   OK     c-playbook-runs        3 rows  Playbook starts per day (Measured)
-  OK     c-functions            16 rows  Function apps and Logic Apps that may poll for Sentinel
+  OK     c-functions            22 rows  Function apps and Logic Apps that may poll for Sentinel
   OK     c-tier                 13 rows  Daily cost on each tier, at measured volume (Modelled)
   OK     c-routing              6 rows  Where each family's data could land, and what it costs (Modelled)
   c-abs-reduction 0 rows Reduction Abstract measured on its own pipelines (Measured by Abstract, from
@@ -96,5 +96,7 @@ SOC assessment
   OK     a-cov-partial          12 rows  Collection gaps: sources sending part of their events (Measured)
   a-cov-silent 0 rows Collection gaps: hosts that send no logs (Measured) (empty, and the control
   query answered: No host in Heartbeat, DeviceInfo or sign-in data is missing from the logs.)
+  a-cov-classic 0 rows Custom tables on the retired HTTP Data Collector API (Azure Resource Manager)
+  (no control query)
   OK     a-cov-parsers          56 rows  Parsers in this workspace (saved functions)
-Report: /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/sc/cli-run2/abstract-sentinel-reports/abstract-sentinel-20261205T110207Z.html
+Report: /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/sc/cli-run3/abstract-sentinel-reports/abstract-sentinel-20261205T120523Z.html

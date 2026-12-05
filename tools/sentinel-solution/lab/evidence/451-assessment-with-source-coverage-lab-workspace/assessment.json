@@ -1,7 +1,7 @@
 {
  "workspace": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2",
  "days": 7,
- "generated_utc": "2026-12-05T11:06:20+00:00",
+ "generated_utc": "2026-12-05T12:05:28+00:00",
  "parameters": {
   "PricePerGB": {
    "value": "4.3",
@@ -507,6 +507,12 @@
    "label": "Measured",
    "what": "Sentinel automation; their playbooks are Logic Apps"
   },
+  "custom_scheduled_rules_that_raised_alerts": {
+   "value": 6.0,
+   "gb_a_day": null,
+   "label": "Measured",
+   "what": "KQL over Microsoft tables"
+  },
   "defender_xdr_tables_with_data": {
    "value": 0.0,
    "gb_a_day": 0.0,
@@ -519,18 +525,6 @@
    "label": "Measured",
    "what": "Schemas defined in this workspace"
   },
-  "free_tables": {
-   "value": 3.0,
-   "gb_a_day": 0.004,
-   "label": "Measured",
-   "what": "Free only inside Sentinel (Microsoft Learn, billing)"
-  },
-  "custom_scheduled_rules_that_raised_alerts": {
-   "value": 6.0,
-   "gb_a_day": null,
-   "label": "Measured",
-   "what": "KQL over Microsoft tables"
-  },
   "data_lake_split_and_auxiliary_tables": {
    "value": 1.0,
    "gb_a_day": 0.001,
@@ -542,6 +536,12 @@
    "gb_a_day": 0.011,
    "label": "Measured",
    "what": "Read through Microsoft ASIM parsers"
+  },
+  "free_tables": {
+   "value": 3.0,
+   "gb_a_day": 0.004,
+   "label": "Measured",
+   "what": "Free only inside Sentinel (Microsoft Learn, billing)"
   }
  },
  "scorecard": [
@@ -571,7 +571,7 @@
   },
   {
    "check": "Health monitoring on",
-   "value": 2106.0,
+   "value": 2114.0,
    "unit": "health records",
    "score": "Pass",
    "next_step": "Keep",
@@ -797,7 +797,7 @@
     "blast_radius": {
      "users": 127,
      "hosts": 0,
-     "top_users": "sim.user019 (21), sim.user007 (21), sim.user114 (21), svc-deploy (20), sim.user013 (20)",
+     "top_users": "sim.user114 (21), sim.user019 (21), sim.user007 (21), sim.user013 (20), svc-deploy (20)",
      "top_hosts": "",
      "label": "Measured"
     },
@@ -1749,7 +1749,7 @@
     "blast_radius": {
      "users": 102,
      "hosts": 0,
-     "top_users": "lastname firstname (corp0025465)  (9), lastname firstname (sim.user063)  (5), lastname firstname (sim.user073)  (5), lastname firstname (sim.user024)  (5), lastname firstname (sim.user028)  (5)",
+     "top_users": "lastname firstname (corp0025465)  (9), lastname firstname (sim.user063)  (5), lastname firstname (sim.user093)  (5), lastname firstname (sim.user073)  (5), lastname firstname (sim.user028)  (5)",
      "top_hosts": "",
      "label": "Measured"
     },
@@ -1836,7 +1836,7 @@
      "users": 64,
      "hosts": 31,
      "top_users": "user-lastname user-firstname (uluf10004820)  (9), lastname firstname (corpo10004953)  (6), user-lastname user-firstname (sim.user098)  (2), lastname firstname (sim.user042)  (2), lastname firstname (sim.user096)  (2)",
-     "top_hosts": "foohost@ad (9), sim-wks-072 (2), sim-wks-087 (2), sim-wks-019 (1), sim-wks-044 (1)",
+     "top_hosts": "foohost@ad (9), sim-wks-072 (2), sim-wks-087 (2), sim-srv-052 (1), sim-wks-041 (1)",
      "label": "Measured"
     },
     "collection_gap": {
@@ -1926,7 +1926,7 @@
     "blast_radius": {
      "users": 73,
      "hosts": 0,
-     "top_users": "n/a (5), sim.user062 (3), sim.user098 (3), sim.user095 (3), sim.user032 (3)",
+     "top_users": "n/a (5), sim.user039 (3), sim.user062 (3), sim.user095 (3), sim.user072 (3)",
      "top_hosts": "",
      "label": "Measured"
     },
@@ -2815,6 +2815,31 @@
     "error": null
    }
   },
+  "classic_tables": {
+   "tables": [],
+   "custom_tables_checked": {
+    "value": 7,
+    "label": "Measured"
+   },
+   "label": "Measured (Tables API)",
+   "microsoft_sources": [
+    {
+     "who": "Microsoft Learn",
+     "page_date": "2026-11-03",
+     "retrieved": "2026-12-05",
+     "url": "https://learn.microsoft.com/en-us/azure/azure-monitor/logs/custom-logs-migrate",
+     "says": "support ended on September 14, 2026, \"although ingestion continues to function\""
+    },
+    {
+     "who": "Microsoft Tech Community",
+     "page_date": "2026-03-17",
+     "retrieved": "2026-12-05",
+     "url": "https://techcommunity.microsoft.com/t5/microsoft-security-community/action-required-transition-from-http-data-collector-api-in/ba-p/4499777",
+     "says": "affected sources are \"no longer eligible for incident support\" and \"may experience ingestion issues\", and the rules, hunting queries, workbooks, playbooks and parsers that read the old tables need migrating"
+    }
+   ]
+  },
+  "see_also": "For unused tables and MITRE gaps, see SOC optimization in the Defender portal.",
   "method": {
    "unparsed": "CEF: user, action and outcome all empty. Syslog: every field is in the message text. Custom tables: rows with a RawData value. Forwarded Windows events: parsed by the agent.",
    "value_score": "35 for volume (against the largest source), 35 for the unparsed share, 30 for users and hosts touched (against the source touching most). Rules are listed beside the score, not in it.",

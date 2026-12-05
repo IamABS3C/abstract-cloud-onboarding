@@ -27,7 +27,7 @@
     "id": "o-dcr-logging",
     "title": "Data Collection Rules and where their errors go",
     "engine": "arg",
-    "rows": 22,
+    "rows": 27,
     "state": "ok",
     "note": ""
   },
@@ -67,7 +67,7 @@
     "id": "o-logic-apps",
     "title": "Logic Apps in the picked subscriptions",
     "engine": "arg",
-    "rows": 16,
+    "rows": 22,
     "state": "ok",
     "note": ""
   },
@@ -251,7 +251,7 @@
     "id": "c-workspace",
     "title": "Workspace pricing, cap and data lake marker",
     "engine": "arg",
-    "rows": 13,
+    "rows": 16,
     "state": "ok",
     "note": ""
   },
@@ -315,7 +315,7 @@
     "id": "c-functions",
     "title": "Function apps and Logic Apps that may poll for Sentinel",
     "engine": "arg",
-    "rows": 16,
+    "rows": 22,
     "state": "ok",
     "note": ""
   },
@@ -518,6 +518,14 @@
     "rows": 0,
     "state": "ok",
     "note": "empty, and the control query answered: No host in Heartbeat, DeviceInfo or sign-in data is missing from the logs."
+  },
+  {
+    "id": "a-cov-classic",
+    "title": "Custom tables on the retired HTTP Data Collector API (Azure Resource Manager)",
+    "engine": "arm",
+    "rows": 0,
+    "state": "ok",
+    "note": ""
   },
   {
     "id": "a-cov-parsers",

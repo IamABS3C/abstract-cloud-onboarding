@@ -1,12 +1,13 @@
 {
  "workspace": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2",
  "days": 7,
- "entries": 68,
+ "entries": 69,
  "failures": 0,
  "by_status": {
+  "EMPTY-API-LIST": 1,
   "EMPTY-SOURCE-PRESENT": 1,
-  "EMPTY-SOURCE-ABSENT": 8,
-  "ROWS": 59
+  "ROWS": 59,
+  "EMPTY-SOURCE-ABSENT": 8
  },
  "results": [
   {
@@ -15,7 +16,7 @@
    "tab": "ingest",
    "engine": "la",
    "title": "Tables: volume, last record and trend (Measured)",
-   "ms": 2103,
+   "ms": 3283,
    "status": "ROWS",
    "rows": 29,
    "sample": [
@@ -24,7 +25,7 @@
      "Change %": "-46",
      "GB": "0.154",
      "GB a day": "0.022",
-     "Hours since last record": "17",
+     "Hours since last record": "18",
      "Next step": "Flowing",
      "Table": "AbstractEventLogs_CL",
      "TableName": "PrimaryResult"
@@ -34,17 +35,17 @@
      "Change %": "-45",
      "GB": "0.034",
      "GB a day": "0.005",
-     "Hours since last record": "17",
+     "Hours since last record": "18",
      "Next step": "Flowing",
      "Table": "ASimNetworkSessionLogs",
      "TableName": "PrimaryResult"
     },
     {
      "Billable": "False",
-     "Change %": "-33",
+     "Change %": "-34",
      "GB": "0.022",
      "GB a day": "0.003",
-     "Hours since last record": "14",
+     "Hours since last record": "15",
      "Next step": "Free table: no action",
      "Table": "SecurityAlert",
      "TableName": "PrimaryResult"
@@ -57,27 +58,27 @@
    "tab": "ingest",
    "engine": "la",
    "title": "Ingestion delay by table, last hour (Measured)",
-   "ms": 1855,
+   "ms": 2742,
    "status": "ROWS",
    "rows": 2,
    "sample": [
     {
-     "Max min": "65.5",
+     "Max min": "61.4",
      "Next step": "Late by more than an hour: scheduled rules with a 5-minute lookback will miss these rows; add ingestion_time() to their filters or raise the lookback",
-     "Rows": "2",
+     "Rows": "1",
      "Table": "Usage",
      "TableName": "PrimaryResult",
-     "p50 min": "59",
-     "p95 min": "65.5"
+     "p50 min": "61.4",
+     "p95 min": "61.4"
     },
     {
-     "Max min": "2.1",
+     "Max min": "2",
      "Next step": "On time",
      "Rows": "8",
      "Table": "SentinelHealth",
      "TableName": "PrimaryResult",
-     "p50 min": "0.9",
-     "p95 min": "2.1"
+     "p50 min": "0.7",
+     "p95 min": "2"
     }
    ]
   },
@@ -87,7 +88,7 @@
    "tab": "ingest",
    "engine": "la",
    "title": "Data Collection Rule and transformation errors (Measured)",
-   "ms": 2573,
+   "ms": 1837,
    "status": "ROWS",
    "rows": 7,
    "sample": [
@@ -131,7 +132,7 @@
    "title": "Data Collection Rules and where their errors go",
    "ms": 0,
    "status": "ROWS",
-   "rows": 22,
+   "rows": 27,
    "sample": [
     {
      "Flows": 19,
@@ -171,26 +172,26 @@
    "tab": "connectors",
    "engine": "la",
    "title": "Data connectors: last status (Measured)",
-   "ms": 1286,
+   "ms": 3831,
    "status": "ROWS",
    "rows": 2,
    "sample": [
     {
-     "Checks": "84",
+     "Checks": "85",
      "Connector": "MicrosoftThreatProtection-MTPIncidents",
      "Failures": "0",
      "Kind": "MicrosoftThreatProtection",
-     "Last": "2026-12-05T10:27:50.6950615Z",
+     "Last": "2026-12-05T11:27:51.0256239Z",
      "Next step": "Healthy",
      "Status": "Success",
      "TableName": "PrimaryResult"
     },
     {
-     "Checks": "84",
+     "Checks": "85",
      "Connector": "MicrosoftThreatProtection-MTPAlerts",
      "Failures": "0",
      "Kind": "MicrosoftThreatProtection",
-     "Last": "2026-12-05T10:24:50.4448838Z",
+     "Last": "2026-12-05T11:27:51.1143128Z",
      "Next step": "Healthy",
      "Status": "Success",
      "TableName": "PrimaryResult"
@@ -203,38 +204,38 @@
    "tab": "connectors",
    "engine": "la",
    "title": "Analytics rule runs: failures and partial runs (Measured)",
-   "ms": 1090,
+   "ms": 1900,
    "status": "ROWS",
    "rows": 6,
    "sample": [
     {
      "Failed": "0",
-     "Last": "2026-12-05T10:05:11.3365838Z",
+     "Last": "2026-12-05T11:05:11.5024127Z",
      "Next step": "Partial runs: some results were not processed; check its alert limit and entity mapping",
      "Partial": "17",
      "Reason": "Rule executed successfully, generating 18 alert(s).",
      "Rule": "Abstract Security - High or Critical event",
-     "Runs": "87",
+     "Runs": "88",
      "TableName": "PrimaryResult"
     },
     {
      "Failed": "0",
-     "Last": "2026-12-05T10:05:11.3131209Z",
+     "Last": "2026-12-05T11:05:11.5040323Z",
      "Next step": "Partial runs: some results were not processed; check its alert limit and entity mapping",
      "Partial": "15",
      "Reason": "Rule executed successfully, generating 1 alert(s).",
      "Rule": "Abstract - Repeated auth failures followed by success",
-     "Runs": "87",
+     "Runs": "88",
      "TableName": "PrimaryResult"
     },
     {
      "Failed": "0",
-     "Last": "2026-12-05T10:05:11.3335508Z",
+     "Last": "2026-12-05T11:05:11.496576Z",
      "Next step": "Healthy",
      "Partial": "0",
      "Reason": "",
-     "Rule": "Abstract Security - Finding",
-     "Runs": "87",
+     "Rule": "Abstract Security - Data stopped arriving",
+     "Runs": "88",
      "TableName": "PrimaryResult"
     }
    ]
@@ -245,7 +246,7 @@
    "tab": "connectors",
    "engine": "la",
    "title": "Automation rules and the playbooks they started (Measured)",
-   "ms": 1729,
+   "ms": 1737,
    "status": "ROWS",
    "rows": 4,
    "sample": [
@@ -290,7 +291,7 @@
    "tab": "connectors",
    "engine": "la",
    "title": "Logic App runs and failures (Measured, needs Logic App diagnostics)",
-   "ms": 1046,
+   "ms": 2037,
    "status": "EMPTY-SOURCE-ABSENT",
    "control": "union isfuzzy=true (AzureDiagnostics | where ResourceProvider =~ 'MICROSOFT.LOGIC' | take 1), (datatable(x:int)[]) | count",
    "control_result": {
@@ -308,7 +309,7 @@
    "title": "Logic Apps in the picked subscriptions",
    "ms": 0,
    "status": "ROWS",
-   "rows": 16,
+   "rows": 22,
    "sample": [
     {
      "Next step": "Not started by Sentinel: confirm what runs it",
@@ -324,15 +325,15 @@
      "State": "Enabled",
      "Workflow": "Abstract-Enrich-Incident",
      "location": "eastus",
-     "resourceGroup": "abstract-sentinel-solution-lab"
+     "resourceGroup": "abs-onb-test-std"
     },
     {
      "Next step": "Send its run history to the workspace",
      "Sentinel trigger": 1,
      "State": "Enabled",
      "Workflow": "Abstract-Enrich-Incident",
-     "location": "centralus",
-     "resourceGroup": "abstract-labs"
+     "location": "eastus",
+     "resourceGroup": "abs-r7-piece-1205"
     }
    ]
   },
@@ -413,7 +414,7 @@
    "tab": "rules",
    "engine": "la",
    "title": "Alerts by MITRE tactic (Measured)",
-   "ms": 1083,
+   "ms": 2188,
    "status": "ROWS",
    "rows": 4,
    "sample": [
@@ -540,7 +541,7 @@
    "tab": "firing",
    "engine": "la",
    "title": "d-alerts-data",
-   "ms": 1189,
+   "ms": 1628,
    "status": "ROWS",
    "rows": 6,
    "sample": [
@@ -554,21 +555,21 @@
      "TableName": "PrimaryResult"
     },
     {
-     "Alerts": "402",
-     "Closed": "0",
-     "FP %": "None",
-     "False or benign": "0",
-     "LastAlert": "2026-12-04T17:41:00.8397857Z",
-     "RuleId": "7918c399-841e-5466-ade1-8dc5ac08a6c5",
-     "TableName": "PrimaryResult"
-    },
-    {
      "Alerts": "2046",
      "Closed": "0",
      "FP %": "None",
      "False or benign": "0",
      "LastAlert": "2026-12-04T17:40:54.0313302Z",
      "RuleId": "c0543ccb-b53d-5e56-917f-9210def2c413",
+     "TableName": "PrimaryResult"
+    },
+    {
+     "Alerts": "402",
+     "Closed": "0",
+     "FP %": "None",
+     "False or benign": "0",
+     "LastAlert": "2026-12-04T17:41:00.8397857Z",
+     "RuleId": "7918c399-841e-5466-ade1-8dc5ac08a6c5",
      "TableName": "PrimaryResult"
     }
    ]
@@ -625,7 +626,7 @@
    "tab": "firing",
    "engine": "la",
    "title": "Tuning candidates: most alerts closed as false or benign (Measured)",
-   "ms": 2104,
+   "ms": 2599,
    "status": "EMPTY-SOURCE-PRESENT",
    "control": "SecurityIncident | where Status == 'Closed' | take 1 | count",
    "control_result": {
@@ -641,7 +642,7 @@
    "tab": "firing",
    "engine": "la",
    "title": "Alerts per day by severity (Measured)",
-   "ms": 1368,
+   "ms": 1669,
    "status": "ROWS",
    "rows": 17,
    "sample": [
@@ -652,16 +653,16 @@
      "TimeGenerated": "2026-12-04T00:00:00Z"
     },
     {
-     "AlertSeverity": "High",
-     "Alerts": "165",
+     "AlertSeverity": "Informational",
+     "Alerts": "2",
      "TableName": "PrimaryResult",
-     "TimeGenerated": "2026-11-29T00:00:00Z"
+     "TimeGenerated": "2026-12-04T00:00:00Z"
     },
     {
-     "AlertSeverity": "Medium",
-     "Alerts": "161",
+     "AlertSeverity": "High",
+     "Alerts": "13",
      "TableName": "PrimaryResult",
-     "TimeGenerated": "2026-11-29T00:00:00Z"
+     "TimeGenerated": "2026-12-04T00:00:00Z"
     }
    ]
   },
@@ -671,7 +672,7 @@
    "tab": "mttx",
    "engine": "la",
    "title": "d-mttx-kpi",
-   "ms": 1557,
+   "ms": 1795,
    "status": "ROWS",
    "rows": 6,
    "sample": [
@@ -685,7 +686,7 @@
      "Detail": "minutes, activity to incident",
      "Metric": "MTTD median",
      "TableName": "PrimaryResult",
-     "Value": "51.8"
+     "Value": "51.6"
     },
     {
      "Detail": "minutes",
@@ -701,19 +702,19 @@
    "tab": "mttx",
    "engine": "la",
    "title": "MTTD and MTTR per week (Measured)",
-   "ms": 1913,
+   "ms": 2223,
    "status": "ROWS",
    "rows": 2,
    "sample": [
     {
      "CreatedTime": "2026-11-30T00:00:00Z",
-     "MTTD median (min)": "48.25616107506313",
+     "MTTD median (min)": "48.326322222",
      "MTTR median (h)": "None",
      "TableName": "PrimaryResult"
     },
     {
      "CreatedTime": "2026-11-23T00:00:00Z",
-     "MTTD median (min)": "2885.1065277779167",
+     "MTTD median (min)": "2885.104805555833",
      "MTTR median (h)": "None",
      "TableName": "PrimaryResult"
     }
@@ -725,14 +726,14 @@
    "tab": "mttx",
    "engine": "la",
    "title": "By severity and provider (Measured)",
-   "ms": 1309,
+   "ms": 2838,
    "status": "ROWS",
    "rows": 3,
    "sample": [
     {
      "Closed": "0",
      "Incidents": "1818",
-     "MTTD median (min)": "43.6",
+     "MTTD median (min)": "43.7",
      "MTTR median (h)": "None",
      "Next step": "None closed: work or auto-close the backlog",
      "Provider": "Microsoft XDR",
@@ -767,7 +768,7 @@
    "tab": "mttx",
    "engine": "la",
    "title": "Alerts in more than one incident (Measured)",
-   "ms": 1399,
+   "ms": 1472,
    "status": "ROWS",
    "rows": 1,
    "sample": [
@@ -786,7 +787,7 @@
    "tab": "automation",
    "engine": "la",
    "title": "Incidents an automation rule acted on (Measured)",
-   "ms": 21868,
+   "ms": 1433,
    "status": "ROWS",
    "rows": 3,
    "sample": [
@@ -891,7 +892,7 @@
    "tab": "automation",
    "engine": "la",
    "title": "ASIM tables that hold data (Measured)",
-   "ms": 1385,
+   "ms": 1431,
    "status": "ROWS",
    "rows": 11,
    "sample": [
@@ -906,14 +907,14 @@
      "GB": "0.013",
      "Last": "2026-12-04T18:00:00Z",
      "Next step": "ASIM rules and hunting queries over this schema read it without a vendor parser",
-     "Table": "ASimAuditEventLogs",
+     "Table": "ASimAuthenticationEventLogs",
      "TableName": "PrimaryResult"
     },
     {
      "GB": "0.013",
      "Last": "2026-12-04T18:00:00Z",
      "Next step": "ASIM rules and hunting queries over this schema read it without a vendor parser",
-     "Table": "ASimAuthenticationEventLogs",
+     "Table": "ASimAuditEventLogs",
      "TableName": "PrimaryResult"
     }
    ]
@@ -924,7 +925,7 @@
    "tab": "abstract",
    "engine": "la",
    "title": "Abstract mean times, latest poll (Measured by Abstract, 30-day window)",
-   "ms": 1326,
+   "ms": 2624,
    "status": "EMPTY-SOURCE-ABSENT",
    "control": "union isfuzzy=true (AbstractMttx_CL | take 1 | extend T = 'AbstractMttx_CL'), (datatable(T:string)[]) | summarize Present = dcount(T)",
    "control_result": {
@@ -940,7 +941,7 @@
    "tab": "abstract",
    "engine": "la",
    "title": "Abstract rules and their insights (Measured)",
-   "ms": 1041,
+   "ms": 1434,
    "status": "EMPTY-SOURCE-ABSENT",
    "control": "union isfuzzy=true (AbstractRules_CL | take 1 | extend T = 'AbstractRules_CL'), (datatable(T:string)[]) | summarize Present = dcount(T)",
    "control_result": {
@@ -956,7 +957,7 @@
    "tab": "abstract",
    "engine": "la",
    "title": "Abstract insights by status and severity (Measured)",
-   "ms": 1133,
+   "ms": 1837,
    "status": "EMPTY-SOURCE-ABSENT",
    "control": "union isfuzzy=true (AbstractInsights_CL | take 1 | extend T = 'AbstractInsights_CL'), (datatable(T:string)[]) | summarize Present = dcount(T)",
    "control_result": {
@@ -972,7 +973,7 @@
    "tab": "volume",
    "engine": "la",
    "title": "c-vol-kpi",
-   "ms": 2074,
+   "ms": 1853,
    "status": "ROWS",
    "rows": 4,
    "sample": [
@@ -1002,7 +1003,7 @@
    "tab": "volume",
    "engine": "la",
    "title": "Billable GB per table and source family",
-   "ms": 1263,
+   "ms": 1613,
    "status": "ROWS",
    "rows": 29,
    "sample": [
@@ -1029,7 +1030,7 @@
      "Family": "Normalized (ASIM)",
      "Free GB a day": "0",
      "Next step": "Small: no action",
-     "Table": "ASimAuditEventLogs",
+     "Table": "ASimAuthenticationEventLogs",
      "TableName": "PrimaryResult",
      "USD a month (Modelled)": "0"
     }
@@ -1041,26 +1042,26 @@
    "tab": "volume",
    "engine": "la",
    "title": "Billable GB per day by family",
-   "ms": 1138,
+   "ms": 1483,
    "status": "ROWS",
    "rows": 31,
    "sample": [
     {
-     "Family": "Custom and SaaS (_CL)",
-     "GB": "0.04",
-     "StartTime": "2026-11-30T00:00:00Z",
+     "Family": "Normalized (ASIM)",
+     "GB": "0.006",
+     "StartTime": "2026-11-29T00:00:00Z",
      "TableName": "PrimaryResult"
     },
     {
      "Family": "Network, CEF and Syslog",
-     "GB": "0.011",
-     "StartTime": "2026-11-30T00:00:00Z",
+     "GB": "0.013",
+     "StartTime": "2026-11-29T00:00:00Z",
      "TableName": "PrimaryResult"
     },
     {
-     "Family": "Normalized (ASIM)",
-     "GB": "0.006",
-     "StartTime": "2026-11-30T00:00:00Z",
+     "Family": "Custom and SaaS (_CL)",
+     "GB": "0.03",
+     "StartTime": "2026-11-29T00:00:00Z",
      "TableName": "PrimaryResult"
     }
    ]
@@ -1112,7 +1113,7 @@
    "title": "Workspace pricing, cap and data lake marker",
    "ms": 0,
    "status": "ROWS",
-   "rows": 13,
+   "rows": 16,
    "sample": [
     {
      "Commitment GB a day": null,
@@ -1140,9 +1141,9 @@
      "Next step": "Pay-as-you-go: compare with the Commitment tier tab",
      "Retention (days)": 30,
      "Simplified Sentinel billing": 1,
-     "Sku": "pergb2018",
-     "Workspace": "abstract-pipeline",
-     "resourceGroup": "abstract-labs"
+     "Sku": "PerGB2018",
+     "Workspace": "abs-r5-cov3-1205-ws",
+     "resourceGroup": "abs-r5-cov3-1205"
     }
    ]
   },
@@ -1152,7 +1153,7 @@
    "tab": "plans",
    "engine": "la",
    "title": "Billable GB by plan (Measured)",
-   "ms": 1014,
+   "ms": 3076,
    "status": "ROWS",
    "rows": 2,
    "sample": [
@@ -1174,7 +1175,7 @@
    "tab": "dup",
    "engine": "la",
    "title": "Exact copies inside one table, in the last hour that holds data (Measured)",
-   "ms": 5704,
+   "ms": 7165,
    "status": "ROWS",
    "rows": 23,
    "sample": [
@@ -1195,8 +1196,8 @@
      "Extra bytes": "0",
      "Extra copies": "0",
      "Next step": "No copies",
-     "Rows": "77",
-     "Table": "CommonSecurityLog",
+     "Rows": "16",
+     "Table": "AWSVPCFlow",
      "TableName": "PrimaryResult",
      "USD a month if it holds (Modelled)": "0"
     },
@@ -1206,8 +1207,8 @@
      "Extra bytes": "0",
      "Extra copies": "0",
      "Next step": "No copies",
-     "Rows": "16",
-     "Table": "AWSVPCFlow",
+     "Rows": "28",
+     "Table": "AWSCloudTrail",
      "TableName": "PrimaryResult",
      "USD a month if it holds (Modelled)": "0"
     }
@@ -1219,7 +1220,7 @@
    "tab": "dup",
    "engine": "la",
    "title": "Overlapping pairs, last day (Measured)",
-   "ms": 2410,
+   "ms": 4504,
    "status": "ROWS",
    "rows": 6,
    "sample": [
@@ -1261,7 +1262,7 @@
    "tab": "dup",
    "engine": "la",
    "title": "AzureDiagnostics categories next to resource-specific tables (Measured)",
-   "ms": 1035,
+   "ms": 1671,
    "status": "EMPTY-SOURCE-ABSENT",
    "control": "union isfuzzy=true (AzureDiagnostics | take 1), (datatable(x:int)[]) | count",
    "control_result": {
@@ -1277,7 +1278,7 @@
    "tab": "dup",
    "engine": "la",
    "title": "Alerts from more than one provider for the same activity (Measured)",
-   "ms": 2703,
+   "ms": 1612,
    "status": "ROWS",
    "rows": 1,
    "sample": [
@@ -1297,7 +1298,7 @@
    "tab": "dup",
    "engine": "la",
    "title": "Incidents by provider: is the workspace in the Defender portal? (Measured)",
-   "ms": 1357,
+   "ms": 2485,
    "status": "ROWS",
    "rows": 1,
    "sample": [
@@ -1316,7 +1317,7 @@
    "tab": "automation-cost",
    "engine": "la",
    "title": "Playbook starts per day (Measured)",
-   "ms": 1041,
+   "ms": 1743,
    "status": "ROWS",
    "rows": 3,
    "sample": [
@@ -1348,7 +1349,7 @@
    "title": "Function apps and Logic Apps that may poll for Sentinel",
    "ms": 0,
    "status": "ROWS",
-   "rows": 16,
+   "rows": 22,
    "sample": [
     {
      "Kind": "logic app",
@@ -1364,7 +1365,7 @@
      "Next step": "Price its runs in Cost Management",
      "Plan": "",
      "State": "Enabled",
-     "resourceGroup": "abs-onb-test-std"
+     "resourceGroup": "abstract-sentinel-solution-lab"
     },
     {
      "Kind": "logic app",
@@ -1382,7 +1383,7 @@
    "tab": "tier",
    "engine": "la",
    "title": "Daily cost on each tier, at measured volume (Modelled)",
-   "ms": 3116,
+   "ms": 2593,
    "status": "ROWS",
    "rows": 13,
    "sample": [
@@ -1418,7 +1419,7 @@
    "tab": "routing",
    "engine": "la",
    "title": "Where each family's data could land, and what it costs (Modelled)",
-   "ms": 1513,
+   "ms": 1709,
    "status": "ROWS",
    "rows": 6,
    "sample": [
@@ -1466,7 +1467,7 @@
    "tab": "scenarios",
    "engine": "la",
    "title": "Reduction Abstract measured on its own pipelines (Measured by Abstract, from the API connector)",
-   "ms": 1401,
+   "ms": 2651,
    "status": "EMPTY-SOURCE-ABSENT",
    "control": "union isfuzzy=true (AbstractVolume_CL | take 1 | extend T = 'AbstractVolume_CL'), (datatable(T:string)[]) | summarize Present = dcount(T)",
    "control_result": {
@@ -1482,7 +1483,7 @@
    "tab": "scenarios",
    "engine": "la",
    "title": "Four scenarios at this workspace's volume (Modelled)",
-   "ms": 1315,
+   "ms": 2032,
    "status": "ROWS",
    "rows": 5,
    "sample": [
@@ -1521,7 +1522,7 @@
    "tab": "compare",
    "engine": "la",
    "title": "Four roles (Measured where a source exists, Modelled for cost)",
-   "ms": 1570,
+   "ms": 1688,
    "status": "ROWS",
    "rows": 10,
    "sample": [
@@ -1554,7 +1555,7 @@
    "tab": "inventory",
    "engine": "la",
    "title": "a-inv-kpi",
-   "ms": 3261,
+   "ms": 2107,
    "status": "ROWS",
    "rows": 7,
    "sample": [
@@ -1783,7 +1784,7 @@
    "tab": "inventory",
    "engine": "la",
    "title": "Licensing signals in the data (Measured)",
-   "ms": 1131,
+   "ms": 1388,
    "status": "ROWS",
    "rows": 4,
    "sample": [
@@ -1798,9 +1799,9 @@
      "Value": "4965"
     },
     {
-     "Signal": "Free data (excluded tables and benefits)",
+     "Signal": "Windows events (Defender for Servers Plan 2 allowance applies to these when the Security solution is on the workspace)",
      "TableName": "PrimaryResult",
-     "Value": "0.031"
+     "Value": "0"
     }
    ]
   },
@@ -1810,7 +1811,7 @@
    "tab": "scorecard",
    "engine": "la",
    "title": "Scorecard (Measured)",
-   "ms": 1392,
+   "ms": 2215,
    "status": "ROWS",
    "rows": 10,
    "sample": [
@@ -1846,7 +1847,7 @@
    "tab": "portability",
    "engine": "la",
    "title": "Data that depends on Microsoft features (Measured)",
-   "ms": 2300,
+   "ms": 2062,
    "status": "ROWS",
    "rows": 7,
    "sample": [
@@ -1859,20 +1860,20 @@
      "Why": "Sentinel automation; their playbooks are Logic Apps"
     },
     {
-     "Count": "6",
-     "GB a day": "None",
-     "Item": "Custom scheduled rules that raised alerts",
-     "Next step": "Rewrite or replace each before its tables move",
-     "TableName": "PrimaryResult",
-     "Why": "KQL over Microsoft tables"
-    },
-    {
      "Count": "0",
      "GB a day": "0",
      "Item": "Defender XDR tables with data",
      "Next step": "Nothing to move",
      "TableName": "PrimaryResult",
      "Why": "Written by Defender; Defender correlation and advanced hunting read them"
+    },
+    {
+     "Count": "6",
+     "GB a day": "None",
+     "Item": "Custom scheduled rules that raised alerts",
+     "Next step": "Rewrite or replace each before its tables move",
+     "TableName": "PrimaryResult",
+     "Why": "KQL over Microsoft tables"
     }
    ]
   },
@@ -1936,7 +1937,7 @@
    "tab": "coverage",
    "engine": "la",
    "title": "a-cov-kpi",
-   "ms": 1919,
+   "ms": 2167,
    "status": "ROWS",
    "rows": 4,
    "sample": [
@@ -1966,7 +1967,7 @@
    "tab": "coverage",
    "engine": "la",
    "title": "Sources by value: what each gives today (Measured)",
-   "ms": 1823,
+   "ms": 2288,
    "status": "ROWS",
    "rows": 12,
    "sample": [
@@ -2017,7 +2018,7 @@
    "tab": "coverage",
    "engine": "la",
    "title": "a-cov-data",
-   "ms": 2098,
+   "ms": 2049,
    "status": "ROWS",
    "rows": 22,
    "sample": [
@@ -2207,7 +2208,7 @@
    "tab": "coverage",
    "engine": "la",
    "title": "Joins your identity and asset data (Measured)",
-   "ms": 1332,
+   "ms": 5241,
    "status": "EMPTY-SOURCE-ABSENT",
    "control": "union isfuzzy=true (IdentityInfo | take 1), (SigninLogs | take 1), (AADSignInEventsBeta | take 1), (Heartbeat | take 1),\n    (DeviceInfo | take 1), (Watchlist | summarize NumShare = avg(iff(SearchKey matches regex @'^[0-9,;\\s-]*$', 1.0, 0.0)) by WatchlistAlias | where NumShare < 0.5 | take 1), (datatable(x:int)[]) | count",
    "control_result": {
@@ -2223,7 +2224,7 @@
    "tab": "coverage",
    "engine": "la",
    "title": "Blast radius: users and hosts each source touches (Measured)",
-   "ms": 1747,
+   "ms": 4374,
    "status": "ROWS",
    "rows": 22,
    "sample": [
@@ -2251,7 +2252,7 @@
      "Source": "Fortinet Fortigate",
      "TableName": "PrimaryResult",
      "Top hosts (events)": "",
-     "Top users (events)": "sim.user015 (12), sim.user070 (11), admin (10), sim.user066 (8), sim.user004 (8)",
+     "Top users (events)": "sim.user015 (12), sim.user070 (11), admin (10), sim.user004 (8), sim.user066 (8)",
      "Users": "123"
     }
    ]
@@ -2262,7 +2263,7 @@
    "tab": "coverage",
    "engine": "la",
    "title": "Collection gaps: sources sending part of their events (Measured)",
-   "ms": 1455,
+   "ms": 1229,
    "status": "ROWS",
    "rows": 11,
    "sample": [
@@ -2313,7 +2314,7 @@
    "tab": "coverage",
    "engine": "la",
    "title": "Collection gaps: hosts that send no logs (Measured)",
-   "ms": 1640,
+   "ms": 1129,
    "status": "EMPTY-SOURCE-ABSENT",
    "control": "union isfuzzy=true (Heartbeat | take 1), (DeviceInfo | take 1), (SigninLogs | take 1), (AADSignInEventsBeta | take 1), (datatable(x:int)[]) | count",
    "control_result": {
@@ -2322,6 +2323,16 @@
    },
    "expect_empty": "every host in the asset and sign-in data also sends logs",
    "empty_reason": "the control returned 0: the source is absent or empty, so the zero is real"
+  },
+  {
+   "id": "a-cov-classic",
+   "workbook": "assessment",
+   "tab": "coverage",
+   "engine": "arm",
+   "title": "Custom tables on the retired HTTP Data Collector API (Azure Resource Manager)",
+   "ms": 0,
+   "status": "EMPTY-API-LIST",
+   "empty_reason": "the API answered with an empty list (HTTP 200)"
   },
   {
    "id": "a-cov-parsers",

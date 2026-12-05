@@ -136,7 +136,7 @@
     "SolutionName": "Syslog",
     "Source": "Linux and Unix OpenSSH and sudo",
     "Table": "Syslog",
-    "Tags": "sshd|sudo",
+    "Tags": "sudo|sshd",
     "Unparsed %": "100",
     "User empty %": "100",
     "Users": "2",
