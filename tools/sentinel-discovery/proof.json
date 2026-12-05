@@ -182,6 +182,9 @@
    "where": "scratch resource group abs-disc-cli-1203, reading scratch workspace sentinel-example-ws in scratch resource group abs-disc-ws-1203; both deleted after the run"
   }
  },
+ "notes_round4a": {
+  "discovery menus": "evidence tools/sentinel-solution/lab/evidence/230-discovery-menus.json: both menus' prerequisites, inventory here, workbook piece; Bash inside Azure, export, clean up; PowerShell clean up. PowerShell inside Azure and export not proven under the lab's access-token sign-in."
+ },
  "runs": {
   "azure-cli": {
    "downloaded": {

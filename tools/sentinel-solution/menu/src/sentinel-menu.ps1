@@ -723,7 +723,9 @@ function Remove-Created {
         if ($w.Tags -and $w.Tags[$script:TagKey] -eq $script:TagValue) { $ids.Add($s.WSId) } else { Write-Check "Workspace $($s.WS) was not created by this installer; it stays." }
     }
     $here = @($paths | Where-Object { $null -ne (Invoke-Arm GET $_) })
-    $present = @($ids | Select-Object -Unique | Where-Object { Get-AzResource -ResourceId $_ -ErrorAction SilentlyContinue })
+    # a custom connector can be deleted only after its connections, and connections after the playbooks that use them
+    $rank = { param($id) if ($id -match '/Microsoft.Logic/workflows/') { 0 } elseif ($id -match '/Microsoft.Web/connections/') { 1 } elseif ($id -match '/Microsoft.Web/customApis/') { 2 } else { 3 } }
+    $present = @($ids | Select-Object -Unique | Sort-Object { & $rank $_ } | Where-Object { Get-AzResource -ResourceId $_ -ErrorAction SilentlyContinue })
     $n = $here.Count + $present.Count
     if (-not $n) { Write-Ok 'Nothing of that kind is here. Nothing to remove.'; return $true }
     Write-Say '  These will be deleted:'

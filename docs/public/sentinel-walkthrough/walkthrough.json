@@ -6893,8 +6893,8 @@
         "cli": "Invoke-WebRequest https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.ps1 -OutFile abstract-sentinel-menu.ps1; ./abstract-sentinel-menu.ps1"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.ps1, byte for byte",
-      "sha256": "4b6ad3f3be6cf63936af6548b3353be2f824e68674db42a6e00b48f02ebe186c",
-      "bytes": 174112,
+      "sha256": "e24db9866aa35668a0bf1d4aee584e92a2264f2edbb1780647991401485b82a3",
+      "bytes": 174460,
       "shell_placeholders": [],
       "used_by": [
         "menu-get"

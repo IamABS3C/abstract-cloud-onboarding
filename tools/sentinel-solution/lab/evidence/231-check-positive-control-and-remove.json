@@ -1,0 +1,243 @@
+{
+ "what": "Check it worked with a positive control, and Remove. One tagged event was posted to the scratch rule abstract-dcr as the signed-in user (granted Monitoring Metrics Publisher on that rule only); sh-check2 is the Bash check before its fix (it read the query answer's keys in lower case, so every table read as empty), then both menus report AbstractEventLogs_CL 1 row. Remove content and rules deleted 62 items and read back 0 Abstract analytics rules; a second run found nothing; after the content was found by name instead of by id, a parser and a hunting query deployed as pieces were removed (4 items); the Bash menu then deleted its resource group. PowerShell: remove content first stopped on the custom connector (deleted before its connection); the removal now orders playbooks, connections, then the connector, and removed a playbook piece with its connections and connector (6 items) in abs-r4-ps-rm-1204. The PowerShell resource-group removal started the delete and then lost its connection (the lab's short-lived access token); the group finished deleting in Azure.",
+ "commit": "932cee5",
+ "runs": [
+  {
+   "file": "sh-check2.out",
+   "exit": 0,
+   "output": [
+    "Abstract Security for Microsoft Sentinel  guided installer 4.1.2",
+    "Log file: sh-check2.log",
+    "",
+    "Resource group",
+    "  OK    Resource group abs-r4-menu-sh-1204 (eastus)",
+    "",
+    "Data Collection Rules",
+    "  OK    Rule abstract-dcr: Succeeded, writes Custom-AbstractEventLogs_CL Custom-OktaV2_CL",
+    "  OK    Rule abstract-dcr-okta: Succeeded, writes Custom-OktaV2_CL",
+    "",
+    "Tables receiving data (last 24 hours)",
+    "  CHECK AbstractEventLogs_CL: no rows in 24 hours (or the table does not exist yet). Check Abstract routes a source to this destination.",
+    "  CHECK OktaV2_CL: no rows in 24 hours (or the table does not exist yet). Check Abstract routes a source to this destination.",
+    "",
+    "Ingestion errors",
+    "  OK    No rows in DCRLogErrors in 24 hours",
+    "",
+    "Analytics rules",
+    "  CHECK Abstract Security - New source seen: installed off. Turn it on in Microsoft Sentinel, Analytics, when you have reviewed it.",
+    "  CHECK Abstract Security - Finding: installed off. Turn it on in Microsoft Sentinel, Analytics, when you have reviewed it.",
+    "  CHECK Abstract Security - Ingestion errors: installed off. Turn it on in Microsoft Sentinel, Analytics, when you have reviewed it.",
+    "  CHECK Abstract Security - High or Critical event: installed off. Turn it on in Microsoft Sentinel, Analytics, when you have reviewed it.",
+    "  CHECK Abstract Security - Data stopped arriving: installed off. Turn it on in Microsoft Sentinel, Analytics, when you have reviewed it.",
+    "  CHECK Abstract Security - Repeated auth failures followed by success: installed off. Turn it on in Microsoft Sentinel, Analytics, when you have reviewed it.",
+    "  OK    Checks done",
+    "exit 0"
+   ]
+  },
+  {
+   "file": "sh-check-positive.out",
+   "exit": 0,
+   "output": [
+    "Abstract Security for Microsoft Sentinel  guided installer 4.1.2",
+    "Log file: sh-check-positive.log",
+    "",
+    "Resource group",
+    "  OK    Resource group abs-r4-menu-sh-1204 (eastus)",
+    "",
+    "Data Collection Rules",
+    "  OK    Rule abstract-dcr: Succeeded, writes Custom-AbstractEventLogs_CL Custom-OktaV2_CL",
+    "  OK    Rule abstract-dcr-okta: Succeeded, writes Custom-OktaV2_CL",
+    "",
+    "Tables receiving data (last 24 hours)",
+    "  OK    AbstractEventLogs_CL: 1 rows, last 2026-12-04T23:46:29Z",
+    "  CHECK OktaV2_CL: no rows in 24 hours (or the table does not exist yet). Check Abstract routes a source to this destination.",
+    "",
+    "Ingestion errors",
+    "  OK    No rows in DCRLogErrors in 24 hours",
+    "",
+    "Analytics rules",
+    "  CHECK Abstract Security - New source seen: installed off. Turn it on in Microsoft Sentinel, Analytics, when you have reviewed it.",
+    "  CHECK Abstract Security - Finding: installed off. Turn it on in Microsoft Sentinel, Analytics, when you have reviewed it.",
+    "  CHECK Abstract Security - Ingestion errors: installed off. Turn it on in Microsoft Sentinel, Analytics, when you have reviewed it.",
+    "  CHECK Abstract Security - High or Critical event: installed off. Turn it on in Microsoft Sentinel, Analytics, when you have reviewed it.",
+    "  CHECK Abstract Security - Data stopped arriving: installed off. Turn it on in Microsoft Sentinel, Analytics, when you have reviewed it.",
+    "  CHECK Abstract Security - Repeated auth failures followed by success: installed off. Turn it on in Microsoft Sentinel, Analytics, when you have reviewed it.",
+    "  OK    Checks done",
+    "exit 0"
+   ]
+  },
+  {
+   "file": "ps-check-positive.out",
+   "exit": 0,
+   "output": [
+    "Abstract Security for Microsoft Sentinel  guided installer 4.1.2",
+    "Log file: ps-check-positive.log",
+    "",
+    "Resource group",
+    "  OK    Resource group abs-r4-menu-sh-1204 (eastus)",
+    "",
+    "Data Collection Rules",
+    "  OK    Rule abstract-dcr: Succeeded, writes Custom-AbstractEventLogs_CL Custom-OktaV2_CL",
+    "  OK    Rule abstract-dcr-okta: Succeeded, writes Custom-OktaV2_CL",
+    "",
+    "Tables receiving data (last 24 hours)",
+    "  OK    AbstractEventLogs_CL: 1 rows, last 12/4/2026 11:46:29\u202fPM",
+    "  CHECK OktaV2_CL: no rows in 24 hours (or the table does not exist yet). Check Abstract routes a source to this destination.",
+    "",
+    "Ingestion errors",
+    "  OK    No rows in DCRLogErrors in 24 hours",
+    "",
+    "Analytics rules",
+    "  CHECK Abstract Security - New source seen: installed off. Turn it on in Microsoft Sentinel, Analytics, when you have reviewed it.",
+    "  CHECK Abstract Security - Finding: installed off. Turn it on in Microsoft Sentinel, Analytics, when you have reviewed it.",
+    "  CHECK Abstract Security - Ingestion errors: installed off. Turn it on in Microsoft Sentinel, Analytics, when you have reviewed it.",
+    "  CHECK Abstract Security - High or Critical event: installed off. Turn it on in Microsoft Sentinel, Analytics, when you have reviewed it.",
+    "  CHECK Abstract Security - Data stopped arriving: installed off. Turn it on in Microsoft Sentinel, Analytics, when you have reviewed it.",
+    "  CHECK Abstract Security - Repeated auth failures followed by success: installed off. Turn it on in Microsoft Sentinel, Analytics, when you have reviewed it.",
+    "  OK    Checks done",
+    "exit 0"
+   ]
+  },
+  {
+   "file": "sh-remove-content.out",
+   "exit": 0,
+   "output": [
+    "Abstract Security for Microsoft Sentinel  guided installer 4.1.2",
+    "Log file: sh-remove-content.log",
+    "",
+    "Resource group",
+    "  OK    Resource group abs-r4-menu-sh-1204 (eastus)",
+    "",
+    "Remove",
+    "",
+    "About to change Azure: delete 62 item(s) in abs-r4-menu-sh-1204",
+    "  OK    Removed 62 item(s)",
+    "exit 0"
+   ]
+  },
+  {
+   "file": "sh-remove-again.out",
+   "exit": null,
+   "output": [
+    "Abstract Security for Microsoft Sentinel  guided installer 4.1.2",
+    "Log file: sh-remove-again.log",
+    "",
+    "Resource group",
+    "  OK    Resource group abs-r4-menu-sh-1204 (eastus)",
+    "",
+    "Remove",
+    "  OK    Nothing of that kind is here. Nothing to remove."
+   ]
+  },
+  {
+   "file": "sh-remove-byname.out",
+   "exit": 0,
+   "output": [
+    "Abstract Security for Microsoft Sentinel  guided installer 4.1.2",
+    "Log file: sh-remove-byname.log",
+    "",
+    "Resource group",
+    "  OK    Resource group abs-r4-menu-sh-1204 (eastus)",
+    "",
+    "Remove",
+    "",
+    "About to change Azure: delete 4 item(s) in abs-r4-menu-sh-1204",
+    "  OK    Removed 4 item(s)",
+    "exit 0"
+   ]
+  },
+  {
+   "file": "sh-remove-rg.out",
+   "exit": 0,
+   "output": [
+    "Abstract Security for Microsoft Sentinel  guided installer 4.1.2",
+    "Log file: sh-remove-rg.log",
+    "",
+    "Resource group",
+    "  OK    Resource group abs-r4-menu-sh-1204 (eastus)",
+    "",
+    "Remove",
+    "",
+    "About to change Azure: delete the resource group abs-r4-menu-sh-1204 and everything in it",
+    "  OK    Deleted resource group abs-r4-menu-sh-1204",
+    "exit 0"
+   ]
+  },
+  {
+   "file": "ps-remove-content.out",
+   "exit": 1,
+   "output": [
+    "Abstract Security for Microsoft Sentinel  guided installer 4.1.2",
+    "Log file: ps-remove-content.log",
+    "",
+    "Resource group",
+    "  OK    Resource group abs-r4-menu-ps-1204 (eastus)",
+    "",
+    "Remove",
+    "",
+    "About to change Azure: delete 16 item(s) in abs-r4-menu-ps-1204",
+    "  ERROR Could not delete /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r4-menu-ps-1204/providers/Microsoft.Web/customApis/Abstract-Security-API: CannotDeleteApi : The API 'Abstract-Security-API' cannot be deleted. The following connections must be deleted first: subscription '507fb9e4-adf6-4813-aee4-793198e23390', resource group 'abs-r4-menu-ps-1204', connection 'abstractsecurity-Abstract-Verdict'.",
+    "CorrelationId: 43ddac04-b1ac-46f7-9fab-b543bfb3968f",
+    "exit 1"
+   ]
+  },
+  {
+   "file": "ps-rm-piece.out",
+   "exit": 1,
+   "output": [
+    "Abstract Security for Microsoft Sentinel  guided installer 4.1.2",
+    "Log file: ps-rm-piece.log",
+    "",
+    "Resource group",
+    "  OK    Resource group abs-r4-ps-rm-1204 (eastus)",
+    "",
+    "Playbook Abstract-Tune-At-Source",
+    "",
+    "Preview (what-if)",
+    "Getting the latest status of all resources...",
+    "",
+    "",
+    "About to change Azure: deploy Playbook Abstract-Tune-At-Source into abs-r4-ps-rm-1204",
+    "",
+    "Deploying",
+    "  ERROR The deployment failed: An error occurred while sending the request. In the portal: abs-r4-ps-rm-1204, Deployments, abstract-piece-playbook-tune. Fix what it names and choose Rerun or update.",
+    "  CHECK That error is the connection to Azure, not the deployment: it may still be running. Open abs-r4-ps-rm-1204, Deployments, abstract-piece-playbook-tune, and sign in again (Connect-AzAccount) if it asks.",
+    "exit 1"
+   ]
+  },
+  {
+   "file": "ps-rm-remove.out",
+   "exit": 0,
+   "output": [
+    "Abstract Security for Microsoft Sentinel  guided installer 4.1.2",
+    "Log file: ps-rm-remove.log",
+    "",
+    "Resource group",
+    "  OK    Resource group abs-r4-ps-rm-1204 (eastus)",
+    "",
+    "Remove",
+    "",
+    "About to change Azure: delete 6 item(s) in abs-r4-ps-rm-1204",
+    "  OK    Removed 6 item(s)",
+    "exit 0"
+   ]
+  },
+  {
+   "file": "ps-remove-rg.out",
+   "exit": 1,
+   "output": [
+    "Abstract Security for Microsoft Sentinel  guided installer 4.1.2",
+    "Log file: ps-remove-rg.log",
+    "",
+    "Resource group",
+    "  OK    Resource group abs-r4-menu-ps-1204 (eastus)",
+    "",
+    "Remove",
+    "",
+    "About to change Azure: delete the resource group abs-r4-menu-ps-1204 and everything in it",
+    "  ERROR An error occurred while sending the request.",
+    "exit 1"
+   ]
+  }
+ ]
+}

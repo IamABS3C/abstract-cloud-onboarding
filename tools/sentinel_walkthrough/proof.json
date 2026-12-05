@@ -1671,6 +1671,20 @@
   }
  },
  "features": {
+  "Deploy to Azure per piece": {
+   "evidence": [
+    "tools/sentinel-solution/lab/evidence/226-pieces-validate.json",
+    "tools/sentinel-solution/lab/evidence/228-bash-menu-solution.json",
+    "tools/sentinel-solution/lab/evidence/229-powershell-menu-solution.json"
+   ],
+   "not_proven": [
+    "the buttons themselves: they open the public repository, which has the pieces only once the owner publishes it",
+    "Content hub and Abstract destination pieces: validated only (they install solutions or call the Abstract API)"
+   ],
+   "result": "53 of 53 piece templates pass az deployment group validate; deployed: vendor-okta, family-saas, rule-high-or-critical, rule-new-source, hunt-rare-product, hunt-high-risk-identities, hunt-daily-value-summary, parser, workbook (twice), playbook-enrich, playbook-verdict, playbook-tune",
+   "status": "passed",
+   "where": "scratch resource group abs-r4-menu-sh-1204 (validate) and the two menu groups (deploy), deleted"
+  },
   "appMode CreateWithScript": {
    "result": "app registered with one credential, secret URI output, role assigned",
    "status": "passed",
@@ -1716,6 +1730,20 @@
     "status": "passed",
     "where": "scratch resource group abs-pb-hub-1203c (crowdstrike-hosts, aws-cloudtrail, windows-securityevent, zscaler-nss-web, syslog, syslog-appliances; laneFamilies windows, csl, syslog), deleted"
    }
+  },
+  "menu installers (Bash and PowerShell)": {
+   "evidence": [
+    "tools/sentinel-solution/lab/evidence/228-bash-menu-solution.json",
+    "tools/sentinel-solution/lab/evidence/229-powershell-menu-solution.json",
+    "tools/sentinel-solution/lab/evidence/231-check-positive-control-and-remove.json",
+    "tools/sentinel-solution/lab/evidence/227-menu-launch-commands.json"
+   ],
+   "not_proven": [
+    "PowerShell waits longer than a few minutes under the lab's access-token sign-in (see evidence 230 and 231)"
+   ],
+   "result": "prerequisites, full deployment, five pieces each, settings, check it worked (with a one-row positive control), remove content and rules, delete the group",
+   "status": "passed",
+   "where": "scratch resource groups abs-r4-menu-sh-1204, abs-r4-menu-ps-1204, abs-r4-ps-rm-1204, deleted"
   },
   "role Monitoring Metrics Publisher": {
    "command": "az role definition list --name \"Monitoring Metrics Publisher\" --query \"[].permissions\"",
