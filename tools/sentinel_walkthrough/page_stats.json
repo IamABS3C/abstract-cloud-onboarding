@@ -11,7 +11,7 @@
   "menu-powershell": 8
  },
  "steps": 33,
- "files": 93,
+ "files": 99,
  "fields": 87,
  "settings": 63,
  "shots": [
@@ -81,10 +81,8 @@
   "table-transform.webp",
   "template-editor.webp",
   "workbook-abstract-compare-workspaces.webp",
-  "workbook-abstract-cost-volume.webp",
   "workbook-abstract-data-health.webp",
   "workbook-abstract-detections-response.webp",
-  "workbook-abstract-how-to-use.webp",
   "workbook-abstract-security-activity.webp",
   "workbook-abstract-sources-coverage.webp",
   "workbook-abstract-the-case.webp",
@@ -98,5 +96,5 @@
   "steps.content-playbooks.do.manual-powershell"
  ],
  "gate": [],
- "bytes": 1945024
+ "bytes": 2171691
 }

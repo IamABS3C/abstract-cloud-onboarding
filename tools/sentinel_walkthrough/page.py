@@ -1313,43 +1313,39 @@ WB_TABLES = re.compile(r"\b(AbstractEventLogs_CL|AbstractLake_CL|ASim[A-Za-z]+Lo
 WB_HELP = "How to use the workbook: what each tab and each filter does, and how to read the tiles."
 
 
-def hub_workbook() -> dict:
-    """The Abstract workbook as content.json ships it (the hubWorkbook variable)."""
-    def find(o):
-        if isinstance(o, dict):
-            if "hubWorkbook" in o.get("variables", {}):
-                return o["variables"]["hubWorkbook"]
-            for v in o.values():
-                r = find(v)
-                if r:
-                    return r
-        if isinstance(o, list):
-            for v in o:
-                r = find(v)
-                if r:
-                    return r
-        return None
-    return json.loads(find(json.loads((m.SOLUTION / "content/content.json").read_text())))
+def _guide_words(text: str) -> str:
+    """The workbooks' own words in the guide's house wording: the workbooks label each figure Measured (read from your
+    workspace) or Modelled; the guide says read from, and keeps no leading comma left by a removed bold title."""
+    text = re.sub(r"^[\s,;:.]+", "", text)
+    text = re.sub(r"^Measured\.\s*", "", text)
+    text = re.sub(r"\b(is|are) Measured\b", r"\1 read", text)
+    text = re.sub(r"\bMeasured from\b", "Read from", text)
+    text = re.sub(r"\bMeasured daily\b", "The daily", text)
+    text = re.sub(r"\bat measured volume\b", "at this workspace's volume", text)
+    text = re.sub(r"\bmeasured\b", "recorded", text)
+    return re.sub(r"\bMeasured\b", "read from this workspace", text)
 
 
 def workbook_tabs() -> list[dict]:
-    """Each tab of the Abstract workbook: its label, what its guidance text says it shows, the tables its tiles read."""
-    wb = hub_workbook()
-    links = next(i for i in wb["items"] if i["type"] == 11 and i.get("name") == "tabs")["content"]["links"]
-    groups = {i["conditionalVisibility"]["value"]: i for i in wb["items"] if i["type"] == 12}
+    """Each tab of the four Abstract workbooks: its workbook, label, what its guidance text says it shows, the tables its tiles
+    read, and the group name of its items."""
     out = []
-    for l in links:
-        g = groups[l["subTarget"]]
-        guide = next((x["content"]["json"] for x in g["content"]["items"] if x["type"] == 1 and x.get("name", "").startswith("g-")), "")
-        what = re.sub(r"\*\*[^*]+\*\*\s*", "", guide, count=1)
-        what = re.sub(r"[*`]", "", what).strip() or WB_HELP
-        out.append({"key": l["subTarget"], "label": l["linkLabel"], "what": what,
-                    "tables": sorted(set(WB_TABLES.findall(json.dumps(g))))})
+    for short, piece, wb in kql_ref.suite():
+        links = next(i for i in wb["items"] if i["type"] == 11 and i.get("name") == "tabs")["content"]["links"]
+        groups = {i["conditionalVisibility"]["value"]: i for i in wb["items"] if i["type"] == 12}
+        for l in links:
+            g = groups[l["subTarget"]]
+            guide = next((x["content"]["json"] for x in g["content"]["items"] if x["type"] == 1 and x.get("name", "").startswith("g-")), "")
+            what = re.sub(r"\*\*[^*]+\*\*\s*", "", guide, count=1)
+            what = _guide_words(re.sub(r"[*`]", "", what)).strip() or WB_HELP
+            out.append({"key": l["subTarget"], "label": l["linkLabel"], "workbook": short, "piece": piece, "group": g.get("name"),
+                        "what": what, "tables": sorted(set(WB_TABLES.findall(json.dumps(g))))})
     return out
 
 
+# Lab pictures of the tabs the Operations and Detection & Response workbooks kept from the earlier tabbed workbook.
 WB_SHOT = {"case": "the-case", "sources": "sources-coverage", "health": "data-health", "activity": "security-activity",
-           "detections": "detections-response", "cost": "cost-volume", "workspaces": "compare-workspaces", "help": "how-to-use"}
+           "detections": "detections-response", "workspaces": "compare-workspaces"}
 
 
 def _shot_fig(ctx: Ctx, name: str, cap: str) -> str:
@@ -1394,11 +1390,12 @@ def content_ref_parts(ctx: Ctx) -> dict[str, Part]:
     tabs = workbook_tabs()
     rows = []
     for t in tabs:
-        pic = _shot_fig(ctx, f"workbook-abstract-{WB_SHOT[t['key']]}.webp", f"The Abstract workbook, tab {t['label']}.") if t["key"] in WB_SHOT else "No picture"
-        rows.append([f"<b>{E(t['label'])}</b>", E(t["what"]), ", ".join(f"<code>{E(x)}</code>" for x in t["tables"]) or "None", pic])
-    wb = (f"<p>One workbook, {E(T.TITLE)}, with {len(tabs)} tabs. The filters at the top (time range, vendor, table, Abstract source) apply to every "
-          "event tile; click a row in any grid to open its events.</p>"
-          + table(["Tab", "What it shows", "Tables it reads", "Picture"], rows, cls="stack wrapcode")
+        pic = _shot_fig(ctx, f"workbook-abstract-{WB_SHOT[t['key']]}.webp", f"The {t['workbook']} workbook's tab {t['label']}, pictured before the workbook was split in four.") if t["key"] in WB_SHOT else "No picture"
+        rows.append([f"<b>{E(t['workbook'])}</b>: {E(t['label'])}", E(t["what"]), ", ".join(f"<code>{E(x)}</code>" for x in t["tables"]) or "None", pic])
+    names = [s for s, _, _ in kql_ref.suite()]
+    wb = (f"<p>Four workbooks, linked to each other by the row of links at the top of each: {E(', '.join(names[:-1]))} and {E(names[-1])}, "
+          f"with {len(tabs)} tabs between them. The filters at the top of each workbook apply to every tile on it.</p>"
+          + table(["Workbook and tab", "What it shows", "Tables it reads", "Picture"], rows, cls="stack wrapcode")
           + f"<p>{ch(m.DEFENDER_NOTE)}</p>")
     vw = []
     for h in hub:
@@ -1424,7 +1421,7 @@ def content_ref_parts(ctx: Ctx) -> dict[str, Part]:
             pics.append(f'<p><b>{E(title)}</b></p><div class="figs">{figs}</div>')
     shots_part = "<p>The portal pictures the steps show, in one place.</p>" + "".join(pics)
     ids = table(["Identity", "Created when", "What it is granted", "Why"], [[f"<b>{E(a)}</b>", E(b), E(c), E(d)] for a, b, c, d in T.IDENTITIES])
-    return _parts([("ref-workbook", "The Abstract workbook", "Each tab, what it shows and the tables it reads.", wb),
+    return _parts([("ref-workbook", "The Abstract workbooks", "Each workbook and tab, what it shows and the tables it reads.", wb),
                    ("ref-vendor-workbooks", "Microsoft's vendor workbooks", "The workbooks that read each vendor's table.", vwb),
                    ("ref-lights", "What lights up for each vendor", "The Content hub solutions to install, and what their rules need from your data.", lights),
                    ("ref-best", "Best practice for vendor content", f"{len(vc.best_practice())} points from Microsoft Learn.", best),
@@ -1445,7 +1442,7 @@ def deploy_btn(piece_id: str | None, label: str = "Deploy to Azure") -> str:
 
 def _plain_title(t: str) -> str:
     """A workbook tile's title in the guide's words: the house wording keeps lab words such as (measured) out of prose."""
-    return re.sub(r"\s*\((?:measured|estimate)\)", "", t)
+    return _guide_words(re.sub(r"\s*\((?:measured|estimate)[^)]*\)", "", t, flags=re.I))
 
 
 def _kql_item(it: dict) -> str:
@@ -1464,16 +1461,15 @@ def _kql_item(it: dict) -> str:
 
 
 def kql_parts(ctx: Ctx) -> dict[str, Part]:
-    by_value = {t["key"]: (t["label"], t["what"]) for t in workbook_tabs()}
-    tab_words = {i["name"]: by_value[i["conditionalVisibility"]["value"]] for i in hub_workbook()["items"]
-                 if i["type"] == 12 and i.get("conditionalVisibility", {}).get("value") in by_value}
-    tab_words["top"] = ("Filters at the top", "")
+    tab_words = {t["group"]: (f"{t['workbook']}: {t['label']}", t["what"]) for t in workbook_tabs()}
+    for short, wb_piece, _ in kql_ref.suite():
+        tab_words[f"top-{wb_piece}"] = (f"{short}: filters at the top", "")
     g = kql_ref.all_items(tab_words)
     out = {}
     lede = {"Analytics rules": "Each rule installs switched off. Turn on the ones you want in Microsoft Sentinel, Analytics.",
             "Hunting queries": "Saved under Hunting. Run them from Microsoft Sentinel, Hunting, Queries.",
             "Parser": "A workspace function the hunting queries and the workbook call.",
-            "Workbook queries": "Every tile and filter of the workbook Abstract Security for Microsoft Sentinel, by tab.",
+            "Workbook queries": "Every tile and filter of the four Abstract workbooks, by workbook and tab.",
             "Transformations": "What each Data Collection Rule runs on the events Abstract sends: each vendor's and each family's rule, then the main rule."}
     for name, items in g.items():
         if name == "Workbook queries":
@@ -1481,7 +1477,7 @@ def kql_parts(ctx: Ctx) -> dict[str, Part]:
             for it in items:
                 tabs.setdefault(it["tab"], []).append(it)
             body = "".join(expander(f"<span>{E(t)}</span>", "".join(_kql_item(i) for i in its), meta=f"{len(its)} queries") for t, its in tabs.items())
-            body = f'<p class="deployrow">{deploy_btn("workbook")} <span class="muted small">Deploys the workbook and the parser it calls.</span></p>' + body
+            body = f'<p class="deployrow">{deploy_btn("workbook")} <span class="muted small">Deploys the four workbooks and the parser two of them call.</span></p>' + body
         elif name == "Transformations":
             grp = {"vendor": "One vendor's rule", "family": "One family rule", "main": "The main rule"}
             parts: dict[str, list] = {}
@@ -1500,7 +1496,7 @@ def pieces_parts(ctx: Ctx) -> dict[str, Part]:
     for p in PIECES["pieces"]:
         rows.setdefault(p["group"], []).append([f"<b>{E(p['label'])}</b>", et(p["what"]), et(p["needs"]), deploy_btn(p["id"])])
     body = ('<p>Each item of the solution is also a small template of its own, built from the same files as the full template. Its button opens the '
-            "Azure portal with a short form: pick the workspace, check the values, Review + create. The menu installers deploy the same templates (menu item 4).</p>"
+            "Azure portal with a short form: pick the workspace, check the values, Review + create. abstract-sentinel deploys the same templates, from sections 5 to 8 or with <code>abstract-sentinel deploy --items &lt;id&gt;</code>.</p>"
             + "".join(expander(f"<span>{E(groups[g])}</span>", table(["Item", "What it deploys", "What it needs first", ""], r, cls="stack wrapcode"),
                                meta=f"{len(r)} buttons") for g, r in rows.items()))
     return {"pieces-all": ("Deploy one item", f"{len(PIECES['pieces'])} Deploy to Azure buttons, one for each item.", body)}
@@ -1539,7 +1535,7 @@ REF_GROUPS = [   # id, title, one line, the parts inside
     ("r-storage", "Ingestion and storage", "Storing each event once, Microsoft's ASIM tables, table plans and the data lake, families of vendors.", ["ing-store-once", "ing-asim", "ing-plans", "ing-families", "ing-destinations"]),
     ("r-content", "The Abstract content", "The parser, rules, workbooks, hunting queries, the connector tile, the playbooks and their API key.", ["content-items", "content-connectors", "content-playbooks"]),
     ("r-lights", "What lights up for each vendor", "The Microsoft solutions to install for each vendor, what their rules need, and best practice.", ["ref-lights", "ref-best"]),
-    ("r-workbooks", "Workbooks and reports", "The Abstract workbook tab by tab, and Microsoft's workbooks for each vendor.", ["ref-workbook", "ref-vendor-workbooks"]),
+    ("r-workbooks", "Workbooks and reports", "The four Abstract workbooks tab by tab, and Microsoft's workbooks for each vendor.", ["ref-workbook", "ref-vendor-workbooks"]),
     ("r-portal", "In the portal", "Content hub, the data connector, analytics, logs and Entra, as they look once set up.", ["ref-portal-shots"]),
     ("r-identities", "Identities and their roles", "Every identity the deployment creates, what it is granted and why.", ["ref-identities"]),
     ("r-destinations", "How many Abstract destinations, and Azure's limits", "One destination for each Data Collection Rule.", ["connect-count"]),

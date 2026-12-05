@@ -512,22 +512,29 @@ foreach ($k in $rules.Keys) {
     ))
 
     S.append(dict(
-        id="content-workbook", n="12.3", title="Optional: the Abstract workbook",
-        why="A Sentinel workbook that charts what Abstract sends: volume by source, severity and findings. It reads the tables from steps 5 and 6.",
-        portal=clicks(["Run the Azure CLI or PowerShell tab, which writes your workspace's ID into the workbook.",
-                       "Microsoft Sentinel › Threat management › <b>Workbooks</b> › My workbooks: open <b>Abstract Security for Microsoft Sentinel</b>."])
-               + shot("workbook-checkpoint", "The workbook's Sources & coverage tab filtered to Vendor Check Point and Table CommonSecurityLog, on a test workspace with seeded data."),
-        portal_done="My workbooks lists the workbook and it opens on your workspace.",
+        id="content-workbook", n="12.3", title="Optional: the four Abstract workbooks",
+        why="Four Sentinel workbooks, linked to each other: Operations (data arriving, connectors, the Abstract destination), Detection & Response, "
+            "Cost & Value, and Discovery & Assessment. They read the tables from steps 5 and 6.",
+        portal=clicks(["Run the Azure CLI or PowerShell tab: it writes your workspace's ID into each workbook and names each one so the links between them open.",
+                       "Microsoft Sentinel › Threat management › <b>Workbooks</b> › My workbooks: open <b>Abstract Security for Microsoft Sentinel: Operations</b>; "
+                       "the row of links at the top opens the other three."])
+               + shot("workbook-checkpoint", "The Sources & coverage tab of the earlier tabbed workbook (now Abstract sources in Operations), filtered to Vendor Check Point and Table CommonSecurityLog, on a test workspace with seeded data."),
+        portal_done="My workbooks lists the four workbooks and each opens on your workspace.",
         az=AZ_WS + r'''
-az monitor app-insights workbook create -g "$RG" -n "$(uuidgen | tr A-Z a-z)" -l "$LOCATION" --kind shared --category sentinel \
-  --display-name "Abstract Security for Microsoft Sentinel" --version 1.0 --source-id "$WS_ID" \
-  --serialized-data @"$(fill workbook-abstract.json)" -o none''',
-        az_done=r'''<code>az resource list -g "$RG" --resource-type Microsoft.Insights/workbooks --query "[?kind=='shared'] | length(@)"</code> prints <code>1</code> or more.''',
+for w in workbook-operations workbook-detection-response workbook-cost-value workbook-assessment; do
+  az monitor app-insights workbook create -g "$RG" -n "$(jq -r .name "$DL/$w.meta.json")" -l "$LOCATION" --kind shared --category sentinel \
+    --display-name "$(jq -r .displayName "$DL/$w.meta.json")" --version 1.0 --source-id "$WS_ID" \
+    --serialized-data @"$(fill $w.json)" -o none
+done''',
+        az_done=r'''<code>az resource list -g "$RG" --resource-type Microsoft.Insights/workbooks --query "[?kind=='shared'] | length(@)"</code> prints <code>4</code> or more.''',
         ps=PS_WS + r'''
-$body = @{ location = $Location; kind = 'shared'; properties = @{ displayName = 'Abstract Security for Microsoft Sentinel'; category = 'sentinel'
-           version = '1.0'; sourceId = $WsId; serializedData = (Get-Content -Raw (Fill 'workbook-abstract.json')) } } | ConvertTo-Json -Depth 5
-Put "/subscriptions/$Sub/resourceGroups/$Rg/providers/Microsoft.Insights/workbooks/$([guid]::NewGuid())?api-version=2022-04-01" $body''',
-        ps_done="<code>(Get-AzResource -ResourceGroupName $Rg -ResourceType Microsoft.Insights/workbooks).Count</code> prints <code>1</code> or more.",
+foreach ($w in 'workbook-operations','workbook-detection-response','workbook-cost-value','workbook-assessment') {
+  $m = Get-Content -Raw "$Dl/$w.meta.json" | ConvertFrom-Json
+  $body = @{ location = $Location; kind = 'shared'; properties = @{ displayName = $m.displayName; category = 'sentinel'
+             version = '1.0'; sourceId = $WsId; serializedData = (Get-Content -Raw (Fill "$w.json")) } } | ConvertTo-Json -Depth 5
+  Put "/subscriptions/$Sub/resourceGroups/$Rg/providers/Microsoft.Insights/workbooks/$($m.name)?api-version=2022-04-01" $body
+}''',
+        ps_done="<code>(Get-AzResource -ResourceGroupName $Rg -ResourceType Microsoft.Insights/workbooks).Count</code> prints <code>4</code> or more.",
     ))
 
     S.append(dict(

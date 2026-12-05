@@ -748,7 +748,7 @@ def s1_what(facts: dict) -> str:
         "everything else, which leaves Check Point out.</li>"
         "<li>Monitoring Metrics Publisher on the rule for the Abstract app, and a diagnostic setting that sends the rule's ingestion errors to <code>DCRLogErrors</code>.</li>"
         "<li>The Sentinel content package Abstract Security for Microsoft Sentinel: the data connector tile, the ASim_AbstractEvent parser, six analytics rules "
-        "(two of them on), four hunting queries, one workbook (Abstract Security for Microsoft Sentinel, with eight tabs) and one automation rule (off).</li></ul>")
+        "(two of them on), four hunting queries, four workbooks (Operations, Detection &amp; Response, Cost &amp; Value, and Discovery &amp; Assessment, linked to each other) and one automation rule (off).</li></ul>")
     body = (f"<p>One template file, <code>azuredeploy.json</code>, sets up the Azure side of the Abstract Security destination for Microsoft Sentinel "
             "and installs the Abstract content in your workspace. This guide follows one source from start to finish: Check Point firewalls, "
             "which send CEF. For any other source, <a href='#vendors'>Every vendor</a> lists each lane option and what to change in the "

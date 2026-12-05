@@ -13,3 +13,9 @@
 | 2026-12-05 07:47 | Azure lab subscription | in abs-r5-pb-1205: workspace abs-r5-pb-ws with Sentinel, Key Vault abs5pb8b684a (RBAC, template deployment on), Key Vault Secrets Officer for the signed-in user on it | created (go with the group; the vault is then purged) |
 | 2026-12-05 07:49 | Azure lab subscription | in abs-r5-pb-1205: the playbook-enrich piece alone (deployment abstract-piece-playbook-enrich: Logic App, two connections, the custom connector, two role assignments), Microsoft Sentinel Automation Contributor for Azure Security Insights on the group, a lab analytics rule and its incident | created (go with the group) |
 | 2026-12-05 07:49 | Azure lab subscription | scratch group abs-r5-page-1205 | created |
+| 2026-12-05 08:02 | Azure lab subscription | scratch group abs-r5-arm-1205-0802 with workspace abs-r5-arm-1205-0802-ws and Sentinel (the ARM guide's what-if re-record; read-only what-if, nothing deployed) | created |
+| 2026-12-05 08:06 | Azure lab subscription | scratch group abs-r5-arm-1205-0802 | deleted (az group exists: false) |
+| 2026-12-05 08:08 | Azure lab subscription | scratch group abs-pb-r5wb-0808 (the walkthrough's manual workspace and four-workbook blocks, run as printed) | created |
+| 2026-12-05 08:12 | Azure lab subscription | scratch group abs-pb-r5wb-0808 | deleted (az group exists: false) |
+| 2026-12-05 08:32 | Azure lab subscription | scratch group abs-pb-r5wb2-0905 (rerun of the manual workspace and four-workbook blocks after the Discovery & Assessment file was renamed workbook-assessment) | created |
+| 2026-12-05 08:36 | Azure lab subscription | scratch group abs-pb-r5wb2-0905 | deleted (az group exists: false) |

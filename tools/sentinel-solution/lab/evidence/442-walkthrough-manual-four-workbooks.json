@@ -1,0 +1,15 @@
+{
+ "what": "The walkthrough's by-hand workspace and four-workbook blocks (Azure CLI, then PowerShell over the same group), run as printed",
+ "runs": [
+  {
+   "scratch_group": "abs-pb-r5wb-0808",
+   "note": "first run, before the Discovery & Assessment download was renamed workbook-assessment; its proof was replaced by the second run"
+  },
+  {
+   "scratch_group": "abs-pb-r5wb2-0905",
+   "cli": "steps before, workspace, content-workbook (manual-cli): each ended @@END, no @@ERR; 4 workbooks",
+   "powershell": "steps before, content-workbook (manual-powershell): exit 0; Put throws on any status >= 300; changedTime of the four 08:34:26Z to 08:34:29Z (updated in place)"
+  }
+ ],
+ "links_read_back_first_run": "the Operations workbook links to all four by /resourceGroups/<group>/providers/Microsoft.Insights/workbooks/<fixed id>; no __PLACEHOLDER__ left"
+}

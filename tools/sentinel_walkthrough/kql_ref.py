@@ -4,7 +4,8 @@ Sources, all of them the files the deployment itself uses:
 - the analytics rules and hunting queries: their query in content/content.json (a rule's query is the variable the rule
   resource reads, the vendor-table placeholder left in, as the deployment fills it);
 - the parser ASim_AbstractEvent: its query in content/content.json;
-- the workbook: every query in its serializedData (content/content.json, hubWorkbook), by tab;
+- the four workbooks: every query in their serializedData (content/content.json, wbOperations, wbDetection, wbCost and
+  wbAssessment), by workbook and tab;
 - the transformations: each vendor's and each family's dataflows from its piece (pieces/<id>/azuredeploy.json, which
   carries what azuredeploy.json computes), and the main rule's from azuredeploy.json itself, evaluated with
   tools/templates/armeval.py for the configuration stated beside it.
@@ -138,17 +139,27 @@ def parser() -> list[dict]:
              **NOTES["parser"]}]
 
 
+# The four workbooks: (content.json variable, short name, piece id), in the order the suite links them.
+SUITE = [("wbOperations", "Operations", "workbook-operations"), ("wbDetection", "Detection & Response", "workbook-detection-response"),
+         ("wbCost", "Cost & Value", "workbook-cost-value"), ("wbAssessment", "Discovery & Assessment", "workbook-discovery-assessment")]
+
+
+def suite() -> list[tuple[str, str, dict]]:
+    """(short name, piece id, workbook JSON) for each of the four workbooks."""
+    return [(short, piece, json.loads(CONTENT["variables"][var])) for var, short, piece in SUITE]
+
+
 def workbook(tab_words: dict[str, tuple[str, str]] | None = None) -> list[dict]:
-    """Every query of the Abstract workbook, by tab. tab_words maps the tab's group name to (label, what it shows)."""
-    wb = json.loads(CONTENT["variables"]["hubWorkbook"])
+    """Every query of the four Abstract workbooks, by tab. tab_words maps a tab's group name to (label, what it shows)."""
     out: list[dict] = []
+    piece = "workbook"
 
     def add(tab, title, kql, arg=False):
         label, what = (tab_words or {}).get(tab, (tab, ""))
         n = sum(1 for x in out if x["tab"] == label) + 1
         shows = f"The tile {title} on the tab {label}." if title else f"A filter of the tab {label}."
         out.append({"id": f"wb-{re.sub(r'[^a-z0-9]+', '-', tab.lower())}-{n}", "kind": "Workbook query", "tab": label, "title": title or "Filter",
-                    "kql": kql, "piece": "workbook", "arg": arg,
+                    "kql": kql, "piece": piece, "arg": arg,
                     "what": shows + (" " + what if what else "") + (" It reads Azure Resource Graph, not the workspace." if arg else ""),
                     "hit": "Each row or point is what the title says, for the time range and the filters at the top of the workbook.",
                     "tuning": "Change the time range and the filters at the top (vendor, table, Abstract source); every tile on the tab follows them. "
@@ -165,7 +176,8 @@ def workbook(tab_words: dict[str, tuple[str, str]] | None = None) -> list[dict]:
                         add(tab, f"Filter: {p.get('label') or p.get('name')}", p["query"], p.get("queryType") == 1)
             elif it.get("type") == 12:
                 walk(c.get("items", []), it.get("name") if depth == 0 else tab, depth + 1)
-    walk(wb["items"], "top", 0)
+    for short, wb_piece, wb in suite():
+        walk(wb["items"], f"top-{wb_piece}", 0)
     return out
 
 

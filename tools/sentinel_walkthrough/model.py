@@ -53,12 +53,26 @@ from tools.sentinel_playbook import manual_steps as ms  # noqa: E402
 from tools.sentinel_playbook import settings_ref  # noqa: E402
 
 METHODS = ["template-portal", "template-cli", "template-powershell", "bicep", "manual-portal", "manual-cli", "manual-powershell", "menu-cli", "menu-powershell"]
-MENU = ["menu-cli", "menu-powershell"]   # the guided menu installers (tools/sentinel-solution/menu); they deploy the template
+MENU = ["menu-cli", "menu-powershell"]   # the installer abstract-sentinel (tools/sentinel-solution/cli), started from Bash or PowerShell
 RAW_SCRIPTS = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/scripts/"
+# The installer's public address, built as tools/sentinel-solution/cli/build_cli.py builds it (tools/templates/links.py).
+from tools.templates import links as _links  # noqa: E402
+CLI_BASE = f"https://raw.githubusercontent.com/{_links.MIRROR}/{_links.BRANCH}/templates/azure"
 MENU_LAUNCH = {
-    "menu-cli": f"curl -fsSLO {RAW_SCRIPTS}abstract-sentinel-menu.sh && bash abstract-sentinel-menu.sh",
-    "menu-powershell": f"Invoke-WebRequest {RAW_SCRIPTS}abstract-sentinel-menu.ps1 -OutFile abstract-sentinel-menu.ps1; ./abstract-sentinel-menu.ps1",
+    "menu-cli": f"curl -sL {CLI_BASE}/_cli/abstract-sentinel/install.sh | bash",
+    "menu-powershell": f"irm {CLI_BASE}/_cli/abstract-sentinel/install.ps1 | iex",
 }
+CLI_SOURCE = "tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands)"
+CLI_SECTIONS = [("1", "Setup checks", "the PowerShell modules, az extensions and resource providers it needs, and your roles; it offers to install what is missing"),
+                ("2", "Settings", "your answers (resource group, workspace, vendors, ASIM, lake, content, Abstract), saved as a JSON file with no secrets; it also exports and imports an ARM parameters file"),
+                ("3", "Identity", "the Abstract app in Entra ID"), ("4", "Workspace", "the resource group, the workspace and Microsoft Sentinel"),
+                ("5", "Data intake", "the full deployment, the data collection rules, one vendor or family rule, the data connector pages"),
+                ("6", "Content", "the parser, the four workbooks, the analytics rules, the hunting queries and the Content hub solutions"),
+                ("7", "Playbooks", "the Key Vault, the three playbooks, their automation rules, and a test run on a test incident"),
+                ("8", "Abstract", "the Abstract API key in Key Vault and the Microsoft Sentinel destination in Abstract"),
+                ("9", "Discovery", "the inventory and assessment of an existing Sentinel"),
+                ("D", "Diagnose", "reads every part and reports what is installed, data arriving, errors, rule health and playbook runs; changes nothing"),
+                ("R", "Reports", "the log, JSON record and HTML summary each run writes"), ("U", "Update", "checks for a new version")]
 MANUAL = ["manual-portal", "manual-cli", "manual-powershell"]
 TEMPLATED = ["template-portal", "template-cli", "template-powershell", "bicep"]
 PHASES = ["Prepare", "Azure resources", "Tables and mappings", "Data collection rules", "Content", "Connect Abstract", "Verify"]
@@ -329,7 +343,8 @@ def build_files(out: Path) -> None:
     # --- the step-by-step guide's files (manual_files.build): table, sample, transform, content, settings script ----
     manual_files.build(tmp / "mf")
     for n in ["abstract-table.sample.json", "abstract-table.transform.kql", "abstract-table.columns.txt", "abstract-table.json",
-              "abstract-dcr-checkpoint.template.json", "get-abstract-settings.sh", "workbook-abstract.json", "automation-tag.json"]:
+              "abstract-dcr-checkpoint.template.json", "get-abstract-settings.sh", *[f"{w}.json" for w in ms.WORKBOOK_FILES],
+              *[f"{w}.meta.json" for w in ms.WORKBOOK_FILES], "automation-tag.json"]:
         shutil.copyfile(tmp / "mf" / n, out / n)
     # --- manual_steps.build_downloads: the rest of the content, with the lane list as a token -------------------------
     ms.build_downloads(tmp / "ms", vendors=[_SENTINEL])
@@ -337,7 +352,7 @@ def build_files(out: Path) -> None:
         for ext in (".kql", ".savedsearch.json"):
             f = n + ext
             (out / f).write_text(_tokenize((tmp / "ms" / f).read_text(), f.endswith(".json")))
-    for f in ["data-connector.json", "automation-run-verdict.json", "automation-tune-at-source.json", "workbook-abstract.meta.json",
+    for f in ["data-connector.json", "automation-run-verdict.json", "automation-tune-at-source.json",
               "abstract-lake-table.json",
 ] + [f"rule-{s}.json" for s, _, _ in manual.RULES] + manual.PLAYBOOK_FILES:
         (out / f).write_text(_tokenize((tmp / "ms" / f).read_text(), f.endswith(".json")))
@@ -415,13 +430,12 @@ def _register_files(out: Path) -> None:
          "Azure Cloud Shell (Bash) › Manage files › Upload", "bash connect-abstract.sh --resource-group <resource-group> --deployment azure-destination-sentinel-solution --name \"Microsoft Sentinel\" --vendor-account <abstract-vendor-account-id> --dry-run",
          "templates/azure/azure-destination-sentinel-solution/scripts/connect-abstract.sh, byte for byte")
     _reg("abstract-sentinel-menu.sh", "script",
-         "The guided menu installer for Bash and the Azure CLI: prerequisites, the workspace, the full deployment with the form's choices, one piece at a "
-         "time, the Abstract settings, Check it worked, rerun, and removing what it created. It previews every change and asks before it.",
-         "Azure Cloud Shell (Bash): run the one-line command of the step Get the menu installer", MENU_LAUNCH["menu-cli"],
+         "The earlier Bash menu's name, kept as a hand-off: it installs abstract-sentinel when it is missing and passes every option it took over to it.",
+         "Not needed for a new setup: the step Start abstract-sentinel starts the installer in one line.", MENU_LAUNCH["menu-cli"],
          "templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.sh, byte for byte")
     _reg("abstract-sentinel-menu.ps1", "script",
-         "The guided menu installer for PowerShell 7 and the Az module, with the same menu as the Bash one.",
-         "Azure Cloud Shell (PowerShell): run the one-line command of the step Get the menu installer", MENU_LAUNCH["menu-powershell"],
+         "The earlier PowerShell menu's name, kept as a hand-off: it installs abstract-sentinel when it is missing and passes every parameter it took over to it.",
+         "Not needed for a new setup: the step Start abstract-sentinel starts the installer in one line.", MENU_LAUNCH["menu-powershell"],
          "templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.ps1, byte for byte")
     _reg("Install-AbstractSentinel.ps1", "script",
          "The solution's guided installer (PowerShell 7.2 with the Azure CLI signed in): it deploys azuredeploy.json, asking Quick, Standard or Advanced questions, previews with what-if, and writes the settings Abstract needs. Upload azuredeploy.json beside it in a folder named for the script's ../azuredeploy.json path.",
@@ -463,11 +477,15 @@ def _register_files(out: Path) -> None:
              "Not used in the portal: copy name, query and tags into New query.",
              f'az rest --method put --url "$ARM$WS_ID/savedSearches/{n}?api-version=2022-10-01" --body @"$DL/{n}.savedsearch.json"',
              "tools/sentinel_playbook/manual_steps.py build_downloads()", **extra)
-    _reg("workbook-abstract.json", "workbook", "The workbook Abstract Security for Microsoft Sentinel (serialized data). Holds __WORKSPACE_RESOURCE_ID__, which the guide's fill helper replaces.",
-         "Workbooks › Add workbook › Edit › Advanced Editor › Gallery Template: paste the filled file › Apply › Save",
-         'az monitor app-insights workbook create ... --serialized-data @"$(fill workbook-abstract.json)"', "manual_files.build() (build_downloads)")
-    _reg("workbook-abstract.meta.json", "workbook", "Display name, category and version of the Abstract workbook.", "The display name to save the workbook as.",
-         "jq -r .displayName workbook-abstract.meta.json", "build_downloads()")
+    for w in ms.WORKBOOK_FILES:
+        title = {"workbook-operations": "Operations", "workbook-detection-response": "Detection & Response", "workbook-cost-value": "Cost & Value",
+                 "workbook-assessment": "Discovery & Assessment"}[w]
+        _reg(f"{w}.json", "workbook", f"The {title} workbook (serialized data). Holds __WORKSPACE_RESOURCE_ID__, "
+             "__SUBSCRIPTION_ID__ and __RESOURCE_GROUP__ (the links to the other three workbooks), which the guide's fill helper replaces.",
+             "Not used in the portal: the links between the four workbooks need the names the command steps give them.",
+             f'az monitor app-insights workbook create -n "$(jq -r .name {w}.meta.json)" ... --serialized-data @"$(fill {w}.json)"', "manual_files.build() (build_downloads)")
+        _reg(f"{w}.meta.json", "workbook", "The workbook's resource name (a fixed ID the other three link to), display name, category and version.",
+             "Not used in the portal.", f"jq -r .name,.displayName {w}.meta.json", "build_downloads()")
     _reg("data-connector.json", "data-connector",
          "The data connector tile Abstract Security, as a dataConnectorDefinitions body. Its status queries carry the lane-list token the page fills.",
          "No portal form: use the Azure CLI or PowerShell step. Microsoft Sentinel › Data connectors then lists it.",
@@ -996,22 +1014,29 @@ def steps() -> list[dict]:
             **{k: new_variant("portal", clicks=[
                 "Open the Azure portal and select <b>Cloud Shell</b> in the top bar. Choose <b>" + ("Bash" if k == "menu-cli" else "PowerShell") + "</b>.",
                 "Cloud Shell is signed in as you. On your own machine instead, sign in first with " + ("<code>az login</code>" if k == "menu-cli" else "<code>Connect-AzAccount</code>") + ".",
-                "Check you hold Owner, or Contributor and User Access Administrator, on the resource group: menu item 1 checks it for you."],
-                source="tools/sentinel-solution/menu (the menu's prerequisites check)", done="Cloud Shell is open and signed in.",
-                why_new="Written for the menu installers.") for k in MENU}},
+                "Check you hold Owner, or Contributor and User Access Administrator, on the resource group: section <b>1</b>, Setup checks, checks it for you."],
+                source=CLI_SOURCE + ", section 1 Setup checks", done="Cloud Shell is open and signed in.",
+                why_new="Written for the installer abstract-sentinel.") for k in MENU}},
         advanced=m["before"]["intro"])
 
-    add(id="menu-get", title="Get the menu installer", phase="Prepare", applies_when=M(*MENU), needs=["before"],
-        why="One command downloads the menu installer and starts it. It shows the Abstract Security banner and a numbered menu; every question explains itself and offers a default.",
+    sec_rows = "".join(f"<li><b>{k}</b> {html.escape(t)}: {html.escape(w)}.</li>" for k, t, w in CLI_SECTIONS)
+    add(id="menu-get", title="Start abstract-sentinel", phase="Prepare", applies_when=M(*MENU), needs=["before"],
+        why="One command installs the installer abstract-sentinel for you and starts its menu: the Abstract Security banner and the sections 1 to 9, D, R and U. "
+            "The same tool runs from PowerShell 7 and from Bash; the Bash start installs PowerShell 7 for you when it is missing.",
         do={k: {"kind": "cli" if k == "menu-cli" else "powershell", "shell": "bash" if k == "menu-cli" else "pwsh", "code": MENU_LAUNCH[k],
-                "provenance": NOT_RUN, "verified": False, "source": "tools/sentinel-solution/menu/build_menus.py",
-                "why_unverified": "Proven by proof.json.", "done_when": "the menu shows <b>What would you like to do?</b> with items 0 to 9."} for k in MENU},
+                "provenance": NOT_RUN, "verified": False, "source": "tools/sentinel-solution/cli/build_cli.py (the two starts) and " + CLI_SOURCE,
+                "why_unverified": "Run in the lab through cli/lab/run_lab.sh (evidence 300 to 349), not from this page.",
+                "done_when": "the menu shows the Abstract Security banner and the sections 1 to 9, D Diagnose, R Reports, U Update and Q Quit."} for k in MENU},
         downloads=[_dl("abstract-sentinel-menu.sh", applies_when=M("menu-cli")), _dl("abstract-sentinel-menu.ps1", applies_when=M("menu-powershell"))],
-        advanced=("<p>The menu works from the one file: it reads the templates from the public repository. A clone of the repository, or a downloaded "
-                  "templates folder, works too: run the script from its scripts folder and it uses the templates beside it.</p>"
-                  "<p>Every item can also run without questions, for a pipeline: <code>--non-interactive --yes --action deploy</code> with the choices as "
-                  "options (<code>-NonInteractive -Yes -Action deploy</code> in PowerShell). <code>--help</code> lists every option. Each run writes a log "
-                  "file beside you; no secret is written to it.</p>"))
+        advanced=("<p>The sections of the menu:</p><ul>" + sec_rows + "</ul>"
+                  "<p>Every menu choice is also a command, for a pipeline or a second run: <code>abstract-sentinel help</code> lists them. For example "
+                  "<code>abstract-sentinel deploy --items rules,workbook --settings ./abstract-sentinel.settings.json --yes</code>. Options: "
+                  "<code>--what-if</code> previews and stops before any change; <code>--non-interactive</code> never asks (a change without "
+                  "<code>--yes</code> stops); <code>--no-color</code>; <code>--no-update-check</code>; <code>--engine az</code> uses Az PowerShell "
+                  "instead of the Azure CLI, with the same template files.</p>"
+                  "<p>Every run writes a log, a JSON record and an HTML summary; no secret is written to any of them. The earlier menu scripts "
+                  "<code>abstract-sentinel-menu.sh</code> and <code>abstract-sentinel-menu.ps1</code> still work: they hand every option over to "
+                  "abstract-sentinel.</p>"))
 
     s2 = arm_h["s2"]
     add(id="get-template", title="Get the template", phase="Prepare", applies_when=M(*FILE_METHODS),
@@ -1055,23 +1080,24 @@ def steps() -> list[dict]:
         done_extra={"methods": TEMPLATED + MENU, "text": obj_id})
 
     menu_items = [
-        "Choose <b>1</b>, Check prerequisites: sign-in, the subscription, your roles and the resource providers. It offers to register a provider that is missing.",
-        "Choose <b>3</b>, Full deployment. It asks for the resource group (created if new) and the workspace (an existing one with Microsoft Sentinel, or a new one).",
-        "Answer each question: what to set up, the Abstract app's Object ID, the vendors, the families with their own rule, Store each event once, ASIM, the data lake, "
-        "the Content hub solutions, the content and the playbooks. Each says what it does and offers a default; press Enter to keep it.",
-        "Read the summary and the preview (what-if): Azure lists what it would create or change. Nothing changes until you answer <b>y</b> to Go ahead.",
-        "The menu deploys and prints the endpoint, the rule ID and the stream. Choose <b>6</b>, Check it worked, once Abstract sends.",
-        "Choose <b>4</b>, Deploy one piece, to add one vendor or family rule, an analytics rule, a hunting query, the workbook, a playbook, Content hub solutions or "
-        "the Abstract destination later. Choose <b>8</b> to remove what it created."]
-    add(id="menu-deploy", title="Run the full deployment from the menu", phase="Azure resources", applies_when=M(*MENU), needs=["menu-get", "app"],
-        why="The menu asks the same questions as the Deploy to Azure form, previews the changes, and deploys the same template.",
-        do={k: new_variant("portal", clicks=menu_items, source="tools/sentinel-solution/menu/src", done="the menu prints Deployment azure-destination-sentinel-solution succeeded.",
-                           why_new="Written for the menu installers.") for k in MENU},
+        "Choose <b>1</b>, Setup checks: the sign-in, the subscription, your roles, the resource providers and the modules the tool uses. It offers to install what is missing.",
+        "Choose <b>2</b>, Settings, then Answer the questions: the resource group (created if new), the workspace (an existing one with Microsoft Sentinel, or a new one), "
+        "the vendors, the families with their own rule, ASIM, the data lake, the content and Abstract. Each offers a default; press Enter to keep it. Save the settings file.",
+        "Choose <b>5</b>, Data intake, then <b>Everything in one deployment</b> and Install. Read the preview (what-if): Azure lists what it would create or change. "
+        "Nothing changes until you confirm.",
+        "The tool deploys and prints the endpoint, the rule ID and the stream. Choose <b>8</b>, Abstract, to create the Microsoft Sentinel destination in Abstract, "
+        "and <b>D</b>, Diagnose, once Abstract sends.",
+        "Later, sections <b>5</b> to <b>7</b> add one piece at a time (a vendor or family rule, an analytics rule, a hunting query, a workbook, a playbook, Content hub "
+        "solutions), and Remove in each section takes out what the tool created."]
+    add(id="menu-deploy", title="Run the full deployment from abstract-sentinel", phase="Azure resources", applies_when=M(*MENU), needs=["menu-get", "app"],
+        why="abstract-sentinel asks the same questions as the Deploy to Azure form, previews the changes, and deploys the same template.",
+        do={k: new_variant("portal", clicks=menu_items, source=CLI_SOURCE, done="the tool prints that the deployment azure-destination-sentinel-solution succeeded.",
+                           why_new="Written for the installer abstract-sentinel.") for k in MENU},
         sets=[e["parameter"] for e in param_map()],
-        advanced=("<p>The deployment is named <code>azure-destination-sentinel-solution</code>, as with the form, so menu item 7, Rerun or update, reads your last "
-                  "answers back as the defaults. Item 5 writes the Abstract settings file from the rules it finds.</p>"
-                  "<p>Scripted, the same deployment is one line, for example <code>bash abstract-sentinel-menu.sh --non-interactive --yes --action deploy "
-                  "--resource-group &lt;resource-group&gt; --workspace &lt;workspace&gt; --vendors okta,csl-cef --store-once</code>.</p>"))
+        advanced=("<p>The deployment is named <code>azure-destination-sentinel-solution</code>, as with the form. Your answers are in the settings file "
+                  "(no secrets), so a second run reads them back as the defaults.</p>"
+                  "<p>Scripted, the same deployment is one line, for example <code>abstract-sentinel deploy --items solution --settings "
+                  "./abstract-sentinel.settings.json --yes</code>, or <code>--what-if</code> to preview it without changing anything.</p>"))
 
     # appMode CreateWithScript: the identity the deployment script registers the app as. Shown only with that option.
     is_cws = {"all": [IS_TEMPLATE, {"options.appMode": ["CreateWithScript"]}]}
@@ -1353,7 +1379,7 @@ def steps() -> list[dict]:
                                              why_new="Lines taken unchanged from the content block (sourced from Microsoft Learn); not run on their own.")},
         downloads=[_dl(f"{n}{ext}") for n in ["Abstract_RareProduct", "Abstract_HighRiskIdentities", "Abstract_DailyValueSummary", "Abstract_SourcesOnlyInAbstractTable"]
                    for ext in (".kql", ".savedsearch.json")], sets=["deployHuntingQueries"])
-    manual_content("content-workbook", "workbook", ["workbook-abstract.json", "workbook-abstract.meta.json"], ["deployWorkbooks"])
+    manual_content("content-workbook", "workbook", [f for w in ms.WORKBOOK_FILES for f in (f"{w}.json", f"{w}.meta.json")], ["deployWorkbooks"])
     conn_az = _manual_body_lines("content", "az", "az rest --method put --url \"$SI/dataConnectorDefinitions", 2)
     conn_ps = _manual_body_lines("content", "powershell", "Invoke-AzRestMethod -Method PUT -Path \"$Si/dataConnectorDefinitions", 1)
     add(id="content-connector", title="Data connector tile Abstract Security", phase="Content",
@@ -1396,10 +1422,10 @@ def steps() -> list[dict]:
             "template-cli": arm_variant("cli", "s6", 0, "the script ends with Wrote ./abstract-sentinel-settings.csv and ./abstract-sentinel-settings.json; with lane families it reports one destination per rule.", LAB),
             "bicep": arm_variant("cli", "s6", 0, "the script ends with Wrote ./abstract-sentinel-settings.csv and ./abstract-sentinel-settings.json; with lane families it reports one destination per rule.", LAB),
             "template-powershell": arm_variant("powershell", "s7", 1, "the cmdlet prints tenant_id, data_collection_endpoint, data_collection_rule_id and log_stream_name.", LEARN),
-            **{k: new_variant("portal", clicks=["In the menu, choose <b>5</b>, Print the Abstract settings.",
+            **{k: new_variant("portal", clicks=["In abstract-sentinel, choose <b>8</b>, Abstract, then Status, or run <code>abstract-sentinel abstract fields</code>.",
                                                  "Give the Abstract app's name or its Application (client) ID when it asks."],
-                              source="tools/sentinel-solution/menu/src", done="the menu writes abstract-sentinel-settings.csv and .json, one set of six values per rule.",
-                              why_new="Written for the menu installers.") for k in MENU}},
+                              source=CLI_SOURCE + " (Export-AbsDestinationSheet)", done="the tool writes abstract-sentinel-destination-fields.csv and .json, one set of values per rule.",
+                              why_new="Written for the installer abstract-sentinel.") for k in MENU}},
         downloads=[_dl("get-abstract-settings.sh", applies_when={"method": ["manual-cli", "template-cli", "bicep"]})],
         screenshots=_shots(dest["portal"], "sentinel-manual"),
         advanced=(dest.get("after", "") + "<p>For a lane family rule add <code>--dcr abstract-dcr-&lt;family&gt;</code> to the by-hand script: the files then hold one set of six rows per rule.</p>"))
@@ -1528,10 +1554,10 @@ $Url = "https://graph.microsoft.com/v1.0/servicePrincipals/$MiOid/appRoleAssignm
   ForEach-Object { Invoke-AzRestMethod -Method DELETE -Uri "$Url/$($_.id)" | Out-Null }
 @(((Invoke-AzRestMethod -Uri $Url).Content | ConvertFrom-Json).value).Count      # 0: the identity holds no Microsoft Graph permission"""
 
-# The Abstract workbook's tabs that have a picture (the other two, Compare workspaces and How to use, have none).
-WORKBOOK_SHOTS = [("the-case", "The case"), ("sources-coverage", "Sources & coverage"), ("data-health", "Data health"),
-                  ("security-activity", "Security activity"), ("detections-response", "Detections & response"), ("cost-volume", "Cost & volume"),
-                  ("compare-workspaces", "Compare workspaces"), ("how-to-use", "How to use")]
+# Lab pictures (2026-12-03) of the tabs the Operations and Detection & Response workbooks kept from the earlier tabbed workbook.
+WORKBOOK_SHOTS = [("the-case", "Operations", "What Abstract delivered"), ("sources-coverage", "Operations", "Abstract sources"),
+                  ("data-health", "Operations", "Abstract destination"), ("compare-workspaces", "Operations", "Compare workspaces"),
+                  ("security-activity", "Detection & Response", "Security activity"), ("detections-response", "Detection & Response", "Abstract detections")]
 # Pictures captured for this guide in the lab portal on 2026-12-03 (capture-1203 shots.json, OCR-checked), by step. The
 # captions describe what each shows without quoting the content names, which this release renamed.
 EXTRA_SHOTS = {
@@ -1545,8 +1571,8 @@ EXTRA_SHOTS = {
     "content-connector": [("connector-list.webp", "Data connectors: the Abstract tile first, connected."),
                           ("connector-abstract-pane.webp", "The Abstract tile's side pane."),
                           ("connector-abstract.webp", "The Abstract connector page: Connected, the last log received and the rows received per day.")],
-    "content-workbook": [("workbooks-azure-list.webp", "Azure Workbooks: the Abstract workbook among the Sentinel workbooks of the resource group.")]
-                        + [(f"workbook-abstract-{k}.webp", f"The Abstract workbook, tab {t}, over the last 7 days.") for k, t in WORKBOOK_SHOTS],
+    "content-workbook": [("workbooks-azure-list.webp", "Azure Workbooks: the Abstract workbooks among the Sentinel workbooks of the resource group.")]
+                        + [(f"workbook-abstract-{k}.webp", f"The {w} workbook's tab {t}, pictured in the lab before the workbook was split in four, over the last 7 days.") for k, w, t in WORKBOOK_SHOTS],
     "content-rules": [("analytics-active-rules.webp", "Analytics › Active rules in the Defender portal: the six Abstract rules, switched on."),
                       ("analytics-rule-detail.webp", "An Abstract rule's detail: severity, source Content hub, description, MITRE tactic and the rule query."),
                       ("analytics-rule-templates.webp", "Analytics › Rule templates: the templates of the installed Content hub solutions.")],
@@ -1729,8 +1755,8 @@ def ingestion_modes() -> list[dict]:
                 "bicep": f'parameters file: "{param}": {{"value": ...}}',
                 "manual-portal": f"step {manual_step}: {manual_note}", "manual-cli": f"step {manual_step}: {manual_note}",
                 "manual-powershell": f"step {manual_step}: {manual_note}",
-                **{k: ("the menu's Data lake question in the full deployment" if param in ("lakeTableName", "lakeCategories") else
-                       "not asked by the menu, which keeps the template default; set it with the form or a parameters file") for k in MENU}}
+                **{k: ("abstract-sentinel's Data lake question in section 2, Settings" if param in ("lakeTableName", "lakeCategories") else
+                       "not asked by abstract-sentinel, which keeps the template default; set it with --param solution.<name>=<value> or a parameters file imported in section 2") for k in MENU}}
     for v in t["customTablePlan"]["allowedValues"]:
         out.append({"id": f"table-plan-{v.lower()}", "what": f"AbstractEventLogs_CL on table plan {v}", "parameter": "customTablePlan", "value": v,
                     "stated": _desc("customTablePlan"),

@@ -1,61 +1,5 @@
 {
  "blocks": {
-  "011a99a76f34d338bf619789509072201989d7d0579b5baab3b843f6b3d975ff": {
-   "also": [],
-   "errors": [],
-   "id": "steps.content-workbook.do.manual-powershell",
-   "read_back": "workbooks 1",
-   "recorded": "2026-12-04T00:00Z",
-   "replaced": [
-    [
-     "Connect-AzAccount",
-     "commented out (Cloud Shell is signed in; device login is blocked by Conditional Access in this tenant)"
-    ],
-    [
-     "<subscription-id>, \"<subscription-name-or-id>\"",
-     "lab subscription"
-    ],
-    [
-     "<resource-group>",
-     "abs-ps-proof-1203"
-    ],
-    [
-     "<region>",
-     "eastus"
-    ],
-    [
-     "<workspace-name>",
-     "abs-ps-proof-ws-1203"
-    ],
-    [
-     "<key-vault-name>, <vault-name>",
-     "absps1203qkvm7 (session 1), absps1203qkvm8 (fixed block)"
-    ],
-    [
-     "$AppName = 'abstract-sentinel-destination'",
-     "abs-ps-proof-1203-app (scratch name, so no lab app could be touched)"
-    ],
-    [
-     "<abstract-tenant-id>",
-     "lab-test"
-    ],
-    [
-     "<secret-uri-or-empty>",
-     "empty"
-    ],
-    [
-     "<abstract-app-object-id>",
-     "the scratch app's service principal object id"
-    ],
-    [
-     "Read-Host 'Abstract API key'",
-     "answered with a dummy string"
-    ]
-   ],
-   "source": "capture-1203 ps-proof.json ps/manual-powershell/16-content-workbook.ps1",
-   "status": "passed",
-   "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 1 (manual)"
-  },
   "0656f1aeb1d4e91b9f9ae3e10e78a40bac0b83fc4d090f74662f0a5e668e79db": {
    "also": [
     "steps.keyvault.do.bicep",
@@ -219,6 +163,15 @@
    "status": "passed",
    "where": "scratch resource group abs-pb-arm-1203a (template session), deleted after the run"
   },
+  "229de9e67fb995fe530a4906cf909c5b274f22f2251d6ae88203f46c598dc658": {
+   "also": [],
+   "errors": [],
+   "id": "steps.content-workbook.do.manual-cli",
+   "recorded": "2026-12-05T08:34Z",
+   "replaced": [],
+   "status": "passed",
+   "where": "scratch resource group abs-pb-r5wb2-0905 (manual session), deleted after the run"
+  },
   "23e356f99168d2fba2007f8f9ba44f93841ab62fc1786787a49d03e5a799801e": {
    "also": [],
    "errors": [],
@@ -274,6 +227,21 @@
    "source": "capture-1203 ps-proof.json ps/template-powershell/04-template-preview.ps1",
    "status": "passed",
    "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 2 (resume, fixes, template, mi, cws, revoke)"
+  },
+  "2599c8eb32c7b70230f6e51aeb6d26d94fa3c37fcbc9c65880c68ea6d85cd1c5": {
+   "errors": [],
+   "id": "steps.menu-get.do.menu-cli",
+   "read_back": "every file matched its sha256; the menu showed the banner, sections 1 to 9, D Diagnose, R Reports, U Update and Q Quit",
+   "recorded": "2026-12-05T08:08Z",
+   "replaced": [
+    [
+     "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/",
+     "a local web server serving this checkout at the same paths (the public repository gets abstract-sentinel when the owner publishes it)"
+    ]
+   ],
+   "source": "round 5 start check (evidence 441): the printed command run as printed against the local copy",
+   "status": "passed",
+   "where": "this Mac (/usr/local/microsoft/powershell/7/pwsh), a fresh empty temporary HOME per run, the menu answered Q (Quit); files from commit cdc0123"
   },
   "26c4ed0660dbf444bcae54e11ce6031e22ba151110e9ab007635624ea5902509": {
    "also": [],
@@ -789,20 +757,20 @@
    "status": "passed",
    "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 1 (manual)"
   },
-  "5cbe6f2faf6e87dcd842037b77733770e1e5ea81baa646c50176e044616ea36e": {
+  "5c6100122ed9a7d7be45e436f56639224816f47f21f81e6a05adcde3094d454a": {
    "errors": [],
    "id": "steps.menu-get.do.menu-powershell",
-   "read_back": "downloaded abstract-sentinel-menu.ps1; the menu showed What would you like to do? with items 0 to 9",
-   "recorded": "2026-12-05T00:18Z",
+   "read_back": "every file matched its sha256; the menu showed the banner, sections 1 to 9, D Diagnose, R Reports, U Update and Q Quit",
+   "recorded": "2026-12-05T08:08Z",
    "replaced": [
     [
      "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/",
-     "a local web server serving this checkout at the same paths (the public repository gets the menus when the owner publishes it)"
+     "a local web server serving this checkout at the same paths (the public repository gets abstract-sentinel when the owner publishes it)"
     ]
    ],
-   "source": "tools/sentinel-solution/lab/prove_menu_launch.py",
+   "source": "round 5 start check (evidence 441): the printed command run as printed against the local copy",
    "status": "passed",
-   "where": "this Mac (bash 3.2.57(1)-release, /usr/local/microsoft/powershell/7/pwsh), an empty scratch (temporary) folder per run, menu answered 0; scripts from commit ac709a6"
+   "where": "this Mac (/usr/local/microsoft/powershell/7/pwsh), a fresh empty temporary HOME per run, the menu answered Q (Quit); files from commit cdc0123"
   },
   "63c1448ab65b38e5201cedc3d2bd2aa75e0a693d1448416b29c3ea1491e776f6": {
    "also": [],
@@ -879,21 +847,6 @@
    "replaced": [],
    "status": "passed",
    "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
-  },
-  "726701fd160f5c320471f82487094e6d9bcffe9932b2fc5d68a9402273fb5a4f": {
-   "errors": [],
-   "id": "steps.menu-get.do.menu-cli",
-   "read_back": "downloaded abstract-sentinel-menu.sh; the menu showed What would you like to do? with items 0 to 9",
-   "recorded": "2026-12-05T00:18Z",
-   "replaced": [
-    [
-     "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/",
-     "a local web server serving this checkout at the same paths (the public repository gets the menus when the owner publishes it)"
-    ]
-   ],
-   "source": "tools/sentinel-solution/lab/prove_menu_launch.py",
-   "status": "passed",
-   "where": "this Mac (bash 3.2.57(1)-release, /usr/local/microsoft/powershell/7/pwsh), an empty scratch (temporary) folder per run, menu answered 0; scripts from commit ac709a6"
   },
   "731a13c7f43714f272a5d7d651e41b93c733805c69c1ff6ce32c61eebc1ac824": {
    "also": [],
@@ -1402,6 +1355,37 @@
    "status": "passed",
    "where": "scratch resource group abs-pb-arm-1203a (template session), deleted after the run"
   },
+  "c51a6b86a80128e48337772a268933395458e6de7e004d41dd4ce608295ce39c": {
+   "also": [],
+   "errors": [],
+   "id": "steps.content-workbook.do.manual-powershell",
+   "read_back": "workbooks 4, each named by its fixed ID; this run updated the four the Azure CLI block made, in place (changedTime 2026-12-05T08:34Z)",
+   "recorded": "2026-12-05T08:34Z",
+   "replaced": [
+    [
+     "Connect-AzAccount",
+     "commented out (signed in with Azure CLI tokens; device login is blocked by Conditional Access in this tenant)"
+    ],
+    [
+     "<subscription-id>, \"<subscription-name-or-id>\"",
+     "lab subscription"
+    ],
+    [
+     "<resource-group>",
+     "abs-pb-r5wb2-0905"
+    ],
+    [
+     "<region>",
+     "eastus"
+    ],
+    [
+     "<workspace-name>",
+     "abs-pb-ws-br5wb20905"
+    ]
+   ],
+   "status": "passed",
+   "where": "this Mac, PowerShell 7 with Az.Accounts 5.5.5 and Az.OperationalInsights 3.4.1 signed in with Azure CLI tokens (tools/sentinel-solution/cli/lab/azps-login.ps1), scratch resource group abs-pb-r5wb2-0905, deleted after the run"
+  },
   "cd67bbcafdf947dbdef43fd539db1e0918789e96bb446cc8a9a1eda445f3f34c": {
    "also": [],
    "errors": [],
@@ -1461,11 +1445,11 @@
   "dac4f97a15509d04b157adc23bcd0ddfa167bb7142c7e657c26d1b6a86983596": {
    "also": [
     "steps.before.do.bicep",
-    "steps.before.do.manual-cli"
+    "steps.before.do.template-cli"
    ],
    "errors": [],
-   "id": "steps.before.do.template-cli",
-   "recorded": "2026-12-03T08:37Z",
+   "id": "steps.before.do.manual-cli",
+   "recorded": "2026-12-05T08:34Z",
    "replaced": [
     [
      "az login ",
@@ -1477,7 +1461,7 @@
     ],
     [
      "RG=<resource-group>",
-     "RG=abs-pb-arm-1203a"
+     "RG=abs-pb-r5wb2-0905"
     ],
     [
      "LOCATION=<region>",
@@ -1485,19 +1469,15 @@
     ],
     [
      "WS=<workspace-name>",
-     "WS=unused"
+     "WS=abs-pb-ws-br5wb20905"
     ],
     [
      "KV=<key-vault-name>",
-     "KV=unused"
-    ],
-    [
-     "<resource-group>",
-     "abs-pb-arm-1203a"
+     "KV=abspbbr5wb20905"
     ]
    ],
    "status": "passed",
-   "where": "scratch resource group abs-pb-arm-1203a (template session), deleted after the run"
+   "where": "scratch resource group abs-pb-r5wb2-0905 (manual session), deleted after the run"
   },
   "db20e29952cd23aadd996a13004b409af57a9ed889dc71505fdd448dd3b5df7c": {
    "also": [],
@@ -1559,10 +1539,10 @@
    "also": [],
    "errors": [],
    "id": "steps.workspace.do.manual-cli",
-   "recorded": "2026-12-03T08:37Z",
+   "recorded": "2026-12-05T08:34Z",
    "replaced": [],
    "status": "passed",
-   "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
+   "where": "scratch resource group abs-pb-r5wb2-0905 (manual session), deleted after the run"
   },
   "dfe6afcc71b59b7daaf7786b2b9bfc24a29434e3f706bbf4085d0d0715276477": {
    "also": [],
