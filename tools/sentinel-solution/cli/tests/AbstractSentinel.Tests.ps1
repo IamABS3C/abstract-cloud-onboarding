@@ -222,6 +222,22 @@ Describe 'parameters for each item come from the settings' {
             @($p.parserNativeVendors) | Should -Be @('okta')
         }
     }
+    It 'gives a playbook piece the key URI only when its vault allows template deployment and holds the secret' {
+        InModuleScope AbstractSentinel {
+            $script:S.Settings.keyVault.name = 'kv1'
+            $uri = 'https://kv1.vault.azure.net/secrets/abstract-api-key'
+            Mock Get-AbsArm { if ($Path -like '*/secrets/*') { [pscustomobject]@{ name = 'abstract-api-key' } } else { [pscustomobject]@{ name = 'kv1'; properties = [pscustomobject]@{ enabledForTemplateDeployment = $true } } } }
+            (Get-AbsItemParameters (Get-AbsItem -Id 'playbook-enrich')).keyVaultSecretUri | Should -Be $uri
+            Mock Get-AbsArm { if ($Path -like '*/secrets/*') { $null } else { [pscustomobject]@{ name = 'kv1'; properties = [pscustomobject]@{ enabledForTemplateDeployment = $true } } } }
+            (Get-AbsItemParameters (Get-AbsItem -Id 'playbook-enrich')).ContainsKey('keyVaultSecretUri') | Should -BeFalse
+            Mock Get-AbsArm { if ($Path -like '*/secrets/*') { [pscustomobject]@{ name = 'abstract-api-key' } } else { [pscustomobject]@{ name = 'kv1'; properties = [pscustomobject]@{ enabledForTemplateDeployment = $false } } } }
+            (Get-AbsItemParameters (Get-AbsItem -Id 'playbook-enrich')).ContainsKey('keyVaultSecretUri') | Should -BeFalse
+            Mock Get-AbsArm { $null }
+            $p = Get-AbsItemParameters (Get-AbsItem -Id 'playbook-enrich')
+            $p.ContainsKey('keyVaultSecretUri') | Should -BeFalse
+            $p.ContainsKey('grantPlaybookRoles') | Should -BeFalse   # the piece's default (true) applies; nothing is asked
+        }
+    }
     It 'maps the three full-template items to their choice' {
         InModuleScope AbstractSentinel {
             $i = Get-AbsItemParameters (Get-AbsItem -Id 'intake'); $i.deployDataPlane | Should -BeTrue; $i.deployContent | Should -BeFalse; @($i.nativeVendors) | Should -Be @('okta')
@@ -378,19 +394,69 @@ Describe 'update' {
 }
 
 Describe 'banner and header' {
-    It 'spells ABSTRACT and shows account, subscription, workspace and an available update' {
+    BeforeEach {
         InModuleScope AbstractSentinel {
             $script:S = New-AbsState
             $script:S.Settings = New-AbsSettings; $script:S.Settings.resourceGroup = 'rg1'; $script:S.Settings.workspace.name = 'ws1'
             $script:S.Account = [pscustomobject]@{ User = 'me@example.com'; SubscriptionId = 'sid'; SubscriptionName = 'Sub'; TenantId = 't' }
             $script:S.UpdateAvailable = '9.9.9'
-            $sw = [IO.StringWriter]::new(); $old = [Console]::Out; [Console]::SetOut($sw)
-            try { Show-AbsHeader } finally { [Console]::SetOut($old) }
-            $t = $sw.ToString()
-            $t | Should -Match 'me@example.com'; $t | Should -Match 'Sub \(sid\)'; $t | Should -Match 'ws1'; $t | Should -Match 'Update available\s+9\.9\.9'
-            (Get-AbsBanner -Plain)[0] | Should -Match '_'
-            $script:BannerRows.Count | Should -Be 6
-            $script:BannerRows | ForEach-Object { $_.Length } | Sort-Object -Unique | Should -HaveCount 1
+        }
+    }
+    It 'without colour prints the same ASCII art and the plain lines, with no escape code' {
+        InModuleScope AbstractSentinel {
+            $script:S.Colour = $false
+            foreach ($w in 120, 100, 80) {
+                $sw = [IO.StringWriter]::new(); $old = [Console]::Out; [Console]::SetOut($sw)
+                try { Show-AbsHeader -Width $w } finally { [Console]::SetOut($old) }
+                $t = $sw.ToString()
+                $t | Should -Not -Match ([char]27)
+                $layout = Get-AbsBannerLayout -Width $w
+                foreach ($row in $script:BannerArtPlain[$layout]) { $t.Contains($row) | Should -BeTrue }
+                $t | Should -Match '#'
+                $t | Should -Match 'me@example.com'; $t | Should -Match 'Sub \(sid\)'; $t | Should -Match 'ws1'; $t | Should -Match 'Update available\s+9\.9\.9'
+            }
+        }
+    }
+    It 'picks the layout by width, and the colour by what the terminal shows' {
+        InModuleScope AbstractSentinel {
+            Get-AbsBannerLayout -Width 120 | Should -Be 'A'
+            Get-AbsBannerLayout -Width 110 | Should -Be 'A'
+            Get-AbsBannerLayout -Width 100 | Should -Be 'B'
+            Get-AbsBannerLayout -Width 90 | Should -Be 'B'
+            Get-AbsBannerLayout -Width 89 | Should -Be 'C'
+            $script:S.Colour = $true
+            $ct = $env:COLORTERM; $term = $env:TERM
+            $saved = @{}; foreach ($n in 'ABSTRACT_SENTINEL_TRUECOLOR', 'AZUREPS_HOST_ENVIRONMENT', 'POWERSHELL_DISTRIBUTION_CHANNEL', 'WT_SESSION', 'TERM_PROGRAM') { $saved[$n] = [Environment]::GetEnvironmentVariable($n); [Environment]::SetEnvironmentVariable($n, $null) }
+            try {
+                $env:TERM = 'xterm-256color'
+                $env:COLORTERM = 'truecolor'; Get-AbsBannerColour | Should -Be 'true'
+                $env:COLORTERM = '24bit'; Get-AbsBannerColour | Should -Be 'true'
+                $env:COLORTERM = ''; Get-AbsBannerColour | Should -Be '256'
+                $env:AZUREPS_HOST_ENVIRONMENT = 'cloud-shell/1.0'; Get-AbsBannerColour | Should -Be 'true'   # Cloud Shell sets no COLORTERM
+                $env:ABSTRACT_SENTINEL_TRUECOLOR = '0'; Get-AbsBannerColour | Should -Be '256'
+                $env:TERM = 'dumb'; Get-AbsBannerColour | Should -Be 'none'
+                $env:TERM = 'xterm-256color'; $script:S.Colour = $false; Get-AbsBannerColour | Should -Be 'none'
+            } finally { $env:COLORTERM = $ct; $env:TERM = $term; foreach ($n in $saved.Keys) { [Environment]::SetEnvironmentVariable($n, $saved[$n]) } }
+        }
+    }
+    It 'colours the art in 24-bit, or in the 256-colour brand pink, with the header lines beside or below it' {
+        InModuleScope AbstractSentinel {
+            $script:S.Colour = $true
+            $ct = $env:COLORTERM; $tc = $env:ABSTRACT_SENTINEL_TRUECOLOR
+            try {
+                foreach ($m in @(@('1', '38;2;'), @('0', '38;5;197'))) {
+                    $env:ABSTRACT_SENTINEL_TRUECOLOR = $m[0]
+                    foreach ($w in 120, 100, 80) {
+                        $sw = [IO.StringWriter]::new(); $old = [Console]::Out; [Console]::SetOut($sw)
+                        try { Show-AbsHeader -Width $w } finally { [Console]::SetOut($old) }
+                        $t = $sw.ToString()
+                        $t | Should -Match ([regex]::Escape($m[1]))
+                        $t | Should -Match 'me@example.com'; $t | Should -Match 'update available 9\.9\.9'
+                    }
+                }
+            } finally { $env:COLORTERM = $ct; $env:ABSTRACT_SENTINEL_TRUECOLOR = $tc }
+            $script:BannerArt.Keys | Sort-Object | Should -Be @('A', 'B', 'C')
+            $script:BannerArtWidth.A | Should -BeLessOrEqual 110
         }
     }
 }

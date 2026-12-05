@@ -82,6 +82,34 @@ def test_build_is_current():
     assert r.returncode == 0, r.stdout + r.stderr
 
 
+def test_banner_is_the_official_logo_and_each_layout_fits_its_width():
+    """banner.json is rendered from the official SVGs (their sha256 recorded), the module carries it, and each layout's art
+    plus its fixed text fits the window widths that pick it: A at 110 or more, B from 90 to 109, C under 90."""
+    data = json.loads((HERE / "cli" / "banner" / "banner.json").read_text())
+    for svg, sha in data["sources"].items():
+        assert hashlib.sha256((HERE / "brand" / "assets" / svg).read_bytes()).hexdigest() == sha, f"{svg} changed: run banner/make_banner.py"
+    lay = data["layouts"]
+    assert {k: v["source"] for k, v in lay.items()} == {"A": "abstract-logo-white.svg", "B": "official-mark.svg", "C": "official-mark.svg"}
+    width = {k: max(len(r) for r in v["rows"]) for k, v in lay.items()}
+    assert width["A"] <= 110
+    assert width["B"] + 3 + len("SECURITY FOR MICROSOFT SENTINEL") < 90
+    assert width["C"] + 3 + len("abstract  Security for Microsoft Sentinel") < 90
+    for v in lay.values():   # ASCII art: printable ASCII only, each ink character with a colour
+        assert all(c[0] == " " or (32 < ord(c[0]) < 127 and c[1]) for r in v["rows"] for c in r)
+    psm1 = (OUT / "AbstractSentinel.psm1").read_text()
+    assert "$script:BannerArt = @{" in psm1 and "$script:BannerArt256 = @{" in psm1 and "@@BANNERART@@" not in psm1
+    plain = psm1.split("$script:BannerArtPlain = @{", 1)[1].split("$script:BannerArtWidth", 1)[0]
+    assert "`e" not in plain and "\x1b" not in plain and "#" in plain   # the no-colour art: the same characters, no escape code
+
+
+def test_banner_json_matches_the_svgs_when_the_renderer_is_here():
+    if not shutil.which("rsvg-convert"):
+        pytest.skip("rsvg-convert is not installed")
+    pytest.importorskip("PIL")
+    r = subprocess.run([sys.executable, str(HERE / "cli" / "banner" / "make_banner.py"), "--check"], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
 def test_manifest_lists_every_file_and_template_with_its_sha256():
     for f in MANIFEST["files"]:
         assert hashlib.sha256((OUT / f["path"]).read_bytes()).hexdigest() == f["sha256"], f["path"]

@@ -137,7 +137,7 @@ function Get-AbsColour([string]$Name) {
     if (-not $script:S -or -not $script:S.Colour) { return '' }
     $e = [char]27
     switch ($Name) {
-        'pink' { "$e[38;2;255;33;107m" } 'teal' { "$e[38;2;1;230;157m" } 'amber' { "$e[38;2;245;198;30m" } 'blue' { "$e[38;2;46;155;240m" }
+        'pink' { "$e[38;2;255;33;107m" } 'white' { "$e[38;2;255;255;255m" } 'teal' { "$e[38;2;1;230;157m" } 'amber' { "$e[38;2;245;198;30m" } 'blue' { "$e[38;2;46;155;240m" }
         'bold' { "$e[1m" } 'dim' { "$e[2m" } 'off' { "$e[0m" } default { '' }
     }
 }
@@ -166,48 +166,227 @@ function Write-AbsHeading([string]$Text) {
     Write-AbsLog "== $Text"
 }
 
-# The ABSTRACT banner. Block letters when the terminal can show them, plain letters otherwise. Kept as ASCII in the source
-# (X full block, = and | double lines, 7 F J L corners) and turned into the box-drawing characters when it is drawn.
-$script:BannerRows = @(
-    ' XXXXX7 XXXXXX7 XXXXXXX7XXXXXXXX7XXXXXX7  XXXXX7  XXXXXX7XXXXXXXX7'
-    'XXF==XX7XXF==XX7XXF====JL==XXF==JXXF==XX7XXF==XX7XXF====JL==XXF==J'
-    'XXXXXXX|XXXXXXFJXXXXXXX7   XX|   XXXXXXFJXXXXXXX|XX|        XX|   '
-    'XXF==XX|XXF==XX7L====XX|   XX|   XXF==XX7XXF==XX|XX|        XX|   '
-    'XX|  XX|XXXXXXFJXXXXXXX|   XX|   XX|  XX|XX|  XX|LXXXXXX7   XX|   '
-    'L=J  L=JL=====J L======J   L=J   L=J  L=JL=J  L=J L=====J   L=J   '
-)
-$script:BannerPlain = @(
-    '    _    ____  ____ _____ ____      _    ____ _____ '
-    '   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|'
-    '  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  '
-    ' / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  '
-    '/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  '
-)
-function Get-AbsBanner {
+# The banner: the official Abstract logo as ASCII art, generated at build time from banner/banner.json (build_cli.py writes
+# the marker line below: each layout in 24-bit colour, in 256-colour and with no escape code). Layouts, by window width:
+#   A  110 columns or wider: the full lockup (pink A and white wordmark), then the lines below it
+#   B  the default: the A, about 36 columns, with the lines beside it
+#   C  under 90 columns: a small A with the lines beside it
+# Colour: 24-bit when the terminal is known to show it (Test-AbsTrueColour), brand pink from the 256-colour table when it is
+# not, and none at all (the same art, no escape code, then the plain lines) with --no-color, NO_COLOR, no terminal or a dumb
+# terminal.
+# Generated from banner/banner.json by build_cli.py (official logo SVGs, tools/sentinel-solution/brand/assets).
+$script:BannerArt = @{
+    A = @(
+        "        `e[38;2;254;32;109mo`e[38;2;252;30;106m%`e[38;2;251;26;104m#`e[38;2;248;23;103m#`e[38;2;247;19;102m#`e[38;2;248;14;102mo`e[0m"
+        "      `e[38;2;254;31;108m_`e[38;2;253;30;107m#`e[38;2;251;26;104m#`e[38;2;247;22;102m#`e[38;2;245;19;101m#`e[38;2;242;15;99m#`e[38;2;240;11;98m#`e[38;2;237;7;96m#`e[38;2;237;3;96m#`e[38;2;239;0;95m_                       `e[38;2;255;255;255m%%/                    \%%                                 \%%`e[0m"
+        "      `e[38;2;233;19;97m*`e[38;2;220;12;89m*`e[38;2;219;10;88m*`e[38;2;234;12;95m^`e[38;2;245;13;100m^`e[38;2;241;8;97m%`e[38;2;235;3;95m#`e[38;2;232;1;93m#`e[38;2;231;0;92m#`e[38;2;234;0;93m[                       `e[38;2;255;255;255m%#[                    ]##                                 ]##`e[0m"
+        "    `e[38;2;199;0;77mo`e[38;2;196;0;76m#`e[38;2;196;0;77m#`e[38;2;194;0;76m#`e[38;2;197;0;77m#`e[38;2;204;0;79m`"  `e[38;2;239;0;95m`"`e[38;2;235;0;94m\`e[38;2;234;0;94m#`e[38;2;239;2;95m`"`e[38;2;255;33;108m%o          `e[38;2;255;255;255m%#######o  %#######o_  o######## ####### _o#### ########o   o#######*#######`e[0m"
+        "   `e[38;2;197;0;77m%`e[38;2;194;0;76m###`e[38;2;198;0;77m^      `e[38;2;243;13;99m\`e[38;2;254;33;108m%`e[38;2;255;33;107m##`e[38;2;255;33;109mo                `e[38;2;255;255;255m##[ %#[    ^##_]##[        ]##    ##/`"         `"##[ ##/`"       ]##`e[0m"
+        "  `e[38;2;197;0;77m/`e[38;2;194;0;76m##`e[38;2;195;0;76m#`e[38;2;197;0;76m^     `e[38;2;255;32;110m_`e[38;2;255;33;109mo`e[38;2;255;33;108m#`e[38;2;255;32;106m#`e[38;2;255;33;107m###`e[38;2;255;33;108m%        `e[38;2;255;255;255mo########[ %#[     ##[ ^###ooo_   ]##    ##[   _o########[]##[        ]##`e[0m"
+        " `e[38;2;197;0;77m]`e[38;2;193;0;75m#`e[38;2;194;0;76m#`e[38;2;195;0;76m#`e[38;2;200;0;78m`"   `e[38;2;255;33;110m_`e[38;2;255;33;108mo#`e[38;2;255;33;107m#`e[38;2;255;32;106m#`e[38;2;255;33;107m##`e[38;2;255;33;108m#`e[38;2;255;33;107m%^%`e[38;2;255;33;110m\      `e[38;2;255;255;255m]##`"    ##[ %#[    _##[    `"`"^^##_ ]##    ##[   %##    `"##[]##[        ]##`e[0m"
+        "`e[38;2;253;31;106m_`e[38;2;198;0;77m^#`e[38;2;197;0;77m%`e[38;2;200;0;78m`"`e[38;2;255;32;108m_`e[38;2;255;33;109mo`e[38;2;255;33;108mo#`e[38;2;255;33;107m#`e[38;2;255;33;106m#`e[38;2;255;33;108m#%`e[38;2;255;33;109m^`"   `e[38;2;235;0;94m%`e[38;2;232;0;93m%`e[38;2;237;0;95mo`e[38;2;238;0;95mo     `e[38;2;255;255;255m]##ooooo##[ %##oooo###  ooooooo##[ `"##ooo ##[   ]##ooooo##[ %##oooooo_ `"##ooo`e[0m"
+        "`e[38;2;255;33;109m#`e[38;2;254;33;109moo`e[38;2;254;33;108mo`e[38;2;255;33;108m##`e[38;2;255;32;106m#`e[38;2;255;33;107m#`e[38;2;255;33;108m#^`e[38;2;255;33;110m^       `e[38;2;235;0;94m`"`e[38;2;233;0;93m#`e[38;2;232;0;93m#`e[38;2;234;0;94m#`e[38;2;231;0;92m\     `e[38;2;255;255;255m`"^^^^^^^^`" `"^^^^^^^`"  `"^^^^^^^^`"    ^^^^ ^^`"    ^^^^^^^^^   `"^^^^^^^`"  `"^^^^`e[0m"
+        "`e[38;2;255;33;110m`"`e[38;2;255;33;109m^`e[38;2;255;33;108m#`e[38;2;255;32;107m#`e[38;2;255;33;107m#`e[38;2;255;33;108m%`e[38;2;255;33;109m^`e[38;2;255;33;110m`"           `e[38;2;237;0;94m`"`e[38;2;236;0;94m%`e[38;2;238;0;95m^`e[0m"
+    )
+    B = @(
+        "              `e[38;2;254;33;109mo`e[38;2;253;31;107mo`e[38;2;252;29;106m#`e[38;2;251;27;104m#`e[38;2;249;24;103m#`e[38;2;249;22;103m#`e[38;2;248;19;102mo`e[38;2;249;17;102mo`e[0m"
+        "            `e[38;2;254;33;109mo`e[38;2;253;31;107m#`e[38;2;252;29;105m#`e[38;2;250;27;104m#`e[38;2;249;24;103m#`e[38;2;247;22;102m#`e[38;2;245;20;101m#`e[38;2;244;17;100m#`e[38;2;242;15;99m#`e[38;2;241;13;98m#`e[38;2;242;10;98m#`e[38;2;244;7;98mo`e[0m"
+        "          `e[38;2;254;31;109m_`e[38;2;253;31;107m#`e[38;2;252;29;105m#`e[38;2;250;26;104m#`e[38;2;249;24;103m#`e[38;2;247;22;102m#`e[38;2;245;19;101m#`e[38;2;244;17;100m#`e[38;2;242;15;99m#`e[38;2;241;12;98m#`e[38;2;239;10;97m#`e[38;2;237;8;96m#`e[38;2;236;5;95m#`e[38;2;235;3;94m#`e[38;2;237;0;95m[`e[0m"
+        "         `e[38;2;253;30;107m_`e[38;2;253;29;108m^`e[38;2;252;28;107m^`e[38;2;251;25;105m^`e[38;2;250;23;104m^`e[38;2;249;20;104m^`e[38;2;246;17;101m%`e[38;2;245;15;100m#`e[38;2;242;12;99m#`e[38;2;238;10;97m#`e[38;2;237;8;96m#`e[38;2;236;5;95m#`e[38;2;234;3;94m#`e[38;2;232;1;93m#`e[38;2;232;0;93m#`e[38;2;234;0;93m#`e[0m"
+        "         `e[38;2;198;0;77m_`e[38;2;199;0;78mo`e[38;2;196;0;77mo`e[38;2;199;0;78mo`e[38;2;199;0;77mo`e[38;2;196;0;76mo`e[38;2;201;0;78mo `e[38;2;241;8;98m`"`e[38;2;243;6;98m^`e[38;2;238;3;95m%`e[38;2;233;1;93m#`e[38;2;232;0;93m###`e[38;2;234;0;94m# `e[38;2;255;34;111m_`e[38;2;255;33;110m_`e[0m"
+        "       `e[38;2;197;0;77mo`e[38;2;196;0;77m#`e[38;2;194;0;76m#`e[38;2;193;0;75m#`e[38;2;193;0;76m#`e[38;2;194;0;76m##`e[38;2;197;0;77m/`e[38;2;200;0;78m`"    `e[38;2;239;0;95m`"`e[38;2;235;0;94m%`e[38;2;232;0;93m#`e[38;2;231;0;92m#`e[38;2;236;0;94m[ `e[38;2;255;33;108m]#_`e[0m"
+        "      `e[38;2;197;0;77m/`e[38;2;193;0;75m#`e[38;2;194;0;76m###`e[38;2;193;0;76m#`e[38;2;195;0;76m#`e[38;2;199;0;77m^        `e[38;2;237;0;95m^^ `e[38;2;255;33;108mo`e[38;2;255;33;107m###`e[38;2;255;33;110m_`e[0m"
+        "    `e[38;2;198;0;77m_`e[38;2;197;0;77m#`e[38;2;193;0;75m#`e[38;2;194;0;76m###`e[38;2;193;0;75m#`e[38;2;197;0;77m/`e[38;2;201;0;78m`"           `e[38;2;255;33;109mo`e[38;2;255;33;107m#####`e[38;2;255;33;108mo`e[0m"
+        "   `e[38;2;200;0;78m_`e[38;2;195;0;76m#`e[38;2;194;0;76m#####`e[38;2;197;0;77m^          `e[38;2;255;33;109m_`e[38;2;255;33;108mo#`e[38;2;255;33;106m#`e[38;2;255;33;107m######`e[38;2;255;33;109mo`e[0m"
+        "  `e[38;2;199;0;77mo`e[38;2;195;0;76m#`e[38;2;194;0;76m#####`e[38;2;199;0;77m^        `e[38;2;255;33;109m_o`e[38;2;255;33;108m#`e[38;2;255;33;107m###########`e[38;2;255;33;108mo`e[0m"
+        "  `e[38;2;196;0;76m#`e[38;2;194;0;76m#####`e[38;2;196;0;76m^      `e[38;2;255;33;110m_`e[38;2;255;33;108mo#`e[38;2;255;33;107m#`e[38;2;255;33;106m#`e[38;2;255;33;107m####`e[38;2;255;32;106m#`e[38;2;255;33;108m#`e[38;2;255;33;107m#`e[38;2;255;33;108m##`e[38;2;255;32;107m%`e[38;2;255;33;107m%%`e[38;2;255;33;108m#`e[38;2;255;33;110m\`e[0m"
+        "  `e[38;2;196;0;77m#`e[38;2;194;0;76m#`e[38;2;193;0;76m#`e[38;2;193;0;75m#`e[38;2;196;0;76m#`e[38;2;197;0;77m^   `e[38;2;255;32;107m_`e[38;2;255;33;109mo`e[38;2;255;33;108m%#`e[38;2;255;33;107m#####`e[38;2;255;33;106m#`e[38;2;255;33;108m#%^`e[38;2;255;34;110m^`e[38;2;255;32;107m`"  `e[38;2;241;0;98m_`e[38;2;241;0;96mo`e[38;2;239;0;95mo`e[38;2;240;0;96mo`e[38;2;242;0;97mo`e[38;2;234;0;93m_`e[0m"
+        "`e[38;2;255;33;108mo `e[38;2;199;0;77m`"^`e[38;2;197;0;77m^`e[38;2;201;0;78m^`e[38;2;198;0;77m`"`e[38;2;254;32;107m_`e[38;2;255;33;110mo`e[38;2;255;33;108mo#`e[38;2;255;33;107m#`e[38;2;255;32;106m#`e[38;2;255;33;107m###`e[38;2;255;33;106m#`e[38;2;255;33;107m#`e[38;2;255;33;108m#^`e[38;2;255;34;110m^        `e[38;2;235;0;94m%`e[38;2;231;0;93m##`e[38;2;231;0;92m#`e[38;2;233;0;93m#`e[38;2;234;0;94m#`e[38;2;237;0;95mo`e[0m"
+        "`e[38;2;255;33;107m#`e[38;2;255;33;108m#`e[38;2;255;33;109mo`e[38;2;255;33;108mo`e[38;2;255;33;109mo`e[38;2;255;33;108mo##`e[38;2;255;32;106m#`e[38;2;255;33;107m####`e[38;2;255;32;106m#`e[38;2;255;33;108m##`e[38;2;255;33;109m^`"            `e[38;2;236;0;94m^`e[38;2;232;0;93m####`e[38;2;233;0;93m#`e[0m"
+        "`e[38;2;255;33;108m`"#`e[38;2;255;33;107m#######`e[38;2;255;33;106m#`e[38;2;255;33;107m#`e[38;2;255;33;108m#^`e[38;2;255;33;109m^`e[38;2;255;32;107m`"                `e[38;2;238;0;95m^`e[38;2;232;0;93m#`e[38;2;231;0;92m#`e[38;2;233;0;93m#`e[38;2;236;0;94m^`e[0m"
+        "  `e[38;2;255;33;109m^`e[38;2;255;33;108m^#`e[38;2;255;33;107m##`e[38;2;255;33;108m#`e[38;2;255;33;107m%`e[38;2;255;33;109m^`e[38;2;255;33;110m`"                     `e[38;2;236;0;94m^^`e[38;2;240;0;95m`"`e[0m"
+    )
+    C = @(
+        "     `e[38;2;254;32;108m_`e[38;2;252;30;107m%`e[38;2;249;25;104m#`e[38;2;247;20;102m#`e[38;2;245;14;100m%`e[38;2;245;7;99m_`e[0m"
+        "    `e[38;2;251;30;108m/`e[38;2;246;25;103m^`e[38;2;247;21;103m^`e[38;2;245;15;100m%`e[38;2;241;9;98m#`e[38;2;234;4;94m#`e[38;2;236;0;94m#`e[38;2;232;3;92m_`e[0m"
+        "   `e[38;2;198;0;77mo`e[38;2;195;0;76m#`e[38;2;199;0;77m#`e[38;2;201;0;78m^  `e[38;2;237;0;95m^`e[38;2;237;0;94m%`e[38;2;253;31;107m]`e[38;2;255;33;109mo`e[0m"
+        " `e[38;2;198;0;77m_`e[38;2;196;0;77m#`e[38;2;193;0;75m#`e[38;2;196;0;76m#`e[38;2;200;0;78m`"   `e[38;2;255;32;108m_`e[38;2;255;33;109mo`e[38;2;255;33;107m##`e[38;2;255;33;109m\`e[0m"
+        " `e[38;2;196;0;76m#`e[38;2;193;0;75m#`e[38;2;198;0;77m/  `e[38;2;255;33;109m_o`e[38;2;255;33;108m%#`e[38;2;255;33;107m#`e[38;2;255;33;108m#`e[38;2;254;32;107m%`e[38;2;254;33;108m^`e[38;2;254;33;109m\`e[0m"
+        "`e[38;2;249;30;106mo`e[38;2;211;7;84m^`e[38;2;219;11;88m%`e[38;2;249;30;106mo`e[38;2;255;33;108mo###`e[38;2;255;33;109m^`e[38;2;255;33;110m`"   `e[38;2;238;0;95m\`e[38;2;236;0;94m#o`e[0m"
+        "`e[38;2;255;33;109m^`e[38;2;255;33;110m#`e[38;2;255;33;108m#`e[38;2;255;33;107m#`e[38;2;255;33;108m^`e[38;2;255;33;110m^`e[38;2;255;33;108m`"       `e[38;2;237;0;94m%`e[38;2;238;0;95m^`e[0m"
+    )
+}
+$script:BannerArt256 = @{
+    A = @(
+        "        `e[38;5;197mo%###o`e[0m"
+        "      `e[38;5;197m_########_                       `e[38;5;231m%%/                    \%%                                 \%%`e[0m"
+        "      `e[38;5;197m***^^%###[                       `e[38;5;231m%#[                    ]##                                 ]##`e[0m"
+        "    `e[38;5;197mo####`"  `"\#`"%o          `e[38;5;231m%#######o  %#######o_  o######## ####### _o#### ########o   o#######*#######`e[0m"
+        "   `e[38;5;197m%###^      \%##o                `e[38;5;231m##[ %#[    ^##_]##[        ]##    ##/`"         `"##[ ##/`"       ]##`e[0m"
+        "  `e[38;5;197m/###^     _o#####%        `e[38;5;231mo########[ %#[     ##[ ^###ooo_   ]##    ##[   _o########[]##[        ]##`e[0m"
+        " `e[38;5;197m]###`"   _o######%^%\      `e[38;5;231m]##`"    ##[ %#[    _##[    `"`"^^##_ ]##    ##[   %##    `"##[]##[        ]##`e[0m"
+        "`e[38;5;197m_^#%`"_oo####%^`"   %%oo     `e[38;5;231m]##ooooo##[ %##oooo###  ooooooo##[ `"##ooo ##[   ]##ooooo##[ %##oooooo_ `"##ooo`e[0m"
+        "`e[38;5;197m#ooo#####^^       `"###\     `e[38;5;231m`"^^^^^^^^`" `"^^^^^^^`"  `"^^^^^^^^`"    ^^^^ ^^`"    ^^^^^^^^^   `"^^^^^^^`"  `"^^^^`e[0m"
+        "`e[38;5;197m`"^###%^`"           `"%^`e[0m"
+    )
+    B = @(
+        "              `e[38;5;197moo####oo`e[0m"
+        "            `e[38;5;197mo##########o`e[0m"
+        "          `e[38;5;197m_#############[`e[0m"
+        "         `e[38;5;197m_^^^^^%#########`e[0m"
+        "         `e[38;5;197m_oooooo `"^%##### __`e[0m"
+        "       `e[38;5;197mo######/`"    `"%##[ ]#_`e[0m"
+        "      `e[38;5;197m/######^        ^^ o###_`e[0m"
+        "    `e[38;5;197m_######/`"           o#####o`e[0m"
+        "   `e[38;5;197m_######^          _o########o`e[0m"
+        "  `e[38;5;197mo######^        _o############o`e[0m"
+        "  `e[38;5;197m######^      _o############%%%#\`e[0m"
+        "  `e[38;5;197m#####^   _o%########%^^`"  _oooo_`e[0m"
+        "`e[38;5;197mo `"^^^`"_oo#########^^        %#####o`e[0m"
+        "`e[38;5;197m##oooo##########^`"            ^#####`e[0m"
+        "`e[38;5;197m`"###########^^`"                ^###^`e[0m"
+        "  `e[38;5;197m^^####%^`"                     ^^`"`e[0m"
+    )
+    C = @(
+        "     `e[38;5;197m_%##%_`e[0m"
+        "    `e[38;5;197m/^^%###_`e[0m"
+        "   `e[38;5;197mo##^  ^%]o`e[0m"
+        " `e[38;5;197m_###`"   _o##\`e[0m"
+        " `e[38;5;197m##/  _o%###%^\`e[0m"
+        "`e[38;5;197mo^%oo###^`"   \#o`e[0m"
+        "`e[38;5;197m^###^^`"       %^`e[0m"
+    )
+}
+$script:BannerArtPlain = @{
+    A = @(
+        '        o%###o'
+        '      _########_                       %%/                    \%%                                 \%%'
+        '      ***^^%###[                       %#[                    ]##                                 ]##'
+        '    o####"  "\#"%o          %#######o  %#######o_  o######## ####### _o#### ########o   o#######*#######'
+        '   %###^      \%##o                ##[ %#[    ^##_]##[        ]##    ##/"         "##[ ##/"       ]##'
+        '  /###^     _o#####%        o########[ %#[     ##[ ^###ooo_   ]##    ##[   _o########[]##[        ]##'
+        ' ]###"   _o######%^%\      ]##"    ##[ %#[    _##[    ""^^##_ ]##    ##[   %##    "##[]##[        ]##'
+        '_^#%"_oo####%^"   %%oo     ]##ooooo##[ %##oooo###  ooooooo##[ "##ooo ##[   ]##ooooo##[ %##oooooo_ "##ooo'
+        '#ooo#####^^       "###\     "^^^^^^^^" "^^^^^^^"  "^^^^^^^^"    ^^^^ ^^"    ^^^^^^^^^   "^^^^^^^"  "^^^^'
+        '"^###%^"           "%^'
+    )
+    B = @(
+        '              oo####oo'
+        '            o##########o'
+        '          _#############['
+        '         _^^^^^%#########'
+        '         _oooooo "^%##### __'
+        '       o######/"    "%##[ ]#_'
+        '      /######^        ^^ o###_'
+        '    _######/"           o#####o'
+        '   _######^          _o########o'
+        '  o######^        _o############o'
+        '  ######^      _o############%%%#\'
+        '  #####^   _o%########%^^"  _oooo_'
+        'o "^^^"_oo#########^^        %#####o'
+        '##oooo##########^"            ^#####'
+        '"###########^^"                ^###^'
+        '  ^^####%^"                     ^^"'
+    )
+    C = @(
+        '     _%##%_'
+        '    /^^%###_'
+        '   o##^  ^%]o'
+        ' _###"   _o##\'
+        ' ##/  _o%###%^\'
+        'o^%oo###^"   \#o'
+        '^###^^"       %^'
+    )
+}
+$script:BannerArtWidth = @{ A = 104; B = 36; C = 16 }
+$script:BannerArtCols = @{ A = @(14, 101, 101, 104, 101, 101, 101, 104, 104, 22); B = @(22, 24, 25, 25, 28, 29, 30, 31, 32, 33, 34, 34, 36, 36, 36, 35); C = @(11, 12, 13, 14, 15, 16, 16) }
+function Test-AbsTrueColour {
+    # 24-bit colour: COLORTERM says so, or a terminal known to draw it that does not set COLORTERM. Azure Cloud Shell does
+    # not set COLORTERM (measured 2026-12-05: TERM xterm-256color, AZUREPS_HOST_ENVIRONMENT cloud-shell/1.0) and draws
+    # 24-bit colour. ABSTRACT_SENTINEL_TRUECOLOR=1 or 0 overrides.
     [CmdletBinding()]
-    [OutputType([string[]])]
-    param([switch]$Plain)
-    $utf = [Console]::OutputEncoding.WebName -match 'utf'
-    if ($Plain -or -not $utf -or -not $script:S.Colour) { return $script:BannerPlain }
-    $map = @{ 'X' = [char]0x2588; '=' = [char]0x2550; '|' = [char]0x2551; '7' = [char]0x2557; 'F' = [char]0x2554; 'J' = [char]0x255D; 'L' = [char]0x255A }
-    return @($script:BannerRows | ForEach-Object { -join ($_.ToCharArray() | ForEach-Object { $c = [string]$_; if ($map.ContainsKey($c)) { $map[$c] } else { $c } }) })
+    [OutputType([bool])]
+    param()
+    if ($env:ABSTRACT_SENTINEL_TRUECOLOR -in '0', '1') { return $env:ABSTRACT_SENTINEL_TRUECOLOR -eq '1' }
+    if ($env:COLORTERM -match '^(truecolor|24bit)$') { return $true }
+    if ($env:AZUREPS_HOST_ENVIRONMENT -like 'cloud-shell*' -or $env:POWERSHELL_DISTRIBUTION_CHANNEL -eq 'CloudShell') { return $true }
+    if ($env:WT_SESSION -or $env:TERM_PROGRAM -in 'vscode', 'iTerm.app', 'WezTerm') { return $true }
+    return $false
+}
+function Get-AbsBannerLayout {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([int]$Width = -1)
+    if ($Width -lt 0) { $Width = try { [Console]::WindowWidth } catch { 0 } }
+    if ($Width -le 0) { $Width = 100 }
+    if ($Width -ge 110) { return 'A' }
+    if ($Width -lt 90) { return 'C' }
+    return 'B'
+}
+function Get-AbsBannerColour {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param()
+    if (-not $script:S.Colour -or $env:TERM -eq 'dumb') { return 'none' }
+    if (Test-AbsTrueColour) { return 'true' }
+    return '256'
+}
+function Get-AbsHeaderLines {
+    # The text of the header, as (label, value, colour) rows; the art layouts place them, the plain layout prints them.
+    [CmdletBinding()]
+    [OutputType([object[]])]
+    param()
+    $a = $script:S.Account
+    $st = $script:S.Settings
+    $rows = [Collections.Generic.List[object]]::new()
+    $rows.Add(@('Signed in as', $(if ($a) { $a.User } else { 'not signed in' })))
+    $rows.Add(@('Subscription', $(if ($a) { "$($a.SubscriptionName) ($($a.SubscriptionId))" } else { '' })))
+    $rows.Add(@('Resource group', $(if ($st -and $st.resourceGroup) { $st.resourceGroup } else { '(not chosen)' })))
+    $rows.Add(@('Workspace', $(if ($st -and $st.workspace.name) { $st.workspace.name } else { '(not chosen)' })))
+    return , $rows.ToArray()
 }
 function Show-AbsHeader {
     [CmdletBinding()]
-    param()
-    foreach ($row in (Get-AbsBanner)) { [Console]::Out.WriteLine(('{0}{1}{2}{3}' -f (Get-AbsColour 'pink'), (Get-AbsColour 'bold'), $row, (Get-AbsColour 'off'))) }
-    [Console]::Out.WriteLine(('{0}Abstract Security for Microsoft Sentinel{1}  {2}abstract-sentinel {3}, engine {4}{1}' -f (Get-AbsColour 'bold'), (Get-AbsColour 'off'), (Get-AbsColour 'dim'), $script:AbsVersion, (Get-AbsEngineLabel)))
-    $a = $script:S.Account
-    $st = $script:S.Settings
-    $rows = [ordered]@{
-        'Signed in as' = $(if ($a) { $a.User } else { 'not signed in' })
-        'Subscription' = $(if ($a) { "$($a.SubscriptionName) ($($a.SubscriptionId))" } else { '' })
-        'Resource group' = $(if ($st -and $st.resourceGroup) { $st.resourceGroup } else { '(not chosen)' })
-        'Workspace' = $(if ($st -and $st.workspace.name) { $st.workspace.name } else { '(not chosen)' })
+    param([int]$Width = -1)
+    $layout = Get-AbsBannerLayout -Width $Width
+    $mode = Get-AbsBannerColour
+    $c = { param($n) if ($mode -eq 'none') { '' } else { Get-AbsColour $n } }
+    $art = @($(switch ($mode) { 'true' { $script:BannerArt[$layout] } '256' { $script:BannerArt256[$layout] } default { $script:BannerArtPlain[$layout] } }))
+    $version = "abstract-sentinel $($script:AbsVersion), engine $(Get-AbsEngineLabel)"
+    $update = if ($script:S.UpdateAvailable) { "$([char]0x25CF) update available $($script:S.UpdateAvailable) (menu U)" } else { '' }
+    $rows = Get-AbsHeaderLines
+    if ($mode -eq 'none') {
+        foreach ($row in $art) { [Console]::Out.WriteLine($row) }
+        [Console]::Out.WriteLine('')
+        [Console]::Out.WriteLine("Abstract Security for Microsoft Sentinel  $version")
+        if ($update) { [Console]::Out.WriteLine("  Update available $($script:S.UpdateAvailable) (menu U)") }
+        foreach ($r in $rows) { [Console]::Out.WriteLine(('  {0,-16} {1}' -f $r[0], (Protect-AbsText $r[1]))) }
+        if ($script:S.LogPath) { [Console]::Out.WriteLine("  Log file         $($script:S.LogPath)") }
+        return
     }
-    if ($script:S.UpdateAvailable) { $rows['Update available'] = "$($script:S.UpdateAvailable) (menu U)" }
-    foreach ($k in $rows.Keys) { [Console]::Out.WriteLine(('  {0}{1,-16}{2} {3}' -f (Get-AbsColour 'dim'), $k, (Get-AbsColour 'off'), (Protect-AbsText $rows[$k]))) }
-    if ($script:S.LogPath) { [Console]::Out.WriteLine(('  {0}Log file         {1}{2}' -f (Get-AbsColour 'dim'), $script:S.LogPath, (Get-AbsColour 'off'))) }
+    $info = @($rows | ForEach-Object { '{0}{1,-15}{2} {3}' -f (& $c 'dim'), $_[0], (& $c 'off'), (Protect-AbsText $_[1]) })
+    if ($layout -eq 'A') {
+        foreach ($row in $art) { [Console]::Out.WriteLine($row) }
+        [Console]::Out.WriteLine('')
+        [Console]::Out.WriteLine(('{0}{1}Security for Microsoft Sentinel{2}   {3}{4}{2}{5}' -f (& $c 'pink'), (& $c 'bold'), (& $c 'off'), (& $c 'dim'), $version, $(if ($update) { '   ' + (& $c 'teal') + $update + (& $c 'off') } else { '' })))
+        foreach ($l in $info) { [Console]::Out.WriteLine($l) }
+    } else {
+        $w = $script:BannerArtWidth[$layout]
+        $side = if ($layout -eq 'B') {
+            @('', ('{0}{1}abstract{2}' -f (& $c 'white'), (& $c 'bold'), (& $c 'off')), ('{0}{1}SECURITY FOR MICROSOFT SENTINEL{2}' -f (& $c 'pink'), (& $c 'bold'), (& $c 'off')), '',
+              ('{0}{1}{2}' -f (& $c 'dim'), $version, (& $c 'off'))) + $(if ($update) { , ('{0}{1}{2}' -f (& $c 'teal'), $update, (& $c 'off')) } else { @() }) + @('') + $info
+        } else {
+            @(('{0}{1}abstract{2}  {3}Security for Microsoft Sentinel{2}' -f (& $c 'white'), (& $c 'bold'), (& $c 'off'), (& $c 'pink')),
+              ('{0}{1}{2}' -f (& $c 'dim'), $version, (& $c 'off'))) + $(if ($update) { , ('{0}{1}{2}' -f (& $c 'teal'), $update, (& $c 'off')) } else { @() }) + $info
+        }
+        $n = [Math]::Max($art.Count, $side.Count)
+        for ($i = 0; $i -lt $n; $i++) {
+            $left = if ($i -lt $art.Count) { $art[$i] + (' ' * ($w - $script:BannerArtCols[$layout][$i])) } else { ' ' * $w }
+            $right = if ($i -lt $side.Count) { $side[$i] } else { '' }
+            [Console]::Out.WriteLine(($left + '   ' + $right).TrimEnd())
+        }
+    }
+    if ($script:S.LogPath) { [Console]::Out.WriteLine(('{0}{1,-15}{2} {3}' -f (& $c 'dim'), 'Log file', (& $c 'off'), $script:S.LogPath)) }
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -1451,7 +1630,7 @@ function Get-AbsItemParameters {
             { $_ -in 'mainRuleName', 'dataCollectionRuleName' } { $val = $s.intake.dataCollectionRuleName }
             'abstractVendorAccountId' { $val = $s.abstract.vendorAccountId }
             'abstractBaseUrl' { $val = $s.abstract.baseUrl }
-            'keyVaultSecretUri' { if ($s.keyVault.name) { $val = "https://$($s.keyVault.name).vault.azure.net/secrets/$($s.keyVault.apiKeySecretName)" } }
+            'keyVaultSecretUri' { if ($s.keyVault.name) { $val = Get-AbsPlaybookKeyUri } }
             'lookbackHours' { $val = [int]$s.playbooks.lookbackHours }
             'enableRule' { $val = [bool]$s.content.enableRules }
             'destinationName' { $val = $s.abstract.destinationName }
@@ -1612,6 +1791,21 @@ function Remove-AbsTemplateItem {
     Add-AbsStep $Item.section $Item.id 'remove' $res "$($present.Count - $failed) of $($present.Count) deleted"
     if (-not $failed) { Write-AbsOk "Removed $($Item.label): $($present.Count) resource(s)" }
     return (-not $failed)
+}
+
+function Get-AbsPlaybookKeyUri {
+    # The secret URI a playbook piece takes. The piece reads the key through a Key Vault reference at deployment time, so a
+    # vault that lacks the secret, or has Azure Resource Manager for template deployment off, would fail the whole install.
+    # Then the URI is left empty: the playbook installs and only comments that no key is set, and this says how to fix it.
+    [CmdletBinding()]
+    [OutputType([string])]
+    param()
+    $s = $script:S.Settings
+    $v = Get-AbsArm "$(Get-AbsVaultPath)?api-version=2023-07-01"
+    if (-not $v) { Write-AbsCheck "Key Vault $($s.keyVault.name) is not in $($s.resourceGroup): the playbooks install without the API key. Install the Key Vault item, then update the playbooks."; return '' }
+    if (-not $v.properties.enabledForTemplateDeployment) { Write-AbsCheck "Key Vault $($v.name) has Azure Resource Manager for template deployment off: the playbooks install without the API key. Turn it on (Access configuration), then update the playbooks."; return '' }
+    if (-not (Get-AbsArm "$(Get-AbsVaultPath)/secrets/$($s.keyVault.apiKeySecretName)?api-version=2023-07-01")) { Write-AbsCheck "Key Vault $($v.name) has no secret $($s.keyVault.apiKeySecretName): the playbooks install without the API key. Store it (8. Abstract, Abstract API key), then update the playbooks."; return '' }
+    return "https://$($s.keyVault.name).vault.azure.net/secrets/$($s.keyVault.apiKeySecretName)"
 }
 
 

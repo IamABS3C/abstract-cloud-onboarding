@@ -129,7 +129,7 @@ function Get-AbsColour([string]$Name) {
     if (-not $script:S -or -not $script:S.Colour) { return '' }
     $e = [char]27
     switch ($Name) {
-        'pink' { "$e[38;2;255;33;107m" } 'teal' { "$e[38;2;1;230;157m" } 'amber' { "$e[38;2;245;198;30m" } 'blue' { "$e[38;2;46;155;240m" }
+        'pink' { "$e[38;2;255;33;107m" } 'white' { "$e[38;2;255;255;255m" } 'teal' { "$e[38;2;1;230;157m" } 'amber' { "$e[38;2;245;198;30m" } 'blue' { "$e[38;2;46;155;240m" }
         'bold' { "$e[1m" } 'dim' { "$e[2m" } 'off' { "$e[0m" } default { '' }
     }
 }
@@ -158,48 +158,102 @@ function Write-AbsHeading([string]$Text) {
     Write-AbsLog "== $Text"
 }
 
-# The ABSTRACT banner. Block letters when the terminal can show them, plain letters otherwise. Kept as ASCII in the source
-# (X full block, = and | double lines, 7 F J L corners) and turned into the box-drawing characters when it is drawn.
-$script:BannerRows = @(
-    ' XXXXX7 XXXXXX7 XXXXXXX7XXXXXXXX7XXXXXX7  XXXXX7  XXXXXX7XXXXXXXX7'
-    'XXF==XX7XXF==XX7XXF====JL==XXF==JXXF==XX7XXF==XX7XXF====JL==XXF==J'
-    'XXXXXXX|XXXXXXFJXXXXXXX7   XX|   XXXXXXFJXXXXXXX|XX|        XX|   '
-    'XXF==XX|XXF==XX7L====XX|   XX|   XXF==XX7XXF==XX|XX|        XX|   '
-    'XX|  XX|XXXXXXFJXXXXXXX|   XX|   XX|  XX|XX|  XX|LXXXXXX7   XX|   '
-    'L=J  L=JL=====J L======J   L=J   L=J  L=JL=J  L=J L=====J   L=J   '
-)
-$script:BannerPlain = @(
-    '    _    ____  ____ _____ ____      _    ____ _____ '
-    '   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|'
-    '  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  '
-    ' / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  '
-    '/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  '
-)
-function Get-AbsBanner {
+# The banner: the official Abstract logo as ASCII art, generated at build time from banner/banner.json (build_cli.py writes
+# the marker line below: each layout in 24-bit colour, in 256-colour and with no escape code). Layouts, by window width:
+#   A  110 columns or wider: the full lockup (pink A and white wordmark), then the lines below it
+#   B  the default: the A, about 36 columns, with the lines beside it
+#   C  under 90 columns: a small A with the lines beside it
+# Colour: 24-bit when the terminal is known to show it (Test-AbsTrueColour), brand pink from the 256-colour table when it is
+# not, and none at all (the same art, no escape code, then the plain lines) with --no-color, NO_COLOR, no terminal or a dumb
+# terminal.
+@@BANNERART@@
+function Test-AbsTrueColour {
+    # 24-bit colour: COLORTERM says so, or a terminal known to draw it that does not set COLORTERM. Azure Cloud Shell does
+    # not set COLORTERM (measured 2026-12-05: TERM xterm-256color, AZUREPS_HOST_ENVIRONMENT cloud-shell/1.0) and draws
+    # 24-bit colour. ABSTRACT_SENTINEL_TRUECOLOR=1 or 0 overrides.
     [CmdletBinding()]
-    [OutputType([string[]])]
-    param([switch]$Plain)
-    $utf = [Console]::OutputEncoding.WebName -match 'utf'
-    if ($Plain -or -not $utf -or -not $script:S.Colour) { return $script:BannerPlain }
-    $map = @{ 'X' = [char]0x2588; '=' = [char]0x2550; '|' = [char]0x2551; '7' = [char]0x2557; 'F' = [char]0x2554; 'J' = [char]0x255D; 'L' = [char]0x255A }
-    return @($script:BannerRows | ForEach-Object { -join ($_.ToCharArray() | ForEach-Object { $c = [string]$_; if ($map.ContainsKey($c)) { $map[$c] } else { $c } }) })
+    [OutputType([bool])]
+    param()
+    if ($env:ABSTRACT_SENTINEL_TRUECOLOR -in '0', '1') { return $env:ABSTRACT_SENTINEL_TRUECOLOR -eq '1' }
+    if ($env:COLORTERM -match '^(truecolor|24bit)$') { return $true }
+    if ($env:AZUREPS_HOST_ENVIRONMENT -like 'cloud-shell*' -or $env:POWERSHELL_DISTRIBUTION_CHANNEL -eq 'CloudShell') { return $true }
+    if ($env:WT_SESSION -or $env:TERM_PROGRAM -in 'vscode', 'iTerm.app', 'WezTerm') { return $true }
+    return $false
+}
+function Get-AbsBannerLayout {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([int]$Width = -1)
+    if ($Width -lt 0) { $Width = try { [Console]::WindowWidth } catch { 0 } }
+    if ($Width -le 0) { $Width = 100 }
+    if ($Width -ge 110) { return 'A' }
+    if ($Width -lt 90) { return 'C' }
+    return 'B'
+}
+function Get-AbsBannerColour {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param()
+    if (-not $script:S.Colour -or $env:TERM -eq 'dumb') { return 'none' }
+    if (Test-AbsTrueColour) { return 'true' }
+    return '256'
+}
+function Get-AbsHeaderLines {
+    # The text of the header, as (label, value, colour) rows; the art layouts place them, the plain layout prints them.
+    [CmdletBinding()]
+    [OutputType([object[]])]
+    param()
+    $a = $script:S.Account
+    $st = $script:S.Settings
+    $rows = [Collections.Generic.List[object]]::new()
+    $rows.Add(@('Signed in as', $(if ($a) { $a.User } else { 'not signed in' })))
+    $rows.Add(@('Subscription', $(if ($a) { "$($a.SubscriptionName) ($($a.SubscriptionId))" } else { '' })))
+    $rows.Add(@('Resource group', $(if ($st -and $st.resourceGroup) { $st.resourceGroup } else { '(not chosen)' })))
+    $rows.Add(@('Workspace', $(if ($st -and $st.workspace.name) { $st.workspace.name } else { '(not chosen)' })))
+    return , $rows.ToArray()
 }
 function Show-AbsHeader {
     [CmdletBinding()]
-    param()
-    foreach ($row in (Get-AbsBanner)) { [Console]::Out.WriteLine(('{0}{1}{2}{3}' -f (Get-AbsColour 'pink'), (Get-AbsColour 'bold'), $row, (Get-AbsColour 'off'))) }
-    [Console]::Out.WriteLine(('{0}Abstract Security for Microsoft Sentinel{1}  {2}abstract-sentinel {3}, engine {4}{1}' -f (Get-AbsColour 'bold'), (Get-AbsColour 'off'), (Get-AbsColour 'dim'), $script:AbsVersion, (Get-AbsEngineLabel)))
-    $a = $script:S.Account
-    $st = $script:S.Settings
-    $rows = [ordered]@{
-        'Signed in as' = $(if ($a) { $a.User } else { 'not signed in' })
-        'Subscription' = $(if ($a) { "$($a.SubscriptionName) ($($a.SubscriptionId))" } else { '' })
-        'Resource group' = $(if ($st -and $st.resourceGroup) { $st.resourceGroup } else { '(not chosen)' })
-        'Workspace' = $(if ($st -and $st.workspace.name) { $st.workspace.name } else { '(not chosen)' })
+    param([int]$Width = -1)
+    $layout = Get-AbsBannerLayout -Width $Width
+    $mode = Get-AbsBannerColour
+    $c = { param($n) if ($mode -eq 'none') { '' } else { Get-AbsColour $n } }
+    $art = @($(switch ($mode) { 'true' { $script:BannerArt[$layout] } '256' { $script:BannerArt256[$layout] } default { $script:BannerArtPlain[$layout] } }))
+    $version = "abstract-sentinel $($script:AbsVersion), engine $(Get-AbsEngineLabel)"
+    $update = if ($script:S.UpdateAvailable) { "$([char]0x25CF) update available $($script:S.UpdateAvailable) (menu U)" } else { '' }
+    $rows = Get-AbsHeaderLines
+    if ($mode -eq 'none') {
+        foreach ($row in $art) { [Console]::Out.WriteLine($row) }
+        [Console]::Out.WriteLine('')
+        [Console]::Out.WriteLine("Abstract Security for Microsoft Sentinel  $version")
+        if ($update) { [Console]::Out.WriteLine("  Update available $($script:S.UpdateAvailable) (menu U)") }
+        foreach ($r in $rows) { [Console]::Out.WriteLine(('  {0,-16} {1}' -f $r[0], (Protect-AbsText $r[1]))) }
+        if ($script:S.LogPath) { [Console]::Out.WriteLine("  Log file         $($script:S.LogPath)") }
+        return
     }
-    if ($script:S.UpdateAvailable) { $rows['Update available'] = "$($script:S.UpdateAvailable) (menu U)" }
-    foreach ($k in $rows.Keys) { [Console]::Out.WriteLine(('  {0}{1,-16}{2} {3}' -f (Get-AbsColour 'dim'), $k, (Get-AbsColour 'off'), (Protect-AbsText $rows[$k]))) }
-    if ($script:S.LogPath) { [Console]::Out.WriteLine(('  {0}Log file         {1}{2}' -f (Get-AbsColour 'dim'), $script:S.LogPath, (Get-AbsColour 'off'))) }
+    $info = @($rows | ForEach-Object { '{0}{1,-15}{2} {3}' -f (& $c 'dim'), $_[0], (& $c 'off'), (Protect-AbsText $_[1]) })
+    if ($layout -eq 'A') {
+        foreach ($row in $art) { [Console]::Out.WriteLine($row) }
+        [Console]::Out.WriteLine('')
+        [Console]::Out.WriteLine(('{0}{1}Security for Microsoft Sentinel{2}   {3}{4}{2}{5}' -f (& $c 'pink'), (& $c 'bold'), (& $c 'off'), (& $c 'dim'), $version, $(if ($update) { '   ' + (& $c 'teal') + $update + (& $c 'off') } else { '' })))
+        foreach ($l in $info) { [Console]::Out.WriteLine($l) }
+    } else {
+        $w = $script:BannerArtWidth[$layout]
+        $side = if ($layout -eq 'B') {
+            @('', ('{0}{1}abstract{2}' -f (& $c 'white'), (& $c 'bold'), (& $c 'off')), ('{0}{1}SECURITY FOR MICROSOFT SENTINEL{2}' -f (& $c 'pink'), (& $c 'bold'), (& $c 'off')), '',
+              ('{0}{1}{2}' -f (& $c 'dim'), $version, (& $c 'off'))) + $(if ($update) { , ('{0}{1}{2}' -f (& $c 'teal'), $update, (& $c 'off')) } else { @() }) + @('') + $info
+        } else {
+            @(('{0}{1}abstract{2}  {3}Security for Microsoft Sentinel{2}' -f (& $c 'white'), (& $c 'bold'), (& $c 'off'), (& $c 'pink')),
+              ('{0}{1}{2}' -f (& $c 'dim'), $version, (& $c 'off'))) + $(if ($update) { , ('{0}{1}{2}' -f (& $c 'teal'), $update, (& $c 'off')) } else { @() }) + $info
+        }
+        $n = [Math]::Max($art.Count, $side.Count)
+        for ($i = 0; $i -lt $n; $i++) {
+            $left = if ($i -lt $art.Count) { $art[$i] + (' ' * ($w - $script:BannerArtCols[$layout][$i])) } else { ' ' * $w }
+            $right = if ($i -lt $side.Count) { $side[$i] } else { '' }
+            [Console]::Out.WriteLine(($left + '   ' + $right).TrimEnd())
+        }
+    }
+    if ($script:S.LogPath) { [Console]::Out.WriteLine(('{0}{1,-15}{2} {3}' -f (& $c 'dim'), 'Log file', (& $c 'off'), $script:S.LogPath)) }
 }
 
 # ---------------------------------------------------------------------------------------------------------------------

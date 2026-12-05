@@ -383,6 +383,57 @@ def form() -> dict:
     }
 
 
+BANNER = HERE / "banner" / "banner.json"   # written by banner/make_banner.py from the official logo SVGs
+
+
+def _rgb(h: str) -> tuple[int, int, int]:
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def _code(fg: str, mode: str) -> str:
+    """The colour code for one logo colour: 24-bit, or 256-colour (white 231, everything else the brand pink 197)."""
+    r, g, b = _rgb(fg)
+    if mode == "true":
+        return f"`e[38;2;{r};{g};{b}m"
+    return "`e[38;5;231m" if min(r, g, b) > 160 else "`e[38;5;197m"
+
+
+def banner_rows(rows: list, mode: str) -> list[str]:
+    """One PowerShell string literal per row. mode true or 256: double-quoted, a colour code only where the colour changes,
+    a reset at the end; mode none: single-quoted, the same characters with no escape code."""
+    out = []
+    for row in rows:
+        if mode == "none":
+            out.append("'" + "".join(ch for ch, _ in row).replace("'", "''") + "'")
+            continue
+        s, cur = "", None
+        for ch, fg in row:
+            if ch != " " and fg and _code(fg, mode) != cur:
+                cur = _code(fg, mode)
+                s += cur
+            s += {'"': '`"', "`": "``", "$": "`$"}.get(ch, ch)
+        out.append('"' + s + '`e[0m"')
+    return out
+
+
+def banner_art() -> str:
+    """The banner layouts as PowerShell data, for the marker line in src/00-core.ps1: each layout in 24-bit colour, in
+    256-colour, and with no escape code at all."""
+    data = json.loads(BANNER.read_text())
+    lay = data["layouts"]
+    lines = ["# Generated from banner/banner.json by build_cli.py (official logo SVGs, tools/sentinel-solution/brand/assets)."]
+    for var, mode in (("BannerArt", "true"), ("BannerArt256", "256"), ("BannerArtPlain", "none")):
+        lines.append(f"$script:{var} = @{{")
+        for k in sorted(lay):
+            lines.append(f"    {k} = @(")
+            lines += [f"        {r}" for r in banner_rows(lay[k]["rows"], mode)]
+            lines.append("    )")
+        lines.append("}")
+    lines.append("$script:BannerArtWidth = @{ " + "; ".join(f"{k} = {lay[k]['columns']}" for k in sorted(lay)) + " }")
+    lines.append("$script:BannerArtCols = @{ " + "; ".join(f"{k} = @({', '.join(str(len(r)) for r in lay[k]['rows'])})" for k in sorted(lay)) + " }")
+    return "\n".join(lines)
+
+
 def module_text() -> str:
     parts = sorted(p for p in SRC.glob("[0-9][0-9]-*.ps1"))
     body = "\n".join(p.read_text() for p in parts)
@@ -398,7 +449,7 @@ def module_text() -> str:
             "'Helpers return arrays wrapped with the comma operator so one row is never unrolled; the analyser reads those as Object[].')]\n"
             "param()\n"
             "Set-StrictMode -Version 3.0\n")
-    return head + body.replace("@@RAWHOST@@", RAW_HOST).replace("@@RAWPATH@@", RAW_PATH).replace("@@VERSION@@", VERSION).replace("@@TAGKEY@@", TAG_KEY).replace("@@TAGVALUE@@", TAG_VALUE)
+    return head + body.replace("@@RAWHOST@@", RAW_HOST).replace("@@RAWPATH@@", RAW_PATH).replace("@@VERSION@@", VERSION).replace("@@TAGKEY@@", TAG_KEY).replace("@@TAGVALUE@@", TAG_VALUE).replace("@@BANNERART@@", banner_art())
 
 
 def manifest_psd1() -> str:
