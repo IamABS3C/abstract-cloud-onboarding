@@ -298,7 +298,7 @@ Describe 'engines deploy the same template file' {
                 $script:seen += , $Arguments
                 $pf = ($Arguments | Where-Object { $_ -like '@*' }).Substring(1)
                 $script:fileText = Get-Content -LiteralPath $pf -Raw
-                if (-not $IsWindows) { $script:mode = (& stat -f '%Lp' $pf 2>$null); if (-not $script:mode) { $script:mode = (& stat -c '%a' $pf) } }
+                if ($IsLinux) { $script:mode = (& stat -c '%a' $pf) } elseif ($IsMacOS) { $script:mode = (& stat -f '%Lp' $pf) }
                 $script:pf = $pf
                 [pscustomobject]@{ ExitCode = 0; Out = '{"status":"Succeeded","changes":[{"changeType":"Create","resourceId":"/x/y"}]}'; Err = '' }
             }
