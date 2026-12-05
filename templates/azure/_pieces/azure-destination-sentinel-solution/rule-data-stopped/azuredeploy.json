@@ -80,7 +80,9 @@
         "alertDetailsOverride": {
           "alertDisplayNameFormat": "Abstract data stopped arriving: {{Source}} in {{SourceTable}}",
           "alertDescriptionFormat": "No events from {{Source}} in {{SourceTable}} for {{QuietHours}} hours. Events in the two days before: see the Events detail."
-        }
+        },
+        "alertRuleTemplateName": "a8979ebf-506b-5961-8d6a-14d6c6d04cbb",
+        "templateVersion": "4.2.0"
       }
     },
     {
@@ -92,7 +94,7 @@
         "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'a8979ebf-506b-5961-8d6a-14d6c6d04cbb')]",
         "contentId": "a8979ebf-506b-5961-8d6a-14d6c6d04cbb",
         "kind": "AnalyticsRule",
-        "version": "4.1.2",
+        "version": "4.2.0",
         "source": {
           "kind": "Solution",
           "name": "Abstract Security for Microsoft Sentinel",

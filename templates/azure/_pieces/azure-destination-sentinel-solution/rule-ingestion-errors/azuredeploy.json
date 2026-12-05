@@ -90,7 +90,9 @@
         "alertDetailsOverride": {
           "alertDisplayNameFormat": "Azure refused Abstract events: {{OperationName}} on {{DcrName}}",
           "alertDescriptionFormat": "{{Errors}} errors on {{InputStreamId}}. Example: {{SampleMessage}}"
-        }
+        },
+        "alertRuleTemplateName": "8c0dfe7d-54e5-5356-8616-1709a3724040",
+        "templateVersion": "4.2.0"
       }
     },
     {
@@ -102,7 +104,7 @@
         "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '8c0dfe7d-54e5-5356-8616-1709a3724040')]",
         "contentId": "8c0dfe7d-54e5-5356-8616-1709a3724040",
         "kind": "AnalyticsRule",
-        "version": "4.1.2",
+        "version": "4.2.0",
         "source": {
           "kind": "Solution",
           "name": "Abstract Security for Microsoft Sentinel",

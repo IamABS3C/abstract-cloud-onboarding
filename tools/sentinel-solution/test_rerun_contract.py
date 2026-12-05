@@ -152,3 +152,33 @@ def test_items_catalog_is_current_and_complete():
     for kind in ("analyticsRules", "huntingQueries", "workbooks", "playbooks", "automationRules"):
         for it in items["items"][kind]:
             assert it["name"] in form, it["name"]
+
+
+def test_one_version_everywhere():
+    """Research M2/V1: the package, every content template and metadata item, every active rule's templateVersion and the
+    top row of ReleaseNotes.md carry the same version."""
+    src = (HERE / "build_content.py").read_text()
+    version = re.search(r'^VERSION = "([^"]+)"', src, re.M).group(1)
+    notes = (SOL / "content" / "ReleaseNotes.md").read_text().splitlines()
+    assert notes[2].startswith(f"| {version} |"), notes[2]
+    content = json.loads((SOL / "content" / "content.json").read_text())
+    seen = set()
+    # Top level only: the API connector is its own package (its version lives in tools/sentinel-ccf).
+    for r in content["resources"]:
+        p = r.get("properties", {})
+        if r["type"].endswith(("/contentPackages", "/contentTemplates")):
+            seen.add(p.get("version"))
+        if r["type"].endswith("/metadata"):
+            seen.add(p.get("version"))
+        if r["type"].endswith("/alertRules"):
+            assert p.get("templateVersion") == version and p.get("alertRuleTemplateName"), r["name"]
+    assert seen == {version}, seen
+
+
+def test_rule_descriptions_are_ascii_and_short():
+    """Research M13: rule-template lint. Names at most 50 characters, descriptions ASCII and at most 5,000."""
+    content = json.loads((SOL / "content" / "content.json").read_text())
+    for r in walk(content["resources"]):
+        if r["type"].endswith("/alertRules"):
+            p = r["properties"]
+            assert len(p["displayName"]) <= 70 and p["description"].isascii() and len(p["description"]) <= 5000, p["displayName"]

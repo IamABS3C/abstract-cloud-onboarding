@@ -79,7 +79,7 @@
         "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/automationRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80')]",
         "contentId": "e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80",
         "kind": "AutomationRule",
-        "version": "4.1.2",
+        "version": "4.2.0",
         "source": {
           "kind": "Solution",
           "name": "Abstract Security for Microsoft Sentinel",
@@ -161,7 +161,7 @@
         "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/automationRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091')]",
         "contentId": "f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091",
         "kind": "AutomationRule",
-        "version": "4.1.2",
+        "version": "4.2.0",
         "source": {
           "kind": "Solution",
           "name": "Abstract Security for Microsoft Sentinel",

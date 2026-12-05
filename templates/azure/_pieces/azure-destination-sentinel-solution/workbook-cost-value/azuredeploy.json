@@ -46,7 +46,7 @@
         "parentId": "[resourceId('Microsoft.Insights/workbooks', guid(parameters('workspace'),'e6ac7df5-deb4-5021-bcfa-4407638d801c'))]",
         "contentId": "e6ac7df5-deb4-5021-bcfa-4407638d801c",
         "kind": "Workbook",
-        "version": "4.1.2",
+        "version": "4.2.0",
         "source": {
           "kind": "Solution",
           "name": "Abstract Security for Microsoft Sentinel",

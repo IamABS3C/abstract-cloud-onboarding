@@ -103,7 +103,9 @@
               }
             ]
           }
-        ]
+        ],
+        "alertRuleTemplateName": "7918c399-841e-5466-ade1-8dc5ac08a6c5",
+        "templateVersion": "4.2.0"
       }
     },
     {
@@ -115,7 +117,7 @@
         "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '7918c399-841e-5466-ade1-8dc5ac08a6c5')]",
         "contentId": "7918c399-841e-5466-ade1-8dc5ac08a6c5",
         "kind": "AnalyticsRule",
-        "version": "4.1.2",
+        "version": "4.2.0",
         "source": {
           "kind": "Solution",
           "name": "Abstract Security for Microsoft Sentinel",

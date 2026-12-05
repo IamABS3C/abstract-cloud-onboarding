@@ -37,7 +37,9 @@ CONNECTOR_DEPLOYMENT = "abstract-playbook-connector"
 
 PACKAGE_ID = "ffb59bbb-ab7c-5964-8c86-22d7b5df331b"        # same package id as the content pack: this supersedes it
 SOLUTION_ID = "abstractsecurity.abstract-security-sentinel"
-VERSION = "4.1.2"
+# Round 7: 4.2.0. Every item's text changed (help text rewrite), Verdict and Enrich changed, High or Critical is deduplicated
+# and the playbook automation rules moved. The version is checked against content/ReleaseNotes.md (test_rerun_contract.py).
+VERSION = "4.2.0"
 NAME = "Abstract Security for Microsoft Sentinel"
 NS = uuid.UUID("6f0b6b8e-5d2a-4c1e-9a55-2f0c5e1b7a10")      # namespace for the new content ids
 # One tabbed workbook (content/workbooks/hub.py) replaces Pipeline Overview, Value & ROI, Data Health and Cost by Table.
@@ -87,6 +89,11 @@ AUTOMATION_ORDER_OFFSET = {"d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f": 0, "e4f5a6b7-
 AUTOMATION_ORDER_DEFAULT = 900
 PLAYBOOK_AUTOMATION_RES: list = []   # filled by build(): the two playbook automation rules and their metadata
 PLAYBOOK_AUTOMATION_OUT = HERE / "content" / "playbook-automation.json"
+
+# Round 7: each rule may later carry a second output, a Microsoft Defender XDR custom detection (research M1, V2, M9; the
+# next round). The model is ready for it: a variant per rule id, off (None) for every rule until it is built. A variant will
+# hold {"query", "frequency", "entityMapping", "impactedAssets"}. Nothing reads a variant yet.
+DEFENDER_VARIANTS: dict[str, dict | None] = {}
 
 # Health rules (new content, built from the High or Critical rule like the finding rule). They watch the pipeline, not
 # threats, so they stay out of RULE_QUERIES: the tag, Verdict and Tune-at-source automation rules never act on them.
@@ -472,6 +479,10 @@ def build():
                     "location": "[parameters('workspaceLocation')]", "properties": copy.deepcopy(live["properties"])}
             tmpl["properties"]["enabled"] = False
             live["properties"]["enabled"] = f"[contains(parameters('enabledAnalyticsRules'), '{RULE_KEYS[cid]}')]"
+            # Microsoft's way (research M4/P11): the active rule records the rule template and version it came from, so
+            # Sentinel shows "update available" when a later package ships a newer template.
+            live["properties"]["alertRuleTemplateName"] = cid
+            live["properties"]["templateVersion"] = VERSION
             add_item("AnalyticsRule", cid, p["displayName"], [live], f"AnalyticsRule-{cid}", pid,
                      "[parameters('deployAnalyticsRules')]",
                      [tmpl, metadata("AnalyticsRule", cid,
@@ -603,6 +614,8 @@ def build():
              "kind": "Scheduled", "location": "[parameters('workspaceLocation')]", "properties": copy.deepcopy(fp)}
     fr_live = copy.deepcopy(fr)
     fr_live["properties"]["enabled"] = f"[contains(parameters('enabledAnalyticsRules'), '{RULE_KEYS[FINDING_RULE_ID]}')]"
+    fr_live["properties"]["alertRuleTemplateName"] = FINDING_RULE_ID
+    fr_live["properties"]["templateVersion"] = VERSION
     add_item("AnalyticsRule", FINDING_RULE_ID, fp["displayName"], [fr_live], f"AnalyticsRule-{FINDING_RULE_ID}", fpid,
              "[parameters('deployAnalyticsRules')]",
              [ftmpl, metadata("AnalyticsRule", FINDING_RULE_ID, f"[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '{FINDING_RULE_ID}')]",
@@ -626,6 +639,8 @@ def build():
                  "kind": "Scheduled", "location": "[parameters('workspaceLocation')]", "properties": copy.deepcopy(rp)}
         hr_live = copy.deepcopy(rr)
         hr_live["properties"]["enabled"] = f"[contains(parameters('enabledAnalyticsRules'), '{hr['key']}')]"
+        hr_live["properties"]["alertRuleTemplateName"] = hr['id']
+        hr_live["properties"]["templateVersion"] = VERSION
         add_item("AnalyticsRule", hr["id"], rp["displayName"], [hr_live], f"AnalyticsRule-{hr['id']}", hpid,
                  "[parameters('deployAnalyticsRules')]",
                  [htmpl, metadata("AnalyticsRule", hr["id"], f"[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '{hr['id']}')]",

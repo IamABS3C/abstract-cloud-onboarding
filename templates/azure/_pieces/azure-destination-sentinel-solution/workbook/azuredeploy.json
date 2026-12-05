@@ -64,7 +64,7 @@
         "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), 'ASim_AbstractEvent')]",
         "contentId": "a747a581-030c-585b-b7fe-0d56a851727b",
         "kind": "Parser",
-        "version": "4.1.2",
+        "version": "4.2.0",
         "source": {
           "kind": "Solution",
           "name": "Abstract Security for Microsoft Sentinel",
@@ -108,7 +108,7 @@
         "parentId": "[resourceId('Microsoft.Insights/workbooks', guid(parameters('workspace'),'8035733e-31c0-5561-b0b0-121fafff0c54'))]",
         "contentId": "8035733e-31c0-5561-b0b0-121fafff0c54",
         "kind": "Workbook",
-        "version": "4.1.2",
+        "version": "4.2.0",
         "source": {
           "kind": "Solution",
           "name": "Abstract Security for Microsoft Sentinel",
@@ -152,7 +152,7 @@
         "parentId": "[resourceId('Microsoft.Insights/workbooks', guid(parameters('workspace'),'92def374-f80c-5711-8a69-b6f73b6e486e'))]",
         "contentId": "92def374-f80c-5711-8a69-b6f73b6e486e",
         "kind": "Workbook",
-        "version": "4.1.2",
+        "version": "4.2.0",
         "source": {
           "kind": "Solution",
           "name": "Abstract Security for Microsoft Sentinel",
@@ -196,7 +196,7 @@
         "parentId": "[resourceId('Microsoft.Insights/workbooks', guid(parameters('workspace'),'e6ac7df5-deb4-5021-bcfa-4407638d801c'))]",
         "contentId": "e6ac7df5-deb4-5021-bcfa-4407638d801c",
         "kind": "Workbook",
-        "version": "4.1.2",
+        "version": "4.2.0",
         "source": {
           "kind": "Solution",
           "name": "Abstract Security for Microsoft Sentinel",
@@ -240,7 +240,7 @@
         "parentId": "[resourceId('Microsoft.Insights/workbooks', guid(parameters('workspace'),'59e94ace-6acd-5732-a851-b59b4736b6f0'))]",
         "contentId": "59e94ace-6acd-5732-a851-b59b4736b6f0",
         "kind": "Workbook",
-        "version": "4.1.2",
+        "version": "4.2.0",
         "source": {
           "kind": "Solution",
           "name": "Abstract Security for Microsoft Sentinel",
