@@ -179,6 +179,9 @@ LEAN_PARAMS = {"type": 9, "name": "parameters", "content": {"version": "KqlParam
                "resourceType": RES, "parameters": SUB_WS_TIME + [
     _p("PricePerGB", "Analytics price per GB (USD)", 1, isRequired=True, value=str(ANALYTICS_PRICE),
        description=f"Modelled. Default: pay-as-you-go Analytics at list price ({PRICE_SOURCE}). Set your own after discounts."),
+    # Round 7 (review finding 8): the cost and assessment tabs gate their guidance banners on Guidance, which only the
+    # Operations and Detection workbooks declared, so 11 banners could never show.
+    next(p for p in hub.PARAMS["content"]["parameters"] if p["name"] == "Guidance"),
 ]}}
 COST_PARAMS = json.loads(json.dumps(LEAN_PARAMS))
 COST_PARAMS["content"]["parameters"] += [

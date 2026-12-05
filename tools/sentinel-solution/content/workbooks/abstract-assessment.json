@@ -182,6 +182,17 @@
             "isRequired": true,
             "value": "4.3",
             "description": "Modelled. Default: pay-as-you-go Analytics at list price (Azure Retail Prices API, eastus, retrieved 2026-11-08). Set your own after discounts."
+          },
+          {
+            "version": "KqlParameterItem/1.0",
+            "name": "Guidance",
+            "label": "Show guidance",
+            "type": 10,
+            "isRequired": true,
+            "jsonData": "[{\"value\": \"Yes\", \"label\": \"Yes\", \"selected\": true}, {\"value\": \"No\", \"label\": \"No\"}]",
+            "typeSettings": {
+              "showDefault": false
+            }
           }
         ]
       }

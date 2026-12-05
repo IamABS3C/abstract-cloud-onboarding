@@ -123,7 +123,8 @@ param excludeAsimFromAbstractTable bool = false
 @description('Names a second custom table, on the Auxiliary (data lake) plan, for events nothing alerts on. lakeCategories chooses what goes there. The deployment creates the table and adds one dataflow to the rule. The name must end in _CL, for example AbstractLake_CL. Lake rows cost about 0.15 USD per GB (eastus list price) against about 4.30 in Analytics. We recommend it for high-volume, low-alert data, because rules, ASIM parsers and this content do not run on lake rows. The /query API returns no rows for them: use /search or a KQL job. Empty, the default, leaves the lake off. Clearing it later does not delete the table.')
 param lakeTableName string = ''
 
-@description('Chooses the Abstract Common Schema event categories sent to the lake table instead of AbstractEventLogs_CL. An event matches when its event.category contains one of them, for example [\'network\', \'dns\']. Events an ASIM dataflow takes never go to the lake. We recommend categories no analytics rule reads, so the detections keep their data. You find the categories in Abstract, in the event.category field of the events you route. Empty, the default, leaves the lake route off.')
+@description('Chooses the Abstract Common Schema event categories sent to the lake table instead of AbstractEventLogs_CL. An event matches when its event.category contains one of them, for example [\'network\', \'dns\']. Events an ASIM dataflow takes never go to the lake. We recommend categories no analytics rule reads, so the detections keep their data. You find the categories in Abstract, in the event.category field of the events you route. Empty, the default, leaves the lake route off. At most 20, because each one lengthens the rule\'s transformation and Azure caps it at 15,360 characters: the deployment stops with a clear message before Azure would refuse it.')
+@maxLength(20)
 param lakeCategories array = []
 
 @description('Sets the total retention of the lake table in days, 30 to 4383. It applies when the lake route is on, and is ignored otherwise. Keep the default, 365, unless your retention policy sets another value, because lake retention is billed per GB per month at the data lake rate. Shortening it later deletes data older than the new value.')
@@ -193,6 +194,9 @@ param deployPlaybooks bool = true
 
 @description('Installs the automation rules Run ASTRO Verdict and Tune at source, on or off as enableAutomationRules says. It needs deployPlaybooks. Azure Security Insights (app 98785600-1bb7-4fb9-b9fa-19afe2c8a360) must also hold Microsoft Sentinel Automation Contributor on this resource group, granted about 10 minutes earlier. Leave it off until that role is granted, because without it the deployment fails with Missing required permissions for Microsoft Sentinel on the playbook resource. You check the grant under this group > Access control (IAM). The default is false.')
 param deployPlaybookAutomationRules bool = false
+
+@description('Installs the Abstract Security (API connector) data connector into Content hub: its connector page and its content templates. It creates no table, no Data Collection Rule and no poller at deployment. Those appear when someone opens the connector under Data connectors and selects Connect with an Abstract API key: then Microsoft runs a poller that writes Abstract insights, rules, volume and response times into AbstractInsights_CL, AbstractRules_CL, AbstractVolume_CL and AbstractMttx_CL. Keep it on, so the connector is ready when you want those tables. Turning it off later does not remove it. The default is true.')
+param deployApiConnector bool = true
 
 @description('Grants Microsoft Sentinel Automation Contributor on this resource group to Azure Security Insights, the Microsoft Sentinel service principal (app 98785600-1bb7-4fb9-b9fa-19afe2c8a360). Sentinel needs this role to run a playbook from an automation rule, ours or your own. It creates one role assignment with a fixed name, so a rerun updates it rather than adding another. It needs sentinelAutomationPrincipalId and an account with Owner or User Access Administrator on this resource group. We recommend it when you have that right, because the automation rules cannot start the playbooks without it. If the role is already assigned by another assignment, the deployment stops with RoleAssignmentExists, so leave it off then. The default is false.')
 param grantSentinelAutomationRole bool = false
@@ -525,6 +529,7 @@ module content 'content/content.json' = if (deployContent) {
     deployPlaybooks: deployPlaybooks
     deployAutomationRules: deployAutomationRules
     enabledAnalyticsRules: checkedEnabledAnalyticsRules
+    deployApiConnector: deployApiConnector
     automationRuleOrder: automationRuleOrder
     // Round 7 (lab evidence 550): the key goes on each playbook's Abstract connection in the same write that creates it,
     // so a rerun never leaves the connections without a key, and a failure later in the deployment cannot either.

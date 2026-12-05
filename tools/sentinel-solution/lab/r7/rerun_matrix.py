@@ -20,7 +20,8 @@ without being asked for (rule enabled state and severity, retention, plans), API
 assignments that differ only by name (a duplicate grant), deleted Key Vaults holding a name the template wants, and
 deployment scripts that ran again.
 
-Secure parameters are never real: '@dummy' sends a fixed placeholder that the lab never uses. Scratch resource groups
+Secure parameters: '@dummy' sends a fixed placeholder; '@keychain:<account>' reads a real key from the macOS keychain
+inside this process and sends it in the request body only (never a file, a command line or the evidence). Scratch resource groups
 only; the lab's read-only group is refused. Standard library and the az CLI (for a token) only.
 """
 from __future__ import annotations
@@ -122,6 +123,9 @@ def load_params(step, ctx):
     for k, v in list(params.items()):                      # @principal: the stand-in identity's object id
         if v == "@principal":
             params[k] = ctx.get("principal", "")
+        if v == "@pbsecret":                                 # what the piece form sends: the installed playbook's value
+            st, wf = arm("GET", f"{rg_path(ctx['rg'])}/providers/Microsoft.Logic/workflows/Abstract-Verdict?api-version=2019-05-01")
+            params[k] = (((wf.get("properties") or {}).get("parameters") or {}).get("keyVaultSecretUri") or {}).get("value", "")
         if v == "@workspace":
             wss = list_all(f"{rg_path(ctx['rg'])}/providers/Microsoft.OperationalInsights/workspaces?api-version=2022-10-01")
             params[k] = wss[0]["name"] if isinstance(wss, list) and wss else ""
@@ -131,7 +135,13 @@ def load_params(step, ctx):
 def deploy(rg, name, template, params, secrets):
     body_params = {k: {"value": v} for k, v in params.items()}
     for k, v in secrets.items():
-        body_params[k] = {"value": DUMMY if v == "@dummy" else v}
+        if v.startswith("@keychain:"):           # a real key, read here and sent in the request body only
+            kc = subprocess.run(["security", "find-generic-password", "-a", v.split(":", 1)[1], "-w"], capture_output=True, text=True)
+            if kc.returncode != 0 or not kc.stdout.strip():
+                sys.exit(f"keychain account {v.split(':', 1)[1]} not readable")
+            body_params[k] = {"value": kc.stdout.strip()}
+        else:
+            body_params[k] = {"value": DUMMY if v == "@dummy" else v}
     tparams = template.get("parameters", {})
     body_params = {k: v for k, v in body_params.items() if k in tparams}   # pieces take fewer parameters
     dep = f"{rg_path(rg)}/providers/Microsoft.Resources/deployments/{name}?api-version=2021-04-01"

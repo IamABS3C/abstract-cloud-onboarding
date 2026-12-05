@@ -93,12 +93,12 @@ PARTS_BY_CHOICE = {"dataplane": {"dp"}, "content": {"ct"}, "dataplane-content": 
                    "everything": {"dp", "ct"}}
 # Controls hidden until "Show every setting": tuning a first install does not need. Each output that reads one is sent as
 # the template default while it is hidden, so a hidden control can never change what is deployed.
-ADVANCED = {"workspaceRetentionDays", "tags", "customTablePlan", "customTableRetentionDays", "enableDcrErrorLogs",
+ADVANCED = {"deployApiConnector", "workspaceRetentionDays", "tags", "customTablePlan", "customTableRetentionDays", "enableDcrErrorLogs",
             "lakeRetentionDays", "excludeNativeVendorsFromAsim", "deployDataConnectors", "deployParsers",
             "deployHuntingQueries", "deployWorkbooks", "deployAutomationRules", "baseUrlChoice",
             "lookbackHours", "apiKeySecretName", "destKeySecretName", "destBaseUrlChoice"}
 # Output -> the advanced control it reads (outputs that read only advanced controls fall back to the template default).
-ADVANCED_OUTPUTS = {"workspaceRetentionDays", "tags", "customTablePlan", "customTableRetentionDays", "enableDcrErrorLogs",
+ADVANCED_OUTPUTS = {"deployApiConnector", "workspaceRetentionDays", "tags", "customTablePlan", "customTableRetentionDays", "enableDcrErrorLogs",
                     "lakeRetentionDays", "deployDataConnectors", "deployParsers",
                     "deployHuntingQueries", "deployWorkbooks", "deployAutomationRules",
                     "abstractBaseUrl", "lookbackHours", "keyVaultSecretName"}
@@ -853,6 +853,10 @@ def build() -> tuple[list, list, dict, str]:
         blocker("lakeNoCategoryBlock", "Pick a category", "Pick at least one category, or type one under Other categories. "
                 "With none, the lake route is not created and nothing goes to the lake.",
                 f"[and({lake_on}, empty({lake_cats}))]", placeholder="Pick at least one category, or type one under Other categories."),
+        # Round 7: the template refuses more than 20 categories (Azure caps a transformation at 15,360 characters).
+        blocker("lakeTooManyBlock", "Too many categories", "Pick 20 categories or fewer. Each one lengthens the rule's "
+                "transformation, and Azure refuses one over 15,360 characters.",
+                f"[and({lake_on}, greater(length({lake_cats}), 20))]", placeholder="Pick 20 categories or fewer."),
         dropdown("lakeRetentionDays", "Total retention of the lake table",
                  TOOLTIP["lakeRetentionDays"],
                  days([30, 90, 180, 365, 730, 1095, 1825, 2555, 3650, 4383]), default="365 days (1 year)",
@@ -1048,6 +1052,8 @@ def build() -> tuple[list, list, dict, str]:
                        f"parse('[]')), (r) => and(equals(r.name, '{rid}'), coalesce(r.properties.enabled, false))))), "
                        f"not(contains(coalesce(steps('content').enabledAnalyticsRules, parse('[]')), '{key}')))]")
           for key, rid, title in RULES_FOR_RESET],
+        checkbox("deployApiConnector", "Data connector: Abstract Security (API connector)",
+                 TOOLTIP["deployApiConnector"]),
         checkbox("deployHuntingQueries", "Hunting queries (4)",
                  TOOLTIP["deployHuntingQueries"]),
         checkbox("deployWorkbooks", "Workbook: Abstract Security for Microsoft Sentinel",
@@ -1505,6 +1511,7 @@ def build() -> tuple[list, list, dict, str]:
         "deployParsers": "[steps('content').deployParsers]",
         "deployAnalyticsRules": "[steps('content').deployAnalyticsRules]",
         "deployHuntingQueries": "[steps('content').deployHuntingQueries]",
+        "deployApiConnector": "[steps('content').deployApiConnector]",
         "deployWorkbooks": "[steps('content').deployWorkbooks]",
         "deployAutomationRules": "[steps('content').deployAutomationRules]",
         "enabledAnalyticsRules": "[if(steps('content').deployAnalyticsRules, coalesce(steps('content').enabledAnalyticsRules, parse('[]')), parse('[]'))]",

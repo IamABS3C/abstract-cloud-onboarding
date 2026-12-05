@@ -467,7 +467,7 @@ def playbook_template(name):
     params = {
         "PlaybookName": {"type": "string", "defaultValue": name},
         "abstractVendorAccountId": {"type": "string"},
-        "keyVaultSecretUri": {"type": "string", "metadata": {"description": "Key Vault secret URI of the Abstract API key (with ?api-version). Read at run time with the playbook's managed identity."}},
+        "keyVaultSecretUri": {"type": "string", "metadata": {"description": "Key Vault secret URI of the Abstract API key (with ?api-version). The playbook calls Abstract when it is set; it does not read the secret. The key is on the playbook's Abstract connection, written from Key Vault at deployment, so after rotating the secret run the deployment again."}},
         **extra,
         "connectorName": {"type": "string", "defaultValue": CONNECTOR_NAME},
         "location": {"type": "string", "metadata": {"description": "Region of the playbook's Logic App and API connections."}},

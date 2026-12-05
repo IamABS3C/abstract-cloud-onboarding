@@ -383,6 +383,14 @@
                 }
               },
               {
+                "name": "deployApiConnector",
+                "type": "Microsoft.Common.CheckBox",
+                "label": "Data connector: Abstract Security (API connector)",
+                "defaultValue": true,
+                "toolTip": "Installs the Abstract Security (API connector) data connector page and its content templates. No table, rule or poller is created now. They appear when you open the connector and select Connect with an Abstract API key. Keep it on, so the connector is ready when you want Abstract insights and rule data in Sentinel. Once connected, Microsoft polls the Abstract API on a schedule and the four Abstract*_CL tables are billed as Analytics data.",
+                "visible": "[equals(basics('depth'), 'all')]"
+              },
+              {
                 "name": "deployHuntingQueries",
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Hunting queries (4)",
@@ -1638,6 +1646,7 @@
       "deployParsers": "[if(equals(basics('depth'), 'all'), steps('content').on_content.deployParsers, bool('true'))]",
       "deployAnalyticsRules": "[steps('content').on_content.deployAnalyticsRules]",
       "deployHuntingQueries": "[if(equals(basics('depth'), 'all'), steps('content').on_content.deployHuntingQueries, bool('true'))]",
+      "deployApiConnector": "[if(equals(basics('depth'), 'all'), steps('content').on_content.deployApiConnector, bool('true'))]",
       "deployWorkbooks": "[if(equals(basics('depth'), 'all'), steps('content').on_content.deployWorkbooks, bool('true'))]",
       "deployAutomationRules": "[if(equals(basics('depth'), 'all'), steps('content').on_content.deployAutomationRules, bool('true'))]",
       "enabledAnalyticsRules": "[if(steps('content').on_content.deployAnalyticsRules, coalesce(steps('content').on_content.enabledAnalyticsRules, parse('[]')), parse('[]'))]",

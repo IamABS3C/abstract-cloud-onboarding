@@ -1551,6 +1551,23 @@
                 "visible": "[and(steps('lake').on_lake.enableLake, empty(parse(if(empty(filter(split(replace(coalesce(steps('lake').on_lake.lakeCategoriesOther, ''), ' ', ''), ','), (c) => not(empty(c)))), string(coalesce(steps('lake').on_lake.lakeCategories, parse('[]'))), if(empty(coalesce(steps('lake').on_lake.lakeCategories, parse('[]'))), string(filter(split(replace(coalesce(steps('lake').on_lake.lakeCategoriesOther, ''), ' ', ''), ','), (c) => not(empty(c)))), replace(concat(string(coalesce(steps('lake').on_lake.lakeCategories, parse('[]'))), string(filter(split(replace(coalesce(steps('lake').on_lake.lakeCategoriesOther, ''), ' ', ''), ','), (c) => not(empty(c))))), '][', ','))))))]"
               },
               {
+                "name": "lakeTooManyBlock",
+                "type": "Microsoft.Common.TextBox",
+                "label": "Too many categories",
+                "toolTip": "Pick 20 categories or fewer. Each one lengthens the rule's transformation, and Azure refuses one over 15,360 characters.",
+                "placeholder": "Pick 20 categories or fewer.",
+                "constraints": {
+                  "required": true,
+                  "validations": [
+                    {
+                      "isValid": "[equals(1, 2)]",
+                      "message": "Pick 20 categories or fewer. Each one lengthens the rule's transformation, and Azure refuses one over 15,360 characters."
+                    }
+                  ]
+                },
+                "visible": "[and(steps('lake').on_lake.enableLake, greater(length(parse(if(empty(filter(split(replace(coalesce(steps('lake').on_lake.lakeCategoriesOther, ''), ' ', ''), ','), (c) => not(empty(c)))), string(coalesce(steps('lake').on_lake.lakeCategories, parse('[]'))), if(empty(coalesce(steps('lake').on_lake.lakeCategories, parse('[]'))), string(filter(split(replace(coalesce(steps('lake').on_lake.lakeCategoriesOther, ''), ' ', ''), ','), (c) => not(empty(c)))), replace(concat(string(coalesce(steps('lake').on_lake.lakeCategories, parse('[]'))), string(filter(split(replace(coalesce(steps('lake').on_lake.lakeCategoriesOther, ''), ' ', ''), ','), (c) => not(empty(c))))), '][', ','))))), 20))]"
+              },
+              {
                 "name": "lakeRetentionDays",
                 "type": "Microsoft.Common.DropDown",
                 "label": "Total retention of the lake table",

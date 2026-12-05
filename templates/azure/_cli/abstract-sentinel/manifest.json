@@ -441,7 +441,7 @@
    "what": "The full template with the choices in your settings: Azure resources, content and playbooks, the same as the portal form.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "715ef3c9aa258df979a78ff6d3b85382fdf3ecef916d292f2c5ded1bdc313110",
+   "sha256": "9b96b3564ea3d207ac7d80eb97a52ba5322a1287ede4abef6d542a35068378f5",
    "deployment": "azure-destination-sentinel-solution",
    "inputs": [],
    "own": [
@@ -789,6 +789,13 @@
      "description": ""
     },
     {
+     "name": "deployApiConnector",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "description": ""
+    },
+    {
      "name": "grantSentinelAutomationRole",
      "type": "bool",
      "default": false,
@@ -974,7 +981,7 @@
    "what": "The Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule with its transformations, and the vendor, ASIM and lake routes in your settings.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "715ef3c9aa258df979a78ff6d3b85382fdf3ecef916d292f2c5ded1bdc313110",
+   "sha256": "9b96b3564ea3d207ac7d80eb97a52ba5322a1287ede4abef6d542a35068378f5",
    "deployment": "abstract-sentinel-intake",
    "inputs": [],
    "own": [
@@ -1287,6 +1294,13 @@
      "description": ""
     },
     {
+     "name": "deployApiConnector",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "description": ""
+    },
+    {
      "name": "grantSentinelAutomationRole",
      "type": "bool",
      "default": false,
@@ -1472,7 +1486,7 @@
    "what": "The data connector page, the ASim_AbstractEvent parser, analytics rules (installed off), hunting queries, the workbook and the incident-labelling automation rule.",
    "needs": "Contributor on the resource group, and the Data collection item installed.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "715ef3c9aa258df979a78ff6d3b85382fdf3ecef916d292f2c5ded1bdc313110",
+   "sha256": "9b96b3564ea3d207ac7d80eb97a52ba5322a1287ede4abef6d542a35068378f5",
    "deployment": "abstract-sentinel-content",
    "inputs": [],
    "own": [
@@ -1808,6 +1822,13 @@
      "name": "deployPlaybookAutomationRules",
      "type": "bool",
      "default": false,
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "deployApiConnector",
+     "type": "bool",
+     "default": true,
      "required": false,
      "description": ""
     },
@@ -4505,7 +4526,7 @@
    "what": "Installs the four Abstract workbooks, linked to each other: Operations, Detection & Response, Cost & Value, and Discovery & Assessment. It also installs the parser that Operations and Detection & Response read. A workbook queries data when opened and costs nothing otherwise.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/workbook/azuredeploy.json",
-   "sha256": "5daa604e06d89b14906f535016d2393a8020daad3f003244ddb84ccb168f45f4",
+   "sha256": "a96477217a01ad04301b3252121a9e1e46e0773c89dff613f163f712d684e67e",
    "deployment": "abstract-piece-workbook",
    "inputs": [
     "workspace"
@@ -4560,7 +4581,7 @@
    "what": "Workbook on whether Abstract data is arriving and healthy: ingestion delay, Data Collection Rule errors, connector, rule and playbook health, and the Abstract destination. It reads the ASim_AbstractEvent parser. It queries data when opened and costs nothing otherwise. Tabs: Data arriving, Connectors & automation, Abstract destination, Abstract sources, What Abstract delivered, Compare workspaces. Its links to the other three workbooks open once they are installed too.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/workbook-operations/azuredeploy.json",
-   "sha256": "e16b77cb8c9ab4917d97ed7f53b7be7830ee39d85e1e1b841bf19bb6c0bd1785",
+   "sha256": "844d8f6e50ff2e41de3956346f310e9ad7ee16952d1f393238ae9b8ac0e1578f",
    "deployment": "abstract-piece-workbook-operations",
    "inputs": [
     "workspace"
@@ -4670,7 +4691,7 @@
    "what": "Workbook on cost and value: billable volume, table plans and retention, duplicate data, commitment tiers, routing options, scenarios and a comparison of Abstract and Sentinel. It queries data when opened and costs nothing otherwise. Tabs: Billable volume, Plans & retention, Duplicate data, Automation cost, Commitment tier, Routing options, Scenarios, Abstract and Sentinel. Its links to the other three workbooks open once they are installed too.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/workbook-cost-value/azuredeploy.json",
-   "sha256": "86ef3d8001cb68e665f05d8fa2dfbb8b6b0ef36017c270e0d2a968cc24d33196",
+   "sha256": "3f887f83bd242438fd217ab7a44a1119fd748c307ae8cfcb400233a3f56bccab",
    "deployment": "abstract-piece-workbook-cost-value",
    "inputs": [
     "workspace"
@@ -4711,7 +4732,7 @@
    "what": "Workbook that assesses a Sentinel workspace: inventory, a SOC scorecard and portability. It works on any Sentinel workspace, with or without Abstract data. It queries data when opened and costs nothing otherwise. Tabs: Inventory, SOC scorecard, Portability. Its links to the other three workbooks open once they are installed too.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/workbook-discovery-assessment/azuredeploy.json",
-   "sha256": "44124a56abdb937b2a758691701ebdc36cc80b94c85295c658ce7d3d9b4ff0b8",
+   "sha256": "4ecd61f71a89415ae3459573200982717badb688814bee1b2c4e9b0cb6019447",
    "deployment": "abstract-piece-workbook-discovery-assessment",
    "inputs": [
     "workspace"

@@ -4,7 +4,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/../../../.."
 PY=.venv/bin/python
+$PY tools/sentinel-solution/content/workbooks/suite.py >/dev/null
+$PY tools/sentinel-solution/content/workbooks/hub.py >/dev/null
+$PY tools/sentinel-solution/content/workbooks/hub.py --pack >/dev/null || echo "hub --pack failed"
 $PY tools/sentinel-solution/build_content.py >/dev/null
+$PY tools/sentinel-solution/build_items.py >/dev/null
 $PY -m tools.templates generate >/dev/null
 $PY tools/sentinel-solution/form/build_forms.py >/dev/null
 $PY tools/sentinel-solution/pieces/build_pieces.py >/dev/null

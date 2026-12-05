@@ -113,7 +113,8 @@ param asimExcludeKql string = ''
 @description('Name of a second custom table on the Auxiliary (lake-only) plan, for events nothing in Sentinel reads, for example AbstractLake_CL. Empty (default) turns the lake route off. Lake rows cost data lake ingestion and processing (about 0.15 USD per GB at eastus list price against 4.30 in the analytics tier) and are searchable with KQL in the data lake, but analytics rules, ASIM parsers and custom detections do not run on them.')
 param lakeTableName string = ''
 
-@description('ACS event categories to send to the lake table instead of the Abstract table, for example [\'network\', \'dns\']. An event matches when its event.category contains one of them. Events an ASIM dataflow takes never go to the lake. Empty (default) turns the lake route off.')
+@description('ACS event categories to send to the lake table instead of the Abstract table, for example [\'network\', \'dns\']. An event matches when its event.category contains one of them. Events an ASIM dataflow takes never go to the lake. Empty (default) turns the lake route off. At most 20; each adds to the rule\'s transformation, which Azure caps at 15,360 characters.')
+@maxLength(20)
 param lakeCategories array = []
 
 @description('Total retention of the lake table in days (30 to 4383).')
@@ -228,6 +229,10 @@ var transformBody = substring(effectiveTransformKql, length('source\n'))
 // What the catch-all drops: what the ASIM routes take (store-once), the lake's events, and the lane events (store-once).
 var catchAllDrop = join(concat(excludeAsim ? [asimAny] : [], lakeEnabled ? ['_lake'] : [], excludeLane ? ['_lane'] : []), ' or ')
 var catchAllTransformKql = needsSelection ? 'source\n${join(selectionParts, '\n')}\n| where not(${catchAllDrop})\n| project-away ${join(selectionColumns, ', ')}\n${transformBody}' : effectiveTransformKql
+// Azure refuses a dataflow whose transformation is longer than 15,360 characters (Azure Monitor service limits). Round 7:
+// the main flow and the lake flow grow with lakeCategories and the store-once selection, so check them here.
+var transformLimit = 15360
+var checkedCatchAllTransformKql = length(catchAllTransformKql) > transformLimit ? fail('The Abstract table\'s transformation would be ${length(catchAllTransformKql)} characters; Azure allows ${transformLimit}. Use fewer lakeCategories, ASIM schemas or vendor tables on this rule.') : catchAllTransformKql
 var lakeTransformKql = 'source\n${join(selectionParts, '\n')}\n| where _lake\n| project-away ${join(selectionColumns, ', ')}\n${transformBody}'
 var lakeStreamName = 'Custom-${lakeTableName}'
 var lakeFlows = lakeEnabled ? [
@@ -238,7 +243,7 @@ var lakeFlows = lakeEnabled ? [
     destinations: [
       logAnalyticsDestinationName
     ]
-    transformKql: lakeTransformKql
+    transformKql: length(lakeTransformKql) > transformLimit ? fail('The lake table\'s transformation would be ${length(lakeTransformKql)} characters; Azure allows ${transformLimit}. Use fewer lakeCategories.') : lakeTransformKql
     outputStream: lakeStreamName
   }
 ] : []
@@ -408,7 +413,7 @@ resource dcr 'Microsoft.Insights/dataCollectionRules@2024-03-11' = {
         destinations: [
           logAnalyticsDestinationName
         ]
-        transformKql: catchAllTransformKql
+        transformKql: checkedCatchAllTransformKql
         outputStream: streamName
       }
     ], asimFlows, lakeFlows, extraFlows)
