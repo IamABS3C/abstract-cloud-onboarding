@@ -6850,8 +6850,8 @@
         "cli": "./Install-AbstractSentinel.ps1  |  ./Install-AbstractSentinel.ps1 -Level Advanced"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/scripts/Install-AbstractSentinel.ps1, byte for byte",
-      "sha256": "bd36932a3ba6dd695fef369afdbdf788884eaf1e9ae569adb8527b1bf90411ad",
-      "bytes": 98197,
+      "sha256": "347ba3ec28a421684692f666d759576d7805f47030a3402c3582848c6cf9add7",
+      "bytes": 98227,
       "shell_placeholders": [],
       "used_by": [
         "template-deploy"
@@ -7360,8 +7360,8 @@
         "cli": "Not used by the command line."
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/createUiDefinition.json, byte for byte",
-      "sha256": "afa89a53b88f03bc5bba4ed2e4f40b0cee28c64667e5045ffa76ac59268f5cd0",
-      "bytes": 424098,
+      "sha256": "d1625f6120d7d0110656c047b1fd2c72a5788a966459940cd13fd84c8df4e6fb",
+      "bytes": 424315,
       "shell_placeholders": [],
       "used_by": [
         "template-deploy"

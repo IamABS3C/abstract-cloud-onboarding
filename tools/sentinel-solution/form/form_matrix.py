@@ -104,7 +104,7 @@ DEST = {'app.on_app.createAbstractDestination': True, 'app.on_app.destKeyMode': 
 APP_SCRIPT = {'app.on_app.appMode': 'script',
               'app.on_app.appIdentityId': '/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/fake/providers/Microsoft.ManagedIdentity/userAssignedIdentities/fake-id'}
 EXISTING_POLICY_VAULT = {'value': [{'name': 'auditkvpolicy', 'location': 'eastus', 'properties': {'enableRbacAuthorization': False}},
-                                   {'name': 'auditkvrbac', 'location': 'eastus', 'properties': {'enableRbacAuthorization': True}}]}
+                                   {'name': 'auditkvrbac', 'location': 'eastus', 'properties': {'enableRbacAuthorization': True, 'enabledForTemplateDeployment': True}}]}
 
 C = {}
 def combo(name, note, **kw):

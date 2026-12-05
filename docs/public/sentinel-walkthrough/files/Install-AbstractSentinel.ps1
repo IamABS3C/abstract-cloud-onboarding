@@ -107,7 +107,7 @@ $script:ParameterGroups = @'
     "keyVaultName", "keyVaultNameSuffix", "keyVaultSecretName", "grantPlaybookRoles", "grantPlaybookResponder",
     "grantPlaybookSecretsUser", "createAbstractDestination", "abstractDestinationName", "abstractDestinationActive",
     "abstractIntegrationId", "abstractClientId", "abstractClientSecret", "abstractClientSecretUri",
-    "grantSentinelAutomationRole", "sentinelAutomationPrincipalId", "keepAbstractConnections"]}
+    "grantSentinelAutomationRole", "sentinelAutomationPrincipalId", "keepAbstractConnections", "keepAbstractConnectionsFor"]}
 ]
 '@ | ConvertFrom-Json
 

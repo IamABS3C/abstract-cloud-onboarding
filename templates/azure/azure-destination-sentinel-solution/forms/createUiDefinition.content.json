@@ -1042,7 +1042,7 @@
                 "type": "Microsoft.Common.OptionsGroup",
                 "label": "Your Abstract API key secret",
                 "defaultValue": "Pick a secret",
-                "toolTip": "Chooses how to find the secret you made yourself. The key itself never enters this deployment. It changes nothing in the vault. The playbooks get the secret's URI, which tells them a key is set. The key itself sits on each playbook's Abstract connection. We recommend Pick a secret, so the URI is copied exactly. Enter the URI suits a vault you cannot list. The deployment cannot read a secret you made, so set the key on each abstractsecurity-<playbook> connection yourself, or the playbooks get HTTP 401.",
+                "toolTip": "Chooses how to find the secret you made yourself. The key itself never enters this deployment. It changes nothing in the vault. The playbooks get the secret's URI as a sign that a key is set. We recommend Pick a secret, so the URI is copied exactly. Enter the URI suits a vault you cannot list. The deployment cannot read a secret you made, so set the key on each abstractsecurity-<playbook> connection yourself, or the playbooks get HTTP 401.",
                 "constraints": {
                   "allowedValues": [
                     {
@@ -1222,7 +1222,7 @@
                 "name": "verdictCloseBenign",
                 "type": "Microsoft.Common.DropDown",
                 "label": "ASTRO Verdict: close benign and false-positive incidents",
-                "toolTip": "Lets the Verdict playbook close an incident whose verdict is benign or a false positive at or above the confidence above. It sets a parameter on Logic app Abstract-Verdict. The playbook closes with the matching classification. Keep what is installed, so a rerun changes nothing. Turn it on once you trust ASTRO's benign verdicts at this confidence, so that no real incident is closed by mistake. Turned on, incidents close with no analyst looking at them. Off, the playbook comments instead.",
+                "toolTip": "Lets the Verdict playbook close an incident whose verdict is benign or a false positive at or above the confidence above. It sets a parameter on Logic app Abstract-Verdict, which closes with the matching classification. Keep what is installed, so a rerun changes nothing. Turn it on once you trust ASTRO's benign verdicts at this confidence, so no real incident closes by mistake. On, incidents close with no analyst looking. Off, the playbook comments instead.",
                 "multiLine": true,
                 "constraints": {
                   "allowedValues": [

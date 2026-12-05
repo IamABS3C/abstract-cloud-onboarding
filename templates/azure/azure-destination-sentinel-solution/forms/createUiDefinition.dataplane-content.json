@@ -744,18 +744,18 @@
                 "name": "destKvTemplateDeploymentBlock",
                 "type": "Microsoft.Common.TextBox",
                 "label": "Key Vault: template deployment is off",
-                "toolTip": "The playbooks' Abstract connections read the key from this vault through a Key Vault reference, which Azure refuses while Azure Resource Manager for template deployment is off. Turn it on under Key vault > Settings > Access configuration and reopen this form, choose 'In a new Key Vault', or clear the playbooks.",
-                "placeholder": "The playbooks' Abstract connections read the key from this vault through a Key Vault reference, which Azure refuses while Azure Resource Manager for template deployment is off. Turn it on under Key vault > Settings > Access configuration and reopen this form, choose 'In a new Key Vault', or clear the playbooks.",
+                "toolTip": "The playbooks' Abstract connections read the key from this vault through a Key Vault reference. Azure refuses that reference while template deployment access is off. Turn on Azure Resource Manager for template deployment under Key vault > Settings > Access configuration, then reopen this form. Or choose 'In a new Key Vault', or clear the playbooks.",
+                "placeholder": "The playbooks' Abstract connections read the key from this vault through a Key Vault reference. Azure refuses that reference while template deployment access is off. Turn on Azure Resource Manager for template deployment under Key vault > Settings > Access configuration, then reopen this form. Or choose 'In a new Key Vault', or clear the playbooks.",
                 "constraints": {
                   "required": true,
                   "validations": [
                     {
                       "isValid": "[equals(1, 2)]",
-                      "message": "The playbooks' Abstract connections read the key from this vault through a Key Vault reference, which Azure refuses while Azure Resource Manager for template deployment is off. Turn it on under Key vault > Settings > Access configuration and reopen this form, choose 'In a new Key Vault', or clear the playbooks."
+                      "message": "The playbooks' Abstract connections read the key from this vault through a Key Vault reference. Azure refuses that reference while template deployment access is off. Turn on Azure Resource Manager for template deployment under Key vault > Settings > Access configuration, then reopen this form. Or choose 'In a new Key Vault', or clear the playbooks."
                     }
                   ]
                 },
-                "visible": "[and(steps('app').on_app.createAbstractDestination, equals(steps('app').on_app.destKeyMode, 'existing'), not(empty(coalesce(steps('app').on_app.destKvExisting, ''))), coalesce(coalesce(first(filter(coalesce(steps('app').on_app.destKvListApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower(coalesce(steps('app').on_app.destKvExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"retention\":0,\"properties\":{\"version\":\"\"}}')).properties.enableRbacAuthorization, bool('false')), not(coalesce(coalesce(first(filter(coalesce(steps('app').on_app.destKvListApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower(coalesce(steps('app').on_app.destKvExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"retention\":0,\"properties\":{\"version\":\"\"}}')).properties.enabledForTemplateDeployment, bool('false'))), coalesce(steps('playbooks').on_playbooks.deployPlaybooks, bool('true')))]"
+                "visible": "[and(steps('app').on_app.createAbstractDestination, equals(steps('app').on_app.destKeyMode, 'existing'), not(empty(coalesce(steps('app').on_app.destKvExisting, ''))), coalesce(coalesce(first(filter(coalesce(steps('app').on_app.destKvListApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower(coalesce(steps('app').on_app.destKvExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"retention\":0,\"properties\":{\"version\":\"\"}}')).properties.enableRbacAuthorization, bool('false')), not(coalesce(coalesce(first(filter(coalesce(steps('app').on_app.destKvListApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower(coalesce(steps('app').on_app.destKvExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"retention\":0,\"properties\":{\"version\":\"\"}}')).properties.enabledForTemplateDeployment, bool('false'))), or(or(equals('dataplane-content', 'content'), equals('dataplane-content', 'dataplane-content'), equals('dataplane-content', 'everything')), and(equals('dataplane-content', 'custom'), bool('false'))), coalesce(steps('playbooks').on_playbooks.deployPlaybooks, bool('true')))]"
               },
               {
                 "name": "destKeySecretName",
@@ -3040,7 +3040,7 @@
                 "type": "Microsoft.Common.OptionsGroup",
                 "label": "Your Abstract API key secret",
                 "defaultValue": "Pick a secret",
-                "toolTip": "Chooses how to find the secret you made yourself. The key itself never enters this deployment. It changes nothing in the vault. The playbooks get the secret's URI, which tells them a key is set. The key itself sits on each playbook's Abstract connection. We recommend Pick a secret, so the URI is copied exactly. Enter the URI suits a vault you cannot list. The deployment cannot read a secret you made, so set the key on each abstractsecurity-<playbook> connection yourself, or the playbooks get HTTP 401.",
+                "toolTip": "Chooses how to find the secret you made yourself. The key itself never enters this deployment. It changes nothing in the vault. The playbooks get the secret's URI as a sign that a key is set. We recommend Pick a secret, so the URI is copied exactly. Enter the URI suits a vault you cannot list. The deployment cannot read a secret you made, so set the key on each abstractsecurity-<playbook> connection yourself, or the playbooks get HTTP 401.",
                 "constraints": {
                   "allowedValues": [
                     {
@@ -3220,7 +3220,7 @@
                 "name": "verdictCloseBenign",
                 "type": "Microsoft.Common.DropDown",
                 "label": "ASTRO Verdict: close benign and false-positive incidents",
-                "toolTip": "Lets the Verdict playbook close an incident whose verdict is benign or a false positive at or above the confidence above. It sets a parameter on Logic app Abstract-Verdict. The playbook closes with the matching classification. Keep what is installed, so a rerun changes nothing. Turn it on once you trust ASTRO's benign verdicts at this confidence, so that no real incident is closed by mistake. Turned on, incidents close with no analyst looking at them. Off, the playbook comments instead.",
+                "toolTip": "Lets the Verdict playbook close an incident whose verdict is benign or a false positive at or above the confidence above. It sets a parameter on Logic app Abstract-Verdict, which closes with the matching classification. Keep what is installed, so a rerun changes nothing. Turn it on once you trust ASTRO's benign verdicts at this confidence, so no real incident closes by mistake. On, incidents close with no analyst looking. Off, the playbook comments instead.",
                 "multiLine": true,
                 "constraints": {
                   "allowedValues": [

@@ -605,6 +605,13 @@ HELP: dict[str, dict] = {
              "rerun with no Key Vault key, when the key was set on the connections by hand. On a new install keep it off.",
         find_it="Azure portal > API connections > abstractsecurity-Abstract-Enrich-Incident",
         example=None, advanced=True),
+    "keepAbstractConnectionsFor": H(
+        label="Keep these playbooks' Abstract connections",
+        help="Names the playbooks whose existing Abstract connection, and the API key on it, stay as they are, for example "
+             "Abstract-Enrich-Incident. The form fills it with each playbook whose connection already exists. It is ignored "
+             "when this deployment stores the key in Key Vault. The default, an empty list, keeps none.",
+        find_it="Azure portal > API connections > abstractsecurity-<playbook>",
+        example='["Abstract-Enrich-Incident"]', advanced=True),
     "lookbackHours": H(
         label="Enrich-incident lookback",
         help="How many hours of Abstract data the Abstract-Enrich-Incident playbook reads around an incident. Raise it "

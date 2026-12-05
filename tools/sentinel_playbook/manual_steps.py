@@ -847,12 +847,13 @@ Invoke-AzRestMethod -Method PUT -Path "$Si/automationRules/d3e4f5a6-7182-5c9d-0e
             "Prerequisite: Microsoft Sentinel Automation Contributor (f4c81013-99ee-4d62-a7ee-b3f1f648599a) on the playbooks' resource group "
             "for the Azure Security Insights app (98785600-1bb7-4fb9-b9fa-19afe2c8a360). grantSentinelAutomationRole grants it, to the object "
             "ID in sentinelAutomationPrincipalId; by hand, grant it before the automation rules.",
-            "On a rerun with no key, keepAbstractConnections leaves each abstractsecurity-<playbook> connection, and its key, as it is.",
+            "On a rerun with no key, keepAbstractConnections leaves each abstractsecurity-<playbook> connection, and its key, as it is; "
+            "keepAbstractConnectionsFor does the same for the playbooks it names.",
         ],
         "settings": ["deployPlaybooks", "deployPlaybookAutomationRules", "enableAutomationRules", "abstractBaseUrl", "abstractVendorAccountId",
                      "keyVaultSecretUri", "lookbackHours", "verdictConfidenceThreshold", "verdictCloseBenign", "grantPlaybookRoles",
                      "grantPlaybookResponder", "grantPlaybookSecretsUser", "grantSentinelAutomationRole",
-                     "sentinelAutomationPrincipalId", "automationRuleOrder", "keepAbstractConnections"],
+                     "sentinelAutomationPrincipalId", "automationRuleOrder", "keepAbstractConnections", "keepAbstractConnectionsFor"],
         "portal": [
             "Microsoft Sentinel › Settings › Settings › Playbook permissions › Configure permissions: tick the resource group › Apply "
             "(grants Microsoft Sentinel Automation Contributor to Azure Security Insights).",

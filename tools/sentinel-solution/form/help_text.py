@@ -646,8 +646,7 @@ HELP: dict[str, dict[str, str]] = {
     },
     "kvMode": {
         "does": "Chooses how to find the secret you made yourself. The key itself never enters this deployment.",
-        "creates": "It changes nothing in the vault. The playbooks get the secret's URI, which tells them a key is set. "
-                   "The key itself sits on each playbook's Abstract connection.",
+        "creates": "It changes nothing in the vault. The playbooks get the secret's URI as a sign that a key is set.",
         "recommend": "We recommend Pick a secret, so the URI is copied exactly. Enter the URI suits a vault you cannot "
                      "list.",
         "watch": "The deployment cannot read a secret you made, so set the key on each abstractsecurity-<playbook> "
@@ -694,11 +693,10 @@ HELP: dict[str, dict[str, str]] = {
     "verdictCloseBenign": {
         "does": "Lets the Verdict playbook close an incident whose verdict is benign or a false positive at or above the "
                 "confidence above.",
-        "creates": "It sets a parameter on Logic app Abstract-Verdict. The playbook closes with the matching "
-                   "classification.",
+        "creates": "It sets a parameter on Logic app Abstract-Verdict, which closes with the matching classification.",
         "recommend": "Keep what is installed, so a rerun changes nothing. Turn it on once you trust ASTRO's benign "
-                     "verdicts at this confidence, so that no real incident is closed by mistake.",
-        "watch": "Turned on, incidents close with no analyst looking at them. Off, the playbook comments instead.",
+                     "verdicts at this confidence, so no real incident closes by mistake.",
+        "watch": "On, incidents close with no analyst looking. Off, the playbook comments instead.",
     },
     "deployPlaybookAutomationRules": {
         "does": "Installs two automation rules: one runs Verdict on new incidents, one runs Tune at source on closed ones.",

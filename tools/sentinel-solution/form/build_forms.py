@@ -672,13 +672,14 @@ def build() -> tuple[list, list, dict, str]:
         # Review finding 1.1: the playbooks' connections take the key from this vault through a Key Vault reference, which
         # Azure refuses while the vault's template deployment access is off.
         blocker("destKvTemplateDeploymentBlock", "Key Vault: template deployment is off",
-                "The playbooks' Abstract connections read the key from this vault through a Key Vault reference, which Azure "
-                "refuses while Azure Resource Manager for template deployment is off. Turn it on under Key vault > Settings > "
-                "Access configuration and reopen this form, choose 'In a new Key Vault', or clear the playbooks.",
+                "The playbooks' Abstract connections read the key from this vault through a Key Vault reference. Azure "
+                "refuses that reference while template deployment access is off. Turn on Azure Resource Manager for template "
+                "deployment under Key vault > Settings > Access configuration, then reopen this form. Or choose 'In a new Key "
+                "Vault', or clear the playbooks.",
                 f"[and({dest}, equals(steps('app').destKeyMode, 'existing'), not(empty(coalesce(steps('app').destKvExisting, ''))), "
                 f"coalesce({d_kv_row}.properties.enableRbacAuthorization, bool('false')), "
                 f"not(coalesce({d_kv_row}.properties.enabledForTemplateDeployment, bool('false'))), "
-                f"coalesce(steps('playbooks').deployPlaybooks, bool('true')))]"),
+                f"{CT_ON}, coalesce(steps('playbooks').deployPlaybooks, bool('true')))]"),
         textbox("destKeySecretName", "Secret name",
                 TOOLTIP["destKeySecretName"],
                 default="abstract-api-key", required=True, visible=f"[{dest}]",
@@ -1792,6 +1793,11 @@ def preset(cuid: dict, choice: str) -> dict:
         if name in ADVANCED_OUTPUTS:
             expr = f"if({ADV_ON}, {expr}, {_literal(p_default[name])})"
         p["outputs"][name] = "[" + resolve(sectioned(expr), "cuid") + "]"
+    if "ct" not in parts:      # no Playbooks tab: the Abstract app tab's playbook checks read "no playbooks"
+        text = json.dumps(doc, ensure_ascii=False)
+        text = text.replace(json.dumps(resolve(sectioned("steps('playbooks').deployPlaybooks"), "cuid"))[1:-1], "bool('false')")
+        doc = json.loads(text)
+        p = doc["parameters"]
     if "dp" not in parts:      # no Abstract app tab: no destinations, and nothing reads that tab
         text = json.dumps(doc, ensure_ascii=False)
         for sub, lit in DEST_SUBS:

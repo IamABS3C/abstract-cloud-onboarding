@@ -744,18 +744,18 @@
                 "name": "destKvTemplateDeploymentBlock",
                 "type": "Microsoft.Common.TextBox",
                 "label": "Key Vault: template deployment is off",
-                "toolTip": "The playbooks' Abstract connections read the key from this vault through a Key Vault reference, which Azure refuses while Azure Resource Manager for template deployment is off. Turn it on under Key vault > Settings > Access configuration and reopen this form, choose 'In a new Key Vault', or clear the playbooks.",
-                "placeholder": "The playbooks' Abstract connections read the key from this vault through a Key Vault reference, which Azure refuses while Azure Resource Manager for template deployment is off. Turn it on under Key vault > Settings > Access configuration and reopen this form, choose 'In a new Key Vault', or clear the playbooks.",
+                "toolTip": "The playbooks' Abstract connections read the key from this vault through a Key Vault reference. Azure refuses that reference while template deployment access is off. Turn on Azure Resource Manager for template deployment under Key vault > Settings > Access configuration, then reopen this form. Or choose 'In a new Key Vault', or clear the playbooks.",
+                "placeholder": "The playbooks' Abstract connections read the key from this vault through a Key Vault reference. Azure refuses that reference while template deployment access is off. Turn on Azure Resource Manager for template deployment under Key vault > Settings > Access configuration, then reopen this form. Or choose 'In a new Key Vault', or clear the playbooks.",
                 "constraints": {
                   "required": true,
                   "validations": [
                     {
                       "isValid": "[equals(1, 2)]",
-                      "message": "The playbooks' Abstract connections read the key from this vault through a Key Vault reference, which Azure refuses while Azure Resource Manager for template deployment is off. Turn it on under Key vault > Settings > Access configuration and reopen this form, choose 'In a new Key Vault', or clear the playbooks."
+                      "message": "The playbooks' Abstract connections read the key from this vault through a Key Vault reference. Azure refuses that reference while template deployment access is off. Turn on Azure Resource Manager for template deployment under Key vault > Settings > Access configuration, then reopen this form. Or choose 'In a new Key Vault', or clear the playbooks."
                     }
                   ]
                 },
-                "visible": "[and(steps('app').on_app.createAbstractDestination, equals(steps('app').on_app.destKeyMode, 'existing'), not(empty(coalesce(steps('app').on_app.destKvExisting, ''))), coalesce(coalesce(first(filter(coalesce(steps('app').on_app.destKvListApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower(coalesce(steps('app').on_app.destKvExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"retention\":0,\"properties\":{\"version\":\"\"}}')).properties.enableRbacAuthorization, bool('false')), not(coalesce(coalesce(first(filter(coalesce(steps('app').on_app.destKvListApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower(coalesce(steps('app').on_app.destKvExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"retention\":0,\"properties\":{\"version\":\"\"}}')).properties.enabledForTemplateDeployment, bool('false'))), coalesce(steps('playbooks').on_playbooks.deployPlaybooks, bool('true')))]"
+                "visible": "[and(steps('app').on_app.createAbstractDestination, equals(steps('app').on_app.destKeyMode, 'existing'), not(empty(coalesce(steps('app').on_app.destKvExisting, ''))), coalesce(coalesce(first(filter(coalesce(steps('app').on_app.destKvListApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower(coalesce(steps('app').on_app.destKvExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"retention\":0,\"properties\":{\"version\":\"\"}}')).properties.enableRbacAuthorization, bool('false')), not(coalesce(coalesce(first(filter(coalesce(steps('app').on_app.destKvListApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower(coalesce(steps('app').on_app.destKvExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"retention\":0,\"properties\":{\"version\":\"\"}}')).properties.enabledForTemplateDeployment, bool('false'))), or(or(equals('dataplane', 'content'), equals('dataplane', 'dataplane-content'), equals('dataplane', 'everything')), and(equals('dataplane', 'custom'), bool('false'))), coalesce(bool('false'), bool('true')))]"
               },
               {
                 "name": "destKeySecretName",
@@ -2562,6 +2562,7 @@
       "lakeRetentionDays": "[if(equals(basics('depth'), 'all'), coalesce(steps('lake').on_lake.lakeRetentionDays, 365), 365)]",
       "oktaDomain": "[coalesce(steps('vendors').on_vendors.oktaDomain, '')]",
       "matchLaneKey": "[if(or(or(equals('dataplane', 'dataplane'), equals('dataplane', 'dataplane-content'), equals('dataplane', 'everything')), and(equals('dataplane', 'custom'), bool('false'))), steps('vendors').on_vendors.matchLaneKey, bool('false'))]",
+      "deployPlaybooks": "[bool('false')]",
       "keepAbstractConnections": "[bool('false')]",
       "abstractBaseUrl": "[if(equals(basics('depth'), 'all'), if(steps('app').on_app.createAbstractDestination, if(equals(steps('app').on_app.destBaseUrlChoice, 'other'), steps('app').on_app.destBaseUrlOther, coalesce(steps('app').on_app.destBaseUrlChoice, 'https://api.abstractsecurity.app')), 'https://api.abstractsecurity.app'), 'https://api.abstractsecurity.app')]",
       "abstractVendorAccountId": "[if(steps('app').on_app.createAbstractDestination, coalesce(steps('app').on_app.destVendorAccountId, ''), '')]",
