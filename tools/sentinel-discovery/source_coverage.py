@@ -367,16 +367,17 @@ union (s | summarize Value = todouble(count()) | extend Order = 1, Metric = 'Sou
 # ------------------------------------------------------------------------------------------------ classic custom tables
 # A classic custom table (Tables API: tableType CustomLog, tableSubType Classic) is fed by the HTTP Data Collector API or the
 # legacy agent, not through a data collection rule. Microsoft's own pages disagree on what happens to them after 2026-09-14;
-# both are quoted as they read on the retrieval date (tools/sentinel-solution/RESEARCH-VENDOR-PRACTICES.md, finding D1).
+# both are quoted as the pages read on 2026-12-05, fetched and checked word for word (finding D1 of the vendor-practices research).
 CLASSIC_PATH = "$.value[?(@.properties.schema.tableSubType == 'Classic')]"
 CLASSIC_SOURCES = [
     {"who": "Microsoft Learn", "page_date": "2026-11-03", "retrieved": "2026-12-05",
      "url": "https://learn.microsoft.com/en-us/azure/azure-monitor/logs/custom-logs-migrate",
-     "says": "support ended on September 14, 2026, \"although ingestion continues to function\""},
+     "says": "\"Support ended for the legacy Data Collector API September 14, 2026, although ingestion continues to function\""},
     {"who": "Microsoft Tech Community", "page_date": "2026-03-17", "retrieved": "2026-12-05",
      "url": "https://techcommunity.microsoft.com/t5/microsoft-security-community/action-required-transition-from-http-data-collector-api-in/ba-p/4499777",
-     "says": "affected sources are \"no longer eligible for incident support\" and \"may experience ingestion issues\", and the rules, "
-             "hunting queries, workbooks, playbooks and parsers that read the old tables need migrating"},
+     "says": "from that date connectors and tables on the API \"will no longer be eligible for incident support in Microsoft Sentinel\", "
+             "that sources still on it \"may experience ingestion issues\", and that the rules, hunting queries, workbooks, playbooks and "
+             "parsers that read the old tables need migrating"},
 ]
 CLASSIC_TEXT = ("**Custom tables still on the retired HTTP Data Collector API.** A classic custom table (table subtype *Classic*) is "
                 "fed by the HTTP Data Collector API or the legacy agent, not through a data collection rule. Microsoft's sources "
