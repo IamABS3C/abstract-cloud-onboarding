@@ -1443,7 +1443,7 @@
    "group": "abstract",
    "label": "Abstract destination (Azure Sentinel Destination)",
    "what": "Creates the Azure Sentinel Destination in Abstract for one Data Collection Rule, through the Abstract API, with no routes. Run it once for each rule Abstract sends to.",
-   "needs": "The Data Collection Rule and endpoint, the Abstract API key in a Key Vault in this resource group (Azure RBAC), and Owner or User Access Administrator on the resource group.",
+   "needs": "The Data Collection Rule and endpoint, with Monitoring Metrics Publisher on the rule for the app Abstract signs in as (Abstract checks the connection before it saves, so allow the grant time to take effect), the Abstract API key in a Key Vault in this resource group (Azure RBAC), and Owner or User Access Administrator on the resource group.",
    "inputs": [
     "dataCollectionRuleName",
     "destinationName",

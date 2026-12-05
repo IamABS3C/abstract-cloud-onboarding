@@ -1,0 +1,47 @@
+{
+ "what": "The abstract-destination piece deployed alone (templates/azure/_pieces/azure-destination-sentinel-solution/abstract-destination), never run live before, against ACME (k5ZkaL1zrx, owner-approved for demonstration testing), in scratch group abs-r5-pb-1205, 2026-12-05.",
+ "inputs": "destinationName abs-r5-destination-piece-1205, abstractDestinationActive false, a scratch Entra test app (deleted afterwards), API key and client secret read from the scratch Key Vault by the deployment script; the rule is the vendor-asim-alert piece deployed as abstract-dcr on DCE abstract-dce.",
+ "attempts": [
+  {
+   "n": 1,
+   "state": "Failed",
+   "reason": "Abstract checks the connection before it saves: 'HTTP 403 ... The authentication token provided does not have access to ingest data for the data collection rule'. The test app had no Monitoring Metrics Publisher on the rule (the rule piece was deployed without principalId)."
+  },
+  {
+   "n": 2,
+   "state": "Failed",
+   "reason": "Same 403, 3 minutes after granting Monitoring Metrics Publisher: the grant had not propagated."
+  },
+  {
+   "n": 3,
+   "state": "Succeeded",
+   "output": {
+    "action": "created",
+    "active": false,
+    "integrationId": "default.azure_sentinel_destination.0_1_1",
+    "name": "abs-r5-destination-piece-1205",
+    "verified": true
+   }
+  }
+ ],
+ "abstract_read_back": {
+  "call": "GET /v2/configurations/{id}",
+  "status": 200,
+  "name": "abs-r5-destination-piece-1205",
+  "active": false,
+  "integration_name": "Azure Sentinel Destination",
+  "fields_present": [
+   "client_id (the test app)",
+   "tenant_id",
+   "data_collection_endpoint (the scratch DCE)",
+   "data_collection_rule_id (dcr-..., the scratch rule)",
+   "log_stream_name Custom-AbstractEventLogs_CL"
+  ]
+ },
+ "cleanup": {
+  "DELETE /v1/configurations/{id}?vendor_account_id=": "200 'is deleted Successfully'",
+  "GET by id after": 404,
+  "name search after": "0 matches"
+ },
+ "lesson": "The piece's 'needs' says the rule must exist; the app must also hold Monitoring Metrics Publisher on it, and the grant must have propagated (about 15 minutes here), or Abstract refuses the destination with 403."
+}

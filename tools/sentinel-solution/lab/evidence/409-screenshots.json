@@ -1,0 +1,46 @@
+{
+ "what": "Round 5 screenshots, 2026-12-05, Edge on CDP 9335 (Azure lab profile), driver aflab4.js and a tab-reusing variant for Cloud Shell. Portal pages: lab identity scrubbed in the DOM by the driver. Cloud Shell and the run report render the identity in a canvas or page the DOM scrub does not reach, so lab/r5/redact_shot.py covered the signed-in account, the subscription name and id, and the Cloud Shell home user, found by OCR word boxes (lab/r5/ocr_boxes.swift), and re-read each image to prove none is left.",
+ "installer_source": "Cloud Shell ran abstract-sentinel 1.0.0 from a staging copy of this branch on a scratch static website (ABSTRACT_SENTINEL_BASE), because the public repository does not hold the installer until the release is published. The public one-line start itself is unproven until then.",
+ "workbooks": "The four workbook pieces deployed into the scratch group, then a copy of each whose workspace is the read-only lab workspace by resource id (the lab group was not written). Detection & Response, tab Abstract side, is the scratch workspace copy fed by the API connector polling ACME.",
+ "ocr_check": {
+  "patterns": [
+   "old names (menu scripts, Install-AbstractSentinel, hubWorkbook, Azure Sentinel not followed by Destination, Microsoft 365 Defender)",
+   "lane/lanes",
+   "catch-all",
+   "data plane",
+   "tenant ids (lab tenant, subscription, ACME and QA1 vendor accounts, any GUID other than all-zero)",
+   "emails",
+   "lab identity"
+  ],
+  "result": {
+   "r5-cloudshell-assessment.png": "0 hits",
+   "r5-cloudshell-bash-start.png": "0 hits",
+   "r5-cloudshell-content.png": "0 hits",
+   "r5-cloudshell-diagnose.png": "0 hits",
+   "r5-cloudshell-help.png": "0 hits",
+   "r5-cloudshell-menu.png": "0 hits",
+   "r5-cloudshell-ps-start.png": "0 hits",
+   "r5-cloudshell-settings-vendors.png": "0 hits",
+   "r5-cloudshell-settings.png": "0 hits",
+   "r5-cloudshell-setup-checks.png": "0 hits",
+   "r5-cloudshell-whatif.png": "0 hits",
+   "r5-connector-api.png": "0 hits",
+   "r5-playbook-run-history.png": "0 hits",
+   "r5-report-assessment.png": "0 hits",
+   "r5-report-diagnose.png": "0 hits",
+   "r5-wb-assessment-scorecard.png": "0 hits",
+   "r5-wb-cost-billable-volume.png": "0 hits",
+   "r5-wb-detection-abstract-side.png": "0 hits",
+   "r5-wb-detection-firing.png": "0 hits",
+   "r5-wb-operations-data-arriving.png": "0 hits"
+  }
+ },
+ "wired_into": "tools/sentinel_walkthrough (model.py EXTRA_SHOTS on content-connector, content-workbook and verify; page.py WB_SHOT_R5 in the workbook reference) and docs/public/sentinel-walkthrough/shots: the seven portal shots.",
+ "not_wired": [
+  "The Cloud Shell installer shots (both sessions: one-line starts, setup checks, the PwshSpectreConsole menu, settings, content list, what-if, Diagnose, assessment, help) and the two run reports: captured, OCR-clean, then left out of the guide when the installer rework moved to round 6, which retakes them.",
+  "r5-report-diagnose (captured, never used)",
+  "contenthub.png (captured; shows the Abstract API connector package labelled Deprecated by Content hub, as every package installed outside its catalog is; the guide keeps its earlier Content hub picture)"
+ ],
+ "menu_proof": "The PwshSpectreConsole menu ran in Cloud Shell PowerShell after 1. Setup checks installed the pinned module, and in Cloud Shell Bash through install.sh; before the module it fell back to the plain numbered list.",
+ "banner_proof": "The coloured ASCII banner (commit 866bdf8) ran in Cloud Shell: layouts A (wide), B (100 columns) and C (80 columns) and --no-color in Bash, and A and B in PowerShell. Measured there: COLORTERM is not set (TERM xterm-256color, AZUREPS_HOST_ENVIRONMENT cloud-shell/1.0). Banner screenshots were dropped with the rest when the rework moved to round 6."
+}

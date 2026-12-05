@@ -540,6 +540,7 @@ LAB_SWAP = [
     (re.compile(r"/resourceGroups/[^/]+", re.I), "/resourceGroups/<resource-group>"),
     (re.compile(r"abstract-sentinel-[a-z0-9]{13}\b"), WS),
     (re.compile(r"\bsentinel-ws-example\b"), WS),   # the scratch workspace of the 2026-12-03 record
+    (re.compile(r"\babs-r5-arm-\d{4}-\d{4}-ws\b"), WS),   # the scratch workspaces of the round 5 records
 ]
 
 

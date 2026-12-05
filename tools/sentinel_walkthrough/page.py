@@ -1348,6 +1348,11 @@ WB_SHOT = {"case": "the-case", "sources": "sources-coverage", "health": "data-he
            "detections": "detections-response", "workspaces": "compare-workspaces"}
 
 
+# Lab pictures of the four workbooks (round 5, 2026-12-05), by tab key.
+WB_SHOT_R5 = {"ingest": "wb-operations-data-arriving", "firing": "wb-detection-firing", "abstract": "wb-detection-abstract-side",
+              "volume": "wb-cost-billable-volume", "scorecard": "wb-assessment-scorecard"}
+
+
 def _shot_fig(ctx: Ctx, name: str, cap: str) -> str:
     src = SHOT_SRC / name
     if not src.is_file():
@@ -1390,7 +1395,9 @@ def content_ref_parts(ctx: Ctx) -> dict[str, Part]:
     tabs = workbook_tabs()
     rows = []
     for t in tabs:
-        pic = _shot_fig(ctx, f"workbook-abstract-{WB_SHOT[t['key']]}.webp", f"The {t['workbook']} workbook's tab {t['label']}, pictured before the workbook was split in four.") if t["key"] in WB_SHOT else "No picture"
+        pic = (_shot_fig(ctx, f"r5-{WB_SHOT_R5[t['key']]}.webp", f"The {t['workbook']} workbook's tab {t['label']}.") if t["key"] in WB_SHOT_R5
+               else _shot_fig(ctx, f"workbook-abstract-{WB_SHOT[t['key']]}.webp", f"The {t['workbook']} workbook's tab {t['label']}, pictured before the workbook was split in four.") if t["key"] in WB_SHOT
+               else "No picture")
         rows.append([f"<b>{E(t['workbook'])}</b>: {E(t['label'])}", E(t["what"]), ", ".join(f"<code>{E(x)}</code>" for x in t["tables"]) or "None", pic])
     names = [s for s, _, _ in kql_ref.suite()]
     wb = (f"<p>Four workbooks, linked to each other by the row of links at the top of each: {E(', '.join(names[:-1]))} and {E(names[-1])}, "

@@ -909,7 +909,7 @@
           {
             "type": 1,
             "content": {
-              "json": "**Abstract storage only.** Abstract keeps a search index and archives (claim `abstract-storage` in the assessment facts file); data kept only there is not searchable from Sentinel, so any rule, hunting query or workbook over it must move with it. Its price is Abstract's and is not in this workbook.",
+              "json": "**Abstract storage only.** Abstract keeps a search index and archives (source: `abstract-storage` in the assessment facts file); data kept only there is not searchable from Sentinel, so any rule, hunting query or workbook over it must move with it. Its price is Abstract's and is not in this workbook.",
               "style": "info"
             },
             "name": "c-route-abstract"
@@ -1072,13 +1072,6 @@
               }
             },
             "name": "c-compare"
-          },
-          {
-            "type": 1,
-            "content": {
-              "json": "#### What Abstract adds, by role\nCoverage and service, as Abstract states it; each line is cited in the assessment facts file. The numbers above are Measured or Modelled; these lines are claims.\n\n**Data pipeline**\n- Abstract collects from any source that can grant access or ship logs. For a new source, Abstract builds the integration, parser and content on request, and customers can also build their own integrations, parsers and models (Integration Builder, custom parsers, custom models).\n- Abstract's integrations do not depend on membership or acceptance in a Microsoft partner program.\n**Detections**\n- Whether Abstract is customer-hosted and co-managed or Abstract SaaS, every customer gets break-fix: when a source stops sending or a parser breaks after a vendor log change. Integration health monitoring is a product feature: a silent source or abnormal volume creates a collection insight. Rule health monitoring shows rules that have stopped triggering (stale rules). With Premier, Abstract also tunes detections.\n**SIEM storage**\n- Federated search is available as an add-on.\n**SOC automation**\n- Actions and automations plug into Abstract's agentic automations and workflows, part of its AI SOC.\n- Microsoft Copilot Studio agents can use Abstract's MCP server for further triage, analysis and reporting: Copilot Studio connects to existing MCP servers and uses the tools they publish."
-            },
-            "name": "c-breadth"
           }
         ]
       }

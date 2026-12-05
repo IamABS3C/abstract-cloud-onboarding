@@ -1,8 +1,8 @@
 {
   "template": {
     "path": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
-    "bytes": 1477170,
-    "sha256": "d3a4b47052a03c7c21147fd944a49492e6c7acd7c8804f946127d292f57fe3cd",
+    "bytes": 1475354,
+    "sha256": "6ee752685103abb00c4054041af1abeb770cf32311d86b4e01a52565af5c0c8b",
     "templateLink": 0,
     "relativePath": 0,
     "primaryScriptUri": 0,
@@ -79,7 +79,7 @@
       {
         "changeType": "Create",
         "type": "Microsoft.Authorization/roleAssignments",
-        "name": "2d7c66a0-9bc7-5736-80ec-6a2273113c19"
+        "name": "b6acd979-5830-513c-981c-f5c458f8bd5a"
       },
       {
         "changeType": "Create",
@@ -89,27 +89,27 @@
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "1920eed1-45bc-50a1-892e-5cd9c855ef60"
+        "name": "2910400a-7e79-5160-96a1-7e13b7348186"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "36e24d52-7739-5c49-b8eb-f2d9ead4cb06"
+        "name": "307f172e-7f37-5660-8f7c-c6c0ac1b3e40"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "d78d4733-488a-54ea-9e0e-e786a3bb20dd"
+        "name": "90c87e94-5413-5363-b57b-593a573be339"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "e71a5de8-9016-52e2-a9f5-eb0728b70ba9"
+        "name": "d51b6834-a37b-5dff-9743-45412f44ec3b"
       },
       {
         "changeType": "Ignore",
         "type": "Microsoft.OperationalInsights/workspaces",
-        "name": "abs-r5-arm-1205-0802-ws"
+        "name": "<your-sentinel-workspace>"
       },
       {
         "changeType": "Create",
@@ -159,12 +159,12 @@
       {
         "changeType": "Create",
         "type": "Microsoft.SecurityInsights/contentTemplates",
-        "name": "abs-r5-arm-1205-0802-ws-dc-ac4cs5hk563oy1.0.0"
+        "name": "<your-sentinel-workspace>-dc-ac4cs5hk563oy1.0.0"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.SecurityInsights/contentTemplates",
-        "name": "abs-r5-arm-1205-0802-ws-dc-q2mmgnc33vbuq1.0.0"
+        "name": "<your-sentinel-workspace>-dc-q2mmgnc33vbuq1.0.0"
       },
       {
         "changeType": "Create",
@@ -369,37 +369,37 @@
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "abs-r5-arm-1205-0802-ws/Abstract_DailyValueSummary"
+        "name": "<your-sentinel-workspace>/Abstract_DailyValueSummary"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "abs-r5-arm-1205-0802-ws/Abstract_HighRiskIdentities"
+        "name": "<your-sentinel-workspace>/Abstract_HighRiskIdentities"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "abs-r5-arm-1205-0802-ws/Abstract_RareProduct"
+        "name": "<your-sentinel-workspace>/Abstract_RareProduct"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "abs-r5-arm-1205-0802-ws/Abstract_SourcesOnlyInAbstractTable"
+        "name": "<your-sentinel-workspace>/Abstract_SourcesOnlyInAbstractTable"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "abs-r5-arm-1205-0802-ws/ASim_AbstractEvent"
+        "name": "<your-sentinel-workspace>/ASim_AbstractEvent"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/tables",
-        "name": "abs-r5-arm-1205-0802-ws/AbstractEventLogs_CL"
+        "name": "<your-sentinel-workspace>/AbstractEventLogs_CL"
       },
       {
         "changeType": "Ignore",
         "type": "Microsoft.OperationsManagement/solutions",
-        "name": "SecurityInsights(abs-r5-arm-1205-0802-ws)"
+        "name": "SecurityInsights(<your-sentinel-workspace>)"
       }
     ]
   },

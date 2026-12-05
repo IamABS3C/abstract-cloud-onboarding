@@ -73,6 +73,13 @@
   "mi-overview.webp",
   "mi-permissions.webp",
   "ms-deploy-params.webp",
+  "r5-connector-api.webp",
+  "r5-playbook-run-history.webp",
+  "r5-wb-assessment-scorecard.webp",
+  "r5-wb-cost-billable-volume.webp",
+  "r5-wb-detection-abstract-side.webp",
+  "r5-wb-detection-firing.webp",
+  "r5-wb-operations-data-arriving.webp",
   "sentinel-add.webp",
   "sentinel-on.webp",
   "table-basics.webp",
@@ -96,5 +103,5 @@
   "steps.content-playbooks.do.manual-powershell"
  ],
  "gate": [],
- "bytes": 2171671
+ "bytes": 2178660
 }

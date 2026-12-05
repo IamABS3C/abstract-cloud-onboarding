@@ -696,8 +696,9 @@ def build() -> tuple[dict[Path, str], dict, dict]:
     add("abstract-destination", "abstract", "Abstract destination (Azure Sentinel Destination)",
         "Creates the Azure Sentinel Destination in Abstract for one Data Collection Rule, through the Abstract API, with no routes. "
         "Run it once for each rule Abstract sends to.", destination_piece(), destination_form("The Abstract destination"),
-        "The Data Collection Rule and endpoint, the Abstract API key in a Key Vault in this resource group (Azure RBAC), and Owner or "
-        "User Access Administrator on the resource group.",
+        "The Data Collection Rule and endpoint, with Monitoring Metrics Publisher on the rule for the app Abstract signs in as (Abstract "
+        "checks the connection before it saves, so allow the grant time to take effect), the Abstract API key in a Key Vault in this "
+        "resource group (Azure RBAC), and Owner or User Access Administrator on the resource group.",
         ["dataCollectionRuleName", "destinationName", "abstractVendorAccountId", "abstractClientId", "apiKeyVaultName"], kind="destination")
 
     disc: list[dict] = []

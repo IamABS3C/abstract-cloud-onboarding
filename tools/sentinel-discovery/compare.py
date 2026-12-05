@@ -7,8 +7,8 @@
 It runs the entries of assessment-catalog.json (the same queries the four workbooks show), then reads the analytics rules,
 hunting queries and automation rules from Azure Resource Manager to count what depends on Microsoft-only features and which
 rules read each source family. Every number in the output carries a label: Measured (read from the tenant) or Modelled
-(a list price or a rate you set, with its source). Abstract capability statements come only from
-tools/sentinel-solution/content/workbooks/facts/assessment-facts.json, where each has its source line.
+(a list price or a rate you set, with its source). The Microsoft facts it quotes come from
+tools/sentinel-solution/content/workbooks/facts/assessment-facts.json, each with its source line; it lists no Abstract claims.
 
 Needs `az login` with Microsoft Sentinel Reader, Log Analytics Reader and Reader on the subscription. Reads only.
 """
@@ -160,9 +160,7 @@ def assess(rid, days, overrides):
         "parameters": {k: {"value": v, "label": "Modelled", "source": src} for (k, v), src in zip(CATALOG["defaults"].items(),
                        ["Azure Retail Prices API, eastus (tools/sentinel_playbook/prices.json)", "entered by you", "entered by you", "time range"])},
         "comparison": roles, "scenarios": scen, "phased": phased, "routing": routing, "portability": port, "scorecard": score,
-        "duplication": dup, "abstract_breadth": [{"text": c["shipped_text"], "claim_id": c["id"], "roles": c["roles"],
-                              "label": "Abstract positioning, not yet verified" if "not yet verified" in c["status"] else "Claim, cited in the facts file"}
-                             for c in FACTS["abstract_claims"] if c["status"].startswith("made") and c.get("where") == "breadth"],
+        "duplication": dup,
         "microsoft_facts": FACTS["microsoft_facts"],
         "errors": {k: v["error"] for k, v in res.items() if v["error"]} | ({"alertRules": rules_err} if rules_err else {})
                   | ({"savedSearches": s_err} if s_err else {}) | ({"automationRules": a_err} if a_err else {}),
@@ -186,11 +184,9 @@ def page(a):
     parts = [
         f"<header><img src='{e(LOGO)}' alt='Abstract Security' height='28'><h1>Sentinel assessment</h1>"
         f"<p>{e(a['workspace'].split('/')[-1])} · last {a['days']} days · {e(a['generated_utc'])}</p></header>",
-        "<h2>Abstract and Sentinel in four roles</h2>",
-        table(["Role", "Measured or modelled", "What Abstract adds (claims)"],
-              [[e(role), "<br>".join(f"{e(r['measure'])}: {v(r)}" for r in a["comparison"] if r["role"] == role),
-                "<ul>" + "".join(f"<li>{e(b['text'])}" + (" <span class='lab'>not yet verified</span>" if "not yet" in b["label"] else "") + "</li>"
-                                 for b in a["abstract_breadth"] if b["roles"][0] == role) + "</ul>"]
+        "<h2>The workspace in four roles</h2>",
+        table(["Role", "Measured or modelled"],
+              [[e(role), "<br>".join(f"{e(r['measure'])}: {v(r)}" for r in a["comparison"] if r["role"] == role)]
                for role in ("Data pipeline", "Detections", "SIEM storage", "SOC automation")]),
         "<h2>Scenarios</h2>", table(["Scenario", "GB a day, Analytics", "GB a day, Auxiliary", "USD a month", "Change", "What changes"],
                                     [[e(s["scenario"]), v(s["gb_a_day_analytics"]), v(s["gb_a_day_auxiliary"]), v(s["usd_a_month"]), v(s["change_vs_today"]), e(s["changes"])] for s in a["scenarios"]]),

@@ -5531,6 +5531,26 @@
           "caption": "The Sources & coverage tab of the earlier tabbed workbook (now Abstract sources in Operations), filtered to Vendor Check Point and Table CommonSecurityLog, on a test workspace with seeded data."
         },
         {
+          "path": "sentinel-walkthrough-src/r5-wb-operations-data-arriving.webp",
+          "caption": "Operations, tab Data arriving, over the last 7 days: billable volume, last record and trend per table."
+        },
+        {
+          "path": "sentinel-walkthrough-src/r5-wb-detection-firing.webp",
+          "caption": "Detection & Response, tab Firing, silent, noisy: every enabled rule with its alerts and how its incidents were closed."
+        },
+        {
+          "path": "sentinel-walkthrough-src/r5-wb-cost-billable-volume.webp",
+          "caption": "Cost & Value, tab Billable volume: billable GB per table, read from the workspace or modelled at a price you set."
+        },
+        {
+          "path": "sentinel-walkthrough-src/r5-wb-assessment-scorecard.webp",
+          "caption": "Discovery & Assessment, tab SOC scorecard: each check with its value, score and next step."
+        },
+        {
+          "path": "sentinel-walkthrough-src/r5-wb-detection-abstract-side.webp",
+          "caption": "Detection & Response, tab Abstract side, filled by the Abstract API connector: Abstract's own mean times."
+        },
+        {
           "path": "sentinel-walkthrough-src/workbooks-azure-list.webp",
           "caption": "Azure Workbooks: the Abstract workbooks among the Sentinel workbooks of the resource group."
         },
@@ -5644,6 +5664,10 @@
       "advanced": "",
       "screenshots": [
         {
+          "path": "sentinel-walkthrough-src/r5-connector-api.webp",
+          "caption": "The Abstract Security (API connector) page: Connected, the four Abstract API addresses it polls and the rows received."
+        },
+        {
           "path": "sentinel-walkthrough-src/connector-list.webp",
           "caption": "Data connectors: the Abstract tile first, connected."
         },
@@ -5657,8 +5681,8 @@
         }
       ],
       "screenshot": {
-        "path": "sentinel-walkthrough-src/connector-list.webp",
-        "caption": "Data connectors: the Abstract tile first, connected."
+        "path": "sentinel-walkthrough-src/r5-connector-api.webp",
+        "caption": "The Abstract Security (API connector) page: Connected, the four Abstract API addresses it polls and the rows received."
       },
       "needs_by_method": {},
       "template_does": null,
@@ -6634,6 +6658,10 @@
           "caption": "Logs: Microsoft's _Im_NetworkSession parser reads the Check Point rows from CommonSecurityLog."
         },
         {
+          "path": "sentinel-walkthrough-src/r5-playbook-run-history.webp",
+          "caption": "A playbook run on a test incident: Run history shows Succeeded."
+        },
+        {
           "path": "sentinel-walkthrough-src/logs-abstracteventlogs.webp",
           "caption": "Logs: AbstractEventLogs_CL rows."
         },
@@ -7302,8 +7330,8 @@
         "cli": "az deployment group create --template-file azuredeploy.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json, byte for byte (built from main.bicep)",
-      "sha256": "294cf6cfb33eec47587ae8c9365498185642c041c90bd2a5b0f9cea295789703",
-      "bytes": 1476837,
+      "sha256": "6ee752685103abb00c4054041af1abeb770cf32311d86b4e01a52565af5c0c8b",
+      "bytes": 1475354,
       "shell_placeholders": [],
       "used_by": [
         "get-template"
@@ -8438,8 +8466,8 @@
         "cli": "az monitor app-insights workbook create -n \"$(jq -r .name workbook-cost-value.meta.json)\" ... --serialized-data @\"$(fill workbook-cost-value.json)\""
       },
       "generated_from": "manual_files.build() (build_downloads)",
-      "sha256": "96b3e916681be6b4bde4168d62bd6b6eae193e56a008ce39abf964229988c476",
-      "bytes": 51751,
+      "sha256": "374a26001dc12921899daf9dc76d76d7fb079f43f96ea574b480e9b4cfd3b8b0",
+      "bytes": 50290,
       "shell_placeholders": [
         "__RESOURCE_GROUP__",
         "__SUBSCRIPTION_ID__",
