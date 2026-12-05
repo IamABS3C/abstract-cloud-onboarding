@@ -1,0 +1,106 @@
+{
+ "steps": [
+  {
+   "do": "identity",
+   "id": "a0-identity",
+   "name": "abs-r7-app-standin"
+  },
+  {
+   "do": "deploy",
+   "id": "a1-main",
+   "template": "git:origin/main:templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
+   "params": "tools/sentinel-solution/lab/r7/params-base.json",
+   "secrets": {
+    "abstractApiKey": "@dummy"
+   },
+   "what": "origin/main released template, fresh group"
+  },
+  {
+   "do": "deploy",
+   "id": "a2-upgrade-r5",
+   "template": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
+   "params": "tools/sentinel-solution/lab/r7/params-base.json",
+   "secrets": {
+    "abstractApiKey": "@dummy"
+   },
+   "what": "round 5 template over main, same inputs (upgrade)"
+  },
+  {
+   "do": "customise",
+   "id": "a3-admin-edits",
+   "rule": "Abstract Security - High or Critical event",
+   "enable": true,
+   "severity": "Low",
+   "automation": [
+    "Abstract Security - Label Abstract incidents"
+   ],
+   "what": "admin enables a rule, lowers its severity, turns on the label automation rule"
+  },
+  {
+   "do": "deploy",
+   "id": "a4-rerun-same",
+   "template": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
+   "params": "tools/sentinel-solution/lab/r7/params-base.json",
+   "secrets": {
+    "abstractApiKey": "@dummy"
+   },
+   "what": "round 5 again, identical inputs"
+  },
+  {
+   "do": "deploy",
+   "id": "a5-changed",
+   "template": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
+   "params": "tools/sentinel-solution/lab/r7/params-base.json",
+   "set": {
+    "nativeVendors": [
+     "csl-cef",
+     "syslog"
+    ],
+    "laneFamilies": [],
+    "enabledAnalyticsRules": [
+     "high-or-critical"
+    ],
+    "deployHuntingQueries": false,
+    "deployWorkbooks": false,
+    "deployPlaybookAutomationRules": false,
+    "asimSchemas": [
+     "Authentication"
+    ],
+    "lakeTableName": "",
+    "lakeCategories": [],
+    "workspaceRetentionDays": 120,
+    "customTableRetentionDays": 60,
+    "keyVaultMode": "None",
+    "verdictConfidenceThreshold": 70,
+    "installContentHubSolutions": false
+   },
+   "secrets": {},
+   "what": "items removed, items added, settings changed"
+  },
+  {
+   "do": "deploy",
+   "id": "a6-readd",
+   "template": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
+   "params": "tools/sentinel-solution/lab/r7/params-base.json",
+   "secrets": {
+    "abstractApiKey": "@dummy"
+   },
+   "what": "back to the first selections"
+  },
+  {
+   "do": "delete-key-vault",
+   "id": "a7-vault-deleted",
+   "what": "the API key vault is deleted (soft-delete keeps its name)"
+  },
+  {
+   "do": "deploy",
+   "id": "a8-after-vault-delete",
+   "template": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
+   "params": "tools/sentinel-solution/lab/r7/params-base.json",
+   "secrets": {
+    "abstractApiKey": "@dummy"
+   },
+   "what": "rerun after the vault was deleted"
+  }
+ ]
+}
