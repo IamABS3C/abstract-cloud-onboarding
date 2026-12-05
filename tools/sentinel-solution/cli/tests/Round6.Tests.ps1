@@ -485,11 +485,14 @@ Describe 'Antigravity review of #106: each finding has a test that failed before
             $rid = "/subscriptions/0/resourceGroups/rg/providers/Microsoft.OperationalInsights/workspaces/ws/providers/Microsoft.SecurityInsights/alertRules/$guid"
             Mock Get-AbsArm {
                 if ($Path -like '*deploymentStacks/abstract-sentinel-content-stack*') { return [pscustomobject]@{ properties = [pscustomobject]@{ resources = @([pscustomobject]@{ id = $rid }) } } }
+                if ($Path -like '*deploymentStacks/abstract-sentinel-data*') { return [pscustomobject]@{ properties = [pscustomobject]@{ resources = @([pscustomobject]@{ id = '/subscriptions/0/resourceGroups/rg/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr' }) } } }
                 if ($Path -like "*alertRules/$guid*") { return [pscustomobject]@{ properties = [pscustomobject]@{ displayName = 'Abstract Security - Finding' } } }
                 return $null
             }
             (Get-AbsTemplateStatus $item).State | Should -Be 'installed'
             @(Get-AbsStackHeld $item) | Should -Be @($rid)
+            # found live (run 521): an item whose template only names another resource must not claim it
+            @(Get-AbsStackHeld (Get-AbsItem -Id 'abstract-destination')).Count | Should -Be 0
         }
     }
     It '4. update of solution after a stack install runs the two stacks instead of refusing' {

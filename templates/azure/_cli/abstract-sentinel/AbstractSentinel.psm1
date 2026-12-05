@@ -316,7 +316,7 @@ function Read-AbsValue {
         $a = if ($script:S.Input.Count) {
             # Scripted answers (tests, and a run driven by --input-file): taken in order, shown as if typed.
             $x = $script:S.Input.Dequeue(); [Console]::Out.WriteLine("$Question$(if ($Default) { " [$Default]" }): $x"); $x
-        } elseif ($script:S.Spectre) { Read-SpectreText -Message (Get-SpectreEscapedText $Question) -DefaultAnswer $Default -AllowEmpty } else { Read-Host -Prompt ($(if ($Default) { "$Question [$Default]" } else { $Question })) }
+        } elseif ($script:S.Spectre) { Read-SpectreText -Message (Get-SpectreEscapedText $Question) -DefaultAnswer $Default -AllowEmpty } else { Assert-AbsCanPrompt $Question; Read-Host -Prompt ($(if ($Default) { "$Question [$Default]" } else { $Question })) }
         if (-not $a) { $a = $Default }
         if (-not $Pattern -or $a -match $Pattern) { Write-AbsLog "answer: $Question = $a"; return $a }
         Write-AbsFail "$Message Try again."
@@ -327,6 +327,7 @@ function Read-AbsSecret {
     [OutputType([securestring])]
     param([string]$Question)
     if ($script:S.NonInteractive) { return $null }
+    Assert-AbsCanPrompt $Question
     $s = Read-Host -Prompt "$Question (typing is hidden)" -AsSecureString
     Write-AbsLog "answer: $Question = (hidden)"
     if ($s -and $s.Length) { [void](ConvertFrom-AbsSecure $s) }
@@ -340,7 +341,7 @@ function Read-AbsYesNo {
     if ($script:S.Spectre -and -not $script:S.Input.Count) { $r = Read-SpectreConfirm -Message (Get-SpectreEscapedText $Question) -DefaultAnswer $(if ($Default) { 'y' } else { 'n' }); Write-AbsLog "answer: $Question = $r"; return [bool]$r }
     while ($true) {
         $q = "$Question [{0}]" -f $(if ($Default) { 'Y/n' } else { 'y/N' })
-        $a = $(if ($script:S.Input.Count) { $x = $script:S.Input.Dequeue(); [Console]::Out.WriteLine("${q}: $x"); $x } else { Read-Host -Prompt $q }).Trim().ToLowerInvariant()
+        $a = $(if ($script:S.Input.Count) { $x = $script:S.Input.Dequeue(); [Console]::Out.WriteLine("${q}: $x"); $x } else { Assert-AbsCanPrompt $Question; Read-Host -Prompt $q }).Trim().ToLowerInvariant()
         if (-not $a) { $a = if ($Default) { 'y' } else { 'n' } }
         if ($a -in 'y', 'yes') { Write-AbsLog "answer: $Question = yes"; return $true }
         if ($a -in 'n', 'no') { Write-AbsLog "answer: $Question = no"; return $false }
@@ -440,6 +441,14 @@ function Get-AbsList {
     if ($Object -is [System.Collections.IDictionary]) { if ($Object.Contains('value') -and $null -ne $Object['value']) { return $Object['value'] }; return }
     $p = $Object.PSObject.Properties['value']
     if ($p -and $null -ne $p.Value) { return $p.Value }
+}
+
+function Assert-AbsCanPrompt([string]$Question) {
+    # Read-Host on a closed or redirected input ends PowerShell at once with exit code 0, without a finally block or a run
+    # record (measured on 7.6). So a question with no terminal to answer it stops the run here, in words, with exit code 2.
+    if ([Console]::IsInputRedirected -and -not $script:S.Input.Count) {
+        throw [System.ArgumentException]::new("abstract-sentinel needs an answer to '$Question', and its input is not a terminal. Run it in a terminal, or give the answer as a flag or setting and add --non-interactive.")
+    }
 }
 
 
@@ -2502,9 +2511,13 @@ function Get-AbsStackHeld {
     $held = @($held | Where-Object { $_ } | Select-Object -Unique)
     if (-not $held.Count) { return @() }
     $text = Get-Content -LiteralPath (Get-AbsTemplateFile $Item) -Raw
+    # Only a resource of a type the item's template declares is the item's: a template that merely names another resource
+    # (the Abstract destination names the rule it sends to) does not hold it.
+    $declared = @(Get-AbsDeclaredTypes ($text | ConvertFrom-Json -Depth 100) | ForEach-Object { ($_ -split '/')[-1].ToLowerInvariant() } | Select-Object -Unique)
     $out = @()
     foreach ($id in $held) {
         $leaf = ($id -split '/')[-1]
+        if (((Get-AbsResourceType $id) -split '/')[-1].ToLowerInvariant() -notin $declared) { continue }
         if ($text.Contains($leaf)) { $out += $id; continue }
         # A resource named by a guid (an analytics rule, a workbook, an automation rule): the name is computed in the
         # template, so the resource is matched by its type and display name instead.
@@ -2515,6 +2528,17 @@ function Get-AbsStackHeld {
         if ($dn -and $text.Contains($dn)) { $out += $id }
     }
     return @($out)
+}
+function Get-AbsDeclaredTypes([object]$Template) {
+    # Every resource type a template declares, nested deployments included (resources as an array or, in language
+    # version 2.0, an object of symbolic names).
+    if ($null -eq $Template -or -not $Template.PSObject.Properties['resources']) { return }
+    $res = $Template.resources
+    $list = if ($res -is [System.Collections.IEnumerable] -and $res -isnot [string]) { @($res) } else { @($res.PSObject.Properties | ForEach-Object Value) }
+    foreach ($r in $list) {
+        if ($r.PSObject.Properties['type']) { [string]$r.type }
+        if ($r.PSObject.Properties['properties'] -and $r.properties -and $r.properties.PSObject.Properties['template']) { Get-AbsDeclaredTypes $r.properties.template }
+    }
 }
 function Get-AbsStackCached([string]$Name) {
     # One read of each stack per run of status checks; cleared after a stack deployment or removal.

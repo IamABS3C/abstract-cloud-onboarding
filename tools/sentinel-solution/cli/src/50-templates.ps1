@@ -447,9 +447,13 @@ function Get-AbsStackHeld {
     $held = @($held | Where-Object { $_ } | Select-Object -Unique)
     if (-not $held.Count) { return @() }
     $text = Get-Content -LiteralPath (Get-AbsTemplateFile $Item) -Raw
+    # Only a resource of a type the item's template declares is the item's: a template that merely names another resource
+    # (the Abstract destination names the rule it sends to) does not hold it.
+    $declared = @(Get-AbsDeclaredTypes ($text | ConvertFrom-Json -Depth 100) | ForEach-Object { ($_ -split '/')[-1].ToLowerInvariant() } | Select-Object -Unique)
     $out = @()
     foreach ($id in $held) {
         $leaf = ($id -split '/')[-1]
+        if (((Get-AbsResourceType $id) -split '/')[-1].ToLowerInvariant() -notin $declared) { continue }
         if ($text.Contains($leaf)) { $out += $id; continue }
         # A resource named by a guid (an analytics rule, a workbook, an automation rule): the name is computed in the
         # template, so the resource is matched by its type and display name instead.
@@ -460,6 +464,17 @@ function Get-AbsStackHeld {
         if ($dn -and $text.Contains($dn)) { $out += $id }
     }
     return @($out)
+}
+function Get-AbsDeclaredTypes([object]$Template) {
+    # Every resource type a template declares, nested deployments included (resources as an array or, in language
+    # version 2.0, an object of symbolic names).
+    if ($null -eq $Template -or -not $Template.PSObject.Properties['resources']) { return }
+    $res = $Template.resources
+    $list = if ($res -is [System.Collections.IEnumerable] -and $res -isnot [string]) { @($res) } else { @($res.PSObject.Properties | ForEach-Object Value) }
+    foreach ($r in $list) {
+        if ($r.PSObject.Properties['type']) { [string]$r.type }
+        if ($r.PSObject.Properties['properties'] -and $r.properties -and $r.properties.PSObject.Properties['template']) { Get-AbsDeclaredTypes $r.properties.template }
+    }
 }
 function Get-AbsStackCached([string]$Name) {
     # One read of each stack per run of status checks; cleared after a stack deployment or removal.
