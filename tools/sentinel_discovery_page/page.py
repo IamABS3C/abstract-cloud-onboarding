@@ -54,7 +54,7 @@ METHODS = [   # value, hash, card title, card line
 METHOD_BLOCKS = {"cli": ["cli-signin", "cli-deploy", "outputs", "download"], "ps": ["ps-run"], "form": [], "menu-cli": ["menu-cli-launch"],
                  "menu-ps": ["menu-ps-launch"]}
 MENUS = "menu-cli menu-ps"
-PIECES = json.loads((REPO / "templates/azure/azure-destination-sentinel-discovery/pieces/catalog.json").read_text())
+PIECES = json.loads((REPO / "templates/azure/_pieces/azure-destination-sentinel-discovery/catalog.json").read_text())
 _WB = next(p for p in PIECES["pieces"] if p["id"] == "inventory-workbook")
 PIECE_BTN = (f'<a class="btn ghost deploybtn" href="{html.escape(_WB["button"])}" target="_blank" rel="noopener">Deploy the workbook to Azure</a> '
              "opens a short portal form that saves it on the workspace you pick; or paste it by hand:")

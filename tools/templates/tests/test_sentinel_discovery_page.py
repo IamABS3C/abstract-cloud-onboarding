@@ -83,7 +83,7 @@ def test_every_link_is_relative_or_on_an_allowed_public_host():
         assert u.scheme == "https" and u.netloc in page.ALLOWED_HOSTS, r
         if u.netloc == "portal.azure.com":   # the Deploy to Azure button loads the template and its form from the public mirror
             loaded = [unquote(x) for x in re.findall(r"https%3A%2F%2F[^/]+", r)]
-            wb = mirror + "pieces/inventory-workbook/"   # the inventory workbook's own button (round 4A)
+            wb = mirror.replace("azure-destination-sentinel-discovery/", "_pieces/azure-destination-sentinel-discovery/inventory-workbook/")   # the inventory workbook's own button (round 4A)
             assert loaded in ([mirror + "azuredeploy.json", mirror + "createUiDefinition.json"],
                               [wb + "azuredeploy.json", wb + "createUiDefinition.json"]), r
             seen_button = True

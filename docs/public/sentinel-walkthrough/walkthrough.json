@@ -6893,8 +6893,8 @@
         "cli": "Invoke-WebRequest https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.ps1 -OutFile abstract-sentinel-menu.ps1; ./abstract-sentinel-menu.ps1"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.ps1, byte for byte",
-      "sha256": "e24db9866aa35668a0bf1d4aee584e92a2264f2edbb1780647991401485b82a3",
-      "bytes": 174460,
+      "sha256": "624d463e4f6917184d0cfbcc8c360345c217258ab59765b2e05a4f4656362a9e",
+      "bytes": 174512,
       "shell_placeholders": [],
       "used_by": [
         "menu-get"
@@ -6908,8 +6908,8 @@
         "cli": "curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.sh && bash abstract-sentinel-menu.sh"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.sh, byte for byte",
-      "sha256": "388d8783e61ac4f1f47df20240a41b9e0eac426196847132df15c3027026e6d3",
-      "bytes": 135615,
+      "sha256": "61ebf9d9bd961c6334a3ac151b126b5d0e8b0e1201b9e46807e811c549891c38",
+      "bytes": 135666,
       "shell_placeholders": [],
       "used_by": [
         "menu-get"

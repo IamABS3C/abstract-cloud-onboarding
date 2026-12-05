@@ -24,10 +24,10 @@
    "inputs": [
     "workspaceName"
    ],
-   "template": "azure-destination-sentinel-discovery/pieces/inventory-workbook/azuredeploy.json",
-   "form": "azure-destination-sentinel-discovery/pieces/inventory-workbook/createUiDefinition.json",
+   "template": "_pieces/azure-destination-sentinel-discovery/inventory-workbook/azuredeploy.json",
+   "form": "_pieces/azure-destination-sentinel-discovery/inventory-workbook/createUiDefinition.json",
    "deployment": "abstract-piece-inventory-workbook",
-   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2Fazure-destination-sentinel-discovery%2Fpieces%2Finventory-workbook%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2Fazure-destination-sentinel-discovery%2Fpieces%2Finventory-workbook%2FcreateUiDefinition.json"
+   "button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-discovery%2Finventory-workbook%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2F_pieces%2Fazure-destination-sentinel-discovery%2Finventory-workbook%2FcreateUiDefinition.json"
   }
  ]
 }

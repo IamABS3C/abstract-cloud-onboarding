@@ -1432,7 +1432,7 @@ def content_ref_parts(ctx: Ctx) -> dict[str, Part]:
                    ("ref-portal-shots", "In the portal", "Content hub, the data connector, analytics, logs and Entra, as they look once set up.", shots_part)])
 
 
-PIECES = json.loads((m.SOLUTION / "pieces/catalog.json").read_text())
+PIECES = json.loads((m.SOLUTION.parent / "_pieces/azure-destination-sentinel-solution/catalog.json").read_text())
 
 
 def deploy_btn(piece_id: str | None, label: str = "Deploy to Azure") -> str:

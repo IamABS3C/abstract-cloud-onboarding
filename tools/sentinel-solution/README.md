@@ -201,8 +201,9 @@ Lane families in the lab (2026-11-27): `lab-families.parameters.json` deploys ev
 ## One Deploy to Azure template per piece (`pieces/`)
 
 `pieces/build_pieces.py` cuts one small template, with its own `createUiDefinition.json`, for every item of the solution
-into `templates/azure/azure-destination-sentinel-solution/pieces/<id>/` (and the inventory workbook into the Discovery
-template's `pieces/`), plus `pieces/catalog.json`. A vendor's or a family's Data Collection Rule is the compiled family rule
+into `templates/azure/_pieces/azure-destination-sentinel-solution/<id>/` (and the inventory workbook into
+`_pieces/azure-destination-sentinel-discovery/`), each with a `catalog.json`. They sit beside the template folders, not in
+them, because arm-ttk tests every JSON file under a template's folder. A vendor's or a family's Data Collection Rule is the compiled family rule
 module of `azuredeploy.json` with the dataflows `azuredeploy.json` itself computes (`tools/templates/armeval.py`); rules,
 hunting queries, the parser, the workbook, the connector page, the playbooks and the API connector are their resources in
 `content/content.json` (an item whose query calls `ASim_AbstractEvent` brings the parser); Content hub sets and the Abstract

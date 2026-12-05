@@ -18,7 +18,7 @@ INVENTORY_SCRIPT_URL='https://raw.githubusercontent.com/IamABS3C/abstract-cloud-
 # id|label|template|deployment
 DPIECES=(
   'discovery|Sentinel Discovery|azure-destination-sentinel-discovery/azuredeploy.json|azure-destination-sentinel-discovery'
-  'inventory-workbook|Sentinel inventory workbook|azure-destination-sentinel-discovery/pieces/inventory-workbook/azuredeploy.json|abstract-piece-inventory-workbook'
+  'inventory-workbook|Sentinel inventory workbook|_pieces/azure-destination-sentinel-discovery/inventory-workbook/azuredeploy.json|abstract-piece-inventory-workbook'
 )
 DPIECE_TEXT=(
   'discovery:what|Runs the read-only Sentinel inventory inside Azure and writes the report to a storage account in this resource group.'

@@ -66,7 +66,7 @@ $script:Data = @'
   {
    "id": "inventory-workbook",
    "label": "Sentinel inventory workbook",
-   "template": "azure-destination-sentinel-discovery/pieces/inventory-workbook/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-discovery/inventory-workbook/azuredeploy.json",
    "deployment": "abstract-piece-inventory-workbook",
    "what": "Saves the Sentinel inventory workbook, pointed at one workspace. It reads the workspace only.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel."

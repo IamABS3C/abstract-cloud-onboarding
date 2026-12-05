@@ -27,7 +27,7 @@ REPO = HERE.parents[1]
 SOLUTION = REPO / "templates/azure/azure-destination-sentinel-solution"
 MODULES = REPO / "templates/azure/_modules/sentinel"
 CONTENT = json.loads((SOLUTION / "content/content.json").read_text())
-CATALOG = json.loads((SOLUTION / "pieces/catalog.json").read_text())
+CATALOG = json.loads((SOLUTION.parent / "_pieces/azure-destination-sentinel-solution/catalog.json").read_text())
 NOTES = json.loads((HERE / "data/kql_notes.json").read_text())
 
 # Microsoft tables the queries read whose columns are not in this repository's table files: their commonly used columns,

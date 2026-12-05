@@ -366,7 +366,7 @@ $script:Data = @'
    "id": "vendor-okta",
    "group": "vendor",
    "label": "Okta",
-   "template": "azure-destination-sentinel-solution/pieces/vendor-okta/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/vendor-okta/azuredeploy.json",
    "deployment": "abstract-piece-vendor-okta",
    "inputs": [
     "workspaceName",
@@ -431,7 +431,7 @@ $script:Data = @'
    "id": "vendor-csl-cef",
    "group": "vendor",
    "label": "CEF sources",
-   "template": "azure-destination-sentinel-solution/pieces/vendor-csl-cef/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/vendor-csl-cef/azuredeploy.json",
    "deployment": "abstract-piece-vendor-csl-cef",
    "inputs": [
     "workspaceName",
@@ -496,7 +496,7 @@ $script:Data = @'
    "id": "vendor-csl-acs",
    "group": "vendor",
    "label": "Cisco ASA, FortiGate and F5 ASM",
-   "template": "azure-destination-sentinel-solution/pieces/vendor-csl-acs/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/vendor-csl-acs/azuredeploy.json",
    "deployment": "abstract-piece-vendor-csl-acs",
    "inputs": [
     "workspaceName",
@@ -561,7 +561,7 @@ $script:Data = @'
    "id": "vendor-syslog",
    "group": "vendor",
    "label": "Syslog (Linux, Nutanix, Infoblox)",
-   "template": "azure-destination-sentinel-solution/pieces/vendor-syslog/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/vendor-syslog/azuredeploy.json",
    "deployment": "abstract-piece-vendor-syslog",
    "inputs": [
     "workspaceName",
@@ -626,7 +626,7 @@ $script:Data = @'
    "id": "vendor-aws-cloudtrail",
    "group": "vendor",
    "label": "AWS CloudTrail",
-   "template": "azure-destination-sentinel-solution/pieces/vendor-aws-cloudtrail/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/vendor-aws-cloudtrail/azuredeploy.json",
    "deployment": "abstract-piece-vendor-aws-cloudtrail",
    "inputs": [
     "workspaceName",
@@ -691,7 +691,7 @@ $script:Data = @'
    "id": "vendor-crowdstrike-hosts",
    "group": "vendor",
    "label": "CrowdStrike Falcon hosts",
-   "template": "azure-destination-sentinel-solution/pieces/vendor-crowdstrike-hosts/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/vendor-crowdstrike-hosts/azuredeploy.json",
    "deployment": "abstract-piece-vendor-crowdstrike-hosts",
    "inputs": [
     "workspaceName",
@@ -756,7 +756,7 @@ $script:Data = @'
    "id": "vendor-asim-alert",
    "group": "vendor",
    "label": "ASIM Alert (Abstract findings)",
-   "template": "azure-destination-sentinel-solution/pieces/vendor-asim-alert/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/vendor-asim-alert/azuredeploy.json",
    "deployment": "abstract-piece-vendor-asim-alert",
    "inputs": [
     "workspaceName",
@@ -821,7 +821,7 @@ $script:Data = @'
    "id": "vendor-asim-dhcp",
    "group": "vendor",
    "label": "ASIM DHCP",
-   "template": "azure-destination-sentinel-solution/pieces/vendor-asim-dhcp/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/vendor-asim-dhcp/azuredeploy.json",
    "deployment": "abstract-piece-vendor-asim-dhcp",
    "inputs": [
     "workspaceName",
@@ -886,7 +886,7 @@ $script:Data = @'
    "id": "vendor-asim-user-management",
    "group": "vendor",
    "label": "ASIM User Management",
-   "template": "azure-destination-sentinel-solution/pieces/vendor-asim-user-management/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/vendor-asim-user-management/azuredeploy.json",
    "deployment": "abstract-piece-vendor-asim-user-management",
    "inputs": [
     "workspaceName",
@@ -951,7 +951,7 @@ $script:Data = @'
    "id": "vendor-windows-securityevent",
    "group": "vendor",
    "label": "Windows Security events",
-   "template": "azure-destination-sentinel-solution/pieces/vendor-windows-securityevent/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/vendor-windows-securityevent/azuredeploy.json",
    "deployment": "abstract-piece-vendor-windows-securityevent",
    "inputs": [
     "workspaceName",
@@ -1016,7 +1016,7 @@ $script:Data = @'
    "id": "vendor-crowdstrike-fdr",
    "group": "vendor",
    "label": "CrowdStrike FDR (8 ASim tables)",
-   "template": "azure-destination-sentinel-solution/pieces/vendor-crowdstrike-fdr/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/vendor-crowdstrike-fdr/azuredeploy.json",
    "deployment": "abstract-piece-vendor-crowdstrike-fdr",
    "inputs": [
     "workspaceName",
@@ -1081,7 +1081,7 @@ $script:Data = @'
    "id": "vendor-aws-vpcflow",
    "group": "vendor",
    "label": "AWS VPC Flow Logs",
-   "template": "azure-destination-sentinel-solution/pieces/vendor-aws-vpcflow/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/vendor-aws-vpcflow/azuredeploy.json",
    "deployment": "abstract-piece-vendor-aws-vpcflow",
    "inputs": [
     "workspaceName",
@@ -1146,7 +1146,7 @@ $script:Data = @'
    "id": "vendor-zscaler-nss-web",
    "group": "vendor",
    "label": "Zscaler NSS web logs",
-   "template": "azure-destination-sentinel-solution/pieces/vendor-zscaler-nss-web/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/vendor-zscaler-nss-web/azuredeploy.json",
    "deployment": "abstract-piece-vendor-zscaler-nss-web",
    "inputs": [
     "workspaceName",
@@ -1211,7 +1211,7 @@ $script:Data = @'
    "id": "vendor-syslog-appliances",
    "group": "vendor",
    "label": "Syslog (ISC BIND, Sophos XG, Veeam)",
-   "template": "azure-destination-sentinel-solution/pieces/vendor-syslog-appliances/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/vendor-syslog-appliances/azuredeploy.json",
    "deployment": "abstract-piece-vendor-syslog-appliances",
    "inputs": [
     "workspaceName",
@@ -1276,7 +1276,7 @@ $script:Data = @'
    "id": "vendor-cisco-umbrella",
    "group": "vendor",
    "label": "Cisco Umbrella (web, DNS, firewall)",
-   "template": "azure-destination-sentinel-solution/pieces/vendor-cisco-umbrella/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/vendor-cisco-umbrella/azuredeploy.json",
    "deployment": "abstract-piece-vendor-cisco-umbrella",
    "inputs": [
     "workspaceName",
@@ -1341,7 +1341,7 @@ $script:Data = @'
    "id": "family-csl",
    "group": "family",
    "label": "Family rule csl: CEF and other CommonSecurityLog sources",
-   "template": "azure-destination-sentinel-solution/pieces/family-csl/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/family-csl/azuredeploy.json",
    "deployment": "abstract-piece-family-csl",
    "inputs": [
     "workspaceName",
@@ -1406,7 +1406,7 @@ $script:Data = @'
    "id": "family-syslog",
    "group": "family",
    "label": "Family rule syslog: Syslog sources",
-   "template": "azure-destination-sentinel-solution/pieces/family-syslog/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/family-syslog/azuredeploy.json",
    "deployment": "abstract-piece-family-syslog",
    "inputs": [
     "workspaceName",
@@ -1471,7 +1471,7 @@ $script:Data = @'
    "id": "family-windows",
    "group": "family",
    "label": "Family rule windows: Windows Security events",
-   "template": "azure-destination-sentinel-solution/pieces/family-windows/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/family-windows/azuredeploy.json",
    "deployment": "abstract-piece-family-windows",
    "inputs": [
     "workspaceName",
@@ -1536,7 +1536,7 @@ $script:Data = @'
    "id": "family-cloud",
    "group": "family",
    "label": "Family rule cloud: AWS CloudTrail and VPC Flow Logs",
-   "template": "azure-destination-sentinel-solution/pieces/family-cloud/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/family-cloud/azuredeploy.json",
    "deployment": "abstract-piece-family-cloud",
    "inputs": [
     "workspaceName",
@@ -1601,7 +1601,7 @@ $script:Data = @'
    "id": "family-endpoint",
    "group": "family",
    "label": "Family rule endpoint: CrowdStrike Falcon",
-   "template": "azure-destination-sentinel-solution/pieces/family-endpoint/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/family-endpoint/azuredeploy.json",
    "deployment": "abstract-piece-family-endpoint",
    "inputs": [
     "workspaceName",
@@ -1666,7 +1666,7 @@ $script:Data = @'
    "id": "family-saas",
    "group": "family",
    "label": "Family rule saas: Okta and Cisco Umbrella",
-   "template": "azure-destination-sentinel-solution/pieces/family-saas/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/family-saas/azuredeploy.json",
    "deployment": "abstract-piece-family-saas",
    "inputs": [
     "workspaceName",
@@ -1731,7 +1731,7 @@ $script:Data = @'
    "id": "parser",
    "group": "content",
    "label": "Parser ASim_AbstractEvent",
-   "template": "azure-destination-sentinel-solution/pieces/parser/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/parser/azuredeploy.json",
    "deployment": "abstract-piece-parser",
    "inputs": [
     "workspace"
@@ -1769,7 +1769,7 @@ $script:Data = @'
    "id": "data-connector",
    "group": "content",
    "label": "Data connector page Abstract Security",
-   "template": "azure-destination-sentinel-solution/pieces/data-connector/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/data-connector/azuredeploy.json",
    "deployment": "abstract-piece-data-connector",
    "inputs": [
     "workspace"
@@ -1801,7 +1801,7 @@ $script:Data = @'
    "id": "rule-high-or-critical",
    "group": "rule",
    "label": "Abstract Security - High or Critical event",
-   "template": "azure-destination-sentinel-solution/pieces/rule-high-or-critical/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/rule-high-or-critical/azuredeploy.json",
    "deployment": "abstract-piece-rule-high-or-critical",
    "inputs": [
     "workspace",
@@ -1840,7 +1840,7 @@ $script:Data = @'
    "id": "rule-repeated-auth-failures",
    "group": "rule",
    "label": "Abstract Security - Repeated auth failures followed by success",
-   "template": "azure-destination-sentinel-solution/pieces/rule-repeated-auth-failures/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/rule-repeated-auth-failures/azuredeploy.json",
    "deployment": "abstract-piece-rule-repeated-auth-failures",
    "inputs": [
     "workspace",
@@ -1879,7 +1879,7 @@ $script:Data = @'
    "id": "rule-finding",
    "group": "rule",
    "label": "Abstract Security - Finding",
-   "template": "azure-destination-sentinel-solution/pieces/rule-finding/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/rule-finding/azuredeploy.json",
    "deployment": "abstract-piece-rule-finding",
    "inputs": [
     "workspace",
@@ -1918,7 +1918,7 @@ $script:Data = @'
    "id": "rule-data-stopped",
    "group": "rule",
    "label": "Abstract Security - Data stopped arriving",
-   "template": "azure-destination-sentinel-solution/pieces/rule-data-stopped/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/rule-data-stopped/azuredeploy.json",
    "deployment": "abstract-piece-rule-data-stopped",
    "inputs": [
     "workspace",
@@ -1957,7 +1957,7 @@ $script:Data = @'
    "id": "rule-new-source",
    "group": "rule",
    "label": "Abstract Security - New source seen",
-   "template": "azure-destination-sentinel-solution/pieces/rule-new-source/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/rule-new-source/azuredeploy.json",
    "deployment": "abstract-piece-rule-new-source",
    "inputs": [
     "workspace",
@@ -1996,7 +1996,7 @@ $script:Data = @'
    "id": "rule-ingestion-errors",
    "group": "rule",
    "label": "Abstract Security - Ingestion errors",
-   "template": "azure-destination-sentinel-solution/pieces/rule-ingestion-errors/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/rule-ingestion-errors/azuredeploy.json",
    "deployment": "abstract-piece-rule-ingestion-errors",
    "inputs": [
     "workspace",
@@ -2035,7 +2035,7 @@ $script:Data = @'
    "id": "hunt-rare-product",
    "group": "hunting",
    "label": "Abstract Security - Rare or newly-seen product activity",
-   "template": "azure-destination-sentinel-solution/pieces/hunt-rare-product/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/hunt-rare-product/azuredeploy.json",
    "deployment": "abstract-piece-hunt-rare-product",
    "inputs": [
     "workspace"
@@ -2073,7 +2073,7 @@ $script:Data = @'
    "id": "hunt-high-risk-identities",
    "group": "hunting",
    "label": "Abstract Security - High cumulative-risk identities",
-   "template": "azure-destination-sentinel-solution/pieces/hunt-high-risk-identities/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/hunt-high-risk-identities/azuredeploy.json",
    "deployment": "abstract-piece-hunt-high-risk-identities",
    "inputs": [
     "workspace"
@@ -2111,7 +2111,7 @@ $script:Data = @'
    "id": "hunt-daily-value-summary",
    "group": "hunting",
    "label": "Abstract Security - Daily volume and aggregation summary",
-   "template": "azure-destination-sentinel-solution/pieces/hunt-daily-value-summary/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/hunt-daily-value-summary/azuredeploy.json",
    "deployment": "abstract-piece-hunt-daily-value-summary",
    "inputs": [
     "workspace"
@@ -2149,7 +2149,7 @@ $script:Data = @'
    "id": "hunt-sources-only-in-abstract-table",
    "group": "hunting",
    "label": "Abstract Security - Sources stored only in the Abstract table",
-   "template": "azure-destination-sentinel-solution/pieces/hunt-sources-only-in-abstract-table/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/hunt-sources-only-in-abstract-table/azuredeploy.json",
    "deployment": "abstract-piece-hunt-sources-only-in-abstract-table",
    "inputs": [
     "workspace"
@@ -2181,7 +2181,7 @@ $script:Data = @'
    "id": "workbook",
    "group": "content",
    "label": "Workbook Abstract Security for Microsoft Sentinel",
-   "template": "azure-destination-sentinel-solution/pieces/workbook/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/workbook/azuredeploy.json",
    "deployment": "abstract-piece-workbook",
    "inputs": [
     "workspace"
@@ -2219,7 +2219,7 @@ $script:Data = @'
    "id": "playbook-connector",
    "group": "playbook",
    "label": "Abstract Security API connector",
-   "template": "azure-destination-sentinel-solution/pieces/playbook-connector/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/playbook-connector/azuredeploy.json",
    "deployment": "abstract-piece-playbook-connector",
    "inputs": [
     "location",
@@ -2258,7 +2258,7 @@ $script:Data = @'
    "id": "playbook-enrich",
    "group": "playbook",
    "label": "Playbook Abstract-Enrich-Incident",
-   "template": "azure-destination-sentinel-solution/pieces/playbook-enrich/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/playbook-enrich/azuredeploy.json",
    "deployment": "abstract-piece-playbook-enrich",
    "inputs": [
     "workspace",
@@ -2316,7 +2316,7 @@ $script:Data = @'
    "id": "playbook-verdict",
    "group": "playbook",
    "label": "Playbook Abstract-Verdict",
-   "template": "azure-destination-sentinel-solution/pieces/playbook-verdict/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/playbook-verdict/azuredeploy.json",
    "deployment": "abstract-piece-playbook-verdict",
    "inputs": [
     "workspace",
@@ -2380,7 +2380,7 @@ $script:Data = @'
    "id": "playbook-tune",
    "group": "playbook",
    "label": "Playbook Abstract-Tune-At-Source",
-   "template": "azure-destination-sentinel-solution/pieces/playbook-tune/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/playbook-tune/azuredeploy.json",
    "deployment": "abstract-piece-playbook-tune",
    "inputs": [
     "workspace",
@@ -2432,7 +2432,7 @@ $script:Data = @'
    "id": "hub-okta",
    "group": "hub",
    "label": "Content hub solutions for Okta",
-   "template": "azure-destination-sentinel-solution/pieces/hub-okta/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/hub-okta/azuredeploy.json",
    "deployment": "abstract-piece-hub-okta",
    "inputs": [
     "workspaceName"
@@ -2482,7 +2482,7 @@ $script:Data = @'
    "id": "hub-crowdstrike-hosts",
    "group": "hub",
    "label": "Content hub solutions for CrowdStrike Falcon hosts",
-   "template": "azure-destination-sentinel-solution/pieces/hub-crowdstrike-hosts/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/hub-crowdstrike-hosts/azuredeploy.json",
    "deployment": "abstract-piece-hub-crowdstrike-hosts",
    "inputs": [
     "workspaceName"
@@ -2532,7 +2532,7 @@ $script:Data = @'
    "id": "hub-csl-cef",
    "group": "hub",
    "label": "Content hub solutions for CEF sources",
-   "template": "azure-destination-sentinel-solution/pieces/hub-csl-cef/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/hub-csl-cef/azuredeploy.json",
    "deployment": "abstract-piece-hub-csl-cef",
    "inputs": [
     "workspaceName"
@@ -2582,7 +2582,7 @@ $script:Data = @'
    "id": "hub-csl-acs",
    "group": "hub",
    "label": "Content hub solutions for Cisco ASA, FortiGate and F5 ASM",
-   "template": "azure-destination-sentinel-solution/pieces/hub-csl-acs/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/hub-csl-acs/azuredeploy.json",
    "deployment": "abstract-piece-hub-csl-acs",
    "inputs": [
     "workspaceName"
@@ -2632,7 +2632,7 @@ $script:Data = @'
    "id": "hub-syslog",
    "group": "hub",
    "label": "Content hub solutions for Syslog (Linux, Nutanix, Infoblox)",
-   "template": "azure-destination-sentinel-solution/pieces/hub-syslog/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/hub-syslog/azuredeploy.json",
    "deployment": "abstract-piece-hub-syslog",
    "inputs": [
     "workspaceName"
@@ -2682,7 +2682,7 @@ $script:Data = @'
    "id": "hub-aws-cloudtrail",
    "group": "hub",
    "label": "Content hub solutions for AWS CloudTrail",
-   "template": "azure-destination-sentinel-solution/pieces/hub-aws-cloudtrail/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/hub-aws-cloudtrail/azuredeploy.json",
    "deployment": "abstract-piece-hub-aws-cloudtrail",
    "inputs": [
     "workspaceName"
@@ -2732,7 +2732,7 @@ $script:Data = @'
    "id": "hub-windows-securityevent",
    "group": "hub",
    "label": "Content hub solutions for Windows Security events",
-   "template": "azure-destination-sentinel-solution/pieces/hub-windows-securityevent/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/hub-windows-securityevent/azuredeploy.json",
    "deployment": "abstract-piece-hub-windows-securityevent",
    "inputs": [
     "workspaceName"
@@ -2782,7 +2782,7 @@ $script:Data = @'
    "id": "hub-crowdstrike-fdr",
    "group": "hub",
    "label": "Content hub solutions for CrowdStrike FDR (8 ASim tables)",
-   "template": "azure-destination-sentinel-solution/pieces/hub-crowdstrike-fdr/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/hub-crowdstrike-fdr/azuredeploy.json",
    "deployment": "abstract-piece-hub-crowdstrike-fdr",
    "inputs": [
     "workspaceName"
@@ -2832,7 +2832,7 @@ $script:Data = @'
    "id": "hub-aws-vpcflow",
    "group": "hub",
    "label": "Content hub solutions for AWS VPC Flow Logs",
-   "template": "azure-destination-sentinel-solution/pieces/hub-aws-vpcflow/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/hub-aws-vpcflow/azuredeploy.json",
    "deployment": "abstract-piece-hub-aws-vpcflow",
    "inputs": [
     "workspaceName"
@@ -2882,7 +2882,7 @@ $script:Data = @'
    "id": "hub-zscaler-nss-web",
    "group": "hub",
    "label": "Content hub solutions for Zscaler NSS web logs",
-   "template": "azure-destination-sentinel-solution/pieces/hub-zscaler-nss-web/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/hub-zscaler-nss-web/azuredeploy.json",
    "deployment": "abstract-piece-hub-zscaler-nss-web",
    "inputs": [
     "workspaceName"
@@ -2932,7 +2932,7 @@ $script:Data = @'
    "id": "hub-syslog-appliances",
    "group": "hub",
    "label": "Content hub solutions for Syslog (ISC BIND, Sophos XG, Veeam)",
-   "template": "azure-destination-sentinel-solution/pieces/hub-syslog-appliances/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/hub-syslog-appliances/azuredeploy.json",
    "deployment": "abstract-piece-hub-syslog-appliances",
    "inputs": [
     "workspaceName"
@@ -2982,7 +2982,7 @@ $script:Data = @'
    "id": "hub-cisco-umbrella",
    "group": "hub",
    "label": "Content hub solutions for Cisco Umbrella (web, DNS, firewall)",
-   "template": "azure-destination-sentinel-solution/pieces/hub-cisco-umbrella/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/hub-cisco-umbrella/azuredeploy.json",
    "deployment": "abstract-piece-hub-cisco-umbrella",
    "inputs": [
     "workspaceName"
@@ -3032,7 +3032,7 @@ $script:Data = @'
    "id": "abstract-destination",
    "group": "abstract",
    "label": "Abstract destination (Azure Sentinel Destination)",
-   "template": "azure-destination-sentinel-solution/pieces/abstract-destination/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/abstract-destination/azuredeploy.json",
    "deployment": "abstract-piece-abstract-destination",
    "inputs": [
     "dataCollectionRuleName",
@@ -3367,7 +3367,7 @@ $script:Data = @'
    {
     "id": "inventory-workbook",
     "label": "Sentinel inventory workbook",
-    "template": "azure-destination-sentinel-discovery/pieces/inventory-workbook/azuredeploy.json",
+    "template": "_pieces/azure-destination-sentinel-discovery/inventory-workbook/azuredeploy.json",
     "deployment": "abstract-piece-inventory-workbook",
     "what": "Saves the Sentinel inventory workbook, pointed at one workspace. It reads the workspace only.",
     "needs": "A Log Analytics workspace with Microsoft Sentinel."

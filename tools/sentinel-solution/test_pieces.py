@@ -51,10 +51,11 @@ def test_every_button_template_exists_parses_and_is_published(piece):
         assert path.is_file(), rel
         json.loads(path.read_text())
         assert f"templates/azure/{rel}" in tracked, f"{rel} is not committed, so the mirror would not publish it"
-        top, rest = rel.split("/", 1)
-        assert (AZURE / top / "template.yml").is_file()
-        assert publish._allowed(PurePosixPath(rest), publish.TEMPLATE_FILES["azure"], publish.TEMPLATE_GLOBS, publish.TEMPLATE_GLOBS,
-                                set(), publish.SUBDIR_GLOBS), f"{rel} is not on the publish allowlist"
+        assert rel.startswith("_pieces/")
+        rest = rel.split("/", 1)[1]
+        assert publish._allowed(PurePosixPath(rest), set(), publish.SHARED_GLOBS["_pieces"], publish.SHARED_GLOBS["_pieces"], set()), \
+            f"{rel} is not on the publish allowlist"
+        assert "_pieces" in publish.SHARED_DIRS
     # the button opens exactly these two files from the public repository
     b = piece["button"]
     assert b.startswith("https://portal.azure.com/#create/Microsoft.Template/uri/")

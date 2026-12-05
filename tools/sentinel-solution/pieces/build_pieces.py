@@ -16,7 +16,8 @@ deploys exactly what the universal deployment would for that item:
 - the Abstract destination: the compiled abstract-destination.bicep module, for one rule that already exists;
 - the Sentinel Discovery inventory workbook: the workbook resource of the discovery template, with its payload.
 
-Each piece is a folder pieces/<id>/ with azuredeploy.json and createUiDefinition.json. pieces/catalog.json lists them with
+Each piece is a folder templates/azure/_pieces/<template>/<id>/ with azuredeploy.json and createUiDefinition.json, and
+catalog.json beside them lists them with
 the words the guide and the two menu installers show (tools/sentinel-solution/menu/build_menus.py reads it).
 """
 from __future__ import annotations
@@ -39,8 +40,10 @@ import build_forms as bf  # noqa: E402
 AZURE = REPO / "templates" / "azure"
 SOLUTION = AZURE / "azure-destination-sentinel-solution"
 DISCOVERY = AZURE / "azure-destination-sentinel-discovery"
-OUT = SOLUTION / "pieces"
-DOUT = DISCOVERY / "pieces"
+# Beside the template folders, not inside them: arm-ttk tests every JSON file under a template's folder as part of it.
+PIECES_ROOT = AZURE / "_pieces"
+OUT = PIECES_ROOT / "azure-destination-sentinel-solution"
+DOUT = PIECES_ROOT / "azure-destination-sentinel-discovery"
 RAW = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/"
 PORTAL = "https://portal.azure.com/#create/Microsoft.Template/uri/"
 SCHEMA = "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#"
@@ -517,7 +520,7 @@ def build() -> tuple[dict[Path, str], dict, dict]:
     files: dict[Path, str] = {}
     pieces: list[dict] = []
 
-    def add(pid, group, label, what, template, form, needs, inputs, root=OUT, folder_rel="azure-destination-sentinel-solution/pieces", **extra):
+    def add(pid, group, label, what, template, form, needs, inputs, root=OUT, folder_rel="_pieces/azure-destination-sentinel-solution", **extra):
         rel_t = f"{folder_rel}/{pid}/azuredeploy.json"
         rel_f = f"{folder_rel}/{pid}/createUiDefinition.json"
         files[root / pid / "azuredeploy.json"] = json.dumps(template, indent=2) + "\n"
@@ -625,8 +628,8 @@ def build() -> tuple[dict[Path, str], dict, dict]:
     disc: list[dict] = []
     files[DOUT / "inventory-workbook" / "azuredeploy.json"] = json.dumps(inventory_workbook(), indent=2) + "\n"
     files[DOUT / "inventory-workbook" / "createUiDefinition.json"] = json.dumps(inventory_form("The Sentinel inventory workbook"), indent=2) + "\n"
-    rel_t = "azure-destination-sentinel-discovery/pieces/inventory-workbook/azuredeploy.json"
-    rel_f = "azure-destination-sentinel-discovery/pieces/inventory-workbook/createUiDefinition.json"
+    rel_t = "_pieces/azure-destination-sentinel-discovery/inventory-workbook/azuredeploy.json"
+    rel_f = "_pieces/azure-destination-sentinel-discovery/inventory-workbook/createUiDefinition.json"
     disc.append({"id": "inventory-workbook", "group": "discovery", "label": "Sentinel inventory workbook",
                  "what": "Saves the Sentinel inventory workbook, pointed at one workspace. It reads the workspace only.",
                  "needs": "A Log Analytics workspace with Microsoft Sentinel.", "inputs": ["workspaceName"],

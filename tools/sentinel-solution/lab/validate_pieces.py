@@ -18,7 +18,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 AZURE = REPO / "templates/azure"
-CATALOGS = [AZURE / "azure-destination-sentinel-solution/pieces/catalog.json", AZURE / "azure-destination-sentinel-discovery/pieces/catalog.json"]
+CATALOGS = [AZURE / "_pieces/azure-destination-sentinel-solution/catalog.json", AZURE / "_pieces/azure-destination-sentinel-discovery/catalog.json"]
 PLACEHOLDERS = {"destinationName": "sentinel-validate-only", "abstractVendorAccountId": "ValidateOnly", "abstractClientId": "00000000-0000-0000-0000-0000000000a1",
                 "apiKeyVaultName": "abs-validate-kv"}
 
