@@ -1,8 +1,8 @@
 {
   "template": {
     "path": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
-    "bytes": 1494492,
-    "sha256": "8d9f21675d67d53112e871a494d04a85f088681360eeea30cd97887f40ab4b17",
+    "bytes": 1495362,
+    "sha256": "c620e03d4dc3e08c159060c16479dad8b73fccf3a3a9236f44a6d78f2b6d77fa",
     "templateLink": 0,
     "relativePath": 0,
     "primaryScriptUri": 0,
@@ -78,7 +78,7 @@
       {
         "changeType": "Create",
         "type": "Microsoft.Authorization/roleAssignments",
-        "name": "7dfaf097-274c-5c89-93df-da6bd2346e97"
+        "name": "710af7c5-7a67-5791-84e1-fb55c1fe8bb3"
       },
       {
         "changeType": "Create",
@@ -88,22 +88,22 @@
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "01f142bb-72ce-55af-ac19-0afad7e7ba25"
+        "name": "313a6ac8-f143-506f-bc32-1787ca0858b6"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "09fd0901-2280-5202-9947-e8310254fa4e"
+        "name": "39870113-8d51-5c9f-b761-63f1c912aeb7"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "bbb562bb-8a22-5c88-9711-a4e5c457804a"
+        "name": "65b4ec60-6b5b-5758-8cce-6cf1532f0ca8"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "d6d0394b-57c8-5e6e-a963-d40b25635661"
+        "name": "8f2024a6-e68b-5404-ba74-09057b8d0ac6"
       },
       {
         "changeType": "Create",
