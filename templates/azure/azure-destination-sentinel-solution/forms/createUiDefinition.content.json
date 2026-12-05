@@ -1633,6 +1633,14 @@
                 "options": {
                   "text": "Abstract Security. Data connector page for the events Abstract Security sends to Microsoft Sentinel. Its status counts Abstract rows in AbstractEventLogs_CL, the ASim tables and the vendor tables."
                 }
+              },
+              {
+                "name": "listParser2",
+                "type": "Microsoft.Common.TextBlock",
+                "visible": true,
+                "options": {
+                  "text": "Abstract Security (API connector). Installs the codeless connector that polls the Abstract API into AbstractInsights_CL, AbstractRules_CL, AbstractVolume_CL and AbstractMttx_CL. Microsoft runs the poller, so there is nothing to host."
+                }
               }
             ],
             "visible": true
