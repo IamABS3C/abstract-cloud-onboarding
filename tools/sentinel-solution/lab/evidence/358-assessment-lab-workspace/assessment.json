@@ -1,7 +1,7 @@
 {
  "workspace": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2",
  "days": 7,
- "generated_utc": "2026-12-05T06:13:13+00:00",
+ "generated_utc": "2026-12-05T07:37:41+00:00",
  "parameters": {
   "PricePerGB": {
    "value": "4.3",
@@ -82,7 +82,7 @@
   {
    "role": "SOC automation",
    "measure": "MTTD median, Sentinel (minutes)",
-   "value": 52.3,
+   "value": 52.4,
    "label": "Measured"
   }
  ],
@@ -513,11 +513,11 @@
    "label": "Measured",
    "what": "KQL over Microsoft tables"
   },
-  "asim_tables_with_data": {
-   "value": 11.0,
-   "gb_a_day": 0.011,
+  "custom_tables": {
+   "value": 6.0,
+   "gb_a_day": 0.022,
    "label": "Measured",
-   "what": "Read through Microsoft ASIM parsers"
+   "what": "Schemas defined in this workspace"
   },
   "defender_xdr_tables_with_data": {
    "value": 0.0,
@@ -525,23 +525,23 @@
    "label": "Measured",
    "what": "Written by Defender; Defender correlation and advanced hunting read them"
   },
-  "data_lake_split_and_auxiliary_tables": {
-   "value": 1.0,
-   "gb_a_day": 0.001,
-   "label": "Measured",
-   "what": "Read with data lake KQL or search jobs"
-  },
   "free_tables": {
    "value": 3.0,
    "gb_a_day": 0.005,
    "label": "Measured",
    "what": "Free only inside Sentinel (Microsoft Learn, billing)"
   },
-  "custom_tables": {
-   "value": 6.0,
-   "gb_a_day": 0.022,
+  "data_lake_split_and_auxiliary_tables": {
+   "value": 1.0,
+   "gb_a_day": 0.001,
    "label": "Measured",
-   "what": "Schemas defined in this workspace"
+   "what": "Read with data lake KQL or search jobs"
+  },
+  "asim_tables_with_data": {
+   "value": 11.0,
+   "gb_a_day": 0.011,
+   "label": "Measured",
+   "what": "Read through Microsoft ASIM parsers"
   }
  },
  "scorecard": [
@@ -571,7 +571,7 @@
   },
   {
    "check": "Health monitoring on",
-   "value": 2073.0,
+   "value": 2082.0,
    "unit": "health records",
    "score": "Pass",
    "next_step": "Keep",
@@ -721,44 +721,53 @@
  },
  "abstract_breadth": [
   {
-   "text": "Abstract documents 210 integrations: 175 sources, 26 destinations, 7 data-enrichment and 2 action integrations.",
-   "claim_id": "abstract-integrations-count"
+   "text": "Any source, built for you. Abstract collects from any source that can grant access or ship logs. When a source is new, Abstract builds the integration, the parser and the content (pipeline rules, analytics rules, reports) with a rapid turnaround, and customers can build their own custom integrations, models and parsers. A source does not need a Content hub solution or a Sentinel data connector, and the customer does not maintain custom tables, parsers and queries for it.",
+   "claim_id": "pos-any-source",
+   "roles": [
+    "Data pipeline"
+   ],
+   "label": "Claim, cited in the facts file"
   },
   {
-   "text": "It collects by API polling (44 integrations, plus 34 more inferred), syslog (35), webhook (19), cloud storage notifications and message queues (30), forwarder (12), HTTP collector (7), Azure Event Hub (3) and OpenTelemetry (3).",
-   "claim_id": "abstract-collection-methods"
+   "text": "Co-managed monitoring and recommendations, included whether Abstract is customer-hosted and co-managed or Abstract SaaS. Abstract monitors platform health and performance; parsing problems, failed integrations (for example expired credentials) and backlogs; misconfigured or problematic rules, filters, functions, parsers, alerts and detections, including ones that raise false positives, and managed rules that are missing; and insights and findings that do not appear to be acknowledged or worked.",
+   "claim_id": "pos-co-managed-monitoring",
+   "roles": [
+    "Detections",
+    "Data pipeline"
+   ],
+   "label": "Claim, cited in the facts file"
   },
   {
-   "text": "Microsoft sources include Microsoft 365, the Microsoft Graph API, Microsoft Defender Vulnerability Management, Azure Activity Logs through Event Hub, Windows event logs (forwarder or OpenTelemetry), Microsoft DNS and Microsoft DHCP.",
-   "claim_id": "abstract-microsoft-sources"
+   "text": "Actions and automations plug into Abstract's agentic automations and workflows, part of its AI SOC.",
+   "claim_id": "pos-ai-soc-automation",
+   "roles": [
+    "SOC automation"
+   ],
+   "label": "Claim, cited in the facts file"
   },
   {
-   "text": "Destinations include Microsoft Sentinel, Azure Event Hub and Azure Blob Storage.",
-   "claim_id": "abstract-microsoft-destinations"
+   "text": "Federated search across registered sources.",
+   "claim_id": "pos-federated-search",
+   "roles": [
+    "SIEM storage"
+   ],
+   "label": "Abstract positioning, not yet verified"
   },
   {
-   "text": "For ticketing and notification: an ITSM destination that creates incident records, Microsoft Teams, a chat workspace destination and a generic webhook.",
-   "claim_id": "abstract-itsm-notify"
+   "text": "Abstract's integrations do not depend on membership or acceptance in a Microsoft partner program.",
+   "claim_id": "pos-no-partner-program",
+   "roles": [
+    "Data pipeline"
+   ],
+   "label": "Claim, cited in the facts file"
   },
   {
-   "text": "Seven data-enrichment integrations add threat intelligence and lookups to events.",
-   "claim_id": "abstract-enrichment-ti"
-  },
-  {
-   "text": "Two action integrations act on other security products from Abstract.",
-   "claim_id": "abstract-actions"
-  },
-  {
-   "text": "Abstract runs detections itself; the rules and insights it ran are counted on the Abstract side tab when the API connector is connected.",
-   "claim_id": "abstract-detections"
-  },
-  {
-   "text": "Abstract keeps its own search index and archives.",
-   "claim_id": "abstract-storage"
-  },
-  {
-   "text": "It runs as Abstract SaaS, or customer-hosted and co-managed in a dedicated network in the customer's own cloud account, Azure included: Abstract runs the platform, the customer's team runs its security operations.",
-   "claim_id": "abstract-hosting"
+   "text": "Microsoft Copilot Studio agents can use Abstract's MCP server for further triage, analysis and reporting: Copilot Studio connects to existing MCP servers and uses the tools they publish.",
+   "claim_id": "pos-copilot-mcp",
+   "roles": [
+    "SOC automation"
+   ],
+   "label": "Claim, cited in the facts file"
   }
  ],
  "microsoft_facts": [

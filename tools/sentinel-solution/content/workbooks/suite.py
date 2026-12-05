@@ -815,7 +815,8 @@ datatable(Order:int, Role:string, Measure:string)[
 | project Role, Measure, Value, Label
 | order by Role asc""", "table", "Nothing to compare in this range.", "Connect the Abstract API connector to fill the Abstract rows.",
       extra=grid([text_col("Measure", "35%")]), control="Usage | take 1 | count"),
-    text("**What Abstract brings to each role** (claims, each cited in `facts/assessment-facts.json`): __ABSTRACT_BREADTH__", "c-breadth"),
+    text("#### What Abstract adds, by role\nCoverage and service, as Abstract states it; each line is cited in the assessment facts "
+         "file. The numbers above are Measured or Modelled; these lines are claims.\n\n__ABSTRACT_BREADTH__", "c-breadth"),
 ])
 COST_WB = doc([header(COST, "What the workspace costs, what is stored twice, and what each routing choice would cost and give up. "
                             "Every number is labelled Measured or Modelled."),
@@ -942,9 +943,28 @@ ALL = {OPS: OPERATIONS, DET: DETECTION, COST: COST_WB, DISC: ASSESSMENT_WB}
 
 
 # ------------------------------------------------------------------------------------------------------- build
-def breadth_text():
+ROLES = ["Data pipeline", "Detections", "SIEM storage", "SOC automation"]
+
+
+def breadth_claims():
+    """The positioning claims shown with the comparison (facts file, where == breadth), each once, under its first role."""
     facts = json.loads((HERE / "facts" / "assessment-facts.json").read_text())
-    return " ".join(f["shipped_text"] for f in facts["abstract_claims"] if f.get("status") == "made")
+    return [c for c in facts["abstract_claims"] if c.get("status", "").startswith("made") and c.get("where") == "breadth"]
+
+
+def claim_line(c):
+    unverified = "not yet verified" in c["status"]
+    return c["shipped_text"] + (" *(Abstract positioning, not yet verified here.)*" if unverified else "")
+
+
+def breadth_text():
+    lines = []
+    for role in ROLES:
+        cs = [c for c in breadth_claims() if c["roles"][0] == role]
+        if cs:
+            lines.append(f"**{role}**")
+            lines += [f"- {claim_line(c)}" for c in cs]
+    return "\n".join(lines)
 
 
 def built():

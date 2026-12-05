@@ -35,7 +35,7 @@ def test_page_renders_brand_and_labels():
 
 
 def test_breadth_comes_from_the_facts_file():
-    made = [c["shipped_text"] for c in compare.FACTS["abstract_claims"] if c["status"] == "made"]
+    made = [c["shipped_text"] for c in compare.FACTS["abstract_claims"] if c["status"].startswith("made") and c.get("where") == "breadth"]
     assert [b["text"] for b in A["abstract_breadth"]] == made
 
 
@@ -55,4 +55,4 @@ def test_output_names_no_other_vendor_and_no_tenant():
         for v in OTHER_VENDORS:
             assert not re.search(rf"\b{re.escape(v)}\b", text), v
         assert not re.search(r"(?i)\bacme\b|k5ZkaL1zrx|IXu3wzoGTW", text)
-    assert all(set(b) == {"text", "claim_id"} for b in A["abstract_breadth"])
+    assert all(set(b) == {"text", "claim_id", "roles", "label"} for b in A["abstract_breadth"])

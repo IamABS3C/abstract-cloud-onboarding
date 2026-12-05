@@ -160,7 +160,9 @@ def assess(rid, days, overrides):
         "parameters": {k: {"value": v, "label": "Modelled", "source": src} for (k, v), src in zip(CATALOG["defaults"].items(),
                        ["Azure Retail Prices API, eastus (tools/sentinel_playbook/prices.json)", "entered by you", "entered by you", "time range"])},
         "comparison": roles, "scenarios": scen, "phased": phased, "routing": routing, "portability": port, "scorecard": score,
-        "duplication": dup, "abstract_breadth": [{"text": c["shipped_text"], "claim_id": c["id"]} for c in FACTS["abstract_claims"] if c["status"] == "made"],
+        "duplication": dup, "abstract_breadth": [{"text": c["shipped_text"], "claim_id": c["id"], "roles": c["roles"],
+                              "label": "Abstract positioning, not yet verified" if "not yet verified" in c["status"] else "Claim, cited in the facts file"}
+                             for c in FACTS["abstract_claims"] if c["status"].startswith("made") and c.get("where") == "breadth"],
         "microsoft_facts": FACTS["microsoft_facts"],
         "errors": {k: v["error"] for k, v in res.items() if v["error"]} | ({"alertRules": rules_err} if rules_err else {})
                   | ({"savedSearches": s_err} if s_err else {}) | ({"automationRules": a_err} if a_err else {}),
@@ -184,7 +186,12 @@ def page(a):
     parts = [
         f"<header><img src='{e(LOGO)}' alt='Abstract Security' height='28'><h1>Sentinel assessment</h1>"
         f"<p>{e(a['workspace'].split('/')[-1])} · last {a['days']} days · {e(a['generated_utc'])}</p></header>",
-        "<h2>Abstract and Sentinel in four roles</h2>", table(["Role", "Measure", "Value"], [[e(r["role"]), e(r["measure"]), v(r)] for r in a["comparison"]]),
+        "<h2>Abstract and Sentinel in four roles</h2>",
+        table(["Role", "Measured or modelled", "What Abstract adds (claims)"],
+              [[e(role), "<br>".join(f"{e(r['measure'])}: {v(r)}" for r in a["comparison"] if r["role"] == role),
+                "<ul>" + "".join(f"<li>{e(b['text'])}" + (" <span class='lab'>not yet verified</span>" if "not yet" in b["label"] else "") + "</li>"
+                                 for b in a["abstract_breadth"] if b["roles"][0] == role) + "</ul>"]
+               for role in ("Data pipeline", "Detections", "SIEM storage", "SOC automation")]),
         "<h2>Scenarios</h2>", table(["Scenario", "GB a day, Analytics", "GB a day, Auxiliary", "USD a month", "Change", "What changes"],
                                     [[e(s["scenario"]), v(s["gb_a_day_analytics"]), v(s["gb_a_day_auxiliary"]), v(s["usd_a_month"]), v(s["change_vs_today"]), e(s["changes"])] for s in a["scenarios"]]),
         "<h3>Phased plan</h3>", table(["Step", "Do", "Volume it affects (GB a day)", "Move first"],
@@ -197,7 +204,6 @@ def page(a):
         "<h2>Duplicate data</h2>", table(["Pair", "Matched", "Tables present", "Next step"],
             [[e(p.get("Pair", "")), e(str(p.get("Matched", ""))), e(p.get("Tables present", "")), e(p.get("Next step", ""))] for p in a["duplication"]["pairs"]]),
         "<p>Exact copies inside one table: " + (", ".join(f"{e(r['Table'])} {e(str(r['Extra copies']))}" for r in a["duplication"]["exact_copies"]) or "none found") + " <span class='lab measured'>Measured</span></p>",
-        "<h2>What Abstract brings</h2><ul>" + "".join(f"<li>{e(c['text'])}</li>" for c in a["abstract_breadth"]) + "</ul>",
         "<h2>Microsoft billing facts used</h2><ul>" + "".join(f"<li>{e(f['fact'])} <a href='{e(f['url'])}'>source</a> ({e(f['page_date'])}, retrieved {e(f['retrieved'])})</li>" for f in a["microsoft_facts"]) + "</ul>",
         "<p class='small'>Measured: read from this workspace or from the Abstract API. Modelled: list prices (Azure Retail Prices API) or a rate you set.</p>",
     ]

@@ -28,10 +28,10 @@ OTHER_VENDORS = ["Okta", "CrowdStrike", "Cisco", "Umbrella", "Zscaler", "Palo Al
                  "Jira", "Slack", "Datadog", "Elastic", "OpenSearch", "SentinelOne", "Google", "AWS", "Amazon", "Cribl", "DataBahn",
                  "Databahn", "Exabeam", "Rapid7", "Torq", "Anomali", "Flashpoint", "MISP", "Intel 471", "Abnormal", "Devo", "Sophos",
                  "Veeam", "Infoblox", "Cloudflare", "Salesforce", "JAMF", "Auth0", "OneLogin", "Snowflake", "Chronicle", "XSIAM", "Cortex"]
-# Claim wording: superlatives and slogans, not every use of the words "only" or "first" ("not only Abstract's" is a fact).
+# Claim wording: superlatives, slogans, SLA promises, not every use of the words "only" or "first" ("not only Abstract's" is a fact).
 BANNED = [r"\blanes?\b", r"catch-all", r"data plane", r"\bthe only\b", r"\bonly (?:platform|solution|vendor|product|tool)\b",
           r"\bfirst to\b", r"industry[- ]first", r"\bbest\b", r"\bbeats?\b", r"\bunique\b", r"lock-?in", r"Azure Sentinel(?! Destination)",
-          r"Microsoft 365 Defender"]
+          r"Microsoft 365 Defender", r"by far", r"never locked", r"\bSLA\b", r"defined response"]
 OLD_NAMES = [r"Azure Sentinel(?! Destination)", r"Microsoft 365 Defender", r"Abstract Security, Inc\.", r"AbstractSecurity\b"]
 
 
@@ -110,8 +110,9 @@ def test_numbers_are_labelled_measured_or_modelled():
 
 def test_facts_file_cites_a_source_for_every_shipped_claim():
     for c in FACTS["abstract_claims"]:
-        assert c["source"] and ("INTEGRATION-INDEX.md" in c["source"] or "customer-hosted-co-managed.md" in c["source"]), c["id"]
-        if c["status"] == "made":
+        assert c["source"] and any(k in c["source"] for k in ("INTEGRATION-INDEX.md", "customer-hosted-co-managed.md",
+                                                                "Abstract positioning, Matt Herbert, 2026-12-05")), c["id"]
+        if c["status"].startswith("made"):
             for pat in BANNED:
                 assert not re.search(pat, c["shipped_text"]), (c["id"], pat)
             for v in OTHER_VENDORS:
@@ -123,9 +124,19 @@ def test_facts_file_cites_a_source_for_every_shipped_claim():
 
 def test_breadth_text_in_the_cost_workbook_is_the_facts_file():
     tile = json.dumps(BUILT["cost"])
-    for c in FACTS["abstract_claims"]:
-        if c["status"] == "made":
-            assert json.dumps(c["shipped_text"])[1:-1] in tile, c["id"]
+    shown = [c for c in FACTS["abstract_claims"] if c["status"].startswith("made") and c.get("where") == "breadth"]
+    assert {c["id"] for c in shown} == {"pos-any-source", "pos-co-managed-monitoring", "pos-ai-soc-automation", "pos-federated-search",
+                                        "pos-no-partner-program", "pos-copilot-mcp"}
+    for c in shown:
+        assert json.dumps(c["shipped_text"])[1:-1] in tile, c["id"]
+        assert set(c["roles"]) <= set(suite.ROLES)
+    # the catalog is gone from what ships: no integration count or collection-method list
+    assert "210 integrations" not in tile and "HTTP collector (7)" not in tile
+    fed = next(c for c in shown if c["id"] == "pos-federated-search")
+    assert "not yet verified" in fed["status"] and "not yet verified" in tile
+    mcp = next(c for c in shown if c["id"] == "pos-copilot-mcp")
+    assert "Security Copilot" not in mcp["shipped_text"] and "learn.microsoft.com" in mcp["source"]
+    assert any("Security Copilot" in x["asked"] for x in FACTS["abstract_not_provable"])
 
 
 def test_api_connector_page_and_package():

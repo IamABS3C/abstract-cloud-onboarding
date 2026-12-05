@@ -1,74 +1,149 @@
 {
  "purpose": "Every capability statement the Cost & Value workbook, the comparison output and the README make about Abstract, and every Microsoft billing fact they quote, with its source line. A statement not in 'made' is not shipped. Read before adding any wording.",
  "rules": [
-  "Abstract claims come only from INTEGRATION-INDEX.md or customer-hosted-co-managed.md (its CORRECTIONS, held in FACTS.md, read first).",
+  "Abstract claims come from Matt Herbert's positioning of 2026-12-05, INTEGRATION-INDEX.md or customer-hosted-co-managed.md (its CORRECTIONS, held in FACTS.md, read first).",
   "Microsoft facts come only from learn.microsoft.com pages fetched on the retrieval date given.",
   "No vendor other than Microsoft and Abstract is named in shipped_text; the vendor rows behind a count are named only in 'source'.",
   "No only/first/best/beats wording; no lock-in slogans."
  ],
  "abstract_claims": [
   {
-   "id": "abstract-integrations-count",
+   "id": "pos-any-source",
    "status": "made",
-   "shipped_text": "Abstract documents 210 integrations: 175 sources, 26 destinations, 7 data-enrichment and 2 action integrations.",
-   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md line 3 ('**210 integrations**') and lines 7-10 (kind counts: action 2, data-enrichment 7, destination 26, source 175)."
+   "where": "breadth",
+   "roles": [
+    "Data pipeline"
+   ],
+   "shipped_text": "Any source, built for you. Abstract collects from any source that can grant access or ship logs. When a source is new, Abstract builds the integration, the parser and the content (pipeline rules, analytics rules, reports) with a rapid turnaround, and customers can build their own custom integrations, models and parsers. A source does not need a Content hub solution or a Sentinel data connector, and the customer does not maintain custom tables, parsers and queries for it.",
+   "source": "Abstract positioning, Matt Herbert, 2026-12-05, item 1 ('rapid turnaround' is his word; no turnaround time is stated because none is sourced)."
   },
   {
-   "id": "abstract-collection-methods",
+   "id": "pos-co-managed-monitoring",
    "status": "made",
-   "shipped_text": "It collects by API polling (44 integrations, plus 34 more inferred), syslog (35), webhook (19), cloud storage notifications and message queues (30), forwarder (12), HTTP collector (7), Azure Event Hub (3) and OpenTelemetry (3).",
-   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 16-28, the Collection methods table: API poll 44, Syslog 35, API poll (inferred) 34, S3 + SQS 24, Webhook 19, Forwarder 12, HTTP collector 7, GCP Pub/Sub 5, Azure Event Hub 3, OpenTelemetry 3, Kinesis 1 (24 + 5 + 1 = 30 is the arithmetic behind 'cloud storage notifications and message queues (30)'; Azure Event Hub is listed separately)."
+   "where": "breadth",
+   "roles": [
+    "Detections",
+    "Data pipeline"
+   ],
+   "shipped_text": "Co-managed monitoring and recommendations, included whether Abstract is customer-hosted and co-managed or Abstract SaaS. Abstract monitors platform health and performance; parsing problems, failed integrations (for example expired credentials) and backlogs; misconfigured or problematic rules, filters, functions, parsers, alerts and detections, including ones that raise false positives, and managed rules that are missing; and insights and findings that do not appear to be acknowledged or worked.",
+   "source": "Abstract positioning, Matt Herbert, 2026-12-05, item 2. Model names and the rule 'no response SLA or number' from ~/.claude/skills/abstract-knowledge/references/customer-hosted-co-managed.md §3 and §5 (CORRECTIONS in FACTS.md read first): no response time or SLA is stated."
   },
   {
-   "id": "abstract-microsoft-sources",
+   "id": "pos-ai-soc-automation",
    "status": "made",
-   "shipped_text": "Microsoft sources include Microsoft 365, the Microsoft Graph API, Microsoft Defender Vulnerability Management, Azure Activity Logs through Event Hub, Windows event logs (forwarder or OpenTelemetry), Microsoft DNS and Microsoft DHCP.",
-   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 122, 199-203, 263-264."
+   "where": "breadth",
+   "roles": [
+    "SOC automation"
+   ],
+   "shipped_text": "Actions and automations plug into Abstract's agentic automations and workflows, part of its AI SOC.",
+   "source": "Abstract positioning, Matt Herbert, 2026-12-05, item 3."
   },
   {
-   "id": "abstract-microsoft-destinations",
-   "status": "made",
-   "shipped_text": "Destinations include Microsoft Sentinel, Azure Event Hub and Azure Blob Storage.",
-   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 66-68 (Azure Blob Storage Integration, Azure EventHub Destination, Azure Sentinel Destination)."
+   "id": "pos-federated-search",
+   "status": "made, positioning not yet verified",
+   "where": "breadth",
+   "roles": [
+    "SIEM storage"
+   ],
+   "shipped_text": "Federated search across registered sources.",
+   "source": "Abstract positioning, Matt Herbert, 2026-12-05, item 4. Partly checked 2026-12-05: GET /v1/federated/source-registries on the lab tenant answered 200 with 2 registered sources, one 'healthy' (live+documented in the merged spec); POST /v1/federated/search is 'linear-in-development' in the spec, and running a federated search was not tested. Memory project-abstract-api-2026-08-26-refresh notes FederatedQueryCreate."
   },
   {
-   "id": "abstract-itsm-notify",
+   "id": "pos-no-partner-program",
    "status": "made",
-   "shipped_text": "For ticketing and notification: an ITSM destination that creates incident records, Microsoft Teams, a chat workspace destination and a generic webhook.",
-   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md line 85 (ITSM destination, endpoint POST /api/now/v1/table/incident), line 78 (Microsoft Teams Integration), line 86 (chat destination), line 90 (Webhook)."
+   "where": "breadth",
+   "roles": [
+    "Data pipeline"
+   ],
+   "shipped_text": "Abstract's integrations do not depend on membership or acceptance in a Microsoft partner program.",
+   "source": "Abstract positioning, Matt Herbert, 2026-12-05, item 5."
   },
   {
-   "id": "abstract-enrichment-ti",
+   "id": "pos-copilot-mcp",
    "status": "made",
-   "shipped_text": "Seven data-enrichment integrations add threat intelligence and lookups to events.",
-   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 49-59 (data-enrichment integrations, 7 rows; five are threat-intelligence feeds by name, line 55 is titled 'Threat Intel Integration')."
-  },
-  {
-   "id": "abstract-actions",
-   "status": "made",
-   "shipped_text": "Two action integrations act on other security products from Abstract.",
-   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 42-47 (action integrations, 2 rows)."
+   "where": "breadth",
+   "roles": [
+    "SOC automation"
+   ],
+   "shipped_text": "Microsoft Copilot Studio agents can use Abstract's MCP server for further triage, analysis and reporting: Copilot Studio connects to existing MCP servers and uses the tools they publish.",
+   "source": "Abstract positioning, Matt Herbert, 2026-12-05, item 6, and https://learn.microsoft.com/microsoft-copilot-studio/agent-extend-action-mcp (ms.date 2026-11-19, retrieved 2026-12-05): 'Use the MCP onboarding wizard to connect your agent to an existing MCP server'; 'Each tool or resource that a connected MCP server publishes is automatically available for use in Copilot Studio.'"
   },
   {
    "id": "abstract-detections",
    "status": "made",
    "shipped_text": "Abstract runs detections itself; the rules and insights it ran are counted on the Abstract side tab when the API connector is connected.",
-   "source": "~/.claude/skills/abstract-knowledge/references/customer-hosted-co-managed.md line 29-30 ('the data plane (collection, processing, detections, search index, database, backups, archives)'). The counts shown are read from the customer's own tenant by the API connector."
+   "source": "~/.claude/skills/abstract-knowledge/references/customer-hosted-co-managed.md line 29-30 ('the data plane (collection, processing, detections, search index, database, backups, archives)'). The counts shown are read from the customer's own tenant by the API connector.",
+   "where": "routing"
   },
   {
    "id": "abstract-storage",
    "status": "made",
    "shipped_text": "Abstract keeps its own search index and archives.",
-   "source": "~/.claude/skills/abstract-knowledge/references/customer-hosted-co-managed.md line 29-30 (search index, database, backups, archives)."
+   "source": "~/.claude/skills/abstract-knowledge/references/customer-hosted-co-managed.md line 29-30 (search index, database, backups, archives).",
+   "where": "routing"
+  },
+  {
+   "id": "abstract-integrations-count",
+   "status": "retired 2026-12-05: the story is coverage plus service, not a catalog (Matt Herbert, 2026-12-05)",
+   "shipped_text": "Abstract documents 210 integrations: 175 sources, 26 destinations, 7 data-enrichment and 2 action integrations.",
+   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md line 3 ('**210 integrations**') and lines 7-10 (kind counts: action 2, data-enrichment 7, destination 26, source 175)."
+  },
+  {
+   "id": "abstract-collection-methods",
+   "status": "retired 2026-12-05: the story is coverage plus service, not a catalog (Matt Herbert, 2026-12-05)",
+   "shipped_text": "It collects by API polling (44 integrations, plus 34 more inferred), syslog (35), webhook (19), cloud storage notifications and message queues (30), forwarder (12), HTTP collector (7), Azure Event Hub (3) and OpenTelemetry (3).",
+   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 16-28, the Collection methods table: API poll 44, Syslog 35, API poll (inferred) 34, S3 + SQS 24, Webhook 19, Forwarder 12, HTTP collector 7, GCP Pub/Sub 5, Azure Event Hub 3, OpenTelemetry 3, Kinesis 1 (24 + 5 + 1 = 30 is the arithmetic behind 'cloud storage notifications and message queues (30)'; Azure Event Hub is listed separately)."
+  },
+  {
+   "id": "abstract-microsoft-sources",
+   "status": "retired 2026-12-05: the story is coverage plus service, not a catalog (Matt Herbert, 2026-12-05)",
+   "shipped_text": "Microsoft sources include Microsoft 365, the Microsoft Graph API, Microsoft Defender Vulnerability Management, Azure Activity Logs through Event Hub, Windows event logs (forwarder or OpenTelemetry), Microsoft DNS and Microsoft DHCP.",
+   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 122, 199-203, 263-264."
+  },
+  {
+   "id": "abstract-microsoft-destinations",
+   "status": "retired 2026-12-05: the story is coverage plus service, not a catalog (Matt Herbert, 2026-12-05)",
+   "shipped_text": "Destinations include Microsoft Sentinel, Azure Event Hub and Azure Blob Storage.",
+   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 66-68 (Azure Blob Storage Integration, Azure EventHub Destination, Azure Sentinel Destination)."
+  },
+  {
+   "id": "abstract-itsm-notify",
+   "status": "retired 2026-12-05: the story is coverage plus service, not a catalog (Matt Herbert, 2026-12-05)",
+   "shipped_text": "For ticketing and notification: an ITSM destination that creates incident records, Microsoft Teams, a chat workspace destination and a generic webhook.",
+   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md line 85 (ITSM destination, endpoint POST /api/now/v1/table/incident), line 78 (Microsoft Teams Integration), line 86 (chat destination), line 90 (Webhook)."
+  },
+  {
+   "id": "abstract-enrichment-ti",
+   "status": "retired 2026-12-05: the story is coverage plus service, not a catalog (Matt Herbert, 2026-12-05)",
+   "shipped_text": "Seven data-enrichment integrations add threat intelligence and lookups to events.",
+   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 49-59 (data-enrichment integrations, 7 rows; five are threat-intelligence feeds by name, line 55 is titled 'Threat Intel Integration')."
+  },
+  {
+   "id": "abstract-actions",
+   "status": "retired 2026-12-05: the story is coverage plus service, not a catalog (Matt Herbert, 2026-12-05)",
+   "shipped_text": "Two action integrations act on other security products from Abstract.",
+   "source": "~/Documents/GitHub/Abstracts APIPhany/docs/INTEGRATION-INDEX.md lines 42-47 (action integrations, 2 rows)."
   },
   {
    "id": "abstract-hosting",
-   "status": "made",
+   "status": "retired 2026-12-05: the story is coverage plus service, not a catalog (Matt Herbert, 2026-12-05)",
    "shipped_text": "It runs as Abstract SaaS, or customer-hosted and co-managed in a dedicated network in the customer's own cloud account, Azure included: Abstract runs the platform, the customer's team runs its security operations.",
    "source": "~/.claude/skills/abstract-knowledge/references/customer-hosted-co-managed.md §1 lines 28-37. Cloud names other than Azure are left out of shipped text by the vendor rule."
   }
  ],
  "abstract_not_provable": [
+  {
+   "asked": "Microsoft Security Copilot using Abstract's MCP server",
+   "why": "No fetched Microsoft Learn page says Security Copilot connects to external MCP servers: custom plugins are API (OpenAPI 3.0/3.0.1) plugins with a YAML or JSON manifest (copilot/security/custom-plugins, ms.date 2026-05-29; plugin-overview, ms.date 2026-06-01, retrieved 2026-12-05). Only Copilot Studio is named."
+  },
+  {
+   "asked": "Federated search as a working search",
+   "why": "Positioning; the source registry is live on the lab tenant, but a federated search was not run and the search endpoint is marked in development in the spec."
+  },
+  {
+   "asked": "Abstract's MCP server connected to Copilot Studio",
+   "why": "Copilot Studio's MCP support is cited; connecting Abstract's MCP server to a Copilot Studio agent was not tested."
+  },
   {
    "asked": "CMDB lookup integrations",
    "why": "No CMDB integration in INTEGRATION-INDEX.md; not mentioned in customer-hosted-co-managed.md."
@@ -204,5 +279,8 @@
  "prices": {
   "file": "tools/sentinel_playbook/prices.json (retrieved 2026-11-08) and content/workbooks/commitment-tiers.json (retrieved 2026-12-05)",
   "source": "Azure Retail Prices API, eastus, list prices before discounts"
+ },
+ "sources": {
+  "positioning": "Abstract positioning, Matt Herbert, 2026-12-05: six points given by Matt Herbert (Abstract) on 2026-12-05; quoted words are his. The honest-wording rules of ~/.claude/skills/abstract-knowledge/references/customer-hosted-co-managed.md override his phrasing where they conflict."
  }
 }
