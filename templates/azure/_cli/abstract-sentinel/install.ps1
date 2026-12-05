@@ -1,4 +1,4 @@
-# Abstract Security for Microsoft Sentinel: install abstract-sentinel 1.0.0 and start it.
+# Abstract Security for Microsoft Sentinel: install abstract-sentinel 1.1.0 and start it.
 #
 #   irm <base>/_cli/abstract-sentinel/install.ps1 | iex
 #

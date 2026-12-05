@@ -181,17 +181,31 @@ def family_module() -> dict:
     raise SystemExit("azuredeploy.json has no family rule module")
 
 
-def evaluated_rule(vendors: list[str], family: str) -> tuple[dict, list[dict]]:
-    """What azuredeploy.json would PUT for these vendors: (the rule's properties, the tables its module creates)."""
+FALLBACK_TEXT = ("Which of this rule's events also go to the fallback table, AbstractEventLogs_CL. whenNeeded (default): the "
+                 "events none of its vendor tables takes. always: every event, as well as its vendor table. off: none; an event "
+                 "no vendor table takes is dropped.")
+FALLBACK_GAPS = bf.FALLBACK_GAPS
+fallback_gap = bf.fallback_gap
+
+
+# The fallback table choices a rule piece offers (fallbackTable), the default first.
+FALLBACK_MODES = ["whenNeeded", "always", "off"]
+
+
+def evaluated_rule(vendors: list[str], family: str, fallback: str = "whenNeeded") -> tuple[dict, list[dict]]:
+    """What azuredeploy.json would PUT for these vendors with this fallbackTable: (the rule's properties, the tables its
+    module creates). On the main rule the piece keeps its vendors' dataflows and the fallback dataflow."""
     params = {"deployContent": False, "createWorkspace": False, "workspaceName": "ws", "nativeVendors": vendors,
-              "laneFamilies": [] if family == "main" else [family]}
+              "laneFamilies": [] if family == "main" else [family], "fallbackTable": fallback}
+    if family != "main" and fallback == "off":   # a main rule with no dataflow is refused; a lake route keeps it valid
+        params.update(lakeTableName="AbstractLake_CL", lakeCategories=["network"])
     res = armeval.deploy(TEMPLATE, params, want=lambda r: r.type in ("Microsoft.Insights/dataCollectionRules",
                                                                      "Microsoft.OperationalInsights/workspaces/tables"))
     if family == "main":
         rule = next(r for r in res if r.type == "Microsoft.Insights/dataCollectionRules" and r.name == "abstract-dcr")
         streams = {l["outputStream"] for v in vendors for l in lanes_of(v)}
         props = copy.deepcopy(rule.properties)
-        props["dataFlows"] = [f for f in props["dataFlows"] if f["outputStream"] in streams and f["outputStream"] != STREAM]
+        props["dataFlows"] = [f for f in props["dataFlows"] if f["outputStream"] in streams or f["outputStream"] == STREAM]
         return props, []
     path = f"main/abstract-sentinel-dcr-{family}"
     rule = next(r for r in res if r.type == "Microsoft.Insights/dataCollectionRules" and r.path == path)
@@ -201,16 +215,25 @@ def evaluated_rule(vendors: list[str], family: str) -> tuple[dict, list[dict]]:
 
 
 def rule_piece(pid: str, vendors: list[str], family: str, rule_name: str, title: str) -> dict:
-    props, tables = evaluated_rule(vendors, family)
-    flows = [{"transformKql": f["transformKql"], "outputStream": f["outputStream"]} for f in props["dataFlows"]]
-    if not flows:
-        raise SystemExit(f"{pid}: the universal template gives no dataflow for {vendors}")
+    by_mode, tables = {}, []
+    for mode in FALLBACK_MODES:
+        props, tables = evaluated_rule(vendors, family, mode)
+        by_mode[mode] = [{"transformKql": f["transformKql"], "outputStream": f["outputStream"]} for f in props["dataFlows"]]
+        if not [f for f in by_mode[mode] if f["outputStream"] != STREAM]:
+            raise SystemExit(f"{pid}: the universal template gives no vendor dataflow for {vendors} ({mode})")
+    flows = by_mode[FALLBACK_MODES[0]]
     cols = [{"name": c["name"], "type": c["type"]} for c in props["streamDeclarations"][STREAM]["columns"]]
     t = family_module()
     fixed = {"family": family, "streamColumns": cols, "flows": flows, "tables": tables}
     for name, value in fixed.items():
         t["parameters"].pop(name)
         t.setdefault("variables", {})[name] = esc(value)
+    # One set of dataflows per fallback table choice; the fallbackTable parameter picks one.
+    t["variables"]["flowsByMode"] = esc(by_mode)
+    t["variables"]["flows"] = "[variables('flowsByMode')[parameters('fallbackTable')]]"
+    t["parameters"] = {"fallbackTable": {
+        "type": "string", "defaultValue": FALLBACK_MODES[0], "allowedValues": FALLBACK_MODES,
+        "metadata": {"description": FALLBACK_TEXT}}, **t["parameters"]}
     text = json.dumps(t)
     for name in fixed:
         text = text.replace(f"parameters('{name}')", f"variables('{name}')")
@@ -228,8 +251,8 @@ def rule_piece(pid: str, vendors: list[str], family: str, rule_name: str, title:
                                                                   "resource group. Default abstract-dce.")
     p["workspaceName"]["metadata"]["description"] = "Name of the Microsoft Sentinel workspace, in this resource group."
     t["metadata"] = {"description": title}
-    outputs = sorted({f["outputStream"] for f in flows})
-    return {"template": t, "flows": flows, "tables": [x["name"] for x in tables], "outputStreams": outputs}
+    outputs = sorted({f["outputStream"] for f in flows if f["outputStream"] != STREAM})
+    return {"template": t, "flows": flows, "flowsByMode": by_mode, "tables": [x["name"] for x in tables], "outputStreams": outputs}
 
 
 def rule_form(title: str, rule_name: str) -> dict:
@@ -242,10 +265,19 @@ def rule_form(title: str, rule_name: str) -> dict:
                        "The service principal Object ID of the app Abstract signs in as (Entra ID, Enterprise applications, the app, Object ID). "
                        "It gets Monitoring Metrics Publisher on this rule only. Empty skips the grant.", "", False,
                        "^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "Paste an Object ID (a GUID), or leave it empty."),
-              check_box("errors", "Send this rule's ingestion errors to DCRLogErrors", "Recommended: the health rule Ingestion errors reads them.", True)]
+              check_box("errors", "Send this rule's ingestion errors to DCRLogErrors", "Recommended: the health rule Ingestion errors reads them.", True),
+              {"name": "fallback", "type": "Microsoft.Common.DropDown", "label": "Fallback table (AbstractEventLogs_CL)",
+               "toolTip": FALLBACK_TEXT, "defaultValue": "When no vendor table takes the event (recommended)",
+               "constraints": {"allowedValues": [
+                   {"label": "When no vendor table takes the event (recommended)", "value": "whenNeeded"},
+                   {"label": "Always, as well as the vendor table", "value": "always"},
+                   {"label": "Off: events no vendor table takes are not stored", "value": "off"}]}},
+              info("fallbackOff", "Off: an event of this rule that no vendor table takes is dropped and stored nowhere. Use When "
+                   "no vendor table takes the event to keep it in AbstractEventLogs_CL.", icon="Warning")
+              | {"visible": "[equals(basics('fallback'), 'off')]"}]
     out = {"workspaceName": "[basics('workspace').name]", "location": "[location()]",
            "dataCollectionEndpointName": "[basics('dce')]", "name": "[basics('ruleName')]", "principalId": "[basics('principalId')]",
-           "enableDcrErrorLogs": "[basics('errors')]"}
+           "enableDcrErrorLogs": "[basics('errors')]", "fallbackTable": "[basics('fallback')]"}
     return ui(basics, [], out, title)
 
 

@@ -13,12 +13,13 @@ function New-AbsSettings {
         workspace = [ordered]@{ name = ''; create = $false; retentionDays = 90 }
         identity = [ordered]@{ appName = 'Abstract-Sentinel-App'; clientId = ''; objectId = ''; createdByTool = $false; managedIdentityName = 'abstract-sentinel-identity' }
         keyVault = [ordered]@{ name = ''; apiKeySecretName = 'abstract-api-key'; clientSecretName = 'abstract-sentinel-client-secret' }
-        intake = [ordered]@{ dataCollectionEndpointName = 'abstract-dce'; dataCollectionRuleName = 'abstract-dcr'; vendors = @(); families = @(); storeOnce = $false; asim = @(); lakeTable = ''; lakeCategories = @(); contentHub = $false }
+        intake = [ordered]@{ dataCollectionEndpointName = 'abstract-dce'; dataCollectionRuleName = 'abstract-dcr'; vendors = @(); families = @(); storeOnce = $true; fallbackTable = 'whenNeeded'; asim = @(); lakeTable = ''; lakeCategories = @(); contentHub = $false }
         content = [ordered]@{ choice = 'dataplane-content'; parts = @('connector', 'parsers', 'analytics-rules', 'hunting-queries', 'workbooks', 'automation-rules'); enableRules = $false }
         playbooks = [ordered]@{ install = $true; lookbackHours = 24 }
         abstract = [ordered]@{ baseUrl = 'https://api.abstractsecurity.app'; vendorAccountId = ''; destinationName = 'Microsoft Sentinel'; integrationId = 'default.azure_sentinel_destination.0_1_1'; active = $true; apiKeyDays = 90; destinationId = ''; createdKeyId = '' }
         discovery = [ordered]@{ days = 30; outputFolder = 'abstract-sentinel-discovery'; subscriptionReader = $true; workspaceResourceGroup = '' }
         pieceParameters = [ordered]@{}
+        install = [ordered]@{ mode = 'stacks' }
     }
 }
 function Merge-AbsSettings {
@@ -66,7 +67,13 @@ function Import-AbsSettings {
     $bad = Test-AbsSettingsSecretFree $raw
     if ($bad.Count) { throw "Settings file $Path holds a secret ($($bad -join ', ')). Remove it: secrets go in Key Vault, never in settings." }
     $s = New-AbsSettings
+    # A file written before the fallback table choice (round 6) keeps what its deployment did: no fallbackTable is sent,
+    # so the template follows its store-once setting, which a file without one had off.
+    $legacy = -not ($raw.Contains('intake') -and $raw.intake -is [System.Collections.IDictionary] -and $raw.intake.Contains('fallbackTable'))
+    if ($legacy) { $s.intake.storeOnce = $false }
     Merge-AbsSettings -Into $s -From $raw
+    if ($legacy) { $s.intake.fallbackTable = '' }
+    if ($s.intake.fallbackTable -notin '', 'whenNeeded', 'always', 'off') { throw "Settings file ${Path}: intake.fallbackTable is whenNeeded, always or off, not '$($s.intake.fallbackTable)'." }
     return $s
 }
 function Export-AbsSettings {
@@ -94,10 +101,15 @@ function ConvertTo-AbsSolutionParameters {
     if ($s.workspace.create -and -not $WorkspaceRegion) { $P.createWorkspace = $true; $P.location = $s.location; $P.workspaceRetentionDays = [int]$s.workspace.retentionDays }
     else { $P.createWorkspace = $false; if ($WorkspaceRegion) { $P.location = $WorkspaceRegion; $P.existingWorkspaceLocation = $WorkspaceRegion } }
     if ($s.identity.objectId) { $P.principalId = $s.identity.objectId }
+    # What shapes the dataflows. Sent with content alone too: the template builds the ASim_AbstractEvent parser from them,
+    # so it reads the tables the data plane stores events in.
+    $fb = [string]$s.intake.fallbackTable
+    $P.nativeVendors = @($s.intake.vendors); $P.laneFamilies = @($s.intake.families)
+    $P.excludeAsimFromAbstractTable = [bool]$s.intake.storeOnce -or $fb -eq 'whenNeeded'
+    if ($fb) { $P.fallbackTable = $fb }
+    $schemas = @($s.intake.asim | Where-Object { $_ -and $_ -ne 'none' })
+    if (-not $schemas.Count) { $P.enableAsim = $false } elseif ($schemas -contains 'all' -or $schemas -contains '*') { $P.enableAsim = $true; $P.asimSchemas = @('*') } else { $P.enableAsim = $true; $P.asimSchemas = $schemas }
     if ($dp) {
-        $P.nativeVendors = @($s.intake.vendors); $P.laneFamilies = @($s.intake.families); $P.excludeAsimFromAbstractTable = [bool]$s.intake.storeOnce
-        $schemas = @($s.intake.asim | Where-Object { $_ -and $_ -ne 'none' })
-        if (-not $schemas.Count) { $P.enableAsim = $false } elseif ($schemas -contains 'all' -or $schemas -contains '*') { $P.enableAsim = $true; $P.asimSchemas = @('*') } else { $P.enableAsim = $true; $P.asimSchemas = $schemas }
         if ($s.intake.lakeTable) { $P.lakeTableName = $s.intake.lakeTable; $P.lakeCategories = @($s.intake.lakeCategories) }
         if ($s.intake.contentHub) { $P.installContentHubSolutions = $true }
     }
@@ -109,7 +121,6 @@ function ConvertTo-AbsSolutionParameters {
         if ($s.abstract.vendorAccountId) { $P.abstractVendorAccountId = $s.abstract.vendorAccountId }
         if ($s.abstract.baseUrl) { $P.abstractBaseUrl = $s.abstract.baseUrl }
         if ($s.keyVault.name -and $s.playbooks.install) { $P.keyVaultSecretUri = "https://$($s.keyVault.name).vault.azure.net/secrets/$($s.keyVault.apiKeySecretName)" }
-        if (-not $dp) { $P.parserNativeVendors = @($s.intake.vendors) }
     }
     return $P
 }
@@ -141,6 +152,8 @@ function Import-AbsArmParameters {
     if ($v.ContainsKey('nativeVendors')) { $s.intake.vendors = @($v.nativeVendors) }
     if ($v.ContainsKey('laneFamilies')) { $s.intake.families = @($v.laneFamilies) }
     if ($v.ContainsKey('excludeAsimFromAbstractTable')) { $s.intake.storeOnce = [bool]$v.excludeAsimFromAbstractTable }
+    # A parameters file without fallbackTable keeps its deployment's behaviour (empty: follow excludeAsimFromAbstractTable).
+    $s.intake.fallbackTable = if ($v.ContainsKey('fallbackTable')) { [string]$v.fallbackTable } else { '' }
     if ($v.ContainsKey('enableAsim')) { $s.intake.asim = if ($v.enableAsim) { if ($v.ContainsKey('asimSchemas') -and @($v.asimSchemas) -notcontains '*') { @($v.asimSchemas) } else { @('all') } } else { @() } }
     if ($v.ContainsKey('lakeTableName')) { $s.intake.lakeTable = [string]$v.lakeTableName }
     if ($v.ContainsKey('lakeCategories')) { $s.intake.lakeCategories = @($v.lakeCategories) }

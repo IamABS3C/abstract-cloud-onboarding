@@ -221,12 +221,7 @@ function Invoke-AbsDiagnose {
     Connect-AbsAzure | Out-Null
     Write-AbsHeading 'D. Diagnose (reads Azure, changes nothing)'
     $w = Get-AbsWorkspace
-    Write-AbsHeading 'Installed versus the catalog'
-    foreach ($i in (Get-AbsItem | Where-Object kind -EQ 'template' | Where-Object section -In 'intake', 'content', 'playbooks')) {
-        $st = Get-AbsTemplateStatus $i
-        if ($st.State -eq 'not installed') { continue }
-        if ($st.State -eq 'installed') { Write-AbsOk "$($i.id): $($st.Detail)" } else { Write-AbsCheck "$($i.id): $($st.State), $($st.Detail)" }
-    }
+    [void](Show-AbsVersions)
     if (-not $w) { Write-AbsCheck 'No workspace: the data checks are skipped.'; Add-AbsStep 'diagnose' 'all' 'status' 'warning' 'no workspace'; return $true }
     Write-AbsHeading 'Workbooks'
     $wbs = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Insights/workbooks?api-version=2023-06-01&category=sentinel"
@@ -253,6 +248,9 @@ function Invoke-AbsDiagnose {
         $flow += [pscustomobject]@{ table = $t; rows = $n; last = $(if ($res.Count) { $res[0].Last } else { '' }) }
         if ($n -gt 0) { Write-AbsOk ('{0}: {1} rows, last {2}' -f $t, $n, $res[0].Last) } else { Write-AbsCheck "${t}: no rows in 24 hours" }
     }
+    Write-AbsInfo 'A 204 from the Data Collection Endpoint means the request was accepted, not that the rows were stored: a transformation can drop them, and a field the table does not have is dropped without an error. Arrival is proven by the table itself, with a query such as:'
+    Write-AbsOut "    AbstractEventLogs_CL | where TimeGenerated > ago(1h) | summarize count() by vendor, product"
+    Write-AbsOut "    DCRLogErrors | where TimeGenerated > ago(1h) | project TimeGenerated, InputStreamId, OperationName, Message"
     Write-AbsHeading 'Ingestion errors (DCRLogErrors)'
     $err = @(Invoke-AbsLogQuery -WorkspaceId $w.id -CustomerId $w.properties.customerId -Query 'DCRLogErrors | where TimeGenerated > ago(24h) | summarize Errors=count() by InputStreamId, OperationName | take 10')
     if (-not $err.Count) { Write-AbsOk 'No rows in DCRLogErrors in 24 hours' } else { foreach ($e in $err) { Write-AbsCheck ("{0} {1}: {2}" -f $e.InputStreamId, $e.OperationName, $e.Errors) } }
@@ -273,7 +271,91 @@ function Invoke-AbsDiagnose {
         $line = ($v | ForEach-Object { "$($_.properties.status) $($_.properties.startTime)" }) -join '; '
         if (@($v | Where-Object { $_.properties.status -eq 'Failed' }).Count) { Write-AbsCheck "${p}: $line" } else { Write-AbsOk "${p}: $line" }
     }
+    if ($script:S.InMemory['flag:defender']) { [void](Show-AbsDefenderIncidents) }
     $script:S.InMemory['diagnose'] = $flow
     Add-AbsStep 'diagnose' 'all' 'status' 'ok' ("{0} tables, {1} with rows; {2} DCR error groups" -f $flow.Count, @($flow | Where-Object rows -GT 0).Count, $err.Count)
     return $true
+}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Versions: what is installed against what the catalog has, per item, with "update these items".
+# ---------------------------------------------------------------------------------------------------------------------
+function Get-AbsVersions {
+    [CmdletBinding()]
+    param()
+    $rows = [System.Collections.Generic.List[object]]::new()
+    foreach ($i in (Get-AbsItem | Where-Object kind -EQ 'template' | Where-Object section -In 'intake', 'content', 'playbooks')) {
+        $st = Get-AbsTemplateStatus $i
+        if ($st.State -eq 'not installed') { continue }
+        $latest = if ($i.PSObject.Properties['version'] -and $i.version) { $i.version } else { "template $($i.sha256.Substring(0, 8))" }
+        $inst = if ($st.State -eq 'installed') { $latest } elseif ($st.Deployment) { "older (deployed $(([string]$st.Deployment.properties.timestamp).Substring(0, 10)))" } else { $st.State }
+        $rows.Add([pscustomobject]@{ item = $i.id; installed = $inst; latest = $latest; state = $st.State })
+    }
+    $w = $null
+    try { $w = Get-AbsWorkspace } catch { $w = $null }
+    if ($w) {
+        $pk = Get-AbsArm "$($w.id)/providers/Microsoft.SecurityInsights/contentPackages?api-version=2024-09-01"
+        $mine = @($pk.value) | Where-Object { $_.properties.PSObject.Properties['displayName'] -and $_.properties.displayName -like 'Abstract Security*' } | Select-Object -First 1
+        if ($mine) {
+            $v = [string]$mine.properties.version; $want = [string]$script:S.Manifest.solutionVersion
+            $rows.Add([pscustomobject]@{ item = 'content package'; installed = $v; latest = $want; state = $(if ($v -eq $want) { 'installed' } else { 'update available' }) })
+        }
+    }
+    $script:S.InMemory['versions'] = @($rows)
+    return , @($rows)
+}
+function Show-AbsVersions {
+    # The table, and the items with an update, which the menu offers to update together.
+    [CmdletBinding()]
+    param()
+    Write-AbsHeading 'Installed versus the latest'
+    $rows = @(Invoke-AbsBusy 'Reading what is installed' { Get-AbsVersions })
+    if (-not $rows.Count) { Write-AbsInfo 'Nothing of this solution is installed in this resource group yet.'; return , @() }
+    Write-AbsTable -Rows $rows -Columns 'item', 'installed', 'latest', 'state'
+    $old = @($rows | Where-Object { $_.state -eq 'update available' -and $_.item -ne 'content package' })
+    if ($old.Count) { Write-AbsCheck "$($old.Count) item(s) have an update: $(@($old.item) -join ', '). Update them: abstract-sentinel deploy --items $(@($old.item) -join ',')" } else { Write-AbsOk 'Every installed item is the latest.' }
+    Add-AbsStep 'diagnose' 'versions' 'status' $(if ($old.Count) { 'warning' } else { 'ok' }) "$($rows.Count) installed, $($old.Count) with an update"
+    return , $old
+}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Modules installed when a feature first needs them: the pinned version, for this user, from PSGallery.
+# ---------------------------------------------------------------------------------------------------------------------
+function Import-AbsModuleOnDemand {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([string]$Name)
+    $pin = ($script:S.Manifest.pins.modules | Where-Object name -EQ $Name).version
+    if (-not $pin) { throw "Module $Name is not pinned in the manifest." }
+    $have = Get-Module -ListAvailable -Name $Name | Where-Object { $_.Version -eq [version]$pin } | Select-Object -First 1
+    if (-not $have) {
+        Write-AbsInfo "$Name $pin is needed for this and is not installed."
+        if (-not (Confirm-AbsChange "install PowerShell module $Name $pin for this user from PSGallery")) { return $false }
+        Invoke-AbsBusy "Installing $Name $pin" { Install-Module -Name $Name -RequiredVersion $pin -Scope CurrentUser -Repository PSGallery -Force -AllowClobber -ErrorAction Stop -WarningAction SilentlyContinue } | Out-Null
+        $script:S.Installed.Add([pscustomobject]@{ name = $Name; version = $pin; from = 'PSGallery' })
+        Add-AbsStep 'setup' $Name 'install' 'changed' "module $pin"
+        Write-AbsOk "Installed $Name $pin"
+        $have = Get-Module -ListAvailable -Name $Name | Where-Object { $_.Version -eq [version]$pin } | Select-Object -First 1
+    }
+    Import-Module $have.Path -ErrorAction Stop -WarningAction SilentlyContinue | Out-Null
+    return $true
+}
+function Show-AbsDefenderIncidents {
+    # Diagnose --defender: the latest Defender XDR incidents and alerts that name Abstract, read with Microsoft.Graph.Security
+    # (it signs in to Microsoft Graph with SecurityIncident.Read.All and SecurityAlert.Read.All, which need consent once).
+    [CmdletBinding()]
+    param()
+    Write-AbsHeading 'Microsoft Defender XDR incidents (read-only)'
+    if (-not (Import-AbsModuleOnDemand 'Microsoft.Graph.Authentication')) { return $false }
+    if (-not (Import-AbsModuleOnDemand 'Microsoft.Graph.Security')) { return $false }
+    try {
+        Connect-MgGraph -Scopes 'SecurityIncident.Read.All', 'SecurityAlert.Read.All' -NoWelcome -ErrorAction Stop | Out-Null
+        $inc = @(Get-MgSecurityIncident -Top 50 -Sort 'createdDateTime desc' -ErrorAction Stop | Where-Object { $_.DisplayName -like '*Abstract*' } | Select-Object -First 10)
+        if (-not $inc.Count) { Write-AbsInfo 'No Defender XDR incident in the latest 50 names Abstract.' }
+        foreach ($i in $inc) { Write-AbsOut ("  {0}  {1,-8} {2,-10} {3}" -f $i.CreatedDateTime, $i.Severity, $i.Status, $i.DisplayName) }
+        $al = @(Get-MgSecurityAlertV2 -Top 50 -Sort 'createdDateTime desc' -ErrorAction Stop | Where-Object { $_.Title -like '*Abstract*' } | Select-Object -First 10)
+        Write-AbsInfo "$($al.Count) of the latest 50 Defender XDR alerts name Abstract."
+        Add-AbsStep 'diagnose' 'defender' 'status' 'ok' "$($inc.Count) incidents, $($al.Count) alerts"
+        return $true
+    } catch { Write-AbsCheck "Defender XDR could not be read: $($_.Exception.Message)"; Add-AbsStep 'diagnose' 'defender' 'status' 'warning' $_.Exception.Message; return $false }
 }

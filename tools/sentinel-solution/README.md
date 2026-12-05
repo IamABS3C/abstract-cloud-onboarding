@@ -238,5 +238,76 @@ option over to it.
   the Discovery script and assessment queries, and `manifest.json`, which lists every file and every template with its sha256.
   New piece templates appear in the menu from the manifest, with no new tool version. Run it after any template change;
   `--check` fails when a written file is stale.
-- Tests: `test_cli.py` (pytest) and `cli/tests/AbstractSentinel.Tests.ps1` (Pester 5.7.1); PSScriptAnalyzer 1.25.0 and
-  shellcheck at 0 findings. Lab runs: `cli/lab/run_lab.sh`, evidence 300 to 349.
+- Tests: `test_cli.py` (pytest), `cli/tests/AbstractSentinel.Tests.ps1` and `cli/tests/Round6.Tests.ps1` (Pester 5.7.1);
+  PSScriptAnalyzer 1.25.0 and shellcheck at 0 findings. Lab runs: `cli/lab/run_lab.sh`, evidence 300 to 349; round 6, 500 to 549.
+
+### The fallback table (`fallbackTable`, round 6)
+
+`AbstractEventLogs_CL` is the fallback table. One choice, the same in the universal template, the portal form, every vendor and
+family piece, the installer's menu, its `--fallback-table` flag and the settings file (`intake.fallbackTable`):
+
+| Value | The fallback table gets | Billed |
+|---|---|---|
+| `whenNeeded` (new default) | the events no vendor table, family table, ASim table or lake takes | each event once |
+| `always` | every event, as well as its own table | a mapped event twice |
+| `off` | nothing; an event no other table takes is dropped | each stored event once, unmapped data never |
+
+- In the rules: `whenNeeded` is store-once on the main rule, with the main-rule vendor tables kept out whatever
+  `excludeNativeVendorsFromAsim` says; a family rule gets one more dataflow for the events none of its vendor tables takes.
+  `always` keeps the main rule's full copy and gives a family rule a full copy too. `off` leaves the fallback dataflow out of
+  every rule, including `crowdstrike-fdr-other`.
+- The table is created in every mode, `off` too: the connector page, the rules and the parser name it, and Sentinel refuses a
+  rule whose query names a missing table. In `off` it stays empty.
+- `off` with nothing else on the main rule (no ASIM schema, no main-rule vendor table, no lake) is refused by the template
+  with words, and by the form and the installer before that.
+- Backward compatible on purpose: the template's default is empty, which keeps what `excludeAsimFromAbstractTable` says
+  (on: `whenNeeded`, off: `always`). A redeploy with an old parameters file or an old settings file changes nothing: silently
+  emptying the fallback table would break any query of the customer's that reads it alone. The form and the installer send
+  `whenNeeded` for a new setup. `test_fallback_table.py` proves it: 192 old parameter sets give byte-identical dataflows.
+- Before a deploy the installer shows where each event goes, warns plainly for `off` and names the selected vendors' events it
+  drops, and measures the volume effect from the last 7 days of `AbstractEventLogs_CL` when the workspace has rows.
+
+### Navigation, pick lists and debugging (round 6)
+
+- Every screen shows the status bar (account, subscription, workspace) and the breadcrumb, and takes the same keys:
+  `B` Back, `M` Main menu, `S` Settings, `W` save the settings, `?` Help, `Q` Quit, `/text` filter. With PwshSpectreConsole the
+  choices are a searchable selection with the same entries at the bottom.
+- Every Azure value has a pick list of what exists, with Create new: tenant, subscription, region (only the regions the
+  resource type allows; a Data Collection Endpoint or Rule takes the workspace's), resource group, workspace, Sentinel,
+  Data Collection Endpoint and Rule, Key Vault, app registration, service principal, managed identity, Logic App, API
+  connection, Event Hubs namespace. Lists come from Azure Resource Graph through its REST API. Each item has View, Use this,
+  Update or modify, and Delete, which first lists what depends on it and asks for the name to be typed back.
+- `abstract-sentinel browse KIND` is the same from the command line.
+- `--verbose`, `--debug` (every Azure call with its correlation id, on stderr and in the log), `--transcript` (a redacted
+  transcript beside the log), `abstract-sentinel bundle` (a zip for support), and the HTML report has a deployment timeline
+  and the correlation ids. A deployment's live status (resources done, the one running now) is shown while it runs.
+- The banner is drawn at build time from the official logo SVGs (`cli/brand/`, copied unchanged) by `cli/banner.py`, in the
+  logo's exact colours: 16 columns under 90, 36 with the details beside it, the full lockup from 110 (`--banner` overrides).
+  No colour (`NO_COLOR`, `--no-color`, `TERM=dumb`): the same art without escape codes; without 24-bit colour, 256 colours.
+
+### Deployment stacks (round 6)
+
+The full template installs as two Azure deployment stacks unless `--incremental` (settings `install.mode`):
+`abstract-sentinel-data` (Data collection: workspace tables, endpoint and rules; `detachAll`, so nothing it held is ever
+deleted with it) and `abstract-sentinel-content` (Content: rules, workbooks, playbooks, automation rules; `deleteResources`, so a
+content part turned off in the settings is removed on the next install). Before a stack runs the tool shows what would leave
+it. `abstract-sentinel uninstall` deletes the content stack and lets the data stack go; `--tables` then offers to drop each
+table by typing its name, because a vendor table such as `OktaV2_CL` may also be written by Microsoft's own connector. The
+Data Collection Rules sit in the data stack, because the template creates them with the tables; a deselected vendor's
+dataflow goes when the rule is redeployed, and its table stays. The per-item pieces and the portal form stay additive.
+
+### PowerShell modules (installed when a feature needs them, pinned)
+
+| Module | Version | For |
+|---|---|---|
+| Az.Accounts, Az.Resources | 5.5.5, 10.2.3 | the Az PowerShell engine (`--engine az`): sign-in, what-if, deployments, deployment stacks |
+| PwshSpectreConsole | 2.6.3 | the rich menu: searchable pick lists, tables, trees, panels, spinners (PowerShell 7.4 and later) |
+| Microsoft.Graph.Authentication, Microsoft.Graph.Security | 2.41.2 | `diagnose --defender`: Defender XDR incidents and alerts that name Abstract |
+| Microsoft.PowerShell.SecretManagement, SecretStore | 1.1.2, 1.0.6 | reading the Abstract API key from a local secret vault |
+| az extension log-analytics | 1.0.0b3 | Diagnose and assessment queries with the Azure CLI engine |
+
+Each version was the newest stable release at least 14 days old on 2026-12-05 (Microsoft.Graph 2.42.0, out 2026-12-02, was
+too new). Everything else (Resource Graph, Sentinel, Log Analytics, Monitor, Key Vault, Logic Apps, Event Hubs) is called over
+REST with the engine's own token, one code path for both engines, so Az.ResourceGraph, Az.OperationalInsights,
+Az.SecurityInsights, Az.Monitor, Az.KeyVault, Az.LogicApp, Az.EventHub and Microsoft.Graph.Applications are not added;
+`test_cli.py` fails when a pinned module has no caller.

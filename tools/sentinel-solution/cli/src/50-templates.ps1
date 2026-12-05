@@ -9,13 +9,19 @@ function Get-AbsTemplateStatus {
     [CmdletBinding()]
     param([object]$Item)
     $d = Get-AbsArm (Get-AbsDeploymentPath $Item)
+    $how = ''
+    if ($script:Stacks.ContainsKey($Item.id)) {
+        # Installed as a deployment stack: its last deployment is the record.
+        $stk = Get-AbsStack $script:Stacks[$Item.id].Name
+        if ($stk -and $stk.properties.PSObject.Properties['deploymentId'] -and $stk.properties.deploymentId) { $sd = Get-AbsArm "$($stk.properties.deploymentId)?api-version=2021-04-01"; if ($sd -and (-not $d -or [datetime]$sd.properties.timestamp -gt [datetime]$d.properties.timestamp)) { $d = $sd; $how = " (stack $($script:Stacks[$Item.id].Name))" } }
+    }
     if (-not $d) { return [pscustomobject]@{ State = 'not installed'; Detail = 'no deployment record'; Deployment = $null } }
     $p = $d.properties
     if ($p.provisioningState -ne 'Succeeded') { return [pscustomobject]@{ State = 'failed'; Detail = "last deployment $($p.provisioningState) at $($p.timestamp)"; Deployment = $d } }
     $want = Get-AbsTemplateHash $Item
     $same = $want -and $p.PSObject.Properties['templateHash'] -and $p.templateHash -eq $want
     $state = if (-not $want) { 'installed' } elseif ($same) { 'installed' } else { 'update available' }
-    $detail = "deployed $($p.timestamp)" + $(if ($state -eq 'update available') { ', a newer template is in the catalog' } elseif ($want) { ', same template as the catalog' } else { '' })
+    $detail = "deployed $($p.timestamp)$how" + $(if ($state -eq 'update available') { ', a newer template is in the catalog' } elseif ($want) { ', same template as the catalog' } else { '' })
     return [pscustomobject]@{ State = $state; Detail = $detail; Deployment = $d }
 }
 
@@ -67,6 +73,7 @@ function Get-AbsItemParameters {
             'abstractIntegrationId' { $val = $s.abstract.integrationId }
             'abstractDestinationActive' { $val = [bool]$s.abstract.active }
             'oktaDomain' { $val = $null }
+            'fallbackTable' { $val = Get-AbsEffectiveFallback $s }
             'days' { $val = [int]$s.discovery.days }
             'assignSubscriptionReader' { $val = [bool]$s.discovery.subscriptionReader }
             'workspaceResourceGroup' { if ($s.discovery.workspaceResourceGroup) { $val = $s.discovery.workspaceResourceGroup } }
@@ -116,8 +123,20 @@ function Install-AbsTemplateItem {
         if ($st.State -eq 'not installed') { Write-AbsCheck "$($Item.label) is not installed; nothing to update. Install it instead."; Add-AbsStep $Item.section $Item.id 'update' 'skipped' 'not installed'; return $true }
         Write-AbsInfo "Installed: $($st.Detail)"
     }
+    if ($Item.id -eq 'solution' -and (Get-AbsStackPlan $Item)) {
+        # Everything, as two deployment stacks: the data stack (detach on removal) and then the content stack.
+        foreach ($id in 'intake', 'content') { if (-not (Install-AbsTemplateItem -Item (Get-AbsItem -Id $id) -Action $Action)) { return $false } }
+        return $true
+    }
     $P = Get-AbsItemParameters $Item
     if (-not (Test-AbsRuleNameFree $Item $P)) { Add-AbsStep $Item.section $Item.id $Action 'failed' 'rule name taken or no endpoint'; return $false }
+    if ($Item.id -in 'intake', 'solution' -or $Item.group -in 'vendor', 'family') {
+        Show-AbsRouting -Settings $s -Measure:($Item.id -in 'intake', 'solution')
+        $block = Test-AbsFallbackStores $s
+        if ($block -and $Item.id -in 'intake', 'solution') { Add-AbsStep $Item.section $Item.id $Action 'failed' $block; return $false }
+    }
+    if (-not (Test-AbsPrerequisites -Item $Item)) { Add-AbsStep $Item.section $Item.id $Action 'failed' 'prerequisites'; return $false }
+    $stack = Get-AbsStackPlan $Item
     $file = Get-AbsTemplateFile $Item
     Write-AbsHeading "$($Item.label)"
     Write-AbsInfo $Item.what
@@ -126,12 +145,14 @@ function Install-AbsTemplateItem {
     try { $changes = Invoke-AbsTemplatePreview -ResourceGroup $s.resourceGroup -Name $Item.deployment -TemplateFile $file -Parameters $P }
     catch { Write-AbsFail "Azure refused the preview: $($_.Exception.Message)"; Add-AbsStep $Item.section $Item.id $Action 'failed' "what-if: $($_.Exception.Message)"; return $false }
     Show-AbsWhatIf $changes
+    if ($stack) { Show-AbsStackDiff -Stack $stack -Changes $changes }
     if ($script:S.WhatIf) { Add-AbsStep $Item.section $Item.id $Action 'preview' (($changes | Group-Object ChangeType | ForEach-Object { "$($_.Name) $($_.Count)" }) -join ', '); Write-AbsCheck 'Preview (--what-if): nothing changed.'; return $true }
     if (-not (Confirm-AbsChange "$Action $($Item.label) in $($s.resourceGroup)")) { Add-AbsStep $Item.section $Item.id $Action 'skipped' 'not confirmed'; return $false }
     Write-AbsInfo 'Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.'
     $started = Get-Date
     for ($attempt = 1; $attempt -le 2; $attempt++) {
-        $r = Invoke-AbsTemplateDeploy -ResourceGroup $s.resourceGroup -Name $Item.deployment -TemplateFile $file -Parameters $P
+        $r = if ($stack) { Invoke-AbsTemplateDeploy -ResourceGroup $s.resourceGroup -Name $Item.deployment -TemplateFile $file -Parameters $P -Stack $stack.Name -Unmanage $stack.Unmanage }
+        else { Invoke-AbsTemplateDeploy -ResourceGroup $s.resourceGroup -Name $Item.deployment -TemplateFile $file -Parameters $P }
         if ($r.State -eq 'Succeeded') { break }
         if ($attempt -eq 1 -and "$($r.Error)" -match 'InvalidOutputTable') {
             Write-AbsCheck 'Microsoft Sentinel has not created its tables yet on this new workspace. Waiting 3 minutes, then deploying again (a rerun changes nothing that already succeeded).'
@@ -151,7 +172,8 @@ function Install-AbsTemplateItem {
         if ($r.Outputs.ContainsKey($k) -and $r.Outputs[$k]) { Write-AbsOut ('    {0,-30} {1}' -f $k, $r.Outputs[$k]) }
     }
     $script:S.InMemory["outputs:$($Item.id)"] = $r.Outputs
-    Add-AbsCreated 'deployment' ($(Get-AbsDeploymentPath $Item) -replace '\?.*$', '') $Item.deployment
+    if ($stack) { Add-AbsCreated 'deployment-stack' "$(Get-AbsRgPath)/providers/Microsoft.Resources/deploymentStacks/$($stack.Name)" $stack.Name }
+    else { Add-AbsCreated 'deployment' ($(Get-AbsDeploymentPath $Item) -replace '\?.*$', '') $Item.deployment }
     Add-AbsStep $Item.section $Item.id $Action 'changed' ("template sha256 {0}; {1}; {2} s" -f $Item.sha256, (($changes | Group-Object ChangeType | ForEach-Object { "$($_.Name) $($_.Count)" }) -join ', '), $secs)
     return $true
 }
@@ -231,4 +253,147 @@ function Get-AbsPlaybookKeyUri {
     if (-not $v.properties.enabledForTemplateDeployment) { Write-AbsCheck "Key Vault $($v.name) has Azure Resource Manager for template deployment off: the playbooks install without the API key. Turn it on (Access configuration), then update the playbooks."; return '' }
     if (-not (Get-AbsArm "$(Get-AbsVaultPath)/secrets/$($s.keyVault.apiKeySecretName)?api-version=2023-07-01")) { Write-AbsCheck "Key Vault $($v.name) has no secret $($s.keyVault.apiKeySecretName): the playbooks install without the API key. Store it (8. Abstract, Abstract API key), then update the playbooks."; return '' }
     return "https://$($s.keyVault.name).vault.azure.net/secrets/$($s.keyVault.apiKeySecretName)"
+# ---------------------------------------------------------------------------------------------------------------------
+# Deployment stacks. The two full-template items install as stacks unless --incremental (or install.mode incremental):
+#   abstract-sentinel-data     Data collection (workspace tables, endpoint, rules): detachAll, so removing the stack or an
+#                              item from it never deletes a table or its data.
+#   abstract-sentinel-content  Content (rules, workbooks, playbooks, automation rules): deleteResources, so a part turned
+#                              off in the settings is removed on the next install.
+# Pieces stay plain incremental deployments. Uninstall deletes the content stack; tables go only by a separate, typed step.
+# ---------------------------------------------------------------------------------------------------------------------
+$script:Stacks = @{ intake = @{ Name = 'abstract-sentinel-data'; Unmanage = 'detachAll' }; content = @{ Name = 'abstract-sentinel-content'; Unmanage = 'deleteResources' } }
+function Get-AbsStackPlan {
+    [CmdletBinding()]
+    param([object]$Item)
+    if ($script:S.Settings.install.mode -eq 'incremental') { return $null }
+    if ($Item.id -eq 'solution') { return [pscustomobject]@{ Name = 'two stacks'; Unmanage = '' } }
+    if ($script:Stacks.ContainsKey($Item.id)) { return [pscustomobject]$script:Stacks[$Item.id] }
+    return $null
+}
+function Get-AbsStack([string]$Name) { Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Resources/deploymentStacks/$Name`?api-version=2024-03-01" }
+function Show-AbsStackDiff {
+    # What the stack holds today and the template no longer has: removed (deleteResources) or let go (detachAll).
+    [CmdletBinding()]
+    param([object]$Stack, [object[]]$Changes)
+    $cur = Get-AbsStack $Stack.Name
+    if (-not $cur) { Write-AbsInfo "Stack $($Stack.Name) is new: nothing it holds today is removed."; return }
+    $keep = @($Changes | ForEach-Object { ([string]$_.ResourceId).ToLowerInvariant() })
+    $held = if ($cur.properties.PSObject.Properties['resources']) { @($cur.properties.resources) } else { @() }
+    $gone = @($held | Where-Object { $_.id -and ($_.id.ToLowerInvariant() -notin $keep) } | ForEach-Object id)
+    $verb = if ($Stack.Unmanage -eq 'deleteResources') { 'Delete ' } else { 'Detach ' }
+    if (-not $gone.Count) { Write-AbsOk "Stack $($Stack.Name): nothing it holds is removed."; return }
+    Show-AbsPlan @($gone | ForEach-Object { $verb + ($_ -replace '^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/', '') }) "Stack $($Stack.Name): $($gone.Count) resource(s) leave the stack ($($Stack.Unmanage))"
+    $script:S.InMemory["stack-diff:$($Stack.Name)"] = $gone
+}
+function Remove-AbsStacks {
+    # Uninstall: the content stack and what it holds; the data stack is let go (its resources and tables stay).
+    [CmdletBinding(SupportsShouldProcess)]
+    param([switch]$Tables)
+    Connect-AbsAzure | Out-Null
+    $content = Get-AbsStack 'abstract-sentinel-content'; $data = Get-AbsStack 'abstract-sentinel-data'
+    $lines = @()
+    if ($content -and $content.properties.PSObject.Properties['resources']) { $lines += @(@($content.properties.resources) | ForEach-Object { 'Delete  ' + ($_.id -replace '^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/', '') }) }
+    if ($data) { $lines += "Keep    every resource of stack abstract-sentinel-data (the stack record is removed, the workspace, tables, endpoint and rules stay)" }
+    if (-not $content -and -not $data) { Write-AbsOk 'No Abstract deployment stack in this resource group.'; return $true }
+    Show-AbsPlan $lines 'Preview: uninstall (content stack)'
+    if (-not (Confirm-AbsChange 'delete the content stack and its resources')) { return $false }
+    if (-not $PSCmdlet.ShouldProcess('abstract-sentinel-content', 'delete stack')) { return $false }
+    $ok = $true
+    foreach ($pair in @(@($content, 'abstract-sentinel-content', 'deleteResources'), @($data, 'abstract-sentinel-data', 'detachAll'))) {
+        if (-not $pair[0]) { continue }
+        $path = "$(Get-AbsRgPath)/providers/Microsoft.Resources/deploymentStacks/$($pair[1])?api-version=2024-03-01&unmanageAction.Resources=$(if ($pair[2] -eq 'deleteResources') { 'delete' } else { 'detach' })"
+        $r = Invoke-AbsBusy "Removing stack $($pair[1])" { Invoke-AbsRest -Method DELETE -Path $path -Wait }
+        if ($r.Status -lt 300 -or $r.Status -eq 404) { Add-AbsRemoved 'deployment-stack' $pair[1]; Write-AbsOk "Stack $($pair[1]) removed ($($pair[2]))" } else { $ok = $false; Write-AbsFail "Stack $($pair[1]): $($r.Status) $($r.Text)" }
+    }
+    Add-AbsStep 'intake' 'stacks' 'remove' $(if ($ok) { 'changed' } else { 'failed' }) 'content stack deleted, data stack detached'
+    if ($Tables) { [void](Remove-AbsTables) }
+    return $ok
+}
+function Remove-AbsTables {
+    # Tables are never removed with a stack. Each one is dropped only when its name is typed back: a vendor table such as
+    # OktaV2_CL may also be written by Microsoft's own connector.
+    [CmdletBinding(SupportsShouldProcess)]
+    param()
+    $w = Get-AbsWorkspace
+    if (-not $w) { Write-AbsInfo 'No workspace.'; return $true }
+    $names = @('AbstractEventLogs_CL') + @(@($script:S.Settings.intake.vendors) | ForEach-Object { $v = $_; @(($script:S.Manifest.form.vendors | Where-Object option -EQ $v).tables) } | Where-Object { $_ -like '*_CL' }) + @(if ($script:S.Settings.intake.lakeTable) { $script:S.Settings.intake.lakeTable })
+    foreach ($n in ($names | Select-Object -Unique)) {
+        $tbl = Get-AbsArm "$($w.id)/tables/$n`?api-version=2022-10-01"
+        if (-not $tbl) { continue }
+        Write-AbsCheck "Table ${n}: dropping it deletes every row in it, including rows another connector wrote."
+        if ($script:S.NonInteractive) { Write-AbsInfo "Kept $n (a table is dropped when its name is typed in the menu)."; continue }
+        if ((Read-AbsValue "Type $n to drop it, or press Enter to keep it" '') -ne $n) { Write-AbsInfo "Kept $n."; continue }
+        if (-not $PSCmdlet.ShouldProcess($n, 'drop table')) { continue }
+        $r = Invoke-AbsRest -Method DELETE -Path "$($w.id)/tables/$n`?api-version=2022-10-01" -Wait
+        if ($r.Status -lt 300) { Add-AbsRemoved 'table' "$($w.id)/tables/$n"; Write-AbsOk "Dropped $n" } else { Write-AbsFail "$n`: $($r.Status) $($r.Text)" }
+    }
+    return $true
+}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Checks before a deploy: the resource providers, the right to create role assignments, and a Key Vault name held by a
+# soft-deleted vault.
+# ---------------------------------------------------------------------------------------------------------------------
+function Test-AbsPrerequisites {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([object]$Item)
+    $sub = $script:S.Account.SubscriptionId
+    $ok = $true
+    foreach ($ns in 'Microsoft.SecurityInsights', 'Microsoft.OperationalInsights', 'Microsoft.Insights') {
+        $p = Get-AbsArm "/subscriptions/$sub/providers/$ns`?api-version=2021-04-01"
+        if (-not $p) { Write-AbsTrace 'verbose' "provider $ns could not be read; Azure says at deploy time if it is missing"; continue }
+        $state = [string]$p.registrationState
+        if ($state -eq 'Registered') { Write-AbsTrace 'verbose' "provider $ns registered"; continue }
+        Write-AbsCheck "Resource provider $ns is $state on the subscription."
+        if ($script:S.WhatIf) { Write-AbsCheck "Preview (--what-if): $ns would be registered before the deploy."; continue }
+        if (Confirm-AbsChange "register resource provider $ns") {
+            $r = Invoke-AbsRest -Method POST -Path "/subscriptions/$sub/providers/$ns/register?api-version=2021-04-01"
+            if ($r.Status -lt 300) { Write-AbsOk "Registering $ns (takes a minute or two)"; Add-AbsStep 'setup' $ns 'install' 'changed' 'provider registration' }
+            else { Write-AbsFail "You cannot register ${ns} ($($r.Status)). Ask a subscription Owner or Contributor to run: az provider register --namespace $ns"; $ok = $false }
+        } else { $ok = $false }
+    }
+    if ($Item.id -in 'intake', 'solution', 'playbooks' -or $Item.group -in 'vendor', 'family', 'playbook', 'discovery') {
+        $scope = Get-AbsRgPath
+        $perm = Get-AbsArm "$scope/providers/Microsoft.Authorization/permissions?api-version=2022-04-01"
+        $can = $false
+        foreach ($x in @($perm.value)) {
+            $acts = @($x.actions); $not = @($x.notActions)
+            if (($acts -contains '*' -or $acts -contains 'Microsoft.Authorization/*' -or $acts -contains 'Microsoft.Authorization/roleAssignments/write' -or $acts -contains 'Microsoft.Authorization/roleAssignments/*') -and
+                -not ($not -contains 'Microsoft.Authorization/*/Write' -or $not -contains 'Microsoft.Authorization/roleAssignments/write')) { $can = $true }
+        }
+        if ($perm -and -not $can) { Write-AbsCheck "You cannot create role assignments on $($script:S.Settings.resourceGroup): the template grants the Abstract app Monitoring Metrics Publisher on the rule, which needs User Access Administrator or Owner. Ask for it, or install without the app's Object ID and grant it later." }
+        elseif ($can) { Write-AbsTrace 'verbose' 'can create role assignments' }
+    }
+    if ($Item.id -in 'keyvault', 'solution', 'playbooks' -and $script:S.Settings.keyVault.name) {
+        if (-not (Test-AbsDeletedVault)) { $ok = $false }
+    }
+    return $ok
+}
+function Test-AbsDeletedVault {
+    # A vault name held by a soft-deleted vault cannot be reused until it is purged (7 to 90 days): recover it, or pick another name.
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param()
+    $s = $script:S.Settings
+    $name = $s.keyVault.name
+    $live = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.KeyVault/vaults/$name`?api-version=2023-07-01"
+    if ($live) { return $true }
+    $del = Get-AbsArm "/subscriptions/$($script:S.Account.SubscriptionId)/providers/Microsoft.KeyVault/deletedVaults?api-version=2023-07-01"
+    $hit = @($del.value) | Where-Object { $_.name -eq $name } | Select-Object -First 1
+    if (-not $hit) { return $true }
+    Write-AbsCheck "Key Vault $name was deleted on $($hit.properties.deletionDate) and is held until $($hit.properties.scheduledPurgeDate): its name cannot be reused before then."
+    $pick = Select-AbsOne 'What to do' @([pscustomobject]@{ value = 'recover'; label = "Recover $name (its role assignments are not restored; this tool grants them again)" },
+        [pscustomobject]@{ value = 'rename'; label = 'Use a new name' }, [pscustomobject]@{ value = 'stop'; label = 'Stop here' }) 1
+    switch ($pick) {
+        'recover' {
+            if (-not (Confirm-AbsChange "recover Key Vault $name")) { return $false }
+            $body = @{ location = $hit.properties.location; properties = @{ createMode = 'recover'; tenantId = $script:S.Account.TenantId; sku = @{ family = 'A'; name = 'standard' } } }
+            $r = Invoke-AbsRest -Method PUT -Path "$(Get-AbsRgPath)/providers/Microsoft.KeyVault/vaults/$name`?api-version=2023-07-01" -Body $body -Wait
+            if ($r.Status -lt 300) { Write-AbsOk "Recovered $name"; Add-AbsStep 'playbooks' 'keyvault' 'install' 'changed' 'recovered'; return $true }
+            Write-AbsFail "Azure refused the recovery ($($r.Status)): $($r.Text)"; return $false
+        }
+        'rename' { $s.keyVault.name = Read-AbsValue 'New Key Vault name' ("abskv-" + ([guid]::NewGuid().ToString('n').Substring(0, 8))) '^[A-Za-z][A-Za-z0-9-]{1,22}[A-Za-z0-9]$' 'Use 3 to 24 letters, digits and hyphens.'; return $true }
+        default { return $false }
+    }
 }

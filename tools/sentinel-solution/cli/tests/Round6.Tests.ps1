@@ -1,0 +1,231 @@
+#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
+# Round 6: the fallback table choice, the banner, and navigation on every screen. Nothing here reaches Azure.
+#   pwsh -NoProfile -c "Invoke-Pester tools/sentinel-solution/cli/tests"
+
+BeforeAll {
+    $script:Repo = (Resolve-Path (Join-Path $PSScriptRoot '../../../..')).Path
+    $script:Base = Join-Path $script:Repo 'templates/azure'
+    Import-Module (Join-Path $script:Base '_cli/abstract-sentinel/AbstractSentinel.psd1') -Force
+    $env:NO_COLOR = '1'
+    function script:New-TestState {
+        InModuleScope AbstractSentinel -Parameters @{ Base = $script:Base } {
+            param($Base)
+            $script:S = New-AbsState
+            [void](Import-AbsManifest $Base)
+            $script:S.Settings = New-AbsSettings
+            $script:S.Account = [pscustomobject]@{ User = 'lab@example.com'; SubscriptionId = '00000000-0000-0000-0000-000000000000'; SubscriptionName = 'Lab'; TenantId = 't' }
+        }
+    }
+}
+
+Describe 'fallback table: the choice, the warning for off, and backward compatibility' {
+    BeforeEach { New-TestState }
+    It 'a new settings file defaults to whenNeeded and sends it with store-once on' {
+        InModuleScope AbstractSentinel {
+            $P = ConvertTo-AbsSolutionParameters -Settings $script:S.Settings
+            $P.fallbackTable | Should -Be 'whenNeeded'
+            $P.excludeAsimFromAbstractTable | Should -BeTrue
+        }
+    }
+    It 'a settings file from before the choice keeps its behaviour: no fallbackTable is sent (store-once off stays always)' {
+        InModuleScope AbstractSentinel {
+            $p = Join-Path ([IO.Path]::GetTempPath()) "abs-fb-$([guid]::NewGuid().ToString('n')).json"
+            '{"resourceGroup":"rg1","intake":{"vendors":["okta"]}}' | Set-Content -LiteralPath $p
+            $s = Import-AbsSettings $p
+            $s.intake.fallbackTable | Should -Be ''
+            Get-AbsEffectiveFallback $s | Should -Be 'always'
+            $P = ConvertTo-AbsSolutionParameters -Settings $s
+            $P.ContainsKey('fallbackTable') | Should -BeFalse
+            $P.excludeAsimFromAbstractTable | Should -BeFalse
+            '{"intake":{"storeOnce":true}}' | Set-Content -LiteralPath $p
+            Get-AbsEffectiveFallback (Import-AbsSettings $p) | Should -Be 'whenNeeded'
+            Remove-Item -LiteralPath $p
+        }
+    }
+    It 'an ARM parameters file without fallbackTable imports as empty, so the redeploy is unchanged' {
+        InModuleScope AbstractSentinel {
+            $p = Join-Path ([IO.Path]::GetTempPath()) "abs-fbp-$([guid]::NewGuid().ToString('n')).json"
+            '{"parameters":{"excludeAsimFromAbstractTable":{"value":false}}}' | Set-Content -LiteralPath $p
+            $r = Import-AbsArmParameters -Settings $script:S.Settings -Path $p
+            $r.Settings.intake.fallbackTable | Should -Be ''
+            (ConvertTo-AbsSolutionParameters -Settings $r.Settings).ContainsKey('fallbackTable') | Should -BeFalse
+            Remove-Item -LiteralPath $p
+        }
+    }
+    It '--fallback-table sets the value, --store-once means whenNeeded, and a wrong value is refused' {
+        InModuleScope AbstractSentinel {
+            Set-AbsFromFlags -Flags @{ 'fallback-table' = 'off' } -Params @()
+            $script:S.Settings.intake.fallbackTable | Should -Be 'off'
+            Set-AbsFromFlags -Flags @{ 'store-once' = $true } -Params @()
+            $script:S.Settings.intake.fallbackTable | Should -Be 'whenNeeded'
+            { Set-AbsFromFlags -Flags @{ 'fallback-table' = 'sometimes' } -Params @() } | Should -Throw '*whenNeeded, always or off*'
+        }
+    }
+    It 'off warns plainly and names the selected sources it affects' {
+        InModuleScope AbstractSentinel {
+            $s = $script:S.Settings
+            $s.intake.vendors = @('okta', 'aws-cloudtrail'); $s.intake.fallbackTable = 'off'
+            $w = (Get-AbsFallbackWarning $s) -join "`n"
+            $w | Should -Match 'will not be stored'
+            $w | Should -Match 'Okta: Okta records that are not System Log events'
+            $w | Should -Match 'AWS CloudTrail'
+            $w | Should -Match 'Every other source you send'
+            $w | Should -Not -Match 'Cisco Umbrella'
+            $s.intake.fallbackTable = 'whenNeeded'
+            @(Get-AbsFallbackWarning $s).Count | Should -Be 0
+        }
+    }
+    It 'off with nothing else on the main rule is refused before Azure refuses it' {
+        InModuleScope AbstractSentinel {
+            $s = $script:S.Settings; $s.intake.fallbackTable = 'off'; $s.intake.vendors = @(); $s.intake.asim = @()
+            Test-AbsFallbackStores $s | Should -Match 'nothing would be stored'
+            $s.intake.vendors = @('okta')
+            Test-AbsFallbackStores $s | Should -Be ''
+        }
+    }
+    It 'shows where events go under each choice' {
+        InModuleScope AbstractSentinel {
+            $s = $script:S.Settings; $s.intake.vendors = @('okta')
+            foreach ($m in 'whenNeeded', 'always', 'off') {
+                $s.intake.fallbackTable = $m
+                $rows = Get-AbsRouting $s
+                ($rows | Where-Object source -EQ 'Okta').goesTo | Should -Be 'OktaV2_CL'
+                $other = $rows | Where-Object source -EQ 'Every other source you send'
+                if ($m -eq 'off') { $other.goesTo | Should -Be '(none)' } else { $other.goesTo | Should -Be 'AbstractEventLogs_CL' }
+            }
+        }
+    }
+    It 'prints the routing table and, for off, the warning box, in every mode (no workspace: volume not measurable)' {
+        InModuleScope AbstractSentinel {
+            Mock Get-AbsWorkspace { $null }
+            $s = $script:S.Settings; $s.intake.vendors = @('okta')
+            foreach ($m in 'whenNeeded', 'always', 'off') {
+                $s.intake.fallbackTable = $m
+                $sw = [IO.StringWriter]::new(); $old = [Console]::Out; [Console]::SetOut($sw)
+                try { Show-AbsRouting -Settings $s -Measure } finally { [Console]::SetOut($old) }
+                $o = $sw.ToString()
+                $o | Should -Match 'Where events go'
+                $o | Should -Match 'not measurable yet'
+                if ($m -eq 'off') { $o | Should -Match 'will not be stored' } else { $o | Should -Not -Match 'will not be stored' }
+            }
+        }
+    }
+    It 'a rule piece gets the fallback table from the settings' {
+        InModuleScope AbstractSentinel {
+            Mock Get-AbsWorkspaceRegion { 'eastus' }
+            $script:S.Settings.workspace.name = 'ws'; $script:S.Settings.intake.fallbackTable = 'always'
+            (Get-AbsItemParameters (Get-AbsItem -Id 'vendor-okta')).fallbackTable | Should -Be 'always'
+        }
+    }
+}
+
+Describe 'banner' {
+    BeforeEach { New-TestState }
+    It 'prints the same art with no escape codes when there is no colour, in every layout' {
+        InModuleScope AbstractSentinel {
+            $script:S.Colour = $false
+            foreach ($l in 'compact', 'default', 'full') {
+                $out = (Get-AbsBanner -Layout $l) -join "`n"
+                $out | Should -Not -Match ([regex]::Escape([string][char]27))
+                $out | Should -Match '#'
+            }
+        }
+    }
+    It 'fits the widths: compact under 90 columns, the mark at 36, the lockup at 110' {
+        InModuleScope AbstractSentinel {
+            $script:S.Colour = $false
+            (@(Get-AbsBanner -Layout 'compact') | ForEach-Object { $_.Length } | Measure-Object -Maximum).Maximum | Should -BeLessOrEqual 89
+            $script:BannerData.layouts.mark16.width | Should -BeLessOrEqual 16
+            $script:BannerData.layouts.mark36.width | Should -Be 36
+            (@(Get-AbsBanner -Layout 'default') | ForEach-Object { $_.Length } | Measure-Object -Maximum).Maximum | Should -BeLessOrEqual 109
+            (@(Get-AbsBanner -Layout 'full') | ForEach-Object { $_.Length } | Measure-Object -Maximum).Maximum | Should -BeLessOrEqual 110
+            Get-AbsBannerLayout -Width 80 | Should -Be 'compact'
+            Get-AbsBannerLayout -Width 100 | Should -Be 'default'
+            Get-AbsBannerLayout -Width 120 | Should -Be 'full'
+        }
+    }
+    It 'uses the logo colours: 24-bit pink with truecolor, 256-colour 197 without it' {
+        InModuleScope AbstractSentinel {
+            $script:S.Colour = $true; $script:S.TrueColor = $true
+            (Get-AbsBannerArt 'mark36') -join '' | Should -Match ([regex]::Escape("$([char]27)[38;2;255;33;107m"))
+            $script:S.TrueColor = $false
+            $art = (Get-AbsBannerArt 'mark36') -join ''
+            $art | Should -Match ([regex]::Escape("$([char]27)[38;5;197m"))
+            $art | Should -Not -Match '38;2;'
+            @($script:BannerData.palette) | Should -Be @('FF216B', 'E8005D', 'C2004C', 'FFFFFF')
+        }
+    }
+    It 'shows the details: abstract, the product line, version, update, account, workspace and subscription' {
+        InModuleScope AbstractSentinel {
+            $script:S.Colour = $false; $script:S.UpdateAvailable = '9.9.9'; $script:S.Settings.workspace.name = 'law-lab'
+            $t = (Get-AbsBanner -Layout 'default') -join "`n"
+            foreach ($w in 'abstract', 'SECURITY FOR MICROSOFT SENTINEL', 'update available 9.9.9', 'lab@example.com', 'law-lab', 'Lab') { $t | Should -Match ([regex]::Escape($w)) }
+        }
+    }
+}
+
+Describe 'navigation: every screen has Back and Main menu, driven by scripted input' {
+    BeforeAll {
+        $script:dir = Join-Path ([IO.Path]::GetTempPath()) ('abs-nav-' + [guid]::NewGuid().ToString('n'))
+        New-Item -ItemType Directory -Path $script:dir | Out-Null
+        $script:set = Join-Path $script:dir 'settings.json'
+        '{"resourceGroup":"rg-test","workspace":{"name":"ws-test"},"subscriptionId":"00000000-0000-0000-0000-000000000000"}' | Set-Content $script:set
+        function script:Invoke-Scripted([string[]]$Keys) {
+            $in = Join-Path $script:dir 'input.txt'
+            $Keys | Set-Content -LiteralPath $in
+            $sw = [IO.StringWriter]::new(); $old = [Console]::Out
+            [Console]::SetOut($sw)
+            try {
+                InModuleScope AbstractSentinel {
+                    Mock Get-AbsAccount { [pscustomobject]@{ User = 'tester'; SubscriptionId = '00000000-0000-0000-0000-000000000000'; SubscriptionName = 'Lab'; TenantId = 't' } }
+                    Mock Invoke-AbsRest {
+                        if ($Path -like '*Microsoft.ResourceGraph*') { return [pscustomobject]@{ Status = 200; Json = [pscustomobject]@{ data = @([pscustomobject]@{ name = 'rg-one'; id = '/subscriptions/0/resourceGroups/rg-one'; location = 'eastus'; resourceGroup = 'rg-one'; tags = $null }) }; Text = '{}'; Headers = @{} } }
+                        return [pscustomobject]@{ Status = 404; Json = $null; Text = ''; Headers = @{} }
+                    }
+                }
+                $code = Invoke-AbstractSentinel -PassThru -Arguments @('--input-file', $in, '--no-update-check', '--settings', $script:set, '--report-dir', $script:dir, '--base', $script:Base)
+            } finally { [Console]::SetOut($old) }
+            return [pscustomobject]@{ Code = $code; Out = $sw.ToString() }
+        }
+    }
+    AfterAll { Remove-Item $script:dir -Recurse -Force -ErrorAction SilentlyContinue }
+    It 'the main menu lists the global keys and Q quits' {
+        $r = Invoke-Scripted @('Q')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'Main menu'
+        $r.Out | Should -Match 'S Settings'
+        $r.Out | Should -Match 'Q Quit'
+    }
+    It 'screen <path> shows the breadcrumb, Back and Main menu, and both keys work' -TestCases @(
+        @{ path = '1' }, @{ path = '3' }, @{ path = '4' }, @{ path = '5' }, @{ path = '6' }, @{ path = '7' }, @{ path = '8' }, @{ path = '9' },
+        @{ path = 'A' }, @{ path = 'S' }, @{ path = '4,1' }, @{ path = '5,1' }, @{ path = 'A,3' }, @{ path = 'A,3,2' }, @{ path = 'S,9' }
+    ) {
+        param($path)
+        $keys = @($path -split ',')
+        # Back from the deepest screen, then Main menu from the one above it, then quit.
+        $r = Invoke-Scripted ($keys + @('B') + $(if ($keys.Count -gt 1) { @('M') } else { @() }) + @('Q'))
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'B Back'
+        $r.Out | Should -Match 'M Main menu'
+        $r.Out | Should -Match "Main menu $([char]0x203A) |Main menu > "
+        ([regex]::Matches($r.Out, 'Choose')).Count | Should -BeGreaterThan $keys.Count
+    }
+    It 'W saves the settings file from a screen deep in the menu' {
+        Remove-Item -LiteralPath $script:set -ErrorAction SilentlyContinue
+        '{"resourceGroup":"rg-saved","workspace":{"name":"ws-test"},"subscriptionId":"00000000-0000-0000-0000-000000000000"}' | Set-Content $script:set
+        $r = Invoke-Scripted @('5', 'W', 'M', 'Q')
+        $r.Out | Should -Match 'Saved .*settings.json \(no secrets\)'
+        (Get-Content $script:set -Raw | ConvertFrom-Json).intake.fallbackTable | Should -Be ''
+    }
+    It '? shows help and an unknown key is answered, not ignored' {
+        $r = Invoke-Scripted @('4', '?', 'zzz', 'B', 'Q')
+        $r.Out | Should -Match 'Keys on every screen'
+        $r.Out | Should -Match "'zzz' is not on this screen"
+    }
+    It 'a pick list offers Create new and filters with /text' {
+        $r = Invoke-Scripted @('A', '3', '/rg-o', 'B', 'M', 'Q')
+        $r.Out | Should -Match '\+ Create new'
+        $r.Out | Should -Match "Filter 'rg-o': 1 of 2"
+        $r.Out | Should -Match 'rg-one'
+    }
+}

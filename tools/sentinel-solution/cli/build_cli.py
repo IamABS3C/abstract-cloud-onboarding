@@ -28,9 +28,11 @@ REPO = HERE.parents[2]
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(HERE.parent / "form"))
 sys.path.insert(0, str(HERE.parent / "pieces"))
+sys.path.insert(0, str(HERE))
 
 import build_forms as bf  # noqa: E402
 import build_pieces as bp  # noqa: E402
+import banner  # noqa: E402
 
 SRC = HERE / "src"
 AZURE = REPO / "templates" / "azure"
@@ -45,24 +47,36 @@ from tools.templates import links  # noqa: E402
 RAW_PATH = f"/{links.MIRROR}/{links.BRANCH}/templates/azure"
 TAG_KEY, TAG_VALUE = "abstract-created-by", "abstract-sentinel-cli"
 
-# Pinned versions (PSGallery and az extension list-available, read 2026-12-04).
+# Pinned versions: PSGallery Find-Module -AllVersions, read 2026-12-05, each the newest stable release published at least 14
+# days before (Microsoft.Graph 2.42.0 came out 2026-12-02, so 2.41.2). Every module here has a caller in the module
+# ("usedBy", checked by test_cli.py), and is installed only when that feature first needs it. Resource listing, Sentinel,
+# Log Analytics, Monitor, Key Vault, Logic Apps and Event Hubs go through REST with the engine's token (one code path for
+# both engines), so Az.ResourceGraph, Az.OperationalInsights, Az.SecurityInsights, Az.Monitor, Az.KeyVault, Az.LogicApp
+# and Az.EventHub are not added.
 PINS = {
     "modules": [
-        {"name": "Az.Accounts", "version": "5.5.5", "for": "az", "why": "Signs in and calls Azure for the Az PowerShell engine."},
-        {"name": "Az.Resources", "version": "10.2.3", "for": "az", "why": "Template previews and deployments for the Az PowerShell engine."},
-        {"name": "PwshSpectreConsole", "version": "2.6.3", "for": "menu", "minimumPowerShell": "7.4",
-         "why": "The full-screen menu. Without it the menu falls back to plain numbered lists."},
-        {"name": "Microsoft.Graph.Authentication", "version": "2.42.0", "for": "graph",
-         "why": "Microsoft Graph sign-in for the Entra app registration. The tool also works without it, through the engine's own Graph token."},
-        {"name": "Microsoft.Graph.Applications", "version": "2.42.0", "for": "graph",
-         "why": "App registrations and service principals in Microsoft Graph."},
-        {"name": "Microsoft.PowerShell.SecretManagement", "version": "1.1.2", "for": "secrets",
-         "why": "Keeps the Abstract API key in a local secret vault when you do not want Key Vault."},
-        {"name": "Microsoft.PowerShell.SecretStore", "version": "1.0.6", "for": "secrets",
-         "why": "The local secret vault SecretManagement uses."},
+        {"name": "Az.Accounts", "version": "5.5.5", "published": "2026-11-15", "for": "az", "usedBy": "Import-AbsAzModule",
+         "why": "Signs in and calls Azure for the Az PowerShell engine (--engine az)."},
+        {"name": "Az.Resources", "version": "10.2.3", "published": "2026-11-15", "for": "az", "usedBy": "Import-AbsAzModule",
+         "why": "Template previews, deployments and deployment stacks for the Az PowerShell engine."},
+        {"name": "PwshSpectreConsole", "version": "2.6.3", "published": "2026-03-02", "for": "menu", "minimumPowerShell": "7.4",
+         "usedBy": "Initialize-AbsOutput",
+         "why": "The rich menu: searchable pick lists, tables, trees, panels and spinners. Without it the menu is plain numbered lists."},
+        {"name": "Microsoft.Graph.Authentication", "version": "2.41.2", "published": "2026-10-14", "for": "defender",
+         "usedBy": "Show-AbsDefenderIncidents",
+         "why": "Signs in to Microsoft Graph for Diagnose --defender. Installed when Diagnose --defender needs it."},
+        {"name": "Microsoft.Graph.Security", "version": "2.41.2", "published": "2026-10-14", "for": "defender",
+         "usedBy": "Show-AbsDefenderIncidents",
+         "why": "Reads the Defender XDR incidents and alerts that name Abstract, for Diagnose --defender."},
+        {"name": "Microsoft.PowerShell.SecretManagement", "version": "1.1.2", "published": "2022-01-27", "for": "secrets",
+         "usedBy": "Get-AbsApiKey",
+         "why": "Reads the Abstract API key from a local secret vault when you keep it there instead of Key Vault."},
+        {"name": "Microsoft.PowerShell.SecretStore", "version": "1.0.6", "published": "2022-01-27", "for": "secrets",
+         "usedBy": "Get-AbsApiKey",
+         "why": "The local secret vault SecretManagement reads."},
     ],
     "azExtensions": [
-        {"name": "log-analytics", "version": "1.0.0b3", "for": "cli",
+        {"name": "log-analytics", "version": "1.0.0b3", "for": "cli", "usedBy": "Invoke-AbsLogQuery",
          "why": "Runs the Diagnose and assessment queries with the Azure CLI engine."},
     ],
 }
@@ -368,70 +382,42 @@ def assessment_source() -> tuple[Path, str]:
     return next((p, n) for p, n in ASSESSMENT_CANDIDATES if p.is_file())
 
 
+def table_select(option: str) -> str:
+    """A vendor's selection as a query over AbstractEventLogs_CL (for the measured volume effect): the stream's type column is
+    acs_type in the table, and the 2-day age limit of the ingestion-time selection is left out over stored rows."""
+    sel = " or ".join(f"({lane['selectKql']})" for lane in bp.lanes_of(option))
+    sel = sel.replace("case(isnotempty(acs_type), acs_type, tostring(['type']))", "acs_type")
+    while "> ago(2d)" in sel:   # the age test is case(...) > ago(2d); the case() is found by its balanced parentheses
+        end = sel.index("> ago(2d)")
+        k, depth = end - 1, 0
+        while sel[k] == " ":
+            k -= 1
+        while True:
+            depth += {")": 1, "(": -1}.get(sel[k], 0)
+            if depth == 0 and sel[k] == "(":
+                break
+            k -= 1
+        start = sel.rindex("case", 0, k)
+        sel = sel[:start] + "true" + sel[end + len("> ago(2d)"):]
+    assert "ago(2d)" not in sel and "['type']" not in sel, option
+    return sel
+
+
 def form() -> dict:
     return {
         "choices": [{"value": v, "label": CHOICE_WORDS[v][0], "text": words(CHOICE_WORDS[v][1] or t)} for v, _l, t in bf.CHOICES if v != "custom"],
         "vendors": [{"option": o, "label": bp.label_of(o), "family": bp.lanes_of(o)[0]["family"],
                      "familyOnly": any(x.get("familyOnly") for x in bp.lanes_of(o)),
                      "tables": next(p["tables"] for p in json.loads((bp.OUT / "catalog.json").read_text())["pieces"]
-                                    if p.get("option") == o and p["group"] == "vendor")} for o in bp.options()],
+                                    if p.get("option") == o and p["group"] == "vendor"),
+                     "gap": words(bf.fallback_gap(o)), "select": table_select(o)} for o in bp.options()],
         "families": [{"id": f, "text": words(bp.FAMILY_TEXT.get(f, f))} for f in bp.FAMILY_ORDER if f != "main"],
+        "fallback": [{"value": v, "label": words(label), "text": words(text)} for v, label, text in bf.FALLBACK_CHOICES],
         "asim": [{"id": k, "text": words(v)} for k, v in sorted(bf.ASIM_TEXT.items())],
         "lake": [{"id": k, "text": words(v)} for k, v in bf.LAKE_CATEGORIES],
-        "texts": {k: words(plain(bf.TOOLTIP[k])) for k in ("nativeVendors", "laneFamilies", "excludeAsimFromAbstractTable",
+        "texts": {k: words(plain(bf.TOOLTIP[k])) for k in ("nativeVendors", "laneFamilies", "excludeAsimFromAbstractTable", "fallbackTable",
                                                           "installContentHubSolutions", "principalIdManual")},
     }
-
-
-BANNER = HERE / "banner" / "banner.json"   # written by banner/make_banner.py from the official logo SVGs
-
-
-def _rgb(h: str) -> tuple[int, int, int]:
-    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
-
-
-def _code(fg: str, mode: str) -> str:
-    """The colour code for one logo colour: 24-bit, or 256-colour (white 231, everything else the brand pink 197)."""
-    r, g, b = _rgb(fg)
-    if mode == "true":
-        return f"`e[38;2;{r};{g};{b}m"
-    return "`e[38;5;231m" if min(r, g, b) > 160 else "`e[38;5;197m"
-
-
-def banner_rows(rows: list, mode: str) -> list[str]:
-    """One PowerShell string literal per row. mode true or 256: double-quoted, a colour code only where the colour changes,
-    a reset at the end; mode none: single-quoted, the same characters with no escape code."""
-    out = []
-    for row in rows:
-        if mode == "none":
-            out.append("'" + "".join(ch for ch, _ in row).replace("'", "''") + "'")
-            continue
-        s, cur = "", None
-        for ch, fg in row:
-            if ch != " " and fg and _code(fg, mode) != cur:
-                cur = _code(fg, mode)
-                s += cur
-            s += {'"': '`"', "`": "``", "$": "`$"}.get(ch, ch)
-        out.append('"' + s + '`e[0m"')
-    return out
-
-
-def banner_art() -> str:
-    """The banner layouts as PowerShell data, for the marker line in src/00-core.ps1: each layout in 24-bit colour, in
-    256-colour, and with no escape code at all."""
-    data = json.loads(BANNER.read_text())
-    lay = data["layouts"]
-    lines = ["# Generated from banner/banner.json by build_cli.py (official logo SVGs, tools/sentinel-solution/brand/assets)."]
-    for var, mode in (("BannerArt", "true"), ("BannerArt256", "256"), ("BannerArtPlain", "none")):
-        lines.append(f"$script:{var} = @{{")
-        for k in sorted(lay):
-            lines.append(f"    {k} = @(")
-            lines += [f"        {r}" for r in banner_rows(lay[k]["rows"], mode)]
-            lines.append("    )")
-        lines.append("}")
-    lines.append("$script:BannerArtWidth = @{ " + "; ".join(f"{k} = {lay[k]['columns']}" for k in sorted(lay)) + " }")
-    lines.append("$script:BannerArtCols = @{ " + "; ".join(f"{k} = @({', '.join(str(len(r)) for r in lay[k]['rows'])})" for k in sorted(lay)) + " }")
-    return "\n".join(lines)
 
 
 def module_text() -> str:
@@ -449,7 +435,8 @@ def module_text() -> str:
             "'Helpers return arrays wrapped with the comma operator so one row is never unrolled; the analyser reads those as Object[].')]\n"
             "param()\n"
             "Set-StrictMode -Version 3.0\n")
-    return head + body.replace("@@RAWHOST@@", RAW_HOST).replace("@@RAWPATH@@", RAW_PATH).replace("@@VERSION@@", VERSION).replace("@@TAGKEY@@", TAG_KEY).replace("@@TAGVALUE@@", TAG_VALUE).replace("@@BANNERART@@", banner_art())
+    body = body.replace("@@BANNERDATA@@", json.dumps(banner.banner_data(), separators=(",", ":")))
+    return head + body.replace("@@RAWHOST@@", RAW_HOST).replace("@@RAWPATH@@", RAW_PATH).replace("@@VERSION@@", VERSION).replace("@@TAGKEY@@", TAG_KEY).replace("@@TAGVALUE@@", TAG_VALUE)
 
 
 def manifest_psd1() -> str:
@@ -513,6 +500,7 @@ def visible_strings(manifest: dict) -> list[str]:
         out += [i["label"], i["what"], i["needs"]] + [p["description"] for p in i.get("params", [])]
     f = manifest["form"]
     out += [c["label"] for c in f["choices"]] + [c["text"] for c in f["choices"]] + list(f["texts"].values())
+    out += [c["label"] for c in f["fallback"]] + [c["text"] for c in f["fallback"]] + [v["gap"] for v in f["vendors"]]
     out += [x["text"] for k in ("families", "asim", "lake") for x in f[k]]
     out += [m["why"] for k in ("modules", "azExtensions") for m in manifest["pins"][k]]
     return out

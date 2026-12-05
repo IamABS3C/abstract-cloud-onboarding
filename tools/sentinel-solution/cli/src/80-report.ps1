@@ -18,6 +18,11 @@ function Start-AbsRunLog {
     if (-not $IsWindows) { & chmod 600 $p }
     $script:S.LogPath = $p
     Write-AbsLog "start abstract-sentinel $script:AbsVersion engine=$($script:S.Engine) command=$($script:S.Command) base=$($script:S.ManifestSource)"
+    if ($script:S.Transcript) {
+        # The transcript is written to a private temporary file and copied into the report folder, redacted, at the end.
+        $script:S.TranscriptPath = Join-Path ([IO.Path]::GetTempPath()) ("abs-transcript-" + [guid]::NewGuid().ToString('n') + '.txt')
+        try { Start-Transcript -LiteralPath $script:S.TranscriptPath -UseMinimalHeader -ErrorAction Stop | Out-Null } catch { Write-AbsLog "no transcript: $($_.Exception.Message)"; $script:S.TranscriptPath = '' }
+    }
 }
 function ConvertTo-AbsHtml([AllowEmptyString()][string]$Text) { [System.Net.WebUtility]::HtmlEncode($Text) }
 function Get-AbsSettingsView {
@@ -43,6 +48,19 @@ function Complete-AbsRun {
     }
     if ($script:S.InMemory.ContainsKey('playbook-test')) { $rec['playbookTest'] = $script:S.InMemory['playbook-test'] }
     if ($script:S.InMemory.ContainsKey('diagnose')) { $rec['dataFlow'] = $script:S.InMemory['diagnose'] }
+    if ($script:S.InMemory.ContainsKey('fallback-volume')) { $rec['fallbackVolume'] = $script:S.InMemory['fallback-volume'] }
+    if ($script:S.InMemory.ContainsKey('versions')) { $rec['versions'] = $script:S.InMemory['versions'] }
+    $rec['timeline'] = @($script:S.Timeline)
+    $rec['operations'] = @($script:S.Operations)
+    $rec['modulesInstalled'] = @($script:S.Installed)
+    if ($script:S.TranscriptPath -and (Test-Path -LiteralPath $script:S.TranscriptPath)) {
+        try { Stop-Transcript | Out-Null } catch { Write-AbsLog 'transcript already stopped' }
+        $tp = Join-Path $dir "abstract-sentinel-$stamp.transcript.txt"
+        Set-Content -LiteralPath $tp -Value (Protect-AbsText (Get-Content -LiteralPath $script:S.TranscriptPath -Raw)) -Encoding utf8
+        Remove-Item -LiteralPath $script:S.TranscriptPath -Force -ErrorAction SilentlyContinue
+        if (-not $IsWindows) { & chmod 600 $tp }
+        $rec['transcript'] = Split-Path -Leaf $tp
+    }
     $jsonPath = Join-Path $dir "abstract-sentinel-$stamp.json"
     $htmlPath = Join-Path $dir "abstract-sentinel-$stamp.html"
     if (-not $PSCmdlet.ShouldProcess($jsonPath, 'write run record')) { return $null }
@@ -63,6 +81,15 @@ function Get-AbsHtmlReport {
     }
     $made = foreach ($c in $Record.created) { "<tr><td>$(ConvertTo-AbsHtml $c.where)</td><td>$(ConvertTo-AbsHtml $c.kind)</td><td>$(ConvertTo-AbsHtml $c.name)</td><td class='id'>$(ConvertTo-AbsHtml $c.id)</td></tr>" }
     $gone = foreach ($c in $Record.removed) { "<tr><td>$(ConvertTo-AbsHtml $c.where)</td><td>$(ConvertTo-AbsHtml $c.kind)</td><td class='id'>$(ConvertTo-AbsHtml $c.id)</td></tr>" }
+    $tl = @($Record.timeline)
+    $tlRows = ''
+    if ($tl.Count) {
+        $max = [Math]::Max(1, (@($tl | ForEach-Object { [double]$_.seconds }) | Measure-Object -Maximum).Maximum)
+        $tlRows = (@($tl | Sort-Object end | ForEach-Object {
+                    $w = [Math]::Max(2, [int](100 * [double]$_.seconds / $max)); $c = if ($_.state -eq 'Succeeded') { '#01e69d' } else { '#C2004C' }
+                    "<tr><td>$(ConvertTo-AbsHtml ([string]$_.end))</td><td>$(ConvertTo-AbsHtml $_.deployment)</td><td class='id'>$(ConvertTo-AbsHtml $_.resource)</td><td>$(ConvertTo-AbsHtml $_.state)</td><td><span class='bar' style='width:$($w)%;background:$c'></span> $('{0:N0}' -f [double]$_.seconds) s</td></tr>" }) -join "`n")
+    }
+    $opsRows = (@($Record.operations | Where-Object { $_.correlationId } | Select-Object -Last 60 | ForEach-Object { "<tr><td>$(ConvertTo-AbsHtml ([string]$_.time).Substring(11, 8))</td><td>$(ConvertTo-AbsHtml $_.method)</td><td>$($_.status)</td><td class='id'>$(ConvertTo-AbsHtml $_.path)</td><td class='id'>$(ConvertTo-AbsHtml $_.correlationId)</td></tr>" }) -join "`n")
     $failed = @($Record.steps | Where-Object result -EQ 'failed').Count
     $changed = @($Record.steps | Where-Object result -EQ 'changed').Count
     $verdict = if ($failed) { "$failed step(s) failed" } elseif ($Record.whatIf) { 'Preview: nothing changed' } elseif ($changed) { "$changed change(s) made" } else { 'Nothing changed' }
@@ -86,7 +113,7 @@ main{max-width:1180px;margin:0 auto;padding:24px 32px 48px}
 .card span{color:var(--muted);font-size:13px}h2{font:700 19px 'Barlow Semi Condensed',sans-serif;border-left:4px solid var(--pink);padding-left:10px;margin:28px 0 10px}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}.id{font:12px 'JetBrains Mono',monospace;word-break:break-all;color:var(--muted)}
-.chip{color:#fff;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}footer{color:var(--muted);font-size:13px;margin-top:32px}
+.bar{display:inline-block;height:10px;border-radius:3px;vertical-align:middle}.chip{color:#fff;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}footer{color:var(--muted);font-size:13px;margin-top:32px}
 </style></head><body>
 <header><div class="brand">ABSTRACT</div><h1>Abstract Security for Microsoft Sentinel: run summary</h1>
 <p>$(ConvertTo-AbsHtml $Record.command) &middot; $(ConvertTo-AbsHtml $Record.engine) &middot; abstract-sentinel $(ConvertTo-AbsHtml $Record.version)</p></header>
@@ -100,8 +127,10 @@ th{font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;le
 <p><b>Signed in:</b> $acct<br><b>Started:</b> $(ConvertTo-AbsHtml $Record.started) &middot; <b>Ended:</b> $(ConvertTo-AbsHtml $Record.ended)<br><b>Templates from:</b> <span class="id">$(ConvertTo-AbsHtml $Record.templatesFrom)</span></p>
 <h2>Steps</h2><table><tr><th>Time</th><th>Section</th><th>Item</th><th>Action</th><th>Result</th><th>Detail</th></tr>
 $($rows -join "`n")</table>
+<h2>Deployment timeline</h2>$(if ($tlRows) { "<table><tr><th>Finished</th><th>Deployment</th><th>Resource</th><th>State</th><th>Duration</th></tr>$tlRows</table>" } else { '<p>No deployment in this run.</p>' })
 <h2>Created</h2>$(if ($made) { "<table><tr><th>Where</th><th>Kind</th><th>Name</th><th>Id</th></tr>$($made -join "`n")</table>" } else { '<p>Nothing.</p>' })
 <h2>Removed</h2>$(if ($gone) { "<table><tr><th>Where</th><th>Kind</th><th>Id</th></tr>$($gone -join "`n")</table>" } else { '<p>Nothing.</p>' })
+<h2>Azure operations and correlation ids</h2>$(if ($opsRows) { "<table><tr><th>Time</th><th>Call</th><th>Status</th><th>Path</th><th>Correlation id</th></tr>$opsRows</table>" } else { '<p>None recorded.</p>' })
 <footer>The full log is $(ConvertTo-AbsHtml $Record.log), beside this file. No secret is written to this summary, the JSON record or the log.</footer>
 </main></body></html>
 "@
@@ -120,4 +149,41 @@ function Show-AbsReports {
         Write-AbsOut ('  {0}  {1,-28} {2,-14} {3} steps{4}' -f $when, $j.command, $j.engine, @($j.steps).Count, $(if ($f) { ", $f failed" } else { '' }))
     }
     Write-AbsInfo "Open the .html file beside each record in a browser; the .log beside it holds every call (secrets removed)."
+}
+
+function Export-AbsDiagnosticBundle {
+    # One zip for support: this folder's logs, records, reports and transcripts, the settings (they hold no secret), every
+    # Azure call with its correlation id, and the operations of this tool's deployments and stacks in the resource group.
+    [CmdletBinding(SupportsShouldProcess)]
+    param()
+    $dir = Get-AbsReportDir
+    $stamp = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')
+    $work = Join-Path ([IO.Path]::GetTempPath()) "abs-bundle-$stamp"
+    New-Item -ItemType Directory -Path $work -Force | Out-Null
+    try {
+        Get-ChildItem -LiteralPath $dir -File | Where-Object { $_.Name -like 'abstract-sentinel-*' -and $_.Extension -in '.log', '.json', '.html', '.txt' } | Copy-Item -Destination $work
+        Set-Content -LiteralPath (Join-Path $work 'settings.json') -Value (Protect-AbsText ($script:S.Settings | ConvertTo-Json -Depth 20)) -Encoding utf8
+        Set-Content -LiteralPath (Join-Path $work 'operations.json') -Value (Protect-AbsText (@($script:S.Operations) | ConvertTo-Json -Depth 5)) -Encoding utf8
+        $deps = @()
+        try {
+            Connect-AbsAzure | Out-Null
+            $list = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Resources/deployments?api-version=2021-04-01"
+            foreach ($d in @(@($list.value) | Where-Object { $_.name -like 'abstract-*' } | Select-Object -First 25)) {
+                $ops = Get-AbsArm "$($d.id)/operations?api-version=2021-04-01"
+                $deps += [pscustomobject]@{ name = $d.name; state = $d.properties.provisioningState; timestamp = $d.properties.timestamp; correlationId = $d.properties.correlationId
+                    error = $(if ($d.properties.PSObject.Properties['error']) { $d.properties.error } else { $null })
+                    operations = @(@($ops.value) | ForEach-Object { [pscustomobject]@{ state = $_.properties.provisioningState; resource = $(if ($_.properties.PSObject.Properties['targetResource'] -and $_.properties.targetResource) { $_.properties.targetResource.id } else { '' }); status = $_.properties.statusCode; message = $(if ($_.properties.PSObject.Properties['statusMessage']) { $_.properties.statusMessage } else { $null }); timestamp = $_.properties.timestamp; duration = $_.properties.duration } }) }
+            }
+            foreach ($n in 'abstract-sentinel-data', 'abstract-sentinel-content') { $st = Get-AbsStack $n; if ($st) { $deps += [pscustomobject]@{ name = "stack $n"; state = $st.properties.provisioningState; resources = @($st.properties.resources).Count; deploymentId = $(if ($st.properties.PSObject.Properties['deploymentId']) { $st.properties.deploymentId } else { '' }) } } }
+        } catch { Write-AbsLog "bundle: deployments not read: $($_.Exception.Message)" }
+        Set-Content -LiteralPath (Join-Path $work 'deployments.json') -Value (Protect-AbsText ($deps | ConvertTo-Json -Depth 12)) -Encoding utf8
+        $zip = Join-Path $dir "abstract-sentinel-diagnostics-$stamp.zip"
+        if (-not $PSCmdlet.ShouldProcess($zip, 'write diagnostic bundle')) { return $null }
+        Compress-Archive -Path (Join-Path $work '*') -DestinationPath $zip -Force
+        if (-not $IsWindows) { & chmod 600 $zip }
+        Write-AbsOk "Diagnostic bundle: $zip"
+        if ($env:ACC_CLOUD -or $env:AZUREPS_HOST_ENVIRONMENT -like 'cloud-shell*') { Write-AbsInfo "In Cloud Shell, copy it to your computer with: download $zip" }
+        Add-AbsStep 'diagnose' 'bundle' 'run' 'changed' $zip
+        return $zip
+    } finally { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Abstract Security for Microsoft Sentinel: the Bash start for abstract-sentinel 1.0.0.
+# Abstract Security for Microsoft Sentinel: the Bash start for abstract-sentinel 1.1.0.
 #
 #   curl -sL <base>/_cli/abstract-sentinel/install.sh | bash
 #

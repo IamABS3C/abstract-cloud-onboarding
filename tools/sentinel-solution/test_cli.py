@@ -82,34 +82,6 @@ def test_build_is_current():
     assert r.returncode == 0, r.stdout + r.stderr
 
 
-def test_banner_is_the_official_logo_and_each_layout_fits_its_width():
-    """banner.json is rendered from the official SVGs (their sha256 recorded), the module carries it, and each layout's art
-    plus its fixed text fits the window widths that pick it: A at 110 or more, B from 90 to 109, C under 90."""
-    data = json.loads((HERE / "cli" / "banner" / "banner.json").read_text())
-    for svg, sha in data["sources"].items():
-        assert hashlib.sha256((HERE / "brand" / "assets" / svg).read_bytes()).hexdigest() == sha, f"{svg} changed: run banner/make_banner.py"
-    lay = data["layouts"]
-    assert {k: v["source"] for k, v in lay.items()} == {"A": "abstract-logo-white.svg", "B": "official-mark.svg", "C": "official-mark.svg"}
-    width = {k: max(len(r) for r in v["rows"]) for k, v in lay.items()}
-    assert width["A"] <= 110
-    assert width["B"] + 3 + len("SECURITY FOR MICROSOFT SENTINEL") < 90
-    assert width["C"] + 3 + len("abstract  Security for Microsoft Sentinel") < 90
-    for v in lay.values():   # ASCII art: printable ASCII only, each ink character with a colour
-        assert all(c[0] == " " or (32 < ord(c[0]) < 127 and c[1]) for r in v["rows"] for c in r)
-    psm1 = (OUT / "AbstractSentinel.psm1").read_text()
-    assert "$script:BannerArt = @{" in psm1 and "$script:BannerArt256 = @{" in psm1 and "@@BANNERART@@" not in psm1
-    plain = psm1.split("$script:BannerArtPlain = @{", 1)[1].split("$script:BannerArtWidth", 1)[0]
-    assert "`e" not in plain and "\x1b" not in plain and "#" in plain   # the no-colour art: the same characters, no escape code
-
-
-def test_banner_json_matches_the_svgs_when_the_renderer_is_here():
-    if not shutil.which("rsvg-convert"):
-        pytest.skip("rsvg-convert is not installed")
-    pytest.importorskip("PIL")
-    r = subprocess.run([sys.executable, str(HERE / "cli" / "banner" / "make_banner.py"), "--check"], capture_output=True, text=True)
-    assert r.returncode == 0, r.stdout + r.stderr
-
-
 def test_manifest_lists_every_file_and_template_with_its_sha256():
     for f in MANIFEST["files"]:
         assert hashlib.sha256((OUT / f["path"]).read_bytes()).hexdigest() == f["sha256"], f["path"]
@@ -223,13 +195,14 @@ def test_pester_suite(ps_modules):
     line = next((x for x in r.stdout.splitlines() if x.startswith("PESTER ")), "")
     print("\n" + line)
     assert re.search(r"failed=0 ", line + " "), r.stdout[-4000:] + r.stderr[-2000:]
-    assert int(re.search(r"passed=(\d+)", line).group(1)) >= 27
+    assert int(re.search(r"passed=(\d+)", line).group(1)) >= 61
 
 
 @pytest.mark.tools
 def test_psscriptanalyzer_reports_nothing(ps_modules):
     p = pwsh()
-    files = [OUT / "AbstractSentinel.psm1", OUT / "install.ps1", HERE / "cli" / "tests" / "AbstractSentinel.Tests.ps1"]
+    files = [OUT / "AbstractSentinel.psm1", OUT / "install.ps1", HERE / "cli" / "tests" / "AbstractSentinel.Tests.ps1",
+             HERE / "cli" / "tests" / "Round6.Tests.ps1"]
     cmd = (f"Import-Module PSScriptAnalyzer -RequiredVersion {ANALYZER[1]}; "
            + "; ".join(f"Invoke-ScriptAnalyzer -Path '{f}' | ForEach-Object {{ '{f.name}:' + $_.Line + ' ' + $_.Severity + ' ' + $_.RuleName }}" for f in files[:2]))
     r = subprocess.run([p, "-NoProfile", "-c", cmd], capture_output=True, text=True, timeout=600, env=ps_modules)
@@ -351,3 +324,49 @@ def test_an_old_menu_command_still_works(name, tmp_path):
     r = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=300)
     assert r.returncode == 0, r.stdout + r.stderr
     assert "okta" in r.stdout and "cisco-umbrella" in r.stdout, r.stdout
+
+
+# ------------------------------------------------------------------------------------------------- round 6
+def _function_body(text: str, name: str) -> str:
+    i = text.index(f"function {name} ")
+    j = text.find("\nfunction ", i + 10)
+    return text[i:j if j > 0 else None]
+
+
+def test_every_pinned_module_has_a_caller_and_is_old_enough():
+    """Nothing is pinned that the tool does not use: each pin names the function that needs it, and that function names
+    the module (or the cmdlet family it brings). Each version was published at least 14 days before the pin was read."""
+    import datetime as dt
+    psm1 = PSM1.read_text()
+    uses = {"Microsoft.PowerShell.SecretManagement": "Get-Secret", "Microsoft.PowerShell.SecretStore": "SecretManagement",
+            "Az.Accounts": "Az.Accounts", "Az.Resources": "Az.Resources", "PwshSpectreConsole": "PwshSpectreConsole",
+            "Microsoft.Graph.Authentication": "Microsoft.Graph.Authentication", "Microsoft.Graph.Security": "Microsoft.Graph.Security",
+            "log-analytics": "log-analytics"}
+    for m in MANIFEST["pins"]["modules"] + MANIFEST["pins"]["azExtensions"]:
+        body = _function_body(psm1, m["usedBy"])
+        assert uses[m["name"]] in body, f"{m['name']}: {m['usedBy']} does not use it"
+        if "published" in m:
+            assert dt.date.fromisoformat(m["published"]) <= dt.date(2026, 12, 5) - dt.timedelta(days=14), m
+    assert "Microsoft.Graph.Applications" not in {m["name"] for m in MANIFEST["pins"]["modules"]}   # no caller
+
+
+def test_banner_is_drawn_from_the_logo_svgs_deterministically():
+    import banner
+    official = Path.home() / ".claude/projects/-Users-mherbert/memory/assets"
+    for n, mine in (("abstract-logo-mark.svg", banner.MARK), ("abstract-logo-white.svg", banner.LOCKUP)):
+        if (official / n).is_file():   # the official files, never redrawn (checked where the brand assets are)
+            assert mine.read_bytes() == (official / n).read_bytes(), n
+    a, b = banner.banner_data(), banner.banner_data()
+    assert a == b and a["palette"] == ["FF216B", "E8005D", "C2004C", "FFFFFF"]
+    lay = a["layouts"]
+    assert lay["mark36"]["width"] == 36 and lay["mark16"]["width"] <= 16 and 100 <= lay["lockup104"]["width"] <= 104
+    for v in lay.values():
+        assert set("".join(v["text"])) <= set(" #%o_^/\\[]\"*"), set("".join(v["text"]))
+    assert json.dumps(a, separators=(",", ":")) in PSM1.read_text()
+
+
+def test_fallback_choice_is_in_the_manifest_with_each_vendor_gap():
+    f = MANIFEST["form"]
+    assert [c["value"] for c in f["fallback"]] == ["whenNeeded", "always", "off"]
+    assert all(v["gap"] and v["select"] for v in f["vendors"])
+    assert all("ago(2d)" not in v["select"] and "['type']" not in v["select"] for v in f["vendors"])

@@ -394,69 +394,18 @@ Describe 'update' {
 }
 
 Describe 'banner and header' {
-    BeforeEach {
+    It 'draws the logo and shows account, subscription, workspace and an available update' {
         InModuleScope AbstractSentinel {
-            $script:S = New-AbsState
+            $script:S = New-AbsState; $script:S.Banner = 'default'
             $script:S.Settings = New-AbsSettings; $script:S.Settings.resourceGroup = 'rg1'; $script:S.Settings.workspace.name = 'ws1'
             $script:S.Account = [pscustomobject]@{ User = 'me@example.com'; SubscriptionId = 'sid'; SubscriptionName = 'Sub'; TenantId = 't' }
             $script:S.UpdateAvailable = '9.9.9'
-        }
-    }
-    It 'without colour prints the same ASCII art and the plain lines, with no escape code' {
-        InModuleScope AbstractSentinel {
-            $script:S.Colour = $false
-            foreach ($w in 120, 100, 80) {
-                $sw = [IO.StringWriter]::new(); $old = [Console]::Out; [Console]::SetOut($sw)
-                try { Show-AbsHeader -Width $w } finally { [Console]::SetOut($old) }
-                $t = $sw.ToString()
-                $t | Should -Not -Match ([char]27)
-                $layout = Get-AbsBannerLayout -Width $w
-                foreach ($row in $script:BannerArtPlain[$layout]) { $t.Contains($row) | Should -BeTrue }
-                $t | Should -Match '#'
-                $t | Should -Match 'me@example.com'; $t | Should -Match 'Sub \(sid\)'; $t | Should -Match 'ws1'; $t | Should -Match 'Update available\s+9\.9\.9'
-            }
-        }
-    }
-    It 'picks the layout by width, and the colour by what the terminal shows' {
-        InModuleScope AbstractSentinel {
-            Get-AbsBannerLayout -Width 120 | Should -Be 'A'
-            Get-AbsBannerLayout -Width 110 | Should -Be 'A'
-            Get-AbsBannerLayout -Width 100 | Should -Be 'B'
-            Get-AbsBannerLayout -Width 90 | Should -Be 'B'
-            Get-AbsBannerLayout -Width 89 | Should -Be 'C'
-            $script:S.Colour = $true
-            $ct = $env:COLORTERM; $term = $env:TERM
-            $saved = @{}; foreach ($n in 'ABSTRACT_SENTINEL_TRUECOLOR', 'AZUREPS_HOST_ENVIRONMENT', 'POWERSHELL_DISTRIBUTION_CHANNEL', 'WT_SESSION', 'TERM_PROGRAM') { $saved[$n] = [Environment]::GetEnvironmentVariable($n); [Environment]::SetEnvironmentVariable($n, $null) }
-            try {
-                $env:TERM = 'xterm-256color'
-                $env:COLORTERM = 'truecolor'; Get-AbsBannerColour | Should -Be 'true'
-                $env:COLORTERM = '24bit'; Get-AbsBannerColour | Should -Be 'true'
-                $env:COLORTERM = ''; Get-AbsBannerColour | Should -Be '256'
-                $env:AZUREPS_HOST_ENVIRONMENT = 'cloud-shell/1.0'; Get-AbsBannerColour | Should -Be 'true'   # Cloud Shell sets no COLORTERM
-                $env:ABSTRACT_SENTINEL_TRUECOLOR = '0'; Get-AbsBannerColour | Should -Be '256'
-                $env:TERM = 'dumb'; Get-AbsBannerColour | Should -Be 'none'
-                $env:TERM = 'xterm-256color'; $script:S.Colour = $false; Get-AbsBannerColour | Should -Be 'none'
-            } finally { $env:COLORTERM = $ct; $env:TERM = $term; foreach ($n in $saved.Keys) { [Environment]::SetEnvironmentVariable($n, $saved[$n]) } }
-        }
-    }
-    It 'colours the art in 24-bit, or in the 256-colour brand pink, with the header lines beside or below it' {
-        InModuleScope AbstractSentinel {
-            $script:S.Colour = $true
-            $ct = $env:COLORTERM; $tc = $env:ABSTRACT_SENTINEL_TRUECOLOR
-            try {
-                foreach ($m in @(@('1', '38;2;'), @('0', '38;5;197'))) {
-                    $env:ABSTRACT_SENTINEL_TRUECOLOR = $m[0]
-                    foreach ($w in 120, 100, 80) {
-                        $sw = [IO.StringWriter]::new(); $old = [Console]::Out; [Console]::SetOut($sw)
-                        try { Show-AbsHeader -Width $w } finally { [Console]::SetOut($old) }
-                        $t = $sw.ToString()
-                        $t | Should -Match ([regex]::Escape($m[1]))
-                        $t | Should -Match 'me@example.com'; $t | Should -Match 'update available 9\.9\.9'
-                    }
-                }
-            } finally { $env:COLORTERM = $ct; $env:ABSTRACT_SENTINEL_TRUECOLOR = $tc }
-            $script:BannerArt.Keys | Sort-Object | Should -Be @('A', 'B', 'C')
-            $script:BannerArtWidth.A | Should -BeLessOrEqual 110
+            $sw = [IO.StringWriter]::new(); $old = [Console]::Out; [Console]::SetOut($sw)
+            try { Show-AbsHeader } finally { [Console]::SetOut($old) }
+            $t = $sw.ToString()
+            $t | Should -Match 'me@example.com'; $t | Should -Match 'Subscription\s+Sub'; $t | Should -Match 'ws1'; $t | Should -Match 'update available 9\.9\.9'
+            $t | Should -Match '######'
+            $script:BannerData.layouts.mark36.text.Count | Should -BeGreaterThan 10
         }
     }
 }

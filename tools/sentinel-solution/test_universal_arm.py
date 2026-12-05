@@ -131,7 +131,9 @@ BASE = json.loads(FIXTURE.read_text()) if FIXTURE.is_file() else None
 # Round 3 rebuilt the content module on purpose (the playbooks on the Abstract connector, the workbook's The case tab).
 # Its type and condition are still checked here; what it deploys is checked by test_content_contracts.py and proven live
 # in lab evidence 214-215 and 218-220.
-REBUILT = {"abstract-sentinel-content"}
+# Round 6 gave the data plane the fallback table choice (fallbackTable); with it empty, every Data Collection Rule it
+# deploys is unchanged, which test_fallback_table.py proves by evaluating the template before and after over a matrix.
+REBUILT = {"abstract-sentinel-content", "abstract-sentinel-data-plane"}
 
 
 def test_every_earlier_resource_is_unchanged():

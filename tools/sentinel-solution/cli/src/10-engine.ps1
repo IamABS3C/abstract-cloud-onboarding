@@ -168,9 +168,22 @@ function Invoke-AbsRest {
             }
         }
     }
+    Add-AbsOperation -Method $Method -Uri $uri -Status $r.Status -Headers $r.Headers
     $json = $null
     if ($r.Text) { try { $json = $r.Text | ConvertFrom-Json -Depth 100 } catch { $json = $null } }
     return [pscustomobject]@{ Status = $r.Status; Json = $json; Text = $r.Text; Headers = $r.Headers }
+}
+function Add-AbsOperation {
+    # Every Azure call with its correlation id: shown with --debug, kept in the JSON record and the diagnostic bundle.
+    [CmdletBinding()]
+    param([string]$Method, [string]$Uri, [int]$Status, [hashtable]$Headers = @{}, [string]$CorrelationId = '')
+    if (-not $script:S) { return }
+    $h = if ($Headers) { $Headers } else { @{} }
+    $cid = if ($CorrelationId) { $CorrelationId } else { @($h['x-ms-correlation-request-id'], $h['client-request-id'], $h['request-id'], $h['x-ms-request-id'] | Where-Object { $_ }) | Select-Object -First 1 }
+    $path = (Protect-AbsText ([string]$Uri)) -replace '\?.*$', ''
+    $op = [pscustomobject]@{ time = (Get-Date).ToUniversalTime().ToString('o'); method = $Method; path = $path; status = $Status; correlationId = [string]$cid }
+    $script:S.Operations.Add($op)
+    Write-AbsTrace 'debug' ("{0} {1} -> {2} correlation {3}" -f $Method, $path, $Status, $(if ($cid) { $cid } else { '-' }))
 }
 function Get-AbsArm {
     # A GET that returns the object, or $null when it does not exist (404) or cannot be read.
@@ -253,29 +266,114 @@ function Invoke-AbsTemplatePreview {
     return @($j.changes | ForEach-Object { [pscustomobject]@{ ChangeType = [string]$_.changeType; ResourceId = [string]$_.resourceId } })
 }
 function Invoke-AbsTemplateDeploy {
-    # Deploy. Returns {State, Outputs (hashtable), Error}.
+    # Deploy, as a plain deployment or (with -Stack) as an Azure deployment stack, and follow it live: each resource as it
+    # starts and finishes, the deployment's correlation id, and the timeline for the report. Returns
+    # {State, Outputs (hashtable), Error, CorrelationId}.
     [CmdletBinding()]
-    param([string]$ResourceGroup, [string]$Name, [string]$TemplateFile, [hashtable]$Parameters)
-    Write-AbsLog ("deploy {0} {1}" -f $Name, $TemplateFile)
+    param([string]$ResourceGroup, [string]$Name, [string]$TemplateFile, [hashtable]$Parameters, [string]$Stack = '',
+        [ValidateSet('detachAll', 'deleteResources')][string]$Unmanage = 'detachAll')
+    Write-AbsLog ("deploy {0} {1}{2}" -f $Name, $TemplateFile, $(if ($Stack) { " as stack $Stack ($Unmanage)" } else { '' }))
+    $started = (Get-Date).ToUniversalTime()
+    $previous = ''
+    if ($Stack) {
+        $old = Get-AbsArm "/subscriptions/$($script:S.Account.SubscriptionId)/resourceGroups/$ResourceGroup/providers/Microsoft.Resources/deploymentStacks/$Stack`?api-version=2024-03-01"
+        if ($old -and $old.properties.PSObject.Properties['deploymentId']) { $previous = [string]$old.properties.deploymentId }
+    }
     if ($script:S.Engine -eq 'az') {
         Import-AbsAzModule
         try {
-            $d = New-AzResourceGroupDeployment -ResourceGroupName $ResourceGroup -Name $Name -TemplateFile $TemplateFile -TemplateParameterObject $Parameters -SkipTemplateParameterPrompt -ErrorAction Stop -WarningAction SilentlyContinue
-        } catch { return [pscustomobject]@{ State = 'Failed'; Outputs = @{}; Error = (Protect-AbsText $_.Exception.Message) } }
-        $o = @{}
-        if ($d.Outputs) { foreach ($k in $d.Outputs.Keys) { $v = $d.Outputs[$k].Value; $o[$k] = if ($v -is [Newtonsoft.Json.Linq.JToken]) { $v.ToString() | ConvertFrom-Json -Depth 50 } else { $v } } }
-        return [pscustomobject]@{ State = [string]$d.ProvisioningState; Outputs = $o; Error = '' }
+            if ($Stack) {
+                $aou = if ($Unmanage -eq 'deleteResources') { 'DeleteResources' } else { 'DetachAll' }
+                [void](New-AzResourceGroupDeploymentStack -Name $Stack -ResourceGroupName $ResourceGroup -TemplateFile $TemplateFile -TemplateParameterObject $Parameters -ActionOnUnmanage $aou -DenySettingsMode None -Force -AsJob -ErrorAction Stop -WarningAction SilentlyContinue)
+            } else {
+                [void](New-AzResourceGroupDeployment -ResourceGroupName $ResourceGroup -Name $Name -TemplateFile $TemplateFile -TemplateParameterObject $Parameters -SkipTemplateParameterPrompt -AsJob -ErrorAction Stop -WarningAction SilentlyContinue)
+            }
+        } catch { return [pscustomobject]@{ State = 'Failed'; Outputs = @{}; Error = (Protect-AbsText $_.Exception.Message); CorrelationId = '' } }
+    } else {
+        $pf = New-AbsPrivateFile
+        try {
+            Set-Content -LiteralPath $pf -Value (ConvertTo-AbsParameterFile $Parameters) -Encoding utf8
+            $cmd = if ($Stack) { @('stack', 'group', 'create', '--name', $Stack, '-g', $ResourceGroup, '--template-file', $TemplateFile, '--parameters', "@$pf", '--action-on-unmanage', $Unmanage, '--deny-settings-mode', 'none', '--yes', '--no-wait', '-o', 'json') }
+            else { @('deployment', 'group', 'create', '-g', $ResourceGroup, '-n', $Name, '--template-file', $TemplateFile, '--parameters', "@$pf", '--no-wait', '-o', 'json') }
+            $r = Invoke-AbsAzCli $cmd
+        } finally { Remove-Item -LiteralPath $pf -Force -ErrorAction SilentlyContinue }
+        if ($r.ExitCode -ne 0) { return [pscustomobject]@{ State = 'Failed'; Outputs = @{}; Error = (Protect-AbsText $r.Err); CorrelationId = '' } }
     }
-    $pf = New-AbsPrivateFile
-    try {
-        Set-Content -LiteralPath $pf -Value (ConvertTo-AbsParameterFile $Parameters) -Encoding utf8
-        $r = Invoke-AbsAzCli @('deployment', 'group', 'create', '-g', $ResourceGroup, '-n', $Name, '--template-file', $TemplateFile, '--parameters', "@$pf", '-o', 'json')
-    } finally { Remove-Item -LiteralPath $pf -Force -ErrorAction SilentlyContinue }
-    if ($r.ExitCode -ne 0) { return [pscustomobject]@{ State = 'Failed'; Outputs = @{}; Error = (Protect-AbsText $r.Err) } }
-    $j = $r.Out | ConvertFrom-Json -Depth 100
+    return (Wait-AbsDeployment -ResourceGroup $ResourceGroup -Name $Name -Stack $Stack -Since $started -PreviousDeployment $previous)
+}
+function ConvertFrom-AbsDuration([string]$Iso) {
+    # PT1M2.5S into seconds.
+    if ($Iso -notmatch '^PT(?:(\d+)H)?(?:(\d+)M)?(?:([\d\.]+)S)?$') { return 0 }
+    return [double]([int]$Matches[1] * 3600 + [int]$Matches[2] * 60 + [double]$(if ($Matches[3]) { $Matches[3] } else { 0 }))
+}
+function Get-AbsDeploymentProgress {
+    # The operations of a deployment so far: how many are done and what is running now.
+    [CmdletBinding()]
+    [OutputType([object[]])]
+    param([string]$DeploymentId)
+    $ops = Get-AbsArm "$DeploymentId/operations?api-version=2021-04-01"
+    $rows = @(@($ops.value) | Where-Object { $_.properties.PSObject.Properties['targetResource'] -and $_.properties.targetResource } | ForEach-Object {
+            $p = $_.properties
+            [pscustomobject]@{ resource = "$($p.targetResource.resourceType)/$($p.targetResource.resourceName)"; state = $p.provisioningState
+                end = [string]$p.timestamp; seconds = (ConvertFrom-AbsDuration ([string]$p.duration)) } })
+    return $rows
+}
+function Wait-AbsDeployment {
+    [CmdletBinding()]
+    param([string]$ResourceGroup, [string]$Name, [string]$Stack = '', [datetime]$Since = (Get-Date).ToUniversalTime(), [int]$TimeoutMinutes = 90,
+        [string]$PreviousDeployment = '')
+    $rg = "/subscriptions/$($script:S.Account.SubscriptionId)/resourceGroups/$ResourceGroup"
+    $obj = if ($Stack) { "$rg/providers/Microsoft.Resources/deploymentStacks/$Stack`?api-version=2024-03-01" } else { "$rg/providers/Microsoft.Resources/deployments/$Name`?api-version=2021-04-01" }
+    $deadline = (Get-Date).AddMinutes($TimeoutMinutes)
+    # The poll reads its inputs from module scope, so it runs the same inside the Spectre spinner and without it.
+    $script:WaitArgs = @{ obj = $obj; stack = $Stack; name = $Name; since = $Since; deadline = $deadline; previous = $PreviousDeployment }
+    $poll = {
+        param($ctx)
+        $w = $script:WaitArgs
+        $d = $null; $state = ''; $depId = ''; $last = ''
+        while ((Get-Date) -lt $w.deadline) {
+            $d = Get-AbsArm $w.obj
+            if ($d) {
+                $p = $d.properties
+                $state = [string]$p.provisioningState
+                $depId = if ($w.stack) { if ($p.PSObject.Properties['deploymentId']) { [string]$p.deploymentId } else { '' } } else { [string]$d.id }
+                # A stack is this run's once its deployment id differs from the one before the run.
+                $fresh = if ($w.stack) { [bool]($depId -and $depId -ne $w.previous) } else { (-not $p.PSObject.Properties['timestamp']) -or ([datetime]$p.timestamp).ToUniversalTime() -ge $w.since.AddSeconds(-30) }
+                $ops = @(if ($depId) { Get-AbsDeploymentProgress $depId })
+                $done = @($ops | Where-Object state -In 'Succeeded', 'Failed').Count
+                $run = @($ops | Where-Object state -NotIn 'Succeeded', 'Failed' | ForEach-Object resource) | Select-Object -First 1
+                $text = "Deploying $(if ($w.stack) { "stack $($w.stack)" } else { $w.name }): $state, $done of $($ops.Count) resources done$(if ($run) { ", now $run" })"
+                if ($text -ne $last) {
+                    $last = $text
+                    if ($ctx) { $ctx.Status = (Get-SpectreEscapedText $text); $ctx.Refresh() } else { Write-AbsInfo $text }
+                    Write-AbsLog $text
+                }
+                if ($fresh -and $state -in 'Succeeded', 'Failed', 'Canceled') { break }
+            }
+            Start-Sleep -Seconds $(if ($script:S.PollSeconds) { $script:S.PollSeconds } else { 5 })
+        }
+        $script:WaitResult = @{ d = $d; state = $state; depId = $depId }
+    }
+    if ($script:S.Spectre) {
+        Invoke-SpectreCommandWithStatus -Title 'Deploying' -Spinner 'Dots' -Color '#FF216B' -ScriptBlock { & $poll $args[0] } | Out-Null
+    } else { & $poll $null }
+    $d = $script:WaitResult.d; $state = $script:WaitResult.state; $depId = $script:WaitResult.depId
+    if (-not $d) { return [pscustomobject]@{ State = 'Failed'; Outputs = @{}; Error = "The deployment $Name did not appear in Azure."; CorrelationId = '' } }
+    $p = $d.properties
+    $cid = if ($p.PSObject.Properties['correlationId']) { [string]$p.correlationId } else { '' }
+    if (-not $cid -and $depId) { $dep = Get-AbsArm "$depId`?api-version=2021-04-01"; if ($dep) { $cid = [string]$dep.properties.correlationId } }
+    foreach ($o in @(if ($depId) { Get-AbsDeploymentProgress $depId })) {
+        $script:S.Timeline.Add([pscustomobject]@{ deployment = $(if ($Stack) { "stack $Stack" } else { $Name }); resource = $o.resource; state = $o.state; end = $o.end; seconds = $o.seconds })
+    }
+    Add-AbsOperation -Method 'DEPLOY' -Uri $(if ($depId) { $depId } else { $obj }) -Status $(if ($state -eq 'Succeeded') { 200 } else { 500 }) -CorrelationId $cid
+    if ($cid) { Write-AbsInfo "Correlation id $cid (Azure support finds the deployment by it)." }
     $o = @{}
-    if ($j.properties.outputs) { foreach ($p in $j.properties.outputs.PSObject.Properties) { $o[$p.Name] = $p.Value.value } }
-    return [pscustomobject]@{ State = [string]$j.properties.provisioningState; Outputs = $o; Error = '' }
+    if ($p.PSObject.Properties['outputs'] -and $p.outputs) { foreach ($x in $p.outputs.PSObject.Properties) { $o[$x.Name] = $x.Value.value } }
+    if ($state -ne 'Succeeded') {
+        $err = if ($p.PSObject.Properties['error'] -and $p.error) { $p.error | ConvertTo-Json -Depth 10 -Compress } else { "state $state" }
+        return [pscustomobject]@{ State = $(if ($state) { $state } else { 'Failed' }); Outputs = $o; Error = (Protect-AbsText $err); CorrelationId = $cid }
+    }
+    return [pscustomobject]@{ State = 'Succeeded'; Outputs = $o; Error = ''; CorrelationId = $cid }
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
