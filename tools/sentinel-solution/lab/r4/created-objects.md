@@ -15,3 +15,5 @@
 | 2026-12-05 00:01 | Azure lab subscription | scratch group abs-r4-240-1204 with its role grant, lab rules and incidents | deleted (az group exists: false) |
 | 2026-12-05 00:05 | Azure lab subscription | scratch group abs-r4-whatif-1204 (workspace + Sentinel only, what-if baseline for arm_proof.json) | created |
 | 2026-12-05 00:09 | Azure lab subscription | abs-r4-whatif-1204 | deleted (az group exists: false) |
+| 2026-12-05 02:10 | Azure lab subscription | scratch group abs-r4-shots-1205 (main's template, data, screenshots) | created |
+| 2026-12-05 02:31 | Azure lab subscription | role Microsoft Sentinel Automation Contributor for Azure Security Insights on abs-r4-shots-1205 (for playbook run history) | created (goes with the group) |
