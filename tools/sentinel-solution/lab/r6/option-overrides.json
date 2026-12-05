@@ -120,5 +120,25 @@
   "status": "PENDING DECISION",
   "how": "PENDING DECISION: installed and read back 2 of 2, off by design (evidence 522). Firing it needs an enabled hourly Abstract analytics rule to raise an incident and the automation rule turned on outside the tool; each firing also creates an ACME tuning filter, beyond Matt's 'rerun once'; put to the coordinator",
   "evidence": "522"
+ },
+ "arm:keyVaultMode=Create": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: the template requires abstractApiKey (a securestring parameter) for keyVaultMode Create; the only way to give it here is the API key on the command line, which round 6 never does (--parameters-file refuses secrets). The template's own check refused the what-if without it (evidence 547, run 3)",
+  "evidence": "547"
+ },
+ "arm:keyVaultMode=Existing": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: the template requires abstractApiKey (a securestring parameter) for keyVaultMode Existing; the only way to give it here is the API key on the command line, which round 6 never does (--parameters-file refuses secrets). The template's own check refused the what-if without it (evidence 547, run 3)",
+  "evidence": "547"
+ },
+ "arm:createAbstractDestination=true": {
+  "status": "PENDING DECISION",
+  "how": "PENDING DECISION: held with destination:arm-create-*; also needs abstractApiKey with keyVaultMode Create or Existing (the template refused the what-if without it, evidence 547)",
+  "evidence": "547"
+ },
+ "flag:--defender": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: reading Defender XDR incidents needs Microsoft.Graph.Security and an interactive Microsoft Graph sign-in (Connect-MgGraph with delegated scopes opens a browser); the round's rule is to stop at a sign-in page. Without --yes the tool rightly stops before installing the module (exit 5, evidence 540 and 552)",
+  "evidence": "540,552"
  }
 }

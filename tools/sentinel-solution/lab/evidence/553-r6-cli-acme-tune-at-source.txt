@@ -1,0 +1,87 @@
+# abstract-sentinel round 6, engine cli, tenant acme (k5ZkaL1zrx), 2026-12-05T21:52:55Z
+# resource group abs-r6-cli-acme-12051704 (scratch), workspace abs-r6-cli-acme-ws
+
+$ abstract-sentinel playbooks test --playbook Abstract-Tune-At-Source --insight 7UC6Ef8Pc9 --src-ip 203.0.113.10 --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T215256Z.log
+
+Preview (what-if)
+  Create  analytics rule 'abstract-sentinel test 20261205215300' (every 5 minutes, a print query, no data needed) that raises one incident
+  Run     Abstract-Tune-At-Source on that incident (Sentinel runPlaybook)
+  Close   the incident (Undetermined), then delete the test rule
+
+About to change: test Abstract-Tune-At-Source on a test incident
+  Waiting for the incident (the rule runs every 5 minutes; up to 20 minutes).
+  OK     Incident 18: abstract-sentinel test 20261205215300
+  OK     Closed incident 18 as a false positive (what Tune at Source acts on)
+
+Run history: Abstract-Tune-At-Source run 08584050992055187585089783528CU48
+  status Succeeded, started 12/5/2026 9:54:39 PM, ended 12/5/2026 9:54:43 PM
+    Abstract_key_configured                            Succeeded
+    Already_exists                                     Succeeded
+    Catch                                              Skipped
+    Comment_failure                                    Skipped
+    Comment_key_not_configured                         Skipped
+    Comment_no_ip                                      Skipped
+    Comment_result                                     Succeeded
+    Create_tuning_filter                               Succeeded
+    Fail_the_run                                       Skipped
+    Failed_steps                                       Skipped
+    Failure_lines                                      Skipped
+    Filter_address                                     Succeeded
+    Filter_title                                       Succeeded
+    Get_source_ip                                      Succeeded
+    Has_source_ip                                      Succeeded
+    Is_false_positive                                  Succeeded
+    Keep_unless_ipv4                                   Succeeded
+    Keep_unless_ipv6                                   Succeeded
+    Label_tuned                                        Succeeded
+    List_tuning_filters                                Succeeded
+    Read_classification                                Succeeded
+    Same_filter                                        Succeeded
+    Try                                                Succeeded
+  incident comments after the run: 1
+  OK     Deleted the test rule
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T215256Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T215256Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "playbooks test",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T21:54:57.7917740Z",
+   "section": "playbooks",
+   "item": "playbook-test",
+   "action": "run",
+   "result": "ok",
+   "detail": "Abstract-Tune-At-Source run 08584050992055187585089783528CU48: Succeeded; 23 actions; incident 18"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T21:53:02.2668250Z",
+   "where": "azure",
+   "kind": "alertRule",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme-ws/providers/Microsoft.SecurityInsights/alertRules/5bae593a-14ce-466f-9724-2031af49f644",
+   "name": "abstract-sentinel test 20261205215300"
+  }
+ ],
+ "removed": [
+  {
+   "time": "2026-12-05T21:54:58.1913960Z",
+   "where": "azure",
+   "kind": "alertRule",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme-ws/providers/Microsoft.SecurityInsights/alertRules/5bae593a-14ce-466f-9724-2031af49f644"
+  }
+ ]
+}

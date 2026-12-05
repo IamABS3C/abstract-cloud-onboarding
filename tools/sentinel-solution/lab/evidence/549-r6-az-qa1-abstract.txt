@@ -1,0 +1,272 @@
+# abstract-sentinel round 6, engine az, tenant qa1 (IXu3wzoGTW), 2026-12-05T21:13:53Z
+# resource group abs-r6-az-qa1-12051751 (scratch), workspace abs-r6-az-qa1-ws
+
+$ abstract-sentinel KEY:abstract install --items abstract-key --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-az-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T211401Z.log
+
+8. Abstract: install
+[33;1mWARNING: 
+        There are currently no extension vaults registered.
+        At least one vault must be registered before SecretManagement can add or retrieve secrets.
+        You can download SecretManagement extension vault modules from PowerShellGallery.
+        https://aka.ms/SecretManagementVaults
+        [0m
+
+Preview (what-if)
+  Store  the Abstract API key in Key Vault abs6azf3511c as secret abstract-api-key (the value is never shown or written to a file)
+
+About to change: store the Abstract API key in Key Vault
+  OK     Stored the Abstract API key in Key Vault (https://abs6azf3511c.vault.azure.net/secrets/abstract-api-key)
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T211401Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T211401Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "abstract install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T21:14:05.9862400Z",
+   "section": "abstract",
+   "item": "abstract-key",
+   "action": "install",
+   "result": "changed",
+   "detail": "stored as https://abs6azf3511c.vault.azure.net/secrets/abstract-api-key"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T21:14:05.9795450Z",
+   "where": "azure",
+   "kind": "keyVaultSecret",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-az-qa1-12051751/providers/Microsoft.KeyVault/vaults/abs6azf3511c/secrets/abstract-api-key",
+   "name": "Abstract API key"
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel KEY:abstract status
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-az-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T211413Z.log
+
+8. Abstract: status
+  abstract-destination not installed no deployment record
+  OK     abstract-key                       installed         secret abstract-api-key in abs6azf3511c, updated 1796505245
+  abstract-key-new not installed this tool has not made a key for this setup
+  CHECK  Key Vault would not give this account the secret abstract-api-key (HTTP 403). Reading it needs Key Vault Secrets User on the vault; this tool never grants it.
+[33;1mWARNING: 
+        There are currently no extension vaults registered.
+        At least one vault must be registered before SecretManagement can add or retrieve secrets.
+        You can download SecretManagement extension vault modules from PowerShellGallery.
+        https://aka.ms/SecretManagementVaults
+        [0m
+  destination not installed no destination named abstract-sentinel-r6-az-abs-r6-az-qa1-12051751
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T211413Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T211413Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "abstract status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T21:14:19.5901610Z",
+   "section": "abstract",
+   "item": "abstract-destination",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T21:14:21.9974900Z",
+   "section": "abstract",
+   "item": "abstract-key",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: secret abstract-api-key in abs6azf3511c, updated 1796505245"
+  },
+  {
+   "time": "2026-12-05T21:14:22.0238640Z",
+   "section": "abstract",
+   "item": "abstract-key-new",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: this tool has not made a key for this setup"
+  },
+  {
+   "time": "2026-12-05T21:14:23.8090990Z",
+   "section": "abstract",
+   "item": "destination",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no destination named abstract-sentinel-r6-az-abs-r6-az-qa1-12051751"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel KEY:abstract install --items destination --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-az-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T211433Z.log
+
+8. Abstract: install
+  CHECK  Key Vault would not give this account the secret abstract-sentinel-client-secret (HTTP 403). Reading it needs Key Vault Secrets User on the vault; this tool never grants it.
+
+Preview (what-if)
+  Create  a new client secret for app abs-r6-az-qa1-app (valid 1 year) for the Abstract destination; never shown
+  Store   it in Key Vault abs6azf3511c as abstract-sentinel-client-secret
+
+About to change: add a client secret to the app abs-r6-az-qa1-app
+  OK     Created a new client secret and stored it in Key Vault.
+  CHECK  Key Vault would not give this account the secret abstract-api-key (HTTP 403). Reading it needs Key Vault Secrets User on the vault; this tool never grants it.
+[33;1mWARNING: 
+        There are currently no extension vaults registered.
+        At least one vault must be registered before SecretManagement can add or retrieve secrets.
+        You can download SecretManagement extension vault modules from PowerShellGallery.
+        https://aka.ms/SecretManagementVaults
+        [0m
+
+Preview (what-if)
+  Create  destination 'abstract-sentinel-r6-az-abs-r6-az-qa1-12051751' on https://api.qa1.abstractsecurity.dev, vendor account IXu3wzoGTW
+          integration default.azure_sentinel_destination.0_1_1, off
+          tenant_id                  35939e4f-8ad1-41ce-a965-5e49941737bb
+          client_id                  cc9186cf-9386-4d8b-875b-f3bf2c4caa83
+          data_collection_endpoint   https://abstract-dce-5u4i.eastus-1.ingest.monitor.azure.com
+          data_collection_rule_id    dcr-78a2dd7237d7483aba1f6d714f8b5602
+          log_stream_name            Custom-AbstractEventLogs_CL
+          client_secret              (from Key Vault, hidden)
+
+About to change: create the Abstract destination
+  OK     Created destination plIXFzxKoenV2GpUJ539J and read it back: tenant, client ID, endpoint, rule ID and stream match.
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T211433Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T211433Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "abstract install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T21:14:40.2797080Z",
+   "section": "identity",
+   "item": "app",
+   "action": "secret",
+   "result": "changed",
+   "detail": "new client secret for cc9186cf-9386-4d8b-875b-f3bf2c4caa83, stored in Key Vault"
+  },
+  {
+   "time": "2026-12-05T21:14:56.8048800Z",
+   "section": "abstract",
+   "item": "destination",
+   "action": "install",
+   "result": "changed",
+   "detail": "created plIXFzxKoenV2GpUJ539J; read back: 5 of 5 fields match; client secret masked by the API"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T21:14:54.8886930Z",
+   "where": "abstract",
+   "kind": "abstractDestination",
+   "id": "plIXFzxKoenV2GpUJ539J",
+   "name": "abstract-sentinel-r6-az-abs-r6-az-qa1-12051751"
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel KEY:abstract status
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-az-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T211505Z.log
+
+8. Abstract: status
+  abstract-destination not installed no deployment record
+  OK     abstract-key                       installed         secret abstract-api-key in abs6azf3511c, updated 1796505245
+  abstract-key-new not installed this tool has not made a key for this setup
+  CHECK  Key Vault would not give this account the secret abstract-api-key (HTTP 403). Reading it needs Key Vault Secrets User on the vault; this tool never grants it.
+[33;1mWARNING: 
+        There are currently no extension vaults registered.
+        At least one vault must be registered before SecretManagement can add or retrieve secrets.
+        You can download SecretManagement extension vault modules from PowerShellGallery.
+        https://aka.ms/SecretManagementVaults
+        [0m
+  OK     destination                        installed         abstract-sentinel-r6-az-abs-r6-az-qa1-12051751 (plIXFzxKoenV2GpUJ539J), off, default.azure_sentinel_destination.0_1_1
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T211505Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T211505Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "abstract status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T21:15:11.0104580Z",
+   "section": "abstract",
+   "item": "abstract-destination",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T21:15:11.3117790Z",
+   "section": "abstract",
+   "item": "abstract-key",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: secret abstract-api-key in abs6azf3511c, updated 1796505245"
+  },
+  {
+   "time": "2026-12-05T21:15:11.3244260Z",
+   "section": "abstract",
+   "item": "abstract-key-new",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: this tool has not made a key for this setup"
+  },
+  {
+   "time": "2026-12-05T21:15:13.8026630Z",
+   "section": "abstract",
+   "item": "destination",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: abstract-sentinel-r6-az-abs-r6-az-qa1-12051751 (plIXFzxKoenV2GpUJ539J), off, default.azure_sentinel_destination.0_1_1"
+  }
+ ],
+ "created": [],
+ "removed": []
+}

@@ -83,6 +83,9 @@ def discover():
 
 EVIDENCE = REPO / "tools" / "sentinel-solution" / "lab" / "evidence"
 # The flags run_r6.sh's as() adds to every command it runs (tools/sentinel-solution/cli/lab/run_r6.sh, function as).
+# Flags the old menus' converter reads only after `if (-not $act) { return $Parsed }` (src/90-cli.ps1,
+# ConvertFrom-AbsLegacy): without --action they are accepted and ignored, so only a command with --action exercises them.
+LEGACY_ONLY = ("--what-if-only", "--template-base", "--log-file", "--log", "--playbooks", "--content", "--remove", "--run-in")
 HARNESS_FLAGS = ("--engine", "--settings", "--report-dir", "--no-update-check", "--no-color", "--non-interactive")
 
 
@@ -103,10 +106,11 @@ def exercised(opts):
                 sent = [x.strip('"') for x in m.group(5).split(",")] if m.group(5) != "none" else []
                 ok = int(m.group(3)) == 0 and int(m.group(4)) == 0 and len(sent) == 2 and all(x == want for x in sent)
                 rc = 0 if ok else (int(m.group(3)) or 1)
+                cli_rc = int(m.group(3))
                 m = re.match(r"^arm:(\S+)", line)
                 hits.setdefault("arm:" + m.group(1), []).append((eid, rc, "intake install --items solution --param solution." + m.group(1) + " --what-if"))
                 for o in ("cmd:intake install", "item:solution", "flag:--param", "flag:--what-if", "flag:--items"):
-                    hits.setdefault(o, []).append((eid, int(m.group(2)), "batch 3 what-if"))
+                    hits.setdefault(o, []).append((eid, cli_rc, "batch 3 what-if"))
                 continue
             if not line.startswith("$ abstract-sentinel "):
                 continue
@@ -114,16 +118,26 @@ def exercised(opts):
             if rc is None:
                 continue
             cmd = line[len("$ abstract-sentinel "):].strip()
+            if cmd.startswith("KEY:"):
+                cmd = cmd[4:]          # run_r6.sh marks a command that gets the tenant key for that one run
             w = cmd.split()
             ids = set()
             if len(w) > 1 and f"cmd:{w[0]} {w[1]}" in opts:
                 ids.add(f"cmd:{w[0]} {w[1]}")
             elif f"cmd:{w[0]}" in opts:
                 ids.add(f"cmd:{w[0]}")
+            # The same handler as an item of the same id (src/90-cli.ps1: discovery inventory|assessment|compare|export run
+            # Invoke-AbsItem on that item; playbooks test calls Invoke-AbsPlaybookTest, the playbook-test item's handler).
+            if w[0] == "discovery" and len(w) > 1 and w[1] in ("inventory", "assessment", "compare", "export"):
+                ids.add(f"item:{w[1]}")
+            if w[:2] == ["playbooks", "test"]:
+                ids.add("item:playbook-test")
             if w[0] == "browse" and len(w) > 1:
                 ids.add(f"browse:{w[1]}")
             for j, t in enumerate(w):
                 if t.startswith("--"):
+                    if t.split("=")[0] in LEGACY_ONLY and "--action" not in w:
+                        continue
                     ids.add(f"flag:{t.split('=')[0]}")
                     if t == "--items" and j + 1 < len(w):
                         ids.update(f"item:{x}" for x in w[j + 1].split(","))

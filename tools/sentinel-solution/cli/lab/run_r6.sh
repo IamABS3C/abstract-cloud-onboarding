@@ -101,6 +101,22 @@ retest)
     "playbooks test --playbook Abstract-Verdict --insight $first --yes" \
     "playbooks test --playbook Abstract-Tune-At-Source --insight $first --src-ip 203.0.113.10 --yes"
   ;;
+tune)
+  # Matt's decision (relayed 2026-12-05): Tune at Source once more on ACME; the filter it leaves is KEPT, applied to no rules.
+  first="${INSIGHTS%% *}"
+  step "$(n 0)" tune-at-source -- "playbooks test --playbook Abstract-Tune-At-Source --insight $first --src-ip 203.0.113.10 --yes"
+  ;;
+m-disc)
+  # Option matrix, batch 5: Discovery run inside Azure, on the test bed's group. --subscription-reader no keeps every role
+  # it grants inside the scratch group (a subscription-wide Reader could not be taken back in a no-delete round).
+  step "$(n 0)" matrix-discovery-azure -- \
+    "discovery deploy --subscription-reader no --yes" "discovery report" \
+    "--action check --log $RUNS-flags/legacy-log.log"
+  ;;
+m-legacy)
+  # Option matrix, batch 6: the old menus' --content and --playbooks, which only take effect with --action (a preview).
+  step "$(n 0)" matrix-legacy -- "--action deploy --what-if-only --content parser,analytics-rules --playbooks no"
+  ;;
 poller)
   step "$(n 4)" poller-and-diagnose -- \
     "intake install --items api-connector --yes" \

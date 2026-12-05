@@ -1,4 +1,204 @@
 {
+ "arm:abstractDestinationActive=false": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.abstractDestinationActive=false --what-if",
+  "evidence": "547"
+ },
+ "arm:appKeyVaultMode=Create": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.appKeyVaultMode=Create --what-if",
+  "evidence": "547"
+ },
+ "arm:appKeyVaultMode=Existing": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.appKeyVaultMode=Existing --what-if",
+  "evidence": "547"
+ },
+ "arm:appKeyVaultMode=None": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.appKeyVaultMode=None --what-if",
+  "evidence": "547"
+ },
+ "arm:appMode=CreateWithScript": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.appMode=CreateWithScript --what-if",
+  "evidence": "547"
+ },
+ "arm:appMode=Existing": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.appMode=Existing --what-if",
+  "evidence": "547"
+ },
+ "arm:createAbstractDestination=true": {
+  "status": "PENDING DECISION",
+  "how": "PENDING DECISION: held with destination:arm-create-*; also needs abstractApiKey with keyVaultMode Create or Existing (the template refused the what-if without it, evidence 547)",
+  "evidence": "547"
+ },
+ "arm:createWorkspace=false": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.createWorkspace=false --what-if",
+  "evidence": "547"
+ },
+ "arm:customTablePlan=Analytics": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.customTablePlan=Analytics --what-if",
+  "evidence": "547"
+ },
+ "arm:customTablePlan=Auxiliary": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.customTablePlan=Auxiliary --what-if",
+  "evidence": "547"
+ },
+ "arm:customTablePlan=Basic": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.customTablePlan=Basic --what-if",
+  "evidence": "547"
+ },
+ "arm:customTablePlan=Keep": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.customTablePlan=Keep --what-if",
+  "evidence": "547"
+ },
+ "arm:deployAnalyticsRules=false": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.deployAnalyticsRules=false --what-if",
+  "evidence": "547"
+ },
+ "arm:deployAutomationRules=false": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.deployAutomationRules=false --what-if",
+  "evidence": "547"
+ },
+ "arm:deployContent=false": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.deployContent=false --what-if",
+  "evidence": "547"
+ },
+ "arm:deployDataConnectors=false": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.deployDataConnectors=false --what-if",
+  "evidence": "547"
+ },
+ "arm:deployDataPlane=false": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.deployDataPlane=false --what-if",
+  "evidence": "547"
+ },
+ "arm:deployHuntingQueries=false": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.deployHuntingQueries=false --what-if",
+  "evidence": "547"
+ },
+ "arm:deployParsers=false": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.deployParsers=false --what-if",
+  "evidence": "547"
+ },
+ "arm:deployPlaybookAutomationRules=true": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.deployPlaybookAutomationRules=true --what-if",
+  "evidence": "547"
+ },
+ "arm:deployPlaybooks=false": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.deployPlaybooks=false --what-if",
+  "evidence": "547"
+ },
+ "arm:deployWorkbooks=false": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.deployWorkbooks=false --what-if",
+  "evidence": "547"
+ },
+ "arm:enableAsim=true": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.enableAsim=true --what-if",
+  "evidence": "547"
+ },
+ "arm:enableAutomationRules=true": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.enableAutomationRules=true --what-if",
+  "evidence": "547"
+ },
+ "arm:enableDcrErrorLogs=false": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.enableDcrErrorLogs=false --what-if",
+  "evidence": "547"
+ },
+ "arm:excludeAsimFromAbstractTable=true": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.excludeAsimFromAbstractTable=true --what-if",
+  "evidence": "547"
+ },
+ "arm:excludeNativeVendorsFromAsim=false": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.excludeNativeVendorsFromAsim=false --what-if",
+  "evidence": "547"
+ },
+ "arm:fallbackTable=": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.fallbackTable= --what-if",
+  "evidence": "547"
+ },
+ "arm:fallbackTable=always": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.fallbackTable=always --what-if",
+  "evidence": "547"
+ },
+ "arm:fallbackTable=off": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.fallbackTable=off --what-if",
+  "evidence": "547"
+ },
+ "arm:fallbackTable=whenNeeded": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.fallbackTable=whenNeeded --what-if",
+  "evidence": "547"
+ },
+ "arm:grantPlaybookResponder=false": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.grantPlaybookResponder=false --what-if",
+  "evidence": "547"
+ },
+ "arm:grantPlaybookRoles=false": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.grantPlaybookRoles=false --what-if",
+  "evidence": "547"
+ },
+ "arm:grantPlaybookSecretsUser=false": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.grantPlaybookSecretsUser=false --what-if",
+  "evidence": "547"
+ },
+ "arm:installContentHubSolutions=true": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.installContentHubSolutions=true --what-if",
+  "evidence": "547"
+ },
+ "arm:keyVaultMode=Create": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: the template requires abstractApiKey (a securestring parameter) for keyVaultMode Create; the only way to give it here is the API key on the command line, which round 6 never does (--parameters-file refuses secrets). The template's own check refused the what-if without it (evidence 547, run 3)",
+  "evidence": "547"
+ },
+ "arm:keyVaultMode=Existing": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: the template requires abstractApiKey (a securestring parameter) for keyVaultMode Existing; the only way to give it here is the API key on the command line, which round 6 never does (--parameters-file refuses secrets). The template's own check refused the what-if without it (evidence 547, run 3)",
+  "evidence": "547"
+ },
+ "arm:keyVaultMode=None": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.keyVaultMode=None --what-if",
+  "evidence": "547"
+ },
+ "arm:matchLaneKey=true": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.matchLaneKey=true --what-if",
+  "evidence": "547"
+ },
+ "arm:verdictCloseBenign=true": {
+  "status": "PASS",
+  "how": "intake install --items solution --param solution.verdictCloseBenign=true --what-if",
+  "evidence": "547"
+ },
  "autorule:Abstract Security - Run ASTRO Verdict on Abstract incidents": {
   "status": "PENDING DECISION",
   "how": "PENDING DECISION: installed and read back 2 of 2, off by design (evidence 522). Firing it needs an enabled hourly Abstract analytics rule to raise an incident and the automation rule turned on outside the tool; put to the coordinator",
@@ -79,10 +279,15 @@
   "how": "browse workspace",
   "evidence": "540"
  },
+ "cmd:abstract fields": {
+  "status": "PASS",
+  "how": "abstract fields",
+  "evidence": "540,552"
+ },
  "cmd:abstract install": {
   "status": "PASS",
-  "how": "abstract install --items destination --yes",
-  "evidence": "521,543,546"
+  "how": "abstract install --items abstract-key --yes",
+  "evidence": "521,541,543,546,549"
  },
  "cmd:abstract remove": {
   "status": "NOT RUN",
@@ -92,7 +297,7 @@
  "cmd:abstract status": {
   "status": "PASS",
   "how": "abstract status",
-  "evidence": "521"
+  "evidence": "521,540,549"
  },
  "cmd:browse": {
   "status": "PASS",
@@ -119,10 +324,40 @@
   "how": "content status",
   "evidence": "540"
  },
+ "cmd:content update": {
+  "status": "PASS",
+  "how": "content update --yes",
+  "evidence": "541"
+ },
  "cmd:diagnose": {
   "status": "PASS",
   "how": "diagnose",
-  "evidence": "524,540"
+  "evidence": "524,540,541"
+ },
+ "cmd:discovery assessment": {
+  "status": "PASS",
+  "how": "discovery assessment --yes",
+  "evidence": "541"
+ },
+ "cmd:discovery compare": {
+  "status": "PASS",
+  "how": "discovery compare --yes",
+  "evidence": "541"
+ },
+ "cmd:discovery export": {
+  "status": "PASS",
+  "how": "discovery export --yes",
+  "evidence": "541"
+ },
+ "cmd:discovery install": {
+  "status": "PASS",
+  "how": "discovery install --items inventory-workbook --yes",
+  "evidence": "541"
+ },
+ "cmd:discovery inventory": {
+  "status": "PASS",
+  "how": "discovery inventory --yes",
+  "evidence": "541"
  },
  "cmd:discovery remove": {
   "status": "NOT RUN",
@@ -152,7 +387,7 @@
  "cmd:intake install": {
   "status": "PASS",
   "how": "intake install --items intake --yes",
-  "evidence": "520,524,530,540,541"
+  "evidence": "520,524,530,540,541,547,552"
  },
  "cmd:intake remove": {
   "status": "NOT RUN",
@@ -163,6 +398,16 @@
   "status": "PASS",
   "how": "intake status --items api-connector",
   "evidence": "524,540"
+ },
+ "cmd:intake update": {
+  "status": "PASS",
+  "how": "intake update --yes",
+  "evidence": "541"
+ },
+ "cmd:list": {
+  "status": "PASS",
+  "how": "list",
+  "evidence": "552"
  },
  "cmd:list families": {
   "status": "PASS",
@@ -187,7 +432,7 @@
  "cmd:playbooks install": {
   "status": "PASS",
   "how": "playbooks install --items keyvault --yes",
-  "evidence": "520,522,530"
+  "evidence": "520,522,530,541,550"
  },
  "cmd:playbooks remove": {
   "status": "NOT RUN",
@@ -197,12 +442,17 @@
  "cmd:playbooks status": {
   "status": "PASS",
   "how": "playbooks status",
-  "evidence": "522,540"
+  "evidence": "522,540,550"
  },
  "cmd:playbooks test": {
   "status": "PASS",
   "how": "playbooks test --playbook Abstract-Enrich-Incident --yes",
-  "evidence": "523"
+  "evidence": "523,553"
+ },
+ "cmd:playbooks update": {
+  "status": "PASS",
+  "how": "playbooks update --yes",
+  "evidence": "541"
  },
  "cmd:remove": {
   "status": "NOT RUN",
@@ -232,7 +482,7 @@
  "cmd:settings new": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,530"
+  "evidence": "520,530,552"
  },
  "cmd:settings save": {
   "status": "PASS",
@@ -242,12 +492,12 @@
  "cmd:settings show": {
   "status": "PASS",
   "how": "settings show",
-  "evidence": "540"
+  "evidence": "540,552"
  },
  "cmd:setup install": {
-  "status": "FAIL",
-  "how": "exit 1: setup install --yes",
-  "evidence": "540"
+  "status": "PASS",
+  "how": "setup install --yes",
+  "evidence": "552"
  },
  "cmd:setup status": {
   "status": "PASS",
@@ -267,7 +517,7 @@
  "cmd:versions": {
   "status": "PASS",
   "how": "versions",
-  "evidence": "540"
+  "evidence": "540,541"
  },
  "cmd:workspace install": {
   "status": "PASS",
@@ -312,27 +562,67 @@
  "engine:az": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-az-qa1-12051751 --workspace abs-r6-az-qa1-ws --location eastus --key-vault abs6azf3511c --vendors okta --vendor-account IXu",
-  "evidence": "530"
+  "evidence": "530,549,550"
  },
  "engine:cli": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,540,541"
+  "evidence": "520,521,522,523,524,540,541,552,553"
+ },
+ "flag:--action": {
+  "status": "PASS",
+  "how": "--action prereqs --what-if-only",
+  "evidence": "552"
  },
  "flag:--app-name": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,530"
+  "evidence": "520,530,552"
+ },
+ "flag:--asim": {
+  "status": "PASS",
+  "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
+  "evidence": "552"
  },
  "flag:--banner": {
   "status": "PASS",
   "how": "versions --banner compact",
   "evidence": "540"
  },
+ "flag:--base": {
+  "status": "PASS",
+  "how": "intake install --items intake --what-if --base /Users/mherbert/Documents/GitHub/aco-round6/templates/azure",
+  "evidence": "552"
+ },
  "flag:--check": {
   "status": "NOT RUN",
   "how": "NOT RUN: release abstract-sentinel-v1.1.0 is not published under IamABS3C/absec-destinations, so there is nothing to check against; the command ran and exited 1 saying so",
   "evidence": "540"
+ },
+ "flag:--choice": {
+  "status": "PASS",
+  "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
+  "evidence": "552"
+ },
+ "flag:--client-id": {
+  "status": "PASS",
+  "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
+  "evidence": "552"
+ },
+ "flag:--content-hub": {
+  "status": "PASS",
+  "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
+  "evidence": "552"
+ },
+ "flag:--create-workspace": {
+  "status": "PASS",
+  "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
+  "evidence": "552"
+ },
+ "flag:--days": {
+  "status": "PASS",
+  "how": "--legacy-menu discovery --action inventory --run-in local --workspace-group abs-r6-cli-acme-12051704 --subscription-reader no --output-folder /Users/mherbert/Do",
+  "evidence": "552"
  },
  "flag:--debug": {
   "status": "PASS",
@@ -340,19 +630,29 @@
   "evidence": "540"
  },
  "flag:--defender": {
-  "status": "FAIL",
-  "how": "exit 5: diagnose --defender",
-  "evidence": "540"
+  "status": "NOT RUN",
+  "how": "NOT RUN: reading Defender XDR incidents needs Microsoft.Graph.Security and an interactive Microsoft Graph sign-in (Connect-MgGraph with delegated scopes opens a browser); the round's rule is to stop at a sign-in page. Without --yes the tool rightly stops before installing the module (exit 5, evidence 540 and 552)",
+  "evidence": "540,552"
  },
  "flag:--destination-name": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,530"
+  "evidence": "520,530,552"
  },
  "flag:--engine": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553"
+ },
+ "flag:--fallback-table": {
+  "status": "PASS",
+  "how": "intake install --items intake --what-if --fallback-table always",
+  "evidence": "552"
+ },
+ "flag:--families": {
+  "status": "PASS",
+  "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
+  "evidence": "552"
  },
  "flag:--file": {
   "status": "PASS",
@@ -364,60 +664,130 @@
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
   "evidence": "520,530"
  },
+ "flag:--help": {
+  "status": "PASS",
+  "how": "--help",
+  "evidence": "552"
+ },
  "flag:--inactive": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,530"
+  "evidence": "520,530,552"
+ },
+ "flag:--incremental": {
+  "status": "PASS",
+  "how": "intake install --items intake --what-if --incremental",
+  "evidence": "552"
+ },
+ "flag:--input-file": {
+  "status": "PASS",
+  "how": "--input-file runs/r6-cli-acme-flags/answers.txt --engine cli --settings runs/r6-cli-acme/settings.json --report-dir runs/r6-cli-acme-flags --no-update-check --n",
+  "evidence": "552"
  },
  "flag:--insight": {
   "status": "PASS",
   "how": "playbooks test --playbook Abstract-Verdict --insight 7UC6Ef8Pc9 --yes",
-  "evidence": "523"
+  "evidence": "523,553"
  },
  "flag:--items": {
   "status": "PASS",
   "how": "workspace install --items resource-group,workspace,sentinel --yes",
-  "evidence": "520,521,522,524,530,540,541,543,546"
+  "evidence": "520,521,522,524,530,540,541,543,546,547,549,550,552"
  },
  "flag:--key-days": {
   "status": "PASS",
   "how": "abstract install --items abstract-key-new --key-days 1 --yes   (settings-keynew.json)",
-  "evidence": "546"
+  "evidence": "546,552"
  },
  "flag:--key-vault": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,530"
+  "evidence": "520,530,552"
+ },
+ "flag:--lake-categories": {
+  "status": "PASS",
+  "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
+  "evidence": "552"
+ },
+ "flag:--lake-table": {
+  "status": "PASS",
+  "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
+  "evidence": "552"
+ },
+ "flag:--legacy-menu": {
+  "status": "PASS",
+  "how": "--legacy-menu discovery --action prereqs",
+  "evidence": "552"
+ },
+ "flag:--list": {
+  "status": "PASS",
+  "how": "list --list pieces",
+  "evidence": "552"
  },
  "flag:--location": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,530"
+  "evidence": "520,530,552"
+ },
+ "flag:--log-file": {
+  "status": "PASS",
+  "how": "--action check --log-file /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme-flags/legacy-check.log",
+  "evidence": "552"
  },
  "flag:--no-color": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553"
  },
  "flag:--no-update-check": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553"
  },
  "flag:--non-interactive": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553"
  },
  "flag:--out": {
   "status": "PASS",
   "how": "settings export-arm --out /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/exported.parameters.json",
   "evidence": "540"
  },
+ "flag:--output-folder": {
+  "status": "PASS",
+  "how": "--legacy-menu discovery --action inventory --run-in local --workspace-group abs-r6-cli-acme-12051704 --subscription-reader no --output-folder /Users/mherbert/Do",
+  "evidence": "552"
+ },
+ "flag:--param": {
+  "status": "PASS",
+  "how": "batch 3 what-if",
+  "evidence": "547"
+ },
+ "flag:--parameters-file": {
+  "status": "PASS",
+  "how": "deploy --items parser --what-if --piece parser --parameters-file /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme-fl",
+  "evidence": "552"
+ },
+ "flag:--piece": {
+  "status": "PASS",
+  "how": "--action piece --piece parser --what-if-only --template-base /Users/mherbert/Documents/GitHub/aco-round6/templates/azure",
+  "evidence": "552"
+ },
+ "flag:--piece-parameters": {
+  "status": "PASS",
+  "how": "deploy --items parser --what-if --piece parser --piece-parameters parser.parserReadsAsim=true",
+  "evidence": "552"
+ },
  "flag:--playbook": {
   "status": "PASS",
   "how": "playbooks test --playbook Abstract-Enrich-Incident --yes",
-  "evidence": "523"
+  "evidence": "523,553"
+ },
+ "flag:--principal-id": {
+  "status": "PASS",
+  "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
+  "evidence": "552"
  },
  "flag:--remove": {
   "status": "NOT RUN",
@@ -427,27 +797,57 @@
  "flag:--report-dir": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553"
  },
  "flag:--resource-group": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,530"
+  "evidence": "520,530,552"
+ },
+ "flag:--run-in": {
+  "status": "PASS",
+  "how": "--legacy-menu discovery --action inventory --run-in local --workspace-group abs-r6-cli-acme-12051704 --subscription-reader no --output-folder /Users/mherbert/Do",
+  "evidence": "552"
  },
  "flag:--settings": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553"
  },
  "flag:--src-ip": {
   "status": "PASS",
   "how": "playbooks test --playbook Abstract-Tune-At-Source --insight 7UC6Ef8Pc9 --src-ip 203.0.113.10 --yes",
-  "evidence": "523"
+  "evidence": "523,553"
+ },
+ "flag:--start": {
+  "status": "PASS",
+  "how": "--start discovery --input-file runs/r6-cli-acme-flags/answers.txt --engine cli --settings runs/r6-cli-acme/settings.json --report-dir runs/r6-cli-acme-flags --n",
+  "evidence": "552"
+ },
+ "flag:--store-once": {
+  "status": "PASS",
+  "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
+  "evidence": "552"
+ },
+ "flag:--subscription": {
+  "status": "PASS",
+  "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
+  "evidence": "552"
+ },
+ "flag:--subscription-reader": {
+  "status": "PASS",
+  "how": "--legacy-menu discovery --action inventory --run-in local --workspace-group abs-r6-cli-acme-12051704 --subscription-reader no --output-folder /Users/mherbert/Do",
+  "evidence": "552"
  },
  "flag:--tables": {
   "status": "NOT RUN",
   "how": "NOT RUN: Matt's instruction for round 6, no deletes on ACME, QA1 or Azure (relayed 2026-12-05) (--tables only applies to uninstall, which deletes the tables)",
   "evidence": ""
+ },
+ "flag:--template-base": {
+  "status": "PASS",
+  "how": "--action piece --piece parser --what-if-only --template-base /Users/mherbert/Documents/GitHub/aco-round6/templates/azure",
+  "evidence": "552"
  },
  "flag:--transcript": {
   "status": "PASS",
@@ -457,12 +857,12 @@
  "flag:--vendor-account": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,530"
+  "evidence": "520,530,552"
  },
  "flag:--vendors": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,530"
+  "evidence": "520,530,552"
  },
  "flag:--verbose": {
   "status": "PASS",
@@ -472,17 +872,32 @@
  "flag:--what-if": {
   "status": "PASS",
   "how": "intake install --items intake --what-if",
-  "evidence": "540"
+  "evidence": "540,547,552"
+ },
+ "flag:--what-if-only": {
+  "status": "PASS",
+  "how": "--action prereqs --what-if-only",
+  "evidence": "552"
+ },
+ "flag:--width": {
+  "status": "PASS",
+  "how": "--width 120 versions",
+  "evidence": "552"
  },
  "flag:--workspace": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,530"
+  "evidence": "520,530,552"
+ },
+ "flag:--workspace-group": {
+  "status": "PASS",
+  "how": "--legacy-menu discovery --action inventory --run-in local --workspace-group abs-r6-cli-acme-12051704 --subscription-reader no --output-folder /Users/mherbert/Do",
+  "evidence": "552"
  },
  "flag:--yes": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,543,546"
+  "evidence": "520,521,522,523,524,530,540,541,543,546,549,550,552,553"
  },
  "item:abstract-destination": {
   "status": "PENDING DECISION",
@@ -491,8 +906,8 @@
  },
  "item:abstract-key": {
   "status": "PASS",
-  "how": "KEY:abstract install --items abstract-key --yes",
-  "evidence": "521"
+  "how": "abstract install --items abstract-key --yes",
+  "evidence": "521,541,549"
  },
  "item:abstract-key-new": {
   "status": "PASS",
@@ -509,15 +924,25 @@
   "how": "identity install --items app --yes",
   "evidence": "520,530,541"
  },
+ "item:assessment": {
+  "status": "PASS",
+  "how": "discovery assessment --yes",
+  "evidence": "541"
+ },
  "item:automation-grant": {
   "status": "PASS",
   "how": "playbooks install --items automation-grant --yes",
-  "evidence": "522"
+  "evidence": "522,541,550"
  },
  "item:automation-rules": {
   "status": "PASS",
   "how": "playbooks install --items automation-rules --yes",
-  "evidence": "522"
+  "evidence": "522,541,550"
+ },
+ "item:compare": {
+  "status": "PASS",
+  "how": "discovery compare --yes",
+  "evidence": "541"
  },
  "item:content": {
   "status": "PASS",
@@ -532,7 +957,12 @@
  "item:destination": {
   "status": "PASS",
   "how": "abstract install --items destination --yes",
-  "evidence": "521,543"
+  "evidence": "521,541,543,549"
+ },
+ "item:export": {
+  "status": "PASS",
+  "how": "discovery export --yes",
+  "evidence": "541"
  },
  "item:family-cloud": {
   "status": "PASS",
@@ -647,12 +1077,22 @@
  "item:intake": {
   "status": "PASS",
   "how": "intake install --items intake --yes",
-  "evidence": "520,530,540,541"
+  "evidence": "520,530,540,541,552"
+ },
+ "item:inventory": {
+  "status": "PASS",
+  "how": "discovery inventory --yes",
+  "evidence": "541"
+ },
+ "item:inventory-workbook": {
+  "status": "PASS",
+  "how": "discovery install --items inventory-workbook --yes",
+  "evidence": "541"
  },
  "item:keyvault": {
   "status": "PASS",
   "how": "playbooks install --items keyvault --yes",
-  "evidence": "520,530"
+  "evidence": "520,530,541"
  },
  "item:managed-identity": {
   "status": "PASS",
@@ -662,27 +1102,32 @@
  "item:parser": {
   "status": "PASS",
   "how": "deploy --items parser,rule-finding --yes",
-  "evidence": "520,530,541"
+  "evidence": "520,530,541,552"
  },
  "item:playbook-connector": {
   "status": "PASS",
   "how": "playbooks install --items playbook-connector,playbook-enrich,playbook-verdict,playbook-tune --yes",
-  "evidence": "522"
+  "evidence": "522,541,550"
  },
  "item:playbook-enrich": {
   "status": "PASS",
   "how": "playbooks install --items playbook-connector,playbook-enrich,playbook-verdict,playbook-tune --yes",
-  "evidence": "522"
+  "evidence": "522,541,550"
+ },
+ "item:playbook-test": {
+  "status": "PASS",
+  "how": "playbooks test --playbook Abstract-Enrich-Incident --yes",
+  "evidence": "523,553"
  },
  "item:playbook-tune": {
   "status": "PASS",
   "how": "playbooks install --items playbook-connector,playbook-enrich,playbook-verdict,playbook-tune --yes",
-  "evidence": "522"
+  "evidence": "522,541,550"
  },
  "item:playbook-verdict": {
   "status": "PASS",
   "how": "playbooks install --items playbook-connector,playbook-enrich,playbook-verdict,playbook-tune --yes",
-  "evidence": "522"
+  "evidence": "522,541,550"
  },
  "item:resource-group": {
   "status": "PASS",
@@ -723,6 +1168,11 @@
   "status": "PASS",
   "how": "workspace install --items resource-group,workspace,sentinel --yes",
   "evidence": "520,530,541"
+ },
+ "item:solution": {
+  "status": "PASS",
+  "how": "batch 3 what-if",
+  "evidence": "547"
  },
  "item:vendor-asim-alert": {
   "status": "PASS",
@@ -839,6 +1289,11 @@
   "how": "NOT RUN: needs the lab Edge on CDP port 9335 signed in to Cloud Shell; port 9335 refused the connection (curl exit 7) on 2026-12-05 21:2x UTC",
   "evidence": ""
  },
+ "mode:input-file": {
+  "status": "PASS",
+  "how": "--input-file runs/r6-cli-acme-flags/answers.txt --engine cli --settings runs/r6-cli-acme/settings.json --report-dir runs/r6-cli-acme-flags --no-update-check --n",
+  "evidence": "552"
+ },
  "mode:interactive-local-pty": {
   "status": "FAIL",
   "how": "a real pseudo-terminal under expect: the type-to-search markup crash is fixed (0 'malformed' in attempts 3 and 4; attempt 2 crashed), but after typing, the tool acted on input it was not sent (9 picks from 4 letters and Enter; 0 Azure or Abstract writes); source not established",
@@ -847,6 +1302,6 @@
  "mode:non-interactive": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553"
  }
 }
