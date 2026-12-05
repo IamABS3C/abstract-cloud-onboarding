@@ -43,7 +43,7 @@
         "tags": [
           {
             "name": "description",
-            "value": "Identifies sources whose Abstract events in the last day were stored in AbstractEventLogs_CL and nowhere else, with the ASIM table their event category points to. Either no route is enabled for that schema, or the route's selection does not match these events. It reads the tables directly, so it runs without the parser. Run it after changing routes, to find sources that missed their ASIM table."
+            "value": "Identifies sources whose Abstract events in the last day were stored in AbstractEventLogs_CL and nowhere else, with the ASIM table their event category points to."
           }
         ]
       }

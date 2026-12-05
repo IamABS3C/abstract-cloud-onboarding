@@ -18,7 +18,7 @@ ITEM_NAMES = ("Sources stored only in the Abstract table", "SourcesOnlyInAbstrac
 
 def texts():
     yield from (ct.rule_description(k) for k in ct.RULES)
-    yield from ct.HUNTING.values()
+    yield from (ct.tag_value(v) for v in ct.HUNTING.values())   # a saved-search tag holds 256 characters
     yield from ct.TEMPLATES.values()
     yield from ct.PARAMS.values()
     yield from ct.PLAYBOOK_PARAMS.values()

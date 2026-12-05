@@ -90,9 +90,7 @@
         "alertDetailsOverride": {
           "alertDisplayNameFormat": "Azure refused Abstract events: {{OperationName}} on {{DcrName}}",
           "alertDescriptionFormat": "{{Errors}} errors on {{InputStreamId}}. Example: {{SampleMessage}}"
-        },
-        "alertRuleTemplateName": "8c0dfe7d-54e5-5356-8616-1709a3724040",
-        "templateVersion": "4.2.0"
+        }
       }
     },
     {

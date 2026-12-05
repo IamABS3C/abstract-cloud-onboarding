@@ -155,8 +155,7 @@ def test_items_catalog_is_current_and_complete():
 
 
 def test_one_version_everywhere():
-    """Research M2/V1: the package, every content template and metadata item, every active rule's templateVersion and the
-    top row of ReleaseNotes.md carry the same version."""
+    """Research M2/V1: the package, every content template and metadata item, the top row of ReleaseNotes.md carry the same version."""
     src = (HERE / "build_content.py").read_text()
     version = re.search(r'^VERSION = "([^"]+)"', src, re.M).group(1)
     notes = (SOL / "content" / "ReleaseNotes.md").read_text().splitlines()
@@ -171,7 +170,8 @@ def test_one_version_everywhere():
         if r["type"].endswith("/metadata"):
             seen.add(p.get("version"))
         if r["type"].endswith("/alertRules"):
-            assert p.get("templateVersion") == version and p.get("alertRuleTemplateName"), r["name"]
+            # Never on the live rule: Azure refuses adding them to a rule an earlier version made (evidence 560-u2).
+            assert "templateVersion" not in p and "alertRuleTemplateName" not in p, r["name"]
     assert seen == {version}, seen
 
 
@@ -198,3 +198,12 @@ def test_defender_portal_compatibility():
             names = [c["conditionProperties"].get("propertyName") for c in r["properties"]["triggeringLogic"].get("conditions", [])]
             assert "IncidentRelatedAnalyticRuleIds" in names and "IncidentTitle" not in names, r["properties"]["displayName"]
     assert not re.search(r"SecurityIncident[^\"]{0,400}?\bDescription\b", text)
+
+
+def test_saved_search_tags_fit_azure():
+    """Azure refuses a saved-search tag value over 256 characters (lab evidence 560-u2)."""
+    content = json.loads((SOL / "content" / "content.json").read_text())
+    for r in walk(content["resources"]):
+        if r["type"].endswith("/savedSearches"):
+            for t in r["properties"].get("tags", []):
+                assert len(t["value"]) <= 256, (r["name"], len(t["value"]))

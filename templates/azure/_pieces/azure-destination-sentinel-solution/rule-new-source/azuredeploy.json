@@ -79,9 +79,7 @@
         "alertDetailsOverride": {
           "alertDisplayNameFormat": "New Abstract source: {{Source}}",
           "alertDescriptionFormat": "First events from {{Source}} in 14 days ({{Events}} in the last hour), stored in {{Tables}}."
-        },
-        "alertRuleTemplateName": "6126efee-c110-5e32-9653-e66192fc6c77",
-        "templateVersion": "4.2.0"
+        }
       }
     },
     {

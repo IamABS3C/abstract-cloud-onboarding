@@ -94,7 +94,7 @@
         "tags": [
           {
             "name": "description",
-            "value": "Identifies, per day, the events represented and ingested, the aggregation ratio, the GB ingested, Abstract findings in ASimAlertEventLogs (all and High) and incidents. It reads the ASim_AbstractEvent parser. Use it to track volume and aggregation over time."
+            "value": "Identifies, per day, the events represented and ingested, the aggregation ratio, the GB ingested, Abstract findings in ASimAlertEventLogs (all and High) and incidents. It reads the ASim_AbstractEvent parser."
           }
         ]
       }

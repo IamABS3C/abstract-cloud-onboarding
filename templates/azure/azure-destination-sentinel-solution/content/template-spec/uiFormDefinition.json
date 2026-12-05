@@ -3448,7 +3448,7 @@
                   "type": "Microsoft.Common.TextBlock",
                   "visible": true,
                   "options": {
-                    "text": "Abstract Security - Finding. Identifies Abstract Security findings that reach ASimAlertEventLogs through the asim-alert vendor table. It runs every hour over the last hour and raises one alert per finding, with the finding's own name, description and severity. Severity Medium. MITRE: none (an operational or pass-through rule). Reads ASimAlertEventLogs, AbstractEventLogs_CL."
+                    "text": "Abstract Security - Finding. Identifies Abstract Security findings that reach ASimAlertEventLogs through the asim-alert vendor table, and Abstract insights that the Abstract API connector's alert flow writes there. It runs every hour over the last hour and raises one alert per finding or insight, with its own name, description and severity. Severity Medium. MITRE: none (an operational or pass-through rule). Reads ASimAlertEventLogs, AbstractEventLogs_CL."
                   }
                 },
                 {
@@ -3512,7 +3512,7 @@
                   "type": "Microsoft.Common.TextBlock",
                   "visible": true,
                   "options": {
-                    "text": "Abstract Security - Sources stored only in the Abstract table. Identifies sources whose Abstract events in the last day were stored in AbstractEventLogs_CL and nowhere else, with the ASIM table their event category points to. Either no route is enabled for that schema, or the route's selection does not match these events."
+                    "text": "Abstract Security - Sources stored only in the Abstract table. Identifies sources whose Abstract events in the last day were stored in AbstractEventLogs_CL and nowhere else, with the ASIM table their event category points to."
                   }
                 }
               ],

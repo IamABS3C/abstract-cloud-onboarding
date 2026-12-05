@@ -9,15 +9,19 @@ hunting query descriptions.
 """
 from __future__ import annotations
 
+import re
+
 # ---------------------------------------------------------------------------------------------------------- analytics rules
 # Keyed by the rule's enabledAnalyticsRules value. "body" is what the rule does; RULE_SOLUTION and RULE_PIECE say how
 # its on/off state is set, by the full solution or by the single-rule piece.
 RULES: dict[str, str] = {
     "finding": (
-        "Identifies Abstract Security findings that reach ASimAlertEventLogs through the asim-alert vendor table. "
-        "It runs every hour over the last hour and raises one alert per finding, with the finding's own name, description "
-        "and severity. AbstractInsightId, RuleName and AttackTechniques are custom details; the ASTRO Verdict playbook reads "
-        "AbstractInsightId. Account, host and IP are mapped as entities, and alerts for the same account and host within "
+        "Identifies Abstract Security findings that reach ASimAlertEventLogs through the asim-alert vendor table, and "
+        "Abstract insights that the Abstract API connector's alert flow writes there. "
+        "It runs every hour over the last hour and raises one alert per finding or insight, with its own name, description "
+        "and severity. AbstractInsightId, RuleName and AttackTechniques are custom details. The ASTRO Verdict playbook reads "
+        "AbstractInsightId, and asks for a verdict when it is an insight id, which the connector's alerts carry and "
+        "findings do not. With both sources on, an insight and each of its findings raise separate alerts, so use one. Account, host and IP are mapped as entities, and alerts for the same account and host within "
         "5 hours join one incident. It needs asim-alert in nativeVendors, or it never fires. We recommend it whenever "
         "findings reach Sentinel, because each Abstract finding then becomes an alert. With High or Critical event on as "
         "well, one finding can raise two incidents."),
@@ -256,14 +260,28 @@ def template_description(kind: str, display: str) -> str:
     raise KeyError(f"no description for {kind} {display}")
 
 
+TAG_MAX = 256   # Azure refuses a longer saved-search tag value ("TagValue ... greater than the MaxLength", lab evidence 560-u2)
+
+
+def tag_value(text: str) -> str:
+    """The longest run of whole sentences of the text that fits a tag value; the full text is in the Content hub item."""
+    out = ""
+    for sentence in re.split(r"(?<=[.!?])\s+", text.strip()):
+        if len(out) + len(sentence) + (1 if out else 0) > TAG_MAX:
+            break
+        out = f"{out} {sentence}".strip()
+    return out or text[:TAG_MAX]
+
+
 def hunting_tags(name: str, props: dict) -> dict:
     """{"tags": ...} for a saved search listed in HUNTING, its description from there and in the same place; {} otherwise."""
     if name not in HUNTING:
         return {}
     tags = props.get("tags", [])
-    out = [dict(t, value=HUNTING[name]) if t.get("name") == "description" else t for t in tags]
+    value = tag_value(HUNTING[name])
+    out = [dict(t, value=value) if t.get("name") == "description" else t for t in tags]
     if not any(t.get("name") == "description" for t in tags):
-        out = [{"name": "description", "value": HUNTING[name]}] + out
+        out = [{"name": "description", "value": value}] + out
     return {"tags": out}
 
 

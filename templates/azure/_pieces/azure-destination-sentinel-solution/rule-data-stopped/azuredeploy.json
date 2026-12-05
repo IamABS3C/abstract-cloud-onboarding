@@ -80,9 +80,7 @@
         "alertDetailsOverride": {
           "alertDisplayNameFormat": "Abstract data stopped arriving: {{Source}} in {{SourceTable}}",
           "alertDescriptionFormat": "No events from {{Source}} in {{SourceTable}} for {{QuietHours}} hours. Events in the two days before: see the Events detail."
-        },
-        "alertRuleTemplateName": "a8979ebf-506b-5961-8d6a-14d6c6d04cbb",
-        "templateVersion": "4.2.0"
+        }
       }
     },
     {

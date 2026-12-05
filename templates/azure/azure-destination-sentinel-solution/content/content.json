@@ -791,7 +791,7 @@
                 "tags": [
                   {
                     "name": "description",
-                    "value": "Identifies products and sources in Abstract events that are rare (fewer than 50 events in 14 days) and newly seen in the last 3 days: a new integration, a changed route or a newly enabled logging source. It reads the ASim_AbstractEvent parser. Run it after onboarding a source, to confirm that what arrived was expected."
+                    "value": "Identifies products and sources in Abstract events that are rare (fewer than 50 events in 14 days) and newly seen in the last 3 days: a new integration, a changed route or a newly enabled logging source. It reads the ASim_AbstractEvent parser."
                   },
                   {
                     "name": "tactics",
@@ -878,7 +878,7 @@
                 "tags": [
                   {
                     "name": "description",
-                    "value": "Identifies identities whose summed Abstract risk score over 7 days is above 100 and whose events come from at least two products. It reads the ASim_AbstractEvent parser. Use it to pick identities for a closer look; the threshold of 100 is in the query, so raise it if the list is long."
+                    "value": "Identifies identities whose summed Abstract risk score over 7 days is above 100 and whose events come from at least two products. It reads the ASim_AbstractEvent parser."
                   },
                   {
                     "name": "tactics",
@@ -3292,7 +3292,7 @@
                 "tags": [
                   {
                     "name": "description",
-                    "value": "Identifies, per day, the events represented and ingested, the aggregation ratio, the GB ingested, Abstract findings in ASimAlertEventLogs (all and High) and incidents. It reads the ASim_AbstractEvent parser. Use it to track volume and aggregation over time."
+                    "value": "Identifies, per day, the events represented and ingested, the aggregation ratio, the GB ingested, Abstract findings in ASimAlertEventLogs (all and High) and incidents. It reads the ASim_AbstractEvent parser."
                   }
                 ]
               }
@@ -3948,7 +3948,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', 'ffb59bbb-ab7c-5964-8c86-22d7b5df331b')]"
       ],
       "properties": {
-        "description": "Identifies Abstract Security findings that reach ASimAlertEventLogs through the asim-alert vendor table. Analytics rule over Abstract Security data. Installed off: review it, then turn it on with the solution's enabledAnalyticsRules, because each deployment resets its enabled state from that list.",
+        "description": "Identifies Abstract Security findings that reach ASimAlertEventLogs through the asim-alert vendor table, and Abstract insights that the Abstract API connector's alert flow writes there. Analytics rule over Abstract Security data. Installed off: review it, then turn it on with the solution's enabledAnalyticsRules, because each deployment resets its enabled state from that list.",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "4.2.0",
@@ -3965,7 +3965,7 @@
                 "displayName": "Abstract Security - Finding",
                 "enabled": false,
                 "severity": "Medium",
-                "description": "Identifies Abstract Security findings that reach ASimAlertEventLogs through the asim-alert vendor table. It runs every hour over the last hour and raises one alert per finding, with the finding's own name, description and severity. AbstractInsightId, RuleName and AttackTechniques are custom details; the ASTRO Verdict playbook reads AbstractInsightId. Account, host and IP are mapped as entities, and alerts for the same account and host within 5 hours join one incident. It needs asim-alert in nativeVendors, or it never fires. We recommend it whenever findings reach Sentinel, because each Abstract finding then becomes an alert. With High or Critical event on as well, one finding can raise two incidents. It is installed off. Each deployment of the solution, an identical rerun included, sets it on or off from enabledAnalyticsRules, so a change made in Microsoft Sentinel > Analytics is reset on the next run.",
+                "description": "Identifies Abstract Security findings that reach ASimAlertEventLogs through the asim-alert vendor table, and Abstract insights that the Abstract API connector's alert flow writes there. It runs every hour over the last hour and raises one alert per finding or insight, with its own name, description and severity. AbstractInsightId, RuleName and AttackTechniques are custom details. The ASTRO Verdict playbook reads AbstractInsightId, and asks for a verdict when it is an insight id, which the connector's alerts carry and findings do not. With both sources on, an insight and each of its findings raise separate alerts, so use one. Account, host and IP are mapped as entities, and alerts for the same account and host within 5 hours join one incident. It needs asim-alert in nativeVendors, or it never fires. We recommend it whenever findings reach Sentinel, because each Abstract finding then becomes an alert. With High or Critical event on as well, one finding can raise two incidents. It is installed off. Each deployment of the solution, an identical rerun included, sets it on or off from enabledAnalyticsRules, so a change made in Microsoft Sentinel > Analytics is reset on the next run.",
                 "query": "[replace(variables('ruleFinding'), '__ABSTRACT_NATIVE_VENDORS__', string(parameters('parserNativeVendors')))]",
                 "queryFrequency": "PT1H",
                 "queryPeriod": "PT1H",
@@ -4428,7 +4428,7 @@
                 "tags": [
                   {
                     "name": "description",
-                    "value": "Identifies sources whose Abstract events in the last day were stored in AbstractEventLogs_CL and nowhere else, with the ASIM table their event category points to. Either no route is enabled for that schema, or the route's selection does not match these events. It reads the tables directly, so it runs without the parser. Run it after changing routes, to find sources that missed their ASIM table."
+                    "value": "Identifies sources whose Abstract events in the last day were stored in AbstractEventLogs_CL and nowhere else, with the ASIM table their event category points to."
                   }
                 ]
               }
@@ -4993,9 +4993,7 @@
               }
             ]
           }
-        ],
-        "alertRuleTemplateName": "c0543ccb-b53d-5e56-917f-9210def2c413",
-        "templateVersion": "4.2.0"
+        ]
       },
       "condition": "[parameters('deployAnalyticsRules')]"
     },
@@ -5099,9 +5097,7 @@
               }
             ]
           }
-        ],
-        "alertRuleTemplateName": "7918c399-841e-5466-ade1-8dc5ac08a6c5",
-        "templateVersion": "4.2.0"
+        ]
       },
       "condition": "[parameters('deployAnalyticsRules')]"
     },
@@ -5152,7 +5148,7 @@
         "tags": [
           {
             "name": "description",
-            "value": "Identifies products and sources in Abstract events that are rare (fewer than 50 events in 14 days) and newly seen in the last 3 days: a new integration, a changed route or a newly enabled logging source. It reads the ASim_AbstractEvent parser. Run it after onboarding a source, to confirm that what arrived was expected."
+            "value": "Identifies products and sources in Abstract events that are rare (fewer than 50 events in 14 days) and newly seen in the last 3 days: a new integration, a changed route or a newly enabled logging source. It reads the ASim_AbstractEvent parser."
           },
           {
             "name": "tactics",
@@ -5213,7 +5209,7 @@
         "tags": [
           {
             "name": "description",
-            "value": "Identifies identities whose summed Abstract risk score over 7 days is above 100 and whose events come from at least two products. It reads the ASim_AbstractEvent parser. Use it to pick identities for a closer look; the threshold of 100 is in the query, so raise it if the list is long."
+            "value": "Identifies identities whose summed Abstract risk score over 7 days is above 100 and whose events come from at least two products. It reads the ASim_AbstractEvent parser."
           },
           {
             "name": "tactics",
@@ -7558,7 +7554,7 @@
         "tags": [
           {
             "name": "description",
-            "value": "Identifies, per day, the events represented and ingested, the aggregation ratio, the GB ingested, Abstract findings in ASimAlertEventLogs (all and High) and incidents. It reads the ASim_AbstractEvent parser. Use it to track volume and aggregation over time."
+            "value": "Identifies, per day, the events represented and ingested, the aggregation ratio, the GB ingested, Abstract findings in ASimAlertEventLogs (all and High) and incidents. It reads the ASim_AbstractEvent parser."
           }
         ]
       },
@@ -8381,7 +8377,7 @@
         "displayName": "Abstract Security - Finding",
         "enabled": "[contains(parameters('enabledAnalyticsRules'), 'finding')]",
         "severity": "Medium",
-        "description": "Identifies Abstract Security findings that reach ASimAlertEventLogs through the asim-alert vendor table. It runs every hour over the last hour and raises one alert per finding, with the finding's own name, description and severity. AbstractInsightId, RuleName and AttackTechniques are custom details; the ASTRO Verdict playbook reads AbstractInsightId. Account, host and IP are mapped as entities, and alerts for the same account and host within 5 hours join one incident. It needs asim-alert in nativeVendors, or it never fires. We recommend it whenever findings reach Sentinel, because each Abstract finding then becomes an alert. With High or Critical event on as well, one finding can raise two incidents. It is installed off. Each deployment of the solution, an identical rerun included, sets it on or off from enabledAnalyticsRules, so a change made in Microsoft Sentinel > Analytics is reset on the next run.",
+        "description": "Identifies Abstract Security findings that reach ASimAlertEventLogs through the asim-alert vendor table, and Abstract insights that the Abstract API connector's alert flow writes there. It runs every hour over the last hour and raises one alert per finding or insight, with its own name, description and severity. AbstractInsightId, RuleName and AttackTechniques are custom details. The ASTRO Verdict playbook reads AbstractInsightId, and asks for a verdict when it is an insight id, which the connector's alerts carry and findings do not. With both sources on, an insight and each of its findings raise separate alerts, so use one. Account, host and IP are mapped as entities, and alerts for the same account and host within 5 hours join one incident. It needs asim-alert in nativeVendors, or it never fires. We recommend it whenever findings reach Sentinel, because each Abstract finding then becomes an alert. With High or Critical event on as well, one finding can raise two incidents. It is installed off. Each deployment of the solution, an identical rerun included, sets it on or off from enabledAnalyticsRules, so a change made in Microsoft Sentinel > Analytics is reset on the next run.",
         "query": "[replace(variables('ruleFinding'), '__ABSTRACT_NATIVE_VENDORS__', string(parameters('parserNativeVendors')))]",
         "queryFrequency": "PT1H",
         "queryPeriod": "PT1H",
@@ -8446,9 +8442,7 @@
           "alertDisplayNameFormat": "Abstract finding: {{AlertName}}",
           "alertDescriptionFormat": "{{AlertDescription}}",
           "alertSeverityColumnName": "EventSeverity"
-        },
-        "alertRuleTemplateName": "39247486-937c-5d06-bb48-49211a154781",
-        "templateVersion": "4.2.0"
+        }
       },
       "condition": "[parameters('deployAnalyticsRules')]"
     },
@@ -8526,9 +8520,7 @@
         "alertDetailsOverride": {
           "alertDisplayNameFormat": "Abstract data stopped arriving: {{Source}} in {{SourceTable}}",
           "alertDescriptionFormat": "No events from {{Source}} in {{SourceTable}} for {{QuietHours}} hours. Events in the two days before: see the Events detail."
-        },
-        "alertRuleTemplateName": "a8979ebf-506b-5961-8d6a-14d6c6d04cbb",
-        "templateVersion": "4.2.0"
+        }
       },
       "condition": "[parameters('deployAnalyticsRules')]"
     },
@@ -8605,9 +8597,7 @@
         "alertDetailsOverride": {
           "alertDisplayNameFormat": "New Abstract source: {{Source}}",
           "alertDescriptionFormat": "First events from {{Source}} in 14 days ({{Events}} in the last hour), stored in {{Tables}}."
-        },
-        "alertRuleTemplateName": "6126efee-c110-5e32-9653-e66192fc6c77",
-        "templateVersion": "4.2.0"
+        }
       },
       "condition": "[parameters('deployAnalyticsRules')]"
     },
@@ -8695,9 +8685,7 @@
         "alertDetailsOverride": {
           "alertDisplayNameFormat": "Azure refused Abstract events: {{OperationName}} on {{DcrName}}",
           "alertDescriptionFormat": "{{Errors}} errors on {{InputStreamId}}. Example: {{SampleMessage}}"
-        },
-        "alertRuleTemplateName": "8c0dfe7d-54e5-5356-8616-1709a3724040",
-        "templateVersion": "4.2.0"
+        }
       },
       "condition": "[parameters('deployAnalyticsRules')]"
     },
@@ -8748,7 +8736,7 @@
         "tags": [
           {
             "name": "description",
-            "value": "Identifies sources whose Abstract events in the last day were stored in AbstractEventLogs_CL and nowhere else, with the ASIM table their event category points to. Either no route is enabled for that schema, or the route's selection does not match these events. It reads the tables directly, so it runs without the parser. Run it after changing routes, to find sources that missed their ASIM table."
+            "value": "Identifies sources whose Abstract events in the last day were stored in AbstractEventLogs_CL and nowhere else, with the ASIM table their event category points to."
           }
         ]
       },
@@ -9519,7 +9507,7 @@
                             "destinations": [
                               "abstractSentinelWorkspace"
                             ],
-                            "transformKql": "source\n| where todatetime(updated_at) > now() - 20m\n| extend _sev = tolower(tostring(severity))\n| project TimeGenerated = todatetime(updated_at), EventStartTime = todatetime(created_at), EventEndTime = todatetime(updated_at),\n  EventCount = toint(1), EventType = 'Alert', EventSubType = 'Threat', EventResult = 'NA', EventSchemaVersion = '0.1',\n  EventProduct = 'Abstract Security', EventVendor = 'Abstract Security', EventOriginalUid = tostring(nanoid),\n  EventOriginalType = tostring(created_by_entity_type), EventOriginalSeverity = tostring(severity),\n  EventSeverity = case(_sev in ('critical', 'high'), 'High', _sev == 'medium', 'Medium', _sev == 'low', 'Low', 'Informational'),\n  EventMessage = tostring(summary), AlertId = tostring(nanoid), AlertName = tostring(['title']), AlertDescription = tostring(summary),\n  AlertOriginalStatus = tostring(status),\n  AlertStatus = case(tolower(tostring(status)) == 'open', 'New', tolower(tostring(status)) in ('closed', 'resolved'), 'Closed', 'In Progress'),\n  AlertVerdict = tostring(verdict), AttackTechniques = tostring(mitre_attack_techniques),\n  DetectionMethod = tostring(created_by_entity_type), RuleName = tostring(created_by_entity_id),\n  AdditionalFields = bag_pack('categories', categories, 'count_events', count_events, 'resolution', resolution, 'priority_score', priority_score, 'tags', tags)",
+                            "transformKql": "source\n| where todatetime(updated_at) > now() - 15m\n| extend _sev = tolower(tostring(severity))\n| project TimeGenerated = todatetime(updated_at), EventStartTime = todatetime(created_at), EventEndTime = todatetime(updated_at),\n  EventCount = toint(1), EventType = 'Alert', EventSubType = 'Threat', EventResult = 'NA', EventSchemaVersion = '0.1',\n  EventProduct = 'Abstract Security', EventVendor = 'Abstract Security', EventOriginalUid = tostring(nanoid),\n  EventOriginalType = tostring(created_by_entity_type), EventOriginalSeverity = tostring(severity),\n  EventSeverity = case(_sev in ('critical', 'high'), 'High', _sev == 'medium', 'Medium', _sev == 'low', 'Low', 'Informational'),\n  EventMessage = tostring(summary), AlertId = tostring(nanoid), AlertName = tostring(['title']), AlertDescription = tostring(summary),\n  AlertOriginalStatus = tostring(status),\n  AlertStatus = case(tolower(tostring(status)) == 'open', 'New', tolower(tostring(status)) in ('closed', 'resolved'), 'Closed', 'In Progress'),\n  AlertVerdict = tostring(verdict), AttackTechniques = tostring(mitre_attack_techniques),\n  DetectionMethod = tostring(created_by_entity_type), RuleName = tostring(created_by_entity_id),\n  AdditionalFields = bag_pack('AbstractEventId', tostring(nanoid), 'AbstractInsightId', tostring(nanoid), 'categories', categories, 'count_events', count_events, 'resolution', resolution, 'priority_score', priority_score, 'tags', tags)",
                             "outputStream": "Microsoft-ASimAlertEventLogs"
                           },
                           {

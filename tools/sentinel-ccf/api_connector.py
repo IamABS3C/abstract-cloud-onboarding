@@ -98,10 +98,13 @@ INSIGHTS_KQL = "\n".join([
     "  Tags_s = strcat_array(tags, ','),",
     "  Raw = bag_pack('id', ['id'], 'nanoid', nanoid, 'status', status, 'severity', severity, 'resolution', resolution, 'verdict', verdict, 'tags', tags)",
 ])
-# ASIM AlertEvent (schema 0.1). Only insights updated in the last 20 minutes, so a page polled again does not repeat.
+# ASIM AlertEvent (schema 0.1). Only insights updated within one poll window (15 minutes, WINDOWS["insights"]), so a
+# page polled again does not repeat (round 7, review finding 4: a 20-minute filter on a 15-minute poll re-emitted the
+# last 5 minutes of every window). AbstractEventId and AbstractInsightId carry the insight's nanoid, so the Finding rule
+# sees these alerts and the Verdict playbook gets an insight id it can use.
 ALERT_KQL = "\n".join([
     "source",
-    "| where todatetime(updated_at) > now() - 20m",
+    f"| where todatetime(updated_at) > now() - {WINDOWS['insights']}m",
     "| extend _sev = tolower(tostring(severity))",
     "| project TimeGenerated = todatetime(updated_at), EventStartTime = todatetime(created_at), EventEndTime = todatetime(updated_at),",
     "  EventCount = toint(1), EventType = 'Alert', EventSubType = 'Threat', EventResult = 'NA', EventSchemaVersion = '0.1',",
@@ -113,7 +116,7 @@ ALERT_KQL = "\n".join([
     "  AlertStatus = case(tolower(tostring(status)) == 'open', 'New', tolower(tostring(status)) in ('closed', 'resolved'), 'Closed', 'In Progress'),",
     "  AlertVerdict = tostring(verdict), AttackTechniques = tostring(mitre_attack_techniques),",
     "  DetectionMethod = tostring(created_by_entity_type), RuleName = tostring(created_by_entity_id),",
-    "  AdditionalFields = bag_pack('categories', categories, 'count_events', count_events, 'resolution', resolution, 'priority_score', priority_score, 'tags', tags)",
+    "  AdditionalFields = bag_pack('AbstractEventId', tostring(nanoid), 'AbstractInsightId', tostring(nanoid), 'categories', categories, 'count_events', count_events, 'resolution', resolution, 'priority_score', priority_score, 'tags', tags)",
 ])
 RULES_KQL = "\n".join([
     "source",

@@ -479,10 +479,9 @@ def build():
                     "location": "[parameters('workspaceLocation')]", "properties": copy.deepcopy(live["properties"])}
             tmpl["properties"]["enabled"] = False
             live["properties"]["enabled"] = f"[contains(parameters('enabledAnalyticsRules'), '{RULE_KEYS[cid]}')]"
-            # Microsoft's way (research M4/P11): the active rule records the rule template and version it came from, so
-            # Sentinel shows "update available" when a later package ships a newer template.
-            live["properties"]["alertRuleTemplateName"] = cid
-            live["properties"]["templateVersion"] = VERSION
+            # Not set: alertRuleTemplateName and templateVersion (research M4/P11). Measured in the lab (evidence 560-u2):
+            # Azure refuses them on a rule an earlier version created ("already exists and was not created by a template.
+            # Cannot add an  property to an existing rule"), so every upgrade would fail. The rule templates carry the version.
             add_item("AnalyticsRule", cid, p["displayName"], [live], f"AnalyticsRule-{cid}", pid,
                      "[parameters('deployAnalyticsRules')]",
                      [tmpl, metadata("AnalyticsRule", cid,
@@ -614,8 +613,6 @@ def build():
              "kind": "Scheduled", "location": "[parameters('workspaceLocation')]", "properties": copy.deepcopy(fp)}
     fr_live = copy.deepcopy(fr)
     fr_live["properties"]["enabled"] = f"[contains(parameters('enabledAnalyticsRules'), '{RULE_KEYS[FINDING_RULE_ID]}')]"
-    fr_live["properties"]["alertRuleTemplateName"] = FINDING_RULE_ID
-    fr_live["properties"]["templateVersion"] = VERSION
     add_item("AnalyticsRule", FINDING_RULE_ID, fp["displayName"], [fr_live], f"AnalyticsRule-{FINDING_RULE_ID}", fpid,
              "[parameters('deployAnalyticsRules')]",
              [ftmpl, metadata("AnalyticsRule", FINDING_RULE_ID, f"[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '{FINDING_RULE_ID}')]",
@@ -639,8 +636,6 @@ def build():
                  "kind": "Scheduled", "location": "[parameters('workspaceLocation')]", "properties": copy.deepcopy(rp)}
         hr_live = copy.deepcopy(rr)
         hr_live["properties"]["enabled"] = f"[contains(parameters('enabledAnalyticsRules'), '{hr['key']}')]"
-        hr_live["properties"]["alertRuleTemplateName"] = hr['id']
-        hr_live["properties"]["templateVersion"] = VERSION
         add_item("AnalyticsRule", hr["id"], rp["displayName"], [hr_live], f"AnalyticsRule-{hr['id']}", hpid,
                  "[parameters('deployAnalyticsRules')]",
                  [htmpl, metadata("AnalyticsRule", hr["id"], f"[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '{hr['id']}')]",
@@ -657,7 +652,7 @@ def build():
                          "category": "Hunting Queries", "version": 2,
                          "query": health_expr("huntTableOnly"),
                          "tags": [{"name": "description",
-                                   "value": ct.HUNTING[hq_name]}]}}
+                                   "value": ct.tag_value(ct.HUNTING[hq_name])}]}}
     hq_pid = f"[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), '{hq_name}')]"
     add_item("HuntingQuery", hq_id, hq["properties"]["displayName"], [copy.deepcopy(hq)], f"HuntingQuery-{hq_id}", hq_pid,
              "[parameters('deployHuntingQueries')]", [copy.deepcopy(hq), metadata("HuntingQuery", hq_id, hq_pid, f"HuntingQuery-{hq_id}")])
