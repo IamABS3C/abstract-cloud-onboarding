@@ -112,7 +112,7 @@ def test_every_published_file_is_on_the_publish_allowlist():
 
 def test_public_address_comes_from_the_one_base_setting():
     """Every public address the tool uses is built from tools/templates/links.py, never written into the sources."""
-    assert bc.RAW_PATH == f"/{bc.links.MIRROR}/{bc.links.BRANCH}/templates/azure"
+    assert bc.RAW_PATH == f"/{bc.links.MIRROR}/{bc.RELEASE_TAG}/templates/azure"
     assert MANIFEST["raw"] == {"host": bc.RAW_HOST, "path": bc.RAW_PATH}
     for f in [*(HERE / "cli" / "src").rglob("*.ps1"), *(HERE / "cli" / "src").rglob("*.sh"), HERE / "cli" / "build_cli.py"]:
         assert "abstract-cloud-templates" not in f.read_text() and "absec-destinations" not in f.read_text(), f.name
