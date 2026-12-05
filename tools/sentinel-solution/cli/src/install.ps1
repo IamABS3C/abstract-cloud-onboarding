@@ -58,7 +58,10 @@
         $launch = Join-Path $home_ 'launch.ps1'
         Set-Content -LiteralPath $launch -Encoding utf8 -Value @(
             '# abstract-sentinel: starts the newest installed AbstractSentinel module with the arguments given (written by install.ps1).'
-            'Import-Module AbstractSentinel -ErrorAction Stop'
+            '# Newest by version, then by the dated folder a rebuild of the same version lands in (Import-Module by name skips those).'
+            '$all = foreach ($r in ($env:PSModulePath -split [IO.Path]::PathSeparator)) { if ($r) { Get-ChildItem -LiteralPath (Join-Path $r ''AbstractSentinel'') -Directory -ErrorAction SilentlyContinue } }'
+            '$pick = @($all | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName ''AbstractSentinel.psd1'') } | Sort-Object { [version]($_.Name -replace ''-.*$'', '''') }, Name) | Select-Object -Last 1'
+            'if ($pick) { Import-Module (Join-Path $pick.FullName ''AbstractSentinel.psd1'') -ErrorAction Stop } else { Import-Module AbstractSentinel -ErrorAction Stop }'
             'exit (Invoke-AbstractSentinel -PassThru -Arguments $args)')
         if (-not $IsWindows) {
             $bin = Join-Path $HOME '.local/bin'

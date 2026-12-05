@@ -211,6 +211,13 @@ destination are the compiled modules. `test_pieces.py` checks each button's temp
 publish allowlist, that a rule piece deploys what the universal template would, and runs arm-ttk on every piece.
 `lab/validate_pieces.py` runs `az deployment group validate` on all of them in a scratch group.
 
+A playbook piece also carries what the universal template gives a playbook (the compiled `playbook-grants.bicep` and
+`playbook-connections.bicep` modules): Microsoft Sentinel Responder on the workspace for its managed identity and, with
+`keyVaultSecretUri` naming a vault in this resource group (template deployment access on), Key Vault Secrets User on that
+secret and the API key set on its Abstract connection through a Key Vault reference. Without them a test run failed at its
+first Abstract call and could not write its failure comment (evidence 307, 329); with them, deployed alone, Enrich-Incident
+and Verdict ran Succeeded on a lab incident (evidence 400 to 402).
+
 ## abstract-sentinel, the installer (`cli/`)
 
 One PowerShell 7 tool for everything above, from a menu or one command. It replaced the four menu scripts

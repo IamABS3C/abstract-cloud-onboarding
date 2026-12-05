@@ -122,22 +122,35 @@ def test_facts_file_cites_a_source_for_every_shipped_claim():
     assert FACTS["abstract_not_provable"]
 
 
-def test_breadth_text_in_the_cost_workbook_is_the_facts_file():
-    tile = json.dumps(BUILT["cost"])
-    shown = [c for c in FACTS["abstract_claims"] if c["status"].startswith("made") and c.get("where") == "breadth"]
-    assert {c["id"] for c in shown} == {"pos-any-source", "pos-co-managed-monitoring", "pos-ai-soc-automation", "pos-federated-search",
-                                        "pos-no-partner-program", "pos-copilot-mcp"}
-    for c in shown:
-        assert json.dumps(c["shipped_text"])[1:-1] in tile, c["id"]
-        assert set(c["roles"]) <= set(suite.ROLES)
-    # the catalog is gone from what ships: no integration count or collection-method list
-    assert "210 integrations" not in tile and "HTTP collector (7)" not in tile
-    fed = next(c for c in shown if c["id"] == "pos-federated-search")
-    assert "not yet verified" in fed["status"] and "not yet verified" in tile
-    mcp = next(c for c in shown if c["id"] == "pos-copilot-mcp")
-    assert "Security Copilot" not in mcp["shipped_text"] and "learn.microsoft.com" in mcp["source"]
-    assert any("Security Copilot" in x["asked"] for x in FACTS["abstract_not_provable"])
+def test_no_workbook_carries_a_claims_list():
+    # Matt Herbert, 2026-12-05: no battle card or matrix of Abstract claims ships. The facts file keeps each claim's source,
+    # but no workbook reads it as a list; the Abstract value story is a later, data-driven Source coverage view.
+    made = [c for c in FACTS["abstract_claims"] if c["status"].startswith("made")]
+    assert made
+    for k, wb in BUILT.items():
+        text = json.dumps(wb)
+        assert "What Abstract adds" not in text and "__ABSTRACT_BREADTH__" not in text and "c-breadth" not in text, k
+        for c in made:
+            if c.get("where") == "breadth":
+                assert json.dumps(c["shipped_text"])[1:-1] not in text, (k, c["id"])
+    assert not hasattr(suite, "breadth_text") and not hasattr(suite, "breadth_claims")
 
+
+def test_claim_rulings_are_recorded_in_the_facts_file():
+    # The rulings of 2026-12-05 (tools/sentinel-ccf/API-RESEARCH-2.md) stay on record with their sources, for the later view.
+    c = {x["id"]: x for x in FACTS["abstract_claims"]}
+    assert c["pos-federated-search"]["shipped_text"] == "Federated search is available as an add-on." and "AE-18944" in c["pos-federated-search"]["source"]
+    src = c["pos-any-source"]
+    for pat in (r"turnaround", r"\bincluded\b", r"no[- ]cost", r"\bfree\b", r"\$"):
+        assert not re.search(pat, src["shipped_text"], re.I), pat
+    assert "Service Catalog" in src["source"] and "on request" in src["shipped_text"]
+    mon = c["pos-co-managed-monitoring"]
+    for gone in ("unworked", "worked", "expired", "credential", "false positive", "missing", "response time"):
+        assert gone not in mon["shipped_text"].lower(), gone
+    assert "break-fix" in mon["shipped_text"] and "Premier" in mon["shipped_text"] and "Service Catalog" in mon["source"]
+    mcp = c["pos-copilot-mcp"]
+    assert "Security Copilot" not in mcp["shipped_text"] and "learn.microsoft.com" in mcp["source"] and "Abstract MCP Server" in mcp["source"]
+    assert any("Security Copilot" in x["asked"] for x in FACTS["abstract_not_provable"])
 
 def test_api_connector_page_and_package():
     ui = api_connector.UI
@@ -152,7 +165,16 @@ def test_api_connector_page_and_package():
     for p in api_connector.POLLERS:
         a = p["properties"]["auth"]
         assert a == {"type": "APIKey", "ApiKey": "[[parameters('apiKey')]", "ApiKeyName": "Authorization", "ApiKeyIdentifier": "Bearer"}
-        assert "paging" not in p["properties"]
+        req = p["properties"]["request"]
+        if p["properties"]["dataType"] == api_connector.RULES:
+            # the paging proven on ACME (evidence 403): from page 1, by created_at, never by name, no total or has-next path
+            assert p["properties"]["paging"] == {"pagingType": "CountBasedPaging", "pageNumberParaName": "page_number", "pageSize": 500,
+                                                 "pageSizeParameterName": "page_size", "zeroBasedIndexing": False}
+            assert req["queryParameters"] == {"page_number": "1", "page_size": "500", "sort_by": "created_at", "sort_order": "ASC"}
+        else:
+            assert "paging" not in p["properties"]   # insights: one call per poll (no time filter); volume and mttx are not paged
+        if p["properties"]["dataType"] == api_connector.INSIGHTS:
+            assert req["queryParameters"] == {"sort": "-created_at", "page_size": "1000"}   # never -updated_at: nulls sort first
         assert p["properties"]["request"]["headers"]["X-AS-Vendor-Account-ID"] == "[[parameters('vendorAccountId')]"
     flows = api_connector.DCR["properties"]["dataFlows"]
     assert len(flows) <= 20 and all(len(f["transformKql"]) < 15360 for f in flows)

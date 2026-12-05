@@ -15,3 +15,7 @@ Subscription 507fb9e4-adf6-4813-aee4-793198e23390 (AliensFault). Scratch groups 
 | 2026-12-05 15:11 | ACME k5ZkaL1zrx | tuning filter FQUJB8Gjiq, created by the Tune at Source playbook from the automation rule on a closed lab incident (evidence 595), attached to no rule | created |
 | 2026-12-05 15:11 | ACME k5ZkaL1zrx | tuning filter FQUJB8Gjiq | deleted (DELETE /v2/rule-tuning-filters/FQUJB8Gjiq 204, GET after 405, no single-filter GET; the list of all filters no longer holds it) |
 | 2026-12-05 15:03-15:10 | ACME k5ZkaL1zrx | ASTRO verdict workflow runs requested by the Verdict playbook for insights 7UC6Ef8Pc9, T608WA59Nz and xbeBOuj6S5 (evidence 595); no insight, rule or filter changed; T608WA59Nz kept as requested | created (workflow runs, not deletable) |
+| 2026-12-05 15:13 | lab subscription | scratch group abs-r7-ccf-1205 | delete requested (read back below) |
+| 2026-12-05 15:13 | lab subscription | scratch group abs-r7-univ-1205 | delete requested (read back below) |
+| 2026-12-05 15:13 | lab subscription | scratch group abs-r7-piece-1205 | delete requested (read back below) |
+| 2026-12-05 15:13 | lab subscription | scratch group abs-r7-piece2-1205 | delete requested (read back below) |

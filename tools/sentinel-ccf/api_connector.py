@@ -5,17 +5,23 @@ field here was read from the merged spec (Abstracts APIPhany/openapi/openapi.com
 real tenant before it was written down (lab/evidence 350-353):
 
   poller     endpoint                                   table                 what it is for
-  insights   GET /v1/insights/?sort=-updated_at         AbstractInsights_CL   every insight's latest state, with its
+  insights   GET /v1/insights/?sort=-created_at         AbstractInsights_CL   every insight's latest state, with its
                                                         ASimAlertEventLogs    detected / investigated / closed times
-  rules      GET /v3/rules/                             AbstractRules_CL      the rule list: enabled, state, severity, MITRE
+  rules      GET /v3/rules/ (paged, 500 a page)         AbstractRules_CL      the rule list: enabled, state, severity, MITRE
   volume     GET /v1/dashboard/metrics?timeframe=1D     AbstractVolume_CL     hourly data volume, reduction and findings
   mttx       GET /v1/insights/dashboard/mttx            AbstractMttx_CL       Abstract's own MTTD / MTTA / MTTI / MTTR
 
 Measured facts the design rests on (2026-12-05, evidence 350-353):
-- /v1/insights/ has no time filter except day-granular created_date, but sort=-updated_at works (descending order
-  checked against sort=updated_at). Polling the newest page by update time picks up status changes, which a
-  created_date window never does. Each poll re-sends that page, so the workbooks read the latest row per insight
-  (arg_max). The ASIM alert flow keeps only insights updated in the last 20 minutes, so it does not repeat a page.
+- /v1/insights/ has no time filter except day-granular created_date, so it is not paged (a walk would read the whole
+  insight history every poll). One call takes the newest 1000 by created_at (1000 is the API's maximum page size).
+  It sorts by -created_at, not -updated_at: insights never updated have a null updated_at, which sorts first with no
+  tie-breaker and reshuffles between calls (API-RESEARCH.md, measured on QA1 2026-12-05). Each poll re-sends that
+  page, so the workbooks read the latest row per insight (arg_max). The ASIM alert flow keeps only insights updated in
+  the last 20 minutes, so it does not repeat a page.
+- /v3/rules/ is walked with CountBasedPaging, 500 a page, page numbers from 1 (zeroBasedIndexing false; the API answers
+  page_number=0 with 422) and sorted by created_at ascending. Never by name: names repeat and the sort has no
+  tie-breaker, so a page boundary repeats one rule and misses another (API-RESEARCH.md). No totalResultsJsonPath or
+  hasNextFlagJsonPath: the API has neither a page count nor a has-next flag, and CCF stops on a short page.
 - /v3/rules/ returns no hit count per rule (sort_by=finding_count is accepted, no count field comes back), and
   /v2/rules/metrics needs rule ids, which one poller cannot supply. Hits per rule are counted in Sentinel instead,
   from insights whose created_by_entity_type is 'rule' (created_by_entity_id is the rule's nanoid).
@@ -37,8 +43,8 @@ INSIGHTS, RULES, VOLUME, MTTX = "AbstractInsights_CL", "AbstractRules_CL", "Abst
 # Poll intervals (minutes) and page sizes as shipped. The lab proof ran the same pollers with a 5-minute window so two
 # cycles fit in the test (lab/prove_api_connector.py --window).
 WINDOWS = {"insights": 15, "rules": 60, "volume": 60, "mttx": 60}
-INSIGHTS_PAGE = 200
-RULES_PAGE = 1000
+INSIGHTS_PAGE = 1000
+RULES_PAGE = 500
 
 # ------------------------------------------------------------------------------------------------ stream declarations
 STREAMS = {
@@ -180,12 +186,20 @@ TABLES = [_table(n, c) for n, c in COLUMNS.items()]
 # ------------------------------------------------------------------------------------------------------- pollers
 REQUESTS = {
     # key: (path, query parameters, events JSON paths, data type)
-    "insights": ("/v1/insights/", {"sort": "-updated_at", "page_size": str(INSIGHTS_PAGE)}, ["$.insights"], INSIGHTS),
-    "rules": ("/v3/rules/", {"page_size": str(RULES_PAGE), "page_number": "1", "sort_by": "name", "sort_order": "ASC"}, ["$.items"], RULES),
+    "insights": ("/v1/insights/", {"sort": "-created_at", "page_size": str(INSIGHTS_PAGE)}, ["$.insights"], INSIGHTS),
+    "rules": ("/v3/rules/", {"page_number": "1", "page_size": str(RULES_PAGE), "sort_by": "created_at", "sort_order": "ASC"}, ["$.items"], RULES),
     "volume": ("/v1/dashboard/metrics", {"timeframe": "1D"},
                ["$.dashboard_metrics.data_volume.value", "$.dashboard_metrics.data_reduction.value",
                 "$.dashboard_metrics.total_findings.value"], VOLUME),
     "mttx": ("/v1/insights/dashboard/mttx", {"timeframe": "30d"}, ["$"], MTTX),
+}
+
+# Paging, rules only. The earlier "first page twice" (ASSESSMENT.md, 2026-11-08; evidence 363) left zeroBasedIndexing
+# unset, so CCF counted from 0 (no page number, then 1) against an API that counts from 1. The other pollers make one
+# call per window.
+PAGING = {
+    "rules": {"pagingType": "CountBasedPaging", "pageNumberParaName": "page_number", "pageSize": RULES_PAGE,
+              "pageSizeParameterName": "page_size", "zeroBasedIndexing": False},
 }
 
 
@@ -219,9 +233,8 @@ def poller(key, window=None):
                 "retryCount": 3,
                 "timeoutInSeconds": 120,
             },
-            # No paging: each poller makes one call per window. CountBasedPaging against /v1/insights/ requested page 1
-            # twice (no page number, then 1) and stored every record twice (ASSESSMENT.md, measured 2026-11-08).
             "response": {"eventsJsonPaths": paths, "format": "json"},
+            **({"paging": PAGING[key]} if key in PAGING else {}),
         },
     }
 

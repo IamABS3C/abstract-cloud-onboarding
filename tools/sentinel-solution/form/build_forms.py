@@ -1066,7 +1066,7 @@ def build() -> tuple[list, list, dict, str]:
                  TOOLTIP["deployApiConnector"]),
         checkbox("deployHuntingQueries", "Hunting queries (4)",
                  TOOLTIP["deployHuntingQueries"]),
-        checkbox("deployWorkbooks", "Workbook: Abstract Security for Microsoft Sentinel",
+        checkbox("deployWorkbooks", "Workbooks: Abstract Security for Microsoft Sentinel (four)",
                  TOOLTIP["deployWorkbooks"]),
         checkbox("deployAutomationRules", "Automation rule: label Abstract incidents",
                  TOOLTIP["deployAutomationRules"]),

@@ -15,7 +15,7 @@
  "files": [
   {
    "path": "AbstractSentinel.psm1",
-   "sha256": "449b70953a0d15f8266810e4e20ae97743643b4e595306416ec94aa0fe327733"
+   "sha256": "4798d15e368e111cabbfd45380506f5b907eff3d8e9668808aa7a5605af31ed8"
   },
   {
    "path": "AbstractSentinel.psd1",
@@ -31,7 +31,7 @@
   },
   {
    "path": "install.ps1",
-   "sha256": "0c6ad0afa3b5b50d267cbfbb3c5a9604fa154fc4b1f68631271f1f0703f9afae"
+   "sha256": "763a4f5f75c214dbc0ec844612423b816d2b66ff2fa562e551763f44346a0883"
   },
   {
    "path": "install.sh",
@@ -441,7 +441,7 @@
    "what": "The full template with the choices in your settings: Azure resources, content and playbooks, the same as the portal form.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "bdf75a59cc9f9212f54ca81d95c34709b750dfbb0a924858eba9a983aecfe20b",
+   "sha256": "111c67f9f2d317785bd839f5a0abe5e59f04c1bcac5e9a4acb8e0b605cb08857",
    "deployment": "azure-destination-sentinel-solution",
    "inputs": [],
    "own": [
@@ -981,7 +981,7 @@
    "what": "The Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule with its transformations, and the vendor, ASIM and lake routes in your settings.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "bdf75a59cc9f9212f54ca81d95c34709b750dfbb0a924858eba9a983aecfe20b",
+   "sha256": "111c67f9f2d317785bd839f5a0abe5e59f04c1bcac5e9a4acb8e0b605cb08857",
    "deployment": "abstract-sentinel-intake",
    "inputs": [],
    "own": [
@@ -1486,7 +1486,7 @@
    "what": "The data connector page, the ASim_AbstractEvent parser, analytics rules (installed off), hunting queries, the workbook and the incident-labelling automation rule.",
    "needs": "Contributor on the resource group, and the Data collection item installed.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "bdf75a59cc9f9212f54ca81d95c34709b750dfbb0a924858eba9a983aecfe20b",
+   "sha256": "111c67f9f2d317785bd839f5a0abe5e59f04c1bcac5e9a4acb8e0b605cb08857",
    "deployment": "abstract-sentinel-content",
    "inputs": [],
    "own": [
@@ -4526,7 +4526,7 @@
    "what": "Installs the four Abstract workbooks, linked to each other: Operations, Detection & Response, Cost & Value, and Discovery & Assessment. It also installs the parser that Operations and Detection & Response read. A workbook queries data when opened and costs nothing otherwise.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/workbook/azuredeploy.json",
-   "sha256": "4bb46fbe92566b7cae2c0f13d9637009601c9db71eb689b941285df5f4a65979",
+   "sha256": "65c69c631b28fef57eb5788ff8def8dbe654b9c0cce07da829009cad92acd591",
    "deployment": "abstract-piece-workbook",
    "inputs": [
     "workspace"
@@ -4691,7 +4691,7 @@
    "what": "Workbook on cost and value: billable volume, table plans and retention, duplicate data, commitment tiers, routing options, scenarios and a comparison of Abstract and Sentinel. It queries data when opened and costs nothing otherwise. Tabs: Billable volume, Plans & retention, Duplicate data, Automation cost, Commitment tier, Routing options, Scenarios, Abstract and Sentinel. Its links to the other three workbooks open once they are installed too.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/workbook-cost-value/azuredeploy.json",
-   "sha256": "f991eb3107511ffabaf0d3aca9dc833152de232d2bc4891a59c091bdc528e574",
+   "sha256": "443e2ae7cce8c39722e46318f439af0424fcb1b416286d4e83ccde8ccbc68e88",
    "deployment": "abstract-piece-workbook-cost-value",
    "inputs": [
     "workspace"
@@ -4724,16 +4724,16 @@
    ]
   },
   {
-   "id": "workbook-discovery-assessment",
+   "id": "workbook-assessment",
    "section": "content",
    "kind": "template",
    "group": "content",
    "label": "Workbook Discovery & Assessment",
    "what": "Workbook that assesses a Sentinel workspace: inventory, a SOC scorecard and portability. It works on any Sentinel workspace, with or without Abstract data. It queries data when opened and costs nothing otherwise. Tabs: Inventory, SOC scorecard, Portability. Its links to the other three workbooks open once they are installed too.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
-   "template": "_pieces/azure-destination-sentinel-solution/workbook-discovery-assessment/azuredeploy.json",
+   "template": "_pieces/azure-destination-sentinel-solution/workbook-assessment/azuredeploy.json",
    "sha256": "a218f3eae2a11eb7629a808c85f6fa93b58e4f22c27189897e21d79218f6ff45",
-   "deployment": "abstract-piece-workbook-discovery-assessment",
+   "deployment": "abstract-piece-workbook-assessment",
    "inputs": [
     "workspace"
    ],
@@ -4773,7 +4773,7 @@
    "what": "Installs the codeless connector that polls the Abstract API into AbstractInsights_CL, AbstractRules_CL, AbstractVolume_CL and AbstractMttx_CL. Microsoft runs the poller, so there is nothing to host. After it installs, open Data connectors, pick Abstract Security (API connector) and add your Abstract vendor account and API key.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/api-connector/azuredeploy.json",
-   "sha256": "34ebdc014c70e07e3f438005a133f2f1c1666e08ca090078017ea16827735bf1",
+   "sha256": "44084f2041095a3b667156caef96dc11bbc6ffff74126feb1a5fbba8697daa4d",
    "deployment": "abstract-piece-api-connector",
    "inputs": [
     "workspace"
@@ -4872,15 +4872,16 @@
    "kind": "template",
    "group": "playbook",
    "label": "Playbook Abstract-Enrich-Incident",
-   "what": "Installs the Logic App Abstract-Enrich-Incident with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. When an incident starts it, it searches the Abstract API for events from the last lookbackHours (24 by default) and adds up to 25 of them to the incident as a comment. The search is not filtered by the incident's entities. It uses the Microsoft Sentinel incident trigger, and this solution installs no automation rule for it. Run it from an incident or an automation rule of your own. This template grants no role. Give abstractApiKey and it sets the key on the playbook's Abstract connection; otherwise set it afterwards as Bearer <key> (API connections > abstractsecurity-Abstract-Enrich-Incident > Edit API connection). Give keyVaultSecretUri so the playbook calls Abstract, and grant its managed identity Microsoft Sentinel Responder on the workspace. On a rerun, the portal form keeps the installed playbook's values when its boxes are empty; called directly, an empty keyVaultSecretUri replaces the one the playbook has.",
-   "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
+   "what": "Installs the Logic App Abstract-Enrich-Incident with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. When an incident starts it, it searches the Abstract API for events from the last lookbackHours (24 by default) and adds up to 25 of them to the incident as a comment. The search is not filtered by the incident's entities. It uses the Microsoft Sentinel incident trigger, and this solution installs no automation rule for it. Run it from an incident or an automation rule of your own. Its managed identity gets Microsoft Sentinel Responder on the workspace (grantPlaybookRoles). With the Key Vault secret URI of the Abstract API key (a vault in this resource group), the deployment sets the key on its Abstract connection, abstractsecurity-Abstract-Enrich-Incident, and gives the identity Key Vault Secrets User on that secret; abstractApiKey sets a key directly instead. On a rerun the portal form keeps the installed playbook's values when its boxes are empty; called directly, an empty keyVaultSecretUri replaces the one the playbook has.",
+   "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group for the role grants.",
    "template": "_pieces/azure-destination-sentinel-solution/playbook-enrich/azuredeploy.json",
-   "sha256": "f7a5190b0410913eee7155c8245bf2b37bc06c7cc7df43ad39d2af41153a3fe0",
+   "sha256": "be61c25ea0a66bf0eca032e38e0bf977c0097fb83bfff79e0f52d741faa64fb3",
    "deployment": "abstract-piece-playbook-enrich",
    "inputs": [
     "workspace",
     "abstractVendorAccountId",
     "keyVaultSecretUri",
+    "grantPlaybookRoles",
     "abstractApiKey",
     "keepAbstractConnections"
    ],
@@ -4891,6 +4892,9 @@
     },
     {
      "type": "Microsoft.Logic/workflows"
+    },
+    {
+     "type": "Microsoft.Authorization/roleAssignments"
     },
     {
      "type": "Microsoft.Web/connections"
@@ -4962,6 +4966,13 @@
      "default": null,
      "required": false,
      "description": ""
+    },
+    {
+     "name": "grantPlaybookRoles",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "description": ""
     }
    ]
   },
@@ -4971,15 +4982,16 @@
    "kind": "template",
    "group": "playbook",
    "label": "Playbook Abstract-Verdict",
-   "what": "Installs the Logic App Abstract-Verdict with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. It reads AbstractInsightId from the incident's alert custom details, requests the verdict, and adds the verdict, confidence, summary and recommended actions as a comment. At or above verdictConfidenceThreshold (80 by default) it labels the incident. It raises severity to High on a malicious verdict. With verdictCloseBenign, it closes a benign or false positive one. Below it, it labels the incident below threshold and changes nothing else. The automation rule Run ASTRO Verdict on Abstract incidents starts it on new incidents from this solution's rules. This template grants no role. Give abstractApiKey and it sets the key on the playbook's Abstract connection; otherwise set it afterwards as Bearer <key> (API connections > abstractsecurity-Abstract-Verdict > Edit API connection). Give keyVaultSecretUri so the playbook calls Abstract, and grant its managed identity Microsoft Sentinel Responder on the workspace. On a rerun, the portal form keeps the installed playbook's values when its boxes are empty; called directly, an empty keyVaultSecretUri replaces the one the playbook has.",
-   "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
+   "what": "Installs the Logic App Abstract-Verdict with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. It reads AbstractInsightId from the incident's alert custom details, requests the verdict, and adds the verdict, confidence, summary and recommended actions as a comment. At or above verdictConfidenceThreshold (80 by default) it labels the incident. It raises severity to High on a malicious verdict. With verdictCloseBenign, it closes a benign or false positive one. Below it, it labels the incident below threshold and changes nothing else. The automation rule Run ASTRO Verdict on Abstract incidents starts it on new incidents from this solution's rules. Its managed identity gets Microsoft Sentinel Responder on the workspace (grantPlaybookRoles). With the Key Vault secret URI of the Abstract API key (a vault in this resource group), the deployment sets the key on its Abstract connection, abstractsecurity-Abstract-Verdict, and gives the identity Key Vault Secrets User on that secret; abstractApiKey sets a key directly instead. On a rerun the portal form keeps the installed playbook's values when its boxes are empty; called directly, an empty keyVaultSecretUri replaces the one the playbook has.",
+   "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group for the role grants.",
    "template": "_pieces/azure-destination-sentinel-solution/playbook-verdict/azuredeploy.json",
-   "sha256": "586b2eb79416865277f8430c6b32124014a5e49e92e3a3e46d76dfda33a5714c",
+   "sha256": "6e06d52591d32d51e73560d8df4b7a6248f8e0b546704e581c3aade441760cf8",
    "deployment": "abstract-piece-playbook-verdict",
    "inputs": [
     "workspace",
     "abstractVendorAccountId",
     "keyVaultSecretUri",
+    "grantPlaybookRoles",
     "abstractApiKey",
     "keepAbstractConnections"
    ],
@@ -4990,6 +5002,9 @@
     },
     {
      "type": "Microsoft.Logic/workflows"
+    },
+    {
+     "type": "Microsoft.Authorization/roleAssignments"
     },
     {
      "type": "Microsoft.Web/connections"
@@ -5068,6 +5083,13 @@
      "default": null,
      "required": false,
      "description": ""
+    },
+    {
+     "name": "grantPlaybookRoles",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "description": ""
     }
    ]
   },
@@ -5077,15 +5099,16 @@
    "kind": "template",
    "group": "playbook",
    "label": "Playbook Abstract-Tune-At-Source",
-   "what": "Installs the Logic App Abstract-Tune-At-Source with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. When an incident is closed as a false positive or benign positive, it reads SrcIpAddr from the incident's alert custom details and creates a rule tuning filter in Abstract for that address, or reuses the one it made before. It comments the result and labels the incident. Attached to a rule in Abstract, the filter stops that rule alerting on the address and keeps every other alert. Other classifications do nothing. The automation rule Tune at source on closed Abstract incidents starts it. This template grants no role. Give abstractApiKey and it sets the key on the playbook's Abstract connection; otherwise set it afterwards as Bearer <key> (API connections > abstractsecurity-Abstract-Tune-At-Source > Edit API connection). Give keyVaultSecretUri so the playbook calls Abstract, and grant its managed identity Microsoft Sentinel Responder on the workspace. On a rerun, the portal form keeps the installed playbook's values when its boxes are empty; called directly, an empty keyVaultSecretUri replaces the one the playbook has.",
-   "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
+   "what": "Installs the Logic App Abstract-Tune-At-Source with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. When an incident is closed as a false positive or benign positive, it reads SrcIpAddr from the incident's alert custom details and creates a rule tuning filter in Abstract for that address, or reuses the one it made before. It comments the result and labels the incident. Attached to a rule in Abstract, the filter stops that rule alerting on the address and keeps every other alert. Other classifications do nothing. The automation rule Tune at source on closed Abstract incidents starts it. Its managed identity gets Microsoft Sentinel Responder on the workspace (grantPlaybookRoles). With the Key Vault secret URI of the Abstract API key (a vault in this resource group), the deployment sets the key on its Abstract connection, abstractsecurity-Abstract-Tune-At-Source, and gives the identity Key Vault Secrets User on that secret; abstractApiKey sets a key directly instead. On a rerun the portal form keeps the installed playbook's values when its boxes are empty; called directly, an empty keyVaultSecretUri replaces the one the playbook has.",
+   "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group for the role grants.",
    "template": "_pieces/azure-destination-sentinel-solution/playbook-tune/azuredeploy.json",
-   "sha256": "d570ee8d24ec571057ed53a2dc6636dfbcf881a2603694009d82647086b069da",
+   "sha256": "b50b357219cf481e4513d31154adacc0db9fdadf7b51017321cfa586d28db956",
    "deployment": "abstract-piece-playbook-tune",
    "inputs": [
     "workspace",
     "abstractVendorAccountId",
     "keyVaultSecretUri",
+    "grantPlaybookRoles",
     "abstractApiKey",
     "keepAbstractConnections"
    ],
@@ -5096,6 +5119,9 @@
     },
     {
      "type": "Microsoft.Logic/workflows"
+    },
+    {
+     "type": "Microsoft.Authorization/roleAssignments"
     },
     {
      "type": "Microsoft.Web/connections"
@@ -5158,6 +5184,13 @@
      "name": "workspaceLocation",
      "type": "string",
      "default": null,
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "grantPlaybookRoles",
+     "type": "bool",
+     "default": true,
      "required": false,
      "description": ""
     }
@@ -6058,7 +6091,7 @@
    "group": "abstract",
    "label": "Abstract destination (Azure Sentinel Destination)",
    "what": "Creates the Azure Sentinel Destination in Abstract for one Data Collection Rule, through the Abstract API, with no routes. Run it once for each rule Abstract sends to. A destination of the same name is updated in place and keeps its active state.",
-   "needs": "The Data Collection Rule and endpoint. The Abstract API key in a Key Vault in this resource group that uses Azure RBAC. Owner or User Access Administrator on the resource group.",
+   "needs": "The Data Collection Rule and endpoint, with Monitoring Metrics Publisher on the rule for the app Abstract signs in as (Abstract checks the connection before it saves, so allow the grant time to take effect), the Abstract API key in a Key Vault in this resource group (Azure RBAC), and Owner or User Access Administrator on the resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/abstract-destination/azuredeploy.json",
    "sha256": "277db638dcbc917146db6b430d83ec72c8b5d51b9ea7c288af67d49339fe26c5",
    "deployment": "abstract-piece-abstract-destination",

@@ -34,7 +34,7 @@
       },
       "app": {
         "status": "pass",
-        "note": "Register and New client secret \u203a Add completed in the Entra admin center (app abstract-manual-guide-app-portal) once a page-only browser route let that one app's writes through; the first app's forms were captured before that, and its Register/Add were done with az."
+        "note": "Register and New client secret › Add completed in the Entra admin center (app abstract-manual-guide-app-portal) once a page-only browser route let that one app's writes through; the first app's forms were captured before that, and its Register/Add were done with az."
       },
       "content-rules": {
         "status": "pass",
@@ -140,9 +140,10 @@
       "content-workbook": {
         "status": "pass",
         "exit": 0,
-        "seconds": 6,
-        "read_back": "1",
-        "sha256": "e1f8222fe4f8772a7aeb164bcb4717c841b28641a2386da78d2f054b1b5b91c4"
+        "read_back": "4",
+        "sha256": "8d8966932aefe3da42de072e0306f6b874f3cbdf368ffca809c54d1163484fde",
+        "ran_on": "2026-12-05",
+        "where": "scratch resource group abs-pb-r5wb2-0905 (the walkthrough's manual session, 2026-12-05; evidence 442), deleted after the run: bash on macOS, Azure CLI, run as the walkthrough prints it, which holds this block unchanged"
       },
       "content-automation": {
         "status": "pass",
@@ -257,11 +258,10 @@
       },
       "content-workbook": {
         "status": "pass",
-        "seconds": 2,
-        "read_back": "workbooks 1",
-        "sha256": "1c4eb13ed036a33c7dbb74916d55939f1d7f3097de5d126232081f4f7eb069ff",
-        "ran_on": "2026-12-04",
-        "where": "Azure Cloud Shell, scratch resource group abs-ps-proof-1203 (capture-1203 ps-proof.json)"
+        "read_back": "workbooks 4 (updated in place)",
+        "sha256": "1e928d8ddba77a0969c981503798770a37ae04bf68d6fd70a0bb7364f49bf812",
+        "ran_on": "2026-12-05",
+        "where": "scratch resource group abs-pb-r5wb2-0905 (the walkthrough's manual session, 2026-12-05; evidence 442), deleted after the run: PowerShell 7 on macOS with Az.Accounts 5.5.5 and Az.OperationalInsights 3.4.1, signed in with Azure CLI tokens; Put throws on any status of 300 or more"
       },
       "content-automation": {
         "status": "pass",

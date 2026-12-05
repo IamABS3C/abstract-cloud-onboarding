@@ -1,4 +1,4 @@
-"""compare.py: the assessment page and JSON, checked on the real lab output (lab/evidence/358, captured from the lab workspace)."""
+"""compare.py: the assessment page and JSON, checked on the real lab output (lab/evidence/407, captured from the lab workspace after the claims list was removed, 2026-12-05)."""
 import json
 import re
 import sys
@@ -8,7 +8,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import compare  # noqa: E402
 
-LAB = HERE.parents[0] / "sentinel-solution" / "lab" / "evidence" / "358-assessment-lab-workspace" / "assessment.json"
+LAB = HERE.parents[0] / "sentinel-solution" / "lab" / "evidence" / "407-assessment-lab-workspace-no-claims" / "assessment.json"
 A = json.loads(LAB.read_text())
 
 
@@ -34,9 +34,13 @@ def test_page_renders_brand_and_labels():
         assert not re.search(bad, page), bad
 
 
-def test_breadth_comes_from_the_facts_file():
-    made = [c["shipped_text"] for c in compare.FACTS["abstract_claims"] if c["status"].startswith("made") and c.get("where") == "breadth"]
-    assert [b["text"] for b in A["abstract_breadth"]] == made
+def test_no_claims_column_or_list():
+    # Matt Herbert, 2026-12-05: the assessment lists no Abstract claims; the four-role view is measured and modelled numbers.
+    assert "abstract_breadth" not in A
+    page = compare.page(A)
+    assert "What Abstract adds" not in page and "(claims)" not in page
+    for c in compare.FACTS["abstract_claims"]:
+        assert c["shipped_text"] not in page, c["id"]
 
 
 def test_four_roles_and_four_scenarios():
@@ -55,4 +59,3 @@ def test_output_names_no_other_vendor_and_no_tenant():
         for v in OTHER_VENDORS:
             assert not re.search(rf"\b{re.escape(v)}\b", text), v
         assert not re.search(r"(?i)\bacme\b|k5ZkaL1zrx|IXu3wzoGTW", text)
-    assert all(set(b) == {"text", "claim_id", "roles", "label"} for b in A["abstract_breadth"])

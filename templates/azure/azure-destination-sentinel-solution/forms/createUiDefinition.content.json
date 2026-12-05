@@ -401,7 +401,7 @@
               {
                 "name": "deployWorkbooks",
                 "type": "Microsoft.Common.CheckBox",
-                "label": "Workbook: Abstract Security for Microsoft Sentinel",
+                "label": "Workbooks: Abstract Security for Microsoft Sentinel (four)",
                 "defaultValue": true,
                 "toolTip": "Installs one workbook with eight tabs. They cover the case, sources and coverage, data health, security activity, detections and response, cost and volume, comparing workspaces, and how to use it. It appears under Microsoft Sentinel > Workbooks > My workbooks. Keep it on, because it queries data when opened and costs nothing otherwise. It reads the ASim_AbstractEvent parser, so it fails without it.",
                 "visible": "[equals(basics('depth'), 'all')]"

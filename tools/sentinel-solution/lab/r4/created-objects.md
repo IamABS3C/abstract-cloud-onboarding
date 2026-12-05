@@ -15,3 +15,5 @@
 | 2026-12-05 00:01 | Azure lab subscription | scratch group abs-r4-240-1204 with its role grant, lab rules and incidents | deleted (az group exists: false) |
 | 2026-12-05 00:05 | Azure lab subscription | scratch group abs-r4-whatif-1204 (workspace + Sentinel only, what-if baseline for arm_proof.json) | created |
 | 2026-12-05 00:09 | Azure lab subscription | abs-r4-whatif-1204 | deleted (az group exists: false) |
+| 2026-12-05 12:40 UTC | QA1 IXu3wzoGTW | rule bsqcNcCb0b "Sentinel Tune at Source demo": restores deleted lSQVlnA9MH from evidence 242 (same conditions; CREATE_FINDING on every CloudTrail event of dataset wasm-qa-functions); created disabled, state development, for demos (Matt, 2026-12-05) | KEPT, do not delete |
+| 2026-12-05 12:41 UTC | QA1 IXu3wzoGTW | tuning filter 4QGGfHy9QD "Sentinel false positive: stop alerting on source address 96.246.140.131" (the fixed playbook's shape, as chZEUUveoL), attached to bsqcNcCb0b | KEPT, do not delete |

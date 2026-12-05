@@ -1,0 +1,268 @@
+{
+ "lab_rule_": {
+  "at": "2026-12-05T07:49:22+00:00",
+  "status": 200,
+  "rule_id": "0136119c-1c24-54f4-be92-777e99024bcb",
+  "query": "print AbstractInsightId = '', SrcIpAddr = '203.0.113.77', EventProduct = 'Round 4 playbook lab', Title = 'Round 4 playbook lab incident '",
+  "frequency": "PT5M",
+  "custom_details": [
+   "AbstractInsightId",
+   "SrcIpAddr",
+   "EventProduct"
+  ]
+ },
+ "incident_": {
+  "at": "2026-12-05T07:49:58+00:00",
+  "insight": "",
+  "id": "a76945b3-1b40-4d28-811e-85e20ea1c08e",
+  "number": 1,
+  "title": "Round 4 playbook lab  (scratch, deleted with its resource group)",
+  "created": "2026-12-05T07:49:37.7Z"
+ },
+ "runs": [
+  {
+   "case": "piece-alone-with-grants",
+   "playbook": "Abstract-Enrich-Incident",
+   "requested": "2026-12-05T07:52:00+00:00",
+   "runPlaybook_status": 204,
+   "run": "08584051497602683986166384587CU35",
+   "status": "Succeeded",
+   "start": "2026-12-05T07:52:05.2117152Z",
+   "end": "2026-12-05T07:52:07.5696389Z",
+   "error_code": null,
+   "actions": [
+    {
+     "action": "Abstract_key_configured",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Add_comment_to_incident",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Catch",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_failure",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_key_not_configured",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Compute_window",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Fail_the_run",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failed_steps",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failure_lines",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Search_Abstract_events",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Try",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    }
+   ],
+   "incident_comments_after": [
+    {
+     "created": "2026-12-05T07:52:06.9948179Z",
+     "author": "Comment created from playbook - Abstract-Enrich-Incident",
+     "message": "<h3>Abstract Security - Enrich Incident</h3><p>Abstract events from the last 24 hours: <b>25</b> returned (at most 25). First matches:</p><pre>[{\"id\":\"01m92jyyx1tpjq4zcctva6egjs\",\"@timestamp\":\"2026-12-05T07:51:09.473Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m92jyywe83drcfj3smx78vr0\",\"@timestamp\":\"2026-12-05T07:51:09.454Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m92jyyv64e0k05jphbkkhgv8\",\"@timestamp\":\"2026-12-05T07:51:09.414Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m92jyyq8me46ye60s6zpm2t5\",\"@timestamp\":\"2026-12-05T07:51:09.288Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m92jyyg9pm173nqb3zdzez9e\",\"@timestamp\":\"2026-12-05T07:51:09.065Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m92jyyf7qtk2ts3gf2hmjdg2\",\"@timestamp\":\"2026-12-05T07:51:09.031Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m92jyxn8h2tv4pj6bwabs591\",\"@timestamp\":\"2026-12-05T07:51:08.2Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m92jyxk40n4qf4xpk3z7z7x0\",\"@timestamp\":\"2026-12-05T07:51:08.132Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m92jyxece0rjnrqdchkand8j\",\"@timestamp\":\"2026-12-05T07:51:07.98Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m92jyxdbanphdz5kpxpy4337\",\"@timestamp\":\"2026-12-05T07:51:07.947Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m92jyxd323py500c5eskdhc7\",\"@timestamp\":\"2026-12-05T07:51:07.939Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"</pre>"
+    }
+   ],
+   "incident_after": {
+    "severity": "Medium",
+    "status": "New",
+    "classification": null,
+    "classificationReason": null,
+    "classificationComment": null
+   }
+  },
+  {
+   "case": "piece-alone-with-grants",
+   "playbook": "Abstract-Verdict",
+   "requested": "2026-12-05T07:54:06+00:00",
+   "runPlaybook_status": 204,
+   "run": "08584051496345195728801339402CU83",
+   "status": "Succeeded",
+   "start": "2026-12-05T07:54:10.962267Z",
+   "end": "2026-12-05T07:54:12.7780808Z",
+   "error_code": null,
+   "actions": [
+    {
+     "action": "Abstract_key_configured",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Benign_close",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Catch",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Close_incident",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_below_threshold",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_failure",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_key_not_configured",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_no_mapping",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Comment_still_running",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_verdict",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Confidence_guard",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Delay_15s",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Fail_the_run",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failed_steps",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failure_lines",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Get_Abstract_insight_id",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Get_verdict",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Has_insight_id",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Label_below_threshold",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Label_verdict",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Malicious_raise_severity",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Poll_until_complete",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Start_verdict_workflow",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Try",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Update_incident_severity",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Verdict_ready",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    }
+   ],
+   "incident_comments_after": [
+    {
+     "created": "2026-12-05T07:52:06.9948179Z",
+     "author": "Comment created from playbook - Abstract-Enrich-Incident",
+     "message": "<h3>Abstract Security - Enrich Incident</h3><p>Abstract events from the last 24 hours: <b>25</b> returned (at most 25). First matches:</p><pre>[{\"id\":\"01m92jyyx1tpjq4zcctva6egjs\",\"@timestamp\":\"2026-12-05T07:51:09.473Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m92jyywe83drcfj3smx78vr0\",\"@timestamp\":\"2026-12-05T07:51:09.454Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m92jyyv64e0k05jphbkkhgv8\",\"@timestamp\":\"2026-12-05T07:51:09.414Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m92jyyq8me46ye60s6zpm2t5\",\"@timestamp\":\"2026-12-05T07:51:09.288Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m92jyyg9pm173nqb3zdzez9e\",\"@timestamp\":\"2026-12-05T07:51:09.065Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m92jyyf7qtk2ts3gf2hmjdg2\",\"@timestamp\":\"2026-12-05T07:51:09.031Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m92jyxn8h2tv4pj6bwabs591\",\"@timestamp\":\"2026-12-05T07:51:08.2Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m92jyxk40n4qf4xpk3z7z7x0\",\"@timestamp\":\"2026-12-05T07:51:08.132Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m92jyxece0rjnrqdchkand8j\",\"@timestamp\":\"2026-12-05T07:51:07.98Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m92jyxdbanphdz5kpxpy4337\",\"@timestamp\":\"2026-12-05T07:51:07.947Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"severity\":null,\"source_ipv4\":null,\"dest_ipv4\":null,\"user_name\":null},{\"id\":\"01m92jyxd323py500c5eskdhc7\",\"@timestamp\":\"2026-12-05T07:51:07.939Z\",\"product\":\"Abstract Platform\",\"vendor\":\"Abstract Security\",\"message\":\"Integration execution history stats updated.\",\"</pre>"
+    },
+    {
+     "created": "2026-12-05T07:54:12.3086078Z",
+     "author": "Comment created from playbook - Abstract-Verdict",
+     "message": "<p><b>Abstract Security - ASTRO Verdict</b> ran, but no <code>AbstractInsightId</code> custom detail was found on this incident's alerts, so no verdict was requested. The Abstract Security - Finding rule maps it; map it on other rules to use this playbook with them.</p>"
+    }
+   ],
+   "incident_after": {
+    "severity": "Medium",
+    "status": "New",
+    "classification": null,
+    "classificationReason": null,
+    "classificationComment": null
+   }
+  }
+ ]
+}

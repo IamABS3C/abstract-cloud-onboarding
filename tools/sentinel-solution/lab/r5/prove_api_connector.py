@@ -19,6 +19,7 @@ LOC = "eastus"
 VA, BASE = "k5ZkaL1zrx", "https://api.abstractsecurity.app"
 LOG = Path(__file__).resolve().parent / "created-objects.md"
 PAGING = False
+ZERO_BASED = None   # --zero-based true|false overrides the shipped paging block's zeroBasedIndexing
 
 
 def az(*a, check=True):
@@ -75,12 +76,14 @@ def connect(rg, window):
     try:
         for k in (["rules"] if PAGING else api.REQUESTS):
             p = api.poller(k, window)
-            if PAGING:   # the paging probe: rules in pages of 500 instead of one call of 1000
+            if PAGING:   # the paging probe as of evidence 363 (name order, zero-based by default): kept to reproduce the old failure
                 p["properties"]["request"]["queryParameters"] = {"sort_by": "name", "sort_order": "ASC"}
                 p["properties"]["paging"] = {"pagingType": "CountBasedPaging", "pageNumberParaName": "page_number", "pageSize": 500,
                                              "pageSizeParameterName": "page_size"}
                 # attempt 1 also set totalResultsJsonPath $.total_count and pageNumberJsonPath $.page_number: refused at create,
                 # "Missing PageCountPath from config" (RES40002); the Abstract API returns no page count.
+            if ZERO_BASED is not None and "paging" in p["properties"]:   # one change per test: flip zeroBasedIndexing only
+                p["properties"]["paging"]["zeroBasedIndexing"] = ZERO_BASED
             text = json.dumps(p["properties"])
             text = (text.replace("[[parameters('apiKey')]", key).replace("[[parameters('vendorAccountId')]", VA)
                     .replace("[[concat(parameters('baseUrl'), '", BASE).replace("')]\"", "\"")
@@ -133,6 +136,7 @@ def api_totals():
         with urllib.request.urlopen(req, timeout=120) as r:
             return json.loads(r.read())
     return {"insights_total_count": get("/v1/insights/?page_size=1")["metadata"]["total_count"],
+            "insights_newest_1000_distinct": len({i["id"] for i in get("/v1/insights/?page_size=1000&sort=-created_at")["insights"]}),
             "rules_total_count": get("/v3/rules/?page_size=1")["total_count"]}
 
 
@@ -149,6 +153,8 @@ if __name__ == "__main__":
         setup(rg)
     elif cmd == "connect":
         PAGING = "--paging" in sys.argv
+        if "--zero-based" in sys.argv:
+            ZERO_BASED = sys.argv[sys.argv.index("--zero-based") + 1] == "true"
         w = int(sys.argv[sys.argv.index("--window") + 1]) if "--window" in sys.argv else None
         connect(rg, w)
     elif cmd == "count":

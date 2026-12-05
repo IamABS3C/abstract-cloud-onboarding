@@ -55,7 +55,7 @@ function Get-AbsItemParameters {
             { $_ -in 'mainRuleName', 'dataCollectionRuleName' } { $val = $s.intake.dataCollectionRuleName }
             'abstractVendorAccountId' { $val = $s.abstract.vendorAccountId }
             'abstractBaseUrl' { $val = $s.abstract.baseUrl }
-            'keyVaultSecretUri' { if ($s.keyVault.name) { $val = "https://$($s.keyVault.name).vault.azure.net/secrets/$($s.keyVault.apiKeySecretName)" } }
+            'keyVaultSecretUri' { if ($s.keyVault.name) { $val = Get-AbsPlaybookKeyUri } }
             'lookbackHours' { $val = [int]$s.playbooks.lookbackHours }
             'enableRule' { $val = [bool]$s.content.enableRules }
             'destinationName' { $val = $s.abstract.destinationName }
@@ -216,4 +216,19 @@ function Remove-AbsTemplateItem {
     Add-AbsStep $Item.section $Item.id 'remove' $res "$($present.Count - $failed) of $($present.Count) deleted"
     if (-not $failed) { Write-AbsOk "Removed $($Item.label): $($present.Count) resource(s)" }
     return (-not $failed)
+}
+
+function Get-AbsPlaybookKeyUri {
+    # The secret URI a playbook piece takes. The piece reads the key through a Key Vault reference at deployment time, so a
+    # vault that lacks the secret, or has Azure Resource Manager for template deployment off, would fail the whole install.
+    # Then the URI is left empty: the playbook installs and only comments that no key is set, and this says how to fix it.
+    [CmdletBinding()]
+    [OutputType([string])]
+    param()
+    $s = $script:S.Settings
+    $v = Get-AbsArm "$(Get-AbsVaultPath)?api-version=2023-07-01"
+    if (-not $v) { Write-AbsCheck "Key Vault $($s.keyVault.name) is not in $($s.resourceGroup): the playbooks install without the API key. Install the Key Vault item, then update the playbooks."; return '' }
+    if (-not $v.properties.enabledForTemplateDeployment) { Write-AbsCheck "Key Vault $($v.name) has Azure Resource Manager for template deployment off: the playbooks install without the API key. Turn it on (Access configuration), then update the playbooks."; return '' }
+    if (-not (Get-AbsArm "$(Get-AbsVaultPath)/secrets/$($s.keyVault.apiKeySecretName)?api-version=2023-07-01")) { Write-AbsCheck "Key Vault $($v.name) has no secret $($s.keyVault.apiKeySecretName): the playbooks install without the API key. Store it (8. Abstract, Abstract API key), then update the playbooks."; return '' }
+    return "https://$($s.keyVault.name).vault.azure.net/secrets/$($s.keyVault.apiKeySecretName)"
 }

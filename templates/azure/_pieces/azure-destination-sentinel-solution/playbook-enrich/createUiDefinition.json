@@ -64,7 +64,7 @@
             "name": "secretUri",
             "type": "Microsoft.Common.TextBox",
             "label": "Key Vault secret URI of the Abstract API key (optional)",
-            "toolTip": "Takes the URI of the secret that holds the key, for example https://<vault>.vault.azure.net/secrets/abstract-api-key?api-version=7.4. The playbook calls Abstract when it is set, but never reads the secret: put the key on its Abstract connection too. Empty, a run adds a comment that no key is set.",
+            "toolTip": "Takes the URI of the secret that holds the key, for example https://<vault>.vault.azure.net/secrets/abstract-api-key?api-version=7.4. The vault must be in this resource group with Azure Resource Manager for template deployment on; the deployment then sets the key on the playbook's Abstract connection from it. Empty keeps the URI the installed playbook has, or, on a new install, leaves the key for later.",
             "defaultValue": "",
             "constraints": {
               "required": false,
@@ -114,6 +114,13 @@
             }
           },
           {
+            "name": "grantRoles",
+            "type": "Microsoft.Common.CheckBox",
+            "label": "Grant the playbook's roles",
+            "toolTip": "Grants the playbook's managed identity Microsoft Sentinel Responder on the workspace and, with a secret URI, Key Vault Secrets User on that secret. It needs Owner or User Access Administrator. Clear it when the identity already holds them, because a second assignment fails with RoleAssignmentExists.",
+            "defaultValue": true
+          },
+          {
             "name": "baseUrl",
             "type": "Microsoft.Common.TextBox",
             "label": "Abstract API address",
@@ -138,6 +145,7 @@
       "abstractApiKey": "[coalesce(steps('options').apiKey, '')]",
       "lookbackHours": "[coalesce(steps('options').pbNow.properties.parameters.lookbackHours.value, 24)]",
       "keepAbstractConnections": "[and(empty(coalesce(steps('options').apiKey, '')), not(empty(coalesce(steps('options').connNow.name, ''))))]",
+      "grantPlaybookRoles": "[steps('options').grantRoles]",
       "abstractBaseUrl": "[steps('options').baseUrl]"
     }
   }
