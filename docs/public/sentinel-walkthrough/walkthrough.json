@@ -4114,7 +4114,11 @@
       "screenshots": [
         {
           "path": "sentinel-walkthrough-src/contenthub-installed.webp",
-          "caption": "Content hub filtered to Installed: the Abstract package and the Microsoft solutions installed beside it."
+          "caption": "Content hub: the Abstract package and the Microsoft solutions installed beside it, each marked Installed."
+        },
+        {
+          "path": "sentinel-walkthrough-src/contenthub-abstract.webp",
+          "caption": "The Abstract package's detail pane in Content hub: provider and support Abstract Security, its version and what it holds: 6 analytics rules, 1 data connector, 4 hunting queries, 1 parser, 3 playbooks and 1 workbook."
         },
         {
           "path": "sentinel-walkthrough-src/contenthub-cef-details.webp",
@@ -4131,7 +4135,7 @@
       ],
       "screenshot": {
         "path": "sentinel-walkthrough-src/contenthub-installed.webp",
-        "caption": "Content hub filtered to Installed: the Abstract package and the Microsoft solutions installed beside it."
+        "caption": "Content hub: the Abstract package and the Microsoft solutions installed beside it, each marked Installed."
       },
       "needs_by_method": {},
       "template_does": {
@@ -5291,11 +5295,11 @@
       "screenshots": [
         {
           "path": "sentinel-manual/shots/content-rules.webp",
-          "caption": "Analytics: the six Abstract rules, installed and Disabled."
+          "caption": "Analytics: the six Abstract rules, installed. This lab turned them on; a rule created by hand starts Disabled."
         },
         {
           "path": "sentinel-walkthrough-src/analytics-active-rules.webp",
-          "caption": "Analytics › Active rules in the Defender portal: the six Abstract rules, switched on."
+          "caption": "Analytics › Active rules: the six Abstract Security rules, switched on."
         },
         {
           "path": "sentinel-walkthrough-src/analytics-rule-detail.webp",
@@ -5303,13 +5307,13 @@
         },
         {
           "path": "sentinel-walkthrough-src/analytics-rule-templates.webp",
-          "caption": "Analytics › Rule templates: the templates of the installed Content hub solutions."
+          "caption": "Analytics › Rule templates filtered to Abstract: the six templates, each marked IN USE."
         }
       ],
       "advanced": "<div class=\"tblwrap\"><table class=\"kv\"><thead><tr><th>Rule</th><th>File</th></tr></thead><tbody><tr><td>Abstract Security - High or Critical event</td><td><code>rule-high-or-critical.json</code></td></tr><tr><td>Abstract Security - Repeated auth failures followed by success</td><td><code>rule-repeated-auth-failures.json</code></td></tr><tr><td>Abstract Security - Finding</td><td><code>rule-finding.json</code></td></tr><tr><td>Abstract Security - Data stopped arriving</td><td><code>rule-data-stopped.json</code></td></tr><tr><td>Abstract Security - New source seen</td><td><code>rule-new-source.json</code></td></tr><tr><td>Abstract Security - Ingestion errors</td><td><code>rule-ingestion-errors.json</code></td></tr></tbody></table></div><p>On a tenant whose Microsoft Sentinel has moved to the Defender portal, Workbooks open there under Dashboards &amp; reports › Workbooks, and Analytics under Investigation &amp; response › Detection › Analytics (<a href=\"https://learn.microsoft.com/en-us/azure/sentinel/microsoft-sentinel-defender-portal\">Microsoft Sentinel in the Microsoft Defender portal</a>).</p>",
       "screenshot": {
         "path": "sentinel-manual/shots/content-rules.webp",
-        "caption": "Analytics: the six Abstract rules, installed and Disabled."
+        "caption": "Analytics: the six Abstract rules, installed. This lab turned them on; a rule created by hand starts Disabled."
       },
       "needs_by_method": {},
       "template_does": null,
@@ -5420,8 +5424,16 @@
         "deployHuntingQueries"
       ],
       "advanced": "",
-      "screenshots": [],
-      "screenshot": null,
+      "screenshots": [
+        {
+          "path": "sentinel-walkthrough-src/hunting-queries.webp",
+          "caption": "Hunting › Queries filtered to Abstract: the four Abstract Security hunting queries. Hunting lists each one twice, the installed query and its Content hub template."
+        }
+      ],
+      "screenshot": {
+        "path": "sentinel-walkthrough-src/hunting-queries.webp",
+        "caption": "Hunting › Queries filtered to Abstract: the four Abstract Security hunting queries. Hunting lists each one twice, the installed query and its Content hub template."
+      },
       "needs_by_method": {},
       "template_does": null,
       "done_when": {
@@ -5639,11 +5651,11 @@
       "screenshots": [
         {
           "path": "sentinel-walkthrough-src/connector-list.webp",
-          "caption": "Data connectors: the Abstract tile first, connected."
+          "caption": "Data connectors: the Abstract Security tile first, connected."
         },
         {
           "path": "sentinel-walkthrough-src/connector-abstract-pane.webp",
-          "caption": "The Abstract tile's side pane."
+          "caption": "The Abstract Security tile's side pane: Connected, the last log received and the rows received."
         },
         {
           "path": "sentinel-walkthrough-src/connector-abstract.webp",
@@ -5652,7 +5664,7 @@
       ],
       "screenshot": {
         "path": "sentinel-walkthrough-src/connector-list.webp",
-        "caption": "Data connectors: the Abstract tile first, connected."
+        "caption": "Data connectors: the Abstract Security tile first, connected."
       },
       "needs_by_method": {},
       "template_does": null,
@@ -5763,13 +5775,13 @@
       "screenshots": [
         {
           "path": "sentinel-manual/shots/content-automation.webp",
-          "caption": "Automation: the tag rule at order 1, from the Azure CLI or PowerShell tab."
+          "caption": "Automation: the label rule Abstract Security - Label Abstract incidents at order 1, enabled."
         }
       ],
       "advanced": "<p>The file ships switched off. To switch it on, set <code>triggeringLogic.isEnabled</code> to <code>true</code> in the file before running the block, or turn it on under Automation.</p>",
       "screenshot": {
         "path": "sentinel-manual/shots/content-automation.webp",
-        "caption": "Automation: the tag rule at order 1, from the Azure CLI or PowerShell tab."
+        "caption": "Automation: the label rule Abstract Security - Label Abstract incidents at order 1, enabled."
       },
       "needs_by_method": {},
       "template_does": null,
@@ -5908,8 +5920,20 @@
         "grantPlaybookRoles"
       ],
       "advanced": "<p>With the Abstract API key in Key Vault, also give each playbook's identity <b>Key Vault Secrets User</b> on that secret, and set the secret's URI, ending in <code>?api-version=7.4</code>, in place of <code>&lt;secret-uri-or-empty&gt;</code>. With it empty the playbooks still run and add an incident comment saying the key is not configured.</p><p>A new role can take a few minutes to apply. If Azure answers RoleAssignmentExists, the role is already there.</p><div class=\"tblwrap\"><table class=\"kv\"><thead><tr><th>Role</th><th>Who gets it</th><th>Where</th></tr></thead><tbody><tr><td>Microsoft Sentinel Automation Contributor</td><td>Azure Security Insights (Sentinel's own app)</td><td>The playbooks' resource group</td></tr><tr><td>Microsoft Sentinel Responder</td><td>Each playbook's managed identity</td><td>The workspace</td></tr><tr><td>Key Vault Secrets User</td><td>Each playbook's managed identity, when the Abstract API key is in Key Vault</td><td>That secret only</td></tr></tbody></table></div><p>lookbackHours is 24 in playbook-Abstract-Enrich-Incident.workflow.json (parameters.lookbackHours.value); enableAutomationRules: set .properties.triggeringLogic.isEnabled to true in the two automation files before the PUT. In the lab run the RunPlaybook automation rules were accepted right after the Azure Security Insights grant; keep the 10-minute wait anyway.</p><p>Without Microsoft Sentinel Automation Contributor for Azure Security Insights the automation rules fail with &#x27;Missing required permissions for Microsoft Sentinel on the playbook resource&#x27;. Allow about 10 minutes after granting it.</p><p>With no key (keyVaultSecretUri empty) the playbooks still run and add an incident comment saying the key is not configured; they still need Microsoft Sentinel Responder.</p><p>Azure refuses a second assignment of a role an identity already holds on a scope (RoleAssignmentExists): skip a grant that exists.</p><p>The connection body uses the public-cloud Key Vault audience https://vault.azure.net (the template derives it from environment()).</p><p>Learn still marks managed-identity authentication for the Microsoft Sentinel connector as preview.</p>",
-      "screenshots": [],
-      "screenshot": null,
+      "screenshots": [
+        {
+          "path": "sentinel-walkthrough-src/playbooks-logic-apps.webp",
+          "caption": "Logic apps in the resource group: the three playbooks, Abstract-Enrich-Incident, Abstract-Tune-At-Source and Abstract-Verdict, enabled."
+        },
+        {
+          "path": "sentinel-walkthrough-src/playbook-run-history.webp",
+          "caption": "Abstract-Verdict › Run history: a run on an incident, Succeeded."
+        }
+      ],
+      "screenshot": {
+        "path": "sentinel-walkthrough-src/playbooks-logic-apps.webp",
+        "caption": "Logic apps in the resource group: the three playbooks, Abstract-Enrich-Incident, Abstract-Tune-At-Source and Abstract-Verdict, enabled."
+      },
       "needs_by_method": {},
       "template_does": null,
       "done_when": {
@@ -6675,8 +6699,8 @@
         "__ABSTRACT_NATIVE_VENDORS__": "parserNativeVendors",
         "__ABSTRACT_READ_ASIM__": "parserReadsAsim"
       },
-      "sha256": "c77053e8a0f1e414f4fd2aa3f256081e5128b20092d143ff906b617034f46ab8",
-      "bytes": 16164,
+      "sha256": "bc71c12c3d319602be0532c9480b040da3520ca80cdfe050b4ff35bfb8183bac",
+      "bytes": 16181,
       "shell_placeholders": [],
       "used_by": [
         "content-parser"
@@ -6690,8 +6714,8 @@
         "cli": "Read by the saved-search body Abstract_DailyValueSummary.savedsearch.json"
       },
       "generated_from": "tools/sentinel_playbook/manual_steps.py build_downloads()",
-      "sha256": "0821d3816e414716bc9f271ce8d8092d77d44d65380599e530448faec83616fa",
-      "bytes": 1576,
+      "sha256": "21fe7b780be52864b721df74f5aa8a06327fca2fd2d175eaa749a3ad51bce76d",
+      "bytes": 1594,
       "shell_placeholders": [],
       "used_by": [
         "content-hunting"
@@ -6705,8 +6729,8 @@
         "cli": "az rest --method put --url \"$ARM$WS_ID/savedSearches/Abstract_DailyValueSummary?api-version=2022-10-01\" --body @\"$DL/Abstract_DailyValueSummary.savedsearch.json\""
       },
       "generated_from": "tools/sentinel_playbook/manual_steps.py build_downloads()",
-      "sha256": "d7b8063c92a1ebf90258564a387c56efd70255b414e6bb39bc8c316d7ef24d36",
-      "bytes": 2030,
+      "sha256": "73b9b5f13ca21be1ff23a1e190aed0f12d7b66a7ef32d2411a62e826a870dbb9",
+      "bytes": 2048,
       "shell_placeholders": [],
       "used_by": [
         "content-hunting"
@@ -6783,8 +6807,8 @@
       "page_fills": {
         "__ABSTRACT_NATIVE_VENDORS__": "enabledNativeVendors"
       },
-      "sha256": "13d1716f72d0d2b8143bc0e9d98e6b8ef27f2eff1fa6e3893eab8b971a63b10a",
-      "bytes": 7216,
+      "sha256": "edf3746bb6273a2491f059fc0866730a1506a129a6c3b240b6b9c3a6ab4498be",
+      "bytes": 7228,
       "shell_placeholders": [],
       "used_by": [
         "content-hunting"
@@ -6801,8 +6825,8 @@
       "page_fills": {
         "__ABSTRACT_NATIVE_VENDORS__": "enabledNativeVendors"
       },
-      "sha256": "300b3e3ba7d3fe5bda30b64c216612b515672355f29b8eb96409def210ce9111",
-      "bytes": 7990,
+      "sha256": "42eaca25b83755e75b3db0a16c231c7295791597fc506ea6d4f7aad3a55916d4",
+      "bytes": 8002,
       "shell_placeholders": [],
       "used_by": [
         "content-hunting"
@@ -7296,8 +7320,8 @@
         "cli": "az deployment group create --template-file azuredeploy.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json, byte for byte (built from main.bicep)",
-      "sha256": "ff9dc9d821d7656dbfa1adbfdb08b7eb51d98ec42040f4a2b3692a53460da3be",
-      "bytes": 1221456,
+      "sha256": "263f61d1fc39319e83d53d7bf0bb4c275ac83c344b760c4119a4414f45451007",
+      "bytes": 1221571,
       "shell_placeholders": [],
       "used_by": [
         "get-template"
@@ -7846,8 +7870,8 @@
       "page_sets": {
         "properties.enabled": "'data-stopped' in options.enabledAnalyticsRules"
       },
-      "sha256": "7bd116614e3c965fd95b5b8a40c0bad2da4c73d699a68ab6cebe227439252caf",
-      "bytes": 8984,
+      "sha256": "33ec03160321e4244b169212cca2f510ac41a16b4f20e1d2acacb33c93cee939",
+      "bytes": 9000,
       "shell_placeholders": [],
       "used_by": [
         "content-rules"
@@ -7867,8 +7891,8 @@
       "page_sets": {
         "properties.enabled": "'finding' in options.enabledAnalyticsRules"
       },
-      "sha256": "ea34b455336689eb5587fbe1095a9e2dab375c7d847fb91aed7b5185b9096e09",
-      "bytes": 3316,
+      "sha256": "3c05cc30bcb95fbfd02b5a5b54fed3c105feba814e23b6fb3eff002cd1217339",
+      "bytes": 3317,
       "shell_placeholders": [],
       "used_by": [
         "content-rules"
@@ -7888,8 +7912,8 @@
       "page_sets": {
         "properties.enabled": "'high-or-critical' in options.enabledAnalyticsRules"
       },
-      "sha256": "78f561f5b6b4603ced85a11916a955929cd326b6f324f728d851bcff16fd7989",
-      "bytes": 6302,
+      "sha256": "1de8432814eb83f40d40d05f34c83567ed6cfdde0519dc68b42b5176ab97d6e9",
+      "bytes": 6312,
       "shell_placeholders": [],
       "used_by": [
         "content-rules"
@@ -7906,7 +7930,7 @@
       "page_sets": {
         "properties.enabled": "'ingestion-errors' in options.enabledAnalyticsRules"
       },
-      "sha256": "7f1095a0e6817e2f660b63bd4f2ef0c872a52f6fd98ecd4204d0f9adaaca1b20",
+      "sha256": "a269de58a81f99812d8a71b02ce35348fef4f3f43f1b7c5fccb71bd7128ad0a0",
       "bytes": 2948,
       "shell_placeholders": [],
       "used_by": [
@@ -7927,8 +7951,8 @@
       "page_sets": {
         "properties.enabled": "'new-source' in options.enabledAnalyticsRules"
       },
-      "sha256": "8f4b0e7e611a2416f6957dde920a3cd46ec235438cafb9cb5dc9b4aa25881620",
-      "bytes": 8639,
+      "sha256": "d27c88c3f58ce907c3c2f8d72c92fab36f07e455cce51658343adeb1316433fb",
+      "bytes": 8658,
       "shell_placeholders": [],
       "used_by": [
         "content-rules"
@@ -7948,8 +7972,8 @@
       "page_sets": {
         "properties.enabled": "'repeated-auth-failures' in options.enabledAnalyticsRules"
       },
-      "sha256": "c87d13956dbbf9ab31b66672be15e075b5bd5c65be6311862578983f8ce1ccd4",
-      "bytes": 5837,
+      "sha256": "f9b8831ae5ad233ebd615dcecdbcfa14a351423ad45394255d15b421b5da5a9b",
+      "bytes": 5840,
       "shell_placeholders": [],
       "used_by": [
         "content-rules"

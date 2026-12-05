@@ -1,0 +1,381 @@
+{
+ "what": "Round 4: the ASTRO Verdict playbook's confidence-0 guard proven apart from the threshold. Threshold set to 1 on the scratch playbook (group abs-r4-shots-1205, branch template, evidence 246); lab incident carrying AbstractInsightId T608WA59Nz, an ACME insight with no events that the coordinator created with Matt's approval and that is kept by request.",
+ "lab_rule_T608WA59Nz": {
+  "at": "2026-12-05T02:59:00+00:00",
+  "status": 201,
+  "rule_id": "5780b778-1e01-5f66-82c6-a98e8ba65bff",
+  "query": "print AbstractInsightId = 'T608WA59Nz', SrcIpAddr = '203.0.113.77', EventProduct = 'Round 4 playbook lab', Title = 'Round 4 playbook lab incident T608WA59Nz'",
+  "frequency": "PT5M",
+  "custom_details": [
+   "AbstractInsightId",
+   "SrcIpAddr",
+   "EventProduct"
+  ]
+ },
+ "incident_T608WA59Nz": {
+  "at": "2026-12-05T03:00:35+00:00",
+  "insight": "T608WA59Nz",
+  "id": "2afd1fae-853e-4d56-b2f5-e7959b9c10c4",
+  "number": 33,
+  "title": "Round 4 playbook lab T608WA59Nz (scratch, deleted with its resource group)",
+  "created": "2026-12-05T03:00:06.8766667Z"
+ },
+ "parameter_changes": [
+  {
+   "at": "2026-12-05T03:00:50+00:00",
+   "playbook": "Abstract-Verdict",
+   "parameter": "verdictConfidenceThreshold",
+   "from": 80,
+   "to": 1,
+   "status": 200
+  },
+  {
+   "at": "2026-12-05T03:02:52+00:00",
+   "playbook": "Abstract-Verdict",
+   "parameter": "verdictConfidenceThreshold",
+   "from": 1,
+   "to": 0,
+   "status": 200
+  },
+  {
+   "at": "2026-12-05T03:03:48+00:00",
+   "playbook": "Abstract-Verdict",
+   "parameter": "verdictConfidenceThreshold",
+   "from": 0,
+   "to": 80,
+   "status": 200
+  }
+ ],
+ "runs": [
+  {
+   "case": "confidence 0 at threshold 1: ACME insight T608WA59Nz (no events, created by the coordinator, kept by request)",
+   "playbook": "Abstract-Verdict",
+   "requested": "2026-12-05T03:00:53+00:00",
+   "runPlaybook_status": 204,
+   "run": "08584051672277797794896624757CU62",
+   "status": "Succeeded",
+   "start": "2026-12-05T03:00:57.7019202Z",
+   "end": "2026-12-05T03:01:19.8058157Z",
+   "error_code": null,
+   "actions": [
+    {
+     "action": "Abstract_key_configured",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Benign_close",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Catch",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Close_incident",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_below_threshold",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Comment_failure",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_key_not_configured",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_no_mapping",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_still_running",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_verdict",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Confidence_guard",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Delay_15s",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Fail_the_run",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failed_steps",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failure_lines",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Get_Abstract_insight_id",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Get_verdict",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Has_insight_id",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Label_below_threshold",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Label_verdict",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Malicious_raise_severity",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Poll_until_complete",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Start_verdict_workflow",
+     "status": "Succeeded",
+     "code": "Accepted"
+    },
+    {
+     "action": "Try",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Update_incident_severity",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Verdict_ready",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    }
+   ],
+   "incident_comments_after": [
+    {
+     "created": "2026-12-05T03:01:17.856265Z",
+     "author": "Comment created from playbook - Abstract-Verdict",
+     "message": "<p><b>Abstract Security - ASTRO Verdict</b>: ASTRO answered <b>Non-Actionable</b> at <b>0%</b> confidence, below the 1% threshold (a confidence of 0 is never acted on). No verdict was recorded and the incident was not changed. Abstract insight T608WA59Nz.</p>"
+    }
+   ],
+   "incident_after": {
+    "severity": "Medium",
+    "status": "New",
+    "classification": null,
+    "classificationReason": null,
+    "classificationComment": null
+   }
+  },
+  {
+   "case": "confidence 0 at threshold 0 (set on the Logic App directly; the template's minValue is 1): only the > 0 guard can stop it",
+   "playbook": "Abstract-Verdict",
+   "requested": "2026-12-05T03:02:54+00:00",
+   "runPlaybook_status": 204,
+   "run": "08584051671047311315907190809CU47",
+   "status": "Succeeded",
+   "start": "2026-12-05T03:03:00.7504348Z",
+   "end": "2026-12-05T03:03:21.4875927Z",
+   "error_code": null,
+   "actions": [
+    {
+     "action": "Abstract_key_configured",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Benign_close",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Catch",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Close_incident",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_below_threshold",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Comment_failure",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_key_not_configured",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_no_mapping",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_still_running",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_verdict",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Confidence_guard",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Delay_15s",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Fail_the_run",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failed_steps",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failure_lines",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Get_Abstract_insight_id",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Get_verdict",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Has_insight_id",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Label_below_threshold",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Label_verdict",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Malicious_raise_severity",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Poll_until_complete",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Start_verdict_workflow",
+     "status": "Succeeded",
+     "code": "Accepted"
+    },
+    {
+     "action": "Try",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Update_incident_severity",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Verdict_ready",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    }
+   ],
+   "incident_comments_after": [
+    {
+     "created": "2026-12-05T03:01:17.856265Z",
+     "author": "Comment created from playbook - Abstract-Verdict",
+     "message": "<p><b>Abstract Security - ASTRO Verdict</b>: ASTRO answered <b>Non-Actionable</b> at <b>0%</b> confidence, below the 1% threshold (a confidence of 0 is never acted on). No verdict was recorded and the incident was not changed. Abstract insight T608WA59Nz.</p>"
+    },
+    {
+     "created": "2026-12-05T03:03:19.9686055Z",
+     "author": "Comment created from playbook - Abstract-Verdict",
+     "message": "<p><b>Abstract Security - ASTRO Verdict</b>: ASTRO answered <b>Non-Actionable</b> at <b>0%</b> confidence, below the 0% threshold (a confidence of 0 is never acted on). No verdict was recorded and the incident was not changed. Abstract insight T608WA59Nz.</p>"
+    }
+   ],
+   "incident_after": {
+    "severity": "Medium",
+    "status": "New",
+    "classification": null,
+    "classificationReason": null,
+    "classificationComment": null
+   }
+  }
+ ],
+ "incident_labels_after": [
+  "Abstract verdict: below threshold"
+ ],
+ "stored_verdict_after_raw": "404 {  \"detail\": \"Verdict not found\" } ",
+ "findings": [
+  "Threshold 1 (as asked): ASTRO answered Non-Actionable at 0%. Comment_below_threshold and Label_below_threshold ran; severity stayed Medium, status New. At threshold 1 both conditions reject a 0 (0 > 0 and 0 >= 1 are both false), so this run alone does not separate them.",
+  "Threshold 0, set on the scratch Logic App's parameter directly (the template's minValue is 1, so no deployment can set it): 0 >= 0 is true, so only greater(confidence, 0) can stop the act branch. It did: again only the below-threshold comment and label ran, and the incident is unchanged (Medium, New). This is the run that proves the > 0 guard on its own.",
+  "In that threshold-0 run the comment reads 'below the 0% threshold'; that wording is only reachable with a threshold the template forbids.",
+  "The workflow stored no verdict for T608WA59Nz: GET /v1/insights/T608WA59Nz/verdict still 404 'Verdict not found' after the runs.",
+  "Threshold restored to 80 afterwards. With evidence 241 (act at 85 and 90, below threshold at 100), every branch of the guard is proven live."
+ ]
+}

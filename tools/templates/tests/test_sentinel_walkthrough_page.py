@@ -596,6 +596,9 @@ PS_REMOVED = {   # pieces of PowerShell sentences, rows and Done whens split off
     "The read-only Sentinel inventory kit's script, which the by-hand discovery step runs as you.",
 }
 REWORDED = {   # old fragment -> the new one: only the pointer changed
+    # round 4: the manual-guide picture was retaken on a lab whose rules were turned on
+    "Analytics: the six Abstract rules, installed and Disabled.":
+        "Analytics: the six Abstract rules, installed.",
     # round 4: running a playbook by hand also needs the role (Sentinel refused runPlaybook without it, lab evidence 241)
     "Only when the playbook automation rules are installed. Grant it about ten minutes before the deployment.":
         "When the playbook automation rules are installed, and to run a playbook on an incident by hand (without it Sentinel answers 'Missing required permissions for Microsoft Sentinel on the playbook resource'). Grant it about ten minutes before the deployment.",

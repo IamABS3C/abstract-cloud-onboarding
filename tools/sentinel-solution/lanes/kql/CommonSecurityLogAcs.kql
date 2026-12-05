@@ -1,6 +1,6 @@
 // outputStream: Microsoft-CommonSecurityLog
 // Non-CEF firewalls whose Microsoft content reads CommonSecurityLog: ACS fields into CSL columns, with the
-// exact DeviceVendor / DeviceProduct strings that content matches. A CEF line belongs to the CEF lane.
+// exact DeviceVendor / DeviceProduct strings that content matches. A CEF line belongs to the CEF route.
 source
 | where tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding'
 | extend _raw = tostring(event.original), _v = tolower(vendor), _p = tolower(product)

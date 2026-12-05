@@ -36,10 +36,9 @@ def verify_checklist(ctx: Ctx) -> str:
     items = [
         gstep("verify-s1", "1", "The connector page shows Connected", "Your Sentinel administrator",
               ("Microsoft Defender portal", "Microsoft Sentinel", "Configuration", "Data connectors"),
-              "<p>Select <b>Abstract Security (Security Data Pipeline)</b>. As its description says, the status counts Abstract "
-              "rows in every table the solution writes. In the lab capture below, Last data received still read -- while the status read "
-              "Connected and the chart showed data.</p>"
-              + figs(fig("ms-connector-abstract", "Data connectors: the Abstract Security connector with status Connected, its description "
+              "<p>Select <b>Abstract Security (Preview)</b>. As its description says, the status counts Abstract "
+              "rows in every table the solution writes.</p>"
+              + figs(fig("ms-connector-abstract", "Data connectors: the Abstract Security connector with status Connected, the last log received, its description "
                                                    "and the Data received chart")),
               "The status reads Connected."),
         gstep("verify-s2", "2", "Rows in AbstractEventLogs_CL", "Your Sentinel administrator",

@@ -1,5 +1,5 @@
 // outputStream: Microsoft-Syslog
-// The syslog-appliances lane: Syslog.kql, plus one step for the line Veeam Backup & Replication writes, which puts an
+// The syslog-appliances route: Syslog.kql, plus one step for the line Veeam Backup & Replication writes, which puts an
 // ISO time in front of <PRI> ("2026-07-25T12:00:00+00:00 <14> vbr-01 Veeam_MP [...]"): the time moves behind the PRI, so
 // HostName, Facility and SeverityLevel come out as for any other line (measured on the first run: HostName "<14>").
 // Pass-through of the syslog line in event.original. Microsoft's syslog parsers read SyslogMessage and
