@@ -268,7 +268,7 @@ def _walk(node):
 
 
 def test_tune_at_source_filter_keeps_every_other_address_and_is_never_duplicated():
-    """A tuning filter KEEPS the events it matches (QA1 proof, lab evidence 242; Sequoia 2026-10-11): a filter written as
+    """A tuning filter KEEPS the events it matches (QA1 proof, lab evidence 242; measured on another tenant, 2026-10-11): a filter written as
     'source IP equals X' makes the rule fire ONLY on X. The playbook must write 'empty, or not equal to X' in the engine's
     own shape, and list the filters first so a retry or a second incident never creates a duplicate."""
     wf = workflow_definitions(content())["Abstract-Tune-At-Source"]

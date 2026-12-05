@@ -2618,5 +2618,6 @@
    "duration": "PT1.6439564S"
   }
  ],
- "template_note": "The template sent was origin/main 1f6e47d (sha256 above, of git show origin/main:<template>). deploy.py hashed the file when the run ended, after the branch had regenerated it, so the hash it first recorded was of the branch file; corrected by hand. deploy.py now hashes the template when it reads it."
+ "template_note": "The template sent was origin/main 1f6e47d (sha256 above, of git show origin/main:<template>). deploy.py hashed the file when the run ended, after the branch had regenerated it, so the hash it first recorded was of the branch file; corrected by hand. deploy.py now hashes the template when it reads it.",
+ "screenshots_note": "No screenshots were captured from this deployment: the AliensFault lab Edge (CDP 9335) had to be relaunched from its copied profile and its sign-in had expired (Okta: \"Unable to sign in\"). The deployment was used for the ASTRO Verdict and Tune at Source runs (evidence 241, 243, 244) and deleted."
 }

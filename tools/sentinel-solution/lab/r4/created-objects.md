@@ -12,3 +12,4 @@
 | 2026-12-04 23:48 | ACME k5ZkaL1zrx | none: the confidence-0 lab insight was not created (the session's permission check refused POST /v1/insights/) | not created |
 | 2026-12-04 23:53 | ACME k5ZkaL1zrx | tuning filter LZm2S4EM9O made by Abstract-Tune-At-Source (branch template) in the live run; applied_rule_count 0 | created |
 | 2026-12-04 23:54 | ACME k5ZkaL1zrx | tuning filter LZm2S4EM9O (DELETE 204; list total 7 -> 6, nanoid absent) | deleted |
+| 2026-12-05 00:01 | Azure lab subscription | scratch group abs-r4-240-1204 with its role grant, lab rules and incidents | deleted (az group exists: false) |
