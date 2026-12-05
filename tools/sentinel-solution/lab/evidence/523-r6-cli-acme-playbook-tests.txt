@@ -1,0 +1,439 @@
+# abstract-sentinel round 6, engine cli, tenant acme (k5ZkaL1zrx), 2026-12-05T19:15:38Z
+# resource group abs-r6-cli-acme-12051704 (scratch), workspace abs-r6-cli-acme-ws
+
+$ abstract-sentinel playbooks test --playbook Abstract-Enrich-Incident --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T191540Z.log
+
+Preview (what-if)
+  Create  analytics rule 'abstract-sentinel test 20261205191549' (every 5 minutes, a print query, no data needed) that raises one incident
+  Run     Abstract-Enrich-Incident on that incident (Sentinel runPlaybook)
+  Close   the incident (Undetermined), then delete the test rule
+
+About to change: test Abstract-Enrich-Incident on a test incident
+  Waiting for the incident (the rule runs every 5 minutes; up to 20 minutes).
+  OK     Incident 8: abstract-sentinel test 20261205191549
+
+Run history: Abstract-Enrich-Incident run 08584051086370851221195942129CU77
+  status Succeeded, started 12/5/2026 7:17:28 PM, ended 12/5/2026 7:17:32 PM
+    Abstract_key_configured                            Succeeded
+    Add_comment_to_incident                            Succeeded
+    Catch                                              Skipped
+    Comment_failure                                    Skipped
+    Comment_key_not_configured                         Skipped
+    Compute_window                                     Succeeded
+    Fail_the_run                                       Skipped
+    Failed_steps                                       Skipped
+    Failure_lines                                      Skipped
+    Search_Abstract_events                             Succeeded
+    Try                                                Succeeded
+  incident comments after the run: 1
+  OK     Closed incident 8
+  OK     Deleted the test rule
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T191540Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T191540Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "playbooks test",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T19:17:45.3495380Z",
+   "section": "playbooks",
+   "item": "playbook-test",
+   "action": "run",
+   "result": "ok",
+   "detail": "Abstract-Enrich-Incident run 08584051086370851221195942129CU77: Succeeded; 11 actions; incident 8"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T19:15:51.2037870Z",
+   "where": "azure",
+   "kind": "alertRule",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme-ws/providers/Microsoft.SecurityInsights/alertRules/b35146b6-10b1-432b-a76f-6574eab06546",
+   "name": "abstract-sentinel test 20261205191549"
+  }
+ ],
+ "removed": [
+  {
+   "time": "2026-12-05T19:17:47.1401100Z",
+   "where": "azure",
+   "kind": "alertRule",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme-ws/providers/Microsoft.SecurityInsights/alertRules/b35146b6-10b1-432b-a76f-6574eab06546"
+  }
+ ]
+}
+# abstract-sentinel round 6, engine cli, tenant acme (k5ZkaL1zrx), 2026-12-05T19:17:48Z
+# resource group abs-r6-cli-acme-12051704 (scratch), workspace abs-r6-cli-acme-ws
+
+$ abstract-sentinel playbooks test --playbook Abstract-Verdict --insight 7UC6Ef8Pc9 --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T191754Z.log
+
+Preview (what-if)
+  Create  analytics rule 'abstract-sentinel test 20261205191816' (every 5 minutes, a print query, no data needed) that raises one incident
+  Run     Abstract-Verdict on that incident (Sentinel runPlaybook)
+  Close   the incident (Undetermined), then delete the test rule
+
+About to change: test Abstract-Verdict on a test incident
+  Waiting for the incident (the rule runs every 5 minutes; up to 20 minutes).
+  OK     Incident 9: abstract-sentinel test 20261205191816
+
+Run history: Abstract-Verdict run 08584051084909460815827085831CU49
+  status Succeeded, started 12/5/2026 7:19:54 PM, ended 12/5/2026 7:19:56 PM
+    Abstract_key_configured                            Succeeded
+    Benign_close                                       Skipped
+    Catch                                              Skipped
+    Close_incident                                     Skipped
+    Comment_below_threshold                            Skipped
+    Comment_failure                                    Skipped
+    Comment_key_not_configured                         Skipped
+    Comment_no_mapping                                 Succeeded
+    Comment_still_running                              Skipped
+    Comment_verdict                                    Skipped
+    Confidence_guard                                   Skipped
+    Delay_15s                                          Skipped
+    Fail_the_run                                       Skipped
+    Failed_steps                                       Skipped
+    Failure_lines                                      Skipped
+    Get_Abstract_insight_id                            Succeeded
+    Get_verdict                                        Skipped
+    Has_insight_id                                     Succeeded
+    Label_below_threshold                              Skipped
+    Label_verdict                                      Skipped
+    Malicious_raise_severity                           Skipped
+    Poll_until_complete                                Skipped
+    Start_verdict_workflow                             Skipped
+    Try                                                Skipped
+    Update_incident_severity                           Skipped
+    Verdict_ready                                      Skipped
+  incident comments after the run: 1
+  OK     Closed incident 9
+  OK     Deleted the test rule
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T191754Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T191754Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "playbooks test",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T19:20:11.1916500Z",
+   "section": "playbooks",
+   "item": "playbook-test",
+   "action": "run",
+   "result": "ok",
+   "detail": "Abstract-Verdict run 08584051084909460815827085831CU49: Succeeded; 26 actions; incident 9"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T19:18:18.8826620Z",
+   "where": "azure",
+   "kind": "alertRule",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme-ws/providers/Microsoft.SecurityInsights/alertRules/56f7db77-0ff0-408d-ad65-de72238db504",
+   "name": "abstract-sentinel test 20261205191816"
+  }
+ ],
+ "removed": [
+  {
+   "time": "2026-12-05T19:20:13.5982040Z",
+   "where": "azure",
+   "kind": "alertRule",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme-ws/providers/Microsoft.SecurityInsights/alertRules/56f7db77-0ff0-408d-ad65-de72238db504"
+  }
+ ]
+}
+# abstract-sentinel round 6, engine cli, tenant acme (k5ZkaL1zrx), 2026-12-05T19:20:14Z
+# resource group abs-r6-cli-acme-12051704 (scratch), workspace abs-r6-cli-acme-ws
+
+$ abstract-sentinel playbooks test --playbook Abstract-Verdict --insight xbeBOuj6S5 --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T192025Z.log
+
+Preview (what-if)
+  Create  analytics rule 'abstract-sentinel test 20261205192043' (every 5 minutes, a print query, no data needed) that raises one incident
+  Run     Abstract-Verdict on that incident (Sentinel runPlaybook)
+  Close   the incident (Undetermined), then delete the test rule
+
+About to change: test Abstract-Verdict on a test incident
+  Waiting for the incident (the rule runs every 5 minutes; up to 20 minutes).
+  OK     Incident 10: abstract-sentinel test 20261205192043
+
+Run history: Abstract-Verdict run 08584051083342456866171692333CU18
+  status Succeeded, started 12/5/2026 7:22:31 PM, ended 12/5/2026 7:22:52 PM
+    Abstract_key_configured                            Succeeded
+    Benign_close                                       Succeeded
+    Catch                                              Skipped
+    Close_incident                                     Skipped
+    Comment_below_threshold                            Skipped
+    Comment_failure                                    Skipped
+    Comment_key_not_configured                         Skipped
+    Comment_no_mapping                                 Skipped
+    Comment_still_running                              Skipped
+    Comment_verdict                                    Succeeded
+    Confidence_guard                                   Succeeded
+    Delay_15s                                          Succeeded
+    Fail_the_run                                       Skipped
+    Failed_steps                                       Skipped
+    Failure_lines                                      Skipped
+    Get_Abstract_insight_id                            Succeeded
+    Get_verdict                                        Succeeded
+    Has_insight_id                                     Succeeded
+    Label_below_threshold                              Skipped
+    Label_verdict                                      Succeeded
+    Malicious_raise_severity                           Succeeded
+    Poll_until_complete                                Succeeded
+    Start_verdict_workflow                             Succeeded
+    Try                                                Succeeded
+    Update_incident_severity                           Skipped
+    Verdict_ready                                      Succeeded
+  incident comments after the run: 1
+  OK     Closed incident 10
+  OK     Deleted the test rule
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T192025Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T192025Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "playbooks test",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T19:23:03.7826800Z",
+   "section": "playbooks",
+   "item": "playbook-test",
+   "action": "run",
+   "result": "ok",
+   "detail": "Abstract-Verdict run 08584051083342456866171692333CU18: Succeeded; 26 actions; incident 10"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T19:20:54.1377660Z",
+   "where": "azure",
+   "kind": "alertRule",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme-ws/providers/Microsoft.SecurityInsights/alertRules/82b7a22b-9b33-45d9-8d09-9557bcfeb513",
+   "name": "abstract-sentinel test 20261205192043"
+  }
+ ],
+ "removed": [
+  {
+   "time": "2026-12-05T19:23:05.4537090Z",
+   "where": "azure",
+   "kind": "alertRule",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme-ws/providers/Microsoft.SecurityInsights/alertRules/82b7a22b-9b33-45d9-8d09-9557bcfeb513"
+  }
+ ]
+}
+# abstract-sentinel round 6, engine cli, tenant acme (k5ZkaL1zrx), 2026-12-05T19:23:07Z
+# resource group abs-r6-cli-acme-12051704 (scratch), workspace abs-r6-cli-acme-ws
+
+$ abstract-sentinel playbooks test --playbook Abstract-Verdict --insight T608WA59Nz --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T192316Z.log
+
+Preview (what-if)
+  Create  analytics rule 'abstract-sentinel test 20261205192341' (every 5 minutes, a print query, no data needed) that raises one incident
+  Run     Abstract-Verdict on that incident (Sentinel runPlaybook)
+  Close   the incident (Undetermined), then delete the test rule
+
+About to change: test Abstract-Verdict on a test incident
+  Waiting for the incident (the rule runs every 5 minutes; up to 20 minutes).
+  OK     Incident 11: abstract-sentinel test 20261205192341
+
+Run history: Abstract-Verdict run 08584051081637918585911413885CU22
+  status Succeeded, started 12/5/2026 7:25:21 PM, ended 12/5/2026 7:25:23 PM
+    Abstract_key_configured                            Succeeded
+    Benign_close                                       Skipped
+    Catch                                              Skipped
+    Close_incident                                     Skipped
+    Comment_below_threshold                            Skipped
+    Comment_failure                                    Skipped
+    Comment_key_not_configured                         Skipped
+    Comment_no_mapping                                 Succeeded
+    Comment_still_running                              Skipped
+    Comment_verdict                                    Skipped
+    Confidence_guard                                   Skipped
+    Delay_15s                                          Skipped
+    Fail_the_run                                       Skipped
+    Failed_steps                                       Skipped
+    Failure_lines                                      Skipped
+    Get_Abstract_insight_id                            Succeeded
+    Get_verdict                                        Skipped
+    Has_insight_id                                     Succeeded
+    Label_below_threshold                              Skipped
+    Label_verdict                                      Skipped
+    Malicious_raise_severity                           Skipped
+    Poll_until_complete                                Skipped
+    Start_verdict_workflow                             Skipped
+    Try                                                Skipped
+    Update_incident_severity                           Skipped
+    Verdict_ready                                      Skipped
+  incident comments after the run: 1
+  OK     Closed incident 11
+  OK     Deleted the test rule
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T192316Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T192316Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "playbooks test",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T19:25:38.5165090Z",
+   "section": "playbooks",
+   "item": "playbook-test",
+   "action": "run",
+   "result": "ok",
+   "detail": "Abstract-Verdict run 08584051081637918585911413885CU22: Succeeded; 26 actions; incident 11"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T19:23:44.9723940Z",
+   "where": "azure",
+   "kind": "alertRule",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme-ws/providers/Microsoft.SecurityInsights/alertRules/7b39169b-7793-4bb7-be1f-e38c76352c37",
+   "name": "abstract-sentinel test 20261205192341"
+  }
+ ],
+ "removed": [
+  {
+   "time": "2026-12-05T19:25:41.5705120Z",
+   "where": "azure",
+   "kind": "alertRule",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme-ws/providers/Microsoft.SecurityInsights/alertRules/7b39169b-7793-4bb7-be1f-e38c76352c37"
+  }
+ ]
+}
+# abstract-sentinel round 6, engine cli, tenant acme (k5ZkaL1zrx), 2026-12-05T19:25:45Z
+# resource group abs-r6-cli-acme-12051704 (scratch), workspace abs-r6-cli-acme-ws
+
+$ abstract-sentinel playbooks test --playbook Abstract-Tune-At-Source --insight 7UC6Ef8Pc9 --src-ip 203.0.113.10 --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T192616Z.log
+
+Preview (what-if)
+  Create  analytics rule 'abstract-sentinel test 20261205192641' (every 5 minutes, a print query, no data needed) that raises one incident
+  Run     Abstract-Tune-At-Source on that incident (Sentinel runPlaybook)
+  Close   the incident (Undetermined), then delete the test rule
+
+About to change: test Abstract-Tune-At-Source on a test incident
+  Waiting for the incident (the rule runs every 5 minutes; up to 20 minutes).
+  OK     Incident 12: abstract-sentinel test 20261205192641
+  OK     Closed incident 12 as a false positive (what Tune at Source acts on)
+
+Run history: Abstract-Tune-At-Source run 08584051080154288683951869850CU26
+  status Succeeded, started 12/5/2026 7:27:50 PM, ended 12/5/2026 7:27:51 PM
+    Abstract_key_configured                            Succeeded
+    Already_exists                                     Skipped
+    Catch                                              Skipped
+    Comment_failure                                    Skipped
+    Comment_key_not_configured                         Skipped
+    Comment_no_ip                                      Succeeded
+    Comment_result                                     Skipped
+    Create_tuning_filter                               Skipped
+    Fail_the_run                                       Skipped
+    Failed_steps                                       Skipped
+    Failure_lines                                      Skipped
+    Filter_address                                     Skipped
+    Filter_title                                       Skipped
+    Get_source_ip                                      Succeeded
+    Has_source_ip                                      Succeeded
+    Is_false_positive                                  Succeeded
+    Keep_unless_ipv4                                   Skipped
+    Keep_unless_ipv6                                   Skipped
+    Label_tuned                                        Skipped
+    List_tuning_filters                                Skipped
+    Read_classification                                Succeeded
+    Same_filter                                        Skipped
+    Try                                                Skipped
+  incident comments after the run: 1
+  OK     Deleted the test rule
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T192616Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T192616Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "playbooks test",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T19:28:06.7482640Z",
+   "section": "playbooks",
+   "item": "playbook-test",
+   "action": "run",
+   "result": "ok",
+   "detail": "Abstract-Tune-At-Source run 08584051080154288683951869850CU26: Succeeded; 23 actions; incident 12"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T19:26:42.7607890Z",
+   "where": "azure",
+   "kind": "alertRule",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme-ws/providers/Microsoft.SecurityInsights/alertRules/d5091cce-1077-456b-8a5f-f6094b853c5b",
+   "name": "abstract-sentinel test 20261205192641"
+  }
+ ],
+ "removed": [
+  {
+   "time": "2026-12-05T19:28:07.3829110Z",
+   "where": "azure",
+   "kind": "alertRule",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme-12051704/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme-ws/providers/Microsoft.SecurityInsights/alertRules/d5091cce-1077-456b-8a5f-f6094b853c5b"
+  }
+ ]
+}
+
+# Measured after the runs above (2026-12-05 19:30 UTC): runs 08584051084909460815827085831CU49 (7UC6Ef8Pc9) and
+# 08584051081637918585911413885CU22 (T608WA59Nz) took Comment_no_mapping because their trigger body held
+# body.object.properties.alerts = [] (additionalData.alertsCount 1), while the incident API had listed 1 alert before
+# runPlaybook was sent; run 08584051083342456866171692333CU18 (xbeBOuj6S5) had 1 alert in its trigger body and reached
+# Comment_verdict. The Tune at Source run took Comment_no_ip for the same reason. The test now reads its run's trigger
+# body and runs the playbook again (up to 3 times, 60 s apart) until the payload carries the alert. Rerun below.
