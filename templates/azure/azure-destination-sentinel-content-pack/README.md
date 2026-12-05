@@ -5,7 +5,7 @@
 > [!WARNING]
 > Not for customers. This is the build input for the solution's content, and it installs an older version of the same content package. Deploy Abstract Security for Microsoft Sentinel (azure-destination-sentinel-solution) instead.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/docs/brand/abstract-logo-white.svg"><img src="https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/docs/brand/abstract-logo-black.svg" alt="Abstract Security" height="40"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/shared/brand/abstract-logo-white.svg"><img src="https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/shared/brand/abstract-logo-black.svg" alt="Abstract Security" height="40"></picture>
 
 The build input for the content of the Abstract Microsoft Sentinel solution (tools/sentinel-solution/build_content.py reads it). It holds connector tiles, an ASIM parser function, analytics and automation rules, hunting queries, workbooks and playbooks. Not for customers; the solution installs a newer version of the same content package.
 

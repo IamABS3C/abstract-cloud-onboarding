@@ -51,16 +51,16 @@ from tools.sentinel_playbook import catalog as pb_catalog  # noqa: E402
 from tools.sentinel_playbook import families  # noqa: E402
 from tools.sentinel_playbook import manual_steps as ms  # noqa: E402
 from tools.sentinel_playbook import settings_ref  # noqa: E402
+from tools.templates import homes  # noqa: E402
 
 METHODS = ["template-portal", "template-cli", "template-powershell", "bicep", "manual-portal", "manual-cli", "manual-powershell", "menu-cli", "menu-powershell"]
 MENU = ["menu-cli", "menu-powershell"]   # the installer abstract-sentinel (tools/sentinel-solution/cli), started from Bash or PowerShell
-RAW_SCRIPTS = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/scripts/"
-# The installer's public address, built as tools/sentinel-solution/cli/build_cli.py builds it (tools/templates/links.py).
-from tools.templates import links as _links  # noqa: E402
-CLI_BASE = f"https://raw.githubusercontent.com/{_links.MIRROR}/{_links.BRANCH}/templates/azure"
+# The installer's one-line starts, from tools/templates/homes.json (the destinations repository), as
+# tools/sentinel-solution/cli/build_cli.py publishes them.
+CLI_START = "templates/azure/_cli/abstract-sentinel/"
 MENU_LAUNCH = {
-    "menu-cli": f"curl -sL {CLI_BASE}/_cli/abstract-sentinel/install.sh | bash",
-    "menu-powershell": f"irm {CLI_BASE}/_cli/abstract-sentinel/install.ps1 | iex",
+    "menu-cli": f"curl -sL {homes.raw_file(CLI_START + 'install.sh')} | bash",
+    "menu-powershell": f"irm {homes.raw_file(CLI_START + 'install.ps1')} | iex",
 }
 CLI_SOURCE = "tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands)"
 CLI_SECTIONS = [("1", "Setup checks", "the PowerShell modules, az extensions and resource providers it needs, and your roles; it offers to install what is missing"),
@@ -1564,24 +1564,28 @@ EXTRA_SHOTS = {
     "app": [("entra-app-overview.webp", "App registrations › the Abstract app › Overview: Application (client) ID and Directory (tenant) ID."),
             ("entra-app-secrets.webp", "Certificates & secrets › Client secrets: the secret's name and expiry; the value is shown only once."),
             ("entra-enterprise-app-overview.webp", "Enterprise applications › the same app › Overview: the Object ID the template asks for as principalId.")],
-    "content-hub": [("contenthub-installed.webp", "Content hub filtered to Installed: the Abstract package and the Microsoft solutions installed beside it."),
+    "content-hub": [("contenthub-installed.webp", "Content hub: the Abstract package and the Microsoft solutions installed beside it, each marked Installed."),
+                    ("contenthub-abstract.webp", "The Abstract package's detail pane in Content hub: provider and support Abstract Security, its version and what it holds: 6 analytics rules, 1 data connector, 4 hunting queries, 1 parser, 3 playbooks and 1 workbook."),
                     ("contenthub-cef-details.webp", "A Microsoft solution's detail pane in Content hub: publisher, version and what it holds."),
                     ("contenthub-cef-manage.webp", "Manage on that solution: the content items it installed, including its data connector pages."),
                     ("connector-cef-ama.webp", "A Microsoft data connector installed from Content hub stays Disconnected, with no Data Collection Rule: installing a solution does not switch collection on. The rows in its graph are the ones Abstract sent.")],
     "content-connector": [("r5-connector-api.webp", "The Abstract Security (API connector) page: Connected, the four Abstract API addresses it polls and the rows received."),
-                          ("connector-list.webp", "Data connectors: the Abstract tile first, connected."),
-                          ("connector-abstract-pane.webp", "The Abstract tile's side pane."),
+                          ("connector-list.webp", "Data connectors: the Abstract Security tile first, connected."),
+                          ("connector-abstract-pane.webp", "The Abstract Security tile's side pane: Connected, the last log received and the rows received."),
                           ("connector-abstract.webp", "The Abstract connector page: Connected, the last log received and the rows received per day.")],
     "content-workbook": [("r5-wb-operations-data-arriving.webp", "Operations, tab Data arriving, over the last 7 days: billable volume, last record and trend per table."),
                          ("r5-wb-detection-firing.webp", "Detection & Response, tab Firing, silent, noisy: every enabled rule with its alerts and how its incidents were closed."),
                          ("r5-wb-cost-billable-volume.webp", "Cost & Value, tab Billable volume: billable GB per table, read from the workspace or modelled at a price you set."),
                          ("r5-wb-assessment-scorecard.webp", "Discovery & Assessment, tab SOC scorecard: each check with its value, score and next step."),
                          ("r5-wb-detection-abstract-side.webp", "Detection & Response, tab Abstract side, filled by the Abstract API connector: Abstract's own mean times."),
-                         ("workbooks-azure-list.webp", "Azure Workbooks: the Abstract workbooks among the Sentinel workbooks of the resource group.")]
+                         ("workbooks-azure-list.webp", "Azure Workbooks: the Abstract workbook among the Sentinel workbooks of the resource group, pictured before the workbook was split in four.")]
                         + [(f"workbook-abstract-{k}.webp", f"The {w} workbook's tab {t}, pictured in the lab before the workbook was split in four, over the last 7 days.") for k, w, t in WORKBOOK_SHOTS],
-    "content-rules": [("analytics-active-rules.webp", "Analytics › Active rules in the Defender portal: the six Abstract rules, switched on."),
+    "content-rules": [("analytics-active-rules.webp", "Analytics › Active rules: the six Abstract Security rules, switched on."),
                       ("analytics-rule-detail.webp", "An Abstract rule's detail: severity, source Content hub, description, MITRE tactic and the rule query."),
-                      ("analytics-rule-templates.webp", "Analytics › Rule templates: the templates of the installed Content hub solutions.")],
+                      ("analytics-rule-templates.webp", "Analytics › Rule templates filtered to Abstract: the six templates, each marked IN USE.")],
+    "content-hunting": [("hunting-queries.webp", "Hunting › Queries filtered to Abstract: the four Abstract Security hunting queries. Hunting lists each one twice, the installed query and its Content hub template.")],
+    "content-playbooks": [("playbooks-logic-apps.webp", "Logic apps in the resource group: the three playbooks, Abstract-Enrich-Incident, Abstract-Tune-At-Source and Abstract-Verdict, enabled."),
+                          ("playbook-run-history.webp", "Abstract-Verdict › Run history: a run on an incident, Succeeded.")],
     "verify": [("r5-playbook-run-history.webp", "A playbook run on a test incident: Run history shows Succeeded."),
                ("logs-abstracteventlogs.webp", "Logs: AbstractEventLogs_CL rows."),
                ("logs-commonsecuritylog.webp", "Logs: CommonSecurityLog rows Abstract sent (CollectorHostName Abstract)."),

@@ -34,7 +34,7 @@ REPO = HERE.parents[2]
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(HERE.parent / "form"))
 
-from tools.templates import armeval  # noqa: E402
+from tools.templates import armeval, homes  # noqa: E402
 import build_forms as bf  # noqa: E402
 
 AZURE = REPO / "templates" / "azure"
@@ -44,7 +44,11 @@ DISCOVERY = AZURE / "azure-destination-sentinel-discovery"
 PIECES_ROOT = AZURE / "_pieces"
 OUT = PIECES_ROOT / "azure-destination-sentinel-solution"
 DOUT = PIECES_ROOT / "azure-destination-sentinel-discovery"
-RAW = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/"
+# The folder that holds the Sentinel template folders and _pieces in public, from tools/templates/homes.json, in two parts:
+# a raw link that names a folder is refused by the publisher, so RAW is only ever joined with a file below it.
+RAW_HOST, RAW_PATH = homes.raw_folder_parts("templates/azure/azure-destination-sentinel-solution")
+RAW_PATH = RAW_PATH.rstrip("/").rsplit("/", 1)[0] + "/"
+RAW = RAW_HOST + RAW_PATH
 PORTAL = "https://portal.azure.com/#create/Microsoft.Template/uri/"
 SCHEMA = "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#"
 CUID_SCHEMA = "https://schema.management.azure.com/schemas/0.1.2-preview/CreateUIDefinition.MultiVm.json#"

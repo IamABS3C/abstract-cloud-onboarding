@@ -71,7 +71,7 @@
               "properties": {
                 "displayName": "Abstract Security",
                 "description": "Abstract Security API: search events, ASTRO verdicts and tuning filters, for the Abstract Security playbooks.",
-                "iconUri": "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/abstract-logo-black.svg",
+                "iconUri": "https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates/azure-destination-sentinel-solution/abstract-logo-black.svg",
                 "brandColor": "#FF216B",
                 "apiType": "Rest",
                 "backendService": {

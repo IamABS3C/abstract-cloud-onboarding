@@ -6,7 +6,7 @@
     "config": {
       "isWizard": false,
       "basics": {
-        "description": "![Abstract Security](https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/abstract-logo-black.svg)\n\n**Abstract Security for Microsoft Sentinel: content only**\n\nAbstract Security: a security data pipeline and agentic SIEM in one platform. Installs the Microsoft Sentinel content for Abstract Security events into a workspace whose endpoint, rule and tables an earlier deployment created. It builds no Azure resources.\n\nChoose the resource group that holds your Sentinel workspace, or a new one. Every field below explains what it sets, when to change it and what follows.",
+        "description": "![Abstract Security](https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates/azure-destination-sentinel-solution/abstract-logo-black.svg)\n\n**Abstract Security for Microsoft Sentinel: content only**\n\nAbstract Security: a security data pipeline and agentic SIEM in one platform. Installs the Microsoft Sentinel content for Abstract Security events into a workspace whose endpoint, rule and tables an earlier deployment created. It builds no Azure resources.\n\nChoose the resource group that holds your Sentinel workspace, or a new one. Every field below explains what it sets, when to change it and what follows.",
         "subscription": {
           "resourceProviders": [
             "Microsoft.OperationalInsights",

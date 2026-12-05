@@ -225,8 +225,8 @@ One PowerShell 7 tool for everything above, from a menu or one command. It repla
 option over to it.
 
 - Start: `irm <base>/_cli/abstract-sentinel/install.ps1 | iex`, or `curl -fsSL <base>/_cli/abstract-sentinel/install.sh | bash`
-  (the Bash start installs PowerShell 7 for the user first when it is missing). `<base>` is the public templates address, built
-  from `tools/templates/links.py`.
+  (the Bash start installs PowerShell 7 for the user first when it is missing). `<base>` is the public templates address of the release tag, built
+  from `tools/templates/homes.json` (the destinations repository).
 - Commands: `abstract-sentinel help`. Every menu choice has a command, for example
   `abstract-sentinel deploy --items rules,workbook --settings ./x.json --yes`, `--what-if`, `--non-interactive`, `--no-color`,
   `--no-update-check`. Engines: Azure CLI (default) or Az PowerShell (`--engine az`); both deploy the same template files.
@@ -304,8 +304,8 @@ turned off in the settings stays in Azure, with its edits and tuning, is no long
 
 ### What an install verifies (round 6)
 
-- **Pinned to a release.** The starts install, and the update installs, the files of one release tag of the public repository
-  (`abstract-sentinel-v<VERSION>`), never a branch. The start script itself is read from the address you pipe, so pin that
+- **Pinned to a release.** The starts install, and the update installs, the files of one release tag of the destinations
+  repository named in `tools/templates/homes.json` (`abstract-sentinel-v<VERSION>`), never its branch. The start script itself is read from the address you pipe, so pin that
   address to the tag too when you can.
 - **The manifest against a checksum published apart from it.** Each release carries one asset, `manifest.json.sha256`, written
   by `cli/build_cli.py` into `cli/release/` and published by `cli/release_cli.py` (it refuses unless the tag already serves the

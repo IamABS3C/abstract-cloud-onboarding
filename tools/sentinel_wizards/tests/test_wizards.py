@@ -200,7 +200,8 @@ def test_form_brand_header_and_support(route):
     entry = BRAND["forms"]["templates"][route.template]
     desc = doc["parameters"]["config"]["basics"]["description"]
     folder = entry.get("logoFolder", route.template)
-    assert desc.startswith(f'<img src="{BRAND["hosting"]["rawBase"]}{folder}/{BRAND["hosting"]["formLogoFile"]}"')
+    from tools.templates import homes
+    assert desc.startswith(f'<img src="{homes.raw_file(f"templates/azure/{folder}/" + BRAND["hosting"]["formLogoFile"])}"')
     assert f"**{entry['title']}**" in desc and entry["description"] in desc and route.pitch in desc
     if route.template != F.PUSH:
         assert entry["title"] == model.template_yml(route.template)["title"]
@@ -388,7 +389,10 @@ def test_dashboard_portal_links():
     d = {r["id"]: r for r in export.dashboard_data()["routes"]}
     assert d["dataplane-content"]["portalUrl"].endswith("forms%2FcreateUiDefinition.dataplane-content.json")
     assert d["custom"]["portalUrl"].endswith("azure-destination-sentinel-solution%2FcreateUiDefinition.json")
-    assert d["push-connector"]["templateUri"].endswith("docs/sentinel-guide/files/abstract-sentinel-push-connector.json")
+    from tools.templates import homes
+    # The push connector package publishes to the destinations repository at the path homes.json gives it.
+    assert d["push-connector"]["templateUri"] == homes.raw_file("docs/public/sentinel-guide/files/abstract-sentinel-push-connector.json")
+    assert d["push-connector"]["templateUri"].startswith(_dest_raw())
     assert d["push-connector"]["portalUrl"].endswith("abstract-sentinel-push-connector.form.json")
     assert "discovery" not in d
     assert d["ingestion-api"]["next"] == [{"label": "The steps", "href": "#automate-api"},
@@ -396,8 +400,20 @@ def test_dashboard_portal_links():
     assert d["dataplane-content"]["terraform"] is True and d["app-by-script"]["terraform"] is False
 
 
+def _dest_raw() -> str:
+    from tools.templates import homes
+    return f"{homes.RAW_HOST}/{homes.DESTINATIONS}/{homes.BRANCH}/"
+
+
 def _repo_file(url: str):
-    from urllib.parse import unquote
+    """The source file behind a public raw URL, in either public home (tools/templates/homes.json)."""
+    from tools.templates import homes
+    if url.startswith(_dest_raw()):
+        want = url[len(_dest_raw()):]
+        for f in [*(model.REPO / "templates").rglob("*"), *(model.REPO / "docs/public").rglob("*")]:
+            if f.is_file() and homes.destination_path(f.relative_to(model.REPO).as_posix()) == want:
+                return f
+        return model.REPO / "does-not-exist"
     rel = url[len(export.RAW):]
     return model.REPO / rel.replace("docs/sentinel-guide/", "docs/public/sentinel-guide/", 1)
 
@@ -412,7 +428,7 @@ def test_portal_and_template_links_point_at_files_in_this_repository():
             rest = r["portalUrl"][len(export.PORTAL):]
             urls += [unquote(u) for u in rest.split("/createUIDefinitionUri/")]
         for u in urls:
-            assert u.startswith(export.RAW) and _repo_file(u).is_file(), (r["id"], u)
+            assert u.startswith((export.RAW, _dest_raw())) and _repo_file(u).is_file(), (r["id"], u)
 
 
 def test_portal_and_template_links_are_in_the_publish_plan(tmp_path):
@@ -421,13 +437,18 @@ def test_portal_and_template_links_are_in_the_publish_plan(tmp_path):
     from pathlib import Path
     from urllib.parse import unquote
     from tools.templates import publish
+    from tools.templates import publish_destinations
     files = set(publish.build_mirror(Path(model.REPO).resolve(), tmp_path / "mirror"))
+    dest = {d for _, d in publish_destinations.plan_files(Path(model.REPO).resolve())[0]}
     for r in export.dashboard_data()["routes"]:
         urls = [r["templateUri"]] if r["templateUri"] else []
         if r["portalUrl"]:
             urls += [unquote(u) for u in r["portalUrl"][len(export.PORTAL):].split("/createUIDefinitionUri/")]
         for u in urls:
-            assert u.startswith(export.RAW) and u[len(export.RAW):] in files, (r["id"], u)
+            if u.startswith(_dest_raw()):
+                assert u[len(_dest_raw()):] in dest, (r["id"], u)
+            else:
+                assert u.startswith(export.RAW) and u[len(export.RAW):] in files, (r["id"], u)
 
 
 def test_routes_with_the_data_plane_off_require_the_workspace_name():

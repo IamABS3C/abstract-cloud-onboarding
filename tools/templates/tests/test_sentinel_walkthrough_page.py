@@ -413,7 +413,8 @@ def test_every_link_is_relative_or_on_an_allowed_public_host():
     css_page = re.sub(r"<pre>.*?</pre>", "", PAGE, flags=re.S)   # parse_url( in a query is KQL, not a CSS url()
     refs = re.findall(r'(?:href|src)="([^"]+)"', PAGE) + re.findall(r"url\(([^)]+)\)", css_page)
     assert len(refs) > 500
-    mirror = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/"
+    from tools.templates import homes
+    mirror = f"{homes.RAW_HOST}/{homes.DESTINATIONS}/{homes.BRANCH}/"   # the solution's public home (homes.json)
     for r in refs:
         r = html.unescape(r)
         if r.startswith("#"):
@@ -596,6 +597,9 @@ PS_REMOVED = {   # pieces of PowerShell sentences, rows and Done whens split off
     "The read-only Sentinel inventory kit's script, which the by-hand discovery step runs as you.",
 }
 REWORDED = {   # old fragment -> the new one: only the pointer changed
+    # round 4: the manual-guide picture was retaken on a lab whose rules were turned on
+    "Analytics: the six Abstract rules, installed and Disabled.":
+        "Analytics: the six Abstract rules, installed.",
     # round 4: running a playbook by hand also needs the role (Sentinel refused runPlaybook without it, lab evidence 241)
     "Only when the playbook automation rules are installed. Grant it about ten minutes before the deployment.":
         "When the playbook automation rules are installed, and to run a playbook on an incident by hand (without it Sentinel answers 'Missing required permissions for Microsoft Sentinel on the playbook resource'). Grant it about ten minutes before the deployment.",

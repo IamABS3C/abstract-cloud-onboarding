@@ -18,6 +18,11 @@ BUILT = suite.built()
 CATALOG = json.loads(suite.CATALOG.read_text())
 FACTS = json.loads((HERE / "facts" / "assessment-facts.json").read_text())
 BRAND = json.loads((REPO / "tools" / "sentinel-solution" / "brand" / "brand.json").read_text())
+# The header logo: the official lockup published in the solution's folder, at the solution's public home
+# (tools/templates/homes.json: the destinations repository).
+sys.path.insert(0, str(REPO))
+from tools.templates import homes  # noqa: E402
+LOGO_URL = homes.raw_file("templates/azure/azure-destination-sentinel-solution/" + BRAND["hosting"]["formLogoFile"])
 CONTENT = json.loads((REPO / "templates/azure/azure-destination-sentinel-solution/content/content.json").read_text())
 PULL = json.loads((REPO / "tools/sentinel-ccf/pull/mainTemplate.json").read_text())
 PUSH = json.loads((REPO / "tools/sentinel-ccf/push/mainTemplate.json").read_text())
@@ -69,7 +74,7 @@ def test_each_workbook_fits_arm_and_links_the_other_three(key):
 def test_header_carries_the_hosted_logo_and_nothing_else(key):
     first = BUILT[key]["items"][0]["content"]["json"]
     srcs = re.findall(r'<img src="([^"]+)"', first)
-    assert srcs == [BRAND["hosting"]["rawBase"] + "azure-destination-sentinel-solution/" + BRAND["hosting"]["formLogoFile"]]
+    assert srcs == [LOGO_URL]
     assert "data:image" not in json.dumps(BUILT[key])
 
 
@@ -212,10 +217,10 @@ def test_generated_files_are_current():
 
 
 def test_public_urls_come_from_the_one_base_address():
-    """Every repository URL in what ships is built from brand.json hosting.rawBase; nothing new names a repository."""
-    base = BRAND["hosting"]["rawBase"]
+    """The one repository URL in what ships is the header logo, built from tools/templates/homes.json; nothing new names a
+    repository."""
     for key, wb in BUILT.items():
-        text = json.dumps(wb).replace(base, "")
+        text = json.dumps(wb).replace(LOGO_URL, "")
         assert "githubusercontent" not in text and "github.com/IamABS3C" not in text, key
     for f in [HERE / "suite.py", HERE / "suite_gate.py", REPO / "tools/sentinel-discovery/compare.py", REPO / "tools/sentinel-ccf/api_connector.py"]:
         assert "abstract-cloud-templates" not in f.read_text() and "github.com/IamABS3C" not in f.read_text(), f.name
@@ -228,4 +233,4 @@ def test_no_old_product_name_anywhere_in_a_workbook(key):
     for pat in OLD_NAMES:
         assert not re.search(pat, text), (key, pat)
     imgs = set(re.findall(r'<img src="([^"]+)"', json.dumps(BUILT[key]).replace('\\"', '"')))
-    assert imgs <= {BRAND["hosting"]["rawBase"] + "azure-destination-sentinel-solution/" + BRAND["hosting"]["formLogoFile"]}, imgs
+    assert imgs <= {LOGO_URL}, imgs

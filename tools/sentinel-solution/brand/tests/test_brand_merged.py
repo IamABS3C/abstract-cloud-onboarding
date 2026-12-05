@@ -27,13 +27,19 @@ def test_content_package_is_branded():
     assert p["support"]["link"] == "https://www.abstract.security/contact-us" and p["support"]["email"] == "support@abstract.security"
 
 
+def _hosted():
+    """The lockup in the solution's folder, at the folder's public home (tools/templates/homes.json)."""
+    from tools.templates import homes
+    return homes.raw_file(f"templates/azure/{SOL.name}/{BRAND['hosting']['formLogoFile']}")
+
+
 def test_connector_tile_and_form_carry_the_mark():
     tile = next(r for r in CONTENT["resources"] if r["type"].endswith("dataConnectorDefinitions"))
     assert CONTENT["variables"]["logo"].startswith("data:image/svg+xml;base64,") or "data:image/svg" in json.dumps(tile)
     # The form description loads the hosted lockup for light backgrounds: a data URI there renders blank (measured
     # 2026-11-08); the white-background logo, larger, since 2026-11-12.
     cui = json.loads((SOL / "createUiDefinition.json").read_text())
-    hosted = BRAND["hosting"]["rawBase"] + SOL.name + "/" + BRAND["hosting"]["formLogoFile"]
+    hosted = _hosted()
     # Written as a markdown image since 2026-12-03: Microsoft Learn documents markdown in the Basics description, not HTML.
     assert cui["parameters"]["config"]["basics"]["description"].startswith(f'![Abstract Security]({hosted})')
 
@@ -50,7 +56,7 @@ def _workbook_json(doc, resource):
 def test_workbook_headers_load_the_hosted_mark_not_a_data_uri():
     # The portal renders a data: URI in a workbook text item as a broken image (measured 2026-11-08), so the header loads
     # the official lockup for light backgrounds published in the solution folder on the public mirror (since 2026-11-25).
-    hosted = BRAND["hosting"]["rawBase"] + SOL.name + "/" + BRAND["hosting"]["formLogoFile"]
+    hosted = _hosted()
     books = [r for r in CONTENT["resources"] if r["type"] == "Microsoft.Insights/workbooks" and "condition" in r]
     assert books
     for b in books:

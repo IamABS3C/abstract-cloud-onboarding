@@ -111,8 +111,16 @@ def test_every_published_file_is_on_the_publish_allowlist():
 
 
 def test_public_address_comes_from_the_one_base_setting():
-    """Every public address the tool uses is built from tools/templates/links.py, never written into the sources."""
-    assert bc.RAW_PATH == f"/{bc.links.MIRROR}/{bc.RELEASE_TAG}/templates/azure"
+    """Every public address the tool uses is built from tools/templates/homes.json (the destinations repository), never
+    written into the sources, and pinned to the release tag in place of the branch: the one-line starts, the manifest and
+    every file the installer fetches sit below one base."""
+    from tools.templates import homes
+    assert bc.RAW_PATH.startswith(f"/{homes.DESTINATIONS}/{bc.RELEASE_TAG}/") and bc.MIRROR == homes.DESTINATIONS
+    for rel in ("_cli/abstract-sentinel/install.sh", "_cli/abstract-sentinel/manifest.json",
+                "azure-destination-sentinel-solution/azuredeploy.json", "azure-destination-sentinel-discovery/azuredeploy.json",
+                "_pieces/azure-destination-sentinel-solution/catalog.json"):
+        branch = homes.raw_file("templates/azure/" + rel)
+        assert bc.RAW_HOST + bc.RAW_PATH + "/" + rel == branch.replace(f"/{homes.DESTINATIONS}/{homes.BRANCH}/", f"/{homes.DESTINATIONS}/{bc.RELEASE_TAG}/"), rel
     assert MANIFEST["raw"] == {"host": bc.RAW_HOST, "path": bc.RAW_PATH}
     for f in [*(HERE / "cli" / "src").rglob("*.ps1"), *(HERE / "cli" / "src").rglob("*.sh"), HERE / "cli" / "build_cli.py"]:
         assert "abstract-cloud-templates" not in f.read_text() and "absec-destinations" not in f.read_text(), f.name
@@ -122,10 +130,12 @@ def test_public_address_comes_from_the_one_base_setting():
 
 def test_published_files_name_no_folder_of_the_public_repository():
     """The publisher refuses a link to a folder of the public repository: the address is built from two parts."""
+    from tools.templates import homes
     for p in OUT.iterdir():
         text = p.read_text()
-        assert f"github.com/{bc.links.MIRROR}/tree" not in text, p.name
-        assert f"raw.githubusercontent.com/{bc.links.MIRROR}" not in text, p.name
+        for repo in (homes.DESTINATIONS, homes.ONBOARDING):
+            assert f"github.com/{repo}/tree" not in text, p.name
+            assert f"raw.githubusercontent.com/{repo}" not in text, p.name
         assert "/Users/" not in text, p.name
 
 
@@ -477,7 +487,7 @@ def test_installs_are_pinned_to_a_release_tag():
     assert bc.RELEASE_TAG == f"abstract-sentinel-v{bc.VERSION}" and f"/{bc.RELEASE_TAG}/" in bc.RAW_PATH and "/main/" not in bc.RAW_PATH
     for name in ("install.ps1", "install.sh"):
         assert bc.RAW_PATH in (OUT / name).read_text(), name
-    assert MANIFEST["release"] == {"tag": bc.RELEASE_TAG, "mirror": bc.links.MIRROR, "checksum": bc.CHECKSUM_URL}
+    assert MANIFEST["release"] == {"tag": bc.RELEASE_TAG, "mirror": bc.MIRROR, "checksum": bc.CHECKSUM_URL}
     want = hashlib.sha256((OUT / "manifest.json").read_bytes()).hexdigest()
     assert (bc.RELEASE_DIR / "manifest.json.sha256").read_text() == f"{want}  manifest.json\n"
     assert "manifest.json.sha256" not in json.dumps(MANIFEST["files"])   # published apart from the files it checks

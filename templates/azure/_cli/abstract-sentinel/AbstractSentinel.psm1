@@ -927,16 +927,16 @@ function Get-AbsDefaultBase {
     if (Test-Path -LiteralPath $src) { $b = (Get-Content -LiteralPath $src -Raw).Trim(); if ($b) { return $b.TrimEnd('/') } }
     $local = Join-Path $PSScriptRoot '../..'
     if (Test-Path -LiteralPath (Join-Path $local '_cli/abstract-sentinel/manifest.json')) { return (Resolve-Path -LiteralPath $local).Path }
-    return 'https://raw.githubusercontent.com' + '/IamABS3C/abstract-cloud-templates/abstract-sentinel-v1.1.0/templates/azure'   # from tools/templates/links.py at build time
+    return 'https://raw.githubusercontent.com' + '/IamABS3C/absec-destinations/abstract-sentinel-v1.1.0/destinations/microsoft-sentinel/templates'   # from tools/templates/links.py at build time
 }
 function Test-AbsIsUrl([string]$Base) { return $Base -match '^https?://' }
 # Release pinning. A public install reads the files of one release tag (they never change) and checks the manifest against
 # manifest.json.sha256, an asset of the GitHub release of that tag: a channel apart from the files themselves. Each file is
 # then checked against the manifest. What this proves: the files are the ones the release named. What it does not: it is
 # not a code signature, and someone who can publish releases in the repository can publish a matching pair.
-$script:Release = @{ Mirror = 'IamABS3C/abstract-cloud-templates'; Tag = 'abstract-sentinel-v1.1.0'; RawHost = 'https://raw.githubusercontent.com' }
-function Get-AbsReleaseBase([string]$Tag) { "$($script:Release.RawHost)/$($script:Release.Mirror)/$Tag/templates/azure" }
-function Get-AbsBaseTag([string]$Base) { if ($Base -match '/(abstract-sentinel-v[0-9][0-9A-Za-z\.\-]*)/templates/azure/?$') { return $Matches[1] }; return '' }
+$script:Release = @{ Mirror = 'IamABS3C/absec-destinations'; Tag = 'abstract-sentinel-v1.1.0'; RawHost = 'https://raw.githubusercontent.com'; SubPath = 'destinations/microsoft-sentinel/templates' }
+function Get-AbsReleaseBase([string]$Tag) { "$($script:Release.RawHost)/$($script:Release.Mirror)/$Tag/$($script:Release.SubPath)" }
+function Get-AbsBaseTag([string]$Base) { $m = [regex]::Match($Base, '/(abstract-sentinel-v[0-9][0-9A-Za-z\.\-]*)/'); if ($m.Success) { return $m.Groups[1].Value }; return '' }
 function Test-AbsManifestChecksum {
     # 'verified', 'not a release' (a folder or another address: nothing published to check against), or a throw.
     [CmdletBinding()]
