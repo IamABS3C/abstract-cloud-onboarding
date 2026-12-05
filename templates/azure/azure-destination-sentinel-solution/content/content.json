@@ -1131,7 +1131,7 @@
                           },
                           "inputs": {
                             "from": "@body('Filter_Accounts')",
-                            "select": "@coalesce(item()?['properties']?['accountName'], '')"
+                            "select": "@if(empty(coalesce(item()?['properties']?['upnSuffix'], '')), coalesce(item()?['properties']?['accountName'], ''), concat(item()?['properties']?['accountName'], '@', item()?['properties']?['upnSuffix']))"
                           }
                         },
                         "Filter_Hosts": {
@@ -5444,7 +5444,7 @@
                           },
                           "inputs": {
                             "from": "@body('Filter_Accounts')",
-                            "select": "@coalesce(item()?['properties']?['accountName'], '')"
+                            "select": "@if(empty(coalesce(item()?['properties']?['upnSuffix'], '')), coalesce(item()?['properties']?['accountName'], ''), concat(item()?['properties']?['accountName'], '@', item()?['properties']?['upnSuffix']))"
                           }
                         },
                         "Filter_Hosts": {

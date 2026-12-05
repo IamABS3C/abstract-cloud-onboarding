@@ -1,0 +1,1014 @@
+{
+ "abstract_rule_7UC6Ef8Pc9": {
+  "at": "2026-12-05T15:02:36+00:00",
+  "status": 200,
+  "rule_id": "39247486-937c-5d06-bb48-49211a154781",
+  "query": "print AbstractInsightId = '7UC6Ef8Pc9', SrcIpAddr = '198.51.100.155', Username = 'quinn.lee@demo.abstract.security', EventProduct = 'Round 7 lab', Title = 'Round 7 lab incident 7UC6Ef8Pc9'"
+ },
+ "lab_rule_xbeBOuj6S5": {
+  "at": "2026-12-05T15:02:38+00:00",
+  "status": 201,
+  "rule_id": "99bc1b6f-86e9-53ff-8249-8317faeddd5b",
+  "query": "print AbstractInsightId = 'xbeBOuj6S5', SrcIpAddr = '198.51.100.155', EventProduct = 'Round 4 playbook lab', Title = 'Round 4 playbook lab incident xbeBOuj6S5'",
+  "frequency": "PT5M",
+  "custom_details": [
+   "AbstractInsightId",
+   "SrcIpAddr",
+   "EventProduct"
+  ]
+ },
+ "lab_rule_T608WA59Nz": {
+  "at": "2026-12-05T15:02:43+00:00",
+  "status": 201,
+  "rule_id": "9fde6b6a-ca65-5f7e-a0b0-d1f19bd6eee0",
+  "query": "print AbstractInsightId = 'T608WA59Nz', SrcIpAddr = '203.0.113.77', EventProduct = 'Round 4 playbook lab', Title = 'Round 4 playbook lab incident T608WA59Nz'",
+  "frequency": "PT5M",
+  "custom_details": [
+   "AbstractInsightId",
+   "SrcIpAddr",
+   "EventProduct"
+  ]
+ },
+ "lab_rule_01m9399z4gxzkca85dc9620tb3": {
+  "at": "2026-12-05T15:02:47+00:00",
+  "status": 201,
+  "rule_id": "db31f2bc-dbad-5e29-953d-c02b48237c26",
+  "query": "print AbstractInsightId = '01m9399z4gxzkca85dc9620tb3', SrcIpAddr = '203.0.113.77', EventProduct = 'Round 4 playbook lab', Title = 'Round 4 playbook lab incident 01m9399z4gxzkca85dc9620tb3'",
+  "frequency": "PT5M",
+  "custom_details": [
+   "AbstractInsightId",
+   "SrcIpAddr",
+   "EventProduct"
+  ]
+ },
+ "incident_7UC6Ef8Pc9": {
+  "at": "2026-12-05T15:03:25+00:00",
+  "insight": "7UC6Ef8Pc9",
+  "id": "7c2edf79-34e7-418c-9942-7609f9a94b45",
+  "number": 1,
+  "title": "Round 7 lab incident 7UC6Ef8Pc9",
+  "created": "2026-12-05T15:02:54.1433333Z"
+ },
+ "incident_xbeBOuj6S5": {
+  "at": "2026-12-05T15:03:57+00:00",
+  "insight": "xbeBOuj6S5",
+  "id": "2d4e7f77-c008-407e-af34-f80c7a38a862",
+  "number": 2,
+  "title": "Round 4 playbook lab xbeBOuj6S5 (scratch, deleted with its resource group)",
+  "created": "2026-12-05T15:03:45.2633333Z"
+ },
+ "incident_T608WA59Nz": {
+  "at": "2026-12-05T15:03:59+00:00",
+  "insight": "T608WA59Nz",
+  "id": "c2402d23-5f5c-4e53-9c5e-b90343bcfb2e",
+  "number": 3,
+  "title": "Round 4 playbook lab T608WA59Nz (scratch, deleted with its resource group)",
+  "created": "2026-12-05T15:03:49.9966667Z"
+ },
+ "incident_01m9399z4gxzkca85dc9620tb3": {
+  "at": "2026-12-05T15:04:31+00:00",
+  "insight": "01m9399z4gxzkca85dc9620tb3",
+  "id": "aa2e9cea-81c4-4ce5-952f-37c110d127cd",
+  "number": 4,
+  "title": "Round 4 playbook lab 01m9399z4gxzkca85dc9620tb3 (scratch, deleted with its resource group)",
+  "created": "2026-12-05T15:04:10.3266667Z"
+ },
+ "auto_runs_Abstract-Verdict": {
+  "at": "2026-12-05T15:06:53+00:00",
+  "since": "2026-12-05T15:02:31Z",
+  "runs": [
+   {
+    "run": "08584051238998699888457764547CU79",
+    "status": "Succeeded",
+    "start": "2026-12-05T15:03:05.612346Z",
+    "end": "2026-12-05T15:03:32.0365915Z",
+    "trigger": "Microsoft_Sentinel_incident",
+    "trigger_status": "Succeeded",
+    "actions": [
+     {
+      "action": "Abstract_key_configured",
+      "status": "Succeeded",
+      "code": "NotSpecified"
+     },
+     {
+      "action": "Benign_close",
+      "status": "Skipped",
+      "code": "ActionSkipped"
+     },
+     {
+      "action": "Catch",
+      "status": "Skipped",
+      "code": "ActionSkipped"
+     },
+     {
+      "action": "Close_incident",
+      "status": "Skipped",
+      "code": "ActionSkipped"
+     },
+     {
+      "action": "Comment_below_threshold",
+      "status": "Skipped",
+      "code": "ActionSkipped"
+     },
+     {
+      "action": "Comment_failure",
+      "status": "Skipped",
+      "code": "ActionSkipped"
+     },
+     {
+      "action": "Comment_key_not_configured",
+      "status": "Skipped",
+      "code": "ActionSkipped"
+     },
+     {
+      "action": "Comment_no_mapping",
+      "status": "Skipped",
+      "code": "ActionSkipped"
+     },
+     {
+      "action": "Comment_not_an_insight",
+      "status": "Skipped",
+      "code": "ActionSkipped"
+     },
+     {
+      "action": "Comment_still_running",
+      "status": "Skipped",
+      "code": "ActionSkipped"
+     },
+     {
+      "action": "Comment_verdict",
+      "status": "Succeeded",
+      "code": "OK"
+     },
+     {
+      "action": "Confidence_guard",
+      "status": "Succeeded",
+      "code": "NotSpecified"
+     },
+     {
+      "action": "Delay_15s",
+      "status": "Succeeded",
+      "code": "OK"
+     },
+     {
+      "action": "Fail_the_run",
+      "status": "Skipped",
+      "code": "ActionSkipped"
+     },
+     {
+      "action": "Failed_steps",
+      "status": "Skipped",
+      "code": "ActionSkipped"
+     },
+     {
+      "action": "Failure_lines",
+      "status": "Skipped",
+      "code": "ActionSkipped"
+     },
+     {
+      "action": "Get_Abstract_insight_id",
+      "status": "Succeeded",
+      "code": "OK"
+     },
+     {
+      "action": "Get_verdict",
+      "status": "Succeeded",
+      "code": "OK"
+     },
+     {
+      "action": "Has_insight_id",
+      "status": "Succeeded",
+      "code": "NotSpecified"
+     },
+     {
+      "action": "Is_insight_id",
+      "status": "Succeeded",
+      "code": "NotSpecified"
+     },
+     {
+      "action": "Label_below_threshold",
+      "status": "Skipped",
+      "code": "ActionSkipped"
+     },
+     {
+      "action": "Label_verdict",
+      "status": "Succeeded",
+      "code": "OK"
+     },
+     {
+      "action": "Malicious_raise_severity",
+      "status": "Succeeded",
+      "code": "NotSpecified"
+     },
+     {
+      "action": "Poll_until_complete",
+      "status": "Succeeded",
+      "code": "NotSpecified"
+     },
+     {
+      "action": "Start_verdict_workflow",
+      "status": "Succeeded",
+      "code": "Accepted"
+     },
+     {
+      "action": "Try",
+      "status": "Succeeded",
+      "code": "NotSpecified"
+     },
+     {
+      "action": "Update_incident_severity",
+      "status": "Succeeded",
+      "code": "OK"
+     },
+     {
+      "action": "Verdict_ready",
+      "status": "Succeeded",
+      "code": "NotSpecified"
+     }
+    ]
+   }
+  ]
+ },
+ "runs": [
+  {
+   "case": "enrich: incident with IP 198.51.100.155 and account quinn.lee",
+   "playbook": "Abstract-Enrich-Incident",
+   "requested": "2026-12-05T15:07:14+00:00",
+   "runPlaybook_status": 204,
+   "run": "08584051236450765503942966876CU27",
+   "status": "Succeeded",
+   "start": "2026-12-05T15:07:20.5511354Z",
+   "end": "2026-12-05T15:07:23.3486319Z",
+   "error_code": null,
+   "actions": [
+    {
+     "action": "Abstract_key_configured",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Add_comment_to_incident",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Catch",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_failure",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_key_not_configured",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_no_entities",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Compute_window",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Entity_conditions",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Fail_the_run",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failed_steps",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failure_lines",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Filter_Accounts",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Filter_Hosts",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Filter_IPs",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Has_entities",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Search_Abstract_events",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Select_Accounts",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Select_Hosts",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Select_IPs",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Try",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    }
+   ],
+   "incident_comments_after": [
+    {
+     "created": "2026-12-05T15:03:23.7471232Z",
+     "author": "Comment created from playbook - Abstract-Verdict",
+     "message": "<h3>Abstract Security - ASTRO Verdict</h3><p><b>Verdict:</b> True-Positive Malicious &nbsp; <b>Confidence:</b> 85% (threshold 80%)</p><p>Java on ip-10-20-1-37 (10.20.1.37) wrote the JSP artex-probe-31841.jsp into the Tomcat webroot three times. The tomcat account (UID 997) then ran whoami/id/hostname and downloaded and executed a script from webhook.site. Two related insights on the same host (JSP write by Java, Java spawning suspicious commands) fit a web-app compromise or an AI pentest tool. Nothing retrieved shows whether this was an authorized pentest.</p><p><b>Recommended actions:</b></p><pre>[]</pre><p><i>Events analyzed: 0 \u00b7 IOCs enriched: 0 \u00b7 Abstract insight 7UC6Ef8Pc9</i></p>"
+    },
+    {
+     "created": "2026-12-05T15:07:22.3929627Z",
+     "author": "Comment created from playbook - Abstract-Enrich-Incident",
+     "message": "<h3>Abstract Security - Enrich Incident</h3><p>Abstract events from the last 24 hours that share an entity with this incident (IP addresses: 198.51.100.155; accounts: quinn.lee; hosts: ): <b>25</b> returned (at most 25). First matches:</p><pre>[{\"id\":\"01m93bt6kwk1gejsxzxnva48zc\",\"@timestamp\":\"2026-12-05T15:05:27.932Z\",\"product\":\"WAF\",\"vendor\":\"AWS\",\"message\":\"AWS WAF - ALLOW\",\"source_ipv4\":\"198.51.100.155\",\"severity\":null,\"dest_ipv4\":null,\"user_name\":null,\"host_name\":null},{\"id\":\"01m93bt1per0q3r3t5j0tydca4\",\"@timestamp\":\"2026-12-05T15:05:22.894Z\",\"product\":\"WAF\",\"vendor\":\"AWS\",\"message\":\"AWS WAF - ALLOW\",\"source_ipv4\":\"198.51.100.155\",\"severity\":null,\"dest_ipv4\":null,\"user_name\":null,\"host_name\":null},{\"id\":\"01m93bspb9q3tayzjz7cjm0w2a\",\"@timestamp\":\"2026-12-05T15:05:11.273Z\",\"product\":\"Audit Logs\",\"vendor\":\"Workday\",\"message\":\"Update Compensation\",\"source_ipv4\":\"198.51.100.155\",\"user_name\":\"pturner@demo.abstract.security\",\"severity\":null,\"dest_ipv4\":null,\"host_name\":null},{\"id\":\"01m93bs6n1h83t8xkskgb2mejh\",\"@timestamp\":\"2026-12-05T15:04:55.201Z\",\"product\":\"Audit Logs\",\"vendor\":\"Workday\",\"message\":\"Remove User Access\",\"source_ipv4\":\"198.51.100.155\",\"user_name\":\"uma.pham@demo.abstract.security\",\"severity\":null,\"dest_ipv4\":null,\"host_name\":null},{\"id\":\"01m93bs2hrdeeewraxzzwzkdpe\",\"@timestamp\":\"2026-12-05T15:04:51Z\",\"product\":\"Office 365\",\"vendor\":\"Microsoft\",\"message\":\"Exchange - MailItemsAccessed\",\"source_ipv4\":\"198.51.100.155\",\"user_name\":\"sageahmed@demo.abstract.security\",\"severity\":null,\"dest_ipv4\":null,\"host_name\":null},{\"id\":\"01m93brptrbd3z8tens1cew5fb\",\"@timestamp\":\"2026-12-05T15:04:39Z\",\"product\":\"Office 365\",\"vendor\":\"Microsoft\",\"message\":\"OneDrive - FileModified\",\"source_ipv4\":\"198.51.100.155\",\"user_name\":\"byoung@demo.abstract.security\",\"severity\":null,\"dest_ipv4\":null,\"host_name\":null},{\"id\":\"01m93br9fjr6yk4wvfm2q28ahs\",\"@timestamp\":\"2026-12-05T15:04:25.33Z\",\"product\":\"Cloudtrail\",\"vendor\":\"AWS\",\"message\":\"GetCallerIdentity\",\"source_ipv4\":\"198.51.100.155\",\"user_name\":\"AbstractDemoRole\",\"severity\":null,\"dest_ipv4\":null,\"host_name\":null},{\"id\":\"01m93bmjv4qekann1w58bm583r\",\"@timestamp\":\"2026-12-05T15:02:23.844Z\",\"product\":\"WAF\",\"vendor\":\"AWS\",\"message\":\"AWS WAF - ALLOW\",\"source_ipv4\":\"198.51.100.155\",\"severity\":null,\"dest_ipv4\":null,\"user_name\":null,\"host_name\":null},{\"id\":\"01m93bhsp2yq4emyx9k8rhggtg\",\"@timestamp\":\"2026-12-05T15:00:52.546Z\",\"product\":\"Cloudtrail\",\"vendor\":\"AWS\",\"message\":\"UserAuthentication\",\"source_ipv4\":\"198.51.100.155\",\"user_name\":\"yasmin.brooks@demo.abstract.security\",\"severity\":null,\"dest_ipv4\":null,\"host_name\":null},{\"id\":\"01m93bgwtrm09nzrx6yh8gh0nq\",\"@timestamp\":\"2026-12-05T15:00:23Z\",\"product\":\"Office 365\",\"vendor\":\"Microsoft\",\"message\":\"Exchange - MailItemsAccessed\",\"source_ipv4\":\"198.51.100.155\",\"user_name\":\"ivan_garcia@demo.abstract.security\",\"severity\":null,\"dest_ipv4\":null,\"host_name\":null},{\"id\":\"01m93b88wr2ebfxkncf13ey4m0\",\"@timestamp\":\"2026-12-05T14:55:40.44Z\",\"product\":\"WAF\",\"vendor\":\"AWS\",\"message\":\"AWS WAF - ALLOW\",\"source_ipv4\":\"198.51.100.155\",\"se</pre>"
+    }
+   ],
+   "incident_after": {
+    "severity": "High",
+    "status": "New",
+    "classification": null,
+    "classificationReason": null,
+    "classificationComment": null
+   }
+  },
+  {
+   "case": "verdict below threshold: insight with no verdict",
+   "playbook": "Abstract-Verdict",
+   "requested": "2026-12-05T15:07:55+00:00",
+   "runPlaybook_status": 204,
+   "run": "08584051235977592680596274299CU79",
+   "status": "Succeeded",
+   "start": "2026-12-05T15:08:07.7224088Z",
+   "end": "2026-12-05T15:08:32.8104484Z",
+   "error_code": null,
+   "actions": [
+    {
+     "action": "Abstract_key_configured",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Benign_close",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Catch",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Close_incident",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_below_threshold",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_failure",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_key_not_configured",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_no_mapping",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_not_an_insight",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_still_running",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_verdict",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Confidence_guard",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Delay_15s",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Fail_the_run",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failed_steps",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failure_lines",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Get_Abstract_insight_id",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Get_verdict",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Has_insight_id",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Is_insight_id",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Label_below_threshold",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Label_verdict",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Malicious_raise_severity",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Poll_until_complete",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Start_verdict_workflow",
+     "status": "Succeeded",
+     "code": "Accepted"
+    },
+    {
+     "action": "Try",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Update_incident_severity",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Verdict_ready",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    }
+   ],
+   "incident_comments_after": [
+    {
+     "created": "2026-12-05T15:08:17.348776Z",
+     "author": "Comment created from playbook - Abstract-Verdict",
+     "message": "<p><b>Abstract Security - ASTRO Verdict</b>: ASTRO answered <b>Non-Actionable</b> at <b>0%</b> confidence, below the 80% threshold (a confidence of 0 is never acted on). No verdict was recorded and the incident was not changed. Abstract insight T608WA59Nz.</p>"
+    }
+   ],
+   "incident_after": {
+    "severity": "Medium",
+    "status": "New",
+    "classification": null,
+    "classificationReason": null,
+    "classificationComment": null
+   }
+  },
+  {
+   "case": "verdict guard: a 26-character finding id",
+   "playbook": "Abstract-Verdict",
+   "requested": "2026-12-05T15:08:54+00:00",
+   "runPlaybook_status": 204,
+   "run": "08584051235470782645530433751CU15",
+   "status": "Succeeded",
+   "start": "2026-12-05T15:08:58.4035169Z",
+   "end": "2026-12-05T15:09:01.7251084Z",
+   "error_code": null,
+   "actions": [
+    {
+     "action": "Abstract_key_configured",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Benign_close",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Catch",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Close_incident",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_below_threshold",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_failure",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_key_not_configured",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_no_mapping",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_not_an_insight",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Comment_still_running",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_verdict",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Confidence_guard",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Delay_15s",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Fail_the_run",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failed_steps",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failure_lines",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Get_Abstract_insight_id",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Get_verdict",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Has_insight_id",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Is_insight_id",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Label_below_threshold",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Label_verdict",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Malicious_raise_severity",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Poll_until_complete",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Start_verdict_workflow",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Try",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Update_incident_severity",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Verdict_ready",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    }
+   ],
+   "incident_comments_after": [
+    {
+     "created": "2026-12-05T15:09:01.3296407Z",
+     "author": "Comment created from playbook - Abstract-Verdict",
+     "message": "<p><b>Abstract Security - ASTRO Verdict</b> ran, but <code>AbstractInsightId</code> on this incident is <code>01m9399z4gxzkca85dc9620tb3</code>, an Abstract event or finding id, not an insight id (10 characters). ASTRO verdicts are for insights, so no verdict was requested. Open the matching insight in Abstract for its verdict.</p>"
+    }
+   ],
+   "incident_after": {
+    "severity": "Medium",
+    "status": "New",
+    "classification": null,
+    "classificationReason": null,
+    "classificationComment": null
+   }
+  },
+  {
+   "case": "verdict close-benign: BENIGN at 90% with verdictCloseBenign true",
+   "playbook": "Abstract-Verdict",
+   "requested": "2026-12-05T15:09:51+00:00",
+   "runPlaybook_status": 204,
+   "run": "08584051234906997421010395915CU14",
+   "status": "Succeeded",
+   "start": "2026-12-05T15:09:54.7819336Z",
+   "end": "2026-12-05T15:10:25.2226479Z",
+   "error_code": null,
+   "actions": [
+    {
+     "action": "Abstract_key_configured",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Benign_close",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Catch",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Close_incident",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Comment_below_threshold",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_failure",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_key_not_configured",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_no_mapping",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_not_an_insight",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_still_running",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Comment_verdict",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Confidence_guard",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Delay_15s",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Fail_the_run",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failed_steps",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Failure_lines",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Get_Abstract_insight_id",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Get_verdict",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Has_insight_id",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Is_insight_id",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Label_below_threshold",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Label_verdict",
+     "status": "Succeeded",
+     "code": "OK"
+    },
+    {
+     "action": "Malicious_raise_severity",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Poll_until_complete",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Start_verdict_workflow",
+     "status": "Succeeded",
+     "code": "Accepted"
+    },
+    {
+     "action": "Try",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    },
+    {
+     "action": "Update_incident_severity",
+     "status": "Skipped",
+     "code": "ActionSkipped"
+    },
+    {
+     "action": "Verdict_ready",
+     "status": "Succeeded",
+     "code": "NotSpecified"
+    }
+   ],
+   "incident_comments_after": [
+    {
+     "created": "2026-12-05T15:10:12.3566166Z",
+     "author": "Comment created from playbook - Abstract-Verdict",
+     "message": "<h3>Abstract Security - ASTRO Verdict</h3><p><b>Verdict:</b> True-Positive Benign &nbsp; <b>Confidence:</b> 90% (threshold 80%)</p><p>Benign (high confidence): This insight is a system-generated integration health alert for an expired/revoked credential on the test-prefix integration \u2014 all three finder workflows skipped due to zero events and no user or entity overlap, consistent with a routine operational issue requiring credential rotation.</p><p><b>Recommended actions:</b></p><pre>[]</pre><p><i>Events analyzed: 0 \u00b7 IOCs enriched: 0 \u00b7 Abstract insight xbeBOuj6S5</i></p>"
+    }
+   ],
+   "incident_after": {
+    "severity": "Medium",
+    "status": "Closed",
+    "classification": "BenignPositive",
+    "classificationReason": "SuspiciousButExpected",
+    "classificationComment": "Closed by Abstract Security - ASTRO Verdict: True-Positive Benign at 90% confidence (threshold 80%)."
+   }
+  }
+ ],
+ "parameter_changes": [
+  {
+   "at": "2026-12-05T15:09:49+00:00",
+   "playbook": "Abstract-Verdict",
+   "parameter": "verdictCloseBenign",
+   "from": false,
+   "to": true,
+   "status": 200
+  }
+ ],
+ "closed": {
+  "at": "2026-12-05T15:10:57+00:00",
+  "classification": "FalsePositive",
+  "reason": "IncorrectAlertLogic",
+  "status": 200
+ },
+ "auto_runs_Abstract-Tune-At-Source": {
+  "at": "2026-12-05T15:11:31+00:00",
+  "since": "2026-12-05T15:10:54Z",
+  "runs": [
+   {
+    "run": "08584051234253057623235270736CU93",
+    "status": "Succeeded",
+    "start": "2026-12-05T15:11:00.2218759Z",
+    "end": "2026-12-05T15:11:03.4817887Z",
+    "trigger": "Microsoft_Sentinel_incident",
+    "trigger_status": "Succeeded",
+    "actions": [
+     {
+      "action": "Abstract_key_configured",
+      "status": "Succeeded",
+      "code": "NotSpecified"
+     },
+     {
+      "action": "Already_exists",
+      "status": "Succeeded",
+      "code": "NotSpecified"
+     },
+     {
+      "action": "Catch",
+      "status": "Skipped",
+      "code": "ActionSkipped"
+     },
+     {
+      "action": "Comment_failure",
+      "status": "Skipped",
+      "code": "ActionSkipped"
+     },
+     {
+      "action": "Comment_key_not_configured",
+      "status": "Skipped",
+      "code": "ActionSkipped"
+     },
+     {
+      "action": "Comment_no_ip",
+      "status": "Skipped",
+      "code": "ActionSkipped"
+     },
+     {
+      "action": "Comment_result",
+      "status": "Succeeded",
+      "code": "OK"
+     },
+     {
+      "action": "Create_tuning_filter",
+      "status": "Succeeded",
+      "code": "Created"
+     },
+     {
+      "action": "Fail_the_run",
+      "status": "Skipped",
+      "code": "ActionSkipped"
+     },
+     {
+      "action": "Failed_steps",
+      "status": "Skipped",
+      "code": "ActionSkipped"
+     },
+     {
+      "action": "Failure_lines",
+      "status": "Skipped",
+      "code": "ActionSkipped"
+     },
+     {
+      "action": "Filter_address",
+      "status": "Succeeded",
+      "code": "OK"
+     },
+     {
+      "action": "Filter_title",
+      "status": "Succeeded",
+      "code": "OK"
+     },
+     {
+      "action": "Get_source_ip",
+      "status": "Succeeded",
+      "code": "OK"
+     },
+     {
+      "action": "Has_source_ip",
+      "status": "Succeeded",
+      "code": "NotSpecified"
+     },
+     {
+      "action": "Is_false_positive",
+      "status": "Succeeded",
+      "code": "NotSpecified"
+     },
+     {
+      "action": "Keep_unless_ipv4",
+      "status": "Succeeded",
+      "code": "OK"
+     },
+     {
+      "action": "Keep_unless_ipv6",
+      "status": "Succeeded",
+      "code": "OK"
+     },
+     {
+      "action": "Label_tuned",
+      "status": "Succeeded",
+      "code": "OK"
+     },
+     {
+      "action": "List_tuning_filters",
+      "status": "Succeeded",
+      "code": "OK"
+     },
+     {
+      "action": "Read_classification",
+      "status": "Succeeded",
+      "code": "OK"
+     },
+     {
+      "action": "Same_filter",
+      "status": "Succeeded",
+      "code": "NotSpecified"
+     },
+     {
+      "action": "Try",
+      "status": "Succeeded",
+      "code": "NotSpecified"
+     }
+    ]
+   }
+  ]
+ }
+}

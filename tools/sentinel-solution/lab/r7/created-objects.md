@@ -8,3 +8,10 @@ Subscription 507fb9e4-adf6-4813-aee4-793198e23390 (AliensFault). Scratch groups 
 | 2026-12-05 11:39 | lab subscription | scratch group abs-r7-piece-1205 (matrix-pieces.json: same kinds of objects, through the piece templates) | created |
 | 2026-12-05 14:24 | lab subscription | scratch group abs-r7-univ2-1205 (matrix-universal-after.json, real ACME key in its scratch Key Vault, role Microsoft Sentinel Automation Contributor for Azure Security Insights on this group) | created |
 | 2026-12-05 14:24 | lab subscription | scratch group abs-r7-piece2-1205 (matrix-pieces-after.json, real ACME key on the Verdict playbook's connection) | created |
+| 2026-12-05 14:48 | Azure lab subscription | scratch group abs-r7-ccf-1205 | created |
+| 2026-12-05 14:50 | ACME k5ZkaL1zrx | inactive Azure Sentinel destinations abs-r7-proof-dest (main rule and the saas family rule), from abs-r7-piece2-1205 (evidence 585) | created |
+| 2026-12-05 14:55 | Entra (lab tenant) | app registration abs-r7-dest-proof-app (6643055d-fd41-48d7-b497-60f90a39dc2c), its service principal and one client secret, for the destination proof | created |
+| 2026-12-05 15:06 | ACME k5ZkaL1zrx | the 2 destinations of evidence 585 (h4RxK7mVimS7tHDNasl0l, Woty5lBCha4FxZgi2KW33) | deleted (first DELETE without vendor_account_id: 422, nothing removed; then h4RxK7mVimS7tHDNasl0l DELETE 200, GET after 404; Woty5lBCha4FxZgi2KW33 DELETE 200, GET after 404;) |
+| 2026-12-05 15:11 | ACME k5ZkaL1zrx | tuning filter FQUJB8Gjiq, created by the Tune at Source playbook from the automation rule on a closed lab incident (evidence 595), attached to no rule | created |
+| 2026-12-05 15:11 | ACME k5ZkaL1zrx | tuning filter FQUJB8Gjiq | deleted (DELETE /v2/rule-tuning-filters/FQUJB8Gjiq 204, GET after 405, no single-filter GET; the list of all filters no longer holds it) |
+| 2026-12-05 15:03-15:10 | ACME k5ZkaL1zrx | ASTRO verdict workflow runs requested by the Verdict playbook for insights 7UC6Ef8Pc9, T608WA59Nz and xbeBOuj6S5 (evidence 595); no insight, rule or filter changed; T608WA59Nz kept as requested | created (workflow runs, not deletable) |

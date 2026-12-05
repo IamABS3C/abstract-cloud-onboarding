@@ -441,7 +441,7 @@
    "what": "The full template with the choices in your settings: Azure resources, content and playbooks, the same as the portal form.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "a6bf2eac5f267b8ae91f270cf58ebdb995836fe80097acbd01133e88c1a21a27",
+   "sha256": "bdf75a59cc9f9212f54ca81d95c34709b750dfbb0a924858eba9a983aecfe20b",
    "deployment": "azure-destination-sentinel-solution",
    "inputs": [],
    "own": [
@@ -981,7 +981,7 @@
    "what": "The Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule with its transformations, and the vendor, ASIM and lake routes in your settings.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "a6bf2eac5f267b8ae91f270cf58ebdb995836fe80097acbd01133e88c1a21a27",
+   "sha256": "bdf75a59cc9f9212f54ca81d95c34709b750dfbb0a924858eba9a983aecfe20b",
    "deployment": "abstract-sentinel-intake",
    "inputs": [],
    "own": [
@@ -1486,7 +1486,7 @@
    "what": "The data connector page, the ASim_AbstractEvent parser, analytics rules (installed off), hunting queries, the workbook and the incident-labelling automation rule.",
    "needs": "Contributor on the resource group, and the Data collection item installed.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "a6bf2eac5f267b8ae91f270cf58ebdb995836fe80097acbd01133e88c1a21a27",
+   "sha256": "bdf75a59cc9f9212f54ca81d95c34709b750dfbb0a924858eba9a983aecfe20b",
    "deployment": "abstract-sentinel-content",
    "inputs": [],
    "own": [
@@ -4875,7 +4875,7 @@
    "what": "Installs the Logic App Abstract-Enrich-Incident with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. When an incident starts it, it searches the Abstract API for events from the last lookbackHours (24 by default) and adds up to 25 of them to the incident as a comment. The search is not filtered by the incident's entities. It uses the Microsoft Sentinel incident trigger, and this solution installs no automation rule for it. Run it from an incident or an automation rule of your own. This template grants no role. Give abstractApiKey and it sets the key on the playbook's Abstract connection; otherwise set it afterwards as Bearer <key> (API connections > abstractsecurity-Abstract-Enrich-Incident > Edit API connection). Give keyVaultSecretUri so the playbook calls Abstract, and grant its managed identity Microsoft Sentinel Responder on the workspace. On a rerun, the portal form keeps the installed playbook's values when its boxes are empty; called directly, an empty keyVaultSecretUri replaces the one the playbook has.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/playbook-enrich/azuredeploy.json",
-   "sha256": "ff102c9825736ca8a91113b3ae12ef2b27fa305be8de2ba6b7792691bd67df79",
+   "sha256": "f7a5190b0410913eee7155c8245bf2b37bc06c7cc7df43ad39d2af41153a3fe0",
    "deployment": "abstract-piece-playbook-enrich",
    "inputs": [
     "workspace",

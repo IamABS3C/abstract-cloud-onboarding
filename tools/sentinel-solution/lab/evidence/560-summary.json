@@ -1,0 +1,49 @@
+[
+ {
+  "step": "u2-upgrade-r7",
+  "state": "Succeeded",
+  "verdict": "as-expected",
+  "problems": {}
+ },
+ {
+  "step": "u3-rerun-same",
+  "state": "Succeeded",
+  "verdict": "as-expected",
+  "problems": {}
+ },
+ {
+  "step": "u4-admin-edits",
+  "state": null,
+  "verdict": null,
+  "problems": {
+   "setting-changed": 2
+  }
+ },
+ {
+  "step": "u5-rerun-contract",
+  "state": "Succeeded",
+  "verdict": "as-expected",
+  "problems": {
+   "setting-changed": 2
+  }
+ },
+ {
+  "step": "u6-changed",
+  "state": "Succeeded",
+  "verdict": "as-expected",
+  "problems": {
+   "setting-changed": 2,
+   "table-changed": 22,
+   "playbook-parameters-changed": 3,
+   "orphan-after-deselect": 7
+  }
+ },
+ {
+  "step": "u7-readd",
+  "state": "Succeeded",
+  "verdict": "as-expected",
+  "problems": {
+   "playbook-parameters-changed": 3
+  }
+ }
+]

@@ -135,6 +135,9 @@ def load_params(step, ctx):
 def deploy(rg, name, template, params, secrets):
     body_params = {k: {"value": v} for k, v in params.items()}
     for k, v in secrets.items():
+        if v.startswith("@env:"):                  # a secret this process's parent put in the environment, never on disk
+            body_params[k] = {"value": __import__("os").environ[v.split(":", 1)[1]]}
+            continue
         if v.startswith("@keychain:"):           # a real key, read here and sent in the request body only
             kc = subprocess.run(["security", "find-generic-password", "-a", v.split(":", 1)[1], "-w"], capture_output=True, text=True)
             if kc.returncode != 0 or not kc.stdout.strip():

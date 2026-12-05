@@ -270,12 +270,17 @@ ENTITIES = "coalesce(triggerBody()?['object']?['properties']?['relatedEntities']
 
 
 def entity_values(name, kind, prop):
-    """A Filter and a Select: the incident's entities of one kind, as a list of one property."""
+    """A Filter and a Select: the incident's entities of one kind, as a list of one property. An account is sent as
+    name@suffix when Sentinel split its UPN (lab evidence 595: quinn.lee alone matched no Abstract user_name)."""
+    sel = f"@coalesce(item()?['properties']?['{prop}'], '')"
+    if kind == "account":
+        sel = ("@if(empty(coalesce(item()?['properties']?['upnSuffix'], '')), coalesce(item()?['properties']?['accountName'], ''), "
+               "concat(item()?['properties']?['accountName'], '@', item()?['properties']?['upnSuffix']))")
     return {
         f"Filter_{name}": {"type": "Query", "runAfter": {},
                            "inputs": {"from": f"@{ENTITIES}", "where": f"@equals(toLower(coalesce(item()?['kind'], '')), '{kind}')"}},
         f"Select_{name}": {"type": "Select", "runAfter": {f"Filter_{name}": ["Succeeded"]},
-                           "inputs": {"from": f"@body('Filter_{name}')", "select": f"@coalesce(item()?['properties']?['{prop}'], '')"}},
+                           "inputs": {"from": f"@body('Filter_{name}')", "select": sel}},
     }
 
 

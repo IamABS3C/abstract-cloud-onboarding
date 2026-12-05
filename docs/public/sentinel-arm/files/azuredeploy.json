@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "17320103960533610486"
+      "templateHash": "7890730771404111152"
     }
   },
   "parameters": {
@@ -6915,7 +6915,7 @@
                                   },
                                   "inputs": {
                                     "from": "@body('Filter_Accounts')",
-                                    "select": "@coalesce(item()?['properties']?['accountName'], '')"
+                                    "select": "@if(empty(coalesce(item()?['properties']?['upnSuffix'], '')), coalesce(item()?['properties']?['accountName'], ''), concat(item()?['properties']?['accountName'], '@', item()?['properties']?['upnSuffix']))"
                                   }
                                 },
                                 "Filter_Hosts": {
@@ -11228,7 +11228,7 @@
                                   },
                                   "inputs": {
                                     "from": "@body('Filter_Accounts')",
-                                    "select": "@coalesce(item()?['properties']?['accountName'], '')"
+                                    "select": "@if(empty(coalesce(item()?['properties']?['upnSuffix'], '')), coalesce(item()?['properties']?['accountName'], ''), concat(item()?['properties']?['accountName'], '@', item()?['properties']?['upnSuffix']))"
                                   }
                                 },
                                 "Filter_Hosts": {
