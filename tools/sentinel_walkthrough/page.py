@@ -274,9 +274,13 @@ def tags(notes: list[str]) -> str:
     return f'<span class="opt">Only with {E(names[0])}</span>' if names else ""
 
 
+# Pictures of the earlier single, tabbed workbook: the four workbooks replaced it, so they are no longer shown.
+RETIRED_SHOTS = re.compile(r"^(workbook-abstract-[\w-]+|workbook-checkpoint|workbooks-azure-list)\.webp$")
+
+
 def fig(ctx: Ctx, shot: dict) -> str:
     src = (SHOT_SRC / shot["path"].split("/", 1)[1]) if shot["path"].startswith(W) else PUBLIC / shot["path"]
-    if not src.is_file() or src.name.startswith("form-"):   # the form's pictures sit with the form, tab by tab
+    if not src.is_file() or src.name.startswith("form-") or RETIRED_SHOTS.match(src.name):   # the form's pictures sit with the form, tab by tab
         return ""
     name = src.name if src.name not in ctx.shots or ctx.shots[src.name] == src else f"{src.parent.parent.name}-{src.name}"
     ctx.shots[name] = src
@@ -1360,7 +1364,7 @@ WB_SHOT_R5 = {"ingest": "wb-operations-data-arriving", "firing": "wb-detection-f
 
 def _shot_fig(ctx: Ctx, name: str, cap: str) -> str:
     src = SHOT_SRC / name
-    if not src.is_file():
+    if not src.is_file() or RETIRED_SHOTS.match(name):
         return ""
     ctx.shots[name] = src
     return (f'<figure class="shot"><button class="zoom" type="button" data-src="shots/{E(name)}" aria-label="{E(cap)}">'
@@ -1401,7 +1405,6 @@ def content_ref_parts(ctx: Ctx) -> dict[str, Part]:
     rows = []
     for t in tabs:
         pic = (_shot_fig(ctx, f"r5-{WB_SHOT_R5[t['key']]}.webp", f"The {t['workbook']} workbook's tab {t['label']}.") if t["key"] in WB_SHOT_R5
-               else _shot_fig(ctx, f"workbook-abstract-{WB_SHOT[t['key']]}.webp", f"The {t['workbook']} workbook's tab {t['label']}, pictured before the workbook was split in four.") if t["key"] in WB_SHOT
                else "No picture")
         rows.append([f"<b>{E(t['workbook'])}</b>: {E(t['label'])}", E(t["what"]), ", ".join(f"<code>{E(x)}</code>" for x in t["tables"]) or "None", pic])
     names = [s for s, _, _ in kql_ref.suite()]

@@ -2,9 +2,9 @@
 
     python -m tools.sentinel_discovery_page.page
 
-One read-only inventory of a Microsoft Sentinel workspace, three ways to run it: the Deploy to Azure form, the Azure
-CLI (both deploy templates/azure/azure-destination-sentinel-discovery) and the PowerShell script from
-tools/sentinel-discovery. The page has a title and one sentence, three method cards, that method's numbered steps (each
+One read-only inventory of a Microsoft Sentinel workspace, two ways to run it: the Deploy to Azure form (it deploys
+templates/azure/azure-destination-sentinel-discovery) and the installer abstract-sentinel at its Discovery section, started
+with one line in PowerShell or Bash. The page has a title and one sentence, two method cards, that method's numbered steps (each
 with a short why, actions, downloads, Done when and a closed More detail), Check it worked, and a closed Reference.
 
 It reuses the Sentinel playbook's look: the kit's two sheets through tools.sentinel_walkthrough.page.kit_css(), its
@@ -47,14 +47,13 @@ INTERNAL = re.compile(r"\blanes?\b|catch-all|data plane|\bproof\b|\bpassed\b|\bs
 
 METHODS = [   # value, hash, card title, card line
     ("form", "deploy-to-azure", "Deploy to Azure", "Most teams. A portal form with help on every field. Nothing to install, and the report lands in a storage account you own."),
-    ("cli", "azure-cli", "Azure CLI", "Teams that script their deployments, or want to run the same inventory again with the same values."),
-    ("ps", "powershell", "PowerShell script", "A quick run with nothing deployed in Azure: one script in Cloud Shell or on a workstation, one zip out."),
-    ("menu-cli", "menu-cli", "Menu, from Bash", "The installer abstract-sentinel in Cloud Shell (Bash), section 9 Discovery: it runs the inventory here or inside Azure, the assessment, saves the workbook, exports and cleans up."),
-    ("menu-ps", "menu-powershell", "Menu, from PowerShell", "The same tool and menu, started from PowerShell 7."),
+    ("installer", "installer", "Guided installer (abstract-sentinel)", "One line in Azure Cloud Shell, PowerShell or Bash, opens the installer at its Discovery section: "
+     "the inventory, the SOC assessment, the report and the export, each with a preview before any change."),
 ]
-METHOD_BLOCKS = {"cli": ["cli-signin", "cli-deploy", "outputs", "download"], "ps": ["ps-run"], "form": [], "menu-cli": ["menu-cli-launch"],
-                 "menu-ps": ["menu-ps-launch"]}
-MENUS = "menu-cli menu-ps"
+METHOD_BLOCKS = {"form": [], "installer": ["installer-bash", "installer-ps"]}
+# Links to the methods the earlier page offered: each now opens the method that replaced it.
+OLD_HASHES = {"azure-cli": "deploy-to-azure", "powershell": "installer", "menu-cli": "installer", "menu-powershell": "installer"}
+INST = "installer"
 PIECES = json.loads((REPO / "templates/azure/_pieces/azure-destination-sentinel-discovery/catalog.json").read_text())
 _WB = next(p for p in PIECES["pieces"] if p["id"] == "inventory-workbook")
 PIECE_BTN = (f'<a class="btn ghost deploybtn" href="{html.escape(_WB["button"])}" target="_blank" rel="noopener">Deploy the workbook to Azure</a> '
@@ -132,18 +131,17 @@ def roles_script() -> str:
 
 
 def step_before(ctx: Ctx) -> dict:
-    return {"id": "before", "m": f"form cli ps {MENUS}", "title": "Check who can run it",
+    return {"id": "before", "m": f"form {INST}", "title": "Check who can run it",
             "why": "The inventory only reads, but the account that starts it needs the roles below.",
-            "body": (f'<div data-m="form cli">{roles_deploy()}<p>The subscription must have the <code>Microsoft.ContainerInstance</code> '
+            "body": (f'<div data-m="form">{roles_deploy()}<p>The subscription must have the <code>Microsoft.ContainerInstance</code> '
                      "resource provider registered: the two scripts run in short-lived containers.</p></div>"
-                     f'<div data-m="{MENUS}"><p>To run the inventory here, the roles below are enough. To run it inside Azure from the menu, you also need '
-                     "Owner, or Contributor plus Role Based Access Control Administrator, on a resource group for the run. Menu item 1 checks your roles.</p></div>"
-                     f'<div data-m="ps {MENUS}">{roles_script()}<p>Assign the roles at resource group or subscription level. If a role is missing, '
-                     "the script keeps going and names the role that would fill the gap.</p></div>"),
-            "done": ('<span data-m="form cli">You hold Owner, or Contributor plus Role Based Access Control Administrator, on both resource groups.</span>'
-                     f'<span data-m="ps {MENUS}">You hold Microsoft Sentinel Reader and Log Analytics Reader on the workspace\'s resource group.</span>'),
+                     f'<div data-m="{INST}">{roles_script()}<p>That is enough to run the inventory in Cloud Shell. To run it inside Azure instead, you also need '
+                     "Owner, or Contributor plus Role Based Access Control Administrator, on a resource group for the run. The installer's Setup checks "
+                     "list the roles you hold. If a role is missing, the inventory keeps going and names the role that would fill the gap.</p></div>"),
+            "done": ('<span data-m="form">You hold Owner, or Contributor plus Role Based Access Control Administrator, on both resource groups.</span>'
+                     f'<span data-m="{INST}">You hold Microsoft Sentinel Reader and Log Analytics Reader on the workspace\'s resource group.</span>'),
             "more": ("<p>The template gives its own identity Reader, Microsoft Sentinel Reader and Log Analytics Reader on the workspace's resource group, "
-                     "Storage Blob Data Contributor on the output container only, and, when you leave it on, Reader on the workspace's subscription. "
+                     "Storage Blob Data Contributor on the output container alone, and, when you leave it on, Reader on the workspace's subscription. "
                      "The identity cannot hold a Microsoft Entra role, so the template run leaves out the licence counts and the app-registration setting.</p>"
                      "<p>Every permission, and why it is needed, is in the Reference.</p>")}
 
@@ -171,37 +169,11 @@ def step_form_deploy(ctx: Ctx) -> dict:
             "downloads": ["azuredeploy.json", "createUiDefinition.json"]}
 
 
-def step_cli_signin(ctx: Ctx) -> dict:
-    return {"id": "cli-signin", "m": "cli", "title": "Download the files and sign in",
-            "why": "The commands read the template from the folder the zip unpacks to.",
-            "body": acts([f'Download <a class="dl" href="files/{F.ZIP}" download>{F.ZIP}</a> and unzip it. It unpacks to one folder, <code>{B.FOLDER}</code>.',
-                          f"Open a shell with the Azure CLI in the folder that contains <code>{B.FOLDER}</code>, then sign in and choose the subscription that will hold the discovery."])
-            + ctx.block("cli-signin"),
-            "done": "<code>az account show</code> names the subscription you chose.",
-            "more": "<p>Azure Cloud Shell (Bash) already has the Azure CLI and is signed in: upload the zip with Manage files, then <code>unzip sentinel-discovery.zip</code>.</p>",
-            "downloads": [F.ZIP]}
-
-
-def step_cli_deploy(ctx: Ctx) -> dict:
-    return {"id": "cli-deploy", "m": "cli", "title": "Deploy the template",
-            "why": "One deployment creates the identity, the storage account and the two scripts, and runs the inventory.",
-            "body": ("<p>Replace each value in angle brackets. Use a new resource group that holds only the discovery: cleanup deletes the whole group.</p>"
-                     + ctx.block("cli-deploy")),
-            "done": "The command returns with <code>\"provisioningState\": \"Succeeded\"</code>. Expect 5 to 15 minutes.",
-            "more": ("<p>Add <code>NAME=VALUE</code> pairs after <code>--parameters</code> to change any setting in the Reference, for example "
-                     "<code>days=14</code>, <code>skipRuleQueryText=true</code> or <code>deployWorkbook=false</code>. "
-                     "<code>parameters.example.json</code> is a parameters file to copy; pass it with <code>--parameters @your-file.json</code>.</p>"
-                     "<p>Preview the change first with <code>az deployment group what-if</code> and the same arguments; it changes nothing.</p>"
-                     "<p>To run the inventory again later, run the same command. Each run writes a new folder.</p>"),
-            "downloads": ["azuredeploy.json", "parameters.example.json"]}
-
-
 def step_outputs(ctx: Ctx) -> dict:
     out_shot = ctx.fig("deploy-outputs.webp", "The deployment's Outputs: areas read, read errors and the address of the report.")
-    return {"id": "outputs", "m": "form cli", "title": "Read the outputs",
+    return {"id": "outputs", "m": "form", "title": "Read the outputs",
             "why": "The outputs say how much of the workspace was read and where the report is.",
             "body": (f'<div data-m="form">{acts(["In the finished deployment, select " + where("Outputs") + "."])}</div>'
-                     f'<div data-m="cli">{ctx.block("outputs")}</div>'
                      + (f'<div class="figs" data-m="form">{out_shot}</div>' if out_shot else "")),
             "done": "<code>areasRead</code> shows how many areas were read completely, and <code>reportBlobUrl</code> ends in <code>report.html</code>.",
             "more": ("<p><code>readErrors</code> counts the reads that failed and <code>readsRefused</code> the ones refused for a missing role. "
@@ -212,13 +184,12 @@ def step_outputs(ctx: Ctx) -> dict:
 def step_report(ctx: Ctx) -> dict:
     s1 = ctx.fig("storage-run.webp", "The run's folder in the storage account: the report, the zip, the CSV files and the read errors.")
     s2 = ctx.fig("report.webp", "The report opens in any browser and needs no network access.")
-    return {"id": "report", "m": "form cli", "title": "Open the report",
+    return {"id": "report", "m": "form", "title": "Open the report",
             "why": "report.html is the inventory in one self-contained page; the zip beside it holds the same data as CSV files.",
             "body": (f'<div data-m="form">' + acts([
                 "Open the storage account named in the outputs, then " + where("Containers", "sentinel-discovery", "runs") + ", your workspace, and the run's timestamp.",
                 "If the portal says you lack permission, set <b>Authentication method</b> to <b>Microsoft Entra user account</b> at the top of the container.",
                 "Select <code>report.html</code>, then <b>Download</b>, and open the file in a browser."]) + "</div>"
-                     f'<div data-m="cli">{ctx.block("download")}<p>Open <code>report.html</code> in a browser.</p></div>'
                      + (f'<div class="figs">{s1}{s2}</div>' if s1 or s2 else "")),
             "done": "<code>report.html</code> opens and names your workspace at the top.",
             "more": run_folder_table()}
@@ -237,83 +208,85 @@ def run_folder_table() -> str:
                  "<b>Let me open the report</b> gives you Storage Blob Data Reader there.</p>")
 
 
-def step_ps_upload(ctx: Ctx) -> dict:
-    return {"id": "ps-upload", "m": "ps", "title": "Open Cloud Shell and upload the script",
-            "why": "Cloud Shell already has PowerShell 7 and the Azure CLI, and is signed in as you.",
-            "body": acts(["In the Azure portal, open Cloud Shell and choose <b>PowerShell</b>.",
-                          "Select " + where("Manage files", "Upload") + " and upload <code>Get-SentinelInventory.ps1</code>."]),
-            "done": "<code>ls</code> in Cloud Shell lists <code>Get-SentinelInventory.ps1</code>.",
-            "more": ("<p>On a Linux or macOS workstation, install PowerShell 7 and the Azure CLI, run <code>az login</code>, and run the script from its folder. "
-                     "It needs no PowerShell modules and no Azure CLI extensions: every read goes through <code>az rest</code>.</p>"),
-            "downloads": ["Get-SentinelInventory.ps1"]}
+def tabs(panes: list[tuple[str, str]]) -> str:
+    """Two ways to start the same thing, as tabs: the first is open."""
+    bar = "".join(f'<button type="button" role="tab" data-i="{i}" aria-selected="{str(i == 0).lower()}">{E(t)}</button>' for i, (t, _) in enumerate(panes))
+    body = "".join(f'<div class="pane" data-i="{i}"{"" if i == 0 else " hidden"}>{h}</div>' for i, (_, h) in enumerate(panes))
+    return f'<div class="mtabs"><div class="tabs" role="tablist">{bar}</div>{body}</div>'
 
 
-def step_ps_run(ctx: Ctx) -> dict:
-    return {"id": "ps-run", "m": "ps", "title": "Run the inventory",
-            "why": "One script reads the workspace and writes one zip; it creates, changes and deletes nothing in Azure.",
-            "body": "<p>Replace each value in angle brackets with the workspace you want read.</p>" + ctx.block("ps-run"),
-            "done": "The script ends by naming the zip it wrote, with the number of areas read.",
-            "more": ("<p>Options:</p><ul>"
-                     "<li><code>-Days 30</code>: the look-back window for volume, health, agents and rules (1 to 90).</li>"
-                     "<li><code>-DeviceDays 1</code>: the window for the CEF and Syslog breakdowns. Leave it at 1.</li>"
-                     "<li><code>-GraphSubscriptionId &lt;id&gt;,&lt;id&gt;</code>: search only these subscriptions for collection rules, endpoints, workbooks and playbooks. By default it searches every subscription you can see.</li>"
-                     "<li><code>-SkipRuleQueryText</code> and <code>-SkipContentQueryText</code>: leave the KQL text of analytics rules, or of functions, hunting and saved queries, out of the output. Which content reads which table is still listed.</li>"
-                     "<li><code>-SkipEntra</code>: leave out the two Microsoft Entra reads.</li>"
-                     "<li><code>-ProfileTopTables 15</code> and <code>-ProfileDays 1</code>: how many of the largest Analytics-plan tables to break down, and over how many days. 0 turns it off.</li></ul>"
-                     "<p>Expect a few minutes. The table breakdowns and the one-day CEF and Syslog breakdown take longest on a busy workspace.</p>")}
+def figs(*items: str) -> str:
+    got = "".join(x for x in items if x)
+    return f'<div class="figs">{got}</div>' if got else ""
 
 
-def step_ps_download(ctx: Ctx) -> dict:
-    return {"id": "ps-download", "m": "ps", "title": "Keep the zip",
-            "why": "The zip is the whole inventory; nothing else is written anywhere.",
-            "body": acts(["Select " + where("Manage files", "Download") + " and enter the zip's name from the last line the script printed.",
-                          "Unzip it to read the files. <code>summary.json</code> has the totals and <code>read_errors.csv</code> lists anything that could not be read."]),
-            "done": "The zip is on your machine and holds <code>summary.json</code>, <code>read_errors.csv</code> and one CSV file per area.",
-            "more": ("<p>The script writes CSV files, not <code>report.html</code>: Abstract builds the report from the zip if you send it. "
-                     "For the HTML report in your own storage account, use the Deploy to Azure form or the Azure CLI; they run this same script.</p>")}
+def step_inst_start(ctx: Ctx) -> dict:
+    ps = ctx.fig("installer-ps-start.webp", "PowerShell in Cloud Shell: the one line installs abstract-sentinel and opens it at Discovery.")
+    sh = ctx.fig("installer-bash-start.webp", "Bash in Cloud Shell: the same line for Bash opens the same section, with the same items.")
+    return {"id": "inst-start", "m": INST, "title": "Start abstract-sentinel at Discovery",
+            "why": "One line installs the installer abstract-sentinel in your Cloud Shell and opens it on its Discovery section.",
+            "body": ("<p>In the Azure portal, open Cloud Shell, then run the line for the shell you chose:</p>"
+                     + tabs([("PowerShell", ctx.block("installer-ps") + figs(ps)), ("Bash", ctx.block("installer-bash") + figs(sh))])),
+            "done": "The Discovery section lists Run the inventory here, Run the SOC assessment queries, the Assessment and comparison report, Export, Run the inventory inside Azure and the Sentinel inventory workbook.",
+            "more": ("<p>Cloud Shell is already signed in. On your own machine, sign in to Azure before you start (<code>az login</code>, or "
+                     "<code>Connect-AzAccount</code> in PowerShell). Once installed, the tool starts as <code>abstract-sentinel</code>; "
+                     "<code>abstract-sentinel help</code> lists every command and option.</p>"
+                     "<p>Every menu item is also a command, for a script or a pipeline: <code>abstract-sentinel discovery inventory --workspace &lt;name&gt;</code> "
+                     "runs the inventory here, <code>abstract-sentinel discovery install --items discovery-azure</code> runs it inside Azure. "
+                     "<code>--what-if</code> previews, <code>--non-interactive</code> and <code>--yes</code> run without questions.</p>"
+                     "<p>The first time, the installer asks for the subscription, the workspace and its resource group, and keeps them in its settings file, "
+                     "so the next run starts with the same values.</p>")}
 
 
-def step_menu_get(ctx: Ctx) -> dict:
-    return {"id": "menu-get", "m": MENUS, "title": "Get the menu and start it",
-            "why": ("One command downloads abstract-discovery-menu and starts it. That script is now a hand-off: it installs the installer "
-                    "abstract-sentinel for you when it is missing and opens its menu, with the Abstract Security banner."),
-            "body": ("<p>In the Azure portal, open Cloud Shell and choose <b>Bash</b> or <b>PowerShell</b>, then run:</p>"
-                     f'<div data-m="menu-cli">{ctx.block("menu-cli-launch")}</div><div data-m="menu-ps">{ctx.block("menu-ps-launch")}</div>'),
-            "done": "The menu shows the sections 1 to 9, D Diagnose, R Reports, U Update and Q Quit.",
-            "more": ("<p>On your own machine, sign in before you start (<code>az login</code>, or <code>Connect-AzAccount</code> in PowerShell). Once installed, the tool "
-                     "starts as <code>abstract-sentinel</code>, and every menu choice is also a command: <code>abstract-sentinel discovery inventory "
-                     "--workspace &lt;name&gt;</code> runs the inventory here, <code>abstract-sentinel discovery install --items discovery-azure</code> "
-                     "runs it inside Azure. <code>abstract-sentinel help</code> lists every command and option, among them <code>--what-if</code>, "
-                     "<code>--non-interactive</code>, <code>--yes</code> and <code>--no-color</code>. The options the earlier menu took "
-                     "(<code>--non-interactive --action inventory --run-in here</code>) still work through the hand-off. Each run writes a log, a JSON "
-                     "record and an HTML summary.</p>"),
-            "downloads": ["abstract-discovery-menu.sh", "abstract-discovery-menu.ps1"]}
+def step_inst_inventory(ctx: Ctx) -> dict:
+    run = ctx.fig("installer-inventory.webp", "Run the inventory here: it reads the workspace over the window you chose, changes nothing in Azure, and names the folder and the report it wrote.")
+    rep = ctx.fig("installer-inventory-report.webp", "The inventory report the installer writes beside the run: one page, opened in any browser.")
+    wi = ctx.fig("installer-azure-what-if.webp", "Run the inventory inside Azure: the preview lists what the run would create in its own resource group before anything changes.")
+    return {"id": "inst-inventory", "m": INST, "title": "Run the inventory",
+            "why": "The installer runs the same read-only inventory as the form, in Cloud Shell or inside Azure.",
+            "body": (acts(["Choose <b>Run the inventory here</b> to run it in Cloud Shell. It writes one folder of CSV files and a report, and changes nothing in Azure.",
+                           "Or choose <b>Run the inventory inside Azure</b> to deploy the Discovery template into a resource group of its own, which also writes "
+                           "the HTML report to a storage account you own. The installer shows a preview of what it would create and asks before it deploys."])
+                     + figs(run, rep, wi)),
+            "done": "The installer prints OK with the number of files written, and the path of the report.",
+            "more": ("<p>Inside Azure, a run takes 10 to 30 minutes, because the identity's reader roles take time to reach every API. Here, a run takes a few "
+                     "minutes; the table breakdowns take longest on a busy workspace.</p>"
+                     "<p>When you are done with a run inside Azure, choose <b>Run the inventory inside Azure</b> again and Remove: it removes the identity's roles "
+                     "and deletes that resource group.</p>")}
 
 
-def step_menu_run(ctx: Ctx) -> dict:
-    return {"id": "menu-run", "m": MENUS, "title": "Run the inventory from the menu",
-            "why": "The menu checks your roles, picks the workspace, and runs the same read-only inventory as the other methods.",
-            "body": acts(["Choose <b>1</b>, Setup checks: sign-in, your roles, and the modules the tool uses.",
-                          "Choose <b>2</b>, Settings, and answer the questions: the subscription, the workspace and its resource group.",
-                          "Choose <b>9</b>, Discovery, then <b>Run the inventory here</b> to run the script in Cloud Shell and keep one zip, or <b>Run the "
-                          "inventory inside Azure</b> to deploy the template into a resource group of its own, which also writes the HTML report.",
-                          "In the same section: <b>Run the SOC assessment queries</b>, <b>Assessment and comparison report</b>, <b>Sentinel inventory "
-                          "workbook</b> to save the workbook, and <b>Export the Discovery results</b>.",
-                          "When you are done with a run inside Azure, choose <b>Run the inventory inside Azure</b> again and Remove: it removes the "
-                          "identity's roles and deletes that resource group."]),
-            "done": "The tool names the zip it wrote (here), or reports the inventory done with the areas read (inside Azure).",
-            "more": "<p>Inside Azure, a run takes 10 to 30 minutes, because the identity's reader roles take time to reach every API. "
-                    "Before any change, the tool shows a preview and asks.</p>"}
+def step_inst_assessment(ctx: Ctx) -> dict:
+    run = ctx.fig("installer-assessment.webp", "Run the SOC assessment queries: each query, what it measures, and the file it wrote.")
+    rep = ctx.fig("installer-assessment-report.webp", "The Assessment and comparison report: each check with its value and score, beside the inventory.")
+    return {"id": "inst-assessment", "m": INST, "title": "Run the assessment and open the report",
+            "why": "The SOC assessment queries score the workspace, and the report puts them beside the inventory.",
+            "body": (acts(["Choose <b>Run the SOC assessment queries</b>. They only read, like the inventory.",
+                           "Choose <b>Assessment and comparison report</b>. It writes the report as HTML and JSON, and prints where.",
+                           "Open the HTML file: in Cloud Shell, select " + where("Manage files", "Download") + " and enter the path the installer printed."])
+                     + figs(run, rep)),
+            "done": "The report opens in a browser and names your workspace.",
+            "more": ("<p>When the report has a <b>Source coverage</b> section, it lists each source the workspace receives and how Abstract would carry it. "
+                     "The JSON file holds the same results for a script.</p>")}
+
+
+def step_inst_export(ctx: Ctx) -> dict:
+    s = ctx.fig("installer-export.webp", "Export the Discovery results: one zip of the inventory, the assessment and the reports.")
+    return {"id": "inst-export", "m": INST, "title": "Export the results",
+            "why": "One zip holds everything the runs wrote, ready to keep or to send.",
+            "body": acts(["Choose <b>Export the Discovery results</b>. It names the zip it wrote.",
+                          "In Cloud Shell, select " + where("Manage files", "Download") + " and enter that name."]) + figs(s),
+            "done": "The zip is on your machine.",
+            "more": "<p><b>Status of everything in this section</b> lists each run, its report and its export, so you can find an earlier one.</p>"}
 
 
 def step_workbook(ctx: Ctx) -> dict:
     s = ctx.fig("workbook.webp", "The inventory workbook the template installs, on its Tables and volume tab.")
-    return {"id": "workbook", "m": f"form cli ps {MENUS}", "title": "Open the inventory workbook (optional)",
+    return {"id": "workbook", "m": f"form {INST}", "title": "Open the inventory workbook (optional)",
             "why": "The workbook shows volumes, cost, connectors, collection rules and agents live in Sentinel, and can be installed on its own.",
-            "body": (f'<div data-m="form cli"><p><b>Installed by the template.</b> With <b>Install the inventory workbook</b> on (the default), open the discovery '
+            "body": (f'<div data-m="form"><p><b>Installed by the template.</b> With <b>Install the inventory workbook</b> on (the default), open the discovery '
                      "resource group, select the Azure Workbook resource <b>Sentinel inventory (&lt;workspace&gt;)</b>, then " + where("Workbook") + " in its menu. "
                      "It is attached to your workspace and reads from it. Being in the discovery resource group, it is not listed under My workbooks in Microsoft Sentinel.</p></div>"
-                     f'<div data-m="{MENUS}"><p><b>From the menu.</b> Choose <b>9</b>, Discovery, then <b>Sentinel inventory workbook</b> and Install: it saves the workbook, pointed at your workspace, '
+                     f'<div data-m="{INST}"><p><b>From the installer.</b> In Discovery, choose <b>Sentinel inventory workbook</b> and Install: it saves the workbook, pointed at your workspace, '
                      "in the workspace's resource group, under Workbooks, My workbooks.</p></div>"
                      "<p><b>On its own, on any workspace.</b> " + PIECE_BTN + "</p>"
                      + acts(["To install it on its own, on any workspace: in Microsoft Sentinel select " + where("Workbooks", "Add workbook", "Edit", "Advanced editor") + ".",
@@ -329,13 +302,13 @@ def step_workbook(ctx: Ctx) -> dict:
 
 
 def step_send(ctx: Ctx) -> dict:
-    return {"id": "send", "m": f"form cli ps {MENUS}", "title": "Send it to Abstract (optional)",
+    return {"id": "send", "m": f"form {INST}", "title": "Send it to Abstract (optional)",
             "why": "Abstract turns the inventory into a discovery report and a source list. Nothing is sent unless you choose to.",
-            "body": ('<div data-m="form cli"><p>Choose one:</p><ul class="qacts">'
+            "body": ('<div data-m="form"><p>Choose one:</p><ul class="qacts">'
                      "<li>Download <code>inventory.zip</code> and <code>report.html</code> from the run's folder and send them the way you agreed with Abstract.</li>"
-                     "<li>Deploy again with <b>Send a copy to Abstract</b> on and the SAS URL Abstract gave you (<code>sendToAbstract=true 'abstractSasUrl=&lt;url&gt;'</code> with the Azure CLI; keep the quotes, because the address contains <code>&amp;</code>). "
+                     "<li>Deploy again with <b>Send a copy to Abstract</b> on and the SAS URL Abstract gave you . "
                      "The run then uploads the same two files to that address over HTTPS.</li></ul></div>"
-                     f'<div data-m="ps {MENUS}">{acts(["Send the zip the way you agreed with Abstract."])}</div>'),
+                     f'<div data-m="{INST}">{acts(["Send the zip from Export the way you agreed with Abstract."])}</div>'),
             "done": "Abstract confirms it has the files, or you kept them.",
             "more": what_leaves()}
 
@@ -349,8 +322,8 @@ def what_leaves() -> str:
             "<p>The SAS URL needs write permission on Abstract's container only, and reaches the script as a secure value.</p>")
 
 
-STEPS = [step_before, step_form_deploy, step_cli_signin, step_cli_deploy, step_outputs, step_report,
-         step_ps_upload, step_ps_run, step_ps_download, step_menu_get, step_menu_run, step_workbook, step_send]
+STEPS = [step_before, step_form_deploy, step_outputs, step_report, step_inst_start, step_inst_inventory, step_inst_assessment, step_inst_export,
+         step_workbook, step_send]
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -406,12 +379,12 @@ def ref_outputs(t: dict) -> str:
 
 def ref_permissions(t: dict) -> str:
     rows = [[E(p["role"]), E(p["where"]), E(p["why"])] for p in t["permissions"]]
-    return ("<p><b>The Deploy to Azure form and the Azure CLI.</b> You deploy; the template's own identity reads.</p>"
+    return ("<p><b>The Deploy to Azure form, and Run the inventory inside Azure.</b> You deploy; the template's own identity reads.</p>"
             + W.table(["Role", "Where", "Why"], rows)
             + "<p><b>Reader on the subscription is optional.</b> It lets the identity list data collection rules, endpoints, Sentinel workbooks and playbooks across the "
               "workspace's subscription. Turn it off (<b>Reader on the workspace's subscription</b>, or <code>assignSubscriptionReader=false</code>) when you "
               "cannot grant a role at subscription level: the deployment then needs no subscription-level permission, and those areas are recorded as not read.</p>"
-            + "<p><b>The PowerShell script.</b> It runs as you, with your roles; it creates no identity and assigns no role.</p>" + roles_script()
+            + "<p><b>Run the inventory here, in the installer.</b> It runs as you, with your roles; it creates no identity and assigns no role.</p>" + roles_script()
             + "<p>Besides Azure Resource Manager, Resource Graph and Log Analytics, the script reads exactly two Microsoft Graph endpoints, "
               "<code>subscribedSkus</code> and <code>policies/authorizationPolicy</code>, both read-only. Counts only: no user names.</p>")
 
@@ -419,20 +392,20 @@ def ref_permissions(t: dict) -> str:
 def ref_creates(t: dict) -> str:
     return ('<div class="qcols"><div class="qcol add"><p class="vh">The template creates</p><ul>' + "".join(f"<li>{E(x)}</li>" for x in t["creates"]) + "</ul></div>"
             '<div class="qcol keep"><p class="vh">Never touched</p><ul>' + "".join(f"<li>{E(x)}</li>" for x in t["never_touches"]) + "</ul></div></div>"
-            "<p>The PowerShell script creates nothing in Azure. It writes one zip in the folder it runs from.</p>")
+            "<p>Run the inventory here creates nothing in Azure. It writes one folder in your Cloud Shell home.</p>")
 
 
 def ref_cost(t: dict) -> str:
     return (f"<p>{E(t['cost'])}</p>"
-            "<p><b>Run time.</b> The form and the Azure CLI take 5 to 15 minutes, most of it waiting for the role assignments to take effect "
-            "and for the containers to start. The script alone takes a few minutes; the table breakdowns and the CEF and Syslog breakdown take "
+            "<p><b>Run time.</b> The form takes 5 to 15 minutes, most of it waiting for the role assignments to take effect "
+            "and for the containers to start. Run the inventory here takes a few minutes; the table breakdowns and the CEF and Syslog breakdown take "
             "longest on a busy workspace.</p>"
             "<p>Azure keeps the deployment script resources and their logs for <code>scriptRetention</code> (one day by default) after a run, "
             "and removes the containers once the scripts succeed.</p>")
 
 
 def ref_cleanup(ctx: Ctx) -> str:
-    return ("<p><b>Deploy to Azure form and Azure CLI.</b> Deleting the resource group alone would leave the identity's role assignments on the "
+    return ("<p><b>Deploy to Azure form.</b> Deleting the resource group alone would leave the identity's role assignments on the "
             "workspace's resource group and subscription. <code>teardown.sh</code>, in the zip, removes those first and then deletes the discovery "
             "resource group with every report in it. It never touches the workspace or anything else in the workspace's resource group, "
             "but it deletes the <b>whole</b> discovery resource group: run it only on a group that holds nothing but the discovery.</p>"
@@ -442,7 +415,8 @@ def ref_cleanup(ctx: Ctx) -> str:
               "subscription only: when the workspace is in another subscription, also remove the identity's roles on the workspace's resource group there, in "
               + where("Access control (IAM)", "Role assignments") + ".</p>"
               "<p><b>A workbook installed on its own.</b> In Microsoft Sentinel, open " + where("Workbooks", "My workbooks") + ", select it, and delete it.</p>"
-              "<p><b>The PowerShell script.</b> Delete the zip and the script from Cloud Shell or your workstation. Nothing else was created.</p>")
+              "<p><b>The installer.</b> For a run inside Azure, choose <b>Run the inventory inside Azure</b> again and Remove. A run here created nothing in Azure: "
+              "delete its folder from Cloud Shell when you no longer need it.</p>")
 
 
 def ref_files() -> str:
@@ -472,6 +446,16 @@ def ref_deploy() -> str:
     return W.table(["Item", "What it deploys", "What it needs", ""], rows, cls="stack wrapcode")
 
 
+def ref_earlier() -> str:
+    return ("<p>This page used to offer four more ways to run the inventory. Links to them open the method that replaced them.</p>"
+            + W.table(["Earlier", "Now"], [
+                ["Azure CLI (<code>az deployment group create</code> with <code>azuredeploy.json</code>)",
+                 "The same template behind the Deploy to Azure form. <code>azuredeploy.json</code> and <code>parameters.example.json</code> are still in the files."],
+                ["PowerShell script <code>Get-SentinelInventory.ps1</code>", "Run the inventory here, in the installer, runs this script for you. The script is still in the files."],
+                ["<code>abstract-discovery-menu.sh</code> and <code>abstract-discovery-menu.ps1</code>",
+                 "Hand-offs: each installs abstract-sentinel when it is missing and opens its menu, passing on the options the earlier menu took."]]))
+
+
 def reference(ctx: Ctx) -> str:
     t = tpl()
     groups = [("r-reads", "What it reads", "Every area of the inventory.", ref_reads()),
@@ -484,7 +468,8 @@ def reference(ctx: Ctx) -> str:
               ("r-cost", "Cost and run time", "Storage, two short containers per run, and the query charges to know about.", ref_cost(t)),
               ("r-cleanup", "Cleanup", "Removing what the template created.", ref_cleanup(ctx)),
               ("r-files", "Every file", "Each download, what it is and which method uses it.", ref_files()),
-              ("r-deploy", "Deploy to Azure buttons", "Discovery itself, and the inventory workbook on its own.", ref_deploy())]
+              ("r-deploy", "Deploy to Azure buttons", "Discovery itself, and the inventory workbook on its own.", ref_deploy()),
+              ("r-earlier", "Earlier methods and menus", "What became of the Azure CLI, the PowerShell script and the two Discovery menus.", ref_earlier())]
     body = "".join(W.expander(f"<span>{E(title)}</span>", f'<p class="muted">{E(line)}</p>' + inner, eid=gid) for gid, title, line, inner in groups)
     return ('<section class="refsec" id="reference"><details class="refall"><summary><span class="sh">Reference</span>'
             '<span class="refline">Every parameter, output and permission, what leaves your tenant, cost and run time, cleanup and every file. Closed until you need it.</span></summary>'
@@ -535,16 +520,17 @@ def render(ctx: Ctx) -> str:
         for v, h, t, line in ctx.methods)
     chooser = ('<section class="chooser" id="chooser" aria-label="How you run it"><h3 class="chh">Choose how you <span class="bar">run it</span></h3>'
                f'<div class="cards dcards" role="radiogroup" aria-label="How you run it">{cards}</div>'
-               '<p class="chlead">Every method runs the same read-only inventory. The form and the Azure CLI deploy it into your subscription and also write an HTML report; '
-               "the script runs where you are and writes one zip.</p></section>")
+               '<p class="chlead">Both methods run the same read-only inventory. The form deploys it into your subscription and writes an HTML report to a storage account; '
+               "the installer runs it in Cloud Shell, or inside Azure like the form, and adds the SOC assessment and one export.</p></section>")
     check = ('<section class="check" id="check"><p class="kicker">The last step</p>'
              f'<div class="chead"><span class="fnum" id="checknum" aria-hidden="true">{len(order) + 1}</span><h2 class="sh">Check it <span class="bar">worked</span></h2></div>'
              '<ul class="donelist">'
-             '<li data-m="form cli">The deployment succeeded, and its output <code>areasRead</code> shows the areas read completely.</li>'
-             '<li data-m="form cli"><code>readErrors</code> is 0, or every read it counts is listed in <code>read_errors.csv</code> with the role that would grant it.</li>'
-             '<li data-m="form cli"><code>report.html</code> opens from the run\'s folder and names your workspace.</li>'
-             '<li data-m="ps">The script named the zip it wrote, and the zip holds <code>summary.json</code> and one CSV file per area.</li>'
-             '<li data-m="ps"><code>read_errors.csv</code> is empty, or lists each read that failed with the role that would grant it.</li>'
+             '<li data-m="form">The deployment succeeded, and its output <code>areasRead</code> shows the areas read completely.</li>'
+             '<li data-m="form"><code>readErrors</code> is 0, or every read it counts is listed in <code>read_errors.csv</code> with the role that would grant it.</li>'
+             '<li data-m="form"><code>report.html</code> opens from the run\'s folder and names your workspace.</li>'
+             '<li data-m="installer">The installer printed OK for the inventory, and its report names your workspace.</li>'
+             '<li data-m="installer"><code>read_errors.csv</code> in the run\'s folder is empty, or lists each read that failed with the role that would grant it.</li>'
+             '<li data-m="installer">Export named the zip it wrote.</li>'
              "<li>Nothing in the workspace changed: the inventory only reads.</li></ul>"
              '<p class="muted">On a workspace created in the last day, most areas are empty until its first complete day. That is not an error.</p></section>')
     flow = (f'<div class="wrap flowgrid" id="steps"><nav class="rail" aria-label="Your steps"><p class="railh">Your steps</p><ol>{"".join(rail)}</ol></nav>'
@@ -561,6 +547,7 @@ def render(ctx: Ctx) -> str:
             f'<h2>Sentinel <span class="bar">Discovery</span></h2><p class="lede">{E(LEDE)}</p></div></section>')
     foot = ('</main><dialog id="lightbox"><button class="close" type="button">Close</button><img alt=""></dialog>'
             '<footer class="foot"><div class="wrap">Abstract Security · Sentinel Discovery</div></footer>'
+            f'<script type="application/json" id="old-hashes">{json.dumps(OLD_HASHES)}</script>'
             f'<script>{(HERE / "page.js").read_text()}</script></body></html>')
     return filter_hidden(head + top + hero + f'<div class="wrap pickwrap">{chooser}</div>' + flow + foot, ctx)
 
