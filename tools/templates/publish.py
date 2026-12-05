@@ -43,7 +43,7 @@ DENIED = ["*.tfvars", "*.tfstate*", ".terraform", "internal", "backend.tf",
           "*.log", ".npmrc", ".terraformrc", "AGENTS.md", "CLAUDE.md", "GEMINI.md"]
 ALLOWED = ["*.tfvars.example"]
 ROOT_FILES = ["LICENSE", "SECURITY.md"]
-SHARED_DIRS = ["_modules", "_snippets", "_pieces"]
+SHARED_DIRS = ["_modules", "_snippets", "_pieces", "_cli"]
 
 # The allowlist. A template folder publishes, at its top level, the exact names its cloud's layout
 # lists (spec §1) plus the shared globs; below the top level (terraform/, diagrams/...) only the
@@ -77,7 +77,11 @@ SHARED_GLOBS = {"_modules": ["*.bicep", "*.tf", "*.md", "*.sh", "*.kql", "*.json
                 "_snippets": ["*.yaml", "*.md"],
                 # One Deploy to Azure template per piece of a template (tools/sentinel-solution/pieces): <template>/<id>/azuredeploy.json
                 # and createUiDefinition.json, and <template>/catalog.json. Outside the template folders, which arm-ttk tests whole.
-                "_pieces": ["azuredeploy.json", "createUiDefinition.json", "catalog.json"]}               # aws CloudFormation fragments
+                "_pieces": ["azuredeploy.json", "createUiDefinition.json", "catalog.json"],
+                # abstract-sentinel, the Sentinel solution's installer (tools/sentinel-solution/cli/build_cli.py): the module, its two
+                # one-line starts, the version manifest with every file's sha256, and the Discovery script and queries it runs.
+                "_cli": ["AbstractSentinel.psm1", "AbstractSentinel.psd1", "install.ps1", "install.sh", "manifest.json", "assessment.kql",
+                         "assessment.json", "Get-SentinelInventory.ps1"]}               # aws CloudFormation fragments
 DOCS_GLOBS = ["*.md", "*.png", "*.svg", "*.drawio"]
 # The customer guides built as static pages (served by GitHub Pages from the mirror's docs/), by exact folder: the page,
 # its WebP screenshots, and the released files it offers for download (tools/templates/tests/test_sentinel_guide.py
