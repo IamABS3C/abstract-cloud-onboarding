@@ -4114,7 +4114,11 @@
       "screenshots": [
         {
           "path": "sentinel-walkthrough-src/contenthub-installed.webp",
-          "caption": "Content hub filtered to Installed: the Abstract package and the Microsoft solutions installed beside it."
+          "caption": "Content hub: the Abstract package and the Microsoft solutions installed beside it, each marked Installed."
+        },
+        {
+          "path": "sentinel-walkthrough-src/contenthub-abstract.webp",
+          "caption": "The Abstract package's detail pane in Content hub: provider and support Abstract Security, its version and what it holds: 6 analytics rules, 1 data connector, 4 hunting queries, 1 parser, 3 playbooks and 1 workbook."
         },
         {
           "path": "sentinel-walkthrough-src/contenthub-cef-details.webp",
@@ -4131,7 +4135,7 @@
       ],
       "screenshot": {
         "path": "sentinel-walkthrough-src/contenthub-installed.webp",
-        "caption": "Content hub filtered to Installed: the Abstract package and the Microsoft solutions installed beside it."
+        "caption": "Content hub: the Abstract package and the Microsoft solutions installed beside it, each marked Installed."
       },
       "needs_by_method": {},
       "template_does": {
@@ -5291,11 +5295,11 @@
       "screenshots": [
         {
           "path": "sentinel-manual/shots/content-rules.webp",
-          "caption": "Analytics: the six Abstract rules, installed and Disabled."
+          "caption": "Analytics: the six Abstract rules, installed. This lab turned them on; a rule created by hand starts Disabled."
         },
         {
           "path": "sentinel-walkthrough-src/analytics-active-rules.webp",
-          "caption": "Analytics › Active rules in the Defender portal: the six Abstract rules, switched on."
+          "caption": "Analytics › Active rules: the six Abstract Security rules, switched on."
         },
         {
           "path": "sentinel-walkthrough-src/analytics-rule-detail.webp",
@@ -5303,13 +5307,13 @@
         },
         {
           "path": "sentinel-walkthrough-src/analytics-rule-templates.webp",
-          "caption": "Analytics › Rule templates: the templates of the installed Content hub solutions."
+          "caption": "Analytics › Rule templates filtered to Abstract: the six templates, each marked IN USE."
         }
       ],
       "advanced": "<div class=\"tblwrap\"><table class=\"kv\"><thead><tr><th>Rule</th><th>File</th></tr></thead><tbody><tr><td>Abstract Security - High or Critical event</td><td><code>rule-high-or-critical.json</code></td></tr><tr><td>Abstract Security - Repeated auth failures followed by success</td><td><code>rule-repeated-auth-failures.json</code></td></tr><tr><td>Abstract Security - Finding</td><td><code>rule-finding.json</code></td></tr><tr><td>Abstract Security - Data stopped arriving</td><td><code>rule-data-stopped.json</code></td></tr><tr><td>Abstract Security - New source seen</td><td><code>rule-new-source.json</code></td></tr><tr><td>Abstract Security - Ingestion errors</td><td><code>rule-ingestion-errors.json</code></td></tr></tbody></table></div><p>On a tenant whose Microsoft Sentinel has moved to the Defender portal, Workbooks open there under Dashboards &amp; reports › Workbooks, and Analytics under Investigation &amp; response › Detection › Analytics (<a href=\"https://learn.microsoft.com/en-us/azure/sentinel/microsoft-sentinel-defender-portal\">Microsoft Sentinel in the Microsoft Defender portal</a>).</p>",
       "screenshot": {
         "path": "sentinel-manual/shots/content-rules.webp",
-        "caption": "Analytics: the six Abstract rules, installed and Disabled."
+        "caption": "Analytics: the six Abstract rules, installed. This lab turned them on; a rule created by hand starts Disabled."
       },
       "needs_by_method": {},
       "template_does": null,
@@ -5420,8 +5424,16 @@
         "deployHuntingQueries"
       ],
       "advanced": "",
-      "screenshots": [],
-      "screenshot": null,
+      "screenshots": [
+        {
+          "path": "sentinel-walkthrough-src/hunting-queries.webp",
+          "caption": "Hunting › Queries filtered to Abstract: the four Abstract Security hunting queries. Hunting lists each one twice, the installed query and its Content hub template."
+        }
+      ],
+      "screenshot": {
+        "path": "sentinel-walkthrough-src/hunting-queries.webp",
+        "caption": "Hunting › Queries filtered to Abstract: the four Abstract Security hunting queries. Hunting lists each one twice, the installed query and its Content hub template."
+      },
       "needs_by_method": {},
       "template_does": null,
       "done_when": {
@@ -5639,11 +5651,11 @@
       "screenshots": [
         {
           "path": "sentinel-walkthrough-src/connector-list.webp",
-          "caption": "Data connectors: the Abstract tile first, connected."
+          "caption": "Data connectors: the Abstract Security tile first, connected."
         },
         {
           "path": "sentinel-walkthrough-src/connector-abstract-pane.webp",
-          "caption": "The Abstract tile's side pane."
+          "caption": "The Abstract Security tile's side pane: Connected, the last log received and the rows received."
         },
         {
           "path": "sentinel-walkthrough-src/connector-abstract.webp",
@@ -5652,7 +5664,7 @@
       ],
       "screenshot": {
         "path": "sentinel-walkthrough-src/connector-list.webp",
-        "caption": "Data connectors: the Abstract tile first, connected."
+        "caption": "Data connectors: the Abstract Security tile first, connected."
       },
       "needs_by_method": {},
       "template_does": null,
@@ -5763,13 +5775,13 @@
       "screenshots": [
         {
           "path": "sentinel-manual/shots/content-automation.webp",
-          "caption": "Automation: the tag rule at order 1, from the Azure CLI or PowerShell tab."
+          "caption": "Automation: the label rule Abstract Security - Label Abstract incidents at order 1, enabled."
         }
       ],
       "advanced": "<p>The file ships switched off. To switch it on, set <code>triggeringLogic.isEnabled</code> to <code>true</code> in the file before running the block, or turn it on under Automation.</p>",
       "screenshot": {
         "path": "sentinel-manual/shots/content-automation.webp",
-        "caption": "Automation: the tag rule at order 1, from the Azure CLI or PowerShell tab."
+        "caption": "Automation: the label rule Abstract Security - Label Abstract incidents at order 1, enabled."
       },
       "needs_by_method": {},
       "template_does": null,
@@ -5908,8 +5920,20 @@
         "grantPlaybookRoles"
       ],
       "advanced": "<p>With the Abstract API key in Key Vault, also give each playbook's identity <b>Key Vault Secrets User</b> on that secret, and set the secret's URI, ending in <code>?api-version=7.4</code>, in place of <code>&lt;secret-uri-or-empty&gt;</code>. With it empty the playbooks still run and add an incident comment saying the key is not configured.</p><p>A new role can take a few minutes to apply. If Azure answers RoleAssignmentExists, the role is already there.</p><div class=\"tblwrap\"><table class=\"kv\"><thead><tr><th>Role</th><th>Who gets it</th><th>Where</th></tr></thead><tbody><tr><td>Microsoft Sentinel Automation Contributor</td><td>Azure Security Insights (Sentinel's own app)</td><td>The playbooks' resource group</td></tr><tr><td>Microsoft Sentinel Responder</td><td>Each playbook's managed identity</td><td>The workspace</td></tr><tr><td>Key Vault Secrets User</td><td>Each playbook's managed identity, when the Abstract API key is in Key Vault</td><td>That secret only</td></tr></tbody></table></div><p>lookbackHours is 24 in playbook-Abstract-Enrich-Incident.workflow.json (parameters.lookbackHours.value); enableAutomationRules: set .properties.triggeringLogic.isEnabled to true in the two automation files before the PUT. In the lab run the RunPlaybook automation rules were accepted right after the Azure Security Insights grant; keep the 10-minute wait anyway.</p><p>Without Microsoft Sentinel Automation Contributor for Azure Security Insights the automation rules fail with &#x27;Missing required permissions for Microsoft Sentinel on the playbook resource&#x27;. Allow about 10 minutes after granting it.</p><p>With no key (keyVaultSecretUri empty) the playbooks still run and add an incident comment saying the key is not configured; they still need Microsoft Sentinel Responder.</p><p>Azure refuses a second assignment of a role an identity already holds on a scope (RoleAssignmentExists): skip a grant that exists.</p><p>The connection body uses the public-cloud Key Vault audience https://vault.azure.net (the template derives it from environment()).</p><p>Learn still marks managed-identity authentication for the Microsoft Sentinel connector as preview.</p>",
-      "screenshots": [],
-      "screenshot": null,
+      "screenshots": [
+        {
+          "path": "sentinel-walkthrough-src/playbooks-logic-apps.webp",
+          "caption": "Logic apps in the resource group: the three playbooks, Abstract-Enrich-Incident, Abstract-Tune-At-Source and Abstract-Verdict, enabled."
+        },
+        {
+          "path": "sentinel-walkthrough-src/playbook-run-history.webp",
+          "caption": "Abstract-Verdict › Run history: a run on an incident, Succeeded."
+        }
+      ],
+      "screenshot": {
+        "path": "sentinel-walkthrough-src/playbooks-logic-apps.webp",
+        "caption": "Logic apps in the resource group: the three playbooks, Abstract-Enrich-Incident, Abstract-Tune-At-Source and Abstract-Verdict, enabled."
+      },
       "needs_by_method": {},
       "template_does": null,
       "done_when": {

@@ -496,7 +496,7 @@ az monitor log-analytics query -w "$WSG" -o table --analytics-query \
         intro=kv(("Rule", "File"), [(e(t), f"<code>rule-{s}.json</code>") for s, _, t in RULES]),
         portal=clicks(["Run the Azure CLI or PowerShell tab: the portal has no form that takes a rule's full definition.",
                        "Microsoft Sentinel › Configuration › <b>Analytics</b> › Active rules: the six rules are listed as Disabled.",
-                       "Select a rule › <b>Enable</b> for each one you want."]) + shot("content-rules", "Analytics: the six Abstract rules, installed and Disabled."),
+                       "Select a rule › <b>Enable</b> for each one you want."]) + shot("content-rules", "Analytics: the six Abstract rules, installed. This lab turned them on; a rule created by hand starts Disabled."),
         portal_done="Analytics lists the six Abstract rules, and the ones you chose show Enabled.",
         az=AZ_WS + "\n" + r'''for r in ''' + rule_lines_az + r'''; do
   az rest --method put --url "$ARM$WS_ID/providers/Microsoft.SecurityInsights/alertRules/${r#*:}?api-version=2023-02-01-preview" \
@@ -537,7 +537,7 @@ Put "/subscriptions/$Sub/resourceGroups/$Rg/providers/Microsoft.Insights/workboo
         portal=clicks(["Microsoft Sentinel › Configuration › <b>Automation</b> › <b>Create</b> › <b>Automation rule</b>.",
                        "Name <i>Abstract Security - Label Abstract incidents</i>; Trigger <b>When incident is created</b>.",
                        "Condition: Analytic rule name contains <i>Abstract Security - Finding</i>, <i>Abstract Security - High or Critical event</i> and <i>Abstract Security - Repeated auth failures followed by success</i>.",
-                       "Action <b>Add tags</b> › <code>Abstract Security</code>; Order 1 › <b>Apply</b>."]) + shot("content-automation", "Automation: the tag rule at order 1, from the Azure CLI or PowerShell tab."),
+                       "Action <b>Add tags</b> › <code>Abstract Security</code>; Order 1 › <b>Apply</b>."]) + shot("content-automation", "Automation: the label rule Abstract Security - Label Abstract incidents at order 1, enabled."),
         portal_done="Automation lists the rule with order 1.",
         az=AZ_WS + r'''
 az rest --method put --url "$ARM$WS_ID/providers/Microsoft.SecurityInsights/automationRules/''' + AUTOMATION_ID + r'''?api-version=2023-02-01-preview" \
