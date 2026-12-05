@@ -1,0 +1,84 @@
+[
+ {
+  "step": "b3-piece-rule-finding",
+  "state": "Succeeded",
+  "verdict": "as-expected",
+  "problems": {}
+ },
+ {
+  "step": "b4-piece-workbook",
+  "state": "Succeeded",
+  "verdict": "as-expected",
+  "problems": {
+   "resources-added": 1
+  }
+ },
+ {
+  "step": "b5-piece-playbook-verdict",
+  "state": "Succeeded",
+  "verdict": "as-expected",
+  "problems": {
+   "connection-not-connected": 1,
+   "resources-added": 1
+  }
+ },
+ {
+  "step": "b6-piece-hunt",
+  "state": "Succeeded",
+  "verdict": "as-expected",
+  "problems": {
+   "connection-not-connected": 1
+  }
+ },
+ {
+  "step": "b7-piece-vendor-okta",
+  "state": "Succeeded",
+  "verdict": "as-expected",
+  "problems": {
+   "connection-not-connected": 1,
+   "resources-added": 1
+  }
+ },
+ {
+  "step": "b8-universal-over-pieces",
+  "state": "Failed",
+  "verdict": "UNEXPECTED (Failed, wanted Succeeded)",
+  "problems": {
+   "duplicate": 5,
+   "setting-changed": 1,
+   "connection-not-connected": 3,
+   "playbook-parameters-changed": 1,
+   "resources-added": 1,
+   "orphan-after-deselect": 1
+  }
+ },
+ {
+  "step": "b9-piece-rule-over-universal",
+  "state": "Succeeded",
+  "verdict": "as-expected",
+  "problems": {
+   "duplicate": 5,
+   "setting-changed": 1,
+   "connection-not-connected": 3
+  }
+ },
+ {
+  "step": "b10-piece-workbook-over-universal",
+  "state": "Succeeded",
+  "verdict": "as-expected",
+  "problems": {
+   "duplicate": 5,
+   "connection-not-connected": 3
+  }
+ },
+ {
+  "step": "b11-piece-playbook-over-universal",
+  "state": "Succeeded",
+  "verdict": "as-expected",
+  "problems": {
+   "duplicate": 5,
+   "connection-not-connected": 3,
+   "playbook-parameters-changed": 1
+  }
+ }
+]

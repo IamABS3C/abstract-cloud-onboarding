@@ -11,7 +11,8 @@ parameter description, piece and content description) is scored on four question
   changed    says what happens when it is changed or turned off
   recommend  gives a recommended value AND a reason for it
   plain      no field labels ("What:", "When:", "Consequence:", "Portal:"), none of the words this project does not use,
-             sentences of 25 words or fewer on average
+             (only, first, best, lane, catch-all, data plane, seamless, robust, leverage, empower, by far, and the other pipeline
+             vendors' names), sentences of 25 words or fewer on average
 
 The scores are heuristics over wording, recorded as such: a "yes" means the marker is there, not that the sentence is
 good. Labels, option labels and validation messages are inventoried but not scored.
@@ -27,7 +28,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[4]
 SOL = "templates/azure/azure-destination-sentinel-solution"
 PIECES = "templates/azure/_pieces/azure-destination-sentinel-solution"
-SOURCES = ["tools/sentinel-solution/form/build_forms.py", f"{SOL}/main.bicep", f"{SOL}/family-dcr.bicep",
+SOURCES = ["tools/sentinel-solution/form/build_forms.py", "tools/sentinel-solution/form/help_text.py", f"{SOL}/main.bicep", f"{SOL}/family-dcr.bicep",
            f"{SOL}/abstract-destination.bicep", f"{SOL}/app-script.bicep", f"{SOL}/content-hub.bicep",
            f"{SOL}/playbook-grants.bicep", f"{SOL}/playbook-connections.bicep", f"{SOL}/template.yml",
            "templates/azure/azure-destination-sentinel/main.bicep",
@@ -37,7 +38,13 @@ SOURCES = ["tools/sentinel-solution/form/build_forms.py", f"{SOL}/main.bicep", f
            "templates/azure/azure-destination-sentinel-content-pack/mainTemplate.json",
            f"{SOL}/content/native-vendors.json", f"{SOL}/content/native-lanes.generated.json",
            "tools/sentinel-solution/lanes/src/lanes.yml", "tools/sentinel-solution/lanes/build_lanes.py"]
-BANNED = re.compile(r"(?<![\w-])(lanes?|catch-all|data plane|seamless(ly)?|robust|leverag\w*|empower\w*|by far|best)(?![\w-])", re.I)
+BANNED = re.compile(r"(?<![\w-])(lanes?|catch-all|data plane|only|first|best|by far|seamless(ly)?|robust|leverag\w*|empower\w*)(?![\w-])", re.I)
+# The other pipeline vendors, the list cli/build_cli.py checks the installer text against (read, not copied, when importable).
+try:
+    _src = (REPO / "tools/sentinel-solution/cli/build_cli.py").read_text()
+    OTHER_VENDORS = re.compile(re.search(r'OTHER_VENDORS = re.compile\(r"(.*?)", re.I\)', _src).group(1), re.I)
+except Exception:  # pragma: no cover
+    OTHER_VENDORS = re.compile(r"\b(Cribl|Splunk|Datadog|Elastic|Logstash|Fluentd|Fluent Bit|Sumo Logic|Edge Delta|Observo|Tenzir|Vector\.dev)\b", re.I)
 LABELS = re.compile(r"\b(What|When|Consequence|Portal|Find):\s")
 CHANGED = re.compile(r"\b(if you (change|turn|clear|untick|leave|choose|pick|set)|turn(ed|ing)? (it )?off|off,|when (it is )?(off|cleared|changed)|"
                      r"changing|cleared|unticked|replaces?|removes?|is not removed|stays?|keeps?|leaves?|stops?|"
@@ -148,8 +155,9 @@ def score(text):
     words = len(text.split())
     return {"does": words >= 6, "changed": bool(CHANGED.search(text)),
             "recommend": bool(RECOMMEND.search(text)) and bool(WHY.search(text)),
-            "plain": not LABELS.search(text) and not BANNED.search(text) and avg <= 25,
-            "labels": bool(LABELS.search(text)), "banned": sorted({m.group(0).lower() for m in BANNED.finditer(text)}),
+            "plain": not LABELS.search(text) and not BANNED.search(text) and not OTHER_VENDORS.search(text) and avg <= 25,
+            "labels": bool(LABELS.search(text)),
+            "banned": sorted({m.group(0).lower() for m in BANNED.finditer(text)} | {m.group(0) for m in OTHER_VENDORS.finditer(text)}),
             "avg_sentence_words": round(avg, 1)}
 
 

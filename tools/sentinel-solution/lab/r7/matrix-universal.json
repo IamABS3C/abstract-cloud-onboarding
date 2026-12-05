@@ -37,6 +37,12 @@
    "what": "admin enables a rule, lowers its severity, turns on the label automation rule"
   },
   {
+   "do": "manual-grant",
+   "id": "a3b-hand-grant",
+   "rule": "abstract-dcr",
+   "what": "admin grants the app Monitoring Metrics Publisher on the rule by hand"
+  },
+  {
    "do": "deploy",
    "id": "a4-rerun-same",
    "template": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",

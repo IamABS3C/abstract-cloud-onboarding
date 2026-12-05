@@ -29,10 +29,10 @@
    "does": 389,
    "changed": 100,
    "recommend": 1,
-   "plain": 265
+   "plain": 213
   },
   "with_field_labels": 113,
-  "with_banned_words": 0,
+  "with_banned_words": 108,
   "all_four": 0
  },
  "items": [
@@ -87,7 +87,10 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "first",
+     "only"
+    ],
     "avg_sentence_words": 18.8
    }
   },
@@ -145,7 +148,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "first"
+    ],
     "avg_sentence_words": 7.5
    }
   },
@@ -168,7 +173,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 12.0
    }
   },
@@ -228,7 +235,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "first"
+    ],
     "avg_sentence_words": 14.5
    }
   },
@@ -346,7 +355,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 13.0
    }
   },
@@ -607,7 +618,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 19.5
    }
   },
@@ -882,7 +895,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 17.0
    }
   },
@@ -919,7 +934,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 11.5
    }
   },
@@ -935,7 +952,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 13.0
    }
   },
@@ -979,7 +998,10 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "first",
+     "only"
+    ],
     "avg_sentence_words": 14.2
    }
   },
@@ -1018,7 +1040,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "first"
+    ],
     "avg_sentence_words": 11.5
    }
   },
@@ -1240,7 +1264,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 9.5
    }
   },
@@ -1374,7 +1400,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "first"
+    ],
     "avg_sentence_words": 14.5
    }
   },
@@ -1397,7 +1425,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "first"
+    ],
     "avg_sentence_words": 8.2
    }
   },
@@ -1524,7 +1554,10 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "first",
+     "only"
+    ],
     "avg_sentence_words": 15.0
    }
   },
@@ -1547,7 +1580,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "first"
+    ],
     "avg_sentence_words": 9.0
    }
   },
@@ -1674,7 +1709,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 12.8
    }
   },
@@ -1898,7 +1935,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 17.0
    }
   },
@@ -2211,7 +2250,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 10.6
    }
   },
@@ -2596,7 +2637,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "first"
+    ],
     "avg_sentence_words": 17.0
    }
   },
@@ -2716,9 +2759,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 13.7
    }
   },
@@ -2808,9 +2853,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 21.8
    }
   },
@@ -2831,9 +2878,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 17.5
    }
   },
@@ -2854,9 +2903,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 14.5
    }
   },
@@ -2877,9 +2928,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 11.5
    }
   },
@@ -2900,9 +2953,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 13.5
    }
   },
@@ -2923,9 +2978,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 14.0
    }
   },
@@ -2964,7 +3021,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 18.0
    }
   },
@@ -3123,9 +3182,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 17.0
    }
   },
@@ -3162,7 +3223,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 11.8
    }
   },
@@ -3289,7 +3352,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 9.8
    }
   },
@@ -3358,7 +3423,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 12.4
    }
   },
@@ -3423,7 +3490,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 10.5
    }
   },
@@ -3591,7 +3660,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 13.2
    }
   },
@@ -3614,7 +3685,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 14.2
    }
   },
@@ -3637,7 +3710,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 13.8
    }
   },
@@ -3660,7 +3735,9 @@
     "recommend": false,
     "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 36.0
    }
   },
@@ -3697,7 +3774,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 15.0
    }
   },
@@ -3736,7 +3815,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 10.8
    }
   },
@@ -3775,7 +3856,10 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "first",
+     "only"
+    ],
     "avg_sentence_words": 21.8
    }
   },
@@ -3819,7 +3903,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 17.0
    }
   },
@@ -3835,7 +3921,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "first"
+    ],
     "avg_sentence_words": 14.2
    }
   },
@@ -3883,7 +3971,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 13.4
    }
   },
@@ -3906,7 +3996,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "first"
+    ],
     "avg_sentence_words": 10.8
    }
   },
@@ -3966,7 +4058,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 13.5
    }
   },
@@ -3989,7 +4083,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "first"
+    ],
     "avg_sentence_words": 13.5
    }
   },
@@ -4098,7 +4194,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 12.2
    }
   },
@@ -4170,7 +4268,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 11.8
    }
   },
@@ -4230,7 +4330,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 12.2
    }
   },
@@ -4251,9 +4353,11 @@
     "does": true,
     "changed": true,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "first"
+    ],
     "avg_sentence_words": 12.0
    }
   },
@@ -4290,7 +4394,9 @@
     "recommend": false,
     "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 31.7
    }
   },
@@ -4304,9 +4410,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 16.0
    }
   },
@@ -4336,9 +4444,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 21.0
    }
   },
@@ -4512,9 +4622,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "first"
+    ],
     "avg_sentence_words": 15.0
    }
   },
@@ -4578,7 +4690,10 @@
     "recommend": false,
     "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "first",
+     "only"
+    ],
     "avg_sentence_words": 54.0
    }
   },
@@ -4594,7 +4709,9 @@
     "recommend": false,
     "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 26.5
    }
   },
@@ -4688,9 +4805,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 24.0
    }
   },
@@ -4752,9 +4871,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "first"
+    ],
     "avg_sentence_words": 23.5
    }
   },
@@ -4768,9 +4889,11 @@
     "does": true,
     "changed": true,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 13.4
    }
   },
@@ -4816,9 +4939,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 9.9
    }
   },
@@ -4866,7 +4991,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 14.4
    }
   },
@@ -4912,9 +5039,11 @@
     "does": true,
     "changed": true,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 10.7
    }
   },
@@ -4928,9 +5057,11 @@
     "does": true,
     "changed": true,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 11.5
    }
   },
@@ -4944,9 +5075,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 9.2
    }
   },
@@ -4960,9 +5093,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 7.0
    }
   },
@@ -5040,9 +5175,11 @@
     "does": true,
     "changed": true,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 10.0
    }
   },
@@ -5090,7 +5227,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 8.4
    }
   },
@@ -5136,9 +5275,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 6.8
    }
   },
@@ -5152,9 +5293,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 9.6
    }
   },
@@ -5170,7 +5313,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 11.0
    }
   },
@@ -5186,7 +5331,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 9.6
    }
   },
@@ -5200,9 +5347,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 9.3
    }
   },
@@ -5234,7 +5383,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 10.8
    }
   },
@@ -5248,9 +5399,11 @@
     "does": true,
     "changed": true,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 6.4
    }
   },
@@ -5264,9 +5417,11 @@
     "does": true,
     "changed": true,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 11.2
    }
   },
@@ -5296,9 +5451,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "first"
+    ],
     "avg_sentence_words": 11.4
    }
   },
@@ -5312,9 +5469,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 8.8
    }
   },
@@ -5328,9 +5487,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 10.4
    }
   },
@@ -5378,7 +5539,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 11.4
    }
   },
@@ -5394,7 +5557,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 9.8
    }
   },
@@ -5410,7 +5575,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 15.2
    }
   },
@@ -5440,9 +5607,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 6.2
    }
   },
@@ -5474,7 +5643,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 11.4
    }
   },
@@ -5488,9 +5659,11 @@
     "does": true,
     "changed": true,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 12.8
    }
   },
@@ -5504,9 +5677,11 @@
     "does": true,
     "changed": true,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 9.7
    }
   },
@@ -5536,9 +5711,11 @@
     "does": true,
     "changed": true,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 10.3
    }
   },
@@ -5568,9 +5745,11 @@
     "does": true,
     "changed": true,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 8.6
    }
   },
@@ -5600,9 +5779,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 10.6
    }
   },
@@ -5618,7 +5799,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 9.7
    }
   },
@@ -5680,9 +5863,11 @@
     "does": true,
     "changed": true,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 9.6
    }
   },
@@ -5696,9 +5881,11 @@
     "does": true,
     "changed": true,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 8.2
    }
   },
@@ -5712,9 +5899,11 @@
     "does": true,
     "changed": true,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 8.4
    }
   },
@@ -5746,7 +5935,9 @@
     "recommend": false,
     "plain": false,
     "labels": true,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 10.6
    }
   },
@@ -6035,9 +6226,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "first"
+    ],
     "avg_sentence_words": 20.5
    }
   },
@@ -6147,9 +6340,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "first"
+    ],
     "avg_sentence_words": 20.5
    }
   },
@@ -6250,7 +6445,9 @@
     "recommend": false,
     "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "first"
+    ],
     "avg_sentence_words": 28.0
    }
   },
@@ -6696,9 +6893,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "first"
+    ],
     "avg_sentence_words": 20.5
    }
   },
@@ -6760,9 +6959,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "first"
+    ],
     "avg_sentence_words": 13.0
    }
   },
@@ -6776,9 +6977,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 9.5
    }
   },
@@ -6792,9 +6995,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 10.5
    }
   },
@@ -6808,9 +7013,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 10.5
    }
   },
@@ -6824,9 +7031,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 10.5
    }
   },
@@ -7224,9 +7433,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 11.0
    }
   },
@@ -7720,9 +7931,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 10.5
    }
   },
@@ -7800,9 +8013,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "first"
+    ],
     "avg_sentence_words": 13.0
    }
   },
@@ -7816,9 +8031,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "first"
+    ],
     "avg_sentence_words": 6.0
    }
   },
@@ -7928,9 +8145,11 @@
     "does": true,
     "changed": true,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 14.8
    }
   },
@@ -8152,9 +8371,11 @@
     "does": true,
     "changed": false,
     "recommend": false,
-    "plain": true,
+    "plain": false,
     "labels": false,
-    "banned": [],
+    "banned": [
+     "only"
+    ],
     "avg_sentence_words": 8.0
    }
   },

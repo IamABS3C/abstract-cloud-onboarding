@@ -10,6 +10,7 @@ A matrix file is a list of steps run in order in one scratch resource group. Eac
                      "set": {k: v}, "unset": [k], "secrets": {"param": "@dummy"}, "expect": "Succeeded"|"Failed"}
   {"do": "customise", "id": "...", "rule": "<display name>", "enable": true, "severity": "Low"}   # what an admin does by hand
   {"do": "delete-key-vault", "id": "..."}                                                      # soft-delete every vault in the group
+  {"do": "manual-grant", "id": "...", "rule": "abstract-dcr"}                                  # a hand-made role assignment
   {"do": "identity",  "id": "...", "name": "<uami name>"}                                      # a user-assigned identity to stand in for the Abstract app
 
 After every step the script reads the group back (inventory()) and writes one evidence file:
@@ -135,7 +136,12 @@ def deploy(rg, name, template, params, secrets):
     body_params = {k: v for k, v in body_params.items() if k in tparams}   # pieces take fewer parameters
     dep = f"{rg_path(rg)}/providers/Microsoft.Resources/deployments/{name}?api-version=2021-04-01"
     start = dt.datetime.now(dt.timezone.utc)
-    st, body = arm("PUT", dep, {"properties": {"mode": "Incremental", "template": template, "parameters": body_params}})
+    st0, cur0 = arm("GET", dep)
+    if st0 == 200 and (cur0.get("properties") or {}).get("provisioningState") in ("Running", "Accepted"):
+        st, body = 201, {}                                   # attach: a runner restarted while this deployment was in flight
+        print(f"  attached to running deployment {name}", flush=True)
+    else:
+        st, body = arm("PUT", dep, {"properties": {"mode": "Incremental", "template": template, "parameters": body_params}})
     if st not in (200, 201):
         return {"state": "RejectedAtValidation", "error": body.get("error", body), "window": [start.isoformat(timespec="seconds")] * 2,
                 "parameters_sent": sorted(body_params), "operations": []}
@@ -230,6 +236,8 @@ def inventory(rg):
                          "version": w["properties"].get("version")} for w in wb] if isinstance(wb, list) else wb
     lf = list_all(f"{base}/providers/Microsoft.Logic/workflows?api-version=2019-05-01")
     inv["logicApps"] = [{"name": w["name"], "state": w["properties"].get("state"),
+                         "parameters": {k: v.get("value") for k, v in (w["properties"].get("parameters") or {}).items()
+                                        if k != "$connections"},
                          "identity": (w.get("identity") or {}).get("principalId"), "changedTime": w["properties"].get("changedTime")}
                         for w in lf] if isinstance(lf, list) else lf
     cn = list_all(f"{base}/providers/Microsoft.Web/connections?api-version=2016-06-01")
@@ -280,9 +288,10 @@ def problems(prev, cur, step, params):
     out = []
     for wsn, w in cur.get("workspace", {}).items():
         for kind, key in (("alertRules", "displayName"), ("automationRules", "displayName"), ("savedSearches", "displayName"),
-                          ("contentTemplates", "name")):
+                          ("contentTemplates", "displayName")):
             if isinstance(w.get(kind), list):
-                for name, n in dupes(w[kind], key).items():
+                rows = w[kind] if kind != "contentTemplates" else [dict(r, displayName=f"{r.get('displayName')} [{r.get('contentKind')}]") for r in w[kind]]
+                for name, n in dupes(rows, key).items():
                     out.append({"class": "duplicate", "what": kind, "name": name, "count": n})
         pw = (prev or {}).get("workspace", {}).get(wsn, {})
         for kind in ("alertRules", "automationRules"):
@@ -309,6 +318,13 @@ def problems(prev, cur, step, params):
     for v in cur.get("deletedKeyVaultsFromThisGroup", []) if isinstance(cur.get("deletedKeyVaultsFromThisGroup"), list) else []:
         out.append({"class": "soft-deleted-key-vault", "name": v["name"], "scheduledPurgeDate": v["scheduledPurgeDate"],
                     "purgeProtection": v["purgeProtection"]})
+    pla = {w["name"]: w for w in (prev or {}).get("logicApps", []) if isinstance(w, dict)}
+    for w in cur.get("logicApps", []) if isinstance(cur.get("logicApps"), list) else []:
+        b = pla.get(w["name"])
+        if b and b.get("parameters") != w.get("parameters"):
+            diff = {k: [b["parameters"].get(k), w["parameters"].get(k)] for k in set(b["parameters"]) | set(w["parameters"])
+                    if b["parameters"].get(k) != w["parameters"].get(k)}
+            out.append({"class": "playbook-parameters-changed", "name": w["name"], "diff": diff})
     pds = {s["name"]: s for s in (prev or {}).get("deploymentScripts", []) if isinstance(s, dict)}
     for s in cur.get("deploymentScripts", []) if isinstance(cur.get("deploymentScripts"), list) else []:
         if s["name"] in pds and pds[s["name"]].get("startTime") != s.get("startTime"):
@@ -337,6 +353,15 @@ def problems(prev, cur, step, params):
         if params.get("deployPlaybooks") is False and cur.get("logicApps"):
             out.append({"class": "orphan-after-deselect", "switch": "deployPlaybooks=false", "what": "logicApps",
                         "left": [w["name"] for w in cur["logicApps"]]})
+        if params.get("deployPlaybookAutomationRules") is False and isinstance(ws0.get("automationRules"), list):
+            left = [r["displayName"] for r in ws0["automationRules"] if "Verdict" in (r["displayName"] or "") or "Tune" in (r["displayName"] or "")]
+            if left:
+                out.append({"class": "orphan-after-deselect", "switch": "deployPlaybookAutomationRules=false", "what": "automationRules", "left": left})
+        tables = {t["name"] for t in ws0.get("tables", []) if isinstance(t, dict)}
+        if params.get("lakeTableName") == "" and "AbstractLake_CL" in tables:
+            out.append({"class": "orphan-after-deselect", "switch": "lakeTableName=''", "what": "tables", "left": ["AbstractLake_CL"]})
+        if "nativeVendors" in params and "okta" not in params["nativeVendors"] and "OktaV2_CL" in tables:
+            out.append({"class": "orphan-after-deselect", "switch": "nativeVendors without okta", "what": "tables", "left": ["OktaV2_CL"]})
         if params.get("keyVaultMode") == "None" and cur.get("keyVaults"):
             out.append({"class": "orphan-after-deselect", "switch": "keyVaultMode=None", "what": "keyVaults",
                         "left": [v["name"] for v in cur["keyVaults"]]})
@@ -357,7 +382,8 @@ def customise(rg, step):
     for r in inv["workspace"][ws]["alertRules"]:
         if r["displayName"] == step["rule"]:
             st, d = arm("GET", f"{wp}/alertRules/{r['name']}?api-version=2024-09-01")
-            body = {"kind": d["kind"], "etag": d.get("etag"), "properties": d["properties"]}
+            props = {k: v for k, v in d["properties"].items() if k not in ("lastModifiedUtc", "lastModifiedDateTime")}
+            body = {"kind": d["kind"], "etag": d.get("etag"), "properties": props}
             if "enable" in step:
                 body["properties"]["enabled"] = step["enable"]
             if "severity" in step:
@@ -372,6 +398,18 @@ def customise(rg, step):
                 st2, d2 = arm("PUT", f"{wp}/automationRules/{r['name']}?api-version=2024-09-01", {"properties": d["properties"]})
                 done.append({"automation": a, "status": st2, "error": d2.get("error") if st2 >= 300 else None})
     return {"customised": done}
+
+
+def manual_grant(rg, step):
+    """An admin grants the Abstract app Monitoring Metrics Publisher on a rule by hand (a random assignment name)."""
+    import uuid
+    dcr = f"{rg_path(rg)}/providers/Microsoft.Insights/dataCollectionRules/{step.get('rule', 'abstract-dcr')}"
+    role = f"/subscriptions/{SUB}/providers/Microsoft.Authorization/roleDefinitions/3913510d-42f4-4e42-8a64-420c390055eb"
+    principal = step.get("principal") or step["_ctx"]["principal"]
+    st, d = arm("PUT", f"{dcr}/providers/Microsoft.Authorization/roleAssignments/{uuid.uuid4()}?api-version=2022-04-01",
+                {"properties": {"roleDefinitionId": role, "principalId": principal, "principalType": "ServicePrincipal"}})
+    return {"manual_grant": {"scope": step.get("rule", "abstract-dcr"), "status": st,
+                             "error": (d.get("error") or {}).get("code") if st >= 300 else None}}
 
 
 def delete_key_vaults(rg):
@@ -398,7 +436,7 @@ def main():
     ap.add_argument("--evidence", required=True, help="evidence number prefix, e.g. 550")
     ap.add_argument("--from-step", type=int, default=0)
     ap.add_argument("--new-rg", action="store_true")
-    ap.add_argument("--principal", default="")
+    ap.add_argument("--principal", default="", help="object id of the stand-in identity, when resuming after its step")
     a = ap.parse_args()
     if a.rg in READ_ONLY:
         sys.exit(f"{a.rg} is read-only")
@@ -427,6 +465,8 @@ def main():
             rec.update({"template": step["template"], "template_sha256": sha, "template_commit": commit, "parameters": params})
         elif step["do"] == "customise":
             rec = customise(a.rg, step)
+        elif step["do"] == "manual-grant":
+            rec = manual_grant(a.rg, {**step, "_ctx": ctx})
         elif step["do"] == "delete-key-vault":
             rec = delete_key_vaults(a.rg)
         elif step["do"] == "identity":
