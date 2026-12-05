@@ -91,6 +91,7 @@ function Convert-AbsLegacy {
     if (-not $act) { return $Parsed }
     if ($f.ContainsKey('what-if-only')) { $f['what-if'] = $true }
     if ($f.ContainsKey('template-base')) { $f['base'] = $f['template-base'] }
+    # The old Discovery menu: --workspace-group is the workspace's group, --resource-group where the in-Azure run goes.
     if ($f.ContainsKey('workspace-group') -and -not $f.ContainsKey('resource-group')) { $f['resource-group'] = $f['workspace-group'] }
     if ($f.ContainsKey('log-file') -and -not $f.ContainsKey('log')) { $f['log'] = $f['log-file'] }
     if ($f.ContainsKey('log') -and -not $f.ContainsKey('report-dir')) { $f['report-dir'] = Split-Path -Parent ([IO.Path]::GetFullPath($f['log'])) }
@@ -130,7 +131,8 @@ function Set-AbsFromFlags {
         'lake-categories' = { $s.intake.lakeCategories = Split-AbsList $args[0] }; 'vendor-account' = { $s.abstract.vendorAccountId = $args[0] }
         'destination-name' = { $s.abstract.destinationName = $args[0] }; 'app-name' = { $s.identity.appName = $args[0] }; 'client-id' = { $s.identity.clientId = $args[0] }
         'principal-id' = { $s.identity.objectId = $args[0] }; 'key-vault' = { $s.keyVault.name = $args[0] }; days = { $s.discovery.days = [int]$args[0] }
-        'output-folder' = { $s.discovery.outputFolder = $args[0] }; 'key-days' = { $s.abstract.apiKeyDays = [int]$args[0] }; 'playbooks-install' = { $s.playbooks.install = $args[0] -eq 'yes' }; 'content-parts' = { $s.content.parts = Split-AbsList $args[0] } }
+        'output-folder' = { $s.discovery.outputFolder = $args[0] }; 'subscription-reader' = { $s.discovery.subscriptionReader = $args[0] -ne 'no' }
+        'workspace-group' = { $s.discovery.workspaceResourceGroup = $args[0] }; 'key-days' = { $s.abstract.apiKeyDays = [int]$args[0] }; 'playbooks-install' = { $s.playbooks.install = $args[0] -eq 'yes' }; 'content-parts' = { $s.content.parts = Split-AbsList $args[0] } }
     foreach ($k in $map.Keys) { if ($Flags.ContainsKey($k)) { & $map[$k] $Flags[$k] } }
     if ($Flags['create-workspace']) { $s.workspace.create = $true }
     if ($Flags['store-once']) { $s.intake.storeOnce = $true }
@@ -251,20 +253,29 @@ function Invoke-AbsItems {
 # The Abstract destination fields as a file (what the old menus' settings action wrote), read from Azure only
 # ---------------------------------------------------------------------------------------------------------------------
 function Export-AbsDestinationSheet {
+    # One set of Abstract destination fields per Data Collection Rule: the main rule and every family rule (tagged
+    # abstract-lane-family), as the old menus' settings action wrote them. Read from Azure; the client secret is never written.
     [CmdletBinding(SupportsShouldProcess)]
     param()
     Connect-AbsAzure | Out-Null
-    $f = Get-AbsDestinationFields
-    $rows = foreach ($k in $f.Keys) { [pscustomobject]@{ abstract_key = $k; value = $f[$k] } }
-    $rows += [pscustomobject]@{ abstract_key = 'client_secret'; value = "(not written: Key Vault $($script:S.Settings.keyVault.name) secret $($script:S.Settings.keyVault.clientSecretName))" }
-    $dir = Get-AbsReportDir
-    $base = Join-Path $dir 'abstract-sentinel-destination-fields'
+    $s = $script:S.Settings
+    $all = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Insights/dataCollectionRules?api-version=2023-03-11"
+    $rules = @($s.intake.dataCollectionRuleName) + @(@($all.value) | Where-Object { $_.PSObject.Properties['tags'] -and $_.tags -and $_.tags.PSObject.Properties['abstract-lane-family'] } | ForEach-Object name)
+    $rows = @(); $n = 0
+    foreach ($rule in ($rules | Select-Object -Unique)) {
+        $n++
+        $f = Get-AbsDestinationFields -Rule $rule
+        Write-AbsOut "Destination ${n}: rule $rule"
+        foreach ($k in $f.Keys) { $rows += [pscustomobject]@{ destination = $n; rule = $rule; abstract_key = $k; value = $f[$k] } }
+        $rows += [pscustomobject]@{ destination = $n; rule = $rule; abstract_key = 'client_secret'; value = "(not written: Key Vault $($s.keyVault.name) secret $($s.keyVault.clientSecretName))" }
+        foreach ($r in @($rows | Where-Object destination -EQ $n)) { Write-AbsOut ('  {0,-26} {1}' -f $r.abstract_key, $r.value) }
+    }
+    $base = Join-Path (Get-AbsReportDir) 'abstract-sentinel-destination-fields'
     if (-not $PSCmdlet.ShouldProcess($base, 'write fields')) { return $false }
     $rows | Export-Csv -LiteralPath "$base.csv" -NoTypeInformation
-    @{ integration = 'Azure Sentinel Destination'; where_in_abstract = 'Pipelines > Integrations > Available > Azure Sentinel Destination'; fields = @($rows) } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$base.json" -Encoding utf8
-    foreach ($r in $rows) { Write-AbsOut ('  {0,-26} {1}' -f $r.abstract_key, $r.value) }
-    Add-AbsStep 'abstract' 'fields' 'run' 'ok' "$base.csv"
-    Write-AbsOk "Wrote $base.csv and .json"
+    @{ integration = 'Azure Sentinel Destination'; where_in_abstract = 'Pipelines > Integrations > Available > Azure Sentinel Destination'; destinations = $n; fields = @($rows) } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$base.json" -Encoding utf8
+    Add-AbsStep 'abstract' 'fields' 'run' 'ok' "$n destination(s), $base.csv"
+    Write-AbsOk "Wrote $base.csv and .json: $n destination(s), one per Data Collection Rule"
     return $true
 }
 

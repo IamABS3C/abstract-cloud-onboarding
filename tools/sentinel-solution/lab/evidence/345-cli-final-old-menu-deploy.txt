@@ -1,0 +1,128 @@
+# Final round, 2026-12-05T07:28:23Z, scratch resource group abs-cli5-final-12050728, engine Azure CLI, templates from this checkout. The guide's scripted card, through the retired menu name:
+
+$ bash /Users/mherbert/Documents/GitHub/aco-wizards/templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.sh --non-interactive --yes --action deploy --resource-group abs-cli5-final-12050728 --create-workspace --workspace abs-cli5-final-ws --location eastus --vendors okta --playbooks no
+Using PowerShell: /usr/local/microsoft/powershell/7/pwsh
+abstract-sentinel 1.0.0: downloading 6 files from /Users/mherbert/Documents/GitHub/aco-wizards/templates/azure
+Installed abstract-sentinel 1.0.0 in /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/cli5/final/home/.local/share/powershell/Modules/AbstractSentinel/1.0.0 (every file matched its sha256)
+Start it any time: abstract-sentinel   (or abstract-sentinel help)
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-final-12050728
+  Workspace        abs-cli5-final-ws
+  Log file         /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/cli5/final/abstract-sentinel-reports/abstract-sentinel-20261205T072826Z.log
+
+5. Data intake: install
+
+Preview (what-if)
+  Create  resource group abs-cli5-final-12050728 in eastus, tag abstract-created-by=abstract-sentinel-cli
+
+About to change: create the resource group abs-cli5-final-12050728
+  OK     Created resource group abs-cli5-final-12050728
+
+Everything in one deployment
+  The full template with the choices in your settings: Azure resources, content and playbooks, the
+  same as the portal form.
+  Needs: Contributor and User Access Administrator (or Owner) on the resource group.
+  Template azure-destination-sentinel-solution/azuredeploy.json (sha256 4497aed312e8...), deployment
+  azure-destination-sentinel-solution, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     67
+    Create  Microsoft.Insights/dataCollectionEndpoints/abstract-dce
+    Create  Microsoft.Insights/dataCollectionRules/abstract-dcr
+    Create  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors
+    Create  Microsoft.Insights/workbooks/2e067531-ddb4-595a-a19c-2facecab80fc
+    Create  Microsoft.Insights/workbooks/61222912-1bcc-5bd0-9c96-3268b95899d5
+    Create  Microsoft.Insights/workbooks/698f698f-78cf-599d-927e-166c00aa9a9f
+    Create  Microsoft.Insights/workbooks/ce005885-0e04-55b1-b19b-ff6c1aa8917d
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/alertRules/39247486-937c-5d06-bb48-49211a154781
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/alertRules/6126efee-c110-5e32-9653-e66192fc6c77
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/alertRules/7918c399-841e-5466-ade1-8dc5ac08a6c5
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/alertRules/8c0dfe7d-54e5-5356-8616-1709a3724040
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/alertRules/a8979ebf-506b-5961-8d6a-14d6c6d04cbb
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/alertRules/c0543ccb-b53d-5e56-917f-9210def2c413
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/automationRules/d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/contentPackages/abstractsecurity.abstract-sentinel-ccf-api
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/contentPackages/ffb59bbb-ab7c-5964-8c86-22d7b5df331b
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/contentTemplates/abs-cli5-final-ws-dc-ac4cs5hk563oy1.0.0
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/contentTemplates/abs-cli5-final-ws-dc-q2mmgnc33vbuq1.0.0
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/contentTemplates/ar-39247486-937c-5d06-bb48-49211a154781
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/contentTemplates/ar-6126efee-c110-5e32-9653-e66192fc6c77
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/contentTemplates/ar-7918c399-841e-5466-ade1-8dc5ac08a6c5
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/contentTemplates/ar-8c0dfe7d-54e5-5356-8616-1709a3724040
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/contentTemplates/ar-a8979ebf-506b-5961-8d6a-14d6c6d04cbb
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/contentTemplates/ar-c0543ccb-b53d-5e56-917f-9210def2c413
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/contentTemplates/dc-a05f654e-4beb-537f-bc76-a086be9a1df8
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/contentTemplates/hq-880d9fb9-9f9a-532c-b9a2-78ebb936f374
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/contentTemplates/hq-b0622120-583b-52dd-ad91-584ac3d09df4
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/contentTemplates/hq-c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/contentTemplates/hq-c787d922-ea2c-587f-9fb4-faa4c898a4fd
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/contentTemplates/lc-02d74bbc-67a2-54b0-96af-3c883a31ceb2
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/contentTemplates/pl-1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/contentTemplates/pl-2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/contentTemplates/pl-3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/contentTemplates/pr-a747a581-030c-585b-b7fe-0d56a851727b
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/contentTemplates/wb-59e94ace-6acd-5732-a851-b59b4736b6f0
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/contentTemplates/wb-8035733e-31c0-5561-b0b0-121fafff0c54
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/contentTemplates/wb-92def374-f80c-5711-8a69-b6f73b6e486e
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/contentTemplates/wb-e6ac7df5-deb4-5021-bcfa-4407638d801c
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/dataConnectorDefinitions/AbstractSecurityApi
+    ...and 27 more (all in the log)
+
+About to change: install Everything in one deployment in abs-cli5-final-12050728
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  OK     Everything in one deployment: deployment azure-destination-sentinel-solution succeeded in 66 s
+    workspaceName                  abs-cli5-final-ws
+    dataCollectionEndpointUrl      https://abstract-dce-mh5a.eastus-1.ingest.monitor.azure.com
+    dataCollectionRuleImmutableId  dcr-b417f6618e004dd4a54b14132b295df1
+    logStreamName                  Custom-AbstractEventLogs_CL
+Report: /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/cli5/final/abstract-sentinel-reports/abstract-sentinel-20261205T072826Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T072826Z.json
+{
+ "engine": "Azure CLI",
+ "command": "intake install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T07:28:29.4574030Z",
+   "section": "workspace",
+   "item": "resource-group",
+   "action": "install",
+   "result": "changed",
+   "detail": "created abs-cli5-final-12050728"
+  },
+  {
+   "time": "2026-12-05T07:29:55.6336500Z",
+   "section": "intake",
+   "item": "solution",
+   "action": "install",
+   "result": "changed",
+   "detail": "template sha256 4497aed312e8e9547fc7aaae269373215945e5b0daa6a8852b5d8da2b45d24c7; Create 67; 66 s"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T07:28:29.4490980Z",
+   "where": "azure",
+   "kind": "resourceGroup",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-final-12050728",
+   "name": "abs-cli5-final-12050728"
+  },
+  {
+   "time": "2026-12-05T07:29:55.6297840Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-final-12050728/providers/Microsoft.Resources/deployments/azure-destination-sentinel-solution",
+   "name": "azure-destination-sentinel-solution"
+  }
+ ],
+ "removed": []
+}

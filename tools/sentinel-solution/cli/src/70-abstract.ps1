@@ -187,10 +187,11 @@ function New-AbsClientSecret {
 function Get-AbsDestinationFields {
     # tenant, client id, endpoint, rule id and stream from Azure itself; never typed by hand.
     [CmdletBinding()]
-    param()
+    param([string]$Rule = '')
     $s = $script:S.Settings
-    $dcr = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Insights/dataCollectionRules/$($s.intake.dataCollectionRuleName)?api-version=2023-03-11"
-    if (-not $dcr) { throw "No Data Collection Rule $($s.intake.dataCollectionRuleName) in $($s.resourceGroup). Install Data collection before this (5. Data intake)." }
+    if (-not $Rule) { $Rule = $s.intake.dataCollectionRuleName }
+    $dcr = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Insights/dataCollectionRules/$Rule`?api-version=2023-03-11"
+    if (-not $dcr) { throw "No Data Collection Rule $Rule in $($s.resourceGroup). Install Data collection before this (5. Data intake)." }
     $dce = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Insights/dataCollectionEndpoints/$($s.intake.dataCollectionEndpointName)?api-version=2023-03-11"
     if (-not $dce) { throw "No Data Collection Endpoint $($s.intake.dataCollectionEndpointName) in $($s.resourceGroup)." }
     if (-not $s.identity.clientId) { throw 'No app client ID in the settings. Install the app before this (3. Identity).' }

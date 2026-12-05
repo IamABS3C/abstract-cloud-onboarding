@@ -193,3 +193,28 @@ Final read-back of every object: 342-cli-cleanup-verified.txt. Role grants made 
 | az | azure | keyVaultPurge | abs5az03906f |
 | az | azure | workspace | /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-az-ws |
 | az | azure | resourceGroup | /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-az-12050555 |
+
+## Final round (345-349): the guide's scripted card through the retired menu name, Azure CLI engine, resource group abs-cli5-final-12050728
+
+Created (4):
+
+| where | kind | name | id |
+|---|---|---|---|
+| azure | resourceGroup | abs-cli5-final-12050728 | /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-final-12050728 |
+| azure | deployment | azure-destination-sentinel-solution | /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-final-12050728/providers/Microsoft.Resources/deployments/azure-destination-sentinel-solution |
+| azure | deployment | abstract-piece-playbook-connector | /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-final-12050728/providers/Microsoft.Resources/deployments/abstract-piece-playbook-connector |
+| azure | deployment | abstract-piece-playbook-enrich | /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-final-12050728/providers/Microsoft.Resources/deployments/abstract-piece-playbook-enrich |
+
+Removed (9):
+
+| where | kind | id |
+|---|---|---|
+| azure | Microsoft.SecurityInsights/metadata | /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-final-12050728/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/metadata/Playbook-1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6 |
+| azure | Microsoft.Logic/workflows | /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-final-12050728/providers/Microsoft.Logic/workflows/Abstract-Enrich-Incident |
+| azure | Microsoft.Web/connections | /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-final-12050728/providers/Microsoft.Web/connections/abstractsecurity-Abstract-Enrich-Incident |
+| azure | Microsoft.Web/connections | /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-final-12050728/providers/Microsoft.Web/connections/azuresentinel-Abstract-Enrich-Incident |
+| azure | deployment | abstract-piece-playbook-enrich |
+| azure | Microsoft.SecurityInsights/metadata | /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-final-12050728/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/metadata/LogicAppsCustomConnector-02d74bbc-67a2-54b0-96af-3c883a31ceb2 |
+| azure | Microsoft.Web/customApis | /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-final-12050728/providers/Microsoft.Web/customApis/Abstract-Security-API |
+| azure | deployment | abstract-piece-playbook-connector |
+| azure | resourceGroup | /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-final-12050728 |

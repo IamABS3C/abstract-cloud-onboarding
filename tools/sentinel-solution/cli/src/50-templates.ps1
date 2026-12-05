@@ -67,6 +67,9 @@ function Get-AbsItemParameters {
             'abstractIntegrationId' { $val = $s.abstract.integrationId }
             'abstractDestinationActive' { $val = [bool]$s.abstract.active }
             'oktaDomain' { $val = $null }
+            'days' { $val = [int]$s.discovery.days }
+            'assignSubscriptionReader' { $val = [bool]$s.discovery.subscriptionReader }
+            'workspaceResourceGroup' { if ($s.discovery.workspaceResourceGroup) { $val = $s.discovery.workspaceResourceGroup } }
         }
         if ($over.ContainsKey($n)) { $val = $over[$n]; if ($prm.type -eq 'bool' -and $val -is [string]) { $val = $val -eq 'true' } }
         if (($null -eq $val -or ($val -is [string] -and $val -eq '')) -and $prm.required -and $prm.type -ne 'securestring') {

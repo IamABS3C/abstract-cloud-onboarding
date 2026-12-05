@@ -229,6 +229,13 @@ Describe 'parameters for each item come from the settings' {
             $a = Get-AbsItemParameters (Get-AbsItem -Id 'solution'); $a.deployDataPlane | Should -BeTrue; $a.deployContent | Should -BeTrue; $a.createWorkspace | Should -BeFalse
         }
     }
+    It 'carries the old Discovery options to the in-Azure run: days, subscription reader, workspace group' {
+        InModuleScope AbstractSentinel {
+            Set-AbsFromFlags -Flags @{ days = '14'; 'subscription-reader' = 'no'; 'workspace-group' = 'rg-ws' } -Params @()
+            $p = Get-AbsItemParameters (Get-AbsItem -Id 'discovery-azure')
+            $p.days | Should -Be 14; $p.assignSubscriptionReader | Should -BeFalse; $p.workspaceResourceGroup | Should -Be 'rg-ws'; $p.workspaceName | Should -Be 'ws1'
+        }
+    }
     It 'stops a non-interactive run that lacks a required value, naming where to set it' {
         InModuleScope AbstractSentinel {
             $script:S.Settings.abstract.vendorAccountId = ''

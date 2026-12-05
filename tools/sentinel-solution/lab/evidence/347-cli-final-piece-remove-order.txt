@@ -1,0 +1,207 @@
+# 2026-12-05T07:31:17Z abs-cli5-final-12050728: install two pieces, then remove them named in install order (the tool removes the playbook before the connector it calls)
+
+$ /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/cli5/final/home/.local/bin/abstract-sentinel deploy --items playbook-connector,playbook-enrich --yes --resource-group abs-cli5-final-12050728 --workspace abs-cli5-final-ws --no-update-check --no-color
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-final-12050728
+  Workspace        abs-cli5-final-ws
+  Log file         /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/cli5/final/abstract-sentinel-reports/abstract-sentinel-20261205T073118Z.log
+
+Abstract Security API connector
+  The Logic Apps custom connector the three playbooks call the Abstract API through.
+  Needs: A resource group. No workspace needed.
+  Template _pieces/azure-destination-sentinel-solution/playbook-connector/azuredeploy.json (sha256
+  ea78cf73f3a6...), deployment abstract-piece-playbook-connector, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     2
+  Ignore     8
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/metadata/LogicAppsCustomConnector-02d74bbc-67a2-54b0-96af-3c883a31ceb2
+    Create  Microsoft.Web/customApis/Abstract-Security-API
+
+About to change: install Abstract Security API connector in abs-cli5-final-12050728
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  OK     Abstract Security API connector: deployment abstract-piece-playbook-connector succeeded in 35 s
+
+Playbook Abstract-Enrich-Incident
+  The Logic App Abstract-Enrich-Incident with its Microsoft Sentinel and Abstract connections, and the
+  Abstract API connector it needs. Set the Abstract API key on its Abstract connection afterwards (API
+  connections, abstractsecurity-Abstract-Enrich-Incident, Edit API connection), and grant its managed
+  identity Microsoft Sentinel Responder on the workspace.
+  Needs: A Log Analytics workspace with Microsoft Sentinel in this resource group.
+  Template _pieces/azure-destination-sentinel-solution/playbook-enrich/azuredeploy.json (sha256
+  defab77e88cb...), deployment abstract-piece-playbook-enrich, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     4
+  Ignore     8
+  Modify     2
+    Create  Microsoft.Logic/workflows/Abstract-Enrich-Incident
+    Modify  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/metadata/LogicAppsCustomConnector-02d74bbc-67a2-54b0-96af-3c883a31ceb2
+    Create  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/metadata/Playbook-1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6
+    Create  Microsoft.Web/connections/abstractsecurity-Abstract-Enrich-Incident
+    Create  Microsoft.Web/connections/azuresentinel-Abstract-Enrich-Incident
+    Modify  Microsoft.Web/customApis/Abstract-Security-API
+
+About to change: install Playbook Abstract-Enrich-Incident in abs-cli5-final-12050728
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  OK     Playbook Abstract-Enrich-Incident: deployment abstract-piece-playbook-enrich succeeded in 35 s
+Report: /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/cli5/final/abstract-sentinel-reports/abstract-sentinel-20261205T073118Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T073118Z.json
+{
+ "engine": "Azure CLI",
+ "command": "deploy",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T07:32:11.4341670Z",
+   "section": "playbooks",
+   "item": "playbook-connector",
+   "action": "install",
+   "result": "changed",
+   "detail": "template sha256 ea78cf73f3a64952cddbeb540fe709f9a188b76c4c7d70ed1805effd15a7b68f; Create 2, Ignore 8; 35 s"
+  },
+  {
+   "time": "2026-12-05T07:33:03.8910530Z",
+   "section": "playbooks",
+   "item": "playbook-enrich",
+   "action": "install",
+   "result": "changed",
+   "detail": "template sha256 defab77e88cb448998fe0d1af125b42aa768fa0602982c55394c912043f21dd5; Create 4, Ignore 8, Modify 2; 35 s"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T07:32:11.4253900Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-final-12050728/providers/Microsoft.Resources/deployments/abstract-piece-playbook-connector",
+   "name": "abstract-piece-playbook-connector"
+  },
+  {
+   "time": "2026-12-05T07:33:03.8896850Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-final-12050728/providers/Microsoft.Resources/deployments/abstract-piece-playbook-enrich",
+   "name": "abstract-piece-playbook-enrich"
+  }
+ ],
+ "removed": []
+}
+
+$ /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/cli5/final/home/.local/bin/abstract-sentinel remove --items playbook-connector,playbook-enrich --yes --resource-group abs-cli5-final-12050728 --workspace abs-cli5-final-ws --no-update-check --no-color
+    _    ____  ____ _____ ____      _    ____ _____ 
+   / \  | __ )/ ___|_   _|  _ \    / \  / ___|_   _|
+  / _ \ |  _ \\___ \ | | | |_) |  / _ \| |     | |  
+ / ___ \| |_) |___) || | |  _ <  / ___ \ |___  | |  
+/_/   \_\____/|____/ |_| |_| \_\/_/   \_\____| |_|  
+Abstract Security for Microsoft Sentinel  abstract-sentinel 1.0.0, engine Azure CLI
+  Signed in as     iammrherb@aliensfault.com
+  Subscription     AliensFault (507fb9e4-adf6-4813-aee4-793198e23390)
+  Resource group   abs-cli5-final-12050728
+  Workspace        abs-cli5-final-ws
+  Log file         /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/cli5/final/abstract-sentinel-reports/abstract-sentinel-20261205T073304Z.log
+
+Preview: removing Playbook Abstract-Enrich-Incident
+  Delete  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/metadata/Playbook-1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6
+  Delete  Microsoft.Logic/workflows/Abstract-Enrich-Incident
+  Delete  Microsoft.Web/connections/abstractsecurity-Abstract-Enrich-Incident
+  Delete  Microsoft.Web/connections/azuresentinel-Abstract-Enrich-Incident
+  Delete  the deployment record abstract-piece-playbook-enrich (the history entry, not a resource)
+  Keep    Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/metadata/LogicAppsCustomConnector-02d74bbc-67a2-54b0-96af-3c883a31ceb2  (shared, or data)
+  Keep    Microsoft.Web/customApis/Abstract-Security-API  (shared, or data)
+
+About to change: delete 4 resource(s) of Playbook Abstract-Enrich-Incident
+  OK     Removed Playbook Abstract-Enrich-Incident: 4 resource(s)
+
+Preview: removing Abstract Security API connector
+  Delete  Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/metadata/LogicAppsCustomConnector-02d74bbc-67a2-54b0-96af-3c883a31ceb2
+  Delete  Microsoft.Web/customApis/Abstract-Security-API
+  Delete  the deployment record abstract-piece-playbook-connector (the history entry, not a resource)
+
+About to change: delete 2 resource(s) of Abstract Security API connector
+  OK     Removed Abstract Security API connector: 2 resource(s)
+Report: /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/cli5/final/abstract-sentinel-reports/abstract-sentinel-20261205T073304Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T073304Z.json
+{
+ "engine": "Azure CLI",
+ "command": "remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T07:33:20.6326930Z",
+   "section": "playbooks",
+   "item": "playbook-enrich",
+   "action": "remove",
+   "result": "changed",
+   "detail": "4 of 4 deleted"
+  },
+  {
+   "time": "2026-12-05T07:33:29.8059740Z",
+   "section": "playbooks",
+   "item": "playbook-connector",
+   "action": "remove",
+   "result": "changed",
+   "detail": "2 of 2 deleted"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-05T07:33:09.7037650Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/metadata",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-final-12050728/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/metadata/Playbook-1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6"
+  },
+  {
+   "time": "2026-12-05T07:33:10.2662200Z",
+   "where": "azure",
+   "kind": "Microsoft.Logic/workflows",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-final-12050728/providers/Microsoft.Logic/workflows/Abstract-Enrich-Incident"
+  },
+  {
+   "time": "2026-12-05T07:33:11.5335910Z",
+   "where": "azure",
+   "kind": "Microsoft.Web/connections",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-final-12050728/providers/Microsoft.Web/connections/abstractsecurity-Abstract-Enrich-Incident"
+  },
+  {
+   "time": "2026-12-05T07:33:14.7493620Z",
+   "where": "azure",
+   "kind": "Microsoft.Web/connections",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-final-12050728/providers/Microsoft.Web/connections/azuresentinel-Abstract-Enrich-Incident"
+  },
+  {
+   "time": "2026-12-05T07:33:20.6153210Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-piece-playbook-enrich"
+  },
+  {
+   "time": "2026-12-05T07:33:22.7421240Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/metadata",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-final-12050728/providers/Microsoft.OperationalInsights/workspaces/abs-cli5-final-ws/providers/Microsoft.SecurityInsights/metadata/LogicAppsCustomConnector-02d74bbc-67a2-54b0-96af-3c883a31ceb2"
+  },
+  {
+   "time": "2026-12-05T07:33:24.1557920Z",
+   "where": "azure",
+   "kind": "Microsoft.Web/customApis",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-cli5-final-12050728/providers/Microsoft.Web/customApis/Abstract-Security-API"
+  },
+  {
+   "time": "2026-12-05T07:33:29.8034070Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-piece-playbook-connector"
+  }
+ ]
+}
