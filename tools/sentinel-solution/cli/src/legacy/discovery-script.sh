@@ -31,8 +31,14 @@ for up in "$HERE/.." "$HERE/../.."; do
 done
 export ABSTRACT_SENTINEL_BASE="${ABSTRACT_SENTINEL_BASE:-$RAW_HOST$RAW_PATH}"
 LAUNCH="$HOME/.local/bin/abstract-sentinel"
+# The same rule as install.sh: https, a folder, or plain http to this machine only; anything else is refused, never run.
+LOCAL_HTTP='^http://(127\.0\.0\.1|localhost)(:[0-9]{1,5})?(/|$)'
 case "$ABSTRACT_SENTINEL_BASE" in
-  http://*|https://*) curl -fsSL "$ABSTRACT_SENTINEL_BASE/_cli/abstract-sentinel/install.sh" | ABSTRACT_SENTINEL_NO_START=1 bash >&2 ;;
+  *@*|*[[:space:]]*) echo "ABSTRACT_SENTINEL_BASE must not hold @ or spaces." >&2; exit 2 ;;
+  https://*) curl -fsSL --proto '=https' "$ABSTRACT_SENTINEL_BASE/_cli/abstract-sentinel/install.sh" | ABSTRACT_SENTINEL_NO_START=1 bash >&2 ;;
+  http://*)
+    if ! [[ "$ABSTRACT_SENTINEL_BASE" =~ $LOCAL_HTTP ]]; then echo "ABSTRACT_SENTINEL_BASE must be https:// or a folder." >&2; exit 2; fi
+    curl -fsSL "$ABSTRACT_SENTINEL_BASE/_cli/abstract-sentinel/install.sh" | ABSTRACT_SENTINEL_NO_START=1 bash >&2 ;;
   *) ABSTRACT_SENTINEL_NO_START=1 bash "$ABSTRACT_SENTINEL_BASE/_cli/abstract-sentinel/install.sh" >&2 ;;
 esac
 [ -x "$LAUNCH" ] || { echo "abstract-sentinel did not install; see the messages above." >&2; exit 4; }

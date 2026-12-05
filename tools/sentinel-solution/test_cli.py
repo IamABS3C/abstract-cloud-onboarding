@@ -409,6 +409,29 @@ def test_bash_start_refuses_http_and_never_runs_text_from_the_address(tmp_path):
     assert "set -euo pipefail" in script.read_text() and "umask 077" in script.read_text()
 
 
+@pytest.mark.parametrize("base", ["http://localhost:80@evil.example/x", "http://127.0.0.1:80@evil.example/x",
+                                  "http://localhost.evil.example/x", "http://example.com/x", "http://localhost:80 x"])
+def test_plain_http_reaches_this_machine_only_in_both_scripts(tmp_path, base):
+    """Review finding 8: install.sh's local-server pattern let http://localhost:80@elsewhere through, and the Discovery
+    script piped any http:// address into bash. Both now refuse it before anything is fetched or run."""
+    env = dict(os.environ, ABSTRACT_SENTINEL_NO_TTY="1", ABSTRACT_SENTINEL_NO_START="1", HOME=str(tmp_path), ABSTRACT_SENTINEL_BASE=base,
+               PATH=f"{tmp_path}:{os.environ['PATH']}")
+    (tmp_path / "curl").write_text("#!/bin/sh\necho CURL-CALLED >&2\nexit 9\n"); (tmp_path / "curl").chmod(0o755)
+    disc = next(iter(bc.DISCOVERY_SCRIPTS))
+    script = tmp_path / "teardown.sh"; script.write_text(bc.legacy()[disc])
+    for s, args in ((OUT / "install.sh", []), (script, ["rg-x"])):
+        r = subprocess.run(["bash", str(s), *args], env=env, capture_output=True, text=True, timeout=60)
+        assert r.returncode == 2 and "CURL-CALLED" not in r.stderr and "ABSTRACT_SENTINEL_BASE must" in r.stderr, (s.name, r.returncode, r.stderr[-400:])
+
+
+@pytest.mark.parametrize("base", ["http://127.0.0.1:8765/t", "http://localhost/t", "http://localhost"])
+def test_a_local_test_server_is_still_accepted(tmp_path, base):
+    import re as _re
+    rx = _re.search(r"LOCAL_HTTP='([^']+)'", (OUT / "install.sh").read_text()).group(1)
+    r = subprocess.run(["bash", "-c", f'[[ "$1" =~ {rx} ]]', "_", base])
+    assert r.returncode == 0
+
+
 def test_lab_scripts_protect_the_read_only_lab_group():
     """The lab's read-only group is named in the lab scripts, not in the shipped module, and every lab launcher sets it."""
     lab = HERE / "cli" / "lab"

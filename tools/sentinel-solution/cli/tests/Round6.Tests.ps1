@@ -402,3 +402,199 @@ Describe 'release pinning: the manifest of a release is checked against its publ
         }
     }
 }
+
+Describe 'Antigravity review of #106: each finding has a test that failed before its fix' {
+    BeforeEach { New-TestState }
+    AfterEach { $env:ABSTRACT_SENTINEL_PROTECTED_GROUPS = '' }
+    It '9. discovery remove refuses a protected group and a group that is not a Discovery group, and sends no DELETE' {
+        InModuleScope AbstractSentinel {
+            $script:S.Settings.resourceGroup = 'rg-x'; $script:S.NonInteractive = $true; $script:S.Yes = $true
+            $script:deletes = 0
+            Mock Invoke-AbsRest {
+                if ($Method -eq 'DELETE') { $script:deletes++ }
+                if ($Path -like '*/resources?*') { return [pscustomobject]@{ Status = 200; Json = [pscustomobject]@{ value = @([pscustomobject]@{ id = '/subscriptions/0/resourceGroups/rg-x/providers/Microsoft.Compute/virtualMachines/vm1'; type = 'Microsoft.Compute/virtualMachines'; name = 'vm1' }) }; Text = '{}'; Headers = @{} } }
+                return [pscustomobject]@{ Status = 200; Json = [pscustomobject]@{ value = @() }; Text = '{}'; Headers = @{} }
+            }
+            Mock Connect-AbsAzure { $true }
+            Remove-AbsDiscoveryAzure | Should -BeFalse
+            $script:S.Steps[-1].detail | Should -Match 'not a Discovery group'
+            $env:ABSTRACT_SENTINEL_PROTECTED_GROUPS = 'keep-me,rg-x'
+            Remove-AbsDiscoveryAzure | Should -BeFalse
+            $script:S.Steps[-1].detail | Should -Be 'protected group'
+            $script:deletes | Should -Be 0
+        }
+    }
+    It '9. no PUT, PATCH or DELETE reaches a protected group, whatever command sends it' {
+        InModuleScope AbstractSentinel {
+            $env:ABSTRACT_SENTINEL_PROTECTED_GROUPS = 'keep-me'
+            Mock Get-AbsToken { 't' }
+            Mock Invoke-AbsHttp { [pscustomobject]@{ Status = 200; Json = $null; Text = ''; Headers = @{} } }
+            { Invoke-AbsRest -Method DELETE -Path '/subscriptions/0/resourceGroups/keep-me/providers/Microsoft.Insights/workbooks/w?api-version=1' } | Should -Throw '*read-only*'
+            { Invoke-AbsRest -Method PUT -Path '/subscriptions/0/resourceGroups/KEEP-ME?api-version=1' } | Should -Throw '*read-only*'
+            { Invoke-AbsRest -Method GET -Path '/subscriptions/0/resourceGroups/keep-me?api-version=1' } | Should -Not -Throw
+            Should -Invoke Invoke-AbsHttp -Times 1 -Exactly
+        }
+    }
+    It '3. the list reads survive a missing answer or an error object under StrictMode 3 and ErrorAction Stop' {
+        InModuleScope AbstractSentinel {
+            $ErrorActionPreference = 'Stop'
+            Mock Get-AbsArm { $null }
+            { @(Get-AbsDeploymentProgress '/x') } | Should -Not -Throw
+            Mock Get-AbsArm { [pscustomobject]@{ value = @([pscustomobject]@{ properties = [pscustomobject]@{ targetResource = [pscustomobject]@{ resourceType = 't'; resourceName = 'n' }; provisioningState = 'Running' } }) } }
+            $rows = @(Get-AbsDeploymentProgress '/x'); $rows.Count | Should -Be 1; $rows[0].seconds | Should -Be 0
+            @(Get-AbsList $null).Count | Should -Be 0
+            @(Get-AbsList ([pscustomobject]@{ error = [pscustomobject]@{ code = 'AuthorizationFailed' } })).Count | Should -Be 0
+            @(Get-AbsList ([pscustomobject]@{ value = @(1, 2) })).Count | Should -Be 2
+            $script:S.Settings.keyVault.name = 'kv1'; $script:S.Settings.resourceGroup = 'rg'
+            { Test-AbsDeletedVault } | Should -Not -Throw
+            Mock Invoke-AbsRest { [pscustomobject]@{ Status = 403; Json = [pscustomobject]@{ error = [pscustomobject]@{ code = 'AuthorizationFailed' } }; Text = ''; Headers = @{} } }
+            { Test-AbsAutomationGrant } | Should -Not -Throw
+            { Show-AbsResourceView -Kind 'tenant' -Resource ([pscustomobject]@{ name = 't'; id = 't'; location = ''; resourceGroup = ''; label = 't' }) *> $null } | Should -Not -Throw
+        }
+    }
+    It '2. a wait that never sees a run of its own is a timeout, never the earlier run''s Succeeded and outputs' {
+        InModuleScope AbstractSentinel {
+            $script:S.PollSeconds = 0
+            # One poll reads the earlier run's record, then the deadline passes (as the reviewer reproduced it).
+            Mock Start-Sleep { $script:WaitArgs.deadline = (Get-Date).AddSeconds(-1) }
+            Mock Get-AbsDeploymentProgress { @() }
+            Mock Get-AbsArm { [pscustomobject]@{ id = '/s/stack'; properties = [pscustomobject]@{ provisioningState = 'Succeeded'; deploymentId = '/old/dep'; outputs = [pscustomobject]@{ x = [pscustomobject]@{ value = 'stale' } } } } }
+            $r = Wait-AbsDeployment -ResourceGroup 'rg' -Name 'n' -Stack 'abstract-sentinel-data' -PreviousDeployment '/old/dep' -TimeoutMinutes 5
+            $r.State | Should -Not -Be 'Succeeded'
+            $r.Outputs.Count | Should -Be 0
+        }
+    }
+    It '2. an Az PowerShell job that fails before Azure starts a run is reported as failed with its reason' {
+        InModuleScope AbstractSentinel {
+            $script:S.PollSeconds = 0
+            Mock Start-Sleep { }
+            Mock Get-AbsArm { $null }
+            $job = Start-ThreadJob { throw 'InvalidTemplate: the template is not valid' }
+            $null = Wait-Job $job -Timeout 30
+            $r = Wait-AbsDeployment -ResourceGroup 'rg' -Name 'n' -TimeoutMinutes 1 -Job $job
+            $r.State | Should -Be 'Failed'
+            $r.Error | Should -Match 'InvalidTemplate'
+            Remove-Job $job -Force
+        }
+    }
+    It '4. a piece installed inside the content stack shows as installed, matched by name or by display name' {
+        InModuleScope AbstractSentinel {
+            $script:S.Settings.resourceGroup = 'rg'
+            $item = Get-AbsItem -Id 'rule-finding'
+            $guid = '11111111-2222-3333-4444-555555555555'
+            $rid = "/subscriptions/0/resourceGroups/rg/providers/Microsoft.OperationalInsights/workspaces/ws/providers/Microsoft.SecurityInsights/alertRules/$guid"
+            Mock Get-AbsArm {
+                if ($Path -like '*deploymentStacks/abstract-sentinel-content-stack*') { return [pscustomobject]@{ properties = [pscustomobject]@{ resources = @([pscustomobject]@{ id = $rid }) } } }
+                if ($Path -like "*alertRules/$guid*") { return [pscustomobject]@{ properties = [pscustomobject]@{ displayName = 'Abstract Security - Finding' } } }
+                return $null
+            }
+            (Get-AbsTemplateStatus $item).State | Should -Be 'installed'
+            @(Get-AbsStackHeld $item) | Should -Be @($rid)
+        }
+    }
+    It '4. update of solution after a stack install runs the two stacks instead of refusing' {
+        InModuleScope AbstractSentinel {
+            $script:calls = @()
+            Mock Initialize-AbsResourceGroup { $true }
+            Mock Get-AbsArm { $null }
+            $real = ${function:Install-AbsTemplateItem}
+            Mock Install-AbsTemplateItem { $script:calls += $Item.id; return $true } -ParameterFilter { $Item.id -in 'intake', 'content' }
+            $script:S.Settings.resourceGroup = 'rg'
+            & $real -Item (Get-AbsItem -Id 'solution') -Action 'update' | Should -BeTrue
+            $script:calls | Should -Be @('intake', 'content')
+        }
+    }
+    It '4. kept items are per stack and saved only after the deployment succeeds; the setting says turned-off parts are kept' {
+        InModuleScope AbstractSentinel {
+            $script:S.Settings.resourceGroup = 'rg'
+            $wb = '/subscriptions/0/resourceGroups/rg/providers/Microsoft.Insights/workbooks/w1'
+            Mock Get-AbsArm {
+                if ($Path -like '*deploymentStacks/abstract-sentinel-content-stack*') { return [pscustomobject]@{ properties = [pscustomobject]@{ resources = @([pscustomobject]@{ id = $wb }) } } }
+                if ($Path -like '*workbooks/w1*') { return [pscustomobject]@{ id = $wb } }
+                return $null
+            }
+            Show-AbsStackDiff -Stack ([pscustomobject]@{ Name = 'abstract-sentinel-content-stack' }) -Changes @() *> $null
+            @(Get-AbsKept 'abstract-sentinel-content-stack').Count | Should -Be 0     # not saved by a preview
+            Show-AbsStackDiff -Stack ([pscustomobject]@{ Name = 'abstract-sentinel-data' }) -Changes @() *> $null
+            @(Get-AbsKept 'abstract-sentinel-data') | Should -Not -Contain $wb       # the data stack never lists the content stack's items
+            $script:S.Settings.install['kept'] = @($wb, '/subscriptions/0/resourceGroups/rg/providers/Microsoft.Insights/dataCollectionRules/d1')
+            @(Get-AbsKept 'abstract-sentinel-content-stack') | Should -Be @($wb)
+            @(Get-AbsKept 'abstract-sentinel-data') | Should -Be @('/subscriptions/0/resourceGroups/rg/providers/Microsoft.Insights/dataCollectionRules/d1')
+        }
+        (Get-Content (Join-Path $script:Base '_cli/abstract-sentinel/AbstractSentinel.psm1') -Raw) | Should -Not -Match 'is removed on the next install'
+    }
+    It '5. Back on the Region picker creates nothing and leaves the settings as they were' {
+        InModuleScope AbstractSentinel {
+            $script:S.Settings.resourceGroup = 'rg-before'; $script:S.Settings.location = 'eastus'
+            Mock Read-AbsValue { 'rg-new' }
+            Mock Select-AbsRegion { '' }
+            Mock Invoke-AbsItem { throw 'must not install' }
+            New-AbsPickedResource -Kind 'resource-group' *> $null
+            $script:S.Settings.resourceGroup | Should -Be 'rg-before'
+            $script:S.Settings.location | Should -Be 'eastus'
+        }
+    }
+    It '5. a service principal is deleted through Microsoft Graph, and a handler''s settings are put back' {
+        InModuleScope AbstractSentinel {
+            Mock Get-AbsDependents { @() }
+            Mock Read-AbsValue { 'sp' }
+            Mock Confirm-AbsChange { $true }
+            Mock Invoke-AbsRest { $script:sent = "$Resource $Method $Path"; [pscustomobject]@{ Status = 204; Json = $null; Text = ''; Headers = @{} } }
+            Remove-AbsPickedResource -Kind 'service-principal' -Resource ([pscustomobject]@{ name = 'sp'; id = 'aaaaaaaa-0000-0000-0000-000000000000'; label = 'sp' }) *> $null
+            $script:sent | Should -Be 'graph DELETE /v1.0/servicePrincipals/aaaaaaaa-0000-0000-0000-000000000000'
+            $script:S.Settings.resourceGroup = 'mine'
+            [void](Invoke-AbsWithSettings -Kind 'resource-group' -Resource ([pscustomobject]@{ name = 'other' }) -Script { $script:S.Settings.resourceGroup })
+            $script:S.Settings.resourceGroup | Should -Be 'mine'
+        }
+    }
+    It '6. a multi-select and a one-of prompt take B (no change) and M (Main menu)' {
+        InModuleScope AbstractSentinel {
+            $script:S.Input = [System.Collections.Generic.Queue[string]]::new()
+            $c = @([pscustomobject]@{ value = 'a'; label = 'A' }, [pscustomobject]@{ value = 'b'; label = 'B item' })
+            $script:S.Input.Enqueue('B'); $r = Select-AbsMany 'Pick' $c @('a') 6> $null; @($r) | Should -Be @('a')
+            $script:S.Input.Enqueue('M'); { Select-AbsMany 'Pick' $c @('a') } | Should -Throw 'abs-nav:main'
+            $script:S.Input.Enqueue('B'); Select-AbsOne 'One' $c 1 -BackValue 'b' | Should -Be 'b'
+            $script:S.Input.Enqueue('M'); { Select-AbsOne 'One' $c 1 } | Should -Throw 'abs-nav:main'
+            $script:S.Nav.Clear(); $script:S.Nav.Add('Azure resources')
+            Get-AbsBreadcrumb | Should -Match 'Azure resources'
+        }
+    }
+    It '7. the transcript file is private (600) from the start and is deleted when the run stops early' -Skip:$IsWindows {
+        InModuleScope AbstractSentinel {
+            $script:S.Transcript = $true; $script:S.ReportDir = Join-Path ([IO.Path]::GetTempPath()) ('abs-tr-' + [guid]::NewGuid().ToString('n'))
+            Start-AbsRunLog
+            $tp = $script:S.TranscriptPath
+            $tp | Should -Not -BeNullOrEmpty
+            [int][System.IO.File]::GetUnixFileMode($tp) | Should -Be 384
+            [int][System.IO.File]::GetUnixFileMode($script:S.LogPath) | Should -Be 384
+            Clear-AbsTranscript
+            Test-Path $tp | Should -BeFalse
+            Remove-Item $script:S.ReportDir -Recurse -Force
+        }
+    }
+    It '10. --parameters-file keeps arrays and objects, leaves out nulls and secrets' {
+        $f = Join-Path ([IO.Path]::GetTempPath()) ('abs-pf-' + [guid]::NewGuid().ToString('n') + '.json')
+        '{"parameters":{"arr":{"value":["a","b"]},"obj":{"value":{"k":"v"}},"bareNull":null,"clientSecret":{"value":"s3cret"},"n":{"value":3}}}' | Set-Content $f
+        InModuleScope AbstractSentinel -Parameters @{ f = $f } {
+            param($f)
+            Set-AbsFromFlags -Flags @{ 'parameters-file' = $f; piece = 'rule-finding' } -Params @() *> $null
+            $pp = $script:S.Settings.pieceParameters['rule-finding']
+            @($pp['arr']) | Should -Be @('a', 'b')
+            $pp['obj']['k'] | Should -Be 'v'
+            $pp['n'] | Should -Be 3
+            $pp.Contains('bareNull') | Should -BeFalse
+            $pp.Contains('clientSecret') | Should -BeFalse
+        }
+        Remove-Item $f
+    }
+    It '11. an ARM parameters file from before round 6, with neither fallbackTable nor excludeAsimFromAbstractTable, stays always' {
+        $f = Join-Path ([IO.Path]::GetTempPath()) ('abs-arm-' + [guid]::NewGuid().ToString('n') + '.json')
+        '{"parameters":{"workspaceName":{"value":"ws"},"enableAsim":{"value":true}}}' | Set-Content $f
+        InModuleScope AbstractSentinel -Parameters @{ f = $f } {
+            param($f)
+            Import-AbsArmParameters -Settings $script:S.Settings -Path $f *> $null
+            Get-AbsEffectiveFallback $script:S.Settings | Should -Be 'always'
+        }
+        Remove-Item $f
+    }
+}

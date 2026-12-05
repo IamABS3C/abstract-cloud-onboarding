@@ -349,12 +349,16 @@ function Read-AbsYesNo {
 }
 function Select-AbsOne {
     [CmdletBinding()]
-    param([string]$Question, [object[]]$Choices, [int]$Default = 1)
-    # Choices: objects with value and label
+    param([string]$Question, [object[]]$Choices, [int]$Default = 1, [string]$BackValue = '')
+    # Choices: objects with value and label. B Back answers BackValue (or the default, which changes nothing) and M Main
+    # menu leaves for the main menu, as on every other screen; a choice with its own key B or M keeps that key.
     if ($script:S.NonInteractive) { return $Choices[$Default - 1].value }
+    $back = if ($BackValue) { $BackValue } else { $Choices[$Default - 1].value }
     if ($script:S.Spectre -and -not $script:S.Input.Count) {
-        $labels = @($Choices | ForEach-Object { Get-SpectreEscapedText $_.label })
+        $labels = @($Choices | ForEach-Object { Get-SpectreEscapedText $_.label }) + @('[[Back]]', '[[Main menu]]')
         $pick = Read-SpectreSelection -Message (Get-SpectreEscapedText $Question) -Choices $labels -PageSize 20 -Color '#FF216B' -EnableSearch
+        if ($pick -eq '[[Back]]' -or $pick -eq '[Back]') { return $back }
+        if ($pick -eq '[[Main menu]]' -or $pick -eq '[Main menu]') { throw (New-AbsNav 'main') }
         $i = [array]::IndexOf($labels, $pick)
         Write-AbsLog "answer: $Question = $($Choices[$i].value)"
         return $Choices[$i].value
@@ -362,10 +366,15 @@ function Select-AbsOne {
     # A choice can carry its own key (1-9, D, R, U, Q in the main menu); otherwise its position is its key.
     $keys = @(for ($i = 0; $i -lt $Choices.Count; $i++) { if ($Choices[$i].PSObject.Properties['key']) { [string]$Choices[$i].key } else { [string]($i + 1) } })
     for ($i = 0; $i -lt $Choices.Count; $i++) { [Console]::Out.WriteLine(('  {0,3}. {1}' -f $keys[$i], $Choices[$i].label)) }
+    $navOwn = @($keys | ForEach-Object { $_.ToUpperInvariant() })
+    $navLine = @(@('B Back', 'M Main menu') | Where-Object { $_.Substring(0, 1) -notin $navOwn })
+    if ($navLine) { [Console]::Out.WriteLine('  ' + ($navLine -join '    ')) }
     while ($true) {
         $a = (Read-AbsValue "$Question ($($keys[0])-$($keys[-1]))" $keys[$Default - 1]).Trim()
-        $i = [array]::IndexOf([string[]]@($keys | ForEach-Object { $_.ToUpperInvariant() }), $a.ToUpperInvariant())
+        $i = [array]::IndexOf([string[]]$navOwn, $a.ToUpperInvariant())
         if ($i -ge 0) { return $Choices[$i].value }
+        if ($a -ieq 'B') { return $back }
+        if ($a -ieq 'M') { throw (New-AbsNav 'main') }
         Write-AbsFail "Type one of: $($keys -join ', ')."
     }
 }
@@ -377,15 +386,22 @@ function Select-AbsMany {
     $values = @($Choices | ForEach-Object { $_.value })
     if ($script:S.Spectre -and -not $script:S.Input.Count) {
         $labels = @($Choices | ForEach-Object { Get-SpectreEscapedText $_.label })
-        $pick = @(Read-SpectreMultiSelection -Message (Get-SpectreEscapedText $Question) -Choices $labels -PageSize 20 -Color '#FF216B' -AllowEmpty)
+        $navs = @('[[Back: no change]]', '[[Main menu]]')
+        $pick = @(Read-SpectreMultiSelection -Message (Get-SpectreEscapedText $Question) -Choices (@($labels) + $navs) -PageSize 20 -Color '#FF216B' -AllowEmpty)
+        if ($pick | Where-Object { $_ -in '[[Main menu]]', '[Main menu]' }) { throw (New-AbsNav 'main') }
+        if ($pick | Where-Object { $_ -in '[[Back: no change]]', '[Back: no change]' }) { return , @($Default) }
         $sel = @($pick | ForEach-Object { $values[[array]::IndexOf($labels, $_)] })
         Write-AbsLog "answer: $Question = $($sel -join ',')"
         return , $sel
     }
     for ($i = 0; $i -lt $Choices.Count; $i++) { [Console]::Out.WriteLine(('  {0,3}. {1}' -f ($i + 1), $Choices[$i].label)) }
     Write-AbsInfo "Type numbers or names separated by commas, 'all', or 'none'; /text lists the lines that match."
+    [Console]::Out.WriteLine('  B Back (no change)    M Main menu')
     while ($true) {
         $a = Read-AbsValue $Question ($(if ($Default.Count) { $Default -join ',' } else { 'none' }))
+        # B and M are navigation unless a value is spelled exactly that way (a value 'b' is still picked by typing b).
+        if ($a -ieq 'B' -and $a -cnotin $values) { return , @($Default) }
+        if ($a -ieq 'M' -and $a -cnotin $values) { throw (New-AbsNav 'main') }
         if ($a -like '/*') {
             $f = $a.Substring(1).Trim()
             for ($i = 0; $i -lt $Choices.Count; $i++) { if ($Choices[$i].label -like "*$f*") { [Console]::Out.WriteLine(('  {0,3}. {1}' -f ($i + 1), $Choices[$i].label)) } }
@@ -413,6 +429,17 @@ function Confirm-AbsChange {
     if ($script:S.Yes) { Write-AbsLog 'confirmed by --yes'; return $true }
     if ($script:S.NonInteractive) { Write-AbsFail 'Stopped before the change: add --yes to allow it.'; $script:S.ExitCode = 5; throw [System.OperationCanceledException]::new('stopped before a change (no --yes)') }
     return (Read-AbsYesNo 'Go ahead' $false)
+}
+
+function Get-AbsList {
+    # The items of an ARM list answer ({ value: [...] }), and none when the answer is missing or an error object: under
+    # Set-StrictMode 3, $null.value and a missing value property both throw.
+    [CmdletBinding()]
+    param([AllowNull()][object]$Object)
+    if ($null -eq $Object) { return }
+    if ($Object -is [System.Collections.IDictionary]) { if ($Object.Contains('value') -and $null -ne $Object['value']) { return $Object['value'] }; return }
+    $p = $Object.PSObject.Properties['value']
+    if ($p -and $null -ne $p.Value) { return $p.Value }
 }
 
 
@@ -548,6 +575,13 @@ function Invoke-AbsHttp {
     $text = if ($r.Content -is [byte[]]) { [Text.Encoding]::UTF8.GetString($r.Content) } else { [string]$r.Content }
     return [pscustomobject]@{ Status = [int]$r.StatusCode; Text = $text; Headers = $hdr }
 }
+function Get-AbsProtectedGroups {
+    # Groups this tool must never change, named outside the shipped module (the lab sets ABSTRACT_SENTINEL_PROTECTED_GROUPS).
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param()
+    return @(([string]$env:ABSTRACT_SENTINEL_PROTECTED_GROUPS) -split '[,;\s]+' | Where-Object { $_ })
+}
 function Invoke-AbsRest {
     [CmdletBinding()]
     param(
@@ -555,6 +589,11 @@ function Invoke-AbsRest {
         [ValidateSet('arm', 'graph', 'vault', 'loganalytics', 'none')][string]$Resource = 'arm', [hashtable]$Headers = @{}, [switch]$Wait
     )
     $uri = if ($Path -match '^https://') { $Path } elseif ($Resource -eq 'graph') { 'https://graph.microsoft.com' + $Path } else { $script:Arm + $Path }
+    # Every write this tool sends passes here, so the protected groups are enforced here rather than per command.
+    if ($Method -in 'PUT', 'PATCH', 'DELETE' -and $Resource -eq 'arm' -and $uri -match '(?i)/resourceGroups/([^/?]+)') {
+        $g = [uri]::UnescapeDataString($Matches[1])
+        if ($g -in @(Get-AbsProtectedGroups)) { throw "$g is read-only for this tool (ABSTRACT_SENTINEL_PROTECTED_GROUPS): $Method refused." }
+    }
     $h = @{} + $Headers
     if ($Resource -ne 'none') { $h['Authorization'] = 'Bearer ' + (Get-AbsToken $Resource) }
     $payload = if ($null -eq $Body) { $null } elseif ($Body -is [string]) { $Body } else { $Body | ConvertTo-Json -Depth 50 -Compress }
@@ -635,10 +674,11 @@ function Get-AbsResourceType {
 function New-AbsPrivateFile {
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([string])]
-    param()
+    param([string]$Path = '')
     # Private from the moment it exists: mode 600 on Linux and macOS (created under umask 077 by install), an access list
-    # for the current user alone on Windows. The caller deletes it.
-    $f = Join-Path ([IO.Path]::GetTempPath()) ('abs-' + [guid]::NewGuid().ToString('n') + '.json')
+    # for the current user alone on Windows. The caller deletes it. With -Path, that file (replaced if it exists).
+    $f = if ($Path) { $Path } else { Join-Path ([IO.Path]::GetTempPath()) ('abs-' + [guid]::NewGuid().ToString('n') + '.json') }
+    if ($Path -and (Test-Path -LiteralPath $f)) { Remove-Item -LiteralPath $f -Force }
     if (-not $PSCmdlet.ShouldProcess($f, 'create private file')) { return $f }
     if ($IsWindows) {
         $acl = [System.Security.AccessControl.FileSecurity]::new()
@@ -657,6 +697,21 @@ function New-AbsPrivateFile {
         & chmod 600 $f
     }
     return $f
+}
+function New-AbsPrivateDir {
+    # A new folder in the temporary folder, with a random name, readable by the current user alone (700).
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([string])]
+    param()
+    $d = Join-Path ([IO.Path]::GetTempPath()) ('abs-' + [guid]::NewGuid().ToString('n'))
+    if (-not $PSCmdlet.ShouldProcess($d, 'create private folder')) { return $d }
+    if (-not $IsWindows -and [System.IO.Directory].GetMethod('CreateDirectory', [type[]]@([string], [System.IO.UnixFileMode]))) {
+        [void][System.IO.Directory]::CreateDirectory($d, [System.IO.UnixFileMode]'UserRead, UserWrite, UserExecute')
+    } else {
+        New-Item -ItemType Directory -Path $d | Out-Null
+        if (-not $IsWindows) { & chmod 700 $d }
+    }
+    return $d
 }
 function ConvertTo-AbsParameterFile {
     # The ARM parameters document for the Azure CLI. Secure values are written to a private file the caller deletes.
@@ -712,14 +767,15 @@ function Invoke-AbsTemplateDeploy {
         $old = Get-AbsArm "/subscriptions/$($script:S.Account.SubscriptionId)/resourceGroups/$ResourceGroup/providers/Microsoft.Resources/deploymentStacks/$Stack`?api-version=2024-03-01"
         if ($old -and $old.properties.PSObject.Properties['deploymentId']) { $previous = [string]$old.properties.deploymentId }
     }
+    $job = $null
     if ($script:S.Engine -eq 'az') {
         Import-AbsAzModule
         try {
             if ($Stack) {
                 $aou = if ($Unmanage -eq 'deleteResources') { 'DeleteResources' } else { 'DetachAll' }
-                [void](New-AzResourceGroupDeploymentStack -Name $Stack -ResourceGroupName $ResourceGroup -TemplateFile $TemplateFile -TemplateParameterObject $Parameters -ActionOnUnmanage $aou -DenySettingsMode None -Force -AsJob -ErrorAction Stop -WarningAction SilentlyContinue)
+                $job = New-AzResourceGroupDeploymentStack -Name $Stack -ResourceGroupName $ResourceGroup -TemplateFile $TemplateFile -TemplateParameterObject $Parameters -ActionOnUnmanage $aou -DenySettingsMode None -Force -AsJob -ErrorAction Stop -WarningAction SilentlyContinue
             } else {
-                [void](New-AzResourceGroupDeployment -ResourceGroupName $ResourceGroup -Name $Name -TemplateFile $TemplateFile -TemplateParameterObject $Parameters -SkipTemplateParameterPrompt -AsJob -ErrorAction Stop -WarningAction SilentlyContinue)
+                $job = New-AzResourceGroupDeployment -ResourceGroupName $ResourceGroup -Name $Name -TemplateFile $TemplateFile -TemplateParameterObject $Parameters -SkipTemplateParameterPrompt -AsJob -ErrorAction Stop -WarningAction SilentlyContinue
             }
         } catch { return [pscustomobject]@{ State = 'Failed'; Outputs = @{}; Error = (Protect-AbsText $_.Exception.Message); CorrelationId = '' } }
     } else {
@@ -732,7 +788,7 @@ function Invoke-AbsTemplateDeploy {
         } finally { Remove-Item -LiteralPath $pf -Force -ErrorAction SilentlyContinue }
         if ($r.ExitCode -ne 0) { return [pscustomobject]@{ State = 'Failed'; Outputs = @{}; Error = (Protect-AbsText $r.Err); CorrelationId = '' } }
     }
-    return (Wait-AbsDeployment -ResourceGroup $ResourceGroup -Name $Name -Stack $Stack -Since $started -PreviousDeployment $previous)
+    return (Wait-AbsDeployment -ResourceGroup $ResourceGroup -Name $Name -Stack $Stack -Since $started -PreviousDeployment $previous -Job $job)
 }
 function ConvertFrom-AbsDuration([string]$Iso) {
     # PT1M2.5S into seconds. A local match, so the caller's $Matches is never overwritten.
@@ -747,26 +803,32 @@ function Get-AbsDeploymentProgress {
     [OutputType([object[]])]
     param([string]$DeploymentId)
     $ops = Get-AbsArm "$DeploymentId/operations?api-version=2021-04-01"
-    $rows = @(@($ops.value) | Where-Object { $_.properties.PSObject.Properties['targetResource'] -and $_.properties.targetResource } | ForEach-Object {
+    $rows = @(@(Get-AbsList $ops) | Where-Object { $_.properties.PSObject.Properties['targetResource'] -and $_.properties.targetResource } | ForEach-Object {
             $p = $_.properties
-            [pscustomobject]@{ resource = "$($p.targetResource.resourceType)/$($p.targetResource.resourceName)"; state = $p.provisioningState
-                end = [string]$p.timestamp; seconds = (ConvertFrom-AbsDuration ([string]$p.duration)) } })
+            [pscustomobject]@{ resource = "$($p.targetResource.resourceType)/$($p.targetResource.resourceName)"; state = $(if ($p.PSObject.Properties['provisioningState']) { $p.provisioningState } else { '' })
+                end = $(if ($p.PSObject.Properties['timestamp']) { [string]$p.timestamp } else { '' }); seconds = (ConvertFrom-AbsDuration $(if ($p.PSObject.Properties['duration']) { [string]$p.duration } else { '' })) } })
     return $rows
 }
 function Wait-AbsDeployment {
     [CmdletBinding()]
     param([string]$ResourceGroup, [string]$Name, [string]$Stack = '', [datetime]$Since = (Get-Date).ToUniversalTime(), [int]$TimeoutMinutes = 90,
-        [string]$PreviousDeployment = '')
+        [string]$PreviousDeployment = '', [object]$Job = $null)
     $rg = "/subscriptions/$($script:S.Account.SubscriptionId)/resourceGroups/$ResourceGroup"
     $obj = if ($Stack) { "$rg/providers/Microsoft.Resources/deploymentStacks/$Stack`?api-version=2024-03-01" } else { "$rg/providers/Microsoft.Resources/deployments/$Name`?api-version=2021-04-01" }
     $deadline = (Get-Date).AddMinutes($TimeoutMinutes)
     # The poll reads its inputs from module scope, so it runs the same inside the Spectre spinner and without it.
-    $script:WaitArgs = @{ obj = $obj; stack = $Stack; name = $Name; since = $Since; deadline = $deadline; previous = $PreviousDeployment }
+    $script:WaitArgs = @{ obj = $obj; stack = $Stack; name = $Name; since = $Since; deadline = $deadline; previous = $PreviousDeployment; job = $Job }
     $poll = {
         param($ctx)
         $w = $script:WaitArgs
-        $d = $null; $state = ''; $depId = ''; $last = ''
+        $d = $null; $state = ''; $depId = ''; $last = ''; $fresh = $false; $jobError = ''
         while ((Get-Date) -lt $w.deadline) {
+            # Az PowerShell (-AsJob): a job that failed before Azure started a new run (validation, 403) is the answer.
+            if ($w.job -and $w.job.State -eq 'Failed' -and -not $fresh) {
+                $why = $w.job.ChildJobs | ForEach-Object { if ($_.JobStateInfo.Reason) { $_.JobStateInfo.Reason.Message } } | Select-Object -First 1
+                $jobError = if ($why) { [string]$why } elseif ($w.job.JobStateInfo.Reason) { $w.job.JobStateInfo.Reason.Message } else { 'the Az PowerShell job failed' }
+                break
+            }
             $d = Get-AbsArm $w.obj
             if ($d) {
                 $p = $d.properties
@@ -787,13 +849,18 @@ function Wait-AbsDeployment {
             }
             Start-Sleep -Seconds $(if ($script:S.PollSeconds) { $script:S.PollSeconds } else { 5 })
         }
-        $script:WaitResult = @{ d = $d; state = $state; depId = $depId }
+        $script:WaitResult = @{ d = $d; state = $state; depId = $depId; fresh = $fresh; jobError = $jobError }
     }
     if ($script:S.Spectre) {
         Invoke-SpectreCommandWithStatus -Title 'Deploying' -Spinner 'Dots' -Color '#FF216B' -ScriptBlock { & $poll $args[0] } | Out-Null
     } else { & $poll $null }
     $d = $script:WaitResult.d; $state = $script:WaitResult.state; $depId = $script:WaitResult.depId
+    if ($script:WaitResult.jobError) { return [pscustomobject]@{ State = 'Failed'; Outputs = @{}; Error = (Protect-AbsText $script:WaitResult.jobError); CorrelationId = '' } }
     if (-not $d) { return [pscustomobject]@{ State = 'Failed'; Outputs = @{}; Error = "The deployment $Name did not appear in Azure."; CorrelationId = '' } }
+    # Never the record of an earlier run: without a run of this call's own, it timed out (its outputs would be stale).
+    if (-not $script:WaitResult.fresh -or $state -notin 'Succeeded', 'Failed', 'Canceled') {
+        return [pscustomobject]@{ State = 'TimedOut'; Outputs = @{}; Error = "No finished run of $(if ($Stack) { "stack $Stack" } else { $Name }) within $TimeoutMinutes minutes (last state '$state'$(if (-not $script:WaitResult.fresh) { ', the record is from an earlier run' })). Look in the portal: Deployments."; CorrelationId = '' }
+    }
     $p = $d.properties
     $cid = if ($p.PSObject.Properties['correlationId']) { [string]$p.correlationId } else { '' }
     if (-not $cid -and $depId) { $dep = Get-AbsArm "$depId`?api-version=2021-04-01"; if ($dep) { $cid = [string]$dep.properties.correlationId } }
@@ -1008,7 +1075,7 @@ function New-AbsSettings {
         abstract = [ordered]@{ baseUrl = 'https://api.abstractsecurity.app'; vendorAccountId = ''; destinationName = 'Microsoft Sentinel'; integrationId = 'default.azure_sentinel_destination.0_1_1'; active = $true; apiKeyDays = 90; destinationId = ''; createdKeyId = '' }
         discovery = [ordered]@{ days = 30; outputFolder = 'abstract-sentinel-discovery'; subscriptionReader = $true; workspaceResourceGroup = '' }
         pieceParameters = [ordered]@{}
-        install = [ordered]@{ mode = 'stacks'; kept = @() }
+        install = [ordered]@{ mode = 'stacks'; keptByStack = [ordered]@{} }
     }
 }
 function Merge-AbsSettings {
@@ -1142,7 +1209,8 @@ function Import-AbsArmParameters {
     foreach ($pair in @(@('dataCollectionEndpointName', 'dataCollectionEndpointName'), @('dataCollectionRuleName', 'dataCollectionRuleName'))) { if ($v.ContainsKey($pair[0])) { $s.intake[$pair[1]] = [string]$v[$pair[0]] } }
     if ($v.ContainsKey('nativeVendors')) { $s.intake.vendors = @($v.nativeVendors) }
     if ($v.ContainsKey('laneFamilies')) { $s.intake.families = @($v.laneFamilies) }
-    if ($v.ContainsKey('excludeAsimFromAbstractTable')) { $s.intake.storeOnce = [bool]$v.excludeAsimFromAbstractTable }
+    # excludeAsimFromAbstractTable defaulted to false in the template, so a file without it had store-once off.
+    $s.intake.storeOnce = if ($v.ContainsKey('excludeAsimFromAbstractTable')) { [bool]$v.excludeAsimFromAbstractTable } else { $false }
     # A parameters file without fallbackTable keeps its deployment's behaviour (empty: follow excludeAsimFromAbstractTable).
     $s.intake.fallbackTable = if ($v.ContainsKey('fallbackTable')) { [string]$v.fallbackTable } else { '' }
     if ($v.ContainsKey('enableAsim')) { $s.intake.asim = if ($v.enableAsim) { if ($v.ContainsKey('asimSchemas') -and @($v.asimSchemas) -notcontains '*') { @($v.asimSchemas) } else { @('all') } } else { @() } }
@@ -1193,9 +1261,7 @@ function Initialize-AbsResourceGroup {
     if (-not $s.resourceGroup) {
         $s.resourceGroup = Read-AbsValue 'Resource group' 'abstract-sentinel' '^[-\w\._\(\)]{1,90}$' 'Use up to 90 letters, digits, - _ . ( )'
     }
-    # Groups this tool must never change, named outside the shipped module (the lab sets ABSTRACT_SENTINEL_PROTECTED_GROUPS).
-    $protected = @(([string]$env:ABSTRACT_SENTINEL_PROTECTED_GROUPS) -split '[,;\s]+' | Where-Object { $_ })
-    if ($s.resourceGroup -in $protected) { throw "$($s.resourceGroup) is read-only for this tool (ABSTRACT_SENTINEL_PROTECTED_GROUPS)." }
+    if ($s.resourceGroup -in @(Get-AbsProtectedGroups)) { throw "$($s.resourceGroup) is read-only for this tool (ABSTRACT_SENTINEL_PROTECTED_GROUPS)." }
     $rg = Get-AbsArm "$(Get-AbsRgPath)?api-version=2021-04-01"
     if ($rg) { if (-not $s.location) { $s.location = $rg.location }; return $rg }
     Show-AbsPlan @("Create  resource group $($s.resourceGroup) in $($s.location), tag $($script:TagKey)=$($script:TagValue)")
@@ -1228,13 +1294,13 @@ function Remove-AbsResourceGroup {
     if (-not $rg) { Write-AbsOk 'No resource group to remove.'; return $true }
     if (-not (Get-AbsTagged $rg)) { Write-AbsCheck "Resource group $($rg.name) was not created by this tool; it stays."; Add-AbsStep 'workspace' 'resource-group' 'remove' 'skipped' 'not created by this tool'; return $true }
     $res = Get-AbsArm "$(Get-AbsRgPath)/resources?api-version=2021-04-01"
-    $lines = @("Delete  resource group $($rg.name) and everything in it:") + @(@($res.value) | ForEach-Object { "          $($_.type) $($_.name)" })
+    $lines = @("Delete  resource group $($rg.name) and everything in it:") + @(@(Get-AbsList $res) | ForEach-Object { "          $($_.type) $($_.name)" })
     Show-AbsPlan $lines
     if (-not (Confirm-AbsChange "delete the resource group $($rg.name) and everything in it")) { Add-AbsStep 'workspace' 'resource-group' 'remove' 'skipped'; return $false }
     $r = Invoke-AbsRest -Method DELETE -Path "$(Get-AbsRgPath)?api-version=2021-04-01" -Wait
     $ok = $r.Status -lt 300
     if ($ok) { Add-AbsRemoved 'resourceGroup' (Get-AbsRgPath) }
-    Add-AbsStep 'workspace' 'resource-group' 'remove' $(if ($ok) { 'changed' } else { 'failed' }) "$($rg.name), $(@($res.value).Count) resource(s), HTTP $($r.Status)"
+    Add-AbsStep 'workspace' 'resource-group' 'remove' $(if ($ok) { 'changed' } else { 'failed' }) "$($rg.name), $(@(Get-AbsList $res).Count) resource(s), HTTP $($r.Status)"
     if ($ok) { Write-AbsOk "Deleted resource group $($rg.name)" }
     return $ok
 }
@@ -1284,7 +1350,7 @@ function Get-AbsAccessStatus {
     if ($me.Status -eq 200) {
         $ra = Invoke-AbsRest -Method GET -Path "$scope/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&`$filter=assignedTo('$($me.Json.id)')"
         $defs = @{}
-        foreach ($a in @($ra.Json.value)) {
+        foreach ($a in @(Get-AbsList $ra.Json)) {
             $d = $a.properties.roleDefinitionId
             if (-not $defs.ContainsKey($d)) { $defs[$d] = (Get-AbsArm "$d`?api-version=2022-04-01").properties.roleName }
             $roles += $defs[$d]
@@ -1357,7 +1423,7 @@ function Select-AbsWorkspace {
     $s = $script:S.Settings
     if ($s.workspace.name -or $script:S.NonInteractive) { return }
     $list = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.OperationalInsights/workspaces?api-version=2023-09-01"
-    $choices = @(@($list.value) | ForEach-Object { [pscustomobject]@{ value = $_.name; label = "$($_.name) ($($_.location))" } })
+    $choices = @(@(Get-AbsList $list) | ForEach-Object { [pscustomobject]@{ value = $_.name; label = "$($_.name) ($($_.location))" } })
     $choices += [pscustomobject]@{ value = '__new__'; label = 'Create a new workspace' }
     $pick = Select-AbsOne 'Workspace' $choices 1
     if ($pick -eq '__new__') { $s.workspace.create = $true; $s.workspace.name = Read-AbsValue 'Name of the new workspace' 'abstract-sentinel-ws' '^[A-Za-z0-9][A-Za-z0-9-]{2,61}[A-Za-z0-9]$' 'Use 4 to 63 letters, digits or hyphens.' }
@@ -1452,7 +1518,7 @@ function Get-AbsVaultStatus {
     $v = Get-AbsArm "$(Get-AbsVaultPath)?api-version=2023-07-01"
     if (-not $v) { return [pscustomobject]@{ State = 'not installed'; Detail = "no Key Vault $($script:S.Settings.keyVault.name)" } }
     $sec = Get-AbsArm "$(Get-AbsVaultPath)/secrets?api-version=2023-07-01"
-    $names = @(@($sec.value) | ForEach-Object name)
+    $names = @(@(Get-AbsList $sec) | ForEach-Object name)
     return [pscustomobject]@{ State = 'installed'; Detail = "$($v.name), secrets: $(if ($names) { $names -join ', ' } else { 'none' })$(if (Get-AbsTagged $v) { ', created by this tool' })" }
 }
 function Install-AbsVault {
@@ -1546,7 +1612,7 @@ function Get-AbsApp {
     if (-not $s.appName) { return $null }
     $f = [uri]::EscapeDataString("displayName eq '$($s.appName -replace "'", "''")'")
     $r = Invoke-AbsRest -Method GET -Path "/v1.0/applications?`$filter=$f&`$select=id,appId,displayName,tags,notes" -Resource graph
-    $v = @($r.Json.value)
+    $v = @(Get-AbsList $r.Json)
     if ($v.Count -eq 1) { return $v[0] }
     if ($v.Count -gt 1) { Write-AbsCheck "$($v.Count) Entra apps are named $($s.appName); set identity.clientId in the settings to choose one." }
     return $null
@@ -1713,18 +1779,18 @@ function Get-AbsKindList {
     switch ($k['Source']) {
         'tenants' {
             $r = Get-AbsArm '/tenants?api-version=2022-12-01'
-            return , @(@($r.value) | ForEach-Object { [pscustomobject]@{ name = $(if ($_.PSObject.Properties['displayName']) { $_.displayName } else { $_.tenantId }); id = $_.tenantId; location = ''; resourceGroup = ''; label = "$(if ($_.PSObject.Properties['displayName']) { $_.displayName } else { '' }) ($($_.tenantId))" } })
+            return , @(@(Get-AbsList $r) | ForEach-Object { [pscustomobject]@{ name = $(if ($_.PSObject.Properties['displayName']) { $_.displayName } else { $_.tenantId }); id = $_.tenantId; location = ''; resourceGroup = ''; label = "$(if ($_.PSObject.Properties['displayName']) { $_.displayName } else { '' }) ($($_.tenantId))" } })
         }
         'subscriptions' {
             return , @(Get-AbsSubscriptionList | ForEach-Object { [pscustomobject]@{ name = $_.Name; id = $_.Id; location = ''; resourceGroup = ''; label = "$($_.Name) ($($_.Id))" } })
         }
         'graph-apps' {
             $r = Invoke-AbsRest -Method GET -Path '/v1.0/applications?$top=100&$select=id,appId,displayName,tags' -Resource graph
-            return , @(@($r.Json.value) | ForEach-Object { [pscustomobject]@{ name = $_.displayName; id = $_.appId; location = ''; resourceGroup = ''; objectId = $_.id; tags = $_.tags; label = "$($_.displayName) (app $($_.appId))" } })
+            return , @(@(Get-AbsList $r.Json) | ForEach-Object { [pscustomobject]@{ name = $_.displayName; id = $_.appId; location = ''; resourceGroup = ''; objectId = $_.id; tags = $_.tags; label = "$($_.displayName) (app $($_.appId))" } })
         }
         'graph-sps' {
             $r = Invoke-AbsRest -Method GET -Path "/v1.0/servicePrincipals?`$top=100&`$filter=servicePrincipalType eq 'Application'&`$select=id,appId,displayName,tags" -Resource graph
-            return , @(@($r.Json.value) | ForEach-Object { [pscustomobject]@{ name = $_.displayName; id = $_.id; location = ''; resourceGroup = ''; appId = $_.appId; tags = $_.tags; label = "$($_.displayName) (object $($_.id))" } })
+            return , @(@(Get-AbsList $r.Json) | ForEach-Object { [pscustomobject]@{ name = $_.displayName; id = $_.id; location = ''; resourceGroup = ''; appId = $_.appId; tags = $_.tags; label = "$($_.displayName) (object $($_.id))" } })
         }
     }
     $rows = Invoke-AbsGraphQuery (Get-AbsKindQuery -Kind $Kind -ResourceGroup $ResourceGroup)
@@ -1741,7 +1807,7 @@ function Get-AbsRegionList {
     $sub = $script:S.Account.SubscriptionId
     $all = Get-AbsArm "/subscriptions/$sub/locations?api-version=2022-12-01"
     $names = @{}
-    foreach ($l in @($all.value)) { if ($l.metadata.regionType -eq 'Physical') { $names[$l.displayName] = $l.name } }
+    foreach ($l in @(Get-AbsList $all)) { if ($l.metadata.regionType -eq 'Physical') { $names[$l.displayName] = $l.name } }
     if ($ResourceType -eq 'workspace') {
         $r = Get-AbsWorkspaceRegion
         if ($r) { return , @($r) }
@@ -1793,7 +1859,7 @@ function Show-AbsResourceView {
     $rows = [ordered]@{ Kind = $k.Label; Name = $Resource.name; Id = $Resource.id }
     if ($Resource.resourceGroup) { $rows['Resource group'] = $Resource.resourceGroup }
     if ($Resource.location) { $rows['Region'] = $Resource.location }
-    $tagged = $Resource.tags -and $Resource.tags.PSObject.Properties[$script:TagKey]
+    $tagged = [bool]($Resource.PSObject.Properties['tags'] -and $Resource.tags -and $Resource.tags.PSObject.Properties[$script:TagKey])
     $rows['Made by this tool'] = $(if ($tagged) { 'yes' } else { 'no' })
     if ($Kind -notin 'tenant', 'subscription', 'app', 'service-principal' -and $Resource.id -match '^/subscriptions/') {
         $full = Get-AbsArm "$($Resource.id)?api-version=$(Get-AbsApiVersion (Get-AbsResourceType $Resource.id))"
@@ -1815,7 +1881,7 @@ function Remove-AbsPickedResource {
         Write-AbsCheck "$($deps.Count) item(s) depend on it, and stop working or go with it:"
         Write-AbsTable -Rows @($deps | Select-Object -First 25) -Columns 'name', 'type', 'why'
     } else { Write-AbsOk 'Nothing found that depends on it.' }
-    $tagged = $Resource.tags -and $Resource.tags.PSObject.Properties[$script:TagKey]
+    $tagged = [bool]($Resource.PSObject.Properties['tags'] -and $Resource.tags -and $Resource.tags.PSObject.Properties[$script:TagKey])
     if (-not $tagged) { Write-AbsCheck 'This tool did not make it.' }
     if ($script:S.NonInteractive -or $script:S.WhatIf) { return (Confirm-AbsChange "delete $($k.Label) $($Resource.name)") }
     $typed = Read-AbsValue "Type its name ($($Resource.name)) to delete it, or press Enter to keep it" ''
@@ -1826,7 +1892,9 @@ function Remove-AbsPickedResource {
         return [bool](Invoke-AbsWithSettings -Kind $Kind -Resource $Resource -Script { & $script:RestHandlers[$k['Item']][2] })
     }
     if (-not $PSCmdlet.ShouldProcess($Resource.id, 'delete')) { return $false }
-    $r = Invoke-AbsRest -Method DELETE -Path "$($Resource.id)?api-version=$(Get-AbsApiVersion (Get-AbsResourceType $Resource.id))" -Wait
+    # A service principal is a Microsoft Graph object (its id is a bare object id), never an ARM resource.
+    $r = if ($Kind -eq 'service-principal') { Invoke-AbsRest -Method DELETE -Path "/v1.0/servicePrincipals/$($Resource.id)" -Resource graph }
+    else { Invoke-AbsRest -Method DELETE -Path "$($Resource.id)?api-version=$(Get-AbsApiVersion (Get-AbsResourceType $Resource.id))" -Wait }
     if ($r.Status -in 200, 202, 204) { Add-AbsRemoved $Kind $Resource.id; Write-AbsOk "Deleted $($Resource.name)"; Add-AbsStep 'browse' $Kind 'delete' 'changed' $Resource.id; return $true }
     Write-AbsFail "Azure refused the delete ($($r.Status)): $($r.Text)"; Add-AbsStep 'browse' $Kind 'delete' 'failed' $r.Text
     return $false
@@ -1835,6 +1903,8 @@ function Invoke-AbsWithSettings {
     # Run a handler of this tool against the picked resource: the settings point at it for the call.
     [CmdletBinding()]
     param([string]$Kind, [object]$Resource, [scriptblock]$Script)
+    # The settings are put back afterwards, so a deleted resource is not left in them (nor saved).
+    $snapshot = $script:S.Settings | ConvertTo-Json -Depth 20 -Compress
     $s = $script:S.Settings
     switch ($Kind) {
         'resource-group' { $s.resourceGroup = $Resource.name }
@@ -1844,7 +1914,8 @@ function Invoke-AbsWithSettings {
         'app' { $s.identity.clientId = $Resource.id }
         'sentinel' { $s.resourceGroup = $Resource.resourceGroup; $s.workspace.name = ($Resource.name -replace '^SecurityInsights\((.*)\)$', '$1') }
     }
-    return (& $Script)
+    try { return (& $Script) }
+    finally { $script:S.Settings = ConvertTo-AbsOrdered ($snapshot | ConvertFrom-Json -Depth 20) }
 }
 function Use-AbsPickedResource {
     # "Use this": the settings now name the picked resource.
@@ -1876,13 +1947,16 @@ function New-AbsPickedResource {
     $s = $script:S.Settings
     switch ($Kind) {
         'resource-group' {
-            $s.resourceGroup = Read-AbsValue 'Name of the new resource group' 'abstract-sentinel' '^[-\w\._\(\)]{1,90}$' 'Use up to 90 letters, digits, - _ . ( )'
-            $s.location = Select-AbsRegion -ResourceType 'Microsoft.Resources/resourceGroups'
+            $name = Read-AbsValue 'Name of the new resource group' 'abstract-sentinel' '^[-\w\._\(\)]{1,90}$' 'Use up to 90 letters, digits, - _ . ( )'
+            $loc = Select-AbsRegion -ResourceType 'Microsoft.Resources/resourceGroups'
+            if (-not $loc) { Write-AbsInfo 'Back: nothing created, the settings are unchanged.'; return $null }
+            $s.resourceGroup = $name; $s.location = $loc
         }
         'workspace' {
-            $s.workspace.name = Read-AbsValue 'Name of the new workspace' 'abstract-sentinel-ws' '^[A-Za-z0-9][A-Za-z0-9-]{2,61}[A-Za-z0-9]$' 'Use 4 to 63 letters, digits and hyphens.'
-            $s.location = Select-AbsRegion -ResourceType 'Microsoft.OperationalInsights/workspaces'
-            $s.workspace.create = $true
+            $name = Read-AbsValue 'Name of the new workspace' 'abstract-sentinel-ws' '^[A-Za-z0-9][A-Za-z0-9-]{2,61}[A-Za-z0-9]$' 'Use 4 to 63 letters, digits and hyphens.'
+            $loc = Select-AbsRegion -ResourceType 'Microsoft.OperationalInsights/workspaces'
+            if (-not $loc) { Write-AbsInfo 'Back: nothing created, the settings are unchanged.'; return $null }
+            $s.workspace.name = $name; $s.location = $loc; $s.workspace.create = $true
         }
         'keyvault' { $s.keyVault.name = Read-AbsValue 'Name of the new Key Vault' ("abskv-" + ([guid]::NewGuid().ToString('n').Substring(0, 8))) '^[A-Za-z][A-Za-z0-9-]{1,22}[A-Za-z0-9]$' 'Use 3 to 24 letters, digits and hyphens, starting with a letter.' }
         'managed-identity' { $s.identity.managedIdentityName = Read-AbsValue 'Name of the new managed identity' 'abstract-sentinel-identity' '^[A-Za-z0-9][A-Za-z0-9_-]{2,127}$' 'Use 3 to 128 letters, digits, - and _.' }
@@ -1890,6 +1964,7 @@ function New-AbsPickedResource {
         'event-hub' {
             $name = Read-AbsValue 'Name of the new Event Hubs namespace' ("abs-eh-" + ([guid]::NewGuid().ToString('n').Substring(0, 8))) '^[A-Za-z][A-Za-z0-9-]{4,48}[A-Za-z0-9]$' 'Use 6 to 50 letters, digits and hyphens, starting with a letter.'
             $loc = Select-AbsRegion -ResourceType 'Microsoft.EventHub/namespaces'
+            if (-not $loc) { Write-AbsInfo 'Back: nothing created.'; return $null }
             if (-not (Initialize-AbsResourceGroup)) { return $null }
             $id = "$(Get-AbsRgPath)/providers/Microsoft.EventHub/namespaces/$name"
             Show-AbsPlan @("Create Event Hubs namespace $name (Standard, 1 throughput unit) in $loc")
@@ -1995,6 +2070,11 @@ function Get-AbsTemplateStatus {
         $stk = Get-AbsStack $script:Stacks[$Item.id].Name
         if ($stk -and $stk.properties.PSObject.Properties['deploymentId'] -and $stk.properties.deploymentId) { $sd = Get-AbsArm "$($stk.properties.deploymentId)?api-version=2021-04-01"; if ($sd -and (-not $d -or [datetime]$sd.properties.timestamp -gt [datetime]$d.properties.timestamp)) { $d = $sd; $how = " (stack $($script:Stacks[$Item.id].Name))" } }
     }
+    if (-not $d -and -not $script:Stacks.ContainsKey($Item.id) -and $Item.id -ne 'solution') {
+        # A piece installed inside a deployment stack has no deployment record of its own; its resources are in the stack.
+        $held = @(Get-AbsStackHeld $Item)
+        if ($held.Count) { return [pscustomobject]@{ State = 'installed'; Detail = "$($held.Count) resource(s) in a deployment stack"; Deployment = $null } }
+    }
     if (-not $d) { return [pscustomobject]@{ State = 'not installed'; Detail = 'no deployment record'; Deployment = $null } }
     $p = $d.properties
     if ($p.provisioningState -ne 'Succeeded') { return [pscustomobject]@{ State = 'failed'; Detail = "last deployment $($p.provisioningState) at $($p.timestamp)"; Deployment = $d } }
@@ -2099,15 +2179,16 @@ function Install-AbsTemplateItem {
     param([object]$Item, [string]$Action = 'install')
     if (-not (Initialize-AbsResourceGroup)) { return $false }
     $s = $script:S.Settings
-    if ($Action -eq 'update') {
-        $st = Get-AbsTemplateStatus $Item
-        if ($st.State -eq 'not installed') { Write-AbsCheck "$($Item.label) is not installed; nothing to update. Install it instead."; Add-AbsStep $Item.section $Item.id 'update' 'skipped' 'not installed'; return $true }
-        Write-AbsInfo "Installed: $($st.Detail)"
-    }
+    # Before the update check: installed as two stacks, 'solution' has no deployment record of its own.
     if ($Item.id -eq 'solution' -and (Get-AbsStackPlan $Item)) {
         # Everything, as two deployment stacks: the data stack (detach on removal) and then the content stack.
         foreach ($id in 'intake', 'content') { if (-not (Install-AbsTemplateItem -Item (Get-AbsItem -Id $id) -Action $Action)) { return $false } }
         return $true
+    }
+    if ($Action -eq 'update') {
+        $st = Get-AbsTemplateStatus $Item
+        if ($st.State -eq 'not installed') { Write-AbsCheck "$($Item.label) is not installed; nothing to update. Install it instead."; Add-AbsStep $Item.section $Item.id 'update' 'skipped' 'not installed'; return $true }
+        Write-AbsInfo "Installed: $($st.Detail)"
     }
     $P = Get-AbsItemParameters $Item
     if (-not (Test-AbsRuleNameFree $Item $P)) { Add-AbsStep $Item.section $Item.id $Action 'failed' 'rule name taken or no endpoint'; return $false }
@@ -2153,7 +2234,11 @@ function Install-AbsTemplateItem {
         if ($r.Outputs.ContainsKey($k) -and $r.Outputs[$k]) { Write-AbsOut ('    {0,-30} {1}' -f $k, $r.Outputs[$k]) }
     }
     $script:S.InMemory["outputs:$($Item.id)"] = $r.Outputs
-    if ($stack) { Add-AbsCreated 'deployment-stack' "$(Get-AbsRgPath)/providers/Microsoft.Resources/deploymentStacks/$($stack.Name)" $stack.Name }
+    if ($stack) {
+        Add-AbsCreated 'deployment-stack' "$(Get-AbsRgPath)/providers/Microsoft.Resources/deploymentStacks/$($stack.Name)" $stack.Name
+        if ($script:S.InMemory.ContainsKey("kept-pending:$($stack.Name)")) { Set-AbsKept $stack.Name $script:S.InMemory["kept-pending:$($stack.Name)"] }
+        $script:S.InMemory.Remove('stack-cache') | Out-Null
+    }
     else { Add-AbsCreated 'deployment' ($(Get-AbsDeploymentPath $Item) -replace '\?.*$', '') $Item.deployment }
     Add-AbsStep $Item.section $Item.id $Action 'changed' ("template sha256 {0}; {1}; {2} s" -f $Item.sha256, (($changes | Group-Object ChangeType | ForEach-Object { "$($_.Name) $($_.Count)" }) -join ', '), $secs)
     return $true
@@ -2215,6 +2300,12 @@ function Remove-AbsTemplateItem {
         if ($r.Status -ge 300 -and $r.Status -ne 404) { $failed++; Write-AbsFail "Could not delete $id ($($r.Status))"; Write-AbsLog $r.Text }
         else { Add-AbsRemoved $t $id }
     }
+    # What was deleted is no longer kept by either stack.
+    foreach ($st in $script:Stacks.Values) {
+        $k = @(Get-AbsKept $st.Name)
+        if (@($k | Where-Object { $_ -in $present }).Count) { Set-AbsKept $st.Name @($k | Where-Object { $_ -notin $present }) }
+    }
+    $script:S.InMemory.Remove('stack-cache') | Out-Null
     $d = Invoke-AbsRest -Method DELETE -Path (Get-AbsDeploymentPath $Item) -Wait
     if ($d.Status -lt 300) { Add-AbsRemoved 'deployment' $Item.deployment }
     $res = if ($failed) { 'failed' } else { 'changed' }
@@ -2270,9 +2361,10 @@ function Show-AbsStackDiff {
     $gone = @($held | Where-Object { $_ -and ($_.ToLowerInvariant() -notin $keep) })
     $s = $script:S.Settings
     $last = if ($cur -and $cur.properties.PSObject.Properties['detachedResources']) { @($cur.properties.detachedResources | ForEach-Object id) } else { @() }
-    $before = @(@($s.install.kept) + $last | Where-Object { $_ -and ($_.ToLowerInvariant() -notin $keep) })
+    $before = @(@(Get-AbsKept $Stack.Name) + $last | Where-Object { $_ -and ($_.ToLowerInvariant() -notin $keep) })
     $kept = @(@($before + $gone) | Select-Object -Unique | Where-Object { Get-AbsArm "$_`?api-version=$(Get-AbsApiVersion (Get-AbsResourceType $_))" })
-    $s.install.kept = @($kept)
+    # Saved to install.keptByStack only once the deployment succeeds (Install-AbsTemplateItem), never on a preview.
+    $script:S.InMemory["kept-pending:$($Stack.Name)"] = @($kept)
     if (-not $cur) { Write-AbsInfo "Stack $($Stack.Name) is new." }
     if (-not $kept.Count) { Write-AbsOk "Stack $($Stack.Name): nothing deployed is left unselected."; return }
     Show-AbsPlan @($kept | ForEach-Object { 'Kept   ' + ($_ -replace '^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/', '') }) "Deployed but no longer selected: $($kept.Count) item(s) kept; use Remove to delete them"
@@ -2299,6 +2391,7 @@ function Remove-AbsStacks {
         $r = Invoke-AbsBusy "Removing stack $($pair[1])" { Invoke-AbsRest -Method DELETE -Path $path -Wait }
         if ($r.Status -lt 300 -or $r.Status -eq 404) { Add-AbsRemoved 'deployment-stack' $pair[1]; Write-AbsOk "Stack $($pair[1]) removed ($($pair[2]))" } else { $ok = $false; Write-AbsFail "Stack $($pair[1]): $($r.Status) $($r.Text)" }
     }
+    $script:S.InMemory.Remove('stack-cache') | Out-Null
     Add-AbsStep 'intake' 'stacks' 'remove' $(if ($ok) { 'changed' } else { 'failed' }) 'content stack deleted, data stack detached'
     if ($Tables) { [void](Remove-AbsTables) }
     return $ok
@@ -2351,7 +2444,7 @@ function Test-AbsPrerequisites {
         $scope = Get-AbsRgPath
         $perm = Get-AbsArm "$scope/providers/Microsoft.Authorization/permissions?api-version=2022-04-01"
         $can = $false
-        foreach ($x in @($perm.value)) {
+        foreach ($x in @(Get-AbsList $perm)) {
             $acts = @($x.actions); $not = @($x.notActions)
             if (($acts -contains '*' -or $acts -contains 'Microsoft.Authorization/*' -or $acts -contains 'Microsoft.Authorization/roleAssignments/write' -or $acts -contains 'Microsoft.Authorization/roleAssignments/*') -and
                 -not ($not -contains 'Microsoft.Authorization/*/Write' -or $not -contains 'Microsoft.Authorization/roleAssignments/write')) { $can = $true }
@@ -2374,11 +2467,11 @@ function Test-AbsDeletedVault {
     $live = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.KeyVault/vaults/$name`?api-version=2023-07-01"
     if ($live) { return $true }
     $del = Get-AbsArm "/subscriptions/$($script:S.Account.SubscriptionId)/providers/Microsoft.KeyVault/deletedVaults?api-version=2023-07-01"
-    $hit = @($del.value) | Where-Object { $_.name -eq $name } | Select-Object -First 1
+    $hit = @(Get-AbsList $del) | Where-Object { $_.name -eq $name } | Select-Object -First 1
     if (-not $hit) { return $true }
     Write-AbsCheck "Key Vault $name was deleted on $($hit.properties.deletionDate) and is held until $($hit.properties.scheduledPurgeDate): its name cannot be reused before then."
     $pick = Select-AbsOne 'What to do' @([pscustomobject]@{ value = 'recover'; label = "Recover $name (its role assignments are not restored; this tool grants them again)" },
-        [pscustomobject]@{ value = 'rename'; label = 'Use a new name' }, [pscustomobject]@{ value = 'stop'; label = 'Stop here' }) 1
+        [pscustomobject]@{ value = 'rename'; label = 'Use a new name' }, [pscustomobject]@{ value = 'stop'; label = 'Stop here' }) 1 -BackValue 'stop'
     switch ($pick) {
         'recover' {
             if (-not (Confirm-AbsChange "recover Key Vault $name")) { return $false }
@@ -2393,22 +2486,71 @@ function Test-AbsDeletedVault {
 }
 
 function Get-AbsStackHeld {
-    # An item installed through the content stack has no deployment record of its own: its resources are the ones the stack
-    # holds, or let go on an earlier run (install.kept), whose name appears in the item's own template. The content stack is
-    # named abstract-sentinel-content-stack: its deployment must not share a name with the template's nested content module.
+    # An item installed through a stack has no deployment record of its own: its resources are the ones either stack holds,
+    # or let go on an earlier run (install.keptByStack), found by name in the item's template, or by type and display name
+    # for a resource named by a GUID. The content stack is named abstract-sentinel-content-stack: its deployment must not share a name with the template's nested content module.
     [CmdletBinding()]
     [OutputType([string[]])]
     param([object]$Item)
     if (-not $Item.PSObject.Properties['template'] -or -not $Item.template) { return @() }
-    $stk = Get-AbsStack 'abstract-sentinel-content-stack'
     $held = @()
-    if ($stk) {
-        foreach ($k in 'resources', 'detachedResources') { if ($stk.properties.PSObject.Properties[$k]) { $held += @($stk.properties.$k | ForEach-Object id) } }
+    foreach ($st in $script:Stacks.Values) {
+        $stk = Get-AbsStackCached $st.Name
+        if ($stk) { foreach ($k in 'resources', 'detachedResources') { if ($stk.properties.PSObject.Properties[$k]) { $held += @($stk.properties.$k | ForEach-Object id) } } }
+        $held += @(Get-AbsKept $st.Name)
     }
-    $held += @($script:S.Settings.install.kept)
+    $held = @($held | Where-Object { $_ } | Select-Object -Unique)
     if (-not $held.Count) { return @() }
     $text = Get-Content -LiteralPath (Get-AbsTemplateFile $Item) -Raw
-    return @($held | Where-Object { $_ -and $text.Contains(($_ -split '/')[-1]) } | Select-Object -Unique)
+    $out = @()
+    foreach ($id in $held) {
+        $leaf = ($id -split '/')[-1]
+        if ($text.Contains($leaf)) { $out += $id; continue }
+        # A resource named by a guid (an analytics rule, a workbook, an automation rule): the name is computed in the
+        # template, so the resource is matched by its type and display name instead.
+        $type = Get-AbsResourceType $id
+        if ($leaf -notmatch '^[0-9a-fA-F-]{36}$' -or -not $text.Contains(($type -split '/')[-1])) { continue }
+        $r = Get-AbsArmCached "$id`?api-version=$(Get-AbsApiVersion $type)"
+        $dn = if ($r -and $r.PSObject.Properties['properties'] -and $r.properties -and $r.properties.PSObject.Properties['displayName']) { [string]$r.properties.displayName } else { '' }
+        if ($dn -and $text.Contains($dn)) { $out += $id }
+    }
+    return @($out)
+}
+function Get-AbsStackCached([string]$Name) {
+    # One read of each stack per run of status checks; cleared after a stack deployment or removal.
+    if (-not $script:S.InMemory.ContainsKey('stack-cache')) { $script:S.InMemory['stack-cache'] = @{} }
+    $c = $script:S.InMemory['stack-cache']
+    if (-not $c.ContainsKey("stack:$Name")) { $c["stack:$Name"] = Get-AbsStack $Name }
+    return $c["stack:$Name"]
+}
+function Get-AbsArmCached([string]$Path) {
+    if (-not $script:S.InMemory.ContainsKey('stack-cache')) { $script:S.InMemory['stack-cache'] = @{} }
+    $c = $script:S.InMemory['stack-cache']
+    if (-not $c.ContainsKey($Path)) { $c[$Path] = Get-AbsArm $Path }
+    return $c[$Path]
+}
+$script:DataStackTypes = @('Microsoft.Insights/dataCollectionRules', 'Microsoft.Insights/dataCollectionEndpoints', 'Microsoft.OperationalInsights/workspaces/tables', 'Microsoft.OperationalInsights/workspaces')
+function Get-AbsKept([string]$Stack) {
+    # What a stack let go on an earlier run, per stack (install.keptByStack). A file from before the split has one list
+    # (install.kept); its entries are given to the data or the content stack by resource type.
+    $i = $script:S.Settings.install
+    $out = @()
+    if ($i.Contains('keptByStack') -and $i.keptByStack -is [System.Collections.IDictionary] -and $i.keptByStack.Contains($Stack)) { $out += @($i.keptByStack[$Stack]) }
+    if ($i.Contains('kept')) {
+        $dataStack = $script:Stacks['intake'].Name
+        foreach ($id in @($i.kept)) { if ($id -and (((Get-AbsResourceType $id) -in $script:DataStackTypes) -eq ($Stack -eq $dataStack))) { $out += $id } }
+    }
+    return @($out | Where-Object { $_ } | Select-Object -Unique)
+}
+function Set-AbsKept([string]$Stack, [object[]]$Ids) {
+    $i = $script:S.Settings.install
+    if (-not ($i.Contains('keptByStack') -and $i.keptByStack -is [System.Collections.IDictionary])) { $i['keptByStack'] = [ordered]@{} }
+    $i.keptByStack[$Stack] = @($Ids | Where-Object { $_ })
+    if ($i.Contains('kept')) {
+        # the legacy list keeps only what belongs to the other stack until that stack runs too
+        $dataStack = $script:Stacks['intake'].Name
+        $i.kept = @(@($i.kept) | Where-Object { $_ -and (((Get-AbsResourceType $_) -in $script:DataStackTypes) -ne ($Stack -eq $dataStack)) })
+    }
 }
 
 # =====================================================================================================================
@@ -2549,7 +2691,7 @@ function Read-AbsFallbackChoice {
     Write-AbsInfo $script:S.Manifest.form.texts.fallbackTable
     $cur = Get-AbsEffectiveFallback $s
     $choices = @($script:S.Manifest.form.fallback | ForEach-Object { [pscustomobject]@{ value = $_.value; label = "$($_.label): $($_.text)" } })
-    $d = [Math]::Max(1, [array]::IndexOf(@($choices.value), $cur) + 1)
+    $d = [Math]::Max(1, [array]::IndexOf(@(Get-AbsList $choices), $cur) + 1)
     $pick = Show-AbsScreen -Title 'Fallback table (AbstractEventLogs_CL)' -Choices $choices -Default $d -Help $script:S.Manifest.form.texts.fallbackTable
     if ($pick -eq '__back__') { return }
     $s.intake.fallbackTable = $pick
@@ -2580,7 +2722,7 @@ function Test-AbsAutomationGrant {
     $sp = Invoke-AbsRest -Method GET -Path "/v1.0/servicePrincipals(appId='$script:SecurityInsightsApp')?`$select=id" -Resource graph
     if ($sp.Status -ne 200) { return $false }
     $ra = Invoke-AbsRest -Method GET -Path "$(Get-AbsRgPath)/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&`$filter=principalId%20eq%20'$($sp.Json.id)'"
-    return [bool](@($ra.Json.value) | Where-Object { $_.properties.roleDefinitionId -like "*/$script:AutomationContributor" })
+    return [bool](@(Get-AbsList $ra.Json) | Where-Object { $_.properties.roleDefinitionId -like "*/$script:AutomationContributor" })
 }
 function Get-AbsAutomationStatus {
     $found = @()
@@ -2681,32 +2823,32 @@ function Invoke-AbsPlaybookTest {
         while (-not $inc -and (Get-Date) -lt $deadline) {
             Start-Sleep -Seconds 30
             $l = Get-AbsArm "$ws/providers/Microsoft.SecurityInsights/incidents?api-version=$script:SI&`$orderby=properties/createdTimeUtc%20desc&`$top=20"
-            $inc = @($l.value) | Where-Object { $_.properties.title -like "*$title*" } | Select-Object -First 1
+            $inc = @(Get-AbsList $l) | Where-Object { $_.properties.title -like "*$title*" } | Select-Object -First 1
         }
         if (-not $inc) { Write-AbsFail 'No incident in time.'; Add-AbsStep 'playbooks' 'playbook-test' 'run' 'failed' 'no incident'; return $false }
         Write-AbsOk "Incident $($inc.properties.incidentNumber): $($inc.properties.title)"
         $before = Get-AbsArm "$wf/runs?api-version=2019-05-01&`$top=5"
-        $prev = @(@($before.value) | ForEach-Object name)
+        $prev = @(@(Get-AbsList $before) | ForEach-Object name)
         $run = Invoke-AbsRest -Method POST -Path "$ws/providers/Microsoft.SecurityInsights/incidents/$($inc.name)/runPlaybook?api-version=2024-04-01-preview" -Body @{ logicAppsResourceId = $wf; tenantId = $script:S.Account.TenantId }
         if ($run.Status -ge 300) { Write-AbsFail "runPlaybook refused ($($run.Status)): $($run.Text)"; Add-AbsStep 'playbooks' 'playbook-test' 'run' 'failed' "runPlaybook $($run.Status)"; return $false }
         $done = $null; $deadline = (Get-Date).AddMinutes(10)
         while (-not $done -and (Get-Date) -lt $deadline) {
             Start-Sleep -Seconds 15
             $l = Get-AbsArm "$wf/runs?api-version=2019-05-01&`$top=5"
-            $new = @(@($l.value) | Where-Object { $_.name -notin $prev })
+            $new = @(@(Get-AbsList $l) | Where-Object { $_.name -notin $prev })
             if ($new -and $new[0].properties.status -notin 'Running', 'Waiting') { $done = $new[0] }
         }
         if (-not $done) { Write-AbsFail 'The run did not finish in time.'; Add-AbsStep 'playbooks' 'playbook-test' 'run' 'failed' 'run timeout'; return $false }
         Write-AbsHeading "Run history: $Playbook run $($done.name)"
         Write-AbsOut ("  status {0}, started {1}, ended {2}" -f $done.properties.status, $done.properties.startTime, $done.properties.endTime)
         $acts = Get-AbsArm "$wf/runs/$($done.name)/actions?api-version=2019-05-01"
-        foreach ($x in (@($acts.value) | Sort-Object name)) { Write-AbsOut ('    {0,-50} {1}' -f $x.name, $x.properties.status) }
+        foreach ($x in (@(Get-AbsList $acts) | Sort-Object name)) { Write-AbsOut ('    {0,-50} {1}' -f $x.name, $x.properties.status) }
         $comments = Get-AbsArm "$ws/providers/Microsoft.SecurityInsights/incidents/$($inc.name)/comments?api-version=$script:SI"
-        Write-AbsOut "  incident comments after the run: $(@($comments.value).Count)"
+        Write-AbsOut "  incident comments after the run: $(@(Get-AbsList $comments).Count)"
         $result = $done.properties.status -eq 'Succeeded'
-        Add-AbsStep 'playbooks' 'playbook-test' 'run' $(if ($result) { 'ok' } else { 'warning' }) ("{0} run {1}: {2}; {3} actions; incident {4}" -f $Playbook, $done.name, $done.properties.status, @($acts.value).Count, $inc.properties.incidentNumber)
+        Add-AbsStep 'playbooks' 'playbook-test' 'run' $(if ($result) { 'ok' } else { 'warning' }) ("{0} run {1}: {2}; {3} actions; incident {4}" -f $Playbook, $done.name, $done.properties.status, @(Get-AbsList $acts).Count, $inc.properties.incidentNumber)
         $script:S.InMemory['playbook-test'] = [pscustomobject]@{ playbook = $Playbook; run = $done.name; status = $done.properties.status; incident = $inc.properties.incidentNumber
-            actions = @(@($acts.value) | Sort-Object name | ForEach-Object { [pscustomobject]@{ action = $_.name; status = $_.properties.status } }) }
+            actions = @(@(Get-AbsList $acts) | Sort-Object name | ForEach-Object { [pscustomobject]@{ action = $_.name; status = $_.properties.status } }) }
     } finally {
         if ($inc) {
             $ip = Get-AbsArm "$ws/providers/Microsoft.SecurityInsights/incidents/$($inc.name)?api-version=$script:SI"
@@ -2743,7 +2885,7 @@ function Test-AbsCanAssignRoles {
     [OutputType([bool])]
     param()
     $perm = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Authorization/permissions?api-version=2022-04-01"
-    foreach ($x in @($perm.value)) {
+    foreach ($x in @(Get-AbsList $perm)) {
         $acts = @($x.actions); $not = @($x.notActions)
         if (($acts -contains '*' -or $acts -contains 'Microsoft.Authorization/*' -or $acts -contains 'Microsoft.Authorization/roleAssignments/write' -or $acts -contains 'Microsoft.Authorization/roleAssignments/*') -and
             -not ($not -contains 'Microsoft.Authorization/*/Write' -or $not -contains 'Microsoft.Authorization/roleAssignments/write')) { return $true }
@@ -2792,7 +2934,7 @@ function Remove-AbsAutomationGrant {
     Connect-AbsAzure | Out-Null
     $p = Get-AbsAutomationGrantPlan
     $ra = Invoke-AbsRest -Method GET -Path "$($p.Scope)/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&`$filter=principalId%20eq%20'$($p.ObjectId)'"
-    $mine = @(@($ra.Json.value) | Where-Object { $_.properties.roleDefinitionId -like "*/$($p.RoleId)" -and $_.properties.scope -eq $p.Scope })
+    $mine = @(@(Get-AbsList $ra.Json) | Where-Object { $_.properties.roleDefinitionId -like "*/$($p.RoleId)" -and $_.properties.scope -eq $p.Scope })
     if (-not $mine.Count) { Write-AbsOk 'No such grant on the resource group.'; return $true }
     Show-AbsPlan @($mine | ForEach-Object { "Delete  role assignment $($_.name): $($p.Role) for $($p.Principal)" }) 'Preview: removing the grant'
     if (-not (Confirm-AbsChange 'remove the grant (automation rules stop running playbooks here)')) { return $false }
@@ -3318,14 +3460,14 @@ function Invoke-AbsDiagnose {
     if (-not $w) { Write-AbsCheck 'No workspace: the data checks are skipped.'; Add-AbsStep 'diagnose' 'all' 'status' 'warning' 'no workspace'; return $true }
     Write-AbsHeading 'Workbooks'
     $wbs = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Insights/workbooks?api-version=2023-06-01&category=sentinel"
-    $mine = @(@($wbs.value) | Where-Object { $_.properties.displayName -like 'Abstract Security*' } | ForEach-Object { $_.properties.displayName } | Sort-Object)
+    $mine = @(@(Get-AbsList $wbs) | Where-Object { $_.properties.displayName -like 'Abstract Security*' } | ForEach-Object { $_.properties.displayName } | Sort-Object)
     $want = @(Get-AbsItem -Section 'content' | Where-Object { $_.id -like 'workbook-*' })
     if ($mine) { foreach ($m in $mine) { Write-AbsOk $m } } else { Write-AbsCheck 'No Abstract workbook in this resource group.' }
     if ($mine -and $mine.Count -lt $want.Count) { Write-AbsInfo "$($mine.Count) of the $($want.Count) Abstract workbooks are installed; the links between them open once all are (6. Content, workbook)." }
     Write-AbsHeading 'Data Collection Rules'
     $tables = [System.Collections.Generic.List[string]]::new(); $tables.Add('AbstractEventLogs_CL')
     $rules = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Insights/dataCollectionRules?api-version=2023-03-11"
-    foreach ($r in @($rules.value)) {
+    foreach ($r in @(Get-AbsList $rules)) {
         $streams = @($r.properties.dataFlows | ForEach-Object { @($_.outputStream) } | Where-Object { $_ } | Sort-Object -Unique)
         if ($r.properties.provisioningState -eq 'Succeeded') { Write-AbsOk "$($r.name): writes $($streams -join ', ')" } else { Write-AbsCheck "$($r.name): $($r.properties.provisioningState)" }
         foreach ($st in $streams) { $t = $st -replace '^(Custom|Microsoft)-', ''; if (-not $tables.Contains($t)) { $tables.Add($t) } }
@@ -3349,7 +3491,7 @@ function Invoke-AbsDiagnose {
     if (-not $err.Count) { Write-AbsOk 'No rows in DCRLogErrors in 24 hours' } else { foreach ($e in $err) { Write-AbsCheck ("{0} {1}: {2}" -f $e.InputStreamId, $e.OperationName, $e.Errors) } }
     Write-AbsHeading 'Analytics rules'
     $ar = Get-AbsArm "$($w.id)/providers/Microsoft.SecurityInsights/alertRules?api-version=2024-09-01"
-    $mine = @(@($ar.value) | Where-Object { $_.properties.PSObject.Properties['displayName'] -and $_.properties.displayName -like 'Abstract Security*' })
+    $mine = @(@(Get-AbsList $ar) | Where-Object { $_.properties.PSObject.Properties['displayName'] -and $_.properties.displayName -like 'Abstract Security*' })
     if (-not $mine) { Write-AbsCheck 'No Abstract analytics rule installed.' }
     foreach ($x in $mine) { if ($x.properties.enabled) { Write-AbsOk "$($x.properties.displayName): on" } else { Write-AbsInfo "$($x.properties.displayName): installed off" } }
     $health = @(Invoke-AbsLogQuery -WorkspaceId $w.id -CustomerId $w.properties.customerId -Query "SentinelHealth | where TimeGenerated > ago(24h) and SentinelResourceKind == 'AnalyticsRule' and SentinelResourceName startswith 'Abstract Security' | summarize Runs=count(), Failures=countif(Status != 'Success') by SentinelResourceName")
@@ -3362,7 +3504,7 @@ function Invoke-AbsDiagnose {
     foreach ($p in 'Abstract-Enrich-Incident', 'Abstract-Verdict', 'Abstract-Tune-At-Source') {
         $runs = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Logic/workflows/$p/runs?api-version=2019-05-01&`$top=5"
         if (-not $runs) { continue }
-        $v = @($runs.value)
+        $v = @(Get-AbsList $runs)
         if (-not $v) { Write-AbsInfo "${p}: no runs yet"; continue }
         $line = ($v | ForEach-Object { "$($_.properties.status) $($_.properties.startTime)" }) -join '; '
         if (@($v | Where-Object { $_.properties.status -eq 'Failed' }).Count) { Write-AbsCheck "${p}: $line" } else { Write-AbsOk "${p}: $line" }
@@ -3391,7 +3533,7 @@ function Get-AbsVersions {
     try { $w = Get-AbsWorkspace } catch { $w = $null }
     if ($w) {
         $pk = Get-AbsArm "$($w.id)/providers/Microsoft.SecurityInsights/contentPackages?api-version=2024-09-01"
-        $mine = @($pk.value) | Where-Object { $_.properties.PSObject.Properties['displayName'] -and $_.properties.displayName -like 'Abstract Security*' } | Select-Object -First 1
+        $mine = @(Get-AbsList $pk) | Where-Object { $_.properties.PSObject.Properties['displayName'] -and $_.properties.displayName -like 'Abstract Security*' } | Select-Object -First 1
         if ($mine) {
             $v = [string]$mine.properties.version; $want = [string]$script:S.Manifest.solutionVersion
             $rows.Add([pscustomobject]@{ item = 'content package'; installed = $v; latest = $want; state = $(if ($v -eq $want) { 'installed' } else { 'update available' }) })
@@ -3510,6 +3652,8 @@ function Get-AbsDiscoveryReport {
     if ($got) { Write-AbsInfo "Open $dir/report.html in a browser. In Cloud Shell: download $dir/report.html" }
     return [bool]$got
 }
+$script:DiscoveryTypes = @('Microsoft.ManagedIdentity/userAssignedIdentities', 'Microsoft.Resources/deploymentScripts',
+    'Microsoft.Storage/storageAccounts', 'Microsoft.Insights/workbooks', 'Microsoft.ContainerInstance/containerGroups')
 function Remove-AbsDiscoveryAzure {
     # What teardown.sh did. Deleting the group alone would leave the identity's role assignments on the workspace's group
     # and subscription, and its modules' deployment records there.
@@ -3520,18 +3664,26 @@ function Remove-AbsDiscoveryAzure {
     $sub = $script:S.Account.SubscriptionId
     $res = Get-AbsArm "$(Get-AbsRgPath)/resources?api-version=2021-04-01"
     if (-not $res) { Write-AbsOk "Resource group $rg does not exist; nothing to remove."; return $true }
-    $ids = @(@($res.value) | Where-Object { $_.type -eq 'Microsoft.ManagedIdentity/userAssignedIdentities' -and $_.name -like 'abstract-sentinel-discovery-*' })
-    if (@($res.value) | Where-Object { $_.type -like 'Microsoft.OperationalInsights/workspaces' }) {
-        Write-AbsFail "$rg holds a Log Analytics workspace: discovery remove deletes the whole group, so it refuses a group with a workspace in it."
-        Add-AbsStep 'discovery' 'remove' 'remove' 'failed' 'workspace in the group'; return $false
+    if ($rg -in @(Get-AbsProtectedGroups)) {
+        Write-AbsFail "$rg is read-only for this tool (ABSTRACT_SENTINEL_PROTECTED_GROUPS)."
+        Add-AbsStep 'discovery' 'remove' 'remove' 'failed' 'protected group'; return $false
     }
-    $plan = @(@($res.value) | ForEach-Object { "Delete  $($_.type)/$($_.name) (with the group)" })
+    $ids = @(@(Get-AbsList $res) | Where-Object { $_.type -eq 'Microsoft.ManagedIdentity/userAssignedIdentities' -and $_.name -like 'abstract-sentinel-discovery-*' })
+    # discovery remove deletes the whole group, so the group must be a Discovery group: a discovery identity in it, and
+    # nothing in it that the Discovery template does not create (its deployment scripts add a container group and storage).
+    $other = @(@(Get-AbsList $res) | Where-Object { $_.type -notin $script:DiscoveryTypes })
+    if (-not $ids -or $other) {
+        $why = if (-not $ids) { 'it has no abstract-sentinel-discovery identity' } else { 'it also holds ' + ((@($other | ForEach-Object { "$($_.type)/$($_.name)" }) | Select-Object -First 5) -join ', ') }
+        Write-AbsFail "$rg is not a Discovery group ($why): discovery remove deletes the whole group, so it refuses this one."
+        Add-AbsStep 'discovery' 'remove' 'remove' 'failed' "not a Discovery group: $why"; return $false
+    }
+    $plan = @(@(Get-AbsList $res) | ForEach-Object { "Delete  $($_.type)/$($_.name) (with the group)" })
     $work = @()
     foreach ($i in $ids) {
         $full = Get-AbsArm "$($i.id)?api-version=2023-01-31"
         $principal = [string]$full.properties.principalId; $suffix = ($i.name -split '-')[-1]
         $ra = Invoke-AbsRest -Method GET -Path "/subscriptions/$sub/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&`$filter=principalId%20eq%20'$principal'"
-        foreach ($a in @($ra.Json.value)) {
+        foreach ($a in @(Get-AbsList $ra.Json)) {
             $plan += "Delete  role assignment of $($i.name) on $($a.properties.scope)"
             $work += [pscustomobject]@{ kind = 'role'; id = $a.id }
             if ($a.properties.scope -match '(?i)^/subscriptions/([^/]+)/resourcegroups/([^/]+)$') { $work += [pscustomobject]@{ kind = 'record'; id = "/subscriptions/$($Matches[1])/resourceGroups/$($Matches[2])/providers/Microsoft.Resources/deployments/sentinel-discovery-roles-$suffix" } }
@@ -3572,14 +3724,14 @@ function Start-AbsRunLog {
     $stamp = $script:S.Started.ToString('yyyyMMddTHHmmssZ')
     $p = Join-Path (Get-AbsReportDir) "abstract-sentinel-$stamp.log"
     if (-not $PSCmdlet.ShouldProcess($p, 'create log')) { return }
-    New-Item -ItemType File -Path $p -Force | Out-Null
-    if (-not $IsWindows) { & chmod 600 $p }
+    [void](New-AbsPrivateFile -Path $p)
     $script:S.LogPath = $p
     Write-AbsLog "start abstract-sentinel $script:AbsVersion engine=$($script:S.Engine) command=$($script:S.Command) base=$($script:S.ManifestSource)"
     if ($script:S.Transcript) {
         # The transcript is written to a private temporary file and copied into the report folder, redacted, at the end.
-        $script:S.TranscriptPath = Join-Path ([IO.Path]::GetTempPath()) ("abs-transcript-" + [guid]::NewGuid().ToString('n') + '.txt')
-        try { Start-Transcript -LiteralPath $script:S.TranscriptPath -UseMinimalHeader -ErrorAction Stop | Out-Null } catch { Write-AbsLog "no transcript: $($_.Exception.Message)"; $script:S.TranscriptPath = '' }
+        # Created private (600) first, then appended to, so it is never readable by others, not even for a moment.
+        $script:S.TranscriptPath = New-AbsPrivateFile -Path (Join-Path ([IO.Path]::GetTempPath()) ("abs-transcript-" + [guid]::NewGuid().ToString('n') + '.txt'))
+        try { Start-Transcript -LiteralPath $script:S.TranscriptPath -Append -UseMinimalHeader -ErrorAction Stop | Out-Null } catch { Write-AbsLog "no transcript: $($_.Exception.Message)"; $script:S.TranscriptPath = '' }
     }
 }
 function ConvertTo-AbsHtml([AllowEmptyString()][string]$Text) { [System.Net.WebUtility]::HtmlEncode($Text) }
@@ -3613,7 +3765,7 @@ function Complete-AbsRun {
     $rec['modulesInstalled'] = @($script:S.Installed)
     if ($script:S.TranscriptPath -and (Test-Path -LiteralPath $script:S.TranscriptPath)) {
         try { Stop-Transcript | Out-Null } catch { Write-AbsLog 'transcript already stopped' }
-        $tp = Join-Path $dir "abstract-sentinel-$stamp.transcript.txt"
+        $tp = New-AbsPrivateFile -Path (Join-Path $dir "abstract-sentinel-$stamp.transcript.txt")
         Set-Content -LiteralPath $tp -Value (Protect-AbsText (Get-Content -LiteralPath $script:S.TranscriptPath -Raw)) -Encoding utf8
         Remove-Item -LiteralPath $script:S.TranscriptPath -Force -ErrorAction SilentlyContinue
         if (-not $IsWindows) { & chmod 600 $tp }
@@ -3622,6 +3774,7 @@ function Complete-AbsRun {
     $jsonPath = Join-Path $dir "abstract-sentinel-$stamp.json"
     $htmlPath = Join-Path $dir "abstract-sentinel-$stamp.html"
     if (-not $PSCmdlet.ShouldProcess($jsonPath, 'write run record')) { return $null }
+    foreach ($p in $jsonPath, $htmlPath) { [void](New-AbsPrivateFile -Path $p) }
     Set-Content -LiteralPath $jsonPath -Value (Protect-AbsText ($rec | ConvertTo-Json -Depth 30)) -Encoding utf8
     Set-Content -LiteralPath $htmlPath -Value (Protect-AbsText (Get-AbsHtmlReport $rec)) -Encoding utf8
     foreach ($p in $jsonPath, $htmlPath) { if (-not $IsWindows) { & chmod 600 $p } }
@@ -3752,8 +3905,7 @@ function Export-AbsDiagnosticBundle {
     param()
     $dir = Get-AbsReportDir
     $stamp = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')
-    $work = Join-Path ([IO.Path]::GetTempPath()) "abs-bundle-$stamp"
-    New-Item -ItemType Directory -Path $work -Force | Out-Null
+    $work = New-AbsPrivateDir
     try {
         Get-ChildItem -LiteralPath $dir -File | Where-Object { $_.Name -like 'abstract-sentinel-*' -and $_.Extension -in '.log', '.json', '.html', '.txt' } | Copy-Item -Destination $work
         Set-Content -LiteralPath (Join-Path $work 'settings.json') -Value (Protect-AbsText ($script:S.Settings | ConvertTo-Json -Depth 20)) -Encoding utf8
@@ -3762,24 +3914,38 @@ function Export-AbsDiagnosticBundle {
         try {
             Connect-AbsAzure | Out-Null
             $list = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Resources/deployments?api-version=2021-04-01"
-            foreach ($d in @(@($list.value) | Where-Object { $_.name -like 'abstract-*' } | Select-Object -First 25)) {
+            foreach ($d in @(@(Get-AbsList $list) | Where-Object { $_.name -like 'abstract-*' } | Select-Object -First 25)) {
                 $ops = Get-AbsArm "$($d.id)/operations?api-version=2021-04-01"
                 $deps += [pscustomobject]@{ name = $d.name; state = $d.properties.provisioningState; timestamp = $d.properties.timestamp; correlationId = $d.properties.correlationId
                     error = $(if ($d.properties.PSObject.Properties['error']) { $d.properties.error } else { $null })
-                    operations = @(@($ops.value) | ForEach-Object { [pscustomobject]@{ state = $_.properties.provisioningState; resource = $(if ($_.properties.PSObject.Properties['targetResource'] -and $_.properties.targetResource) { $_.properties.targetResource.id } else { '' }); status = $_.properties.statusCode; message = $(if ($_.properties.PSObject.Properties['statusMessage']) { $_.properties.statusMessage } else { $null }); timestamp = $_.properties.timestamp; duration = $_.properties.duration } }) }
+                    operations = @(@(Get-AbsList $ops) | ForEach-Object { [pscustomobject]@{ state = $_.properties.provisioningState; resource = $(if ($_.properties.PSObject.Properties['targetResource'] -and $_.properties.targetResource) { $_.properties.targetResource.id } else { '' }); status = $_.properties.statusCode; message = $(if ($_.properties.PSObject.Properties['statusMessage']) { $_.properties.statusMessage } else { $null }); timestamp = $_.properties.timestamp; duration = $_.properties.duration } }) }
             }
             foreach ($n in 'abstract-sentinel-data', 'abstract-sentinel-content-stack') { $st = Get-AbsStack $n; if ($st) { $deps += [pscustomobject]@{ name = "stack $n"; state = $st.properties.provisioningState; resources = @($st.properties.resources).Count; deploymentId = $(if ($st.properties.PSObject.Properties['deploymentId']) { $st.properties.deploymentId } else { '' }) } } }
         } catch { Write-AbsLog "bundle: deployments not read: $($_.Exception.Message)" }
         Set-Content -LiteralPath (Join-Path $work 'deployments.json') -Value (Protect-AbsText ($deps | ConvertTo-Json -Depth 12)) -Encoding utf8
         $zip = Join-Path $dir "abstract-sentinel-diagnostics-$stamp.zip"
         if (-not $PSCmdlet.ShouldProcess($zip, 'write diagnostic bundle')) { return $null }
-        Compress-Archive -Path (Join-Path $work '*') -DestinationPath $zip -Force
-        if (-not $IsWindows) { & chmod 600 $zip }
+        # Zipped inside the private folder, made 600 there, then moved: never readable by others on its way.
+        $tmpZip = Join-Path $work 'bundle.zip'
+        Compress-Archive -Path (Join-Path $work '*') -DestinationPath $tmpZip -Force
+        if (-not $IsWindows) { & chmod 600 $tmpZip }
+        Move-Item -LiteralPath $tmpZip -Destination $zip -Force
         Write-AbsOk "Diagnostic bundle: $zip"
         if ($env:ACC_CLOUD -or $env:AZUREPS_HOST_ENVIRONMENT -like 'cloud-shell*') { Write-AbsInfo "In Cloud Shell, copy it to your computer with: download $zip" }
         Add-AbsStep 'diagnose' 'bundle' 'run' 'changed' $zip
         return $zip
     } finally { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+function Clear-AbsTranscript {
+    # A transcript still in the temporary folder (the run stopped before its record was written): stopped and deleted.
+    [CmdletBinding()]
+    param()
+    if ($script:S -and $script:S.TranscriptPath -and (Test-Path -LiteralPath $script:S.TranscriptPath)) {
+        try { Stop-Transcript | Out-Null } catch { Write-AbsLog 'transcript already stopped' }
+        Remove-Item -LiteralPath $script:S.TranscriptPath -Force -ErrorAction SilentlyContinue
+        $script:S.TranscriptPath = ''
+    }
 }
 
 
@@ -3899,7 +4065,8 @@ function Get-AbsBreadcrumb {
     [OutputType([string])]
     param()
     $sep = if ([Console]::OutputEncoding.WebName -match 'utf') { ' ' + [char]0x203A + ' ' } else { ' > ' }
-    return (@('Main menu') + @($script:S.Nav | Select-Object -Skip 1)) -join $sep
+    # The stack starts at Main menu when the menu opened it; a command (browse) starts it at its own screen.
+    return (@('Main menu') + @($script:S.Nav | Where-Object { $_ -ne 'Main menu' })) -join $sep
 }
 function Show-AbsStatusBar {
     # One line: who is signed in, the subscription and the workspace, then the breadcrumb.
@@ -4248,7 +4415,21 @@ function Set-AbsFromFlags {
         if (-not $Flags['piece']) { throw [System.ArgumentException]::new('--parameters-file needs --piece ITEM.') }
         $pf = Get-Content -LiteralPath $Flags['parameters-file'] -Raw | ConvertFrom-Json -Depth 50
         $pp = if ($pf.PSObject.Properties['parameters']) { $pf.parameters } else { $pf }
-        foreach ($x in $pp.PSObject.Properties) { $Params = @($Params) + "$($Flags['piece']).$($x.Name)=$(if ($x.Value.PSObject.Properties['value']) { $x.Value.value } else { $x.Value })" }
+        # Values keep their JSON type (an array stays an array, an object an object); a null value, a Key Vault reference
+        # and a secret-named parameter are left out, so no secret reaches the settings file.
+        $piece = [string]$Flags['piece']
+        if ($piece -notmatch '^[A-Za-z0-9_-]+$') { throw [System.ArgumentException]::new("--piece takes an item id (got '$piece').") }
+        if (-not $s.pieceParameters.Contains($piece)) { $s.pieceParameters[$piece] = [ordered]@{} }
+        $pieceItem = $script:S.Manifest.items | Where-Object id -EQ $piece | Select-Object -First 1
+        $secure = @(if ($pieceItem -and $pieceItem.PSObject.Properties['params']) { @($pieceItem.params) | Where-Object { $_.type -in 'securestring', 'secureObject' } | ForEach-Object name })
+        foreach ($x in $pp.PSObject.Properties) {
+            $raw = $x.Value
+            if ($null -ne $raw -and $raw -is [System.Management.Automation.PSCustomObject] -and $raw.PSObject.Properties['reference']) { Write-AbsCheck "--parameters-file: $($x.Name) is a Key Vault reference; left out."; continue }
+            $val = if ($null -ne $raw -and $raw -is [System.Management.Automation.PSCustomObject] -and $raw.PSObject.Properties['value']) { $raw.value } else { $raw }
+            if ($null -eq $val) { Write-AbsCheck "--parameters-file: $($x.Name) has no value; left out."; continue }
+            if ($x.Name -in $script:SecureParams -or $x.Name -in $secure -or $x.Name -match '(?i)(secret|password|apikey|token)') { Write-AbsCheck "--parameters-file: $($x.Name) looks like a secret; left out (secrets go in Key Vault)."; continue }
+            $s.pieceParameters[$piece][$x.Name] = if ($val -is [System.Management.Automation.PSCustomObject]) { ConvertTo-AbsOrdered $val } else { $val }
+        }
     }
     foreach ($p in $Params) {
         if ($p -notmatch '^([A-Za-z0-9_-]+)\.([A-Za-z0-9_]+)=(.*)$') {
@@ -4388,7 +4569,7 @@ function Export-AbsDestinationSheet {
     Connect-AbsAzure | Out-Null
     $s = $script:S.Settings
     $all = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Insights/dataCollectionRules?api-version=2023-03-11"
-    $rules = @($s.intake.dataCollectionRuleName) + @(@($all.value) | Where-Object { $_.PSObject.Properties['tags'] -and $_.tags -and $_.tags.PSObject.Properties['abstract-lane-family'] } | ForEach-Object name)
+    $rules = @($s.intake.dataCollectionRuleName) + @(@(Get-AbsList $all) | Where-Object { $_.PSObject.Properties['tags'] -and $_.tags -and $_.tags.PSObject.Properties['abstract-lane-family'] } | ForEach-Object name)
     $rows = @(); $n = 0
     foreach ($rule in ($rules | Select-Object -Unique)) {
         $n++
@@ -4478,7 +4659,10 @@ function Invoke-AbsCommand {
             $kind = if ($P.Action) { $P.Action } else { '' }
             if (-not $script:Kinds.Contains($kind)) { throw [System.ArgumentException]::new("browse takes one of: $(@($script:Kinds.Keys) -join ', ').") }
             if ($script:S.NonInteractive) { Write-AbsTable -Rows @(Get-AbsKindList -Kind $kind) -Columns 'name', 'resourceGroup', 'location', 'id'; return $true }
-            try { [void](Select-AbsResource -Kind $kind) } catch { if (-not (Test-AbsNav $_)) { throw } }
+            # Main menu from a screen of browse opens the main menu, as it says; Quit and Back end the command.
+            $toMain = $false
+            try { [void](Select-AbsResource -Kind $kind) } catch { if (-not (Test-AbsNav $_)) { throw }; $toMain = Test-AbsNav $_ 'main' }
+            if ($toMain -and -not $script:S.NonInteractive) { Show-AbsMenu }
             return $true
         }
         { $_ -in 'reports', 'report' } { Show-AbsReports; return $true }
@@ -4606,7 +4790,7 @@ function Show-AbsSettingsMenu {
                         } else { $s.intake.lakeTable = ''; $s.intake.lakeCategories = @() }
                     }
                     'choice' { $c = Show-AbsScreen -Title 'What the full deployment sets up' -Choices @($script:S.Manifest.form.choices | ForEach-Object { [pscustomobject]@{ value = $_.value; label = "$($_.label): $($_.text)" } }); if ($c -ne '__back__') { $s.content.choice = $c } }
-                    'install' { $c = Show-AbsScreen -Title 'Install the full template as' -Choices @([pscustomobject]@{ value = 'stacks'; label = 'Two deployment stacks: data (kept on removal) and content (a part you turn off is removed on the next install)' }, [pscustomobject]@{ value = 'incremental'; label = 'Plain deployments (nothing is removed by a later install)' }); if ($c -ne '__back__') { $s.install.mode = $c } }
+                    'install' { $c = Show-AbsScreen -Title 'Install the full template as' -Choices @([pscustomobject]@{ value = 'stacks'; label = 'Two deployment stacks, data and content: a part you turn off stays in Azure, listed as kept; Remove items deletes it' }, [pscustomobject]@{ value = 'incremental'; label = 'Plain deployments (nothing is removed by a later install)' }); if ($c -ne '__back__') { $s.install.mode = $c } }
                     'abstract' {
                         $s.abstract.vendorAccountId = Read-AbsValue 'Abstract vendor account ID' $s.abstract.vendorAccountId '^[A-Za-z0-9_-]{0,64}$' 'Letters, digits, - and _.'
                         $s.abstract.destinationName = Read-AbsValue 'Name of the destination in Abstract' $s.abstract.destinationName '^[^"\\]{1,100}$' 'Up to 100 characters, no quotes.'
@@ -4725,6 +4909,8 @@ function Invoke-AbstractSentinel {
     # Any error a step writes stops the run with exit code 1 (it was non-terminating before, so a run could print errors and
     # exit 0). Steps that expect a failure say so with -ErrorAction SilentlyContinue or try/catch.
     $ErrorActionPreference = 'Stop'
+    # The outer finally runs on Ctrl+C too: a transcript left in the temporary folder is stopped and deleted.
+    try {
     try {
         Set-AbsFromFlags -Flags $p.Flags -Params $p.Params
         # Flags are this run's overrides: only a change the run itself makes (the menu, settings commands) is saved.
@@ -4757,6 +4943,7 @@ function Invoke-AbstractSentinel {
     $rep = Complete-AbsRun
     if ($rep -and $cmd -notin 'list') { [Console]::Out.WriteLine(('{0}Report: {1}{2}' -f (Get-AbsColour 'dim'), $rep.Html, (Get-AbsColour 'off'))) }
     if ($PassThru) { return $code }
+    } finally { Clear-AbsTranscript }
 }
 Set-Alias -Name 'abstract-sentinel' -Value Invoke-AbstractSentinel
 Export-ModuleMember -Function Invoke-AbstractSentinel -Alias 'abstract-sentinel'

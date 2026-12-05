@@ -225,14 +225,14 @@ function Invoke-AbsDiagnose {
     if (-not $w) { Write-AbsCheck 'No workspace: the data checks are skipped.'; Add-AbsStep 'diagnose' 'all' 'status' 'warning' 'no workspace'; return $true }
     Write-AbsHeading 'Workbooks'
     $wbs = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Insights/workbooks?api-version=2023-06-01&category=sentinel"
-    $mine = @(@($wbs.value) | Where-Object { $_.properties.displayName -like 'Abstract Security*' } | ForEach-Object { $_.properties.displayName } | Sort-Object)
+    $mine = @(@(Get-AbsList $wbs) | Where-Object { $_.properties.displayName -like 'Abstract Security*' } | ForEach-Object { $_.properties.displayName } | Sort-Object)
     $want = @(Get-AbsItem -Section 'content' | Where-Object { $_.id -like 'workbook-*' })
     if ($mine) { foreach ($m in $mine) { Write-AbsOk $m } } else { Write-AbsCheck 'No Abstract workbook in this resource group.' }
     if ($mine -and $mine.Count -lt $want.Count) { Write-AbsInfo "$($mine.Count) of the $($want.Count) Abstract workbooks are installed; the links between them open once all are (6. Content, workbook)." }
     Write-AbsHeading 'Data Collection Rules'
     $tables = [System.Collections.Generic.List[string]]::new(); $tables.Add('AbstractEventLogs_CL')
     $rules = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Insights/dataCollectionRules?api-version=2023-03-11"
-    foreach ($r in @($rules.value)) {
+    foreach ($r in @(Get-AbsList $rules)) {
         $streams = @($r.properties.dataFlows | ForEach-Object { @($_.outputStream) } | Where-Object { $_ } | Sort-Object -Unique)
         if ($r.properties.provisioningState -eq 'Succeeded') { Write-AbsOk "$($r.name): writes $($streams -join ', ')" } else { Write-AbsCheck "$($r.name): $($r.properties.provisioningState)" }
         foreach ($st in $streams) { $t = $st -replace '^(Custom|Microsoft)-', ''; if (-not $tables.Contains($t)) { $tables.Add($t) } }
@@ -256,7 +256,7 @@ function Invoke-AbsDiagnose {
     if (-not $err.Count) { Write-AbsOk 'No rows in DCRLogErrors in 24 hours' } else { foreach ($e in $err) { Write-AbsCheck ("{0} {1}: {2}" -f $e.InputStreamId, $e.OperationName, $e.Errors) } }
     Write-AbsHeading 'Analytics rules'
     $ar = Get-AbsArm "$($w.id)/providers/Microsoft.SecurityInsights/alertRules?api-version=2024-09-01"
-    $mine = @(@($ar.value) | Where-Object { $_.properties.PSObject.Properties['displayName'] -and $_.properties.displayName -like 'Abstract Security*' })
+    $mine = @(@(Get-AbsList $ar) | Where-Object { $_.properties.PSObject.Properties['displayName'] -and $_.properties.displayName -like 'Abstract Security*' })
     if (-not $mine) { Write-AbsCheck 'No Abstract analytics rule installed.' }
     foreach ($x in $mine) { if ($x.properties.enabled) { Write-AbsOk "$($x.properties.displayName): on" } else { Write-AbsInfo "$($x.properties.displayName): installed off" } }
     $health = @(Invoke-AbsLogQuery -WorkspaceId $w.id -CustomerId $w.properties.customerId -Query "SentinelHealth | where TimeGenerated > ago(24h) and SentinelResourceKind == 'AnalyticsRule' and SentinelResourceName startswith 'Abstract Security' | summarize Runs=count(), Failures=countif(Status != 'Success') by SentinelResourceName")
@@ -269,7 +269,7 @@ function Invoke-AbsDiagnose {
     foreach ($p in 'Abstract-Enrich-Incident', 'Abstract-Verdict', 'Abstract-Tune-At-Source') {
         $runs = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Logic/workflows/$p/runs?api-version=2019-05-01&`$top=5"
         if (-not $runs) { continue }
-        $v = @($runs.value)
+        $v = @(Get-AbsList $runs)
         if (-not $v) { Write-AbsInfo "${p}: no runs yet"; continue }
         $line = ($v | ForEach-Object { "$($_.properties.status) $($_.properties.startTime)" }) -join '; '
         if (@($v | Where-Object { $_.properties.status -eq 'Failed' }).Count) { Write-AbsCheck "${p}: $line" } else { Write-AbsOk "${p}: $line" }
@@ -298,7 +298,7 @@ function Get-AbsVersions {
     try { $w = Get-AbsWorkspace } catch { $w = $null }
     if ($w) {
         $pk = Get-AbsArm "$($w.id)/providers/Microsoft.SecurityInsights/contentPackages?api-version=2024-09-01"
-        $mine = @($pk.value) | Where-Object { $_.properties.PSObject.Properties['displayName'] -and $_.properties.displayName -like 'Abstract Security*' } | Select-Object -First 1
+        $mine = @(Get-AbsList $pk) | Where-Object { $_.properties.PSObject.Properties['displayName'] -and $_.properties.displayName -like 'Abstract Security*' } | Select-Object -First 1
         if ($mine) {
             $v = [string]$mine.properties.version; $want = [string]$script:S.Manifest.solutionVersion
             $rows.Add([pscustomobject]@{ item = 'content package'; installed = $v; latest = $want; state = $(if ($v -eq $want) { 'installed' } else { 'update available' }) })

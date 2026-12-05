@@ -6927,8 +6927,8 @@
         "cli": "irm https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/_cli/abstract-sentinel/install.ps1 | iex"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.ps1, byte for byte",
-      "sha256": "ed0011922e6fb9c100856f64f7f3d00dec52ca7b4ae3821924051f429a9cbb80",
-      "bytes": 1921,
+      "sha256": "105ea2a3a12dcffb5e8228b6771bd7fb613a8b137c4927becd9412916821501f",
+      "bytes": 1941,
       "shell_placeholders": [],
       "used_by": [
         "menu-get"
@@ -6942,8 +6942,8 @@
         "cli": "curl -sL https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/_cli/abstract-sentinel/install.sh | bash"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.sh, byte for byte",
-      "sha256": "a602b87116285ad0f30a1cc83fc041b9e412c48208b0673d04abb907540eff06",
-      "bytes": 2042,
+      "sha256": "455a86d19e4ac6e19e0a77f79acfb8418e0be9c788b3c5cf1c92e40a0f71241f",
+      "bytes": 2062,
       "shell_placeholders": [],
       "used_by": [
         "menu-get"
@@ -7330,8 +7330,8 @@
         "cli": "az deployment group create --template-file azuredeploy.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json, byte for byte (built from main.bicep)",
-      "sha256": "d2c1142626fa66339ad9ea9fbb838337046f689f58bd0a187c9026efee77f4c4",
-      "bytes": 1494307,
+      "sha256": "8d9f21675d67d53112e871a494d04a85f088681360eeea30cd97887f40ab4b17",
+      "bytes": 1494492,
       "shell_placeholders": [],
       "used_by": [
         "get-template"

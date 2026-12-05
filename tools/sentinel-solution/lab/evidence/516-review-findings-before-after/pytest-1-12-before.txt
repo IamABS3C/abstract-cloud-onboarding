@@ -1,0 +1,3 @@
+FAILED tools/sentinel-solution/test_fallback_table.py::test_the_parser_counts_a_family_event_once[always-False]
+FAILED tools/sentinel-solution/form/tests/test_form_matrix.py::test_store_once_off_is_its_own_case
+2 failed, 3 passed, 86 deselected in 0.23s

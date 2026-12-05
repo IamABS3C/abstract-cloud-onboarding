@@ -141,3 +141,15 @@ if __name__ == "__main__":
         record(sys.argv[2])
     else:
         print(__doc__)
+
+
+@pytest.mark.parametrize("mode,family_read", [("", True), ("whenNeeded", True), ("off", True), ("always", False)])
+def test_the_parser_counts_a_family_event_once(mode, family_read):
+    """Review finding 1: with always, the family rule copies every event to the fallback table, so the parser must not
+    also read the family tables; in every other mode the family table is the one copy and the parser reads it."""
+    p = dict(SEL, fallbackTable=mode)
+    s = armeval.Scope(TEMPLATE, p, armeval.Context(), "main")
+    vendors = s.value("[variables('parserNativeVendors')]")
+    assert any(v.startswith("crowdstrike-fdr") for v in vendors) is family_read, vendors
+    if mode == "always":
+        assert fallback_flows(rules(TEMPLATE, p), "abstract-dcr-endpoint")   # the events are in the fallback table

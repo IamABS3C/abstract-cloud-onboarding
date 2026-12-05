@@ -11,3 +11,5 @@
 | 2026-12-05 | QA1, ACME | nothing: no Abstract API object was created in round 6 | none |
 | 2026-12-05 14:54 | Azure lab subscription | scratch group abs-r6-final-1205 (final pass: Az PowerShell engine, data stack, automation grant) | created |
 | 2026-12-05 15:02 | Azure lab subscription | abs-r6-final-1205 with its workspace, data stack and the Automation Contributor grant (granted, read back, removed by the tool before) | deleted (az group exists: false) |
+| 2026-12-05 16:20 | Azure lab subscription | scratch group abs-r6-wif-1205 (read-only what-if for the ARM guide proof after the review fix to main.bicep) | created |
+| 2026-12-05 16:21 | Azure lab subscription | scratch group abs-r6-wif-1205 (nothing was deployed in it) | deleted (az group exists: false) |

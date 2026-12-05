@@ -17,7 +17,7 @@ function Test-AbsAutomationGrant {
     $sp = Invoke-AbsRest -Method GET -Path "/v1.0/servicePrincipals(appId='$script:SecurityInsightsApp')?`$select=id" -Resource graph
     if ($sp.Status -ne 200) { return $false }
     $ra = Invoke-AbsRest -Method GET -Path "$(Get-AbsRgPath)/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&`$filter=principalId%20eq%20'$($sp.Json.id)'"
-    return [bool](@($ra.Json.value) | Where-Object { $_.properties.roleDefinitionId -like "*/$script:AutomationContributor" })
+    return [bool](@(Get-AbsList $ra.Json) | Where-Object { $_.properties.roleDefinitionId -like "*/$script:AutomationContributor" })
 }
 function Get-AbsAutomationStatus {
     $found = @()
@@ -118,32 +118,32 @@ function Invoke-AbsPlaybookTest {
         while (-not $inc -and (Get-Date) -lt $deadline) {
             Start-Sleep -Seconds 30
             $l = Get-AbsArm "$ws/providers/Microsoft.SecurityInsights/incidents?api-version=$script:SI&`$orderby=properties/createdTimeUtc%20desc&`$top=20"
-            $inc = @($l.value) | Where-Object { $_.properties.title -like "*$title*" } | Select-Object -First 1
+            $inc = @(Get-AbsList $l) | Where-Object { $_.properties.title -like "*$title*" } | Select-Object -First 1
         }
         if (-not $inc) { Write-AbsFail 'No incident in time.'; Add-AbsStep 'playbooks' 'playbook-test' 'run' 'failed' 'no incident'; return $false }
         Write-AbsOk "Incident $($inc.properties.incidentNumber): $($inc.properties.title)"
         $before = Get-AbsArm "$wf/runs?api-version=2019-05-01&`$top=5"
-        $prev = @(@($before.value) | ForEach-Object name)
+        $prev = @(@(Get-AbsList $before) | ForEach-Object name)
         $run = Invoke-AbsRest -Method POST -Path "$ws/providers/Microsoft.SecurityInsights/incidents/$($inc.name)/runPlaybook?api-version=2024-04-01-preview" -Body @{ logicAppsResourceId = $wf; tenantId = $script:S.Account.TenantId }
         if ($run.Status -ge 300) { Write-AbsFail "runPlaybook refused ($($run.Status)): $($run.Text)"; Add-AbsStep 'playbooks' 'playbook-test' 'run' 'failed' "runPlaybook $($run.Status)"; return $false }
         $done = $null; $deadline = (Get-Date).AddMinutes(10)
         while (-not $done -and (Get-Date) -lt $deadline) {
             Start-Sleep -Seconds 15
             $l = Get-AbsArm "$wf/runs?api-version=2019-05-01&`$top=5"
-            $new = @(@($l.value) | Where-Object { $_.name -notin $prev })
+            $new = @(@(Get-AbsList $l) | Where-Object { $_.name -notin $prev })
             if ($new -and $new[0].properties.status -notin 'Running', 'Waiting') { $done = $new[0] }
         }
         if (-not $done) { Write-AbsFail 'The run did not finish in time.'; Add-AbsStep 'playbooks' 'playbook-test' 'run' 'failed' 'run timeout'; return $false }
         Write-AbsHeading "Run history: $Playbook run $($done.name)"
         Write-AbsOut ("  status {0}, started {1}, ended {2}" -f $done.properties.status, $done.properties.startTime, $done.properties.endTime)
         $acts = Get-AbsArm "$wf/runs/$($done.name)/actions?api-version=2019-05-01"
-        foreach ($x in (@($acts.value) | Sort-Object name)) { Write-AbsOut ('    {0,-50} {1}' -f $x.name, $x.properties.status) }
+        foreach ($x in (@(Get-AbsList $acts) | Sort-Object name)) { Write-AbsOut ('    {0,-50} {1}' -f $x.name, $x.properties.status) }
         $comments = Get-AbsArm "$ws/providers/Microsoft.SecurityInsights/incidents/$($inc.name)/comments?api-version=$script:SI"
-        Write-AbsOut "  incident comments after the run: $(@($comments.value).Count)"
+        Write-AbsOut "  incident comments after the run: $(@(Get-AbsList $comments).Count)"
         $result = $done.properties.status -eq 'Succeeded'
-        Add-AbsStep 'playbooks' 'playbook-test' 'run' $(if ($result) { 'ok' } else { 'warning' }) ("{0} run {1}: {2}; {3} actions; incident {4}" -f $Playbook, $done.name, $done.properties.status, @($acts.value).Count, $inc.properties.incidentNumber)
+        Add-AbsStep 'playbooks' 'playbook-test' 'run' $(if ($result) { 'ok' } else { 'warning' }) ("{0} run {1}: {2}; {3} actions; incident {4}" -f $Playbook, $done.name, $done.properties.status, @(Get-AbsList $acts).Count, $inc.properties.incidentNumber)
         $script:S.InMemory['playbook-test'] = [pscustomobject]@{ playbook = $Playbook; run = $done.name; status = $done.properties.status; incident = $inc.properties.incidentNumber
-            actions = @(@($acts.value) | Sort-Object name | ForEach-Object { [pscustomobject]@{ action = $_.name; status = $_.properties.status } }) }
+            actions = @(@(Get-AbsList $acts) | Sort-Object name | ForEach-Object { [pscustomobject]@{ action = $_.name; status = $_.properties.status } }) }
     } finally {
         if ($inc) {
             $ip = Get-AbsArm "$ws/providers/Microsoft.SecurityInsights/incidents/$($inc.name)?api-version=$script:SI"
@@ -180,7 +180,7 @@ function Test-AbsCanAssignRoles {
     [OutputType([bool])]
     param()
     $perm = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Authorization/permissions?api-version=2022-04-01"
-    foreach ($x in @($perm.value)) {
+    foreach ($x in @(Get-AbsList $perm)) {
         $acts = @($x.actions); $not = @($x.notActions)
         if (($acts -contains '*' -or $acts -contains 'Microsoft.Authorization/*' -or $acts -contains 'Microsoft.Authorization/roleAssignments/write' -or $acts -contains 'Microsoft.Authorization/roleAssignments/*') -and
             -not ($not -contains 'Microsoft.Authorization/*/Write' -or $not -contains 'Microsoft.Authorization/roleAssignments/write')) { return $true }
@@ -229,7 +229,7 @@ function Remove-AbsAutomationGrant {
     Connect-AbsAzure | Out-Null
     $p = Get-AbsAutomationGrantPlan
     $ra = Invoke-AbsRest -Method GET -Path "$($p.Scope)/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&`$filter=principalId%20eq%20'$($p.ObjectId)'"
-    $mine = @(@($ra.Json.value) | Where-Object { $_.properties.roleDefinitionId -like "*/$($p.RoleId)" -and $_.properties.scope -eq $p.Scope })
+    $mine = @(@(Get-AbsList $ra.Json) | Where-Object { $_.properties.roleDefinitionId -like "*/$($p.RoleId)" -and $_.properties.scope -eq $p.Scope })
     if (-not $mine.Count) { Write-AbsOk 'No such grant on the resource group.'; return $true }
     Show-AbsPlan @($mine | ForEach-Object { "Delete  role assignment $($_.name): $($p.Role) for $($p.Principal)" }) 'Preview: removing the grant'
     if (-not (Confirm-AbsChange 'remove the grant (automation rules stop running playbooks here)')) { return $false }

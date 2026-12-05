@@ -136,7 +136,7 @@ function Read-AbsFallbackChoice {
     Write-AbsInfo $script:S.Manifest.form.texts.fallbackTable
     $cur = Get-AbsEffectiveFallback $s
     $choices = @($script:S.Manifest.form.fallback | ForEach-Object { [pscustomobject]@{ value = $_.value; label = "$($_.label): $($_.text)" } })
-    $d = [Math]::Max(1, [array]::IndexOf(@($choices.value), $cur) + 1)
+    $d = [Math]::Max(1, [array]::IndexOf(@(Get-AbsList $choices), $cur) + 1)
     $pick = Show-AbsScreen -Title 'Fallback table (AbstractEventLogs_CL)' -Choices $choices -Default $d -Help $script:S.Manifest.form.texts.fallbackTable
     if ($pick -eq '__back__') { return }
     $s.intake.fallbackTable = $pick

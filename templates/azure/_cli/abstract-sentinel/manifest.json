@@ -20,7 +20,7 @@
  "files": [
   {
    "path": "AbstractSentinel.psm1",
-   "sha256": "2f62066870293cce55cbc849a43693837c2203231149c5a5638845915a3d7049"
+   "sha256": "3e44d1f4030b6bce97e7f7fb9628260032a89336b4a8b502501e14712ef9d9e9"
   },
   {
    "path": "AbstractSentinel.psd1",
@@ -40,7 +40,7 @@
   },
   {
    "path": "install.sh",
-   "sha256": "6a74fc61272cf8d9245d0250a202bbb052f7c24aeeb555cbdecf858a74c7255f"
+   "sha256": "5207f34b88bd9b692f6d051b9514d0a3c989018652c1827c79944894540693e7"
   }
  ],
  "pins": {
@@ -508,7 +508,7 @@
    "what": "The full template with the choices in your settings: Azure resources, content and playbooks, the same as the portal form.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "d2c1142626fa66339ad9ea9fbb838337046f689f58bd0a187c9026efee77f4c4",
+   "sha256": "8d9f21675d67d53112e871a494d04a85f088681360eeea30cd97887f40ab4b17",
    "deployment": "azure-destination-sentinel-solution",
    "inputs": [],
    "own": [
@@ -1020,7 +1020,7 @@
    "what": "The Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule with its transformations, and the vendor, ASIM and lake routes in your settings.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "d2c1142626fa66339ad9ea9fbb838337046f689f58bd0a187c9026efee77f4c4",
+   "sha256": "8d9f21675d67d53112e871a494d04a85f088681360eeea30cd97887f40ab4b17",
    "deployment": "abstract-sentinel-intake",
    "inputs": [],
    "own": [
@@ -1497,7 +1497,7 @@
    "what": "The data connector page, the ASim_AbstractEvent parser, analytics rules (installed off), hunting queries, the workbook and the incident-labelling automation rule.",
    "needs": "Contributor on the resource group, and the Data collection item installed.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "d2c1142626fa66339ad9ea9fbb838337046f689f58bd0a187c9026efee77f4c4",
+   "sha256": "8d9f21675d67d53112e871a494d04a85f088681360eeea30cd97887f40ab4b17",
    "deployment": "abstract-sentinel-content",
    "inputs": [],
    "own": [

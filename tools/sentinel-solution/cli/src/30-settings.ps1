@@ -19,7 +19,7 @@ function New-AbsSettings {
         abstract = [ordered]@{ baseUrl = 'https://api.abstractsecurity.app'; vendorAccountId = ''; destinationName = 'Microsoft Sentinel'; integrationId = 'default.azure_sentinel_destination.0_1_1'; active = $true; apiKeyDays = 90; destinationId = ''; createdKeyId = '' }
         discovery = [ordered]@{ days = 30; outputFolder = 'abstract-sentinel-discovery'; subscriptionReader = $true; workspaceResourceGroup = '' }
         pieceParameters = [ordered]@{}
-        install = [ordered]@{ mode = 'stacks'; kept = @() }
+        install = [ordered]@{ mode = 'stacks'; keptByStack = [ordered]@{} }
     }
 }
 function Merge-AbsSettings {
@@ -153,7 +153,8 @@ function Import-AbsArmParameters {
     foreach ($pair in @(@('dataCollectionEndpointName', 'dataCollectionEndpointName'), @('dataCollectionRuleName', 'dataCollectionRuleName'))) { if ($v.ContainsKey($pair[0])) { $s.intake[$pair[1]] = [string]$v[$pair[0]] } }
     if ($v.ContainsKey('nativeVendors')) { $s.intake.vendors = @($v.nativeVendors) }
     if ($v.ContainsKey('laneFamilies')) { $s.intake.families = @($v.laneFamilies) }
-    if ($v.ContainsKey('excludeAsimFromAbstractTable')) { $s.intake.storeOnce = [bool]$v.excludeAsimFromAbstractTable }
+    # excludeAsimFromAbstractTable defaulted to false in the template, so a file without it had store-once off.
+    $s.intake.storeOnce = if ($v.ContainsKey('excludeAsimFromAbstractTable')) { [bool]$v.excludeAsimFromAbstractTable } else { $false }
     # A parameters file without fallbackTable keeps its deployment's behaviour (empty: follow excludeAsimFromAbstractTable).
     $s.intake.fallbackTable = if ($v.ContainsKey('fallbackTable')) { [string]$v.fallbackTable } else { '' }
     if ($v.ContainsKey('enableAsim')) { $s.intake.asim = if ($v.enableAsim) { if ($v.ContainsKey('asimSchemas') -and @($v.asimSchemas) -notcontains '*') { @($v.asimSchemas) } else { @('all') } } else { @() } }

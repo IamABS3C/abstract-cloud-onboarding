@@ -180,7 +180,21 @@ function Set-AbsFromFlags {
         if (-not $Flags['piece']) { throw [System.ArgumentException]::new('--parameters-file needs --piece ITEM.') }
         $pf = Get-Content -LiteralPath $Flags['parameters-file'] -Raw | ConvertFrom-Json -Depth 50
         $pp = if ($pf.PSObject.Properties['parameters']) { $pf.parameters } else { $pf }
-        foreach ($x in $pp.PSObject.Properties) { $Params = @($Params) + "$($Flags['piece']).$($x.Name)=$(if ($x.Value.PSObject.Properties['value']) { $x.Value.value } else { $x.Value })" }
+        # Values keep their JSON type (an array stays an array, an object an object); a null value, a Key Vault reference
+        # and a secret-named parameter are left out, so no secret reaches the settings file.
+        $piece = [string]$Flags['piece']
+        if ($piece -notmatch '^[A-Za-z0-9_-]+$') { throw [System.ArgumentException]::new("--piece takes an item id (got '$piece').") }
+        if (-not $s.pieceParameters.Contains($piece)) { $s.pieceParameters[$piece] = [ordered]@{} }
+        $pieceItem = $script:S.Manifest.items | Where-Object id -EQ $piece | Select-Object -First 1
+        $secure = @(if ($pieceItem -and $pieceItem.PSObject.Properties['params']) { @($pieceItem.params) | Where-Object { $_.type -in 'securestring', 'secureObject' } | ForEach-Object name })
+        foreach ($x in $pp.PSObject.Properties) {
+            $raw = $x.Value
+            if ($null -ne $raw -and $raw -is [System.Management.Automation.PSCustomObject] -and $raw.PSObject.Properties['reference']) { Write-AbsCheck "--parameters-file: $($x.Name) is a Key Vault reference; left out."; continue }
+            $val = if ($null -ne $raw -and $raw -is [System.Management.Automation.PSCustomObject] -and $raw.PSObject.Properties['value']) { $raw.value } else { $raw }
+            if ($null -eq $val) { Write-AbsCheck "--parameters-file: $($x.Name) has no value; left out."; continue }
+            if ($x.Name -in $script:SecureParams -or $x.Name -in $secure -or $x.Name -match '(?i)(secret|password|apikey|token)') { Write-AbsCheck "--parameters-file: $($x.Name) looks like a secret; left out (secrets go in Key Vault)."; continue }
+            $s.pieceParameters[$piece][$x.Name] = if ($val -is [System.Management.Automation.PSCustomObject]) { ConvertTo-AbsOrdered $val } else { $val }
+        }
     }
     foreach ($p in $Params) {
         if ($p -notmatch '^([A-Za-z0-9_-]+)\.([A-Za-z0-9_]+)=(.*)$') {
@@ -320,7 +334,7 @@ function Export-AbsDestinationSheet {
     Connect-AbsAzure | Out-Null
     $s = $script:S.Settings
     $all = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Insights/dataCollectionRules?api-version=2023-03-11"
-    $rules = @($s.intake.dataCollectionRuleName) + @(@($all.value) | Where-Object { $_.PSObject.Properties['tags'] -and $_.tags -and $_.tags.PSObject.Properties['abstract-lane-family'] } | ForEach-Object name)
+    $rules = @($s.intake.dataCollectionRuleName) + @(@(Get-AbsList $all) | Where-Object { $_.PSObject.Properties['tags'] -and $_.tags -and $_.tags.PSObject.Properties['abstract-lane-family'] } | ForEach-Object name)
     $rows = @(); $n = 0
     foreach ($rule in ($rules | Select-Object -Unique)) {
         $n++
@@ -410,7 +424,10 @@ function Invoke-AbsCommand {
             $kind = if ($P.Action) { $P.Action } else { '' }
             if (-not $script:Kinds.Contains($kind)) { throw [System.ArgumentException]::new("browse takes one of: $(@($script:Kinds.Keys) -join ', ').") }
             if ($script:S.NonInteractive) { Write-AbsTable -Rows @(Get-AbsKindList -Kind $kind) -Columns 'name', 'resourceGroup', 'location', 'id'; return $true }
-            try { [void](Select-AbsResource -Kind $kind) } catch { if (-not (Test-AbsNav $_)) { throw } }
+            # Main menu from a screen of browse opens the main menu, as it says; Quit and Back end the command.
+            $toMain = $false
+            try { [void](Select-AbsResource -Kind $kind) } catch { if (-not (Test-AbsNav $_)) { throw }; $toMain = Test-AbsNav $_ 'main' }
+            if ($toMain -and -not $script:S.NonInteractive) { Show-AbsMenu }
             return $true
         }
         { $_ -in 'reports', 'report' } { Show-AbsReports; return $true }
@@ -538,7 +555,7 @@ function Show-AbsSettingsMenu {
                         } else { $s.intake.lakeTable = ''; $s.intake.lakeCategories = @() }
                     }
                     'choice' { $c = Show-AbsScreen -Title 'What the full deployment sets up' -Choices @($script:S.Manifest.form.choices | ForEach-Object { [pscustomobject]@{ value = $_.value; label = "$($_.label): $($_.text)" } }); if ($c -ne '__back__') { $s.content.choice = $c } }
-                    'install' { $c = Show-AbsScreen -Title 'Install the full template as' -Choices @([pscustomobject]@{ value = 'stacks'; label = 'Two deployment stacks: data (kept on removal) and content (a part you turn off is removed on the next install)' }, [pscustomobject]@{ value = 'incremental'; label = 'Plain deployments (nothing is removed by a later install)' }); if ($c -ne '__back__') { $s.install.mode = $c } }
+                    'install' { $c = Show-AbsScreen -Title 'Install the full template as' -Choices @([pscustomobject]@{ value = 'stacks'; label = 'Two deployment stacks, data and content: a part you turn off stays in Azure, listed as kept; Remove items deletes it' }, [pscustomobject]@{ value = 'incremental'; label = 'Plain deployments (nothing is removed by a later install)' }); if ($c -ne '__back__') { $s.install.mode = $c } }
                     'abstract' {
                         $s.abstract.vendorAccountId = Read-AbsValue 'Abstract vendor account ID' $s.abstract.vendorAccountId '^[A-Za-z0-9_-]{0,64}$' 'Letters, digits, - and _.'
                         $s.abstract.destinationName = Read-AbsValue 'Name of the destination in Abstract' $s.abstract.destinationName '^[^"\\]{1,100}$' 'Up to 100 characters, no quotes.'
@@ -657,6 +674,8 @@ function Invoke-AbstractSentinel {
     # Any error a step writes stops the run with exit code 1 (it was non-terminating before, so a run could print errors and
     # exit 0). Steps that expect a failure say so with -ErrorAction SilentlyContinue or try/catch.
     $ErrorActionPreference = 'Stop'
+    # The outer finally runs on Ctrl+C too: a transcript left in the temporary folder is stopped and deleted.
+    try {
     try {
         Set-AbsFromFlags -Flags $p.Flags -Params $p.Params
         # Flags are this run's overrides: only a change the run itself makes (the menu, settings commands) is saved.
@@ -689,6 +708,7 @@ function Invoke-AbstractSentinel {
     $rep = Complete-AbsRun
     if ($rep -and $cmd -notin 'list') { [Console]::Out.WriteLine(('{0}Report: {1}{2}' -f (Get-AbsColour 'dim'), $rep.Html, (Get-AbsColour 'off'))) }
     if ($PassThru) { return $code }
+    } finally { Clear-AbsTranscript }
 }
 Set-Alias -Name 'abstract-sentinel' -Value Invoke-AbstractSentinel
 Export-ModuleMember -Function Invoke-AbstractSentinel -Alias 'abstract-sentinel'

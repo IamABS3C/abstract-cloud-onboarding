@@ -27,9 +27,7 @@ function Initialize-AbsResourceGroup {
     if (-not $s.resourceGroup) {
         $s.resourceGroup = Read-AbsValue 'Resource group' 'abstract-sentinel' '^[-\w\._\(\)]{1,90}$' 'Use up to 90 letters, digits, - _ . ( )'
     }
-    # Groups this tool must never change, named outside the shipped module (the lab sets ABSTRACT_SENTINEL_PROTECTED_GROUPS).
-    $protected = @(([string]$env:ABSTRACT_SENTINEL_PROTECTED_GROUPS) -split '[,;\s]+' | Where-Object { $_ })
-    if ($s.resourceGroup -in $protected) { throw "$($s.resourceGroup) is read-only for this tool (ABSTRACT_SENTINEL_PROTECTED_GROUPS)." }
+    if ($s.resourceGroup -in @(Get-AbsProtectedGroups)) { throw "$($s.resourceGroup) is read-only for this tool (ABSTRACT_SENTINEL_PROTECTED_GROUPS)." }
     $rg = Get-AbsArm "$(Get-AbsRgPath)?api-version=2021-04-01"
     if ($rg) { if (-not $s.location) { $s.location = $rg.location }; return $rg }
     Show-AbsPlan @("Create  resource group $($s.resourceGroup) in $($s.location), tag $($script:TagKey)=$($script:TagValue)")
@@ -62,13 +60,13 @@ function Remove-AbsResourceGroup {
     if (-not $rg) { Write-AbsOk 'No resource group to remove.'; return $true }
     if (-not (Get-AbsTagged $rg)) { Write-AbsCheck "Resource group $($rg.name) was not created by this tool; it stays."; Add-AbsStep 'workspace' 'resource-group' 'remove' 'skipped' 'not created by this tool'; return $true }
     $res = Get-AbsArm "$(Get-AbsRgPath)/resources?api-version=2021-04-01"
-    $lines = @("Delete  resource group $($rg.name) and everything in it:") + @(@($res.value) | ForEach-Object { "          $($_.type) $($_.name)" })
+    $lines = @("Delete  resource group $($rg.name) and everything in it:") + @(@(Get-AbsList $res) | ForEach-Object { "          $($_.type) $($_.name)" })
     Show-AbsPlan $lines
     if (-not (Confirm-AbsChange "delete the resource group $($rg.name) and everything in it")) { Add-AbsStep 'workspace' 'resource-group' 'remove' 'skipped'; return $false }
     $r = Invoke-AbsRest -Method DELETE -Path "$(Get-AbsRgPath)?api-version=2021-04-01" -Wait
     $ok = $r.Status -lt 300
     if ($ok) { Add-AbsRemoved 'resourceGroup' (Get-AbsRgPath) }
-    Add-AbsStep 'workspace' 'resource-group' 'remove' $(if ($ok) { 'changed' } else { 'failed' }) "$($rg.name), $(@($res.value).Count) resource(s), HTTP $($r.Status)"
+    Add-AbsStep 'workspace' 'resource-group' 'remove' $(if ($ok) { 'changed' } else { 'failed' }) "$($rg.name), $(@(Get-AbsList $res).Count) resource(s), HTTP $($r.Status)"
     if ($ok) { Write-AbsOk "Deleted resource group $($rg.name)" }
     return $ok
 }
@@ -118,7 +116,7 @@ function Get-AbsAccessStatus {
     if ($me.Status -eq 200) {
         $ra = Invoke-AbsRest -Method GET -Path "$scope/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&`$filter=assignedTo('$($me.Json.id)')"
         $defs = @{}
-        foreach ($a in @($ra.Json.value)) {
+        foreach ($a in @(Get-AbsList $ra.Json)) {
             $d = $a.properties.roleDefinitionId
             if (-not $defs.ContainsKey($d)) { $defs[$d] = (Get-AbsArm "$d`?api-version=2022-04-01").properties.roleName }
             $roles += $defs[$d]
@@ -191,7 +189,7 @@ function Select-AbsWorkspace {
     $s = $script:S.Settings
     if ($s.workspace.name -or $script:S.NonInteractive) { return }
     $list = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.OperationalInsights/workspaces?api-version=2023-09-01"
-    $choices = @(@($list.value) | ForEach-Object { [pscustomobject]@{ value = $_.name; label = "$($_.name) ($($_.location))" } })
+    $choices = @(@(Get-AbsList $list) | ForEach-Object { [pscustomobject]@{ value = $_.name; label = "$($_.name) ($($_.location))" } })
     $choices += [pscustomobject]@{ value = '__new__'; label = 'Create a new workspace' }
     $pick = Select-AbsOne 'Workspace' $choices 1
     if ($pick -eq '__new__') { $s.workspace.create = $true; $s.workspace.name = Read-AbsValue 'Name of the new workspace' 'abstract-sentinel-ws' '^[A-Za-z0-9][A-Za-z0-9-]{2,61}[A-Za-z0-9]$' 'Use 4 to 63 letters, digits or hyphens.' }
@@ -286,7 +284,7 @@ function Get-AbsVaultStatus {
     $v = Get-AbsArm "$(Get-AbsVaultPath)?api-version=2023-07-01"
     if (-not $v) { return [pscustomobject]@{ State = 'not installed'; Detail = "no Key Vault $($script:S.Settings.keyVault.name)" } }
     $sec = Get-AbsArm "$(Get-AbsVaultPath)/secrets?api-version=2023-07-01"
-    $names = @(@($sec.value) | ForEach-Object name)
+    $names = @(@(Get-AbsList $sec) | ForEach-Object name)
     return [pscustomobject]@{ State = 'installed'; Detail = "$($v.name), secrets: $(if ($names) { $names -join ', ' } else { 'none' })$(if (Get-AbsTagged $v) { ', created by this tool' })" }
 }
 function Install-AbsVault {
@@ -380,7 +378,7 @@ function Get-AbsApp {
     if (-not $s.appName) { return $null }
     $f = [uri]::EscapeDataString("displayName eq '$($s.appName -replace "'", "''")'")
     $r = Invoke-AbsRest -Method GET -Path "/v1.0/applications?`$filter=$f&`$select=id,appId,displayName,tags,notes" -Resource graph
-    $v = @($r.Json.value)
+    $v = @(Get-AbsList $r.Json)
     if ($v.Count -eq 1) { return $v[0] }
     if ($v.Count -gt 1) { Write-AbsCheck "$($v.Count) Entra apps are named $($s.appName); set identity.clientId in the settings to choose one." }
     return $null

@@ -341,12 +341,16 @@ function Read-AbsYesNo {
 }
 function Select-AbsOne {
     [CmdletBinding()]
-    param([string]$Question, [object[]]$Choices, [int]$Default = 1)
-    # Choices: objects with value and label
+    param([string]$Question, [object[]]$Choices, [int]$Default = 1, [string]$BackValue = '')
+    # Choices: objects with value and label. B Back answers BackValue (or the default, which changes nothing) and M Main
+    # menu leaves for the main menu, as on every other screen; a choice with its own key B or M keeps that key.
     if ($script:S.NonInteractive) { return $Choices[$Default - 1].value }
+    $back = if ($BackValue) { $BackValue } else { $Choices[$Default - 1].value }
     if ($script:S.Spectre -and -not $script:S.Input.Count) {
-        $labels = @($Choices | ForEach-Object { Get-SpectreEscapedText $_.label })
+        $labels = @($Choices | ForEach-Object { Get-SpectreEscapedText $_.label }) + @('[[Back]]', '[[Main menu]]')
         $pick = Read-SpectreSelection -Message (Get-SpectreEscapedText $Question) -Choices $labels -PageSize 20 -Color '#FF216B' -EnableSearch
+        if ($pick -eq '[[Back]]' -or $pick -eq '[Back]') { return $back }
+        if ($pick -eq '[[Main menu]]' -or $pick -eq '[Main menu]') { throw (New-AbsNav 'main') }
         $i = [array]::IndexOf($labels, $pick)
         Write-AbsLog "answer: $Question = $($Choices[$i].value)"
         return $Choices[$i].value
@@ -354,10 +358,15 @@ function Select-AbsOne {
     # A choice can carry its own key (1-9, D, R, U, Q in the main menu); otherwise its position is its key.
     $keys = @(for ($i = 0; $i -lt $Choices.Count; $i++) { if ($Choices[$i].PSObject.Properties['key']) { [string]$Choices[$i].key } else { [string]($i + 1) } })
     for ($i = 0; $i -lt $Choices.Count; $i++) { [Console]::Out.WriteLine(('  {0,3}. {1}' -f $keys[$i], $Choices[$i].label)) }
+    $navOwn = @($keys | ForEach-Object { $_.ToUpperInvariant() })
+    $navLine = @(@('B Back', 'M Main menu') | Where-Object { $_.Substring(0, 1) -notin $navOwn })
+    if ($navLine) { [Console]::Out.WriteLine('  ' + ($navLine -join '    ')) }
     while ($true) {
         $a = (Read-AbsValue "$Question ($($keys[0])-$($keys[-1]))" $keys[$Default - 1]).Trim()
-        $i = [array]::IndexOf([string[]]@($keys | ForEach-Object { $_.ToUpperInvariant() }), $a.ToUpperInvariant())
+        $i = [array]::IndexOf([string[]]$navOwn, $a.ToUpperInvariant())
         if ($i -ge 0) { return $Choices[$i].value }
+        if ($a -ieq 'B') { return $back }
+        if ($a -ieq 'M') { throw (New-AbsNav 'main') }
         Write-AbsFail "Type one of: $($keys -join ', ')."
     }
 }
@@ -369,15 +378,22 @@ function Select-AbsMany {
     $values = @($Choices | ForEach-Object { $_.value })
     if ($script:S.Spectre -and -not $script:S.Input.Count) {
         $labels = @($Choices | ForEach-Object { Get-SpectreEscapedText $_.label })
-        $pick = @(Read-SpectreMultiSelection -Message (Get-SpectreEscapedText $Question) -Choices $labels -PageSize 20 -Color '#FF216B' -AllowEmpty)
+        $navs = @('[[Back: no change]]', '[[Main menu]]')
+        $pick = @(Read-SpectreMultiSelection -Message (Get-SpectreEscapedText $Question) -Choices (@($labels) + $navs) -PageSize 20 -Color '#FF216B' -AllowEmpty)
+        if ($pick | Where-Object { $_ -in '[[Main menu]]', '[Main menu]' }) { throw (New-AbsNav 'main') }
+        if ($pick | Where-Object { $_ -in '[[Back: no change]]', '[Back: no change]' }) { return , @($Default) }
         $sel = @($pick | ForEach-Object { $values[[array]::IndexOf($labels, $_)] })
         Write-AbsLog "answer: $Question = $($sel -join ',')"
         return , $sel
     }
     for ($i = 0; $i -lt $Choices.Count; $i++) { [Console]::Out.WriteLine(('  {0,3}. {1}' -f ($i + 1), $Choices[$i].label)) }
     Write-AbsInfo "Type numbers or names separated by commas, 'all', or 'none'; /text lists the lines that match."
+    [Console]::Out.WriteLine('  B Back (no change)    M Main menu')
     while ($true) {
         $a = Read-AbsValue $Question ($(if ($Default.Count) { $Default -join ',' } else { 'none' }))
+        # B and M are navigation unless a value is spelled exactly that way (a value 'b' is still picked by typing b).
+        if ($a -ieq 'B' -and $a -cnotin $values) { return , @($Default) }
+        if ($a -ieq 'M' -and $a -cnotin $values) { throw (New-AbsNav 'main') }
         if ($a -like '/*') {
             $f = $a.Substring(1).Trim()
             for ($i = 0; $i -lt $Choices.Count; $i++) { if ($Choices[$i].label -like "*$f*") { [Console]::Out.WriteLine(('  {0,3}. {1}' -f ($i + 1), $Choices[$i].label)) } }
@@ -405,4 +421,15 @@ function Confirm-AbsChange {
     if ($script:S.Yes) { Write-AbsLog 'confirmed by --yes'; return $true }
     if ($script:S.NonInteractive) { Write-AbsFail 'Stopped before the change: add --yes to allow it.'; $script:S.ExitCode = 5; throw [System.OperationCanceledException]::new('stopped before a change (no --yes)') }
     return (Read-AbsYesNo 'Go ahead' $false)
+}
+
+function Get-AbsList {
+    # The items of an ARM list answer ({ value: [...] }), and none when the answer is missing or an error object: under
+    # Set-StrictMode 3, $null.value and a missing value property both throw.
+    [CmdletBinding()]
+    param([AllowNull()][object]$Object)
+    if ($null -eq $Object) { return }
+    if ($Object -is [System.Collections.IDictionary]) { if ($Object.Contains('value') -and $null -ne $Object['value']) { return $Object['value'] }; return }
+    $p = $Object.PSObject.Properties['value']
+    if ($p -and $null -ne $p.Value) { return $p.Value }
 }

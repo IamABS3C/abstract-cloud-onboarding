@@ -1,8 +1,8 @@
 {
   "template": {
     "path": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
-    "bytes": 1494307,
-    "sha256": "d2c1142626fa66339ad9ea9fbb838337046f689f58bd0a187c9026efee77f4c4",
+    "bytes": 1494492,
+    "sha256": "8d9f21675d67d53112e871a494d04a85f088681360eeea30cd97887f40ab4b17",
     "templateLink": 0,
     "relativePath": 0,
     "primaryScriptUri": 0,
@@ -61,30 +61,27 @@
     "parameters": "files/checkpoint.parameters.json with its two placeholders replaced by the lab workspace and the lab Abstract app's Object ID",
     "baseline": "A new scratch resource group holding only a Log Analytics workspace with Microsoft Sentinel on, created for this run and deleted after it. So the template's resources show as Create; the Ignore lines are resources already in the group that the template does not manage.",
     "counts": {
-      "Create": 60,
-      "Ignore": 3,
-      "Modify": 4,
-      "NoChange": 1
+      "Create": 65
     },
     "in_template": 65,
     "changes": [
       {
-        "changeType": "Modify",
+        "changeType": "Create",
         "type": "Microsoft.Insights/dataCollectionEndpoints",
         "name": "abstract-dce"
       },
       {
-        "changeType": "Modify",
+        "changeType": "Create",
         "type": "Microsoft.Insights/dataCollectionRules",
         "name": "abstract-dcr"
       },
       {
-        "changeType": "NoChange",
+        "changeType": "Create",
         "type": "Microsoft.Authorization/roleAssignments",
-        "name": "466890bc-9273-5540-a081-39eb912ee392"
+        "name": "7dfaf097-274c-5c89-93df-da6bd2346e97"
       },
       {
-        "changeType": "Modify",
+        "changeType": "Create",
         "type": "Microsoft.Insights/diagnosticSettings",
         "name": "abstract-dcr-errors"
       },
@@ -107,11 +104,6 @@
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
         "name": "d6d0394b-57c8-5e6e-a963-d40b25635661"
-      },
-      {
-        "changeType": "Ignore",
-        "type": "Microsoft.OperationalInsights/workspaces",
-        "name": "<your-sentinel-workspace>"
       },
       {
         "changeType": "Create",
@@ -394,19 +386,9 @@
         "name": "<your-sentinel-workspace>/ASim_AbstractEvent"
       },
       {
-        "changeType": "Modify",
+        "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/tables",
         "name": "<your-sentinel-workspace>/AbstractEventLogs_CL"
-      },
-      {
-        "changeType": "Ignore",
-        "type": "Microsoft.OperationsManagement/solutions",
-        "name": "SecurityInsights(<your-sentinel-workspace>)"
-      },
-      {
-        "changeType": "Ignore",
-        "type": "Microsoft.Storage/storageAccounts",
-        "name": "abs6fbb9e05c"
       }
     ]
   },

@@ -378,8 +378,10 @@ var streamColumns = loadJsonContent('../_modules/sentinel/sentinel-destination.s
 // holds everything; with it on, the ASim tables hold what they took, and a main-rule vendor table holds what its lane
 // took whenever excludeNativeVendorsFromAsim is on too (the fallback dataflow then drops the lane events, with or without ASIM).
 var parserReadsAsim = enableAsim && effectiveFallback != 'always' && asimFlowCount > 0
-// A family lane's events reach only its family rule, so the parser always reads that lane's table.
-var parserNativeVendors = union((effectiveFallback != 'always' && (excludeNativeVendorsFromAsim || !empty(fallbackTable))) ? map(mainNative, vendor => vendor.name) : [], map(familyNative, vendor => vendor.name))
+// A family lane's events reach only its family rule, so the parser reads that lane's table, except when fallbackTable is
+// set to always: the family rule then copies every event to AbstractEventLogs_CL too, and reading both would count it twice.
+var familyCopiedToFallback = !empty(fallbackTable) && effectiveFallback == 'always'
+var parserNativeVendors = union((effectiveFallback != 'always' && (excludeNativeVendorsFromAsim || !empty(fallbackTable))) ? map(mainNative, vendor => vendor.name) : [], familyCopiedToFallback ? [] : map(familyNative, vendor => vendor.name))
 
 // With the data plane off, content targets an existing workspace in this resource group, named by workspaceName.
 var noWorkspaceTarget = !deployDataPlane && (createWorkspace || empty(workspaceName))

@@ -15,6 +15,11 @@ function Get-AbsTemplateStatus {
         $stk = Get-AbsStack $script:Stacks[$Item.id].Name
         if ($stk -and $stk.properties.PSObject.Properties['deploymentId'] -and $stk.properties.deploymentId) { $sd = Get-AbsArm "$($stk.properties.deploymentId)?api-version=2021-04-01"; if ($sd -and (-not $d -or [datetime]$sd.properties.timestamp -gt [datetime]$d.properties.timestamp)) { $d = $sd; $how = " (stack $($script:Stacks[$Item.id].Name))" } }
     }
+    if (-not $d -and -not $script:Stacks.ContainsKey($Item.id) -and $Item.id -ne 'solution') {
+        # A piece installed inside a deployment stack has no deployment record of its own; its resources are in the stack.
+        $held = @(Get-AbsStackHeld $Item)
+        if ($held.Count) { return [pscustomobject]@{ State = 'installed'; Detail = "$($held.Count) resource(s) in a deployment stack"; Deployment = $null } }
+    }
     if (-not $d) { return [pscustomobject]@{ State = 'not installed'; Detail = 'no deployment record'; Deployment = $null } }
     $p = $d.properties
     if ($p.provisioningState -ne 'Succeeded') { return [pscustomobject]@{ State = 'failed'; Detail = "last deployment $($p.provisioningState) at $($p.timestamp)"; Deployment = $d } }
@@ -119,15 +124,16 @@ function Install-AbsTemplateItem {
     param([object]$Item, [string]$Action = 'install')
     if (-not (Initialize-AbsResourceGroup)) { return $false }
     $s = $script:S.Settings
-    if ($Action -eq 'update') {
-        $st = Get-AbsTemplateStatus $Item
-        if ($st.State -eq 'not installed') { Write-AbsCheck "$($Item.label) is not installed; nothing to update. Install it instead."; Add-AbsStep $Item.section $Item.id 'update' 'skipped' 'not installed'; return $true }
-        Write-AbsInfo "Installed: $($st.Detail)"
-    }
+    # Before the update check: installed as two stacks, 'solution' has no deployment record of its own.
     if ($Item.id -eq 'solution' -and (Get-AbsStackPlan $Item)) {
         # Everything, as two deployment stacks: the data stack (detach on removal) and then the content stack.
         foreach ($id in 'intake', 'content') { if (-not (Install-AbsTemplateItem -Item (Get-AbsItem -Id $id) -Action $Action)) { return $false } }
         return $true
+    }
+    if ($Action -eq 'update') {
+        $st = Get-AbsTemplateStatus $Item
+        if ($st.State -eq 'not installed') { Write-AbsCheck "$($Item.label) is not installed; nothing to update. Install it instead."; Add-AbsStep $Item.section $Item.id 'update' 'skipped' 'not installed'; return $true }
+        Write-AbsInfo "Installed: $($st.Detail)"
     }
     $P = Get-AbsItemParameters $Item
     if (-not (Test-AbsRuleNameFree $Item $P)) { Add-AbsStep $Item.section $Item.id $Action 'failed' 'rule name taken or no endpoint'; return $false }
@@ -173,7 +179,11 @@ function Install-AbsTemplateItem {
         if ($r.Outputs.ContainsKey($k) -and $r.Outputs[$k]) { Write-AbsOut ('    {0,-30} {1}' -f $k, $r.Outputs[$k]) }
     }
     $script:S.InMemory["outputs:$($Item.id)"] = $r.Outputs
-    if ($stack) { Add-AbsCreated 'deployment-stack' "$(Get-AbsRgPath)/providers/Microsoft.Resources/deploymentStacks/$($stack.Name)" $stack.Name }
+    if ($stack) {
+        Add-AbsCreated 'deployment-stack' "$(Get-AbsRgPath)/providers/Microsoft.Resources/deploymentStacks/$($stack.Name)" $stack.Name
+        if ($script:S.InMemory.ContainsKey("kept-pending:$($stack.Name)")) { Set-AbsKept $stack.Name $script:S.InMemory["kept-pending:$($stack.Name)"] }
+        $script:S.InMemory.Remove('stack-cache') | Out-Null
+    }
     else { Add-AbsCreated 'deployment' ($(Get-AbsDeploymentPath $Item) -replace '\?.*$', '') $Item.deployment }
     Add-AbsStep $Item.section $Item.id $Action 'changed' ("template sha256 {0}; {1}; {2} s" -f $Item.sha256, (($changes | Group-Object ChangeType | ForEach-Object { "$($_.Name) $($_.Count)" }) -join ', '), $secs)
     return $true
@@ -235,6 +245,12 @@ function Remove-AbsTemplateItem {
         if ($r.Status -ge 300 -and $r.Status -ne 404) { $failed++; Write-AbsFail "Could not delete $id ($($r.Status))"; Write-AbsLog $r.Text }
         else { Add-AbsRemoved $t $id }
     }
+    # What was deleted is no longer kept by either stack.
+    foreach ($st in $script:Stacks.Values) {
+        $k = @(Get-AbsKept $st.Name)
+        if (@($k | Where-Object { $_ -in $present }).Count) { Set-AbsKept $st.Name @($k | Where-Object { $_ -notin $present }) }
+    }
+    $script:S.InMemory.Remove('stack-cache') | Out-Null
     $d = Invoke-AbsRest -Method DELETE -Path (Get-AbsDeploymentPath $Item) -Wait
     if ($d.Status -lt 300) { Add-AbsRemoved 'deployment' $Item.deployment }
     $res = if ($failed) { 'failed' } else { 'changed' }
@@ -290,9 +306,10 @@ function Show-AbsStackDiff {
     $gone = @($held | Where-Object { $_ -and ($_.ToLowerInvariant() -notin $keep) })
     $s = $script:S.Settings
     $last = if ($cur -and $cur.properties.PSObject.Properties['detachedResources']) { @($cur.properties.detachedResources | ForEach-Object id) } else { @() }
-    $before = @(@($s.install.kept) + $last | Where-Object { $_ -and ($_.ToLowerInvariant() -notin $keep) })
+    $before = @(@(Get-AbsKept $Stack.Name) + $last | Where-Object { $_ -and ($_.ToLowerInvariant() -notin $keep) })
     $kept = @(@($before + $gone) | Select-Object -Unique | Where-Object { Get-AbsArm "$_`?api-version=$(Get-AbsApiVersion (Get-AbsResourceType $_))" })
-    $s.install.kept = @($kept)
+    # Saved to install.keptByStack only once the deployment succeeds (Install-AbsTemplateItem), never on a preview.
+    $script:S.InMemory["kept-pending:$($Stack.Name)"] = @($kept)
     if (-not $cur) { Write-AbsInfo "Stack $($Stack.Name) is new." }
     if (-not $kept.Count) { Write-AbsOk "Stack $($Stack.Name): nothing deployed is left unselected."; return }
     Show-AbsPlan @($kept | ForEach-Object { 'Kept   ' + ($_ -replace '^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/', '') }) "Deployed but no longer selected: $($kept.Count) item(s) kept; use Remove to delete them"
@@ -319,6 +336,7 @@ function Remove-AbsStacks {
         $r = Invoke-AbsBusy "Removing stack $($pair[1])" { Invoke-AbsRest -Method DELETE -Path $path -Wait }
         if ($r.Status -lt 300 -or $r.Status -eq 404) { Add-AbsRemoved 'deployment-stack' $pair[1]; Write-AbsOk "Stack $($pair[1]) removed ($($pair[2]))" } else { $ok = $false; Write-AbsFail "Stack $($pair[1]): $($r.Status) $($r.Text)" }
     }
+    $script:S.InMemory.Remove('stack-cache') | Out-Null
     Add-AbsStep 'intake' 'stacks' 'remove' $(if ($ok) { 'changed' } else { 'failed' }) 'content stack deleted, data stack detached'
     if ($Tables) { [void](Remove-AbsTables) }
     return $ok
@@ -371,7 +389,7 @@ function Test-AbsPrerequisites {
         $scope = Get-AbsRgPath
         $perm = Get-AbsArm "$scope/providers/Microsoft.Authorization/permissions?api-version=2022-04-01"
         $can = $false
-        foreach ($x in @($perm.value)) {
+        foreach ($x in @(Get-AbsList $perm)) {
             $acts = @($x.actions); $not = @($x.notActions)
             if (($acts -contains '*' -or $acts -contains 'Microsoft.Authorization/*' -or $acts -contains 'Microsoft.Authorization/roleAssignments/write' -or $acts -contains 'Microsoft.Authorization/roleAssignments/*') -and
                 -not ($not -contains 'Microsoft.Authorization/*/Write' -or $not -contains 'Microsoft.Authorization/roleAssignments/write')) { $can = $true }
@@ -394,11 +412,11 @@ function Test-AbsDeletedVault {
     $live = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.KeyVault/vaults/$name`?api-version=2023-07-01"
     if ($live) { return $true }
     $del = Get-AbsArm "/subscriptions/$($script:S.Account.SubscriptionId)/providers/Microsoft.KeyVault/deletedVaults?api-version=2023-07-01"
-    $hit = @($del.value) | Where-Object { $_.name -eq $name } | Select-Object -First 1
+    $hit = @(Get-AbsList $del) | Where-Object { $_.name -eq $name } | Select-Object -First 1
     if (-not $hit) { return $true }
     Write-AbsCheck "Key Vault $name was deleted on $($hit.properties.deletionDate) and is held until $($hit.properties.scheduledPurgeDate): its name cannot be reused before then."
     $pick = Select-AbsOne 'What to do' @([pscustomobject]@{ value = 'recover'; label = "Recover $name (its role assignments are not restored; this tool grants them again)" },
-        [pscustomobject]@{ value = 'rename'; label = 'Use a new name' }, [pscustomobject]@{ value = 'stop'; label = 'Stop here' }) 1
+        [pscustomobject]@{ value = 'rename'; label = 'Use a new name' }, [pscustomobject]@{ value = 'stop'; label = 'Stop here' }) 1 -BackValue 'stop'
     switch ($pick) {
         'recover' {
             if (-not (Confirm-AbsChange "recover Key Vault $name")) { return $false }
@@ -413,20 +431,69 @@ function Test-AbsDeletedVault {
 }
 
 function Get-AbsStackHeld {
-    # An item installed through the content stack has no deployment record of its own: its resources are the ones the stack
-    # holds, or let go on an earlier run (install.kept), whose name appears in the item's own template. The content stack is
-    # named abstract-sentinel-content-stack: its deployment must not share a name with the template's nested content module.
+    # An item installed through a stack has no deployment record of its own: its resources are the ones either stack holds,
+    # or let go on an earlier run (install.keptByStack), found by name in the item's template, or by type and display name
+    # for a resource named by a GUID. The content stack is named abstract-sentinel-content-stack: its deployment must not share a name with the template's nested content module.
     [CmdletBinding()]
     [OutputType([string[]])]
     param([object]$Item)
     if (-not $Item.PSObject.Properties['template'] -or -not $Item.template) { return @() }
-    $stk = Get-AbsStack 'abstract-sentinel-content-stack'
     $held = @()
-    if ($stk) {
-        foreach ($k in 'resources', 'detachedResources') { if ($stk.properties.PSObject.Properties[$k]) { $held += @($stk.properties.$k | ForEach-Object id) } }
+    foreach ($st in $script:Stacks.Values) {
+        $stk = Get-AbsStackCached $st.Name
+        if ($stk) { foreach ($k in 'resources', 'detachedResources') { if ($stk.properties.PSObject.Properties[$k]) { $held += @($stk.properties.$k | ForEach-Object id) } } }
+        $held += @(Get-AbsKept $st.Name)
     }
-    $held += @($script:S.Settings.install.kept)
+    $held = @($held | Where-Object { $_ } | Select-Object -Unique)
     if (-not $held.Count) { return @() }
     $text = Get-Content -LiteralPath (Get-AbsTemplateFile $Item) -Raw
-    return @($held | Where-Object { $_ -and $text.Contains(($_ -split '/')[-1]) } | Select-Object -Unique)
+    $out = @()
+    foreach ($id in $held) {
+        $leaf = ($id -split '/')[-1]
+        if ($text.Contains($leaf)) { $out += $id; continue }
+        # A resource named by a guid (an analytics rule, a workbook, an automation rule): the name is computed in the
+        # template, so the resource is matched by its type and display name instead.
+        $type = Get-AbsResourceType $id
+        if ($leaf -notmatch '^[0-9a-fA-F-]{36}$' -or -not $text.Contains(($type -split '/')[-1])) { continue }
+        $r = Get-AbsArmCached "$id`?api-version=$(Get-AbsApiVersion $type)"
+        $dn = if ($r -and $r.PSObject.Properties['properties'] -and $r.properties -and $r.properties.PSObject.Properties['displayName']) { [string]$r.properties.displayName } else { '' }
+        if ($dn -and $text.Contains($dn)) { $out += $id }
+    }
+    return @($out)
+}
+function Get-AbsStackCached([string]$Name) {
+    # One read of each stack per run of status checks; cleared after a stack deployment or removal.
+    if (-not $script:S.InMemory.ContainsKey('stack-cache')) { $script:S.InMemory['stack-cache'] = @{} }
+    $c = $script:S.InMemory['stack-cache']
+    if (-not $c.ContainsKey("stack:$Name")) { $c["stack:$Name"] = Get-AbsStack $Name }
+    return $c["stack:$Name"]
+}
+function Get-AbsArmCached([string]$Path) {
+    if (-not $script:S.InMemory.ContainsKey('stack-cache')) { $script:S.InMemory['stack-cache'] = @{} }
+    $c = $script:S.InMemory['stack-cache']
+    if (-not $c.ContainsKey($Path)) { $c[$Path] = Get-AbsArm $Path }
+    return $c[$Path]
+}
+$script:DataStackTypes = @('Microsoft.Insights/dataCollectionRules', 'Microsoft.Insights/dataCollectionEndpoints', 'Microsoft.OperationalInsights/workspaces/tables', 'Microsoft.OperationalInsights/workspaces')
+function Get-AbsKept([string]$Stack) {
+    # What a stack let go on an earlier run, per stack (install.keptByStack). A file from before the split has one list
+    # (install.kept); its entries are given to the data or the content stack by resource type.
+    $i = $script:S.Settings.install
+    $out = @()
+    if ($i.Contains('keptByStack') -and $i.keptByStack -is [System.Collections.IDictionary] -and $i.keptByStack.Contains($Stack)) { $out += @($i.keptByStack[$Stack]) }
+    if ($i.Contains('kept')) {
+        $dataStack = $script:Stacks['intake'].Name
+        foreach ($id in @($i.kept)) { if ($id -and (((Get-AbsResourceType $id) -in $script:DataStackTypes) -eq ($Stack -eq $dataStack))) { $out += $id } }
+    }
+    return @($out | Where-Object { $_ } | Select-Object -Unique)
+}
+function Set-AbsKept([string]$Stack, [object[]]$Ids) {
+    $i = $script:S.Settings.install
+    if (-not ($i.Contains('keptByStack') -and $i.keptByStack -is [System.Collections.IDictionary])) { $i['keptByStack'] = [ordered]@{} }
+    $i.keptByStack[$Stack] = @($Ids | Where-Object { $_ })
+    if ($i.Contains('kept')) {
+        # the legacy list keeps only what belongs to the other stack until that stack runs too
+        $dataStack = $script:Stacks['intake'].Name
+        $i.kept = @(@($i.kept) | Where-Object { $_ -and (((Get-AbsResourceType $_) -in $script:DataStackTypes) -ne ($Stack -eq $dataStack)) })
+    }
 }

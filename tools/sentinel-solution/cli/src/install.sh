@@ -37,10 +37,14 @@ BASE="${ABSTRACT_SENTINEL_BASE:-$RAW_HOST$RAW_PATH}"
 BASE="${BASE%/}"
 # A web address must be https (a local folder is fine): the files are checked against the manifest, which comes from the same
 # place, so the transport is what keeps them from being changed on the way.
+# No user part (http://localhost@elsewhere) and no spaces; plain http only to this machine, with an optional port.
+LOCAL_HTTP='^http://(127\.0\.0\.1|localhost)(:[0-9]{1,5})?(/|$)'
 case "$BASE" in
+  *@*|*[[:space:]]*) printf 'abstract-sentinel: ABSTRACT_SENTINEL_BASE must not hold @ or spaces\n' >&2; exit 2 ;;
   https://*|/*|./*|../*) ;;
-  http://127.0.0.1[:/]*|http://localhost[:/]*) ;;   # a local test server only
-  *) printf 'abstract-sentinel: ABSTRACT_SENTINEL_BASE must be https:// or a folder (got %s)\n' "$BASE" >&2; exit 2 ;;
+  *) if ! [[ "$BASE" =~ $LOCAL_HTTP ]]; then
+       printf 'abstract-sentinel: ABSTRACT_SENTINEL_BASE must be https:// or a folder (got %s)\n' "$BASE" >&2; exit 2
+     fi ;;
 esac
 
 say() { printf '%s\n' "$*" >&2; }

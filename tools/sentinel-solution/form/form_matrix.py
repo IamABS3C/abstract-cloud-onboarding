@@ -137,7 +137,8 @@ add('c09-main-vendors-no-families', 'All 9 main-capable vendors, no families, AS
 # ASIM
 add('c10-asim-store-once', 'ASIM on, all schemas, store-once on', {'basics.choice': 'dataplane-content', 'asim.on_asim.enableAsim': True,
     'collection.on_collection.fallbackTable': 'whenNeeded'})
-add('c11-asim-no-store-once', 'ASIM on, store-once off', {'basics.choice': 'dataplane-content', 'asim.on_asim.enableAsim': True})
+add('c11-asim-no-store-once', 'ASIM on, store-once off (fallback table always)', {'basics.choice': 'dataplane-content', 'asim.on_asim.enableAsim': True,
+    'collection.on_collection.fallbackTable': 'always'})
 add('c12-store-once-no-asim', 'Store-once on, ASIM off, vendors okta + csl-cef', {'basics.choice': 'dataplane-content',
     'collection.on_collection.fallbackTable': 'whenNeeded', 'vendors.on_vendors.nativeVendors': ['okta', 'csl-cef']})
 # lake

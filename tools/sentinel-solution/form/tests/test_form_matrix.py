@@ -309,3 +309,10 @@ def test_d14_existing_vault_without_template_deployment_is_blocked():
     template deployment access is off. The form stops there, and lets the same vault through once it is on (c18)."""
     assert run(NEW, "d14-kv-existing-no-template-deployment")[1]
     assert not run(NEW, "c18-kv-existing")[1]
+
+
+def test_store_once_off_is_its_own_case():
+    """Review finding 12: once the fallback table defaulted to When needed, c11 (store-once off) sent what c10 sends."""
+    vals = lambda n: dict(M.defaults(), **json.loads(json.dumps(M.C[n][1])))
+    assert vals("c11-asim-no-store-once")["collection.on_collection.fallbackTable"] == "always"
+    assert vals("c10-asim-store-once") != vals("c11-asim-no-store-once")

@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "14763232333383847473"
+      "templateHash": "4291008369079287225"
     }
   },
   "parameters": {
@@ -4064,7 +4064,8 @@
     "checkedFamilyFlows": "[if(not(empty(variables('oversizedFamilies'))), fail(format('A lane family rule would have more than 20 dataflows: {0}.', string(variables('oversizedFamilies')))), variables('familyFlows'))]",
     "streamColumns": "[variables('$fxv#5').streamColumns]",
     "parserReadsAsim": "[and(and(parameters('enableAsim'), not(equals(variables('effectiveFallback'), 'always'))), greater(variables('asimFlowCount'), 0))]",
-    "parserNativeVendors": "[union(if(and(not(equals(variables('effectiveFallback'), 'always')), or(parameters('excludeNativeVendorsFromAsim'), not(empty(parameters('fallbackTable'))))), map(variables('mainNative'), lambda('vendor', lambdaVariables('vendor').name)), createArray()), map(variables('familyNative'), lambda('vendor', lambdaVariables('vendor').name)))]",
+    "familyCopiedToFallback": "[and(not(empty(parameters('fallbackTable'))), equals(variables('effectiveFallback'), 'always'))]",
+    "parserNativeVendors": "[union(if(and(not(equals(variables('effectiveFallback'), 'always')), or(parameters('excludeNativeVendorsFromAsim'), not(empty(parameters('fallbackTable'))))), map(variables('mainNative'), lambda('vendor', lambdaVariables('vendor').name)), createArray()), if(variables('familyCopiedToFallback'), createArray(), map(variables('familyNative'), lambda('vendor', lambdaVariables('vendor').name))))]",
     "noWorkspaceTarget": "[and(not(parameters('deployDataPlane')), or(parameters('createWorkspace'), empty(parameters('workspaceName'))))]",
     "workspaceLocation": "[if(parameters('createWorkspace'), parameters('location'), if(empty(parameters('existingWorkspaceLocation')), parameters('location'), parameters('existingWorkspaceLocation')))]",
     "storeApiKey": "[not(equals(parameters('keyVaultMode'), 'None'))]",

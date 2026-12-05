@@ -52,18 +52,18 @@ function Get-AbsKindList {
     switch ($k['Source']) {
         'tenants' {
             $r = Get-AbsArm '/tenants?api-version=2022-12-01'
-            return , @(@($r.value) | ForEach-Object { [pscustomobject]@{ name = $(if ($_.PSObject.Properties['displayName']) { $_.displayName } else { $_.tenantId }); id = $_.tenantId; location = ''; resourceGroup = ''; label = "$(if ($_.PSObject.Properties['displayName']) { $_.displayName } else { '' }) ($($_.tenantId))" } })
+            return , @(@(Get-AbsList $r) | ForEach-Object { [pscustomobject]@{ name = $(if ($_.PSObject.Properties['displayName']) { $_.displayName } else { $_.tenantId }); id = $_.tenantId; location = ''; resourceGroup = ''; label = "$(if ($_.PSObject.Properties['displayName']) { $_.displayName } else { '' }) ($($_.tenantId))" } })
         }
         'subscriptions' {
             return , @(Get-AbsSubscriptionList | ForEach-Object { [pscustomobject]@{ name = $_.Name; id = $_.Id; location = ''; resourceGroup = ''; label = "$($_.Name) ($($_.Id))" } })
         }
         'graph-apps' {
             $r = Invoke-AbsRest -Method GET -Path '/v1.0/applications?$top=100&$select=id,appId,displayName,tags' -Resource graph
-            return , @(@($r.Json.value) | ForEach-Object { [pscustomobject]@{ name = $_.displayName; id = $_.appId; location = ''; resourceGroup = ''; objectId = $_.id; tags = $_.tags; label = "$($_.displayName) (app $($_.appId))" } })
+            return , @(@(Get-AbsList $r.Json) | ForEach-Object { [pscustomobject]@{ name = $_.displayName; id = $_.appId; location = ''; resourceGroup = ''; objectId = $_.id; tags = $_.tags; label = "$($_.displayName) (app $($_.appId))" } })
         }
         'graph-sps' {
             $r = Invoke-AbsRest -Method GET -Path "/v1.0/servicePrincipals?`$top=100&`$filter=servicePrincipalType eq 'Application'&`$select=id,appId,displayName,tags" -Resource graph
-            return , @(@($r.Json.value) | ForEach-Object { [pscustomobject]@{ name = $_.displayName; id = $_.id; location = ''; resourceGroup = ''; appId = $_.appId; tags = $_.tags; label = "$($_.displayName) (object $($_.id))" } })
+            return , @(@(Get-AbsList $r.Json) | ForEach-Object { [pscustomobject]@{ name = $_.displayName; id = $_.id; location = ''; resourceGroup = ''; appId = $_.appId; tags = $_.tags; label = "$($_.displayName) (object $($_.id))" } })
         }
     }
     $rows = Invoke-AbsGraphQuery (Get-AbsKindQuery -Kind $Kind -ResourceGroup $ResourceGroup)
@@ -80,7 +80,7 @@ function Get-AbsRegionList {
     $sub = $script:S.Account.SubscriptionId
     $all = Get-AbsArm "/subscriptions/$sub/locations?api-version=2022-12-01"
     $names = @{}
-    foreach ($l in @($all.value)) { if ($l.metadata.regionType -eq 'Physical') { $names[$l.displayName] = $l.name } }
+    foreach ($l in @(Get-AbsList $all)) { if ($l.metadata.regionType -eq 'Physical') { $names[$l.displayName] = $l.name } }
     if ($ResourceType -eq 'workspace') {
         $r = Get-AbsWorkspaceRegion
         if ($r) { return , @($r) }
@@ -132,7 +132,7 @@ function Show-AbsResourceView {
     $rows = [ordered]@{ Kind = $k.Label; Name = $Resource.name; Id = $Resource.id }
     if ($Resource.resourceGroup) { $rows['Resource group'] = $Resource.resourceGroup }
     if ($Resource.location) { $rows['Region'] = $Resource.location }
-    $tagged = $Resource.tags -and $Resource.tags.PSObject.Properties[$script:TagKey]
+    $tagged = [bool]($Resource.PSObject.Properties['tags'] -and $Resource.tags -and $Resource.tags.PSObject.Properties[$script:TagKey])
     $rows['Made by this tool'] = $(if ($tagged) { 'yes' } else { 'no' })
     if ($Kind -notin 'tenant', 'subscription', 'app', 'service-principal' -and $Resource.id -match '^/subscriptions/') {
         $full = Get-AbsArm "$($Resource.id)?api-version=$(Get-AbsApiVersion (Get-AbsResourceType $Resource.id))"
@@ -154,7 +154,7 @@ function Remove-AbsPickedResource {
         Write-AbsCheck "$($deps.Count) item(s) depend on it, and stop working or go with it:"
         Write-AbsTable -Rows @($deps | Select-Object -First 25) -Columns 'name', 'type', 'why'
     } else { Write-AbsOk 'Nothing found that depends on it.' }
-    $tagged = $Resource.tags -and $Resource.tags.PSObject.Properties[$script:TagKey]
+    $tagged = [bool]($Resource.PSObject.Properties['tags'] -and $Resource.tags -and $Resource.tags.PSObject.Properties[$script:TagKey])
     if (-not $tagged) { Write-AbsCheck 'This tool did not make it.' }
     if ($script:S.NonInteractive -or $script:S.WhatIf) { return (Confirm-AbsChange "delete $($k.Label) $($Resource.name)") }
     $typed = Read-AbsValue "Type its name ($($Resource.name)) to delete it, or press Enter to keep it" ''
@@ -165,7 +165,9 @@ function Remove-AbsPickedResource {
         return [bool](Invoke-AbsWithSettings -Kind $Kind -Resource $Resource -Script { & $script:RestHandlers[$k['Item']][2] })
     }
     if (-not $PSCmdlet.ShouldProcess($Resource.id, 'delete')) { return $false }
-    $r = Invoke-AbsRest -Method DELETE -Path "$($Resource.id)?api-version=$(Get-AbsApiVersion (Get-AbsResourceType $Resource.id))" -Wait
+    # A service principal is a Microsoft Graph object (its id is a bare object id), never an ARM resource.
+    $r = if ($Kind -eq 'service-principal') { Invoke-AbsRest -Method DELETE -Path "/v1.0/servicePrincipals/$($Resource.id)" -Resource graph }
+    else { Invoke-AbsRest -Method DELETE -Path "$($Resource.id)?api-version=$(Get-AbsApiVersion (Get-AbsResourceType $Resource.id))" -Wait }
     if ($r.Status -in 200, 202, 204) { Add-AbsRemoved $Kind $Resource.id; Write-AbsOk "Deleted $($Resource.name)"; Add-AbsStep 'browse' $Kind 'delete' 'changed' $Resource.id; return $true }
     Write-AbsFail "Azure refused the delete ($($r.Status)): $($r.Text)"; Add-AbsStep 'browse' $Kind 'delete' 'failed' $r.Text
     return $false
@@ -174,6 +176,8 @@ function Invoke-AbsWithSettings {
     # Run a handler of this tool against the picked resource: the settings point at it for the call.
     [CmdletBinding()]
     param([string]$Kind, [object]$Resource, [scriptblock]$Script)
+    # The settings are put back afterwards, so a deleted resource is not left in them (nor saved).
+    $snapshot = $script:S.Settings | ConvertTo-Json -Depth 20 -Compress
     $s = $script:S.Settings
     switch ($Kind) {
         'resource-group' { $s.resourceGroup = $Resource.name }
@@ -183,7 +187,8 @@ function Invoke-AbsWithSettings {
         'app' { $s.identity.clientId = $Resource.id }
         'sentinel' { $s.resourceGroup = $Resource.resourceGroup; $s.workspace.name = ($Resource.name -replace '^SecurityInsights\((.*)\)$', '$1') }
     }
-    return (& $Script)
+    try { return (& $Script) }
+    finally { $script:S.Settings = ConvertTo-AbsOrdered ($snapshot | ConvertFrom-Json -Depth 20) }
 }
 function Use-AbsPickedResource {
     # "Use this": the settings now name the picked resource.
@@ -215,13 +220,16 @@ function New-AbsPickedResource {
     $s = $script:S.Settings
     switch ($Kind) {
         'resource-group' {
-            $s.resourceGroup = Read-AbsValue 'Name of the new resource group' 'abstract-sentinel' '^[-\w\._\(\)]{1,90}$' 'Use up to 90 letters, digits, - _ . ( )'
-            $s.location = Select-AbsRegion -ResourceType 'Microsoft.Resources/resourceGroups'
+            $name = Read-AbsValue 'Name of the new resource group' 'abstract-sentinel' '^[-\w\._\(\)]{1,90}$' 'Use up to 90 letters, digits, - _ . ( )'
+            $loc = Select-AbsRegion -ResourceType 'Microsoft.Resources/resourceGroups'
+            if (-not $loc) { Write-AbsInfo 'Back: nothing created, the settings are unchanged.'; return $null }
+            $s.resourceGroup = $name; $s.location = $loc
         }
         'workspace' {
-            $s.workspace.name = Read-AbsValue 'Name of the new workspace' 'abstract-sentinel-ws' '^[A-Za-z0-9][A-Za-z0-9-]{2,61}[A-Za-z0-9]$' 'Use 4 to 63 letters, digits and hyphens.'
-            $s.location = Select-AbsRegion -ResourceType 'Microsoft.OperationalInsights/workspaces'
-            $s.workspace.create = $true
+            $name = Read-AbsValue 'Name of the new workspace' 'abstract-sentinel-ws' '^[A-Za-z0-9][A-Za-z0-9-]{2,61}[A-Za-z0-9]$' 'Use 4 to 63 letters, digits and hyphens.'
+            $loc = Select-AbsRegion -ResourceType 'Microsoft.OperationalInsights/workspaces'
+            if (-not $loc) { Write-AbsInfo 'Back: nothing created, the settings are unchanged.'; return $null }
+            $s.workspace.name = $name; $s.location = $loc; $s.workspace.create = $true
         }
         'keyvault' { $s.keyVault.name = Read-AbsValue 'Name of the new Key Vault' ("abskv-" + ([guid]::NewGuid().ToString('n').Substring(0, 8))) '^[A-Za-z][A-Za-z0-9-]{1,22}[A-Za-z0-9]$' 'Use 3 to 24 letters, digits and hyphens, starting with a letter.' }
         'managed-identity' { $s.identity.managedIdentityName = Read-AbsValue 'Name of the new managed identity' 'abstract-sentinel-identity' '^[A-Za-z0-9][A-Za-z0-9_-]{2,127}$' 'Use 3 to 128 letters, digits, - and _.' }
@@ -229,6 +237,7 @@ function New-AbsPickedResource {
         'event-hub' {
             $name = Read-AbsValue 'Name of the new Event Hubs namespace' ("abs-eh-" + ([guid]::NewGuid().ToString('n').Substring(0, 8))) '^[A-Za-z][A-Za-z0-9-]{4,48}[A-Za-z0-9]$' 'Use 6 to 50 letters, digits and hyphens, starting with a letter.'
             $loc = Select-AbsRegion -ResourceType 'Microsoft.EventHub/namespaces'
+            if (-not $loc) { Write-AbsInfo 'Back: nothing created.'; return $null }
             if (-not (Initialize-AbsResourceGroup)) { return $null }
             $id = "$(Get-AbsRgPath)/providers/Microsoft.EventHub/namespaces/$name"
             Show-AbsPlan @("Create Event Hubs namespace $name (Standard, 1 throughput unit) in $loc")

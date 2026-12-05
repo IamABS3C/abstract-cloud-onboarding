@@ -52,6 +52,8 @@ function Get-AbsDiscoveryReport {
     if ($got) { Write-AbsInfo "Open $dir/report.html in a browser. In Cloud Shell: download $dir/report.html" }
     return [bool]$got
 }
+$script:DiscoveryTypes = @('Microsoft.ManagedIdentity/userAssignedIdentities', 'Microsoft.Resources/deploymentScripts',
+    'Microsoft.Storage/storageAccounts', 'Microsoft.Insights/workbooks', 'Microsoft.ContainerInstance/containerGroups')
 function Remove-AbsDiscoveryAzure {
     # What teardown.sh did. Deleting the group alone would leave the identity's role assignments on the workspace's group
     # and subscription, and its modules' deployment records there.
@@ -62,18 +64,26 @@ function Remove-AbsDiscoveryAzure {
     $sub = $script:S.Account.SubscriptionId
     $res = Get-AbsArm "$(Get-AbsRgPath)/resources?api-version=2021-04-01"
     if (-not $res) { Write-AbsOk "Resource group $rg does not exist; nothing to remove."; return $true }
-    $ids = @(@($res.value) | Where-Object { $_.type -eq 'Microsoft.ManagedIdentity/userAssignedIdentities' -and $_.name -like 'abstract-sentinel-discovery-*' })
-    if (@($res.value) | Where-Object { $_.type -like 'Microsoft.OperationalInsights/workspaces' }) {
-        Write-AbsFail "$rg holds a Log Analytics workspace: discovery remove deletes the whole group, so it refuses a group with a workspace in it."
-        Add-AbsStep 'discovery' 'remove' 'remove' 'failed' 'workspace in the group'; return $false
+    if ($rg -in @(Get-AbsProtectedGroups)) {
+        Write-AbsFail "$rg is read-only for this tool (ABSTRACT_SENTINEL_PROTECTED_GROUPS)."
+        Add-AbsStep 'discovery' 'remove' 'remove' 'failed' 'protected group'; return $false
     }
-    $plan = @(@($res.value) | ForEach-Object { "Delete  $($_.type)/$($_.name) (with the group)" })
+    $ids = @(@(Get-AbsList $res) | Where-Object { $_.type -eq 'Microsoft.ManagedIdentity/userAssignedIdentities' -and $_.name -like 'abstract-sentinel-discovery-*' })
+    # discovery remove deletes the whole group, so the group must be a Discovery group: a discovery identity in it, and
+    # nothing in it that the Discovery template does not create (its deployment scripts add a container group and storage).
+    $other = @(@(Get-AbsList $res) | Where-Object { $_.type -notin $script:DiscoveryTypes })
+    if (-not $ids -or $other) {
+        $why = if (-not $ids) { 'it has no abstract-sentinel-discovery identity' } else { 'it also holds ' + ((@($other | ForEach-Object { "$($_.type)/$($_.name)" }) | Select-Object -First 5) -join ', ') }
+        Write-AbsFail "$rg is not a Discovery group ($why): discovery remove deletes the whole group, so it refuses this one."
+        Add-AbsStep 'discovery' 'remove' 'remove' 'failed' "not a Discovery group: $why"; return $false
+    }
+    $plan = @(@(Get-AbsList $res) | ForEach-Object { "Delete  $($_.type)/$($_.name) (with the group)" })
     $work = @()
     foreach ($i in $ids) {
         $full = Get-AbsArm "$($i.id)?api-version=2023-01-31"
         $principal = [string]$full.properties.principalId; $suffix = ($i.name -split '-')[-1]
         $ra = Invoke-AbsRest -Method GET -Path "/subscriptions/$sub/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&`$filter=principalId%20eq%20'$principal'"
-        foreach ($a in @($ra.Json.value)) {
+        foreach ($a in @(Get-AbsList $ra.Json)) {
             $plan += "Delete  role assignment of $($i.name) on $($a.properties.scope)"
             $work += [pscustomobject]@{ kind = 'role'; id = $a.id }
             if ($a.properties.scope -match '(?i)^/subscriptions/([^/]+)/resourcegroups/([^/]+)$') { $work += [pscustomobject]@{ kind = 'record'; id = "/subscriptions/$($Matches[1])/resourceGroups/$($Matches[2])/providers/Microsoft.Resources/deployments/sentinel-discovery-roles-$suffix" } }

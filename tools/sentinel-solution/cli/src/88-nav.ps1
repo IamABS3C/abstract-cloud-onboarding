@@ -23,7 +23,8 @@ function Get-AbsBreadcrumb {
     [OutputType([string])]
     param()
     $sep = if ([Console]::OutputEncoding.WebName -match 'utf') { ' ' + [char]0x203A + ' ' } else { ' > ' }
-    return (@('Main menu') + @($script:S.Nav | Select-Object -Skip 1)) -join $sep
+    # The stack starts at Main menu when the menu opened it; a command (browse) starts it at its own screen.
+    return (@('Main menu') + @($script:S.Nav | Where-Object { $_ -ne 'Main menu' })) -join $sep
 }
 function Show-AbsStatusBar {
     # One line: who is signed in, the subscription and the workspace, then the breadcrumb.

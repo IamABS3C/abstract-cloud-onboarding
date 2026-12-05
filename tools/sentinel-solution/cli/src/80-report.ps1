@@ -14,14 +14,14 @@ function Start-AbsRunLog {
     $stamp = $script:S.Started.ToString('yyyyMMddTHHmmssZ')
     $p = Join-Path (Get-AbsReportDir) "abstract-sentinel-$stamp.log"
     if (-not $PSCmdlet.ShouldProcess($p, 'create log')) { return }
-    New-Item -ItemType File -Path $p -Force | Out-Null
-    if (-not $IsWindows) { & chmod 600 $p }
+    [void](New-AbsPrivateFile -Path $p)
     $script:S.LogPath = $p
     Write-AbsLog "start abstract-sentinel $script:AbsVersion engine=$($script:S.Engine) command=$($script:S.Command) base=$($script:S.ManifestSource)"
     if ($script:S.Transcript) {
         # The transcript is written to a private temporary file and copied into the report folder, redacted, at the end.
-        $script:S.TranscriptPath = Join-Path ([IO.Path]::GetTempPath()) ("abs-transcript-" + [guid]::NewGuid().ToString('n') + '.txt')
-        try { Start-Transcript -LiteralPath $script:S.TranscriptPath -UseMinimalHeader -ErrorAction Stop | Out-Null } catch { Write-AbsLog "no transcript: $($_.Exception.Message)"; $script:S.TranscriptPath = '' }
+        # Created private (600) first, then appended to, so it is never readable by others, not even for a moment.
+        $script:S.TranscriptPath = New-AbsPrivateFile -Path (Join-Path ([IO.Path]::GetTempPath()) ("abs-transcript-" + [guid]::NewGuid().ToString('n') + '.txt'))
+        try { Start-Transcript -LiteralPath $script:S.TranscriptPath -Append -UseMinimalHeader -ErrorAction Stop | Out-Null } catch { Write-AbsLog "no transcript: $($_.Exception.Message)"; $script:S.TranscriptPath = '' }
     }
 }
 function ConvertTo-AbsHtml([AllowEmptyString()][string]$Text) { [System.Net.WebUtility]::HtmlEncode($Text) }
@@ -55,7 +55,7 @@ function Complete-AbsRun {
     $rec['modulesInstalled'] = @($script:S.Installed)
     if ($script:S.TranscriptPath -and (Test-Path -LiteralPath $script:S.TranscriptPath)) {
         try { Stop-Transcript | Out-Null } catch { Write-AbsLog 'transcript already stopped' }
-        $tp = Join-Path $dir "abstract-sentinel-$stamp.transcript.txt"
+        $tp = New-AbsPrivateFile -Path (Join-Path $dir "abstract-sentinel-$stamp.transcript.txt")
         Set-Content -LiteralPath $tp -Value (Protect-AbsText (Get-Content -LiteralPath $script:S.TranscriptPath -Raw)) -Encoding utf8
         Remove-Item -LiteralPath $script:S.TranscriptPath -Force -ErrorAction SilentlyContinue
         if (-not $IsWindows) { & chmod 600 $tp }
@@ -64,6 +64,7 @@ function Complete-AbsRun {
     $jsonPath = Join-Path $dir "abstract-sentinel-$stamp.json"
     $htmlPath = Join-Path $dir "abstract-sentinel-$stamp.html"
     if (-not $PSCmdlet.ShouldProcess($jsonPath, 'write run record')) { return $null }
+    foreach ($p in $jsonPath, $htmlPath) { [void](New-AbsPrivateFile -Path $p) }
     Set-Content -LiteralPath $jsonPath -Value (Protect-AbsText ($rec | ConvertTo-Json -Depth 30)) -Encoding utf8
     Set-Content -LiteralPath $htmlPath -Value (Protect-AbsText (Get-AbsHtmlReport $rec)) -Encoding utf8
     foreach ($p in $jsonPath, $htmlPath) { if (-not $IsWindows) { & chmod 600 $p } }
@@ -165,8 +166,7 @@ function Export-AbsDiagnosticBundle {
     param()
     $dir = Get-AbsReportDir
     $stamp = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')
-    $work = Join-Path ([IO.Path]::GetTempPath()) "abs-bundle-$stamp"
-    New-Item -ItemType Directory -Path $work -Force | Out-Null
+    $work = New-AbsPrivateDir
     try {
         Get-ChildItem -LiteralPath $dir -File | Where-Object { $_.Name -like 'abstract-sentinel-*' -and $_.Extension -in '.log', '.json', '.html', '.txt' } | Copy-Item -Destination $work
         Set-Content -LiteralPath (Join-Path $work 'settings.json') -Value (Protect-AbsText ($script:S.Settings | ConvertTo-Json -Depth 20)) -Encoding utf8
@@ -175,22 +175,36 @@ function Export-AbsDiagnosticBundle {
         try {
             Connect-AbsAzure | Out-Null
             $list = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Resources/deployments?api-version=2021-04-01"
-            foreach ($d in @(@($list.value) | Where-Object { $_.name -like 'abstract-*' } | Select-Object -First 25)) {
+            foreach ($d in @(@(Get-AbsList $list) | Where-Object { $_.name -like 'abstract-*' } | Select-Object -First 25)) {
                 $ops = Get-AbsArm "$($d.id)/operations?api-version=2021-04-01"
                 $deps += [pscustomobject]@{ name = $d.name; state = $d.properties.provisioningState; timestamp = $d.properties.timestamp; correlationId = $d.properties.correlationId
                     error = $(if ($d.properties.PSObject.Properties['error']) { $d.properties.error } else { $null })
-                    operations = @(@($ops.value) | ForEach-Object { [pscustomobject]@{ state = $_.properties.provisioningState; resource = $(if ($_.properties.PSObject.Properties['targetResource'] -and $_.properties.targetResource) { $_.properties.targetResource.id } else { '' }); status = $_.properties.statusCode; message = $(if ($_.properties.PSObject.Properties['statusMessage']) { $_.properties.statusMessage } else { $null }); timestamp = $_.properties.timestamp; duration = $_.properties.duration } }) }
+                    operations = @(@(Get-AbsList $ops) | ForEach-Object { [pscustomobject]@{ state = $_.properties.provisioningState; resource = $(if ($_.properties.PSObject.Properties['targetResource'] -and $_.properties.targetResource) { $_.properties.targetResource.id } else { '' }); status = $_.properties.statusCode; message = $(if ($_.properties.PSObject.Properties['statusMessage']) { $_.properties.statusMessage } else { $null }); timestamp = $_.properties.timestamp; duration = $_.properties.duration } }) }
             }
             foreach ($n in 'abstract-sentinel-data', 'abstract-sentinel-content-stack') { $st = Get-AbsStack $n; if ($st) { $deps += [pscustomobject]@{ name = "stack $n"; state = $st.properties.provisioningState; resources = @($st.properties.resources).Count; deploymentId = $(if ($st.properties.PSObject.Properties['deploymentId']) { $st.properties.deploymentId } else { '' }) } } }
         } catch { Write-AbsLog "bundle: deployments not read: $($_.Exception.Message)" }
         Set-Content -LiteralPath (Join-Path $work 'deployments.json') -Value (Protect-AbsText ($deps | ConvertTo-Json -Depth 12)) -Encoding utf8
         $zip = Join-Path $dir "abstract-sentinel-diagnostics-$stamp.zip"
         if (-not $PSCmdlet.ShouldProcess($zip, 'write diagnostic bundle')) { return $null }
-        Compress-Archive -Path (Join-Path $work '*') -DestinationPath $zip -Force
-        if (-not $IsWindows) { & chmod 600 $zip }
+        # Zipped inside the private folder, made 600 there, then moved: never readable by others on its way.
+        $tmpZip = Join-Path $work 'bundle.zip'
+        Compress-Archive -Path (Join-Path $work '*') -DestinationPath $tmpZip -Force
+        if (-not $IsWindows) { & chmod 600 $tmpZip }
+        Move-Item -LiteralPath $tmpZip -Destination $zip -Force
         Write-AbsOk "Diagnostic bundle: $zip"
         if ($env:ACC_CLOUD -or $env:AZUREPS_HOST_ENVIRONMENT -like 'cloud-shell*') { Write-AbsInfo "In Cloud Shell, copy it to your computer with: download $zip" }
         Add-AbsStep 'diagnose' 'bundle' 'run' 'changed' $zip
         return $zip
     } finally { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+function Clear-AbsTranscript {
+    # A transcript still in the temporary folder (the run stopped before its record was written): stopped and deleted.
+    [CmdletBinding()]
+    param()
+    if ($script:S -and $script:S.TranscriptPath -and (Test-Path -LiteralPath $script:S.TranscriptPath)) {
+        try { Stop-Transcript | Out-Null } catch { Write-AbsLog 'transcript already stopped' }
+        Remove-Item -LiteralPath $script:S.TranscriptPath -Force -ErrorAction SilentlyContinue
+        $script:S.TranscriptPath = ''
+    }
 }
