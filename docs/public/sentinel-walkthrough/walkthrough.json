@@ -7330,8 +7330,8 @@
         "cli": "az deployment group create --template-file azuredeploy.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json, byte for byte (built from main.bicep)",
-      "sha256": "8c1fcd3b0905b1119b30e9b0d456db197e6daef4abb5fab17faf7fbebe2f8638",
-      "bytes": 1552247,
+      "sha256": "ca3082078bb81732f67bd2b3b5fd12d91f9492ed785e89acfc3a122f7831b98f",
+      "bytes": 1589629,
       "shell_placeholders": [],
       "used_by": [
         "get-template"
@@ -7756,8 +7756,8 @@
         "cli": "az rest --method put --url \"$RGP/Microsoft.Logic/workflows/Abstract-Enrich-Incident?api-version=2017-07-01\" --body @\"$(fill playbook-Abstract-Enrich-Incident.workflow.json)\""
       },
       "generated_from": "build_downloads()",
-      "sha256": "4ff4b57c7906782fcc3b801549dd05fab0bc4591e937badf385aaccc5e2cc727",
-      "bytes": 18527,
+      "sha256": "d30643a22c4de4484afd642adb441a47cf2688962184880e3c66e3a25e006051",
+      "bytes": 23620,
       "shell_placeholders": [
         "__ABSTRACT_VENDOR_ACCOUNT_ID__",
         "__KEY_VAULT_SECRET_URI__",
@@ -7795,8 +7795,8 @@
         "cli": "az rest --method put --url \"$RGP/Microsoft.Logic/workflows/Abstract-Tune-At-Source?api-version=2017-07-01\" --body @\"$(fill playbook-Abstract-Tune-At-Source.workflow.json)\""
       },
       "generated_from": "build_downloads()",
-      "sha256": "9e0cba4211d0929fb3e1356ded76a731d715b228c2c910793400da88d38c16f4",
-      "bytes": 26946,
+      "sha256": "c4e6f02c5860e5dfa32af932157deae06c07905206882d6cadedaf1ebf3d58b6",
+      "bytes": 30363,
       "shell_placeholders": [
         "__ABSTRACT_VENDOR_ACCOUNT_ID__",
         "__KEY_VAULT_SECRET_URI__",
@@ -7834,8 +7834,8 @@
         "cli": "az rest --method put --url \"$RGP/Microsoft.Logic/workflows/Abstract-Verdict?api-version=2017-07-01\" --body @\"$(fill playbook-Abstract-Verdict.workflow.json)\""
       },
       "generated_from": "build_downloads()",
-      "sha256": "24e9b009f6d7effe61c051e4c2afa8df1743fb863a36ba5782c9410c93b93254",
-      "bytes": 40144,
+      "sha256": "3dd37e8259d28973c1b54b78e626cbc9e07ee87299e5332c223745e5f9af2f34",
+      "bytes": 43245,
       "shell_placeholders": [
         "__ABSTRACT_VENDOR_ACCOUNT_ID__",
         "__KEY_VAULT_SECRET_URI__",

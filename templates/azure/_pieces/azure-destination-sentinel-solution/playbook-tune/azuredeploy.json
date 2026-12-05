@@ -803,9 +803,26 @@
                     }
                   },
                   "actions": {
+                    "Init_alerts": {
+                      "type": "InitializeVariable",
+                      "runAfter": {},
+                      "inputs": {
+                        "variables": [
+                          {
+                            "name": "Alerts",
+                            "type": "array",
+                            "value": "@coalesce(triggerBody()?['object']?['properties']?['Alerts'], createArray())"
+                          }
+                        ]
+                      }
+                    },
                     "Read_classification": {
                       "type": "Compose",
-                      "runAfter": {},
+                      "runAfter": {
+                        "Init_alerts": [
+                          "Succeeded"
+                        ]
+                      },
                       "inputs": "@coalesce(triggerBody()?['object']?['properties']?['classification'], '')"
                     },
                     "Is_false_positive": {
@@ -832,10 +849,89 @@
                         ]
                       },
                       "actions": {
+                        "Wait_for_alerts": {
+                          "type": "If",
+                          "runAfter": {},
+                          "expression": {
+                            "equals": [
+                              "@length(variables('Alerts'))",
+                              0
+                            ]
+                          },
+                          "actions": {
+                            "Read_alerts_again": {
+                              "type": "Until",
+                              "runAfter": {},
+                              "expression": "@greater(length(variables('Alerts')), 0)",
+                              "limit": {
+                                "count": 6,
+                                "timeout": "PT6M"
+                              },
+                              "actions": {
+                                "Delay_before_read": {
+                                  "type": "Wait",
+                                  "runAfter": {},
+                                  "inputs": {
+                                    "interval": {
+                                      "count": 20,
+                                      "unit": "Second"
+                                    }
+                                  }
+                                },
+                                "List_incident_alerts": {
+                                  "type": "Http",
+                                  "runAfter": {
+                                    "Delay_before_read": [
+                                      "Succeeded"
+                                    ]
+                                  },
+                                  "inputs": {
+                                    "method": "POST",
+                                    "uri": "@{concat('https://management.azure.com', triggerBody()?['object']?['id'], '/alerts?api-version=2024-03-01')}",
+                                    "authentication": {
+                                      "type": "ManagedServiceIdentity",
+                                      "audience": "https://management.azure.com/"
+                                    },
+                                    "retryPolicy": {
+                                      "type": "exponential",
+                                      "count": 3,
+                                      "interval": "PT10S",
+                                      "minimumInterval": "PT5S",
+                                      "maximumInterval": "PT2M"
+                                    }
+                                  }
+                                },
+                                "Set_alerts": {
+                                  "type": "SetVariable",
+                                  "runAfter": {
+                                    "List_incident_alerts": [
+                                      "Succeeded",
+                                      "Failed",
+                                      "TimedOut"
+                                    ]
+                                  },
+                                  "inputs": {
+                                    "name": "Alerts",
+                                    "value": "@coalesce(body('List_incident_alerts')?['value'], createArray())"
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "else": {
+                            "actions": {}
+                          }
+                        },
                         "Get_source_ip": {
                           "type": "Compose",
-                          "runAfter": {},
-                          "inputs": "@first(coalesce(json(string(coalesce(first(coalesce(triggerBody()?['object']?['properties']?['Alerts'], createArray()))?['properties']?['additionalData']?['Custom Details'], '{}')))?['SrcIpAddr'], createArray('')))"
+                          "runAfter": {
+                            "Wait_for_alerts": [
+                              "Succeeded",
+                              "Failed",
+                              "TimedOut"
+                            ]
+                          },
+                          "inputs": "@first(coalesce(json(string(coalesce(first(coalesce(variables('Alerts'), createArray()))?['properties']?['additionalData']?['Custom Details'], '{}')))?['SrcIpAddr'], createArray('')))"
                         },
                         "Abstract_key_configured": {
                           "type": "If",
@@ -1273,7 +1369,7 @@
                                       "path": "/Incidents/Comment",
                                       "body": {
                                         "incidentArmId": "@triggerBody()?['object']?['id']",
-                                        "message": "<p><b>Abstract Security - Tune at Source</b> ran (incident classified <b>@{outputs('Read_classification')}</b>), but found no <code>SrcIpAddr</code> custom detail to build a precise tuning filter. Map SrcIpAddr on the originating analytics rule, or tune in Abstract.</p>"
+                                        "message": "<p><b>Abstract Security - Tune at Source</b> ran (incident classified <b>@{outputs('Read_classification')}</b>), but found no <code>SrcIpAddr</code> custom detail to build a precise tuning filter. Map SrcIpAddr on the originating analytics rule, or tune in Abstract. The playbook read the incident's alerts again for about two minutes when it started with none; a rule that maps nothing still has nothing to read.</p>"
                                       },
                                       "retryPolicy": {
                                         "type": "exponential",
