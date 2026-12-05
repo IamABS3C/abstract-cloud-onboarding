@@ -340,6 +340,13 @@ function Read-AbsYesNo {
         Write-AbsFail 'Answer y or n.'
     }
 }
+function ConvertTo-AbsSearchLabel {
+    # Spectre's search highlight (StringExtensions.Highlight) unescapes [[ to [ before it re-parses the label as markup,
+    # so any label carrying a bracket throws "malformed markup tag" as soon as a letter is typed. A searchable list
+    # therefore shows brackets as parentheses; the pick is mapped back by position, never by label text.
+    param([string]$Label)
+    Get-SpectreEscapedText ($Label.Replace('[', '(').Replace(']', ')'))
+}
 function Select-AbsOne {
     [CmdletBinding()]
     param([string]$Question, [object[]]$Choices, [int]$Default = 1, [string]$BackValue = '')
@@ -348,11 +355,11 @@ function Select-AbsOne {
     if ($script:S.NonInteractive) { return $Choices[$Default - 1].value }
     $back = if ($BackValue) { $BackValue } else { $Choices[$Default - 1].value }
     if ($script:S.Spectre -and -not $script:S.Input.Count) {
-        $labels = @($Choices | ForEach-Object { Get-SpectreEscapedText $_.label }) + @('[[Back]]', '[[Main menu]]')
+        $labels = @($Choices | ForEach-Object { ConvertTo-AbsSearchLabel $_.label }) + @('(Back)', '(Main menu)')
         $pick = Read-SpectreSelection -Message (Get-SpectreEscapedText $Question) -Choices $labels -PageSize 20 -Color '#FF216B' -EnableSearch
-        if ($pick -eq '[[Back]]' -or $pick -eq '[Back]') { return $back }
-        if ($pick -eq '[[Main menu]]' -or $pick -eq '[Main menu]') { throw (New-AbsNav 'main') }
         $i = [array]::IndexOf($labels, $pick)
+        if ($i -eq $labels.Count - 2) { return $back }
+        if ($i -eq $labels.Count - 1) { throw (New-AbsNav 'main') }
         Write-AbsLog "answer: $Question = $($Choices[$i].value)"
         return $Choices[$i].value
     }

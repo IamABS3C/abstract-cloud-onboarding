@@ -348,6 +348,13 @@ function Read-AbsYesNo {
         Write-AbsFail 'Answer y or n.'
     }
 }
+function ConvertTo-AbsSearchLabel {
+    # Spectre's search highlight (StringExtensions.Highlight) unescapes [[ to [ before it re-parses the label as markup,
+    # so any label carrying a bracket throws "malformed markup tag" as soon as a letter is typed. A searchable list
+    # therefore shows brackets as parentheses; the pick is mapped back by position, never by label text.
+    param([string]$Label)
+    Get-SpectreEscapedText ($Label.Replace('[', '(').Replace(']', ')'))
+}
 function Select-AbsOne {
     [CmdletBinding()]
     param([string]$Question, [object[]]$Choices, [int]$Default = 1, [string]$BackValue = '')
@@ -356,11 +363,11 @@ function Select-AbsOne {
     if ($script:S.NonInteractive) { return $Choices[$Default - 1].value }
     $back = if ($BackValue) { $BackValue } else { $Choices[$Default - 1].value }
     if ($script:S.Spectre -and -not $script:S.Input.Count) {
-        $labels = @($Choices | ForEach-Object { Get-SpectreEscapedText $_.label }) + @('[[Back]]', '[[Main menu]]')
+        $labels = @($Choices | ForEach-Object { ConvertTo-AbsSearchLabel $_.label }) + @('(Back)', '(Main menu)')
         $pick = Read-SpectreSelection -Message (Get-SpectreEscapedText $Question) -Choices $labels -PageSize 20 -Color '#FF216B' -EnableSearch
-        if ($pick -eq '[[Back]]' -or $pick -eq '[Back]') { return $back }
-        if ($pick -eq '[[Main menu]]' -or $pick -eq '[Main menu]') { throw (New-AbsNav 'main') }
         $i = [array]::IndexOf($labels, $pick)
+        if ($i -eq $labels.Count - 2) { return $back }
+        if ($i -eq $labels.Count - 1) { throw (New-AbsNav 'main') }
         Write-AbsLog "answer: $Question = $($Choices[$i].value)"
         return $Choices[$i].value
     }
@@ -4170,9 +4177,9 @@ function Show-AbsScreen {
         $shown = @($Choices | Where-Object { -not $filter -or $_.label -like "*$filter*" -or ([string]$_.value).StartsWith("__") })
         if ($filter) { Write-AbsInfo "Filter '$filter': $($shown.Count) of $($Choices.Count). Type / alone to clear it." }
         if ($script:S.Spectre -and -not $script:S.Input.Count) {
-            $nav = @($script:NavLabels.Keys | Where-Object { -not $Root -or $_ -notin 'back', 'main' } | ForEach-Object { [pscustomobject]@{ value = "__$($_)__"; label = "[$($script:NavLabels[$_])]" } })
+            $nav = @($script:NavLabels.Keys | Where-Object { -not $Root -or $_ -notin 'back', 'main' } | ForEach-Object { [pscustomobject]@{ value = "__$($_)__"; label = "($($script:NavLabels[$_]))" } })
             $all = @($shown) + $nav
-            $labels = @($all | ForEach-Object { Get-SpectreEscapedText $_.label })
+            $labels = @($all | ForEach-Object { ConvertTo-AbsSearchLabel $_.label })
             $pick = Read-SpectreSelection -Message (Get-SpectreEscapedText "$Title  (type to search)") -Choices $labels -PageSize ([Math]::Max(8, [Math]::Min(20, [Console]::WindowHeight - 10))) -Color '#FF216B' -EnableSearch
             $v = $all[[array]::IndexOf($labels, $pick)].value
             Write-AbsLog "answer: $Title = $v"

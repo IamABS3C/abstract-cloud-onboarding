@@ -617,4 +617,28 @@ Describe 'live option matrix on the ACME test bed: each defect it found has a te
             { Invoke-AbsSetup -Action install -Only $only } | Should -Not -Throw
         }
     }
+    It 'every label in a searchable Spectre list survives Spectre''s own search highlight, whatever is typed (interactive pty, evidence 545)' {
+        if (-not (Get-Module -ListAvailable PwshSpectreConsole)) { Set-ItResult -Skipped -Because 'PwshSpectreConsole is not installed'; return }
+        Import-Module PwshSpectreConsole -ErrorAction Stop
+        InModuleScope AbstractSentinel {
+            $script:S.Spectre = $true; $script:S.NonInteractive = $false
+            $script:seen = [System.Collections.Generic.List[string]]::new()
+            Mock Read-SpectreSelection -RemoveParameterType Color { foreach ($c in $Choices) { $script:seen.Add([string]$c) }; return $Choices[0] }
+            Mock Show-AbsStatusBar { }
+            Mock Write-AbsHeading { }
+            [void](Show-AbsScreen -Title 'T' -Choices @([pscustomobject]@{ value = 'a'; label = 'Setup checks' }, [pscustomobject]@{ value = 'b'; label = 'A name with [brackets]' }))
+            [void](Select-AbsOne -Question 'Q' -Choices @([pscustomobject]@{ value = 'a'; label = 'x [y]' }))
+            $script:seen.Count | Should -BeGreaterThan 3
+            $style = [Spectre.Console.Style]::new([Spectre.Console.Color]::Red)
+            # Highlight is internal to Spectre.Console; it is what the search prompt calls on every label as you type.
+            $hl = [Spectre.Console.StringExtensions].GetMethod('Highlight', [Reflection.BindingFlags]'Static,NonPublic')
+            $hl | Should -Not -BeNullOrEmpty
+            foreach ($label in $script:seen) {
+                foreach ($typed in 'Q', 'Quit', 'Back', 'zz', 'y') {
+                    $h = $hl.Invoke($null, @($label, $typed, $style))
+                    { [void][Spectre.Console.Markup]::new($h) } | Should -Not -Throw -Because "label '$label' with '$typed' typed"
+                }
+            }
+        }
+    }
 }

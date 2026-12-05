@@ -64,9 +64,9 @@ function Show-AbsScreen {
         $shown = @($Choices | Where-Object { -not $filter -or $_.label -like "*$filter*" -or ([string]$_.value).StartsWith("__") })
         if ($filter) { Write-AbsInfo "Filter '$filter': $($shown.Count) of $($Choices.Count). Type / alone to clear it." }
         if ($script:S.Spectre -and -not $script:S.Input.Count) {
-            $nav = @($script:NavLabels.Keys | Where-Object { -not $Root -or $_ -notin 'back', 'main' } | ForEach-Object { [pscustomobject]@{ value = "__$($_)__"; label = "[$($script:NavLabels[$_])]" } })
+            $nav = @($script:NavLabels.Keys | Where-Object { -not $Root -or $_ -notin 'back', 'main' } | ForEach-Object { [pscustomobject]@{ value = "__$($_)__"; label = "($($script:NavLabels[$_]))" } })
             $all = @($shown) + $nav
-            $labels = @($all | ForEach-Object { Get-SpectreEscapedText $_.label })
+            $labels = @($all | ForEach-Object { ConvertTo-AbsSearchLabel $_.label })
             $pick = Read-SpectreSelection -Message (Get-SpectreEscapedText "$Title  (type to search)") -Choices $labels -PageSize ([Math]::Max(8, [Math]::Min(20, [Console]::WindowHeight - 10))) -Color '#FF216B' -EnableSearch
             $v = $all[[array]::IndexOf($labels, $pick)].value
             Write-AbsLog "answer: $Title = $v"
