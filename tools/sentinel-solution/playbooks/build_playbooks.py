@@ -266,23 +266,69 @@ def key_gate(title, skipped, actions):
 
 
 # --------------------------------------------------------------------------------------------- the three playbooks
+ENTITIES = "coalesce(triggerBody()?['object']?['properties']?['relatedEntities'], createArray())"
+
+
+def entity_values(name, kind, prop):
+    """A Filter and a Select: the incident's entities of one kind, as a list of one property."""
+    return {
+        f"Filter_{name}": {"type": "Query", "runAfter": {},
+                           "inputs": {"from": f"@{ENTITIES}", "where": f"@equals(toLower(coalesce(item()?['kind'], '')), '{kind}')"}},
+        f"Select_{name}": {"type": "Select", "runAfter": {f"Filter_{name}": ["Succeeded"]},
+                           "inputs": {"from": f"@body('Filter_{name}')", "select": f"@coalesce(item()?['properties']?['{prop}'], '')"}},
+    }
+
+
+def in_list(field, ftype, name):
+    """One IS_IN_LIST condition over a Select's values, or none when the incident has no entity of that kind. IS_IN_LIST
+    takes a comma-separated value; it is the operator that filters reliably on every field (EQUALS and CONTAINS on
+    user_name can return the whole corpus)."""
+    vals = f"join(body('Select_{name}'), ',')"
+    return (f"if(empty(body('Select_{name}')), json('[]'), createArray(json(concat('{{\"field\":\"{field}\",\"field_type\":"
+            f"\"{ftype}\",\"field_operation\":\"IS_IN_LIST\",\"value\":\"', replace({vals}, '\"', ''), '\"}}'))))")
+
+
 def enrich_actions():
+    """Round 7 (review finding 5): the search is scoped to the incident's entities: its IP addresses (source or
+    destination), accounts and hosts. An incident with none of them is not searched, and the comment says so."""
     events = "coalesce(body('Search_Abstract_events')?['events'], json('[]'))"
-    return key_gate("Enrich Incident", "so this incident was not enriched with Abstract events.", try_catch("Abstract Security - Enrich Incident", {
+    conds = (f"union({in_list('source_ipv4', 'Ipv4', 'IPs')}, {in_list('dest_ipv4', 'Ipv4', 'IPs')}, "
+             f"{in_list('user_name', 'String', 'Accounts')}, {in_list('host_name', 'String', 'Hosts')})")
+    gather = {**entity_values("IPs", "ip", "address"), **entity_values("Accounts", "account", "accountName"),
+              **entity_values("Hosts", "host", "hostName")}
+    search = {
         "Compute_window": {"type": "Compose", "runAfter": {},
                            "inputs": {"start_time": "@{addHours(utcNow(), mul(parameters('lookbackHours'), -1))}",
                                       "end_time": "@{utcNow()}"}},
         "Search_Abstract_events": abstract_call("post", "/v1/streamviewer/search", {
             "page_size": 25,
-            "selected_fields": ["id", "@@timestamp", "severity", "product", "vendor", "message", "source_ipv4", "dest_ipv4", "user_name"],
+            "selected_fields": ["id", "@@timestamp", "severity", "product", "vendor", "message", "source_ipv4", "dest_ipv4",
+                                "user_name", "host_name"],
+            "condition": {"operator": "OR", "conditions": "@outputs('Entity_conditions')", "groups": []},
             "start_time": "@{outputs('Compute_window')['start_time']}", "end_time": "@{outputs('Compute_window')['end_time']}"},
             {"Compute_window": ["Succeeded"]}),
         "Add_comment_to_incident": sentinel_comment(
             "<h3>Abstract Security - Enrich Incident</h3><p>Abstract events from the last @{parameters('lookbackHours')} "
-            f"hours: <b>@{{length({events})}}</b> returned (at most 25). First matches:</p>"
+            "hours that share an entity with this incident (IP addresses: @{join(body('Select_IPs'), ', ')}; accounts: "
+            "@{join(body('Select_Accounts'), ', ')}; hosts: @{join(body('Select_Hosts'), ', ')}): "
+            f"<b>@{{length({events})}}</b> returned (at most 25). First matches:</p>"
             f"<pre>@{{substring(string({events}), 0, min(2800, length(string({events}))))}}</pre>",
             {"Search_Abstract_events": ["Succeeded"]}),
-    }))
+    }
+    scoped = {
+        **gather,
+        "Entity_conditions": {"type": "Compose", "runAfter": {"Select_IPs": ["Succeeded"], "Select_Accounts": ["Succeeded"],
+                                                              "Select_Hosts": ["Succeeded"]},
+                              "inputs": f"@{conds}"},
+        "Has_entities": {
+            "type": "If", "runAfter": {"Entity_conditions": ["Succeeded"]},
+            "expression": {"greater": ["@length(outputs('Entity_conditions'))", 0]},
+            "actions": try_catch("Abstract Security - Enrich Incident", search),
+            "else": {"actions": {"Comment_no_entities": sentinel_comment(
+                "<p><b>Abstract Security - Enrich Incident</b>: this incident has no IP address, account or host entity, "
+                "so there was nothing to search Abstract for. Map entities on the analytics rule to use this playbook.</p>")}}},
+    }
+    return key_gate("Enrich Incident", "so this incident was not enriched with Abstract events.", scoped)
 
 
 def verdict_actions():
@@ -351,10 +397,22 @@ def verdict_actions():
                     None, {"Delay_15s": ["Succeeded"]}, async_off=True)}},
         **guard,
     }
+    # Round 7 (review finding 2): ASTRO verdicts are for Abstract insights, whose ids are 10-character nanoids. A finding
+    # or event id (26 characters, as the High or Critical rule and the destination's findings carry; measured on QA1:
+    # finding events have rule, matched_rules and related_events but no insight id) is not sent.
+    is_insight = {"Is_insight_id": {
+        "type": "If", "runAfter": {},
+        "expression": {"equals": ["@length(string(outputs('Get_Abstract_insight_id')))", 10]},
+        "actions": try_catch("Abstract Security - ASTRO Verdict", try_actions),
+        "else": {"actions": {"Comment_not_an_insight": sentinel_comment(
+            "<p><b>Abstract Security - ASTRO Verdict</b> ran, but <code>AbstractInsightId</code> on this incident is "
+            "<code>@{outputs('Get_Abstract_insight_id')}</code>, an Abstract event or finding id, not an insight id "
+            "(10 characters). ASTRO verdicts are for insights, so no verdict was requested. Open the matching insight in "
+            "Abstract for its verdict.</p>")}}}}
     body = {"Has_insight_id": {
         "type": "If", "runAfter": {},
         "expression": {"not": {"equals": ["@outputs('Get_Abstract_insight_id')", ""]}},
-        "actions": try_catch("Abstract Security - ASTRO Verdict", try_actions),
+        "actions": is_insight,
         "else": {"actions": {"Comment_no_mapping": sentinel_comment(
             "<p><b>Abstract Security - ASTRO Verdict</b> ran, but no <code>AbstractInsightId</code> custom detail was found "
             "on this incident's alerts, so no verdict was requested. The Abstract Security - Finding rule maps it; map it on "
