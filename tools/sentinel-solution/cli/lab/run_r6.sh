@@ -12,7 +12,7 @@ set -uo pipefail
 export ABSTRACT_SENTINEL_PROTECTED_GROUPS="${ABSTRACT_SENTINEL_PROTECTED_GROUPS:-abstract-sentinel-solution-lab}"
 ENGINE="$1"; TENANT="$2"; N="$3"; PHASE="${4:-all}"
 case "$TENANT" in
-  acme|acme2) VA=k5ZkaL1zrx; BASEURL=https://api.abstractsecurity.app; KEYACCT=profile:acme:api_key; INSIGHTS="7UC6Ef8Pc9 xbeBOuj6S5 T608WA59Nz" ;;
+  acme|acme2|acme3) VA=k5ZkaL1zrx; BASEURL=https://api.abstractsecurity.app; KEYACCT=profile:acme:api_key; INSIGHTS="7UC6Ef8Pc9 xbeBOuj6S5 T608WA59Nz" ;;
   qa1) VA=IXu3wzoGTW; BASEURL=https://api.qa1.abstractsecurity.dev; KEYACCT=profile:QA:api_key; INSIGHTS="${QA1_INSIGHTS:-}" ;;
   *) echo "tenant is acme or qa1"; exit 2 ;;
 esac
@@ -272,6 +272,19 @@ a2-piece2)
   step "$(n 0)" acme2-piece-remove-proof -- \
     "abstract install --items abstract-destination --param abstract-destination.destinationName=abs-r6-armdest-piece2 --param abstract-destination.abstractDestinationActive=false --yes" \
     "KEY:abstract remove --items abstract-destination --yes"
+  ;;
+a3-intake)
+  # Ship-blocker proof in its own small group (no Abstract object, nothing the kept destinations use): intake remove while
+  # a vendor rule still uses the endpoint (kept, named), then with the endpoint free (deleted); then the group goes.
+  step "$(n 0)" acme3-intake-remove -- \
+    "settings new --resource-group $RG --workspace $WS --location eastus --vendors okta --vendor-account $VA --yes" \
+    "workspace install --items resource-group,workspace,sentinel --yes" \
+    "intake install --items intake,vendor-okta --yes" \
+    "intake remove --items intake --yes" \
+    "intake remove --items vendor-okta --yes" \
+    "intake remove --items intake --yes" \
+    "status --items intake,vendor-okta" \
+    "workspace remove --items resource-group --yes"
   ;;
 a2-repro)
   # The delete paths of round 6's defects, on live state: each must list what it removed in its run record.
