@@ -240,6 +240,16 @@ a2-intake)
   # (stack sample in runs/r6-cli-acme2/hang-intake-sample.txt) and was stopped (exit 137).
   step "$(n 0)" acme2-intake -- "intake install --items intake,vendor-okta,family-csl --yes" "status --items intake,vendor-okta,family-csl"
   ;;
+a2-piece)
+  # Row 3, the template item: the abstract-destination piece reads the ACME key from the scratch vault inside its
+  # deploymentScript (apiKeyVaultName). Inactive, its own name under the prefix, removed after (not on the keep list).
+  step "$(n 0)" acme2-destination-piece -- \
+    "abstract install --items abstract-destination --param abstract-destination.destinationName=abs-r6-armdest-piece --param abstract-destination.abstractDestinationActive=false --yes" \
+    "abstract status --items abstract-destination"
+  ;;
+a2-piece-remove)
+  step "$(n 0)" acme2-destination-piece-remove -- "abstract remove --items abstract-destination --yes" "abstract status --items abstract-destination"
+  ;;
 a2-repro)
   # The delete paths of round 6's defects, on live state: each must list what it removed in its run record.
   step "$(n 0)" acme2-remove-paths -- \

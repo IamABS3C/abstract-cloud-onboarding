@@ -30,9 +30,9 @@
   "evidence": "547"
  },
  "arm:createAbstractDestination=true": {
-  "status": "PENDING DECISION",
-  "how": "PENDING DECISION: held with destination:arm-create-*; also needs abstractApiKey with keyVaultMode Create or Existing (the template refused the what-if without it, evidence 547)",
-  "evidence": "547"
+  "status": "PASS",
+  "how": "run directly with az (the tool never passes the abstractApiKey secure parameter; the key went in as a Key Vault reference, in no file or command line)",
+  "evidence": "574,575"
  },
  "arm:createWorkspace=false": {
   "status": "PASS",
@@ -176,13 +176,12 @@
  },
  "arm:keyVaultMode=Create": {
   "status": "NOT RUN",
-  "how": "NOT RUN: the template requires abstractApiKey (a securestring parameter) for keyVaultMode Create; the only way to give it here is the API key on the command line, which round 6 never does (--parameters-file refuses secrets). The template's own check refused the what-if without it (evidence 547, run 3)",
-  "evidence": "547"
+  "how": "NOT RUN by choice: Create makes a new vault with purge protection holding abstractApiKey, so after clean-up a deleted copy of the ACME key could not be purged for 7 days, against 'the ACME key only in its scratch Key Vault'. Runnable the same way as Existing (arm_dest_r6.sh ... Create) on a tenant whose key may sit in a purge-protected vault"
  },
  "arm:keyVaultMode=Existing": {
-  "status": "NOT RUN",
-  "how": "NOT RUN: the template requires abstractApiKey (a securestring parameter) for keyVaultMode Existing; the only way to give it here is the API key on the command line, which round 6 never does (--parameters-file refuses secrets). The template's own check refused the what-if without it (evidence 547, run 3)",
-  "evidence": "547"
+  "status": "PASS",
+  "how": "keyVaultMode Existing with keyVaultName the scratch vault and abstractApiKey as a Key Vault reference",
+  "evidence": "574,575"
  },
  "arm:keyVaultMode=None": {
   "status": "PASS",
@@ -198,6 +197,46 @@
   "status": "PASS",
   "how": "intake install --items solution --param solution.verdictCloseBenign=true --what-if",
   "evidence": "547"
+ },
+ "asim:AuditEvent": {
+  "status": "PASS",
+  "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
+  "evidence": "552"
+ },
+ "asim:Authentication": {
+  "status": "PASS",
+  "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
+  "evidence": "552"
+ },
+ "asim:Dns": {
+  "status": "PASS",
+  "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
+  "evidence": "552"
+ },
+ "asim:FileEvent": {
+  "status": "PASS",
+  "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
+  "evidence": "552"
+ },
+ "asim:NetworkSession": {
+  "status": "PASS",
+  "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
+  "evidence": "552"
+ },
+ "asim:ProcessEvent": {
+  "status": "PASS",
+  "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
+  "evidence": "552"
+ },
+ "asim:RegistryEvent": {
+  "status": "PASS",
+  "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
+  "evidence": "552"
+ },
+ "asim:WebSession": {
+  "status": "PASS",
+  "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
+  "evidence": "552"
  },
  "autorule:Abstract Security - Run ASTRO Verdict on Abstract incidents": {
   "status": "PENDING DECISION",
@@ -279,6 +318,11 @@
   "how": "browse workspace",
   "evidence": "540"
  },
+ "choice:everything": {
+  "status": "PASS",
+  "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
+  "evidence": "552"
+ },
  "cmd:abstract fields": {
   "status": "PASS",
   "how": "abstract fields",
@@ -287,17 +331,22 @@
  "cmd:abstract install": {
   "status": "PASS",
   "how": "abstract install --items abstract-key --yes",
-  "evidence": "521,541,543,546,549,557"
+  "evidence": "521,541,543,546,549,557,568,577"
  },
  "cmd:abstract remove": {
   "status": "PASS",
   "how": "abstract remove --items destination --yes",
-  "evidence": "558"
+  "evidence": "558,578"
  },
  "cmd:abstract status": {
   "status": "PASS",
   "how": "abstract status",
-  "evidence": "521,540,549,557,558"
+  "evidence": "521,540,549,557,558,577,578"
+ },
+ "cmd:abstract update": {
+  "status": "PASS",
+  "how": "abstract update --items abstract-key --yes",
+  "evidence": "568"
  },
  "cmd:browse": {
   "status": "PASS",
@@ -312,12 +361,12 @@
  "cmd:content install": {
   "status": "PASS",
   "how": "content install --items parser,rule-high-or-critical,rule-repeated-auth-failures,rule-finding,rule-data-stopped,rule-new-source,rule-ingestion-errors,hunt-rare-",
-  "evidence": "541"
+  "evidence": "541,568"
  },
  "cmd:content remove": {
-  "status": "FAIL",
-  "how": "exit 1: content remove --items parser,rule-finding --yes",
-  "evidence": "558"
+  "status": "PASS",
+  "how": "content remove --items parser,rule-finding --yes",
+  "evidence": "573"
  },
  "cmd:content status": {
   "status": "PASS",
@@ -329,10 +378,15 @@
   "how": "content update --yes",
   "evidence": "541"
  },
+ "cmd:deploy": {
+  "status": "PASS",
+  "how": "deploy --items parser,rule-finding --yes",
+  "evidence": "520,530,552,556,568"
+ },
  "cmd:diagnose": {
   "status": "PASS",
   "how": "diagnose",
-  "evidence": "524,540,541"
+  "evidence": "524,540,541,571"
  },
  "cmd:discovery assessment": {
   "status": "PASS",
@@ -379,10 +433,20 @@
   "how": "discovery status",
   "evidence": "540"
  },
+ "cmd:discovery update": {
+  "status": "PASS",
+  "how": "discovery update --items inventory-workbook --yes",
+  "evidence": "568"
+ },
+ "cmd:help": {
+  "status": "PASS",
+  "how": "help",
+  "evidence": "540"
+ },
  "cmd:identity install": {
   "status": "PASS",
   "how": "identity install --items app --yes",
-  "evidence": "520,530,541,556"
+  "evidence": "520,530,541,556,568"
  },
  "cmd:identity remove": {
   "status": "PASS",
@@ -394,15 +458,20 @@
   "how": "identity status",
   "evidence": "540"
  },
+ "cmd:identity update": {
+  "status": "PASS",
+  "how": "identity update --items app --yes",
+  "evidence": "568"
+ },
  "cmd:intake install": {
   "status": "PASS",
   "how": "intake install --items intake --yes",
-  "evidence": "520,524,530,540,541,547,552,556"
+  "evidence": "520,524,530,540,541,547,552,556,572"
  },
  "cmd:intake remove": {
-  "status": "PASS",
-  "how": "intake remove --items intake --yes",
-  "evidence": "558"
+  "status": "FAIL",
+  "how": "exit 1: intake remove --items intake --yes",
+  "evidence": "573"
  },
  "cmd:intake status": {
   "status": "PASS",
@@ -419,6 +488,11 @@
   "how": "list",
   "evidence": "552"
  },
+ "cmd:list asim": {
+  "status": "PASS",
+  "how": "list asim",
+  "evidence": "568"
+ },
  "cmd:list families": {
   "status": "PASS",
   "how": "list families",
@@ -428,6 +502,11 @@
   "status": "PASS",
   "how": "list items",
   "evidence": "540"
+ },
+ "cmd:list lake": {
+  "status": "PASS",
+  "how": "list lake",
+  "evidence": "568"
  },
  "cmd:list sections": {
   "status": "PASS",
@@ -442,12 +521,7 @@
  "cmd:playbooks install": {
   "status": "PASS",
   "how": "playbooks install --items keyvault --yes",
-  "evidence": "520,522,530,541,550,556"
- },
- "cmd:playbooks remove": {
-  "status": "PASS",
-  "how": "playbooks remove --items automation-rules --yes",
-  "evidence": "558"
+  "evidence": "520,522,530,541,550,556,568"
  },
  "cmd:playbooks status": {
   "status": "PASS",
@@ -492,7 +566,7 @@
  "cmd:settings new": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,530,552,556"
+  "evidence": "520,530,552,556,568"
  },
  "cmd:settings save": {
   "status": "PASS",
@@ -514,14 +588,29 @@
   "how": "setup status",
   "evidence": "540"
  },
+ "cmd:setup update": {
+  "status": "PASS",
+  "how": "setup update --yes",
+  "evidence": "568"
+ },
+ "cmd:status": {
+  "status": "PASS",
+  "how": "status --items intake,content",
+  "evidence": "540,568,572,573"
+ },
  "cmd:uninstall": {
   "status": "FAIL",
   "how": "FAIL: on a setup with no content stack, uninstall removed the record of the data stack abstract-sentinel-data (detachAll, resources kept), although its help says the data stack stays; the later intake remove and --action remove then found no deployment record and left the endpoint and rules to the group delete (evidence 558). Tables were kept correctly with --tables in a non-interactive run",
   "evidence": "558"
  },
  "cmd:update": {
-  "status": "NOT RUN",
-  "how": "NOT RUN: release abstract-sentinel-v1.1.0 is not published under IamABS3C/absec-destinations, so there is nothing to check against; the command ran and exited 1 saying so",
+  "status": "PASS",
+  "how": "update --check --base tools/sentinel-solution/cli/lab/runs/update-test-2/base",
+  "evidence": "570"
+ },
+ "cmd:version": {
+  "status": "PASS",
+  "how": "version",
   "evidence": "540"
  },
  "cmd:versions": {
@@ -532,7 +621,7 @@
  "cmd:workspace install": {
   "status": "PASS",
   "how": "workspace install --items resource-group,workspace,sentinel --yes",
-  "evidence": "520,530,541,556"
+  "evidence": "520,530,541,556,568"
  },
  "cmd:workspace remove": {
   "status": "PASS",
@@ -544,15 +633,20 @@
   "how": "workspace status",
   "evidence": "540"
  },
+ "cmd:workspace update": {
+  "status": "PASS",
+  "how": "workspace update --items sentinel --yes",
+  "evidence": "568"
+ },
  "destination:arm-create-active": {
-  "status": "PENDING DECISION",
-  "how": "PENDING DECISION: the ARM path's deploymentScript reads the ACME key from the scratch Key Vault inside a short-lived container and makes 1 + 6 family destinations per run; put to the coordinator 2026-12-05 21:1x UTC",
-  "evidence": ""
+  "status": "PASS",
+  "how": "the same with active true and laneFamilies csl, nativeVendors asim-alert and csl-cef: abs-r6-armdest-active (VRHIbw203vCHEP8uGj2cB) and abs-r6-armdest-active-csl (0gANruH7CT8a8Dy0nxlXR) created active and verified; ACME active configurations 31 -> 33 (cap 50)",
+  "evidence": "575"
  },
  "destination:arm-create-inactive": {
-  "status": "PENDING DECISION",
-  "how": "PENDING DECISION: the ARM path's deploymentScript reads the ACME key from the scratch Key Vault inside a short-lived container and makes 1 + 6 family destinations per run; put to the coordinator 2026-12-05 21:1x UTC",
-  "evidence": ""
+  "status": "PASS",
+  "how": "full template createAbstractDestination with abstractDestinationActive false, keyVaultMode Existing, the ACME key as a Key Vault reference: abs-r6-armdest-inactive (k3qgYmo89yoDW9dPepfug) created inactive and verified, read back on ACME (576)",
+  "evidence": "574"
  },
  "destination:rest-active": {
   "status": "PASS",
@@ -565,9 +659,9 @@
   "evidence": "521"
  },
  "destination:template-item": {
-  "status": "PENDING DECISION",
-  "how": "PENDING DECISION: abstract-destination is the same ARM deploymentScript path as createAbstractDestination (the key read from Key Vault in a container); held with it",
-  "evidence": ""
+  "status": "PASS",
+  "how": "abstract install --items abstract-destination (inactive, abs-r6-armdest-piece): the piece's deploymentScript read the key from the scratch vault and created g5MK8zvw2jifjjqAu3hTY inactive and verified; removed after (578 Azure side by the tool; the Abstract configuration by one DELETE, read back 404)",
+  "evidence": "577"
  },
  "engine:az": {
   "status": "PASS",
@@ -577,17 +671,17 @@
  "engine:cli": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,540,541,552,553,554,556,557,558"
+  "evidence": "520,521,522,523,524,540,541,552,553,554,556,557,558,568,572,573,577,578"
  },
  "flag:--action": {
   "status": "PASS",
   "how": "--action prereqs --what-if-only",
-  "evidence": "552,554,555,558"
+  "evidence": "552,554,555,573"
  },
  "flag:--app-name": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,530,552,556"
+  "evidence": "520,530,552,556,568"
  },
  "flag:--asim": {
   "status": "PASS",
@@ -602,12 +696,12 @@
  "flag:--base": {
   "status": "PASS",
   "how": "intake install --items intake --what-if --base /Users/mherbert/Documents/GitHub/aco-round6/templates/azure",
-  "evidence": "552"
+  "evidence": "552,570"
  },
  "flag:--check": {
-  "status": "NOT RUN",
-  "how": "NOT RUN: release abstract-sentinel-v1.1.0 is not published under IamABS3C/absec-destinations, so there is nothing to check against; the command ran and exited 1 saying so",
-  "evidence": "540"
+  "status": "PASS",
+  "how": "update --check --base tools/sentinel-solution/cli/lab/runs/update-test-2/base",
+  "evidence": "570"
  },
  "flag:--choice": {
   "status": "PASS",
@@ -645,19 +739,19 @@
   "evidence": "540"
  },
  "flag:--defender": {
-  "status": "NOT RUN",
-  "how": "NOT RUN: reading Defender XDR incidents needs Microsoft.Graph.Security and an interactive Microsoft Graph sign-in (Connect-MgGraph with delegated scopes opens a browser); the round's rule is to stop at a sign-in page. Without --yes the tool rightly stops before installing the module (exit 5, evidence 540 and 552)",
-  "evidence": "540,552"
+  "status": "PASS",
+  "how": "diagnose --defender as abs-r6-cli-acme2-app with app-only Graph permissions (SecurityIncident.Read.All, SecurityAlert.Read.All, admin consent by Matt 2026-12-06): read the latest 50 incidents and alerts, 5 alerts name Abstract, exit 0; through the app-only path added in f5dbae41 (the az sign-in token lacks both scopes, measured 403)",
+  "evidence": "571"
  },
  "flag:--destination-name": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,530,552,556"
+  "evidence": "520,530,552,556,568"
  },
  "flag:--engine": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578"
  },
  "flag:--fallback-table": {
   "status": "PASS",
@@ -667,7 +761,7 @@
  "flag:--families": {
   "status": "PASS",
   "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
-  "evidence": "552"
+  "evidence": "552,568"
  },
  "flag:--file": {
   "status": "PASS",
@@ -677,7 +771,7 @@
  "flag:--grant-automation-role": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,530,556"
+  "evidence": "520,530,556,568"
  },
  "flag:--help": {
   "status": "PASS",
@@ -687,7 +781,7 @@
  "flag:--inactive": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,530,552,556"
+  "evidence": "520,530,552,556,568"
  },
  "flag:--incremental": {
   "status": "PASS",
@@ -707,7 +801,7 @@
  "flag:--items": {
   "status": "PASS",
   "how": "workspace install --items resource-group,workspace,sentinel --yes",
-  "evidence": "520,521,522,524,530,540,541,543,546,547,549,550,552,556,557,558"
+  "evidence": "520,521,522,524,530,540,541,543,546,547,549,550,552,556,557,558,568,572,573,577,578"
  },
  "flag:--key-days": {
   "status": "PASS",
@@ -717,7 +811,7 @@
  "flag:--key-vault": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,530,552,556"
+  "evidence": "520,530,552,556,568"
  },
  "flag:--lake-categories": {
   "status": "PASS",
@@ -742,7 +836,7 @@
  "flag:--location": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,530,552,556"
+  "evidence": "520,530,552,556,568"
  },
  "flag:--log": {
   "status": "PASS",
@@ -757,17 +851,17 @@
  "flag:--no-color": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578"
  },
  "flag:--no-update-check": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578"
  },
  "flag:--non-interactive": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578"
  },
  "flag:--out": {
   "status": "PASS",
@@ -782,7 +876,7 @@
  "flag:--param": {
   "status": "PASS",
   "how": "batch 3 what-if",
-  "evidence": "547"
+  "evidence": "547,577"
  },
  "flag:--parameters-file": {
   "status": "PASS",
@@ -817,17 +911,17 @@
  "flag:--remove": {
   "status": "PASS",
   "how": "--action remove --remove rules --yes",
-  "evidence": "558"
+  "evidence": "573"
  },
  "flag:--report-dir": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578"
  },
  "flag:--resource-group": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,530,552,556"
+  "evidence": "520,530,552,556,568"
  },
  "flag:--run-in": {
   "status": "PASS",
@@ -837,7 +931,7 @@
  "flag:--settings": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578"
  },
  "flag:--src-ip": {
   "status": "PASS",
@@ -867,7 +961,7 @@
  "flag:--tables": {
   "status": "PASS",
   "how": "uninstall --tables --yes",
-  "evidence": "558"
+  "evidence": "558,573"
  },
  "flag:--template-base": {
   "status": "PASS",
@@ -882,12 +976,12 @@
  "flag:--vendor-account": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,530,552,556"
+  "evidence": "520,530,552,556,568"
  },
  "flag:--vendors": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,530,552,556"
+  "evidence": "520,530,552,556,568"
  },
  "flag:--verbose": {
   "status": "PASS",
@@ -912,7 +1006,7 @@
  "flag:--workspace": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,530,552,556"
+  "evidence": "520,530,552,556,568"
  },
  "flag:--workspace-group": {
   "status": "PASS",
@@ -922,17 +1016,17 @@
  "flag:--yes": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,543,546,549,550,552,553,554,556,557,558"
+  "evidence": "520,521,522,523,524,530,540,541,543,546,549,550,552,553,554,556,557,558,568,570,572,573,577,578"
  },
  "item:abstract-destination": {
-  "status": "PENDING DECISION",
-  "how": "PENDING DECISION: the template item behind destination:template-item; held with the ARM destination path",
-  "evidence": ""
+  "status": "PASS",
+  "how": "abstract install --items abstract-destination --param abstract-destination.destinationName=abs-r6-armdest-piece --param abstract-destination.abstractDestination",
+  "evidence": "577,578"
  },
  "item:abstract-key": {
   "status": "PASS",
   "how": "abstract install --items abstract-key --yes",
-  "evidence": "521,541,549"
+  "evidence": "521,541,549,568"
  },
  "item:abstract-key-new": {
   "status": "PASS",
@@ -947,7 +1041,7 @@
  "item:app": {
   "status": "PASS",
   "how": "identity install --items app --yes",
-  "evidence": "520,530,541,556,558"
+  "evidence": "520,530,541,556,558,568"
  },
  "item:assessment": {
   "status": "PASS",
@@ -962,7 +1056,7 @@
  "item:automation-rules": {
   "status": "PASS",
   "how": "playbooks install --items automation-rules --yes",
-  "evidence": "522,541,550,558"
+  "evidence": "522,541,550"
  },
  "item:compare": {
   "status": "PASS",
@@ -972,7 +1066,7 @@
  "item:content": {
   "status": "PASS",
   "how": "status --items intake,content",
-  "evidence": "540,541"
+  "evidence": "540,541,568,573"
  },
  "item:data-connector": {
   "status": "PASS",
@@ -1002,7 +1096,7 @@
  "item:family-csl": {
   "status": "PASS",
   "how": "intake install --items family-csl,family-syslog,family-windows,family-cloud,family-endpoint,family-saas,data-connector,api-connector --yes",
-  "evidence": "541"
+  "evidence": "541,572,573"
  },
  "item:family-endpoint": {
   "status": "PASS",
@@ -1107,7 +1201,7 @@
  "item:intake": {
   "status": "PASS",
   "how": "intake install --items intake --yes",
-  "evidence": "520,530,540,541,552,556,558"
+  "evidence": "520,530,540,541,552,556,568,572,573"
  },
  "item:inventory": {
   "status": "PASS",
@@ -1117,12 +1211,12 @@
  "item:inventory-workbook": {
   "status": "PASS",
   "how": "discovery install --items inventory-workbook --yes",
-  "evidence": "541"
+  "evidence": "541,568"
  },
  "item:keyvault": {
   "status": "PASS",
   "how": "playbooks install --items keyvault --yes",
-  "evidence": "520,530,541,556,558"
+  "evidence": "520,530,541,556,558,568"
  },
  "item:managed-identity": {
   "status": "PASS",
@@ -1132,7 +1226,7 @@
  "item:parser": {
   "status": "PASS",
   "how": "deploy --items parser,rule-finding --yes",
-  "evidence": "520,530,541,552,556"
+  "evidence": "520,530,541,552,556,568,573"
  },
  "item:playbook-connector": {
   "status": "PASS",
@@ -1162,7 +1256,7 @@
  "item:resource-group": {
   "status": "PASS",
   "how": "workspace install --items resource-group,workspace,sentinel --yes",
-  "evidence": "520,530,541,556,558"
+  "evidence": "520,530,541,556,558,568"
  },
  "item:rule-data-stopped": {
   "status": "PASS",
@@ -1172,7 +1266,7 @@
  "item:rule-finding": {
   "status": "PASS",
   "how": "deploy --items parser,rule-finding --yes",
-  "evidence": "520,530,541,556"
+  "evidence": "520,530,541,556,568,573"
  },
  "item:rule-high-or-critical": {
   "status": "PASS",
@@ -1197,7 +1291,7 @@
  "item:sentinel": {
   "status": "PASS",
   "how": "workspace install --items resource-group,workspace,sentinel --yes",
-  "evidence": "520,530,541,556"
+  "evidence": "520,530,541,556,568"
  },
  "item:solution": {
   "status": "PASS",
@@ -1257,7 +1351,7 @@
  "item:vendor-okta": {
   "status": "PASS",
   "how": "intake install --items intake,vendor-okta,vendor-csl-cef,vendor-csl-acs,vendor-syslog,vendor-aws-cloudtrail,vendor-crowdstrike-hosts,vendor-asim-alert,vendor-as",
-  "evidence": "541"
+  "evidence": "541,572,573"
  },
  "item:vendor-syslog": {
   "status": "PASS",
@@ -1307,7 +1401,7 @@
  "item:workspace": {
   "status": "PASS",
   "how": "workspace install --items resource-group,workspace,sentinel --yes",
-  "evidence": "520,530,541,556"
+  "evidence": "520,530,541,556,568"
  },
  "mode:cloud-shell-spectre-bash": {
   "status": "NOT RUN",
@@ -1325,13 +1419,13 @@
   "evidence": "552"
  },
  "mode:interactive-local-pty": {
-  "status": "FAIL",
-  "how": "a real pseudo-terminal under expect: the type-to-search markup crash is fixed (0 'malformed' in attempts 3 and 4; attempt 2 crashed), but after typing, the tool acted on input it was not sent (9 picks from 4 letters and Enter; 0 Azure or Abstract writes); source not established",
-  "evidence": "545"
+  "status": "PASS",
+  "how": "a pseudo-terminal that answers the cursor position request (ESC[6n), as a real terminal does: the menu read exactly the keys sent (setup, status, then (Quit)). The extra input of evidence 545 is the expect harness, which never answers ESC[6n; without answers the same build misread the typed keys (run A, same file)",
+  "evidence": "569"
  },
  "mode:non-interactive": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578"
  }
 }

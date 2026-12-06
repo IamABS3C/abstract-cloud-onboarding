@@ -1,0 +1,105 @@
+# abstract-sentinel round 6, engine cli, tenant acme2 (k5ZkaL1zrx), 2026-12-06T03:06:11Z
+# resource group abs-r6-cli-acme2-12060229 (scratch), workspace abs-r6-cli-acme2-ws
+
+$ abstract-sentinel abstract install --items abstract-destination --param abstract-destination.destinationName=abs-r6-armdest-piece --param abstract-destination.abstractDestinationActive=false --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme2-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T030612Z.log
+
+8. Abstract: install
+
+Abstract destination (Azure Sentinel Destination)
+  Creates the Azure Sentinel Destination in Abstract for one Data Collection Rule, through the
+  Abstract API, with no routes. Run it once for each rule Abstract sends to.
+  Needs: The Data Collection Rule and endpoint, with Monitoring Metrics Publisher on the rule for the
+  app Abstract signs in as (Abstract checks the connection before it saves, so allow the grant time to
+  take effect), the Abstract API key in a Key Vault in this resource group (Azure RBAC), and Owner or
+  User Access Administrator on the resource group.
+  Template _pieces/azure-destination-sentinel-solution/abstract-destination/azuredeploy.json (sha256
+  5d32248e530c...), deployment abstract-piece-abstract-destination, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     4
+  Ignore     8
+    Create  Microsoft.KeyVault/vaults/abs6cli81703f/secrets/abstract-api-key/providers/Microsoft.Authorization/roleAssignments/81063de2-199f-5889-9f3a-c3d3a1eb6859
+    Create  Microsoft.KeyVault/vaults/abs6cli81703f/secrets/abstract-sentinel-client-secret/providers/Microsoft.Authorization/roleAssignments/ce3db718-33a4-5579-926a-cb65ab8261c6
+    Create  Microsoft.ManagedIdentity/userAssignedIdentities/abstract-destination-xbyfaecdiy6ig
+    Create  Microsoft.Resources/deploymentScripts/abstract-destination-xbyfaecdiy6ig
+
+About to change: install Abstract destination (Azure Sentinel Destination) in abs-r6-cli-acme2-12060229
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  Deploying abstract-piece-abstract-destination: Running, 2 of 3 resources done, now
+  Microsoft.Resources/deployments/abstract-sentinel-destination
+  Deploying abstract-piece-abstract-destination: Succeeded, 3 of 3 resources done
+  Correlation id ebc7b5e9-42d1-4f9b-8823-f8114a4777d5 (Azure support finds the deployment by it).
+  OK     Abstract destination (Azure Sentinel Destination): deployment abstract-piece-abstract-destination succeeded in 114 s
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T030612Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T030612Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "abstract install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T03:08:30.7399280Z",
+   "section": "abstract",
+   "item": "abstract-destination",
+   "action": "install",
+   "result": "changed",
+   "detail": "template sha256 5d32248e530c58a30fc6fd7119f6926a5363072c7e8d5263786d0b483790dc8d; Create 4, Ignore 8; 114 s"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-06T03:08:30.7346230Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Resources/deployments/abstract-piece-abstract-destination",
+   "name": "abstract-piece-abstract-destination"
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel abstract status --items abstract-destination
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme2-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T030832Z.log
+
+8. Abstract: status
+  OK     abstract-destination               installed         deployed 12/06/2026 03:08:24, same template as the catalog
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T030832Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T030832Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "abstract status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T03:08:35.5845380Z",
+   "section": "abstract",
+   "item": "abstract-destination",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/06/2026 03:08:24, same template as the catalog"
+  }
+ ],
+ "created": [],
+ "removed": []
+}

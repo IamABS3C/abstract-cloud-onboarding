@@ -16,24 +16,22 @@
   "needle": "answer: Main menu = __quit__"
  },
  "destination:arm-create-active": {
-  "status": "PENDING DECISION",
-  "how": "PENDING DECISION: the ARM path's deploymentScript reads the ACME key from the scratch Key Vault inside a short-lived container and makes 1 + 6 family destinations per run; put to the coordinator 2026-12-05 21:1x UTC",
-  "evidence": ""
+  "status": "PASS",
+  "how": "the same with active true and laneFamilies csl, nativeVendors asim-alert and csl-cef: abs-r6-armdest-active (VRHIbw203vCHEP8uGj2cB) and abs-r6-armdest-active-csl (0gANruH7CT8a8Dy0nxlXR) created active and verified; ACME active configurations 31 -> 33 (cap 50)",
+  "evidence": "575",
+  "needle": "\"configurationId\": \"0gANruH7CT8a8Dy0nxlXR\""
  },
  "destination:arm-create-inactive": {
-  "status": "PENDING DECISION",
-  "how": "PENDING DECISION: the ARM path's deploymentScript reads the ACME key from the scratch Key Vault inside a short-lived container and makes 1 + 6 family destinations per run; put to the coordinator 2026-12-05 21:1x UTC",
-  "evidence": ""
+  "status": "PASS",
+  "how": "full template createAbstractDestination with abstractDestinationActive false, keyVaultMode Existing, the ACME key as a Key Vault reference: abs-r6-armdest-inactive (k3qgYmo89yoDW9dPepfug) created inactive and verified, read back on ACME (576)",
+  "evidence": "574",
+  "needle": "\"configurationId\": \"k3qgYmo89yoDW9dPepfug\""
  },
  "destination:template-item": {
-  "status": "PENDING DECISION",
-  "how": "PENDING DECISION: abstract-destination is the same ARM deploymentScript path as createAbstractDestination (the key read from Key Vault in a container); held with it",
-  "evidence": ""
- },
- "item:abstract-destination": {
-  "status": "PENDING DECISION",
-  "how": "PENDING DECISION: the template item behind destination:template-item; held with the ARM destination path",
-  "evidence": ""
+  "status": "PASS",
+  "how": "abstract install --items abstract-destination (inactive, abs-r6-armdest-piece): the piece's deploymentScript read the key from the scratch vault and created g5MK8zvw2jifjjqAu3hTY inactive and verified; removed after (578 Azure side by the tool; the Abstract configuration by one DELETE, read back 404)",
+  "evidence": "577",
+  "needle": "deployment abstract-piece-abstract-destination succeeded"
  },
  "destination:rest-inactive": {
   "status": "PASS",
@@ -59,18 +57,19 @@
  },
  "arm:keyVaultMode=Create": {
   "status": "NOT RUN",
-  "how": "NOT RUN: the template requires abstractApiKey (a securestring parameter) for keyVaultMode Create; the only way to give it here is the API key on the command line, which round 6 never does (--parameters-file refuses secrets). The template's own check refused the what-if without it (evidence 547, run 3)",
-  "evidence": "547"
+  "how": "NOT RUN by choice: Create makes a new vault with purge protection holding abstractApiKey, so after clean-up a deleted copy of the ACME key could not be purged for 7 days, against 'the ACME key only in its scratch Key Vault'. Runnable the same way as Existing (arm_dest_r6.sh ... Create) on a tenant whose key may sit in a purge-protected vault"
  },
  "arm:keyVaultMode=Existing": {
-  "status": "NOT RUN",
-  "how": "NOT RUN: the template requires abstractApiKey (a securestring parameter) for keyVaultMode Existing; the only way to give it here is the API key on the command line, which round 6 never does (--parameters-file refuses secrets). The template's own check refused the what-if without it (evidence 547, run 3)",
-  "evidence": "547"
+  "status": "PASS",
+  "how": "keyVaultMode Existing with keyVaultName the scratch vault and abstractApiKey as a Key Vault reference",
+  "evidence": "574,575",
+  "needle": "keyVaultMode Existing"
  },
  "arm:createAbstractDestination=true": {
-  "status": "PENDING DECISION",
-  "how": "PENDING DECISION: held with destination:arm-create-*; also needs abstractApiKey with keyVaultMode Create or Existing (the template refused the what-if without it, evidence 547)",
-  "evidence": "547"
+  "status": "PASS",
+  "how": "run directly with az (the tool never passes the abstractApiKey secure parameter; the key went in as a Key Vault reference, in no file or command line)",
+  "evidence": "574,575",
+  "needle": "\"state\": \"Succeeded\""
  },
  "flag:--defender": {
   "status": "PASS",

@@ -26,7 +26,7 @@ p = {
     "createWorkspace": False, "workspaceName": s["workspace"]["name"], "appMode": "Existing",
     "principalId": s["identity"]["objectId"], "abstractClientId": s["identity"]["clientId"],
     "abstractClientSecretUri": f"https://{kv}.vault.azure.net/secrets/{s['keyVault']['clientSecretName']}",
-    "deployContent": False, "deployPlaybooks": False, "laneFamilies": ["csl"], "nativeVendors": ["asim-alert"],
+    "deployContent": False, "deployPlaybooks": False, "laneFamilies": ["csl"], "nativeVendors": ["asim-alert", "csl-cef"],
     "keyVaultMode": kvmode, "abstractVendorAccountId": s["abstract"]["vendorAccountId"], "abstractBaseUrl": s["abstract"]["baseUrl"],
     "createAbstractDestination": True, "abstractDestinationName": name, "abstractDestinationActive": active == "true",
 }

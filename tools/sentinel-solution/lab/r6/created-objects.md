@@ -65,6 +65,14 @@ the ACME test bed and what it holds are KEPT (see README.md).
 | 2026-12-05 22:39 | QA1 (IXu3wzoGTW) | destination uc7GjlwCjsHCRn9EI0AqU 'abstract-sentinel-r6-cli-abs-r6-cli-qa1-12052232', inactive, created_by _RRkXAdxhO (rerun with the tenant key for that run only) | created through the tool, to be removed by the tool |
 | 2026-12-05 22:36-22:43 | QA1 (IXu3wzoGTW) | allowed networks (Matt's approval, relayed by the coordinator): the full list read first and saved as the rollback copy (evidence 560, 105 entries); POST adds one entry per call (it does not replace the list). Added the 10 outgoing addresses of the Azure Logic Apps managed connector for eastus, which every Abstract call of the three playbooks leaves through, each labelled 'round 6 Sentinel testing': iKrTlBmQ2V 40.71.249.139/32, DWtMCyHyY_ 40.71.249.205/32, GpkA7jJ9SR 40.114.40.132/32, v8AeObvKfu 40.71.11.80/28, IKtDK__-DC 40.71.15.160/27, xgojtQTljw 52.188.157.160/32, vrWX2ocHAK 20.88.153.176/28, AohsKsoedJ 20.88.153.192/27, hMHDyG7lhf 52.151.221.184/32, nc2Dhiyku7 52.151.221.119/32. Read back: 115 entries, all 105 originals present and unchanged | created, KEPT |
 | 2026-12-05 22:40-22:43 | Azure lab subscription / QA1 / Entra | row 1 remove (evidence 558), all by the tool: destination uc7GjlwCjsHCRn9EI0AqU (QA1 GET 404), key RwO2T1UtBh (no longer listed), Key Vault abs6cliec5673 (deleted and purged by the tool; list-deleted 0), app abs-r6-cli-qa1-app (not listed, not in Entra deleted items), group abs-r6-cli-qa1-12052232 (exists false) | deleted through the tool |
+| 2026-12-06 02:29 | Azure lab subscription / Entra | acme2 build (evidence 568): group abs-r6-cli-acme2-12060229, workspace abs-r6-cli-acme2-ws with Sentinel, Key Vault abs6cli81703f (the ACME key as abstract-api-key; the app's client secret), app abs-r6-cli-acme2-app (6fee5ae1-039c-456f-8952-b4aeb0f558df) and its service principal, intake, vendor-okta, family-csl, content stack, parser and rule-finding pieces | created |
+| 2026-12-06 02:56-03:00 | Azure lab subscription | removed by the tool's own commands (evidence 573): parser and rule-finding (content remove), the content stack (uninstall), intake, vendor-okta, family-csl, the endpoint (intake remove, then --action remove --remove rules) | deleted |
+| 2026-12-06 03:02 | ACME (k5ZkaL1zrx) | destination abs-r6-armdest-inactive k3qgYmo89yoDW9dPepfug, inactive, from the full template (evidence 574) | created, KEPT |
+| 2026-12-06 03:05 | ACME (k5ZkaL1zrx) | destinations abs-r6-armdest-active VRHIbw203vCHEP8uGj2cB and abs-r6-armdest-active-csl 0gANruH7CT8a8Dy0nxlXR, active (evidence 575); ACME active configurations 31 -> 33 of 50 | created, KEPT |
+| 2026-12-06 03:02-03:05 | Azure lab subscription | inside abs-r6-cli-acme2-12060229, by the two full-template runs: endpoint abstract-dce, rules abstract-dcr and abstract-dcr-csl, their tables, role grants for the app, the destination script identity | created, KEPT (the kept destinations use them) |
+| 2026-12-06 03:07 | ACME / Azure | destination abs-r6-armdest-piece g5MK8zvw2jifjjqAu3hTY (inactive) and the piece's identity and script (evidence 577) | created |
+| 2026-12-06 03:08 | Azure lab subscription | the piece's identity, script and two vault role grants, by abstract remove --items abstract-destination (evidence 578) | deleted |
+| 2026-12-06 03:09 | ACME (k5ZkaL1zrx) | g5MK8zvw2jifjjqAu3hTY: one DELETE (200), read back 404. The tool's remove of the piece leaves the Abstract configuration (a gap) | deleted |
 
 ## On this Mac, outside the repo (to delete by hand)
 
@@ -111,3 +119,14 @@ Not added by me and not touched: 1Z6KDbYul6 100.50.5.212/32, created 2026-12-05T
 ## ACME allowed networks added in round 6 (to remove on Matt's word)
 
 Rollback copy of the list before any change: [evidence 566](../evidence/566-r6-acme-allowlist-before.json) (15 entries, read 2026-12-05 23:1x UTC). The single POST of 0.0.0.0/0 ("TEMPORARY round 6 Sentinel testing, remove after") was refused by this session's permission check before any request was sent, so nothing has been added to ACME and the list is unchanged at 15 entries. It waits on Matt.
+
+## Kept to validate and show
+
+| tenant | id | name | active | Data Collection Rule (immutable id) and workspace | how to check it works |
+|---|---|---|---|---|---|
+| ACME k5ZkaL1zrx | VRHIbw203vCHEP8uGj2cB | abs-r6-armdest-active | yes | abstract-dcr (dcr-962e059727ea4da5ad95c3a73e381b82), stream Custom-AbstractEventLogs_CL, workspace abs-r6-cli-acme2-ws in abs-r6-cli-acme2-12060229 | route an ACME source to it, then in the workspace: AbstractEventLogs_CL (and ASimAlertEventLogs for findings) shows the rows within minutes |
+| ACME k5ZkaL1zrx | 0gANruH7CT8a8Dy0nxlXR | abs-r6-armdest-active-csl | yes | abstract-dcr-csl (dcr-96219c1cd13c4f2b9b8b7f444c7858a2), same workspace | route CEF events to it: CommonSecurityLog shows them |
+| ACME k5ZkaL1zrx | k3qgYmo89yoDW9dPepfug | abs-r6-armdest-inactive | no | abstract-dcr (dcr-962e059727ea4da5ad95c3a73e381b82), same workspace | GET /v2/configurations/k3qgYmo89yoDW9dPepfug: active false, verified at creation (evidence 574, read back 576) |
+| QA1 IXu3wzoGTW | plIXFzxKoenV2GpUJ539J | abstract-sentinel-r6-az-abs-r6-az-qa1-12051751 | yes | the rule of group abs-r6-az-qa1-12051751, workspace abs-r6-az-qa1-ws; fed by collector Ca4YvrS5P7OVH3vmQJtRM through route 6Aq6AzlUbR | post one event to the collector, then AbstractEventLogs_CL in abs-r6-az-qa1-ws shows it (proven, evidence 559) |
+
+The Azure side kept with them: group abs-r6-cli-acme2-12060229 (workspace, endpoint, both rules, tables, the app abs-r6-cli-acme2-app and its client secret in abs6cli81703f, which the ACME destinations sign in with) and group abs-r6-az-qa1-12051751 with abs-r6-az-qa1-app. Removing either app or its secret breaks its destinations.
