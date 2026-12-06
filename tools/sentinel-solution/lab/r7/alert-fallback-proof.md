@@ -14,6 +14,7 @@ The test bed:
 |---|---|---|---|---|
 | Verdict on `r7fb-late-0002`; the alert was attached about 40 s after the start (evidence 602, two runs: runPlaybook and the automation rule) | 0 | 200 with 0 alerts, then 200 with 1 | `GET …/entities/{systemAlertId}` returned 200 with the custom details | `AbstractInsightId` = `r7fbInsigh` |
 | Tune at source on `r7fb-late-0003`, closed as FalsePositive, alert attached late (evidence 602) | 0 | 200 with 0, then 200 with 1 | 200, with the custom details | `SrcIpAddr` = `203.0.113.7` |
+| Enrich on `r7fb-late-0004`, alert attached late (evidence 602) | 0 | 200 with 1 | not used by Enrich; then `POST …/entities` returned 200 with 2 entities (Ip, Host) | the search ran on those entities (the Abstract call itself is not counted) |
 | Verdict on `r7fb-manual-0001`, which never has an alert (evidence 599) | 0 | 200 with 0, six times, about 128 s | not reached | none; the "no AbstractInsightId" comment ran and the run Succeeded |
 | Enrich on `r7fb-manual-0001` (evidence 599) | 0 | 200 with 0, six times, about 129 s; `POST …/entities` returned 200 with 0 | not reached | none; the "no entities" comment ran and the run Succeeded |
 
@@ -38,4 +39,3 @@ In these runs, the automation rule always delivered the alert: 0 empty-alert sta
 ## Not covered
 
 - Round 6's measured case, where Sentinel itself starts a playbook before the alert is linked, did not occur here. The late-attach runs reproduce what the playbook sees in that case: a trigger with no alerts, then the alert on a later read.
-- The Enrich entity re-read was proven returning 0 entities, not returning entities found late.
