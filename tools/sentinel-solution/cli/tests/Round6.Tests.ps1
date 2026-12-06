@@ -831,7 +831,7 @@ Describe 'the update check reads the real manifest (round 6: it never could, -De
 Describe 'diagnose --defender signs in as the Abstract app when its client secret is at hand (round 6)' {
     BeforeAll {
         # Pester mocks only a command that exists: CI has no Microsoft.Graph module, so stand one in when it is missing.
-        if (-not (Get-Command Connect-MgGraph -ErrorAction SilentlyContinue)) { function global:Connect-MgGraph { param([string[]]$Scopes, [switch]$NoWelcome) } }
+        if (-not (Get-Command Connect-MgGraph -ErrorAction SilentlyContinue)) { function global:Connect-MgGraph { param([string[]]$Scopes, [switch]$NoWelcome) [void]$Scopes; [void]$NoWelcome } }
     }
     BeforeEach { New-TestState }
     It 'reads incidents and alerts with an app-only token and no interactive Graph sign-in' {
