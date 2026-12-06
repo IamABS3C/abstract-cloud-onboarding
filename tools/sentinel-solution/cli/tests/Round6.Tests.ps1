@@ -816,3 +816,13 @@ Describe 'the menu with no terminal stops once, in words, instead of asking agai
         }
     }
 }
+
+Describe 'the update check reads the real manifest (round 6: it never could, -Depth 5 on a deeper manifest)' {
+    BeforeEach { New-TestState }
+    It 'reads the version from this build''s own manifest' {
+        InModuleScope AbstractSentinel -Parameters @{ Base = $script:Base } {
+            param($Base)
+            Get-AbsLatest $Base | Should -Be $script:AbsVersion
+        }
+    }
+}

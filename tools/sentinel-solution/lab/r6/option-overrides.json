@@ -9,16 +9,6 @@
   "how": "NOT RUN: needs the lab Edge on CDP port 9335 signed in to Cloud Shell; port 9335 refused the connection (curl exit 7) on 2026-12-05 21:2x UTC",
   "evidence": ""
  },
- "cmd:update": {
-  "status": "NOT RUN",
-  "how": "NOT RUN: release abstract-sentinel-v1.1.0 is not published under IamABS3C/absec-destinations, so there is nothing to check against; the command ran and exited 1 saying so",
-  "evidence": "540"
- },
- "flag:--check": {
-  "status": "NOT RUN",
-  "how": "NOT RUN: release abstract-sentinel-v1.1.0 is not published under IamABS3C/absec-destinations, so there is nothing to check against; the command ran and exited 1 saying so",
-  "evidence": "540"
- },
  "mode:interactive-local-pty": {
   "status": "PASS",
   "how": "a pseudo-terminal that answers the cursor position request (ESC[6n), as a real terminal does: the menu read exactly the keys sent (setup, status, then (Quit)). The extra input of evidence 545 is the expect harness, which never answers ESC[6n; without answers the same build misread the typed keys (run A, same file)",
@@ -84,7 +74,7 @@
  },
  "flag:--defender": {
   "status": "NOT RUN",
-  "how": "NOT RUN: reading Defender XDR incidents needs Microsoft.Graph.Security and an interactive Microsoft Graph sign-in (Connect-MgGraph with delegated scopes opens a browser); the round's rule is to stop at a sign-in page. Without --yes the tool rightly stops before installing the module (exit 5, evidence 540 and 552)",
+  "how": "NOT RUN: reading Defender XDR incidents needs a Microsoft Graph token with SecurityIncident.Read.All and SecurityAlert.Read.All. Measured 2026-12-06: the Azure CLI's Graph token (app 04b07795) has neither scope, and /v1.0/security/incidents and /security/alerts_v2 answer 403 'Missing application scopes'. An app-only token from the Abstract app needs a tenant admin to grant those application permissions; that decision is with Matt",
   "evidence": "540,552"
  },
  "cmd:discovery remove": {

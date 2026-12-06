@@ -4079,16 +4079,17 @@ function Test-AbsNewer([string]$Remote, [string]$Local) {
     try { return [version]$Remote -gt [version]$Local } catch { return $false }
 }
 function Get-AbsLatest {
-    # The version the manifest at the base offers, or '' when it cannot be read (offline is not an error).
+    # The version the manifest at the base offers, or '' when it cannot be read (offline is not an error). The manifest nests
+    # deeper than 5 levels: a shallow parse failed on every manifest, so no update was ever found (round 6, evidence 570).
     [CmdletBinding()]
     [OutputType([string])]
     param([string]$Base)
     try {
         if (Test-AbsIsUrl $Base) {
             $r = Invoke-WebRequest -Uri ($Base.TrimEnd('/') + '/_cli/abstract-sentinel/manifest.json') -UseBasicParsing -TimeoutSec 8 -ErrorAction Stop
-            return [string](($r.Content | ConvertFrom-Json -Depth 5).version)
+            return [string](($r.Content | ConvertFrom-Json -Depth 100).version)
         }
-        return [string]((Get-Content -LiteralPath (Join-Path $Base '_cli/abstract-sentinel/manifest.json') -Raw | ConvertFrom-Json -Depth 5).version)
+        return [string]((Get-Content -LiteralPath (Join-Path $Base '_cli/abstract-sentinel/manifest.json') -Raw | ConvertFrom-Json -Depth 100).version)
     } catch { Write-AbsLog "update check: $($_.Exception.Message)"; return '' }
 }
 function Install-AbsSentinelVersion {
