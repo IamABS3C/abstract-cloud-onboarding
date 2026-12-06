@@ -794,7 +794,7 @@ Describe 'the help names everything the command line accepts (round 7 review)' {
     It 'names list asim and lake, the report command, and update on every section that takes it' {
         InModuleScope AbstractSentinel {
             $script:Help | Should -Match 'list\s+items \| sections \| vendors \| families \| asim \| lake'
-            $script:Help | Should -Match '(?m)^\s+reports? \| report|^\s+reports \| report'
+            $script:Help | Should -Match '(?m)^\s+reports\s.*\breport does the same'
             foreach ($sec in 'setup', 'identity', 'workspace', 'abstract', 'discovery') {
                 ($script:Help -split "`n" | Where-Object { $_ -match "^\s+$sec\s" } | Select-Object -First 1) | Should -Match '\bupdate\b' -Because "$sec takes update"
             }

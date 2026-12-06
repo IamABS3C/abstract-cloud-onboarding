@@ -38,7 +38,7 @@ Sections and actions
              A re-run never removes anything: an item turned off stays in Azure and is listed as kept.
   uninstall  [--tables]  deletes the content stack; the data stack's workspace, tables, endpoint and rules stay.
              --tables then offers to drop each table, by typing its name
-  reports | report   lists the run records in the report folder
+  reports    lists the run records in the report folder (report does the same)
   update     [--check]                                 checks the manifest and offers the new version
   list       items | sections | vendors | families | asim | lake   what can be installed
   version | help           also --help

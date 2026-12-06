@@ -55,7 +55,7 @@ def discover():
     for k in re.split(r"[,\s]+", kinds.group(1).strip()):
         if k:
             opts[f"browse:{k}"] = f"browse {k}"
-    for k in ("items", "sections", "vendors", "families"):
+    for k in ("items", "sections", "vendors", "families", "asim", "lake"):
         opts[f"cmd:list {k}"] = f"list {k}"
     for name in ("SwitchFlags", "ValueFlags"):
         arr = re.search(r"\$script:" + name + r" = @\((.*?)\)\n", src, re.S).group(1)
@@ -87,6 +87,24 @@ EVIDENCE = REPO / "tools" / "sentinel-solution" / "lab" / "evidence"
 # ConvertFrom-AbsLegacy): without --action they are accepted and ignored, so only a command with --action exercises them.
 LEGACY_ONLY = ("--what-if-only", "--template-base", "--log-file", "--log", "--playbooks", "--content", "--remove", "--run-in")
 HARNESS_FLAGS = ("--engine", "--settings", "--report-dir", "--no-update-check", "--no-color", "--non-interactive")
+
+
+def removed_nothing(lines, i):
+    """True when the run record after line i (run_r6.sh appends it) lists nothing removed."""
+    for j in range(i + 1, len(lines)):
+        if lines[j].startswith("$ abstract-sentinel "):
+            return False                      # no run record for this command: nothing to judge by
+        if lines[j].startswith("# run record "):
+            block = []
+            for x in lines[j + 1:]:
+                block.append(x)
+                if x == "}":
+                    break
+            try:
+                return json.loads("\n".join(block)).get("removed") == []
+            except ValueError:
+                return False
+    return False
 
 
 def exercised(opts):
@@ -121,6 +139,11 @@ def exercised(opts):
             if cmd.startswith("KEY:"):
                 cmd = cmd[4:]          # run_r6.sh marks a command that gets the tenant key for that one run
             w = cmd.split()
+            # A remove that exits 0 having removed nothing has not exercised its delete path (round 6: intake remove and
+            # --action remove found no record and reported success). Its run record's "removed" list says so.
+            if rc == 0 and (w[0] in ("remove", "uninstall") or (len(w) > 1 and w[1] == "remove") or "--remove" in w or ("--action" in w and "remove" in w)):
+                if removed_nothing(lines, i):
+                    continue
             ids = set()
             if len(w) > 1 and f"cmd:{w[0]} {w[1]}" in opts:
                 ids.add(f"cmd:{w[0]} {w[1]}")
