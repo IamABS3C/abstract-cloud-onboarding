@@ -286,6 +286,18 @@ a3-intake)
     "status --items intake,vendor-okta" \
     "workspace remove --items resource-group --yes"
   ;;
+a2-matrix)
+  # The rows Round 7's options list added that had no evidence: read-only commands and what-ifs only, on acme2.
+  step "$(n 0)" acme2-matrix-rest -- \
+    "report" \
+    "status --items abstract" "status --items all" "status --items content-hub" "status --items discovery" \
+    "status --items families" "status --items hub" "status --items hunting" "status --items hunting-queries" \
+    "status --items identity" "status --items playbooks" "status --items rules" "status --items vendors" \
+    "intake install --items solution --what-if --choice dataplane" \
+    "intake install --items solution --what-if --choice content" \
+    "intake install --items solution --what-if --choice dataplane-content" \
+    "intake install --items intake --what-if --lake-table AbstractLake_CL --lake-categories network,web,file,process,authentication,configuration,iam,session"
+  ;;
 a2-repro)
   # The delete paths of round 6's defects, on live state: each must list what it removed in its run record.
   step "$(n 0)" acme2-remove-paths -- \

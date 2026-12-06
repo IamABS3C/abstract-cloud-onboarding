@@ -78,6 +78,7 @@ the ACME test bed and what it holds are KEPT (see README.md).
 | 2026-12-06 03:5x | ACME / Azure | the same, by the tool's own abstract remove --items abstract-destination (the fix): the Abstract configuration by its recorded id, read back 404 at 03:51:13Z, and the Azure side | deleted |
 | 2026-12-06 03:52:29 | Azure lab subscription | 3 synthetic Abstract finding rows (marker abs-r6-row4-5f769669, insight 7UC6Ef8Pc9) into abs-r6-cli-acme2-ws through abstract-dcr; read back 3 in ASimAlertEventLogs at 03:57:31Z | posted (data in the scratch workspace) |
 | 2026-12-06 05:41 | Azure lab subscription | switched on in abs-r6-cli-acme2-ws only (Matt's approval relayed): analytics rule Abstract Security - Finding (39247486-...), automation rules Run ASTRO Verdict and Tune at source | changed |
+| 2026-12-06 05:44:45 | Azure lab subscription | automation rule Abstract Security - Label Abstract incidents (d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f), on, in abs-r6-cli-acme2-ws: the full template's own definition put with az rest (the content item would have switched rule-finding back off mid row 4); to see it label the row 4 incident | created |
 
 ## On this Mac, outside the repo (to delete by hand)
 

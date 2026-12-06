@@ -318,6 +318,21 @@
   "how": "browse workspace",
   "evidence": "540"
  },
+ "choice:content": {
+  "status": "PASS",
+  "how": "intake install --items solution --what-if --choice content",
+  "evidence": "586"
+ },
+ "choice:dataplane": {
+  "status": "PASS",
+  "how": "intake install --items solution --what-if --choice dataplane",
+  "evidence": "586"
+ },
+ "choice:dataplane-content": {
+  "status": "PASS",
+  "how": "intake install --items solution --what-if --choice dataplane-content",
+  "evidence": "586"
+ },
  "choice:everything": {
   "status": "PASS",
   "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
@@ -466,7 +481,7 @@
  "cmd:intake install": {
   "status": "PASS",
   "how": "intake install --items intake --yes",
-  "evidence": "520,524,530,540,541,547,552,556,572,584"
+  "evidence": "520,524,530,540,541,547,552,556,572,584,586"
  },
  "cmd:intake remove": {
   "status": "PASS",
@@ -543,6 +558,11 @@
   "how": "remove --items keyvault --yes",
   "evidence": "558"
  },
+ "cmd:report": {
+  "status": "PASS",
+  "how": "report",
+  "evidence": "586"
+ },
  "cmd:reports": {
   "status": "PASS",
   "how": "reports",
@@ -596,7 +616,7 @@
  "cmd:status": {
   "status": "PASS",
   "how": "status --items intake,content",
-  "evidence": "540,568,572,573,584"
+  "evidence": "540,568,572,573,584,586"
  },
  "cmd:uninstall": {
   "status": "PASS",
@@ -671,7 +691,7 @@
  "engine:cli": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,540,541,552,553,554,556,557,558,568,572,573,577,578,579,580,582,583,584"
+  "evidence": "520,521,522,523,524,540,541,552,553,554,556,557,558,568,572,573,577,578,579,580,582,583,584,586"
  },
  "flag:--action": {
   "status": "PASS",
@@ -706,7 +726,7 @@
  "flag:--choice": {
   "status": "PASS",
   "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
-  "evidence": "552"
+  "evidence": "552,586"
  },
  "flag:--client-id": {
   "status": "PASS",
@@ -751,7 +771,7 @@
  "flag:--engine": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584,586"
  },
  "flag:--fallback-table": {
   "status": "PASS",
@@ -801,7 +821,7 @@
  "flag:--items": {
   "status": "PASS",
   "how": "workspace install --items resource-group,workspace,sentinel --yes",
-  "evidence": "520,521,522,524,530,540,541,543,546,547,549,550,552,556,557,558,568,572,573,577,578,579,580,582,583,584"
+  "evidence": "520,521,522,524,530,540,541,543,546,547,549,550,552,556,557,558,568,572,573,577,578,579,580,582,583,584,586"
  },
  "flag:--key-days": {
   "status": "PASS",
@@ -816,12 +836,12 @@
  "flag:--lake-categories": {
   "status": "PASS",
   "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
-  "evidence": "552"
+  "evidence": "552,586"
  },
  "flag:--lake-table": {
   "status": "PASS",
   "how": "settings new --subscription 507fb9e4-adf6-4813-aee4-793198e23390 --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --cr",
-  "evidence": "552"
+  "evidence": "552,586"
  },
  "flag:--legacy-menu": {
   "status": "PASS",
@@ -851,17 +871,17 @@
  "flag:--no-color": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584,586"
  },
  "flag:--no-update-check": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584,586"
  },
  "flag:--non-interactive": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584,586"
  },
  "flag:--out": {
   "status": "PASS",
@@ -916,7 +936,7 @@
  "flag:--report-dir": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584,586"
  },
  "flag:--resource-group": {
   "status": "PASS",
@@ -931,7 +951,7 @@
  "flag:--settings": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584,586"
  },
  "flag:--src-ip": {
   "status": "PASS",
@@ -991,7 +1011,7 @@
  "flag:--what-if": {
   "status": "PASS",
   "how": "intake install --items intake --what-if",
-  "evidence": "540,547,552,580"
+  "evidence": "540,547,552,580,586"
  },
  "flag:--what-if-only": {
   "status": "PASS",
@@ -1017,6 +1037,66 @@
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
   "evidence": "520,521,522,523,524,530,540,541,543,546,549,550,552,553,554,556,557,558,568,570,572,573,577,578,579,582,583,584"
+ },
+ "group:abstract": {
+  "status": "PASS",
+  "how": "status --items abstract",
+  "evidence": "586"
+ },
+ "group:all": {
+  "status": "PASS",
+  "how": "status --items all",
+  "evidence": "586"
+ },
+ "group:content-hub": {
+  "status": "PASS",
+  "how": "status --items content-hub",
+  "evidence": "586"
+ },
+ "group:discovery": {
+  "status": "PASS",
+  "how": "status --items discovery",
+  "evidence": "586"
+ },
+ "group:families": {
+  "status": "PASS",
+  "how": "status --items families",
+  "evidence": "586"
+ },
+ "group:hub": {
+  "status": "PASS",
+  "how": "status --items hub",
+  "evidence": "586"
+ },
+ "group:hunting": {
+  "status": "PASS",
+  "how": "status --items hunting",
+  "evidence": "586"
+ },
+ "group:hunting-queries": {
+  "status": "PASS",
+  "how": "status --items hunting-queries",
+  "evidence": "586"
+ },
+ "group:identity": {
+  "status": "PASS",
+  "how": "status --items identity",
+  "evidence": "586"
+ },
+ "group:playbooks": {
+  "status": "PASS",
+  "how": "status --items playbooks",
+  "evidence": "586"
+ },
+ "group:rules": {
+  "status": "PASS",
+  "how": "status --items rules",
+  "evidence": "586"
+ },
+ "group:vendors": {
+  "status": "PASS",
+  "how": "status --items vendors",
+  "evidence": "586"
  },
  "item:abstract-destination": {
   "status": "PASS",
@@ -1201,7 +1281,7 @@
  "item:intake": {
   "status": "PASS",
   "how": "intake install --items intake --yes",
-  "evidence": "520,530,540,541,552,556,568,572,573,584"
+  "evidence": "520,530,540,541,552,556,568,572,573,584,586"
  },
  "item:inventory": {
   "status": "PASS",
@@ -1296,7 +1376,7 @@
  "item:solution": {
   "status": "PASS",
   "how": "batch 3 what-if",
-  "evidence": "547"
+  "evidence": "547,586"
  },
  "item:vendor-asim-alert": {
   "status": "PASS",
@@ -1403,6 +1483,46 @@
   "how": "workspace install --items resource-group,workspace,sentinel --yes",
   "evidence": "520,530,541,556,568,584"
  },
+ "lake:authentication": {
+  "status": "PASS",
+  "how": "intake install --items intake --what-if --lake-table AbstractLake_CL --lake-categories network,web,file,process,authentication,configuration,iam,session",
+  "evidence": "586"
+ },
+ "lake:configuration": {
+  "status": "PASS",
+  "how": "intake install --items intake --what-if --lake-table AbstractLake_CL --lake-categories network,web,file,process,authentication,configuration,iam,session",
+  "evidence": "586"
+ },
+ "lake:file": {
+  "status": "PASS",
+  "how": "intake install --items intake --what-if --lake-table AbstractLake_CL --lake-categories network,web,file,process,authentication,configuration,iam,session",
+  "evidence": "586"
+ },
+ "lake:iam": {
+  "status": "PASS",
+  "how": "intake install --items intake --what-if --lake-table AbstractLake_CL --lake-categories network,web,file,process,authentication,configuration,iam,session",
+  "evidence": "586"
+ },
+ "lake:network": {
+  "status": "PASS",
+  "how": "intake install --items intake --what-if --lake-table AbstractLake_CL --lake-categories network,web,file,process,authentication,configuration,iam,session",
+  "evidence": "586"
+ },
+ "lake:process": {
+  "status": "PASS",
+  "how": "intake install --items intake --what-if --lake-table AbstractLake_CL --lake-categories network,web,file,process,authentication,configuration,iam,session",
+  "evidence": "586"
+ },
+ "lake:session": {
+  "status": "PASS",
+  "how": "intake install --items intake --what-if --lake-table AbstractLake_CL --lake-categories network,web,file,process,authentication,configuration,iam,session",
+  "evidence": "586"
+ },
+ "lake:web": {
+  "status": "PASS",
+  "how": "intake install --items intake --what-if --lake-table AbstractLake_CL --lake-categories network,web,file,process,authentication,configuration,iam,session",
+  "evidence": "586"
+ },
  "mode:cloud-shell-spectre-bash": {
   "status": "NOT RUN",
   "how": "NOT RUN: needs the lab Edge on CDP port 9335 signed in to Cloud Shell; port 9335 refused the connection (curl exit 7) on 2026-12-05 21:2x UTC",
@@ -1426,6 +1546,6 @@
  "mode:non-interactive": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584,586"
  }
 }
