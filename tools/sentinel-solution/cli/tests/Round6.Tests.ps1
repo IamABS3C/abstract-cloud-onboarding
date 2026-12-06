@@ -785,16 +785,17 @@ Describe 'Discovery output follows --report-dir, not the folder the tool was sta
 }
 
 Describe 'the help names everything the command line accepts (round 7 review)' {
-    It 'names every accepted flag' {
+    It 'names every accepted flag in the Options or Sections block (where Round 7''s options check reads them)' {
         InModuleScope AbstractSentinel {
-            $missing = @(@($script:ValueFlags) + @($script:SwitchFlags) | Where-Object { $script:Help -notmatch ('--' + [regex]::Escape($_) + '\b') })
+            $blocks = ([regex]::Match($script:Help, "\nOptions\n(.*?)\n\n", 'Singleline').Groups[1].Value) + ([regex]::Match($script:Help, "\nSections and actions\n(.*?)\n\n", 'Singleline').Groups[1].Value)
+            $missing = @(@($script:ValueFlags) + @($script:SwitchFlags) | Where-Object { $blocks -notmatch ('--' + [regex]::Escape($_) + '\b') })
             $missing | Should -BeNullOrEmpty
         }
     }
     It 'names list asim and lake, the report command, and update on every section that takes it' {
         InModuleScope AbstractSentinel {
             $script:Help | Should -Match 'list\s+items \| sections \| vendors \| families \| asim \| lake'
-            $script:Help | Should -Match '(?m)^\s+reports\s.*\breport does the same'
+            $script:Help | Should -Match '(?m)^  report\s{2,}the same as reports'
             foreach ($sec in 'setup', 'identity', 'workspace', 'abstract', 'discovery') {
                 ($script:Help -split "`n" | Where-Object { $_ -match "^\s+$sec\s" } | Select-Object -First 1) | Should -Match '\bupdate\b' -Because "$sec takes update"
             }

@@ -4509,7 +4509,8 @@ Sections and actions
              A re-run never removes anything: an item turned off stays in Azure and is listed as kept.
   uninstall  [--tables]  deletes the content stack; the data stack's workspace, tables, endpoint and rules stay.
              --tables then offers to drop each table, by typing its name
-  reports    lists the run records in the report folder (report does the same)
+  reports    lists the run records in the report folder
+  report     the same as reports
   update     [--check]                                 checks the manifest and offers the new version
   list       items | sections | vendors | families | asim | lake   what can be installed
   version | help           also --help
@@ -4543,8 +4544,7 @@ Options
   --parameters-file FILE --piece ITEM   template parameters for one item from an ARM parameters file (secrets left out)
   --file F  --out F        the file settings import-arm reads and settings export-arm writes
   --width N                the terminal width to lay out for (default: measured)
-
-Options kept from the earlier scripts (deploy.sh, teardown.sh and the Discovery menu), each mapped to a command above
+  Kept from the earlier scripts (deploy.sh, teardown.sh, the Discovery menu), each mapped to a command above:
   --action prereqs|workspace|deploy|piece|settings|check|update|discovery|remove    --piece ID  (with --action piece)
   --action remove [--remove content,rules,endpoint,workspace,resource-group]        default content,rules
   --content connector,parsers,analytics-rules,hunting-queries,workbooks,automation-rules   --playbooks yes|no
