@@ -22,7 +22,10 @@ BEARER = re.compile(r"(?i)bearer\s+eyJ[A-Za-z0-9_-]{20,}")
 
 
 def load(account: str) -> str:
-    r = subprocess.run(["security", "find-generic-password", "-s", SERVICE, "-a", account, "-w"], capture_output=True, text=True)
+    try:   # no macOS keychain (a Linux CI runner): the key cannot be loaded, so the scan must not report clean
+        r = subprocess.run(["security", "find-generic-password", "-s", SERVICE, "-a", account, "-w"], capture_output=True, text=True)
+    except FileNotFoundError:
+        return ""
     return r.stdout.strip() if r.returncode == 0 else ""
 
 

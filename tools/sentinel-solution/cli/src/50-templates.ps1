@@ -277,7 +277,7 @@ function Remove-AbsTemplateItem {
                 $keptOwn = $true
                 $present = @($present | Where-Object { $_ -ne $e })
                 $shared += $e
-                Write-AbsInfo "Keeping $(($e -split '/')[-1]): still used by $($users -join ', '). Remove those items first, then this one again to delete it."
+                Write-AbsInfo "Keeping $(($e -split '/')[-1]): still used by $($users -join ', '). Remove those items, then remove this one again to delete it."
             }
         }
     }
