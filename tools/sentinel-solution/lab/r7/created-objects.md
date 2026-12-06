@@ -36,3 +36,4 @@ Subscription 507fb9e4-adf6-4813-aee4-793198e23390 (AliensFault). Scratch groups 
 | 2026-12-05 20:25 | lab subscription | in abs-r7-fallback-1205: incidents r7fb-manual-0001 and r7fb-late-0002 (manual, for the empty-alert runs) and a relation r7fb-late-alert linking the rule's alert to r7fb-late-0002 | created |
 | 2026-12-05 20:29 | lab subscription | in abs-r7-fallback-1205: the Tune at source playbook piece (r7fb-tune), closed incident r7fb-late-0003 and its relation r7fb-late-alert | created |
 | 2026-12-05 20:32 | lab subscription | in abs-r7-fallback-1205: incident r7fb-late-0004 and its relation r7fb-late-alert | created |
+| 2026-12-05 20:36 | lab subscription | scratch group abs-r7-fallback-1205 and everything in it, after the proof was recorded (lab/r7/alert-fallback-proof.md); removal allowed by the coordinator. Key Vault absr7fbdcc7a3 stays soft-deleted for 7 days (placeholder secret, no purge protection) | deleted (az group exists: false) |
