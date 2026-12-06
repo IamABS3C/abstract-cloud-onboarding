@@ -1,0 +1,10 @@
+{
+ "read_utc": "2026-12-06T02:28:46",
+ "configurations_read": 60,
+ "limit": {
+  "max_active": 50,
+  "active": 31
+ },
+ "prefix_abs_r6_armdest": 0,
+ "round6_named": []
+}

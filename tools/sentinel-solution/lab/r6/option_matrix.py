@@ -72,6 +72,20 @@ def discover():
     for r in m.get("automationRules", []):
         p = r["properties"]
         opts[f"autorule:{p['displayName']}"] = f"automation rule, on {p['triggeringLogic']['triggersOn']} {p['triggeringLogic']['triggersWhen']}, runs a playbook"
+    # Rows Round 7's options.json names that the help-line parse above misses (checked against
+    # templates/azure/azure-destination-sentinel-solution/content/options.json on sentinel-round7, 2026-12-06).
+    for c in ("deploy", "status", "version", "help", "report"):
+        opts[f"cmd:{c}"] = f"{c}"
+    opts["autorule:Abstract Security - Label Abstract incidents"] = "automation rule from the content (deployAutomationRules), labels Abstract incidents"
+    groups = sorted({a for i in m.get("items", []) for a in i.get("aliases", [])} | {"vendors", "families", "hub", "content-hub"})
+    for g in groups:
+        opts[f"group:{g}"] = f"--items group name {g}"
+    for c in m["form"]["choices"]:
+        opts[f"choice:{c['value']}"] = f"--choice {c['value']}"
+    for a in m["form"]["asim"]:
+        opts[f"asim:{a['id']}"] = f"--asim {a['id']}"
+    for a in m["form"]["lake"]:
+        opts[f"lake:{a['id']}"] = f"--lake-categories {a['id']}"
     for d in ("rest-inactive", "rest-active", "template-item", "arm-create-active", "arm-create-inactive"):
         opts[f"destination:{d}"] = f"destination creation path {d}"
     for mode in ("non-interactive", "interactive-local-pty", "input-file", "cloud-shell-spectre-pwsh", "cloud-shell-spectre-bash"):
@@ -168,6 +182,14 @@ def exercised(opts):
                     ids.add(f"flag:{t.split('=')[0]}")
                     if t == "--items" and j + 1 < len(w):
                         ids.update(f"item:{x}" for x in w[j + 1].split(","))
+                        ids.update(f"group:{x}" for x in w[j + 1].split(","))
+                    if t == "--choice" and j + 1 < len(w):
+                        ids.add(f"choice:{w[j + 1]}")
+                    if t == "--asim" and j + 1 < len(w):
+                        vals = [x for x in w[j + 1].split(",") if x]
+                        ids.update(o for o in opts if o.startswith("asim:")) if vals == ["all"] else ids.update(f"asim:{x}" for x in vals)
+                    if t == "--lake-categories" and j + 1 < len(w):
+                        ids.update(f"lake:{x}" for x in w[j + 1].split(","))
             if harness:
                 ids.update(f"flag:{x}" for x in HARNESS_FLAGS)
                 ids.add("mode:non-interactive")   # as() passes --non-interactive to every command

@@ -213,6 +213,37 @@ q1-remove)
     "identity remove --items app --yes" \
     "workspace remove --items resource-group --yes"
   ;;
+a2-build)
+  # ACME second group (rows 3 and 4 of the coordinator's plan, 2026-12-05). The ACME key goes into the scratch Key Vault
+  # only (abstract-key); no API poller is connected. Content goes in as the content stack so uninstall has one to delete.
+  step "$(n 0)" acme2-build -- \
+    "settings new --resource-group $RG --workspace $WS --location eastus --key-vault $KV --vendors okta --families csl --vendor-account $VA --destination-name abs-r6-cli-acme2-unused --app-name abs-r6-$ENGINE-$TENANT-app --inactive --grant-automation-role --yes"
+  python3 - "$SET" "$BASEURL" <<'PY'
+import json, sys
+p, url = sys.argv[1], sys.argv[2]
+d = json.load(open(p)); d["abstract"]["baseUrl"] = url; json.dump(d, open(p, "w"), indent=2)
+PY
+  step "$(n 0)" acme2-build -- \
+    "workspace install --items resource-group,workspace,sentinel --yes" \
+    "playbooks install --items keyvault --yes" \
+    "identity install --items app --yes" \
+    "KEY:abstract install --items abstract-key --yes" \
+    "intake install --items intake,vendor-okta,family-csl --yes" \
+    "content install --items content --yes" \
+    "deploy --items parser,rule-finding --yes" \
+    "setup update --yes" "identity update --items app --yes" "workspace update --items sentinel --yes" \
+    "KEY:abstract update --items abstract-key --yes" "discovery update --items inventory-workbook --yes" \
+    "list asim" "list lake" "status --items intake,content,parser,rule-finding"
+  ;;
+a2-repro)
+  # The delete paths of round 6's defects, on live state: each must list what it removed in its run record.
+  step "$(n 0)" acme2-remove-paths -- \
+    "content remove --items parser,rule-finding --yes" \
+    "uninstall --tables --yes" \
+    "intake remove --items intake --yes" \
+    "--action remove --remove rules --yes" \
+    "status --items intake,content,vendor-okta,family-csl"
+  ;;
 remove)
   step "$(n 5)" remove -- \
     "KEY:abstract remove --items destination --yes" \
