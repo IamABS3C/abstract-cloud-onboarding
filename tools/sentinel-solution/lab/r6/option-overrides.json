@@ -20,9 +20,10 @@
   "evidence": "540"
  },
  "mode:interactive-local-pty": {
-  "status": "FAIL",
-  "how": "a real pseudo-terminal under expect: the type-to-search markup crash is fixed (0 'malformed' in attempts 3 and 4; attempt 2 crashed), but after typing, the tool acted on input it was not sent (9 picks from 4 letters and Enter; 0 Azure or Abstract writes); source not established",
-  "evidence": "545"
+  "status": "PASS",
+  "how": "a pseudo-terminal that answers the cursor position request (ESC[6n), as a real terminal does: the menu read exactly the keys sent (setup, status, then (Quit)). The extra input of evidence 545 is the expect harness, which never answers ESC[6n; without answers the same build misread the typed keys (run A, same file)",
+  "evidence": "569",
+  "needle": "answer: Main menu = __quit__"
  },
  "destination:arm-create-active": {
   "status": "PENDING DECISION",
