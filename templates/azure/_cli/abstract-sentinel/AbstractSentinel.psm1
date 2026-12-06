@@ -2461,7 +2461,8 @@ function Remove-AbsTables {
     param()
     $w = Get-AbsWorkspace
     if (-not $w) { Write-AbsInfo 'No workspace.'; return $true }
-    $names = @('AbstractEventLogs_CL') + @(@($script:S.Settings.intake.vendors) | ForEach-Object { $v = $_; @(($script:S.Manifest.form.vendors | Where-Object option -EQ $v).tables) } | Where-Object { $_ -like '*_CL' }) + @(if ($script:S.Settings.intake.lakeTable) { $script:S.Settings.intake.lakeTable })
+    # The API connector's four tables (round 7 piece 952b9293) are offered too; each still goes only when typed.
+    $names = @('AbstractEventLogs_CL', 'AbstractInsights_CL', 'AbstractRules_CL', 'AbstractVolume_CL', 'AbstractMttx_CL') + @(@($script:S.Settings.intake.vendors) | ForEach-Object { $v = $_; @(($script:S.Manifest.form.vendors | Where-Object option -EQ $v).tables) } | Where-Object { $_ -like '*_CL' }) + @(if ($script:S.Settings.intake.lakeTable) { $script:S.Settings.intake.lakeTable })
     foreach ($n in ($names | Select-Object -Unique)) {
         $tbl = Get-AbsArm "$($w.id)/tables/$n`?api-version=2022-10-01"
         if (-not $tbl) { continue }

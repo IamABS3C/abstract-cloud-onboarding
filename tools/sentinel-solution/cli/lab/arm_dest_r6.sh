@@ -3,7 +3,8 @@
 # because the tool never passes the abstractApiKey secure parameter (its --parameters-file drops Key Vault references on
 # purpose). The key reaches the template only as a Key Vault reference to the scratch vault's secret: it is in no file, no
 # command line and no deployment record. Only the csl family is asked for (laneFamilies ["csl"]), so each run makes two
-# destinations: NAME and NAME-csl. Nothing is routed to them.
+# destinations: NAME and NAME-csl. nativeVendors ["asim-alert"] gives the main rule its findings route (row 4 posts its
+# synthetic finding rows through it). Nothing is routed to the destinations from Abstract.
 #   bash tools/sentinel-solution/cli/lab/arm_dest_r6.sh <evidence no> <name> <true|false active> <Existing|Create>
 set -uo pipefail
 N="$1"; NAME="$2"; ACTIVE="$3"; KVMODE="${4:-Existing}"
@@ -25,7 +26,7 @@ p = {
     "createWorkspace": False, "workspaceName": s["workspace"]["name"], "appMode": "Existing",
     "principalId": s["identity"]["objectId"], "abstractClientId": s["identity"]["clientId"],
     "abstractClientSecretUri": f"https://{kv}.vault.azure.net/secrets/{s['keyVault']['clientSecretName']}",
-    "deployContent": False, "deployPlaybooks": False, "laneFamilies": ["csl"],
+    "deployContent": False, "deployPlaybooks": False, "laneFamilies": ["csl"], "nativeVendors": ["asim-alert"],
     "keyVaultMode": kvmode, "abstractVendorAccountId": s["abstract"]["vendorAccountId"], "abstractBaseUrl": s["abstract"]["baseUrl"],
     "createAbstractDestination": True, "abstractDestinationName": name, "abstractDestinationActive": active == "true",
 }

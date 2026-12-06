@@ -126,7 +126,10 @@ OWN = {
     "playbook": [{"type": "Microsoft.SecurityInsights/metadata", "prefix": "Playbook-"}, {"type": "Microsoft.Logic/workflows"}, {"type": "Microsoft.Authorization/roleAssignments"},
                  {"type": "Microsoft.Web/connections"}],
     "api-connector": [{"type": "Microsoft.SecurityInsights/metadata", "prefix": "DataConnector-"},
-                      {"type": "Microsoft.SecurityInsights/dataConnectorDefinitions"}, {"type": "Microsoft.SecurityInsights/contentTemplates"}],
+                      {"type": "Microsoft.SecurityInsights/dataConnectorDefinitions"}, {"type": "Microsoft.SecurityInsights/contentTemplates"},
+                      # The poller's own DCR (round 7 piece 952b9293). Not the workspace DCE, which every codeless connector on the
+                      # workspace shares, and not the four tables: a table goes only by the typed drop (Remove-AbsTables).
+                      {"type": "Microsoft.Insights/dataCollectionRules", "name": "Abstract-Api-DCR"}],
     "playbook-connector": [{"type": "Microsoft.SecurityInsights/metadata", "prefix": "LogicAppsCustomConnector-"},
                            {"type": "Microsoft.Web/customApis"}],
     "hub": [{"type": "Microsoft.Resources/deploymentScripts"}, {"type": "Microsoft.Authorization/roleAssignments"},

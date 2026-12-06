@@ -70,8 +70,16 @@ the ACME test bed and what it holds are KEPT (see README.md).
 
 | when (UTC) | where | object | status |
 |---|---|---|---|
-| 2026-12-06 02:39 | ~/.local/share/powershell/Modules/AbstractSentinel/1.1.1 | the update test's install (evidence 570): this build labelled 1.1.1; the folder AbstractSentinel did not exist before. While it is there, Import-Module AbstractSentinel loads it | created, NOT removed (recursive delete outside the repo refused in this session) |
-| 2026-12-06 02:38 | ~/.cache/abs-r6-update-test | the first try of the update test (base copy, logs; no key) | created, NOT removed (same reason) |
+| 2026-12-06 02:39 | ~/.local/share/powershell/Modules/AbstractSentinel/1.1.1 | the update test's install (evidence 570): this build labelled 1.1.1; the folder AbstractSentinel did not exist before. While it is there, Import-Module AbstractSentinel loads it | removed by Matt; read back absent 2026-12-06 02:48 UTC |
+| 2026-12-06 02:38 | ~/.cache/abs-r6-update-test | the first try of the update test (base copy, logs; no key) | removed by Matt; read back absent 2026-12-06 02:48 UTC |
+
+## Temporary client secrets (Defender row, Matt's approval relayed 2026-12-06)
+
+| app | keyId | added (UTC) | lifetime | removed (UTC) | read back |
+|---|---|---|---|---|---|
+| abs-r6-cli-acme2-app (6fee5ae1-039c-456f-8952-b4aeb0f558df) | 563945cd-1258-46cb-9430-7340e3f5858c | 2026-12-06T02:50:02 | 1 hour (to 03:50:01) | 2026-12-06T02:52:12 (removePassword) | keyId absent from passwordCredentials |
+
+Held in memory only and passed to one run as AZURE_CLIENT_SECRET; never printed or written (evidence 571).
 
 ## QA1 allowed networks added in round 6 (removed 2026-12-05)
 

@@ -73,9 +73,10 @@
   "evidence": "547"
  },
  "flag:--defender": {
-  "status": "NOT RUN",
-  "how": "NOT RUN: reading Defender XDR incidents needs a Microsoft Graph token with SecurityIncident.Read.All and SecurityAlert.Read.All. Measured 2026-12-06: the Azure CLI's Graph token (app 04b07795) has neither scope, and /v1.0/security/incidents and /security/alerts_v2 answer 403 'Missing application scopes'. An app-only token from the Abstract app needs a tenant admin to grant those application permissions; that decision is with Matt",
-  "evidence": "540,552"
+  "status": "PASS",
+  "how": "diagnose --defender as abs-r6-cli-acme2-app with app-only Graph permissions (SecurityIncident.Read.All, SecurityAlert.Read.All, admin consent by Matt 2026-12-06): read the latest 50 incidents and alerts, 5 alerts name Abstract, exit 0; through the app-only path added in f5dbae41 (the az sign-in token lacks both scopes, measured 403)",
+  "evidence": "571",
+  "needle": "5 of the latest 50 Defender XDR alerts name Abstract."
  },
  "cmd:discovery remove": {
   "status": "PASS",

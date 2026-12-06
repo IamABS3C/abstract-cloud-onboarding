@@ -235,6 +235,11 @@ PY
     "KEY:abstract update --items abstract-key --yes" "discovery update --items inventory-workbook --yes" \
     "list asim" "list lake" "status --items intake,content,parser,rule-finding"
   ;;
+a2-intake)
+  # The intake step of a2-build again: the first run hung for 15 minutes in the vendor-okta what-if with no az process left
+  # (stack sample in runs/r6-cli-acme2/hang-intake-sample.txt) and was stopped (exit 137).
+  step "$(n 0)" acme2-intake -- "intake install --items intake,vendor-okta,family-csl --yes" "status --items intake,vendor-okta,family-csl"
+  ;;
 a2-repro)
   # The delete paths of round 6's defects, on live state: each must list what it removed in its run record.
   step "$(n 0)" acme2-remove-paths -- \
@@ -243,6 +248,17 @@ a2-repro)
     "intake remove --items intake --yes" \
     "--action remove --remove rules --yes" \
     "status --items intake,content,vendor-okta,family-csl"
+  ;;
+a2-cleanup)
+  # Kept to validate and show (Matt, 2026-12-06): the ARM destinations abs-r6-armdest-active, abs-r6-armdest-active-csl and
+  # abs-r6-armdest-inactive, with the group, the workspace, the DCRs and the app (and its client secret) they point at. So
+  # no identity remove, no workspace remove and no intake remove here. Removed with the tool's own commands: the playbooks
+  # and automation rules of row 4, and the ACME API key in the scratch vault (the kept destinations do not read it again).
+  step "$(n 0)" acme2-cleanup -- \
+    "playbooks remove --items automation-rules,automation-grant --yes" \
+    "playbooks remove --items playbook-tune,playbook-verdict,playbook-enrich,playbook-connector --yes" \
+    "KEY:abstract remove --items abstract-key --yes" \
+    "status --items intake,app,keyvault,abstract-key,playbook-verdict,automation-rules"
   ;;
 remove)
   step "$(n 5)" remove -- \

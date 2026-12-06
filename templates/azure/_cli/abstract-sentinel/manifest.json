@@ -20,7 +20,7 @@
  "files": [
   {
    "path": "AbstractSentinel.psm1",
-   "sha256": "280ce8038136cb165b72241ad8838ad93819109f79309934b841f96ed8492ad3"
+   "sha256": "f03fae20d05e72607f5e0eb7dcf5475b53fd231163252dd3c59afce591adc009"
   },
   {
    "path": "AbstractSentinel.psd1",
@@ -4918,6 +4918,10 @@
     },
     {
      "type": "Microsoft.SecurityInsights/contentTemplates"
+    },
+    {
+     "type": "Microsoft.Insights/dataCollectionRules",
+     "name": "Abstract-Api-DCR"
     }
    ],
    "aliases": [],
