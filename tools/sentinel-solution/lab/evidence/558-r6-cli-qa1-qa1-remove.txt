@@ -1,0 +1,562 @@
+# abstract-sentinel round 6, engine cli, tenant qa1 (IXu3wzoGTW), 2026-12-05T22:40:16Z
+# resource group abs-r6-cli-qa1-12052232 (scratch), workspace abs-r6-cli-qa1-ws
+
+$ abstract-sentinel KEY:abstract remove --items destination --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-qa1/abstract-sentinel-20261205T224017Z.log
+
+8. Abstract: remove
+  CHECK  Key Vault would not give this account the secret abstract-api-key (HTTP 403). Reading it needs Key Vault Secrets User on the vault; this tool never grants it.
+[33;1mWARNING: 
+        There are currently no extension vaults registered.
+        At least one vault must be registered before SecretManagement can add or retrieve secrets.
+        You can download SecretManagement extension vault modules from PowerShellGallery.
+        https://aka.ms/SecretManagementVaults
+        [0m
+
+Preview (what-if)
+  Delete  Abstract destination 'abstract-sentinel-r6-cli-abs-r6-cli-qa1-12052232' (uc7GjlwCjsHCRn9EI0AqU). Events already sent stay in Microsoft Sentinel.
+
+About to change: delete the Abstract destination uc7GjlwCjsHCRn9EI0AqU
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-qa1/abstract-sentinel-20261205T224017Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T224017Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "abstract remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T22:40:22.8636920Z",
+   "section": "abstract",
+   "item": "destination",
+   "action": "remove",
+   "result": "changed",
+   "detail": "HTTP 200"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-05T22:40:22.8523800Z",
+   "where": "abstract",
+   "kind": "abstractDestination",
+   "id": "uc7GjlwCjsHCRn9EI0AqU"
+  }
+ ]
+}
+
+$ abstract-sentinel KEY:abstract remove --items abstract-key-new --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-qa1/abstract-sentinel-20261205T224024Z.log
+
+8. Abstract: remove
+  CHECK  Key Vault would not give this account the secret abstract-api-key (HTTP 403). Reading it needs Key Vault Secrets User on the vault; this tool never grants it.
+[33;1mWARNING: 
+        There are currently no extension vaults registered.
+        At least one vault must be registered before SecretManagement can add or retrieve secrets.
+        You can download SecretManagement extension vault modules from PowerShellGallery.
+        https://aka.ms/SecretManagementVaults
+        [0m
+
+Preview (what-if)
+  Delete  Abstract API key abstract-sentinel-20261205223626-6cc225 (id RwO2T1UtBh). Every other key is left alone.
+
+About to change: delete the Abstract API key abstract-sentinel-20261205223626-6cc225
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-qa1/abstract-sentinel-20261205T224024Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T224024Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "abstract remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T22:40:27.3109810Z",
+   "section": "abstract",
+   "item": "abstract-key-new",
+   "action": "remove",
+   "result": "changed",
+   "detail": "HTTP 204"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-05T22:40:27.3021280Z",
+   "where": "abstract",
+   "kind": "abstractApiKey",
+   "id": "RwO2T1UtBh"
+  }
+ ]
+}
+
+$ abstract-sentinel abstract status
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-qa1/abstract-sentinel-20261205T224028Z.log
+
+8. Abstract: status
+  abstract-destination not installed no deployment record
+  OK     abstract-key                       installed         secret abstract-api-key in abs6cliec5673, updated 1796510188
+  abstract-key-new not installed this tool has not made a key for this setup
+  CHECK  Key Vault would not give this account the secret abstract-api-key (HTTP 403). Reading it needs Key Vault Secrets User on the vault; this tool never grants it.
+[33;1mWARNING: 
+        There are currently no extension vaults registered.
+        At least one vault must be registered before SecretManagement can add or retrieve secrets.
+        You can download SecretManagement extension vault modules from PowerShellGallery.
+        https://aka.ms/SecretManagementVaults
+        [0m
+  CHECK  destination                        unknown           No Abstract API key: store one in Key Vault (8. Abstract, Abstract API key), or set ABSTRACT_API_KEY for this run.
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-qa1/abstract-sentinel-20261205T224028Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T224028Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "abstract status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T22:40:32.0953610Z",
+   "section": "abstract",
+   "item": "abstract-destination",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-05T22:40:32.5686310Z",
+   "section": "abstract",
+   "item": "abstract-key",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: secret abstract-api-key in abs6cliec5673, updated 1796510188"
+  },
+  {
+   "time": "2026-12-05T22:40:32.5934700Z",
+   "section": "abstract",
+   "item": "abstract-key-new",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: this tool has not made a key for this setup"
+  },
+  {
+   "time": "2026-12-05T22:40:33.9846160Z",
+   "section": "abstract",
+   "item": "destination",
+   "action": "status",
+   "result": "warning",
+   "detail": "unknown: No Abstract API key: store one in Key Vault (8. Abstract, Abstract API key), or set ABSTRACT_API_KEY for this run."
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel content remove --items parser,rule-finding --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-qa1/abstract-sentinel-20261205T224035Z.log
+
+6. Content: remove
+
+Preview: removing Abstract Security - Finding
+  Delete  the deployment record abstract-piece-rule-finding (the history entry, not a resource)
+
+About to change: delete 0 resource(s) of Abstract Security - Finding
+  OK     Removed Abstract Security - Finding: 0 resource(s)
+  ERROR  Cannot process argument transformation on parameter 'Id'. Cannot convert value to type System.String.
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-qa1/abstract-sentinel-20261205T224035Z.html
+# exit code 1
+# run record abstract-sentinel-20261205T224035Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "content remove",
+ "exitCode": 1,
+ "steps": [
+  {
+   "time": "2026-12-05T22:40:44.3445110Z",
+   "section": "content",
+   "item": "rule-finding",
+   "action": "remove",
+   "result": "changed",
+   "detail": "0 of 0 deleted"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-05T22:40:44.3342670Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-piece-rule-finding"
+  }
+ ]
+}
+
+$ abstract-sentinel uninstall --tables --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-qa1/abstract-sentinel-20261205T224047Z.log
+
+Preview: uninstall (content stack)
+  Keep    every resource of stack abstract-sentinel-data (the stack record is removed, the workspace, tables, endpoint and rules stay)
+  CHECK  Any change made to these items in Azure (an edited query, tuning, a renamed workbook) is lost with them.
+
+About to change: delete the content stack and its resources
+  OK     Stack abstract-sentinel-data removed (detachAll)
+  CHECK  Table AbstractEventLogs_CL: dropping it deletes every row in it, including rows another connector wrote.
+  Kept AbstractEventLogs_CL (a table is dropped when its name is typed in the menu).
+  CHECK  Table OktaV2_CL: dropping it deletes every row in it, including rows another connector wrote.
+  Kept OktaV2_CL (a table is dropped when its name is typed in the menu).
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-qa1/abstract-sentinel-20261205T224047Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T224047Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "uninstall",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T22:40:51.5291420Z",
+   "section": "intake",
+   "item": "stacks",
+   "action": "remove",
+   "result": "changed",
+   "detail": "content stack deleted, data stack detached"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-05T22:40:51.5211520Z",
+   "where": "azure",
+   "kind": "deployment-stack",
+   "id": "abstract-sentinel-data"
+  }
+ ]
+}
+
+$ abstract-sentinel --action remove --remove rules --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-qa1/abstract-sentinel-20261205T224053Z.log
+  OK     Okta: no deployment record, nothing to remove.
+  OK     Data collection (endpoint, rule, tables, routes): no deployment record, nothing to remove.
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-qa1/abstract-sentinel-20261205T224053Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T224053Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T22:40:56.7674070Z",
+   "section": "intake",
+   "item": "vendor-okta",
+   "action": "remove",
+   "result": "ok",
+   "detail": "not installed"
+  },
+  {
+   "time": "2026-12-05T22:40:58.5640110Z",
+   "section": "intake",
+   "item": "intake",
+   "action": "remove",
+   "result": "ok",
+   "detail": "not installed"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel intake remove --items intake --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-qa1/abstract-sentinel-20261205T224059Z.log
+
+5. Data intake: remove
+  OK     Data collection (endpoint, rule, tables, routes): no deployment record, nothing to remove.
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-qa1/abstract-sentinel-20261205T224059Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T224059Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "intake remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T22:41:02.8531630Z",
+   "section": "intake",
+   "item": "intake",
+   "action": "remove",
+   "result": "ok",
+   "detail": "not installed"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel discovery remove --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-qa1/abstract-sentinel-20261205T224104Z.log
+  ERROR  abs-r6-cli-qa1-12052232 is not a Discovery group (it has no abstract-sentinel-discovery identity): discovery remove deletes the whole group, so it refuses this one.
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-qa1/abstract-sentinel-20261205T224104Z.html
+# exit code 1
+# run record abstract-sentinel-20261205T224104Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "discovery remove",
+ "exitCode": 1,
+ "steps": [
+  {
+   "time": "2026-12-05T22:41:06.6799990Z",
+   "section": "discovery",
+   "item": "remove",
+   "action": "remove",
+   "result": "failed",
+   "detail": "not a Discovery group: it has no abstract-sentinel-discovery identity"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel playbooks remove --items automation-rules --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-qa1/abstract-sentinel-20261205T224108Z.log
+
+7. Playbooks: remove
+  OK     No playbook automation rule to remove.
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-qa1/abstract-sentinel-20261205T224108Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T224108Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "playbooks remove",
+ "exitCode": 0,
+ "steps": [],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel remove --items keyvault --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-qa1/abstract-sentinel-20261205T224112Z.log
+
+Preview (what-if)
+  Delete  Key Vault abs6cliec5673 and its secrets
+  Purge   the deleted vault, so the name is free and nothing stays recoverable
+
+About to change: delete and purge the Key Vault abs6cliec5673
+  OK     Deleted Key Vault abs6cliec5673 and purged it
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-qa1/abstract-sentinel-20261205T224112Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T224112Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T22:41:29.7489630Z",
+   "section": "playbooks",
+   "item": "keyvault",
+   "action": "remove",
+   "result": "changed",
+   "detail": "deleted and purged"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-05T22:41:16.2901160Z",
+   "where": "azure",
+   "kind": "keyVault",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-qa1-12052232/providers/Microsoft.KeyVault/vaults/abs6cliec5673"
+  },
+  {
+   "time": "2026-12-05T22:41:29.7375580Z",
+   "where": "azure",
+   "kind": "keyVaultPurge",
+   "id": "abs6cliec5673"
+  }
+ ]
+}
+
+$ abstract-sentinel identity remove --items app --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-qa1/abstract-sentinel-20261205T224131Z.log
+
+3. Identity: remove
+
+Preview (what-if)
+  Delete  Entra app abs-r6-cli-qa1-app (client ID 3a40c491-faff-4e5b-ae75-2a1657ebb4a0) and its service principal
+  Delete  it from the deleted items too, so nothing stays recoverable
+
+About to change: delete the app abs-r6-cli-qa1-app
+  OK     Deleted app abs-r6-cli-qa1-app
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-qa1/abstract-sentinel-20261205T224131Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T224131Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "identity remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T22:41:38.0204850Z",
+   "section": "identity",
+   "item": "app",
+   "action": "remove",
+   "result": "changed",
+   "detail": "deleted 3a40c491-faff-4e5b-ae75-2a1657ebb4a0, permanently"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-05T22:41:38.0128790Z",
+   "where": "azure",
+   "kind": "entraApp",
+   "id": "466c4a4c-a2a4-4695-b610-91fa2576757c"
+  }
+ ]
+}
+
+$ abstract-sentinel workspace remove --items resource-group --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-qa1/abstract-sentinel-20261205T224139Z.log
+
+4. Workspace: remove
+
+Preview (what-if)
+  Delete  resource group abs-r6-cli-qa1-12052232 and everything in it:
+            Microsoft.OperationalInsights/workspaces abs-r6-cli-qa1-ws
+            Microsoft.OperationsManagement/solutions SecurityInsights(abs-r6-cli-qa1-ws)
+            Microsoft.Insights/dataCollectionEndpoints abstract-dce
+            Microsoft.Insights/dataCollectionRules abstract-dcr
+
+About to change: delete the resource group abs-r6-cli-qa1-12052232 and everything in it
+  OK     Deleted resource group abs-r6-cli-qa1-12052232
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-qa1/abstract-sentinel-20261205T224139Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T224139Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "workspace remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T22:43:45.6177300Z",
+   "section": "workspace",
+   "item": "resource-group",
+   "action": "remove",
+   "result": "changed",
+   "detail": "abs-r6-cli-qa1-12052232, 4 resource(s), HTTP 200"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-05T22:43:45.6102160Z",
+   "where": "azure",
+   "kind": "resourceGroup",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-qa1-12052232"
+  }
+ ]
+}

@@ -527,7 +527,7 @@
       ],
       "form": [
         "Content › It stores each event once (keeps events a vendor table or ASim table stores out of AbstractEventLogs_CL)",
-        "Data collection › Store each event once (keep events a vendor table or ASim table stores out of AbstractEventLogs_CL)"
+        "Data collection › Fallback table (AbstractEventLogs_CL)"
       ]
     },
     {
@@ -1217,7 +1217,7 @@
       "op": "copy",
       "from": "options.storeOnce",
       "form": [
-        "Data collection › Store each event once (keep events a vendor table or ASim table stores out of AbstractEventLogs_CL)",
+        "Data collection › Fallback table (AbstractEventLogs_CL)",
         "Content › It stores each event once (keeps events a vendor table or ASim table stores out of AbstractEventLogs_CL)"
       ],
       "form_shown_when": [
@@ -6874,8 +6874,8 @@
         "cli": "./Install-AbstractSentinel.ps1  |  ./Install-AbstractSentinel.ps1 -Level Advanced"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/scripts/Install-AbstractSentinel.ps1, byte for byte",
-      "sha256": "d446c230f98082ddda43fb8d8a92fc509896c89227eff3300335e2f2426068ce",
-      "bytes": 98057,
+      "sha256": "2d3b228e2840fee22daa3fc6e07900da00793c1947cd68620c8624f6934a1bb9",
+      "bytes": 98074,
       "shell_placeholders": [],
       "used_by": [
         "template-deploy"
@@ -6951,8 +6951,8 @@
         "cli": "irm https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates/_cli/abstract-sentinel/install.ps1 | iex"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.ps1, byte for byte",
-      "sha256": "68ef01e5ba7fc500e348c57e3a49f60be066b866d0858e02da5448b0bee02f90",
-      "bytes": 1941,
+      "sha256": "3197b6e5822932e356c4875a93bba75119a481df1f1b462d8ded15d85681d25b",
+      "bytes": 1961,
       "shell_placeholders": [],
       "used_by": [
         "menu-get"
@@ -6966,8 +6966,8 @@
         "cli": "curl -sL https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates/_cli/abstract-sentinel/install.sh | bash"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/scripts/abstract-sentinel-menu.sh, byte for byte",
-      "sha256": "ec03738ba50173cc856afc846b8e1f71e84b47c6d961286376a50a3c48c6b80a",
-      "bytes": 2060,
+      "sha256": "2d765e71d785e20faa1dd7aae0fe56aa470f4e7169be86d9b03c5cc8c7f7069a",
+      "bytes": 2082,
       "shell_placeholders": [],
       "used_by": [
         "menu-get"
@@ -7354,8 +7354,8 @@
         "cli": "az deployment group create --template-file azuredeploy.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json, byte for byte (built from main.bicep)",
-      "sha256": "0eca06a76d749301485ce1541b0a1cbba291fd56a85502d4e643aef7be6b3ea6",
-      "bytes": 1476224,
+      "sha256": "c620e03d4dc3e08c159060c16479dad8b73fccf3a3a9236f44a6d78f2b6d77fa",
+      "bytes": 1495362,
       "shell_placeholders": [],
       "used_by": [
         "get-template"
@@ -7384,8 +7384,8 @@
         "cli": "Not used by the command line."
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/createUiDefinition.json, byte for byte",
-      "sha256": "a1fa54f08aadf4f8f6225e7f7831b43956432d941fc3deb26fe14eb406eaf8d7",
-      "bytes": 366784,
+      "sha256": "9bbdcc7c1d841d7b4c007db5f3fda5b4ebe7cbd9c8cfb7592c3402a4f49bdae6",
+      "bytes": 374411,
       "shell_placeholders": [],
       "used_by": [
         "template-deploy"
@@ -7747,8 +7747,8 @@
         "cli": "az deployment group create ... --parameters @parameters.example.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/parameters.example.json, byte for byte",
-      "sha256": "644e6d3bd380254d86fa729f6bdf2a1b44f3d0ec79018c580163332086b2abd9",
-      "bytes": 4152,
+      "sha256": "1a1d5882fee8908cae4218f8bde903a87817defdf8d9f49e794114f744cd8084",
+      "bytes": 4210,
       "shell_placeholders": [],
       "used_by": [
         "template-parameters"

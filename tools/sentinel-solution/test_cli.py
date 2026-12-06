@@ -82,34 +82,6 @@ def test_build_is_current():
     assert r.returncode == 0, r.stdout + r.stderr
 
 
-def test_banner_is_the_official_logo_and_each_layout_fits_its_width():
-    """banner.json is rendered from the official SVGs (their sha256 recorded), the module carries it, and each layout's art
-    plus its fixed text fits the window widths that pick it: A at 110 or more, B from 90 to 109, C under 90."""
-    data = json.loads((HERE / "cli" / "banner" / "banner.json").read_text())
-    for svg, sha in data["sources"].items():
-        assert hashlib.sha256((HERE / "brand" / "assets" / svg).read_bytes()).hexdigest() == sha, f"{svg} changed: run banner/make_banner.py"
-    lay = data["layouts"]
-    assert {k: v["source"] for k, v in lay.items()} == {"A": "abstract-logo-white.svg", "B": "official-mark.svg", "C": "official-mark.svg"}
-    width = {k: max(len(r) for r in v["rows"]) for k, v in lay.items()}
-    assert width["A"] <= 110
-    assert width["B"] + 3 + len("SECURITY FOR MICROSOFT SENTINEL") < 90
-    assert width["C"] + 3 + len("abstract  Security for Microsoft Sentinel") < 90
-    for v in lay.values():   # ASCII art: printable ASCII only, each ink character with a colour
-        assert all(c[0] == " " or (32 < ord(c[0]) < 127 and c[1]) for r in v["rows"] for c in r)
-    psm1 = (OUT / "AbstractSentinel.psm1").read_text()
-    assert "$script:BannerArt = @{" in psm1 and "$script:BannerArt256 = @{" in psm1 and "@@BANNERART@@" not in psm1
-    plain = psm1.split("$script:BannerArtPlain = @{", 1)[1].split("$script:BannerArtWidth", 1)[0]
-    assert "`e" not in plain and "\x1b" not in plain and "#" in plain   # the no-colour art: the same characters, no escape code
-
-
-def test_banner_json_matches_the_svgs_when_the_renderer_is_here():
-    if not shutil.which("rsvg-convert"):
-        pytest.skip("rsvg-convert is not installed")
-    pytest.importorskip("PIL")
-    r = subprocess.run([sys.executable, str(HERE / "cli" / "banner" / "make_banner.py"), "--check"], capture_output=True, text=True)
-    assert r.returncode == 0, r.stdout + r.stderr
-
-
 def test_manifest_lists_every_file_and_template_with_its_sha256():
     for f in MANIFEST["files"]:
         assert hashlib.sha256((OUT / f["path"]).read_bytes()).hexdigest() == f["sha256"], f["path"]
@@ -140,13 +112,15 @@ def test_every_published_file_is_on_the_publish_allowlist():
 
 def test_public_address_comes_from_the_one_base_setting():
     """Every public address the tool uses is built from tools/templates/homes.json (the destinations repository), never
-    written into the sources: the one-line starts, the manifest and every file the installer fetches sit below one base."""
+    written into the sources, and pinned to the release tag in place of the branch: the one-line starts, the manifest and
+    every file the installer fetches sit below one base."""
     from tools.templates import homes
-    assert bc.RAW_PATH.startswith(f"/{homes.DESTINATIONS}/{homes.BRANCH}/")
+    assert bc.RAW_PATH.startswith(f"/{homes.DESTINATIONS}/{bc.RELEASE_TAG}/") and bc.MIRROR == homes.DESTINATIONS
     for rel in ("_cli/abstract-sentinel/install.sh", "_cli/abstract-sentinel/manifest.json",
                 "azure-destination-sentinel-solution/azuredeploy.json", "azure-destination-sentinel-discovery/azuredeploy.json",
                 "_pieces/azure-destination-sentinel-solution/catalog.json"):
-        assert bc.RAW_HOST + bc.RAW_PATH + "/" + rel == homes.raw_file("templates/azure/" + rel), rel
+        branch = homes.raw_file("templates/azure/" + rel)
+        assert bc.RAW_HOST + bc.RAW_PATH + "/" + rel == branch.replace(f"/{homes.DESTINATIONS}/{homes.BRANCH}/", f"/{homes.DESTINATIONS}/{bc.RELEASE_TAG}/"), rel
     assert MANIFEST["raw"] == {"host": bc.RAW_HOST, "path": bc.RAW_PATH}
     for f in [*(HERE / "cli" / "src").rglob("*.ps1"), *(HERE / "cli" / "src").rglob("*.sh"), HERE / "cli" / "build_cli.py"]:
         assert "abstract-cloud-templates" not in f.read_text() and "absec-destinations" not in f.read_text(), f.name
@@ -231,18 +205,52 @@ def test_pester_suite(ps_modules):
     line = next((x for x in r.stdout.splitlines() if x.startswith("PESTER ")), "")
     print("\n" + line)
     assert re.search(r"failed=0 ", line + " "), r.stdout[-4000:] + r.stderr[-2000:]
-    assert int(re.search(r"passed=(\d+)", line).group(1)) >= 27
+    assert int(re.search(r"passed=(\d+)", line).group(1)) >= 61
 
 
 @pytest.mark.tools
 def test_psscriptanalyzer_reports_nothing(ps_modules):
     p = pwsh()
-    files = [OUT / "AbstractSentinel.psm1", OUT / "install.ps1", HERE / "cli" / "tests" / "AbstractSentinel.Tests.ps1"]
+    files = [OUT / "AbstractSentinel.psm1", OUT / "install.ps1", HERE / "cli" / "tests" / "AbstractSentinel.Tests.ps1",
+             HERE / "cli" / "tests" / "Round6.Tests.ps1"]
     cmd = (f"Import-Module PSScriptAnalyzer -RequiredVersion {ANALYZER[1]}; "
            + "; ".join(f"Invoke-ScriptAnalyzer -Path '{f}' | ForEach-Object {{ '{f.name}:' + $_.Line + ' ' + $_.Severity + ' ' + $_.RuleName }}" for f in files[:2]))
     r = subprocess.run([p, "-NoProfile", "-c", cmd], capture_output=True, text=True, timeout=600, env=ps_modules)
     assert r.returncode == 0, r.stderr
     assert r.stdout.strip() == "", r.stdout
+
+
+# The Discovery inventory (tools/sentinel-discovery/Get-SentinelInventory.ps1) ships byte for byte in the cli folder and
+# is pinned by sha256 in the Discovery template and both manifests, and another branch (sentinel-source-coverage) owns it,
+# so its warnings are suppressed here, each with its reason, rather than by editing the file.
+INVENTORY_SUPPRESSED = {
+    "PSAvoidUsingWriteHost": "progress lines for the person running it; its output stream carries nothing, the results are files",
+    "PSUseShouldProcessForStateChangingFunctions": "New-TempFile, Set-Area, New-StateRow and Remove-KqlLiterals change no system "
+                                                   "state (a temp file of the run, in-memory rows, a string); the script is read-only",
+    "PSUseSingularNouns": "Get-RuleReferences, Get-ContentReferences and Remove-KqlLiterals return collections, named so",
+    "PSReviewUnusedParameter": "GraphSubscriptionId is used inside the Invoke-Area script block, which the analyser does not follow",
+    "PSUseDeclaredVarsMoreThanAssignments": "$contentTemplates = @() is an unused initialisation, harmless; left for the owning branch",
+}
+
+
+@pytest.mark.tools
+def test_psscriptanalyzer_whole_cli_folder_has_no_warnings(ps_modules):
+    """Every .ps1/.psm1 in the shipped cli folder and every test file: no Warning or Error. The inventory's warnings are
+    suppressed with the reasons above, and each suppressed rule must still fire there (so a reason never outlives its cause)."""
+    p = pwsh()
+    files = sorted([*OUT.glob("*.ps1"), *OUT.glob("*.psm1"), *(HERE / "cli" / "tests").glob("*.ps1")])
+    inv = OUT / "Get-SentinelInventory.ps1"
+    excl = "@(" + ",".join(f"'{r}'" for r in INVENTORY_SUPPRESSED) + ")"
+    cmd = (f"Import-Module PSScriptAnalyzer -RequiredVersion {ANALYZER[1]}; "
+           + "; ".join(f"Invoke-ScriptAnalyzer -Path '{f}' -Severity Warning,Error"
+                       + (f" -ExcludeRule {excl}" if f == inv else "")
+                       + f" | ForEach-Object {{ 'W {f.name}:' + $_.Line + ' ' + $_.RuleName }}" for f in files)
+           + f"; Invoke-ScriptAnalyzer -Path '{inv}' -Severity Warning | ForEach-Object {{ 'S ' + $_.RuleName }}")
+    r = subprocess.run([p, "-NoProfile", "-c", cmd], capture_output=True, text=True, timeout=900, env=ps_modules)
+    assert r.returncode == 0, r.stderr
+    lines = r.stdout.splitlines()
+    assert [x for x in lines if x.startswith("W ")] == []
+    assert {x[2:] for x in lines if x.startswith("S ")} == set(INVENTORY_SUPPRESSED)
 
 
 @pytest.mark.tools
@@ -359,3 +367,149 @@ def test_an_old_menu_command_still_works(name, tmp_path):
     r = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=300)
     assert r.returncode == 0, r.stdout + r.stderr
     assert "okta" in r.stdout and "cisco-umbrella" in r.stdout, r.stdout
+
+
+# ------------------------------------------------------------------------------------------------- round 6
+def _function_body(text: str, name: str) -> str:
+    i = text.index(f"function {name} ")
+    j = text.find("\nfunction ", i + 10)
+    return text[i:j if j > 0 else None]
+
+
+def test_every_pinned_module_has_a_caller_and_is_old_enough():
+    """Nothing is pinned that the tool does not use: each pin names the function that needs it, and that function names
+    the module (or the cmdlet family it brings). Each version was published at least 14 days before the pin was read."""
+    import datetime as dt
+    psm1 = PSM1.read_text()
+    uses = {"Microsoft.PowerShell.SecretManagement": "Get-Secret", "Microsoft.PowerShell.SecretStore": "SecretManagement",
+            "Az.Accounts": "Az.Accounts", "Az.Resources": "Az.Resources", "PwshSpectreConsole": "PwshSpectreConsole",
+            "Microsoft.Graph.Authentication": "Microsoft.Graph.Authentication", "Microsoft.Graph.Security": "Microsoft.Graph.Security",
+            "log-analytics": "log-analytics"}
+    for m in MANIFEST["pins"]["modules"] + MANIFEST["pins"]["azExtensions"]:
+        body = _function_body(psm1, m["usedBy"])
+        assert uses[m["name"]] in body, f"{m['name']}: {m['usedBy']} does not use it"
+        if "published" in m:
+            assert dt.date.fromisoformat(m["published"]) <= dt.date(2026, 12, 5) - dt.timedelta(days=14), m
+    assert "Microsoft.Graph.Applications" not in {m["name"] for m in MANIFEST["pins"]["modules"]}   # no caller
+
+
+def test_banner_is_drawn_from_the_logo_svgs_deterministically():
+    import banner
+    official = Path.home() / ".claude/projects/-Users-mherbert/memory/assets"
+    for n, mine in (("abstract-logo-mark.svg", banner.MARK), ("abstract-logo-white.svg", banner.LOCKUP)):
+        if (official / n).is_file():   # the official files, never redrawn (checked where the brand assets are)
+            assert mine.read_bytes() == (official / n).read_bytes(), n
+    a, b = banner.banner_data(), banner.banner_data()
+    assert a == b and a["palette"] == ["FF216B", "E8005D", "C2004C", "FFFFFF"]
+    lay = a["layouts"]
+    assert lay["mark36"]["width"] == 36 and lay["mark16"]["width"] <= 16 and 100 <= lay["lockup104"]["width"] <= 104
+    for v in lay.values():
+        assert set("".join(v["text"])) <= set(" #%o_^/\\[]\"*"), set("".join(v["text"]))
+    assert json.dumps(a, separators=(",", ":")) in PSM1.read_text()
+
+
+def test_fallback_choice_is_in_the_manifest_with_each_vendor_gap():
+    f = MANIFEST["form"]
+    assert [c["value"] for c in f["fallback"]] == ["whenNeeded", "always", "off"]
+    assert all(v["gap"] and v["select"] for v in f["vendors"])
+    assert all("ago(2d)" not in v["select"] and "['type']" not in v["select"] for v in f["vendors"])
+
+
+def test_one_inventory_script_for_the_local_run_and_the_run_inside_azure():
+    """Discovery runs the same Get-SentinelInventory.ps1 everywhere: the kit's file is the one the installer ships and the one
+    the Discovery template's payload carries inside Azure, byte for byte."""
+    import base64
+    import io
+    import tarfile
+    kit = (REPO / "tools" / "sentinel-discovery" / "Get-SentinelInventory.ps1").read_bytes()
+    assert (OUT / "Get-SentinelInventory.ps1").read_bytes() == kit
+    blob = base64.b64decode((AZURE / "azure-destination-sentinel-discovery" / "payload" / "kit.tgz.b64").read_text())
+    with tarfile.open(fileobj=io.BytesIO(blob)) as t:
+        assert t.extractfile("Get-SentinelInventory.ps1").read() == kit
+
+
+def test_discovery_scripts_hand_over_to_the_one_tool():
+    for rel, cmd in (("azure-destination-sentinel-discovery/scripts/teardown.sh", "discovery remove"),):
+        text = (AZURE / rel).read_text()
+        assert f"args=({cmd} " in text and 'exec "$LAUNCH" "${args[@]}"' in text, rel
+    psm1 = PSM1.read_text()
+    for f in ("Invoke-AbsDiscoveryDeploy", "Get-AbsDiscoveryReport", "Remove-AbsDiscoveryAzure"):
+        assert f"function {f} " in psm1
+    assert "--start discovery" in (OUT / "install.sh").read_text() and "-Start discovery" in (OUT / "install.ps1").read_text()
+
+
+def test_bash_start_refuses_http_and_never_runs_text_from_the_address(tmp_path):
+    """ABSTRACT_SENTINEL_BASE must be https or a folder, and reaches PowerShell through the environment: a quote in it is
+    never run as code (both were proven possible before round 6)."""
+    p = pwsh()
+    script = OUT / "install.sh"
+    env = dict(os.environ, ABSTRACT_SENTINEL_PWSH=p, ABSTRACT_SENTINEL_NO_TTY="1", ABSTRACT_SENTINEL_NO_START="1", HOME=str(tmp_path))
+    r = subprocess.run(["bash", str(script)], env=dict(env, ABSTRACT_SENTINEL_BASE="http://example.com/x"), capture_output=True, text=True, timeout=120)
+    assert r.returncode == 2 and "must be https" in r.stderr
+    bad = "https://127.0.0.1:9/'; Write-Output 'INJECTED-CODE-RAN'; #"
+    r = subprocess.run(["bash", str(script)], env=dict(env, ABSTRACT_SENTINEL_BASE=bad), capture_output=True, text=True, timeout=120)
+    assert "INJECTED-CODE-RAN" not in r.stdout + r.stderr
+    assert "set -euo pipefail" in script.read_text() and "umask 077" in script.read_text()
+
+
+@pytest.mark.parametrize("base", ["http://localhost:80@evil.example/x", "http://127.0.0.1:80@evil.example/x",
+                                  "http://localhost.evil.example/x", "http://example.com/x", "http://localhost:80 x"])
+def test_plain_http_reaches_this_machine_only_in_both_scripts(tmp_path, base):
+    """Review finding 8: install.sh's local-server pattern let http://localhost:80@elsewhere through, and the Discovery
+    script piped any http:// address into bash. Both now refuse it before anything is fetched or run."""
+    env = dict(os.environ, ABSTRACT_SENTINEL_NO_TTY="1", ABSTRACT_SENTINEL_NO_START="1", HOME=str(tmp_path), ABSTRACT_SENTINEL_BASE=base,
+               PATH=f"{tmp_path}:{os.environ['PATH']}")
+    (tmp_path / "curl").write_text("#!/bin/sh\necho CURL-CALLED >&2\nexit 9\n"); (tmp_path / "curl").chmod(0o755)
+    disc = next(iter(bc.DISCOVERY_SCRIPTS))
+    script = tmp_path / "teardown.sh"; script.write_text(bc.legacy()[disc])
+    for s, args in ((OUT / "install.sh", []), (script, ["rg-x"])):
+        r = subprocess.run(["bash", str(s), *args], env=env, capture_output=True, text=True, timeout=60)
+        assert r.returncode == 2 and "CURL-CALLED" not in r.stderr and "ABSTRACT_SENTINEL_BASE must" in r.stderr, (s.name, r.returncode, r.stderr[-400:])
+
+
+@pytest.mark.parametrize("base", ["http://127.0.0.1:8765/t", "http://localhost/t", "http://localhost"])
+def test_a_local_test_server_is_still_accepted(tmp_path, base):
+    import re as _re
+    rx = _re.search(r"LOCAL_HTTP='([^']+)'", (OUT / "install.sh").read_text()).group(1)
+    r = subprocess.run(["bash", "-c", f'[[ "$1" =~ {rx} ]]', "_", base])
+    assert r.returncode == 0
+
+
+def test_lab_scripts_protect_the_read_only_lab_group():
+    """The lab's read-only group is named in the lab scripts, not in the shipped module, and every lab launcher sets it."""
+    lab = HERE / "cli" / "lab"
+    for name in ("run_lab.sh", "run_steps.sh", "run_menu.sh", "run_final.sh", "as.ps1"):
+        assert "ABSTRACT_SENTINEL_PROTECTED_GROUPS" in (lab / name).read_text() and "abstract-sentinel-solution-lab" in (lab / name).read_text(), name
+    assert "abstract-sentinel-solution-lab" not in PSM1.read_text()
+
+
+def test_installs_are_pinned_to_a_release_tag():
+    assert bc.RELEASE_TAG == f"abstract-sentinel-v{bc.VERSION}" and f"/{bc.RELEASE_TAG}/" in bc.RAW_PATH and "/main/" not in bc.RAW_PATH
+    for name in ("install.ps1", "install.sh"):
+        assert bc.RAW_PATH in (OUT / name).read_text(), name
+    assert MANIFEST["release"] == {"tag": bc.RELEASE_TAG, "mirror": bc.MIRROR, "checksum": bc.CHECKSUM_URL}
+    want = hashlib.sha256((OUT / "manifest.json").read_bytes()).hexdigest()
+    assert (bc.RELEASE_DIR / "manifest.json.sha256").read_text() == f"{want}  manifest.json\n"
+    assert "manifest.json.sha256" not in json.dumps(MANIFEST["files"])   # published apart from the files it checks
+
+
+@pytest.mark.tools
+def test_one_line_start_checks_the_manifest_against_the_published_checksum(served, tmp_path):
+    p = pwsh()
+    base = served(AZURE)
+    sums = tmp_path / "sums"
+    sums.mkdir()
+    (sums / "good.sha256").write_text((bc.RELEASE_DIR / "manifest.json.sha256").read_text())
+    (sums / "bad.sha256").write_text("0" * 64 + "  manifest.json\n")
+    sbase = served(sums)
+    for name, ok in (("bad", False), ("good", True), ("missing", False)):
+        home = tmp_path / f"home-{name}"
+        home.mkdir()
+        env = _env(home, base, ABSTRACT_SENTINEL_NO_START="1", ABSTRACT_SENTINEL_CHECKSUM_URL=f"{sbase}/{name}.sha256")
+        r = subprocess.run([p, "-NoProfile", "-c", f"irm {base}/_cli/abstract-sentinel/install.ps1 | iex"], capture_output=True, text=True, env=env, timeout=300)
+        out = r.stdout + r.stderr
+        installed = (home / ".local/share/powershell/Modules/AbstractSentinel").exists()
+        if ok:
+            assert "Manifest checked against" in out and installed, out
+        else:
+            assert not installed and ("does not match its published checksum" in out or "No manifest checksum is published" in out), out

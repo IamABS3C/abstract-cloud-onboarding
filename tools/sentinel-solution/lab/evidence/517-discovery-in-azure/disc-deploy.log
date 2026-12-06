@@ -1,0 +1,55 @@
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-disc-ws
+Log file   <run>/reports/abstract-sentinel-20261205T165931Z.log
+
+Preview (what-if)
+  Create  resource group abs-r6-disc-1205 in eastus, tag abstract-created-by=abstract-sentinel-cli
+
+About to change: create the resource group abs-r6-disc-1205
+  OK     Created resource group abs-r6-disc-1205
+
+Run the inventory inside Azure
+  Runs the read-only Sentinel inventory inside Azure and writes the report to a storage account in
+  this resource group.
+  Needs: Reader roles on the workspace and its subscription; Owner or User Access Administrator on
+  this resource group.
+  Template azure-destination-sentinel-discovery/azuredeploy.json (sha256 68c4022a549c...), deployment
+  azure-destination-sentinel-discovery, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     9
+  Unsupported 3
+    Create  Microsoft.Insights/workbooks/f3efba0a-a3be-5e51-9aba-59cbb9f3b948
+    Create  Microsoft.ManagedIdentity/userAssignedIdentities/abstract-sentinel-discovery-wf6tpel2ohl22
+    Create  Microsoft.Resources/deploymentScripts/sentinel-discovery-inventory-wf6tpel2ohl22
+    Create  Microsoft.Resources/deploymentScripts/sentinel-discovery-report-wf6tpel2ohl22
+    Create  Microsoft.Storage/storageAccounts/absdisca5tvqudtqy7l6
+    Create  Microsoft.Storage/storageAccounts/absdisca5tvqudtqy7l6/blobServices/default
+    Create  Microsoft.Storage/storageAccounts/absdisca5tvqudtqy7l6/blobServices/default/containers/sentinel-discovery
+    Create  Microsoft.Storage/storageAccounts/absdisca5tvqudtqy7l6/blobServices/default/containers/sentinel-discovery/providers/Microsoft.Authorization/roleAssignments/9121594b-ff09-5c31-bcf3-0c605482de4a
+    Create  Microsoft.Storage/storageAccounts/absdisca5tvqudtqy7l6/blobServices/default/containers/sentinel-discovery/providers/Microsoft.Authorization/roleAssignments/e41acc8f-7fef-59b1-9116-651c8ee20e4e
+
+About to change: install Run the inventory inside Azure in abs-r6-disc-1205
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  Deploying azure-destination-sentinel-discovery: Running, 1 of 1 resources done
+  Deploying azure-destination-sentinel-discovery: Running, 3 of 5 resources done, now
+  Microsoft.Resources/deployments/sentinel-discovery-roles-wf6tpel2ohl22
+  Deploying azure-destination-sentinel-discovery: Running, 4 of 5 resources done, now
+  Microsoft.Storage/storageAccounts/absdisca5tvqudtqy7l6
+  Deploying azure-destination-sentinel-discovery: Running, 9 of 9 resources done
+  Deploying azure-destination-sentinel-discovery: Running, 9 of 10 resources done, now
+  Microsoft.Resources/deploymentScripts/sentinel-discovery-inventory-wf6tpel2ohl22
+  Deploying azure-destination-sentinel-discovery: Running, 11 of 12 resources done, now
+  Microsoft.Resources/deploymentScripts/sentinel-discovery-report-wf6tpel2ohl22
+  Deploying azure-destination-sentinel-discovery: Succeeded, 13 of 13 resources done
+  Correlation id f7dca271-722e-4505-9944-a8a934268846 (Azure support finds the deployment by it).
+  OK     Run the inventory inside Azure: deployment azure-destination-sentinel-discovery succeeded in 771 s
+    workbookId                     /subscriptions/<lab-subscription>/resourceGroups/abs-r6-disc-1205/providers/Microsoft.Insights/workbooks/f3efba0a-a3be-5e51-9aba-59cbb9f3b948
+Report: <run>/reports/abstract-sentinel-20261205T165931Z.html

@@ -1,0 +1,29 @@
+# grant (opt-in, --grant-automation-role), Az PowerShell engine
+
+7. Playbooks: install
+
+Grant Sentinel permission to run playbooks
+  Role       Microsoft Sentinel Automation Contributor
+  Principal  Azure Security Insights (app 98785600-1bb7-4fb9-b9fa-19afe2c8a360, object 31c38730-0e5f-46bc-9524-bb44feda62a5)
+  Scope      /subscriptions/<lab-subscription>/resourceGroups/abs-r6-final-1205
+
+About to change: grant Microsoft Sentinel Automation Contributor to Azure Security Insights on /subscriptions/<lab-subscription>/resourceGroups/abs-r6-final-1205
+  CHECK  The grant was accepted but does not read back yet; role assignments can take a few minutes to show.
+  OK     Granted Microsoft Sentinel Automation Contributor to Azure Security Insights on abs-r6-final-1205
+Report: /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/r6-final/reports/abstract-sentinel-20261205T145747Z.html
+EXIT 0
+# read back with the tool after the principalId filter fix (assignedTo returned nothing for the service principal)
+  OK     automation-grant                   installed         Microsoft Sentinel Automation Contributor for Azure Security Insights on abs-r6-final-1205
+# re-run
+  OK     Azure Security Insights already holds Microsoft Sentinel Automation Contributor on abs-r6-final-1205.
+# remove
+
+7. Playbooks: remove
+
+Preview: removing the grant
+  Delete  role assignment 656b72f0-0076-4ae1-8a07-21a0ed97b8af: Microsoft Sentinel Automation Contributor for Azure Security Insights
+
+About to change: remove the grant (automation rules stop running playbooks here)
+Report: /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/r6-final/reports/abstract-sentinel-20261205T145945Z.html
+EXIT 0
+# read back: az role assignment list --assignee <Azure Security Insights> -g abs-r6-final-1205 -> 0

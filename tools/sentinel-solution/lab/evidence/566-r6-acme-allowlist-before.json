@@ -1,0 +1,212 @@
+[
+ {
+  "network_address": "67.186.41.189/32",
+  "description": "Steven M Home",
+  "nanoid": "kxCeuxYY15",
+  "created_by_user": {
+   "id": 93,
+   "nanoid": "XblspZgejy",
+   "username": "steven.montalbano#iir3kp",
+   "first_name": "Steven",
+   "last_name": "Montalbano",
+   "email": "smontalbano@abstract.security"
+  },
+  "created_at": "2026-09-02T18:53:37.953929Z"
+ },
+ {
+  "network_address": "71.82.95.205/32",
+  "description": "home",
+  "nanoid": "mUeTCHoCs4",
+  "created_by_user": {
+   "id": 90,
+   "nanoid": "WbO3tSrmYY",
+   "username": "steven.dietz#xxueip",
+   "first_name": "Steven",
+   "last_name": "Dietz",
+   "email": "sdietz@abstract.security"
+  },
+  "created_at": "2026-08-03T12:26:05.917609Z"
+ },
+ {
+  "network_address": "106.222.210.218/32",
+  "description": "Raksha-signals data test",
+  "nanoid": "kLae4vVXpK",
+  "created_by_user": {
+   "id": 733,
+   "nanoid": "aBgSJR3Hbb",
+   "username": "rnawal.#hrzi/w",
+   "first_name": null,
+   "last_name": null,
+   "email": "rnawal@abstract.security"
+  },
+  "created_at": "2026-09-22T15:16:27.848782Z"
+ },
+ {
+  "network_address": "35.254.108.68/32",
+  "description": "http test",
+  "nanoid": "T5BFblKrXF",
+  "created_by_user": {
+   "id": 90,
+   "nanoid": "WbO3tSrmYY",
+   "username": "steven.dietz#xxueip",
+   "first_name": "Steven",
+   "last_name": "Dietz",
+   "email": "sdietz@abstract.security"
+  },
+  "created_at": "2026-09-03T12:45:35.272898Z"
+ },
+ {
+  "network_address": "140.248.50.47/32",
+  "description": "tag test temp",
+  "nanoid": "tZJIHS-sOI",
+  "created_by_user": {
+   "id": 90,
+   "nanoid": "WbO3tSrmYY",
+   "username": "steven.dietz#xxueip",
+   "first_name": "Steven",
+   "last_name": "Dietz",
+   "email": "sdietz@abstract.security"
+  },
+  "created_at": "2026-10-28T16:35:09.665478Z"
+ },
+ {
+  "network_address": "35.188.92.1/32",
+  "description": "windows",
+  "nanoid": "Zi4Q5DdJYd",
+  "created_by_user": {
+   "id": 90,
+   "nanoid": "WbO3tSrmYY",
+   "username": "steven.dietz#xxueip",
+   "first_name": "Steven",
+   "last_name": "Dietz",
+   "email": "sdietz@abstract.security"
+  },
+  "created_at": "2026-08-04T19:01:11.571591Z"
+ },
+ {
+  "network_address": "47.33.243.101/32",
+  "description": "tag test temp 2",
+  "nanoid": "FhxYFpyQxm",
+  "created_by_user": {
+   "id": 90,
+   "nanoid": "WbO3tSrmYY",
+   "username": "steven.dietz#xxueip",
+   "first_name": "Steven",
+   "last_name": "Dietz",
+   "email": "sdietz@abstract.security"
+  },
+  "created_at": "2026-10-28T16:42:24.616440Z"
+ },
+ {
+  "network_address": "162.226.151.131/32",
+  "description": "Scott Home",
+  "nanoid": "qhJiWmdoH4",
+  "created_by_user": {
+   "id": 779,
+   "nanoid": "lBMxfe9Ypf",
+   "username": "sanderson.#zvotey",
+   "first_name": "Scott",
+   "last_name": "Anderson",
+   "email": "sanderson@abstract.security"
+  },
+  "created_at": "2026-10-29T21:53:32.759227Z"
+ },
+ {
+  "network_address": "52.53.197.103/32",
+  "description": null,
+  "nanoid": "EDYDrMewWr",
+  "created_by_user": {
+   "id": 779,
+   "nanoid": "lBMxfe9Ypf",
+   "username": "sanderson.#zvotey",
+   "first_name": "Scott",
+   "last_name": "Anderson",
+   "email": "sanderson@abstract.security"
+  },
+  "created_at": "2026-05-06T19:19:21.159848Z"
+ },
+ {
+  "network_address": "54.219.73.171/32",
+  "description": "Forwarder Test",
+  "nanoid": "rBA63qtP3Q",
+  "created_by_user": {
+   "id": 779,
+   "nanoid": "lBMxfe9Ypf",
+   "username": "sanderson.#zvotey",
+   "first_name": "Scott",
+   "last_name": "Anderson",
+   "email": "sanderson@abstract.security"
+  },
+  "created_at": "2026-05-19T22:00:41.095604Z"
+ },
+ {
+  "network_address": "44.219.72.182/32",
+  "description": "tailscale exit node",
+  "nanoid": "ly0zA2iOFK",
+  "created_by_user": {
+   "id": 152,
+   "nanoid": "LuQbQpnhYp",
+   "username": "justin.borland#ggl7uf",
+   "first_name": "Justin",
+   "last_name": "Borland",
+   "email": "jborland@abstract.security"
+  },
+  "created_at": "2026-05-26T17:50:03.964679Z"
+ },
+ {
+  "network_address": "34.136.218.101/32",
+  "description": "demo-linux-01",
+  "nanoid": "ctdDwoXLmW",
+  "created_by_user": {
+   "id": 90,
+   "nanoid": "WbO3tSrmYY",
+   "username": "steven.dietz#xxueip",
+   "first_name": "Steven",
+   "last_name": "Dietz",
+   "email": "sdietz@abstract.security"
+  },
+  "created_at": "2026-05-27T13:35:33.493170Z"
+ },
+ {
+  "network_address": "34.55.47.130/32",
+  "description": "demo-win-01",
+  "nanoid": "pNkFRhZk25",
+  "created_by_user": {
+   "id": 90,
+   "nanoid": "WbO3tSrmYY",
+   "username": "steven.dietz#xxueip",
+   "first_name": "Steven",
+   "last_name": "Dietz",
+   "email": "sdietz@abstract.security"
+  },
+  "created_at": "2026-05-27T13:36:56.115362Z"
+ },
+ {
+  "network_address": "34.57.151.101/32",
+  "description": "demo-win-02",
+  "nanoid": "BEB5XYGx74",
+  "created_by_user": {
+   "id": 90,
+   "nanoid": "WbO3tSrmYY",
+   "username": "steven.dietz#xxueip",
+   "first_name": "Steven",
+   "last_name": "Dietz",
+   "email": "sdietz@abstract.security"
+  },
+  "created_at": "2026-05-27T13:36:56.115597Z"
+ },
+ {
+  "network_address": "54.183.215.140/32",
+  "description": null,
+  "nanoid": "GjUkA-pNSd",
+  "created_by_user": {
+   "id": 779,
+   "nanoid": "lBMxfe9Ypf",
+   "username": "sanderson.#zvotey",
+   "first_name": "Scott",
+   "last_name": "Anderson",
+   "email": "sanderson@abstract.security"
+  },
+  "created_at": "2026-06-23T19:47:12.786726Z"
+ }
+]

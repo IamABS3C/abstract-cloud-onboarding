@@ -1,0 +1,20 @@
+# 2026-12-05T20:22:45Z path b: route the ACME HTTP collector I created (hwrpS0N8U5kFfFpJg9chV) to FMHmoMEX35McnpV81bTwG, send 5 events tagged r6abs202245
+POST /v1/routes/ 201 BgZs2ypfpe
+collector refused event 1 HTTP 403
+collector refused event 2 HTTP 403
+collector refused event 3 HTTP 403
+collector refused event 4 HTTP 403
+collector refused event 5 HTTP 403
+sent 0 of 5 events tagged r6abs202245 to the collector at 2026-12-05T20:22:52.144715+00:00
+# Measured 2026-12-05 20:25Z: the collector's ingress refuses this machine before any token check. POST with ?token=, with
+# Authorization: Bearer, with a raw Authorization header, on /v1/logs and /v2/logs, with Python's and a plain User-Agent: all
+# nginx 403. Unauthenticated GET / and GET /health on the same host: 403 as well. So the host refuses this source address
+# (an ingress allowlist), not the token. Not routed around (no other network was used to reach it).
+# Result: the route BgZs2ypfpe exists (201) and is kept, the destination is active, but no event has been sent through
+# Abstract from this machine, so arrival through Abstract is NOT proven here. Path a (the app straight to the DCE,
+# evidence 542) proved the Azure side: 3 of 3 rows.
+# exact-URL check, 2026-12-05: the URL is used exactly as the source config gives it, plus ?token=<token> (token not shown)
+# config url: scheme https, host http-collector-ff98dea039.abstractsecurity.app, path /v1/logs, query present: False, token inside the URL already: False
+# POST url?token=: HTTP 403, body class: nginx HTML 403 page, server header: None, first bytes: '<html>\r\n<head><title>403 Forbidden</title></head>\r\n<body>\r\n<'
+# config url_v2: scheme https, host http-collector-ff98dea039.abstractsecurity.app, path /v2/logs, query present: False, token inside the URL already: False
+# POST url_v2?token=: HTTP 403, body class: nginx HTML 403 page, server header: None, first bytes: '<html>\r\n<head><title>403 Forbidden</title></head>\r\n<body>\r\n<'

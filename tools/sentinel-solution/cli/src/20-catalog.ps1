@@ -16,6 +16,32 @@ function Get-AbsDefaultBase {
     return '@@RAWHOST@@' + '@@RAWPATH@@'   # from tools/templates/links.py at build time
 }
 function Test-AbsIsUrl([string]$Base) { return $Base -match '^https?://' }
+# Release pinning. A public install reads the files of one release tag (they never change) and checks the manifest against
+# manifest.json.sha256, an asset of the GitHub release of that tag: a channel apart from the files themselves. Each file is
+# then checked against the manifest. What this proves: the files are the ones the release named. What it does not: it is
+# not a code signature, and someone who can publish releases in the repository can publish a matching pair.
+$script:Release = @{ Mirror = '@@MIRROR@@'; Tag = '@@RELEASETAG@@'; RawHost = '@@RAWHOST@@'; SubPath = '@@RAWSUBPATH@@' }
+function Get-AbsReleaseBase([string]$Tag) { "$($script:Release.RawHost)/$($script:Release.Mirror)/$Tag/$($script:Release.SubPath)" }
+function Get-AbsBaseTag([string]$Base) { $m = [regex]::Match($Base, '/(abstract-sentinel-v[0-9][0-9A-Za-z\.\-]*)/'); if ($m.Success) { return $m.Groups[1].Value }; return '' }
+function Test-AbsManifestChecksum {
+    # 'verified', 'not a release' (a folder or another address: nothing published to check against), or a throw.
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([string]$Base, [string]$ManifestPath)
+    $tag = Get-AbsBaseTag $Base
+    if (-not (Test-AbsIsUrl $Base) -or -not $tag) { Write-AbsLog "manifest checksum: not a release base ($Base)"; return 'not a release' }
+    $url = "https://github.com/$($script:Release.Mirror)/releases/download/$tag/manifest.json.sha256"
+    $want = ''
+    try { $c = (Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 30 -ErrorAction Stop).Content; if ($c -is [byte[]]) { $c = [Text.Encoding]::UTF8.GetString($c) }; $want = ([string]$c).Trim().Split(' ')[0].ToLowerInvariant() } catch { $want = '' }
+    if (-not $want) {
+        if ($env:ABSTRACT_SENTINEL_ALLOW_UNVERIFIED -eq '1') { Write-AbsLog "manifest checksum: $url not published; allowed by ABSTRACT_SENTINEL_ALLOW_UNVERIFIED"; return 'not published' }
+        throw "The release $tag publishes no manifest checksum ($url). Nothing was read from it. Set ABSTRACT_SENTINEL_ALLOW_UNVERIFIED=1 to read it anyway."
+    }
+    $got = Get-AbsSha256 $ManifestPath
+    if ($got -ne $want) { throw "The manifest of $tag does not match its published checksum (sha256 $got, release asset $want). Nothing was read from it." }
+    Write-AbsLog "manifest checksum verified for $tag"
+    return 'verified'
+}
 function Get-AbsCacheDir {
     $d = if ($env:ABSTRACT_SENTINEL_HOME) { $env:ABSTRACT_SENTINEL_HOME } else { Join-Path $HOME '.abstract-sentinel' }
     $c = Join-Path $d 'cache'
@@ -60,6 +86,8 @@ function Import-AbsManifest {
     [CmdletBinding()]
     param([string]$Base)
     $f = Get-AbsRemoteFile -Base $Base -RelativePath '_cli/abstract-sentinel/manifest.json' -NoCache
+    try { $script:S.InMemory['manifest-checksum'] = Test-AbsManifestChecksum -Base $Base -ManifestPath $f }
+    catch { if (Test-AbsIsUrl $Base) { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue }; throw }
     $m = Get-Content -LiteralPath $f -Raw | ConvertFrom-Json -Depth 100
     if (Test-AbsIsUrl $Base) { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue }
     if ($m.name -ne 'abstract-sentinel') { throw "The manifest at $Base is not the abstract-sentinel manifest." }

@@ -6,6 +6,8 @@
 # environment for one command at a time and never printed or written (the tool reads it once and drops it).
 # shellcheck disable=SC1090,SC2012  # the state file is written by this script; run records are named by this tool
 set -uo pipefail
+# The lab's read-only group: the tool refuses to change it (the name stays out of the shipped module).
+export ABSTRACT_SENTINEL_PROTECTED_GROUPS="${ABSTRACT_SENTINEL_PROTECTED_GROUPS:-abstract-sentinel-solution-lab}"
 ENGINE="$1"; N="$2"; PHASE="${3:-all}"
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../../../.." && pwd)"
 EV="$REPO/tools/sentinel-solution/lab/evidence"

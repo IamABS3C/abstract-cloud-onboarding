@@ -28,7 +28,11 @@ def test_every_number_is_labelled():
 
 def test_page_renders_brand_and_labels():
     page = compare.page(A)
-    assert compare.LOGO in page and "#FF216B" in page and "Barlow" in page
+    # The official lockups inline at 40 px (round 6: the 28 px remote image was too small), black for light, white for dark.
+    for name in ("abstract-logo-black.svg", "abstract-logo-white.svg"):
+        body = (compare.ASSETS / name).read_text().strip().split(">", 1)[1]
+        assert body[:200] in page, name
+    assert "header .logo{height:40px" in page and "#FF216B" in page and "Barlow" in page
     assert page.count("Measured") > 5 and "Modelled" in page
     for bad in (r"\blanes?\b", r"catch-all", r"data plane", r"\bthe only\b", r"lock-?in", r"Azure Sentinel(?! Destination)"):
         assert not re.search(bad, page), bad

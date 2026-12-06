@@ -25,7 +25,9 @@ function New-AbsState {
         Created = [System.Collections.Generic.List[object]]::new(); Removed = [System.Collections.Generic.List[object]]::new()
         Secrets = [System.Collections.Generic.List[string]]::new(); Tokens = @{}; Account = $null; Started = (Get-Date).ToUniversalTime()
         Command = ''; Spectre = $false; Colour = $false; UpdateAvailable = ''; InMemory = @{}; TemplateCache = ''; HashCache = @{}
-        ExitCode = 0
+        ExitCode = 0; LogLevel = 'normal'; TrueColor = $false; Width = 0; Banner = ''; Operations = [System.Collections.Generic.List[object]]::new()
+        Installed = [System.Collections.Generic.List[object]]::new(); Nav = [System.Collections.Generic.List[string]]::new()
+        Input = [System.Collections.Generic.Queue[string]]::new(); TranscriptPath = ''; Transcript = $false; PollSeconds = 0; Timeline = [System.Collections.Generic.List[object]]::new()
     }
 }
 
@@ -71,7 +73,7 @@ function Protect-AbsText {
     # Shapes that are secrets whoever registered them: bearer tokens, JWTs, Key Vault secret values in a response.
     $t = [regex]::Replace($t, '(?i)(bearer\s+)[A-Za-z0-9\-\._~\+/=]{16,}', '$1***')
     $t = [regex]::Replace($t, 'eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}', '***')
-    $t = [regex]::Replace($t, '(?i)("(?:value|client_secret|clientSecret|secretText|accessToken|access_token|api_key|apiKey|key)"\s*:\s*")[^"]{6,}(")', '$1***$2')
+    $t = [regex]::Replace($t, '(?i)("(?:value|client_secret|clientSecret|secretText|accessToken|access_token|api_key|apiKey|key|key_value|keyValue)"\s*:\s*")[^"]{6,}(")', '$1***$2')
     return $t
 }
 
@@ -84,6 +86,15 @@ function Write-AbsLog {
     if (-not $script:S -or -not $script:S.LogPath) { return }
     $line = '{0} {1}' -f (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'), (Protect-AbsText $Text)
     Add-Content -LiteralPath $script:S.LogPath -Value $line -Encoding utf8
+}
+function Write-AbsTrace {
+    # --verbose and --debug: what the tool is doing and, with --debug, every request and its correlation id. Always logged.
+    [CmdletBinding()]
+    param([ValidateSet('verbose', 'debug')][string]$Level, [string]$Text)
+    Write-AbsLog "${Level}: $Text"
+    if (-not $script:S) { return }
+    $show = ($script:S.LogLevel -eq 'debug') -or ($script:S.LogLevel -eq 'verbose' -and $Level -eq 'verbose')
+    if ($show) { [Console]::Error.WriteLine(('{0}[{1}] {2}{3}' -f (Get-AbsColour 'dim'), $Level, (Protect-AbsText $Text), (Get-AbsColour 'off'))) }
 }
 function Add-AbsStep {
     [CmdletBinding()]
@@ -115,6 +126,9 @@ function Initialize-AbsOutput {
     param()
     $tty = -not [Console]::IsOutputRedirected -and $env:TERM -ne 'dumb'
     $script:S.Colour = (-not $script:S.NoColor) -and (-not $env:NO_COLOR) -and $tty -and $Host.UI.SupportsVirtualTerminal
+    # 24-bit colour where the terminal says so (COLORTERM), and in Azure Cloud Shell, Windows Terminal, VS Code and iTerm;
+    # 256 colours otherwise.
+    $script:S.TrueColor = $script:S.Colour -and (Test-AbsTrueColour)
     $script:S.Spectre = $false
     if ($script:S.Colour -and -not $script:S.NonInteractive -and $PSVersionTable.PSVersion -ge [version]'7.4' -and -not $env:ABSTRACT_SENTINEL_PLAIN) {
         $pin = ($script:S.Manifest.pins.modules | Where-Object name -EQ 'PwshSpectreConsole').version
@@ -125,13 +139,31 @@ function Initialize-AbsOutput {
         }
     }
 }
+function ConvertTo-Abs256([int]$R, [int]$G, [int]$B) {
+    # The nearest colour of the xterm 6x6x6 cube (pink #FF216B is 197).
+    $lv = { param($v) if ($v -lt 48) { 0 } elseif ($v -lt 115) { 1 } else { [int][Math]::Floor(($v - 35) / 40) } }
+    return 16 + 36 * (& $lv $R) + 6 * (& $lv $G) + (& $lv $B)
+}
+function Get-AbsRgb([string]$Hex) {
+    $h = $Hex.TrimStart('#')
+    if (-not $script:S -or -not $script:S.Colour) { return '' }
+    $r = [Convert]::ToInt32($h.Substring(0, 2), 16); $g = [Convert]::ToInt32($h.Substring(2, 2), 16); $b = [Convert]::ToInt32($h.Substring(4, 2), 16)
+    if ($script:S.TrueColor) { return "$([char]27)[38;2;$r;$g;${b}m" }
+    return "$([char]27)[38;5;$(ConvertTo-Abs256 $r $g $b)m"
+}
 function Get-AbsColour([string]$Name) {
     if (-not $script:S -or -not $script:S.Colour) { return '' }
     $e = [char]27
     switch ($Name) {
-        'pink' { "$e[38;2;255;33;107m" } 'white' { "$e[38;2;255;255;255m" } 'teal' { "$e[38;2;1;230;157m" } 'amber' { "$e[38;2;245;198;30m" } 'blue' { "$e[38;2;46;155;240m" }
+        'pink' { Get-AbsRgb 'FF216B' } 'teal' { Get-AbsRgb '01e69d' } 'amber' { Get-AbsRgb 'f5c61e' } 'blue' { Get-AbsRgb '2e9bf0' } 'white' { Get-AbsRgb 'FFFFFF' }
         'bold' { "$e[1m" } 'dim' { "$e[2m" } 'off' { "$e[0m" } default { '' }
     }
+}
+function Get-AbsWidth {
+    if ($script:S -and $script:S.Width) { return [int]$script:S.Width }
+    if ($env:COLUMNS -match '^\d+$' -and [int]$env:COLUMNS -gt 0) { return [int]$env:COLUMNS }
+    try { $w = [Console]::WindowWidth; if ($w -gt 0) { return $w } } catch { Write-AbsLog 'no console width; 80' }
+    return 80
 }
 function Write-AbsOut {
     [CmdletBinding()]
@@ -158,15 +190,98 @@ function Write-AbsHeading([string]$Text) {
     Write-AbsLog "== $Text"
 }
 
-# The banner: the official Abstract logo as ASCII art, generated at build time from banner/banner.json (build_cli.py writes
-# the marker line below: each layout in 24-bit colour, in 256-colour and with no escape code). Layouts, by window width:
-#   A  110 columns or wider: the full lockup (pink A and white wordmark), then the lines below it
-#   B  the default: the A, about 36 columns, with the lines beside it
-#   C  under 90 columns: a small A with the lines beside it
-# Colour: 24-bit when the terminal is known to show it (Test-AbsTrueColour), brand pink from the 256-colour table when it is
-# not, and none at all (the same art, no escape code, then the plain lines) with --no-color, NO_COLOR, no terminal or a dumb
-# terminal.
-@@BANNERART@@
+# The banner: ASCII art of the official logo (build_cli.py draws it from the logo SVGs into the data below), each character
+# in the logo's colour. Three layouts by width: compact under 90 columns (the mark, 16 columns, and one line), the mark (36
+# columns) with the details beside it, and from 110 columns the full lockup (about 104 columns). With no colour the same
+# art is printed without escape codes; without 24-bit colour, 256 colours (pink is 197).
+$script:BannerData = @'
+@@BANNERDATA@@
+'@ | ConvertFrom-Json -Depth 10
+function Get-AbsBannerLayout {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([int]$Width = (Get-AbsWidth))
+    if ($script:S -and $script:S.Banner -in 'compact', 'default', 'full') { return $script:S.Banner }
+    if ($Width -lt 90) { return 'compact' }
+    if ($Width -ge 110) { return 'full' }
+    return 'default'
+}
+function Get-AbsBannerArt {
+    # The art rows of one drawing (mark36, mark16 or lockup104), coloured when colour is on.
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param([string]$Name)
+    $lay = $script:BannerData.layouts.$Name
+    $keys = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
+    $out = for ($i = 0; $i -lt $lay.text.Count; $i++) {
+        $t = [string]$lay.text[$i]; $c = ([string]$lay.colour[$i]).PadRight($t.Length)
+        if (-not ($script:S -and $script:S.Colour)) { $t; continue }
+        $sb = [System.Text.StringBuilder]::new(); $prev = ' '
+        for ($k = 0; $k -lt $t.Length; $k++) {
+            $ck = $c[$k]
+            if ($ck -ne ' ' -and $ck -ne $prev) { [void]$sb.Append((Get-AbsRgb $script:BannerData.palette[$keys.IndexOf($ck)])) }
+            if ($ck -ne ' ') { $prev = $ck }
+            [void]$sb.Append($t[$k])
+        }
+        [void]$sb.Append((Get-AbsColour 'off'))
+        $sb.ToString()
+    }
+    return , @($out)
+}
+function Get-AbsBannerDetails {
+    # The words beside or under the art: name, product line, version and update, account, workspace and subscription.
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param()
+    $a = $script:S.Account; $st = $script:S.Settings
+    $dot = if ([Console]::OutputEncoding.WebName -match 'utf') { [string][char]0x25CF } else { '*' }
+    $off = Get-AbsColour 'off'; $dim = Get-AbsColour 'dim'
+    $upd = if ($script:S.UpdateAvailable) { "   $(Get-AbsColour 'teal')$dot update available $($script:S.UpdateAvailable)$off" } else { '' }
+    $ws = if ($st -and $st.workspace.name) { $st.workspace.name } else { '(not chosen)' }
+    return , @(
+        "$(Get-AbsColour 'bold')$(Get-AbsColour 'white')abstract$off"
+        "$(Get-AbsColour 'bold')$(Get-AbsColour 'pink')SECURITY FOR MICROSOFT SENTINEL$off"
+        ''
+        "${dim}Version$off       $script:AbsVersion, engine $(Get-AbsEngineLabel)$upd"
+        "${dim}Account$off       $(if ($a) { $a.User } else { 'not signed in' })"
+        "${dim}Workspace$off     $ws"
+        "${dim}Subscription$off  $(if ($a) { $a.SubscriptionName } else { '-' })")
+}
+function Get-AbsBanner {
+    # Every line of the banner for this width.
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param([string]$Layout = (Get-AbsBannerLayout))
+    $d = Get-AbsBannerDetails
+    switch ($Layout) {
+        'compact' {
+            $a = $script:S.Account
+            $line = "$(Get-AbsColour 'bold')$(Get-AbsColour 'white')abstract$(Get-AbsColour 'off') $(Get-AbsColour 'pink')SECURITY FOR MICROSOFT SENTINEL$(Get-AbsColour 'off') $script:AbsVersion"
+            if ($script:S.UpdateAvailable) { $line += " $(Get-AbsColour 'teal')update $($script:S.UpdateAvailable)$(Get-AbsColour 'off')" }
+            return , @((Get-AbsBannerArt 'mark16') + @($line, "$(Get-AbsColour 'dim')$(if ($a) { $a.User } else { 'not signed in' }) | $(if ($script:S.Settings.workspace.name) { $script:S.Settings.workspace.name } else { 'no workspace' })$(Get-AbsColour 'off')"))
+        }
+        'full' { return , @((Get-AbsBannerArt 'lockup104') + @('') + @($d | Select-Object -Skip 1 | Where-Object { $_ -ne '' })) }
+        default {
+            $art = Get-AbsBannerArt 'mark36'
+            $plain = $script:BannerData.layouts.mark36.text
+            $out = for ($i = 0; $i -lt [Math]::Max($art.Count, $d.Count + 3); $i++) {
+                $pad = if ($i -lt $plain.Count) { ' ' * (36 - ([string]$plain[$i]).Length) } else { ' ' * 36 }
+                $left = if ($i -lt $art.Count) { $art[$i] } else { '' }
+                $right = if ($i -ge 3 -and ($i - 3) -lt $d.Count) { $d[$i - 3] } else { '' }
+                ("$left$pad    $right").TrimEnd()
+            }
+            return , @($out)
+        }
+    }
+}
+function Show-AbsHeader {
+    [CmdletBinding()]
+    param()
+    foreach ($row in (Get-AbsBanner)) { [Console]::Out.WriteLine($row) }
+    if ($script:S.LogPath) { [Console]::Out.WriteLine(('{0}Log file   {1}{2}' -f (Get-AbsColour 'dim'), $script:S.LogPath, (Get-AbsColour 'off'))) }
+    Write-AbsLog "banner $(Get-AbsBannerLayout) width $(Get-AbsWidth)"
+}
+
 function Test-AbsTrueColour {
     # 24-bit colour: COLORTERM says so, or a terminal known to draw it that does not set COLORTERM. Azure Cloud Shell does
     # not set COLORTERM (measured 2026-12-05: TERM xterm-256color, AZUREPS_HOST_ENVIRONMENT cloud-shell/1.0) and draws
@@ -176,84 +291,9 @@ function Test-AbsTrueColour {
     param()
     if ($env:ABSTRACT_SENTINEL_TRUECOLOR -in '0', '1') { return $env:ABSTRACT_SENTINEL_TRUECOLOR -eq '1' }
     if ($env:COLORTERM -match '^(truecolor|24bit)$') { return $true }
-    if ($env:AZUREPS_HOST_ENVIRONMENT -like 'cloud-shell*' -or $env:POWERSHELL_DISTRIBUTION_CHANNEL -eq 'CloudShell') { return $true }
+    if ($env:AZUREPS_HOST_ENVIRONMENT -like 'cloud-shell*' -or $env:POWERSHELL_DISTRIBUTION_CHANNEL -eq 'CloudShell' -or $env:ACC_CLOUD) { return $true }
     if ($env:WT_SESSION -or $env:TERM_PROGRAM -in 'vscode', 'iTerm.app', 'WezTerm') { return $true }
     return $false
-}
-function Get-AbsBannerLayout {
-    [CmdletBinding()]
-    [OutputType([string])]
-    param([int]$Width = -1)
-    if ($Width -lt 0) { $Width = try { [Console]::WindowWidth } catch { 0 } }
-    if ($Width -le 0) { $Width = 100 }
-    if ($Width -ge 110) { return 'A' }
-    if ($Width -lt 90) { return 'C' }
-    return 'B'
-}
-function Get-AbsBannerColour {
-    [CmdletBinding()]
-    [OutputType([string])]
-    param()
-    if (-not $script:S.Colour -or $env:TERM -eq 'dumb') { return 'none' }
-    if (Test-AbsTrueColour) { return 'true' }
-    return '256'
-}
-function Get-AbsHeaderLines {
-    # The text of the header, as (label, value, colour) rows; the art layouts place them, the plain layout prints them.
-    [CmdletBinding()]
-    [OutputType([object[]])]
-    param()
-    $a = $script:S.Account
-    $st = $script:S.Settings
-    $rows = [Collections.Generic.List[object]]::new()
-    $rows.Add(@('Signed in as', $(if ($a) { $a.User } else { 'not signed in' })))
-    $rows.Add(@('Subscription', $(if ($a) { "$($a.SubscriptionName) ($($a.SubscriptionId))" } else { '' })))
-    $rows.Add(@('Resource group', $(if ($st -and $st.resourceGroup) { $st.resourceGroup } else { '(not chosen)' })))
-    $rows.Add(@('Workspace', $(if ($st -and $st.workspace.name) { $st.workspace.name } else { '(not chosen)' })))
-    return , $rows.ToArray()
-}
-function Show-AbsHeader {
-    [CmdletBinding()]
-    param([int]$Width = -1)
-    $layout = Get-AbsBannerLayout -Width $Width
-    $mode = Get-AbsBannerColour
-    $c = { param($n) if ($mode -eq 'none') { '' } else { Get-AbsColour $n } }
-    $art = @($(switch ($mode) { 'true' { $script:BannerArt[$layout] } '256' { $script:BannerArt256[$layout] } default { $script:BannerArtPlain[$layout] } }))
-    $version = "abstract-sentinel $($script:AbsVersion), engine $(Get-AbsEngineLabel)"
-    $update = if ($script:S.UpdateAvailable) { "$([char]0x25CF) update available $($script:S.UpdateAvailable) (menu U)" } else { '' }
-    $rows = Get-AbsHeaderLines
-    if ($mode -eq 'none') {
-        foreach ($row in $art) { [Console]::Out.WriteLine($row) }
-        [Console]::Out.WriteLine('')
-        [Console]::Out.WriteLine("Abstract Security for Microsoft Sentinel  $version")
-        if ($update) { [Console]::Out.WriteLine("  Update available $($script:S.UpdateAvailable) (menu U)") }
-        foreach ($r in $rows) { [Console]::Out.WriteLine(('  {0,-16} {1}' -f $r[0], (Protect-AbsText $r[1]))) }
-        if ($script:S.LogPath) { [Console]::Out.WriteLine("  Log file         $($script:S.LogPath)") }
-        return
-    }
-    $info = @($rows | ForEach-Object { '{0}{1,-15}{2} {3}' -f (& $c 'dim'), $_[0], (& $c 'off'), (Protect-AbsText $_[1]) })
-    if ($layout -eq 'A') {
-        foreach ($row in $art) { [Console]::Out.WriteLine($row) }
-        [Console]::Out.WriteLine('')
-        [Console]::Out.WriteLine(('{0}{1}Security for Microsoft Sentinel{2}   {3}{4}{2}{5}' -f (& $c 'pink'), (& $c 'bold'), (& $c 'off'), (& $c 'dim'), $version, $(if ($update) { '   ' + (& $c 'teal') + $update + (& $c 'off') } else { '' })))
-        foreach ($l in $info) { [Console]::Out.WriteLine($l) }
-    } else {
-        $w = $script:BannerArtWidth[$layout]
-        $side = if ($layout -eq 'B') {
-            @('', ('{0}{1}abstract{2}' -f (& $c 'white'), (& $c 'bold'), (& $c 'off')), ('{0}{1}SECURITY FOR MICROSOFT SENTINEL{2}' -f (& $c 'pink'), (& $c 'bold'), (& $c 'off')), '',
-              ('{0}{1}{2}' -f (& $c 'dim'), $version, (& $c 'off'))) + $(if ($update) { , ('{0}{1}{2}' -f (& $c 'teal'), $update, (& $c 'off')) } else { @() }) + @('') + $info
-        } else {
-            @(('{0}{1}abstract{2}  {3}Security for Microsoft Sentinel{2}' -f (& $c 'white'), (& $c 'bold'), (& $c 'off'), (& $c 'pink')),
-              ('{0}{1}{2}' -f (& $c 'dim'), $version, (& $c 'off'))) + $(if ($update) { , ('{0}{1}{2}' -f (& $c 'teal'), $update, (& $c 'off')) } else { @() }) + $info
-        }
-        $n = [Math]::Max($art.Count, $side.Count)
-        for ($i = 0; $i -lt $n; $i++) {
-            $left = if ($i -lt $art.Count) { $art[$i] + (' ' * ($w - $script:BannerArtCols[$layout][$i])) } else { ' ' * $w }
-            $right = if ($i -lt $side.Count) { $side[$i] } else { '' }
-            [Console]::Out.WriteLine(($left + '   ' + $right).TrimEnd())
-        }
-    }
-    if ($script:S.LogPath) { [Console]::Out.WriteLine(('{0}{1,-15}{2} {3}' -f (& $c 'dim'), 'Log file', (& $c 'off'), $script:S.LogPath)) }
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -265,7 +305,10 @@ function Read-AbsValue {
     param([string]$Question, [AllowEmptyString()][string]$Default = '', [string]$Pattern = '', [string]$Message = 'That value is not valid.')
     if ($script:S.NonInteractive) { return $Default }
     while ($true) {
-        $a = if ($script:S.Spectre) { Read-SpectreText -Message (Get-SpectreEscapedText $Question) -DefaultAnswer $Default -AllowEmpty } else { Read-Host -Prompt ($(if ($Default) { "$Question [$Default]" } else { $Question })) }
+        $a = if ($script:S.Input.Count) {
+            # Scripted answers (tests, and a run driven by --input-file): taken in order, shown as if typed.
+            $x = $script:S.Input.Dequeue(); [Console]::Out.WriteLine("$Question$(if ($Default) { " [$Default]" }): $x"); $x
+        } elseif ($script:S.Spectre) { Assert-AbsCanPrompt $Question; Read-SpectreText -Message (Get-SpectreEscapedText $Question) -DefaultAnswer $Default -AllowEmpty } else { Assert-AbsCanPrompt $Question; Read-Host -Prompt ($(if ($Default) { "$Question [$Default]" } else { $Question })) }
         if (-not $a) { $a = $Default }
         if (-not $Pattern -or $a -match $Pattern) { Write-AbsLog "answer: $Question = $a"; return $a }
         Write-AbsFail "$Message Try again."
@@ -276,6 +319,7 @@ function Read-AbsSecret {
     [OutputType([securestring])]
     param([string]$Question)
     if ($script:S.NonInteractive) { return $null }
+    Assert-AbsCanPrompt $Question
     $s = Read-Host -Prompt "$Question (typing is hidden)" -AsSecureString
     Write-AbsLog "answer: $Question = (hidden)"
     if ($s -and $s.Length) { [void](ConvertFrom-AbsSecure $s) }
@@ -286,34 +330,52 @@ function Read-AbsYesNo {
     [OutputType([bool])]
     param([string]$Question, [bool]$Default = $false)
     if ($script:S.NonInteractive) { return $Default }
-    if ($script:S.Spectre) { $r = Read-SpectreConfirm -Message (Get-SpectreEscapedText $Question) -DefaultAnswer $(if ($Default) { 'y' } else { 'n' }); Write-AbsLog "answer: $Question = $r"; return [bool]$r }
+    if ($script:S.Spectre -and -not $script:S.Input.Count) { $r = Read-SpectreConfirm -Message (Get-SpectreEscapedText $Question) -DefaultAnswer $(if ($Default) { 'y' } else { 'n' }); Write-AbsLog "answer: $Question = $r"; return [bool]$r }
     while ($true) {
-        $a = (Read-Host -Prompt ("$Question [{0}]" -f $(if ($Default) { 'Y/n' } else { 'y/N' }))).Trim().ToLowerInvariant()
+        $q = "$Question [{0}]" -f $(if ($Default) { 'Y/n' } else { 'y/N' })
+        $a = $(if ($script:S.Input.Count) { $x = $script:S.Input.Dequeue(); [Console]::Out.WriteLine("${q}: $x"); $x } else { Assert-AbsCanPrompt $Question; Read-Host -Prompt $q }).Trim().ToLowerInvariant()
         if (-not $a) { $a = if ($Default) { 'y' } else { 'n' } }
         if ($a -in 'y', 'yes') { Write-AbsLog "answer: $Question = yes"; return $true }
         if ($a -in 'n', 'no') { Write-AbsLog "answer: $Question = no"; return $false }
         Write-AbsFail 'Answer y or n.'
     }
 }
+function ConvertTo-AbsSearchLabel {
+    # Spectre's search highlight (StringExtensions.Highlight) unescapes [[ to [ before it re-parses the label as markup,
+    # so any label carrying a bracket throws "malformed markup tag" as soon as a letter is typed. A searchable list
+    # therefore shows brackets as parentheses; the pick is mapped back by position, never by label text.
+    param([string]$Label)
+    Get-SpectreEscapedText ($Label.Replace('[', '(').Replace(']', ')'))
+}
 function Select-AbsOne {
     [CmdletBinding()]
-    param([string]$Question, [object[]]$Choices, [int]$Default = 1)
-    # Choices: objects with value and label
+    param([string]$Question, [object[]]$Choices, [int]$Default = 1, [string]$BackValue = '')
+    # Choices: objects with value and label. B Back answers BackValue (or the default, which changes nothing) and M Main
+    # menu leaves for the main menu, as on every other screen; a choice with its own key B or M keeps that key.
     if ($script:S.NonInteractive) { return $Choices[$Default - 1].value }
-    if ($script:S.Spectre) {
-        $labels = @($Choices | ForEach-Object { Get-SpectreEscapedText $_.label })
-        $pick = Read-SpectreSelection -Message (Get-SpectreEscapedText $Question) -Choices $labels -PageSize 20 -Color '#FF216B'
+    $back = if ($BackValue) { $BackValue } else { $Choices[$Default - 1].value }
+    if ($script:S.Spectre -and -not $script:S.Input.Count) {
+        Assert-AbsCanPrompt $Question
+        $labels = @($Choices | ForEach-Object { ConvertTo-AbsSearchLabel $_.label }) + @('(Back)', '(Main menu)')
+        $pick = Read-SpectreSelection -Message (Get-SpectreEscapedText $Question) -Choices $labels -PageSize 20 -Color '#FF216B' -EnableSearch
         $i = [array]::IndexOf($labels, $pick)
+        if ($i -eq $labels.Count - 2) { return $back }
+        if ($i -eq $labels.Count - 1) { throw (New-AbsNav 'main') }
         Write-AbsLog "answer: $Question = $($Choices[$i].value)"
         return $Choices[$i].value
     }
     # A choice can carry its own key (1-9, D, R, U, Q in the main menu); otherwise its position is its key.
     $keys = @(for ($i = 0; $i -lt $Choices.Count; $i++) { if ($Choices[$i].PSObject.Properties['key']) { [string]$Choices[$i].key } else { [string]($i + 1) } })
     for ($i = 0; $i -lt $Choices.Count; $i++) { [Console]::Out.WriteLine(('  {0,3}. {1}' -f $keys[$i], $Choices[$i].label)) }
+    $navOwn = @($keys | ForEach-Object { $_.ToUpperInvariant() })
+    $navLine = @(@('B Back', 'M Main menu') | Where-Object { $_.Substring(0, 1) -notin $navOwn })
+    if ($navLine) { [Console]::Out.WriteLine('  ' + ($navLine -join '    ')) }
     while ($true) {
         $a = (Read-AbsValue "$Question ($($keys[0])-$($keys[-1]))" $keys[$Default - 1]).Trim()
-        $i = [array]::IndexOf([string[]]@($keys | ForEach-Object { $_.ToUpperInvariant() }), $a.ToUpperInvariant())
+        $i = [array]::IndexOf([string[]]$navOwn, $a.ToUpperInvariant())
         if ($i -ge 0) { return $Choices[$i].value }
+        if ($a -ieq 'B') { return $back }
+        if ($a -ieq 'M') { throw (New-AbsNav 'main') }
         Write-AbsFail "Type one of: $($keys -join ', ')."
     }
 }
@@ -323,17 +385,29 @@ function Select-AbsMany {
     $Default = @($Default | Where-Object { $_ })
     if ($script:S.NonInteractive) { return , @($Default) }
     $values = @($Choices | ForEach-Object { $_.value })
-    if ($script:S.Spectre) {
+    if ($script:S.Spectre -and -not $script:S.Input.Count) {
         $labels = @($Choices | ForEach-Object { Get-SpectreEscapedText $_.label })
-        $pick = @(Read-SpectreMultiSelection -Message (Get-SpectreEscapedText $Question) -Choices $labels -PageSize 20 -Color '#FF216B' -AllowEmpty)
+        $navs = @('[[Back: no change]]', '[[Main menu]]')
+        $pick = @(Read-SpectreMultiSelection -Message (Get-SpectreEscapedText $Question) -Choices (@($labels) + $navs) -PageSize 20 -Color '#FF216B' -AllowEmpty)
+        if ($pick | Where-Object { $_ -in '[[Main menu]]', '[Main menu]' }) { throw (New-AbsNav 'main') }
+        if ($pick | Where-Object { $_ -in '[[Back: no change]]', '[Back: no change]' }) { return , @($Default) }
         $sel = @($pick | ForEach-Object { $values[[array]::IndexOf($labels, $_)] })
         Write-AbsLog "answer: $Question = $($sel -join ',')"
         return , $sel
     }
     for ($i = 0; $i -lt $Choices.Count; $i++) { [Console]::Out.WriteLine(('  {0,3}. {1}' -f ($i + 1), $Choices[$i].label)) }
-    Write-AbsInfo "Type numbers or names separated by commas, 'all', or 'none'."
+    Write-AbsInfo "Type numbers or names separated by commas, 'all', or 'none'; /text lists the lines that match."
+    [Console]::Out.WriteLine('  B Back (no change)    M Main menu')
     while ($true) {
         $a = Read-AbsValue $Question ($(if ($Default.Count) { $Default -join ',' } else { 'none' }))
+        # B and M are navigation unless a value is spelled exactly that way (a value 'b' is still picked by typing b).
+        if ($a -ieq 'B' -and $a -cnotin $values) { return , @($Default) }
+        if ($a -ieq 'M' -and $a -cnotin $values) { throw (New-AbsNav 'main') }
+        if ($a -like '/*') {
+            $f = $a.Substring(1).Trim()
+            for ($i = 0; $i -lt $Choices.Count; $i++) { if ($Choices[$i].label -like "*$f*") { [Console]::Out.WriteLine(('  {0,3}. {1}' -f ($i + 1), $Choices[$i].label)) } }
+            continue
+        }
         if ($a -eq 'none' -or -not $a) { return , @() }
         if ($a -eq 'all') { return , $values }
         $sel = @(); $bad = $false
@@ -356,4 +430,38 @@ function Confirm-AbsChange {
     if ($script:S.Yes) { Write-AbsLog 'confirmed by --yes'; return $true }
     if ($script:S.NonInteractive) { Write-AbsFail 'Stopped before the change: add --yes to allow it.'; $script:S.ExitCode = 5; throw [System.OperationCanceledException]::new('stopped before a change (no --yes)') }
     return (Read-AbsYesNo 'Go ahead' $false)
+}
+
+function Get-AbsList {
+    # The items of an ARM list answer ({ value: [...] }), and none when the answer is missing or an error object: under
+    # Set-StrictMode 3, $null.value and a missing value property both throw.
+    [CmdletBinding()]
+    param([AllowNull()][object]$Object)
+    if ($null -eq $Object) { return }
+    if ($Object -is [System.Collections.IDictionary]) { if ($Object.Contains('value') -and $null -ne $Object['value']) { return $Object['value'] }; return }
+    $p = $Object.PSObject.Properties['value']
+    if ($p -and $null -ne $p.Value) { return $p.Value }
+}
+
+function Test-AbsNoTerminal {
+    # No terminal to answer from: input redirected or closed, and no scripted answers left.
+    [OutputType([bool])]
+    param()
+    return ([Console]::IsInputRedirected -and -not $script:S.Input.Count)
+}
+function Assert-AbsCanPrompt([string]$Question) {
+    # Read-Host on a closed or redirected input ends PowerShell at once with exit code 0, without a finally block or a run
+    # record (measured on 7.6). So a question with no terminal to answer it stops the run here, in words, with exit code 2.
+    # The error is marked: a menu that reports an error and asks again would otherwise ask for ever (round 6, a 22 MB log).
+    if (Test-AbsNoTerminal) {
+        $e = [System.ArgumentException]::new("abstract-sentinel needs an answer to '$Question', and its input is not a terminal. Run it in a terminal, or give the answer as a flag or setting and add --non-interactive.")
+        $e.Data['abs-no-terminal'] = $true
+        throw $e
+    }
+}
+function Test-AbsNoTerminalError([object]$ErrorRecord) {
+    # True for the no-terminal stop above, which every menu passes on instead of asking again.
+    $x = if ($ErrorRecord -is [System.Management.Automation.ErrorRecord]) { $ErrorRecord.Exception } else { $ErrorRecord }
+    while ($x) { if ($x.Data -and $x.Data['abs-no-terminal']) { return $true }; $x = $x.InnerException }
+    return $false
 }

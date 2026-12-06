@@ -85,6 +85,8 @@ function Remove-AbsKey {
     }
     $ok = $r.Status -lt 300
     if ($ok) { Add-AbsRemoved 'keyVaultSecret' "$(Get-AbsVaultPath)/secrets/$name" }
+    elseif ($r.Status -eq 403) { Write-AbsFail "Key Vault $($script:S.Settings.keyVault.name) refused to delete the secret $name (HTTP 403): that needs Key Vault Secrets Officer on the vault, which this tool never grants. The secret is still there; delete it with that role, or delete the vault." }
+    else { Write-AbsFail "Key Vault did not delete the secret $name (HTTP $($r.Status)); it is still there." }
     Add-AbsStep 'abstract' 'abstract-key' 'remove' $(if ($ok) { 'changed' } else { 'failed' }) "HTTP $($r.Status)"
     return $ok
 }
@@ -232,6 +234,9 @@ function Install-AbsDestination {
     Connect-AbsAzure | Out-Null
     $s = $script:S.Settings
     $f = Get-AbsDestinationFields
+    # The Abstract key first: without it nothing below can reach Abstract, and a client secret made before finding that
+    # out would stay on the app unused (round 6, evidence 557).
+    [void](Get-AbsApiKey)
     $secret = Get-AbsVaultSecret $s.keyVault.clientSecretName
     if (-not $secret) { $secret = New-AbsClientSecret }
     if (-not $secret) { $secret = Read-AbsSecret "Client secret of app $($s.identity.clientId)" }

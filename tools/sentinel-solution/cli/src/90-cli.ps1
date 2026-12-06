@@ -12,20 +12,39 @@ abstract-sentinel: Abstract Security for Microsoft Sentinel, from one menu or on
   abstract-sentinel deploy|remove|status --items a,b [options]
 
 Sections and actions
-  setup      status | install [--items name,...]       PowerShell modules, az extensions, resource providers, your roles
+  setup      status | install | update [--items name,...]  PowerShell modules, az extensions, resource providers, your roles
   settings   new | show | save | export-arm | import-arm [--file F] [--out F]
-  identity   status | install | remove [--items app,managed-identity]
-  workspace  status | install | remove [--items resource-group,workspace,sentinel]
+  identity   status | install | update | remove [--items app,managed-identity]
+  workspace  status | install | update | remove [--items resource-group,workspace,sentinel]
   intake     status | install | update | remove [--items intake,vendor-okta,family-csl,data-connector,solution,...]
   content    status | install | update | remove [--items content,parser,workbook,rules,hunting,hub,...]
-  playbooks  status | install | update | remove | test [--items keyvault,playbook-connector,playbooks,automation-rules] [--playbook NAME]
-  abstract   status | install | remove | fields [--items abstract-key,abstract-key-new,destination]
-  discovery  status | inventory | assessment | compare | export | install | remove [--items discovery-azure,inventory-workbook]
+  playbooks  status | install | update | remove | test [--items keyvault,playbook-connector,playbooks,automation-rules,automation-grant] [--playbook NAME]
+             test [--insight ID] [--src-ip IP]: a real Abstract insight id and address on the test incident
+  abstract   status | install | update | remove | fields [--items abstract-key,abstract-key-new,destination]
+  discovery  status | inventory | assessment | compare | export | deploy | report | remove | install | update [--items ...]
+             [--days N] [--subscription-reader yes|no] [--output-folder DIR] (beside the report folder when relative)
+             deploy: runs the inventory inside Azure (the Discovery template; what-if, then asks). report: downloads the
+             run's report.html, inventory.zip and log. remove: deletes the run, its role assignments and records outside
+             the group, then the group (the old teardown.sh). remove --items discovery-azure,inventory-workbook: one item
   diagnose   reads every part and reports what is installed, data flowing, errors, rule health and playbook runs
+             [--defender] also the Defender XDR incidents and alerts that name Abstract
+             (as the Abstract app when its client secret is at hand, from AZURE_CLIENT_SECRET or Key Vault, with
+             SecurityIncident.Read.All and SecurityAlert.Read.All granted; otherwise an interactive Microsoft Graph sign-in)
+  bundle     zips the logs, the settings (no secrets), every call's correlation id and the deployments' operations
+  routing    which events go to which table under the fallback table choice, and the measured volume effect
+  versions   what is installed against the latest, per item
+  browse     KIND    pick lists of what exists in Azure, with Create new, View, Update and Delete. KIND: tenant,
+             subscription, resource-group, workspace, sentinel, dce, dcr, keyvault, app, service-principal,
+             managed-identity, logic-app, api-connection, event-hub
+  remove     --items a,b   deletes those items, after a preview of what goes and a warning that edits to them are lost.
+             A re-run never removes anything: an item turned off stays in Azure and is listed as kept.
+  uninstall  [--tables]  deletes the content stack; the data stack's workspace, tables, endpoint and rules stay.
+             --tables then offers to drop each table, by typing its name
   reports    lists the run records in the report folder
+  report     the same as reports
   update     [--check]                                 checks the manifest and offers the new version
-  list       items | sections | vendors | families     what can be installed
-  version | help
+  list       items | sections | vendors | families | asim | lake   what can be installed
+  version | help           also --help
 
 Options
   --settings FILE          the settings file (JSON, no secrets). Default ./abstract-sentinel.settings.json when it exists
@@ -33,14 +52,37 @@ Options
   --yes                    confirm every change (after its preview)
   --what-if                preview only: run Azure what-if and stop before any change
   --non-interactive        never ask; take defaults; a change without --yes stops with exit code 5
-  --no-color               plain text                 --no-update-check   do not check for a new version
-  --report-dir DIR         where the log, JSON record and HTML summary go (default ./abstract-sentinel-reports)
+  --no-color               plain text (also NO_COLOR) --no-update-check   do not check for a new version
+  --verbose | --debug      say more; --debug shows every Azure call and its correlation id (stderr, and the log)
+  --transcript             also write a transcript of the session (secrets removed) beside the log
+  --banner compact|default|full   the banner layout (default: by terminal width)
+  --start SECTION          open the menu at a section, for example --start discovery (the Discovery one-line start)
+  --input-file FILE        answer the menu's questions from FILE, one answer per line (for scripted runs)
+  --fallback-table whenNeeded|always|off   which events also go to AbstractEventLogs_CL (default for a new setup:
+                           whenNeeded). off stores nothing that no vendor, family, ASim or lake table takes
+  --grant-automation-role  allow the one role grant this tool makes: Microsoft Sentinel Automation Contributor for Azure
+                           Security Insights on the resource group, so automation rules can run the playbooks (off by default)
+  --incremental            install the full template as plain deployments, not as the two deployment stacks
+                           (both stacks let go of what is turned off; nothing is deleted by an install)
+  --report-dir DIR         where the log, JSON record, HTML summary and Discovery output go (default ./abstract-sentinel-reports)
   --base URL|DIR           where the manifest and templates come from (default: where this tool was installed from)
   --subscription ID  --resource-group NAME  --workspace NAME  --location REGION  --create-workspace
-  --choice dataplane|content|dataplane-content|everything   --vendors a,b  --families a,b  --asim all|a,b  --store-once
+  --choice dataplane|content|dataplane-content|everything   --vendors a,b  --families a,b  --asim all|a,b
+  --store-once             the same as --fallback-table whenNeeded
   --lake-table NAME_CL  --lake-categories a,b  --content-hub  --vendor-account ID  --destination-name NAME  --inactive
   --app-name NAME  --client-id GUID  --principal-id GUID  --key-vault NAME  --playbook NAME  --days N  --key-days N
   --param ITEM.NAME=VALUE  a template parameter for one item (repeatable)
+  --parameters-file FILE --piece ITEM   template parameters for one item from an ARM parameters file (secrets left out)
+  --file F  --out F        the file settings import-arm reads and settings export-arm writes
+  --width N                the terminal width to lay out for (default: measured)
+  Kept from the earlier scripts (deploy.sh, teardown.sh, the Discovery menu), each mapped to a command above:
+  --action prereqs|workspace|deploy|piece|settings|check|update|discovery|remove    --piece ID  (with --action piece)
+  --action remove [--remove content,rules,endpoint,workspace,resource-group]        default content,rules
+  --content connector,parsers,analytics-rules,hunting-queries,workbooks,automation-rules   --playbooks yes|no
+  --list items|pieces|sections|vendors|families|asim|lake   --template-base URL|DIR (the same as --base)
+  --what-if-only (the same as --what-if)   --log FILE | --log-file FILE (the report folder becomes FILE's folder)
+  --piece-parameters 'A=1;B=2'  --param values in one string   --legacy-menu sentinel|discovery  which script's --action
+  --run-in local|azure  --workspace-group NAME  (Discovery menu: where the inventory runs, the workspace's group)
 
 Examples
   abstract-sentinel deploy --items rules,workbook --settings ./x.json --yes
@@ -52,8 +94,10 @@ Examples
 $script:ValueFlags = @('settings', 'engine', 'report-dir', 'base', 'subscription', 'resource-group', 'workspace', 'location', 'choice', 'vendors', 'families',
     'asim', 'lake-table', 'lake-categories', 'vendor-account', 'destination-name', 'app-name', 'client-id', 'principal-id', 'key-vault', 'playbook', 'days',
     'param', 'items', 'file', 'out', 'action', 'piece', 'content', 'playbooks', 'remove', 'list', 'template-base', 'log', 'run-in', 'workspace-group',
-    'subscription-reader', 'output-folder', 'key-days', 'log-file', 'piece-parameters', 'legacy-menu')
-$script:SwitchFlags = @('yes', 'what-if', 'non-interactive', 'no-color', 'no-update-check', 'create-workspace', 'store-once', 'content-hub', 'inactive', 'check', 'what-if-only', 'help')
+    'subscription-reader', 'output-folder', 'key-days', 'log-file', 'piece-parameters', 'legacy-menu', 'fallback-table', 'banner',
+    'input-file', 'width', 'start', 'parameters-file', 'insight', 'src-ip')
+$script:SwitchFlags = @('yes', 'what-if', 'non-interactive', 'no-color', 'no-update-check', 'create-workspace', 'store-once', 'content-hub', 'inactive', 'check', 'what-if-only', 'help', 'debug', 'verbose',
+    'transcript', 'incremental', 'defender', 'tables', 'grant-automation-role')
 
 function ConvertFrom-AbsArgs {
     # GNU-style arguments into {Command, Action, Flags (hashtable), Params (list)}. Also takes -Name value (PowerShell style).
@@ -132,12 +176,41 @@ function Set-AbsFromFlags {
         'destination-name' = { $s.abstract.destinationName = $args[0] }; 'app-name' = { $s.identity.appName = $args[0] }; 'client-id' = { $s.identity.clientId = $args[0] }
         'principal-id' = { $s.identity.objectId = $args[0] }; 'key-vault' = { $s.keyVault.name = $args[0] }; days = { $s.discovery.days = [int]$args[0] }
         'output-folder' = { $s.discovery.outputFolder = $args[0] }; 'subscription-reader' = { $s.discovery.subscriptionReader = $args[0] -ne 'no' }
-        'workspace-group' = { $s.discovery.workspaceResourceGroup = $args[0] }; 'key-days' = { $s.abstract.apiKeyDays = [int]$args[0] }; 'playbooks-install' = { $s.playbooks.install = $args[0] -eq 'yes' }; 'content-parts' = { $s.content.parts = Split-AbsList $args[0] } }
+        'workspace-group' = { $s.discovery.workspaceResourceGroup = $args[0] }; 'key-days' = { $s.abstract.apiKeyDays = [int]$args[0] }; 'playbooks-install' = { $s.playbooks.install = $args[0] -eq 'yes' }; 'content-parts' = { $known = @('connector', 'parsers', 'analytics-rules', 'hunting-queries', 'workbooks', 'automation-rules'); $parts = @(Split-AbsList $args[0]); $bad = @($parts | Where-Object { $_ -notin $known }); if ($bad.Count) { throw [ArgumentException]::new("--content: unknown part $($bad -join ', '). The parts are $($known -join ', ').") }; $s.content.parts = $parts } }
     foreach ($k in $map.Keys) { if ($Flags.ContainsKey($k)) { & $map[$k] $Flags[$k] } }
     if ($Flags['create-workspace']) { $s.workspace.create = $true }
-    if ($Flags['store-once']) { $s.intake.storeOnce = $true }
+    if ($Flags['store-once']) { $s.intake.storeOnce = $true; $s.intake.fallbackTable = 'whenNeeded' }
+    if ($Flags.ContainsKey('fallback-table')) {
+        $fb = [string]$Flags['fallback-table']
+        $m = @('whenNeeded', 'always', 'off') | Where-Object { $_ -eq $fb } | Select-Object -First 1
+        if (-not $m) { throw [System.ArgumentException]::new("--fallback-table is whenNeeded, always or off (not '$fb').") }
+        $s.intake.fallbackTable = $m; $s.intake.storeOnce = $m -eq 'whenNeeded'
+    }
+    if ($Flags['incremental']) { $s.install.mode = 'incremental' }
+    if ($Flags['grant-automation-role']) { $s.playbooks.grantSentinelAutomationRole = $true; $script:S.InMemory['flag:grant'] = $true }
     if ($Flags['content-hub']) { $s.intake.contentHub = $true }
     if ($Flags['inactive']) { $s.abstract.active = $false }
+    if ($Flags['parameters-file']) {
+        # An ARM parameters file for one template item (--piece ITEM): every value goes in pieceParameters.ITEM.
+        if (-not $Flags['piece']) { throw [System.ArgumentException]::new('--parameters-file needs --piece ITEM.') }
+        $pf = Get-Content -LiteralPath $Flags['parameters-file'] -Raw | ConvertFrom-Json -Depth 50
+        $pp = if ($pf.PSObject.Properties['parameters']) { $pf.parameters } else { $pf }
+        # Values keep their JSON type (an array stays an array, an object an object); a null value, a Key Vault reference
+        # and a secret-named parameter are left out, so no secret reaches the settings file.
+        $piece = [string]$Flags['piece']
+        if ($piece -notmatch '^[A-Za-z0-9_-]+$') { throw [System.ArgumentException]::new("--piece takes an item id (got '$piece').") }
+        if (-not $s.pieceParameters.Contains($piece)) { $s.pieceParameters[$piece] = [ordered]@{} }
+        $pieceItem = $script:S.Manifest.items | Where-Object id -EQ $piece | Select-Object -First 1
+        $secure = @(if ($pieceItem -and $pieceItem.PSObject.Properties['params']) { @($pieceItem.params) | Where-Object { $_.type -in 'securestring', 'secureObject' } | ForEach-Object name })
+        foreach ($x in $pp.PSObject.Properties) {
+            $raw = $x.Value
+            if ($null -ne $raw -and $raw -is [System.Management.Automation.PSCustomObject] -and $raw.PSObject.Properties['reference']) { Write-AbsCheck "--parameters-file: $($x.Name) is a Key Vault reference; left out."; continue }
+            $val = if ($null -ne $raw -and $raw -is [System.Management.Automation.PSCustomObject] -and $raw.PSObject.Properties['value']) { $raw.value } else { $raw }
+            if ($null -eq $val) { Write-AbsCheck "--parameters-file: $($x.Name) has no value; left out."; continue }
+            if ($x.Name -in $script:SecureParams -or $x.Name -in $secure -or $x.Name -match '(?i)(secret|password|apikey|token)') { Write-AbsCheck "--parameters-file: $($x.Name) looks like a secret; left out (secrets go in Key Vault)."; continue }
+            $s.pieceParameters[$piece][$x.Name] = if ($val -is [System.Management.Automation.PSCustomObject]) { ConvertTo-AbsOrdered $val } else { $val }
+        }
+    }
     foreach ($p in $Params) {
         if ($p -notmatch '^([A-Za-z0-9_-]+)\.([A-Za-z0-9_]+)=(.*)$') {
             if ($p -match '^([A-Za-z0-9_]+)=(.*)$' -and $Flags['piece']) { $p = "$($Flags['piece']).$p" } else { throw "--param takes ITEM.NAME=VALUE, for example --param rule-finding.enableRule=true (got '$p')." }
@@ -159,6 +232,15 @@ function Initialize-AbsRun {
     $s.Command = $Command
     $s.Yes = [bool]$Flags['yes']; $s.WhatIf = [bool]$Flags['what-if']; $s.NonInteractive = [bool]$Flags['non-interactive']
     $s.NoColor = [bool]$Flags['no-color']; $s.NoUpdateCheck = [bool]$Flags['no-update-check']
+    $s.LogLevel = if ($Flags['debug']) { 'debug' } elseif ($Flags['verbose']) { 'verbose' } else { 'normal' }
+    $s.Transcript = [bool]$Flags['transcript']
+    if ($Flags['banner']) { if ($Flags['banner'] -notin 'compact', 'default', 'full') { throw '--banner is compact, default or full.' }; $s.Banner = $Flags['banner'] }
+    if ($Flags['width']) { $s.Width = [int]$Flags['width'] }
+    if ($Flags['defender']) { $s.InMemory['flag:defender'] = $true }
+    if ($Flags['insight']) { $s.InMemory['flag:insight'] = [string]$Flags['insight'] }
+    if ($Flags['src-ip']) { $s.InMemory['flag:src-ip'] = [string]$Flags['src-ip'] }
+    if ($Flags['start']) { $s.InMemory['flag:start'] = ([string]$Flags['start']).ToLowerInvariant() }
+    if ($Flags['input-file']) { foreach ($l in (Get-Content -LiteralPath $Flags['input-file'])) { $s.Input.Enqueue($l) } }
     if ($Flags['report-dir']) { $s.ReportDir = $Flags['report-dir'] }
     $s.SettingsPath = if ($Flags['settings']) { $Flags['settings'] } elseif (Test-Path -LiteralPath './abstract-sentinel.settings.json') { './abstract-sentinel.settings.json' } else { '' }
     $s.Settings = if ($s.SettingsPath -and (Test-Path -LiteralPath $s.SettingsPath)) { Import-AbsSettings $s.SettingsPath } else { New-AbsSettings }
@@ -169,7 +251,13 @@ function Initialize-AbsRun {
     [void](Import-AbsManifest $base)
     Initialize-AbsOutput
     if ($Command -notmatch '^list') { Start-AbsRunLog }
-    if (-not $s.NoUpdateCheck -and (Test-AbsIsUrl $base)) { $l = Get-AbsLatest $base; if (Test-AbsNewer $l $script:AbsVersion) { $s.UpdateAvailable = $l } }
+    # The manifest read above is the latest at the base: no second download for the update check.
+    if (-not $s.NoUpdateCheck -and (Test-AbsIsUrl $base)) {
+        # A release base: the newest release tag says whether there is an update. Another address: its manifest's version.
+        $l = if (Get-AbsBaseTag $base) { (Get-AbsLatestRelease) -replace '^abstract-sentinel-v', '' } else { [string]$s.Manifest.version }
+        if ($l -and (Test-AbsNewer $l $script:AbsVersion)) { $s.UpdateAvailable = $l }
+    }
+
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -181,6 +269,7 @@ $script:RestHandlers = @{
     keyvault = @('Get-AbsVaultStatus', 'Install-AbsVault', 'Remove-AbsVault'); 'automation-rules' = @('Get-AbsAutomationStatus', 'Install-AbsAutomation', 'Remove-AbsAutomation')
     'abstract-key' = @('Get-AbsKeyStatus', 'Install-AbsKey', 'Remove-AbsKey'); 'abstract-key-new' = @('Get-AbsNewKeyStatus', 'Install-AbsNewKey', 'Remove-AbsNewKey')
     destination = @('Get-AbsDestinationStatus', 'Install-AbsDestination', 'Remove-AbsDestination')
+    'automation-grant' = @('Get-AbsAutomationGrantStatus', 'Install-AbsAutomationGrant', 'Remove-AbsAutomationGrant')
 }
 function Get-AbsItemStatus {
     [CmdletBinding()]
@@ -260,7 +349,7 @@ function Export-AbsDestinationSheet {
     Connect-AbsAzure | Out-Null
     $s = $script:S.Settings
     $all = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Insights/dataCollectionRules?api-version=2023-03-11"
-    $rules = @($s.intake.dataCollectionRuleName) + @(@($all.value) | Where-Object { $_.PSObject.Properties['tags'] -and $_.tags -and $_.tags.PSObject.Properties['abstract-lane-family'] } | ForEach-Object name)
+    $rules = @($s.intake.dataCollectionRuleName) + @(@(Get-AbsList $all) | Where-Object { $_.PSObject.Properties['tags'] -and $_.tags -and $_.tags.PSObject.Properties['abstract-lane-family'] } | ForEach-Object name)
     $rows = @(); $n = 0
     foreach ($rule in ($rules | Select-Object -Unique)) {
         $n++
@@ -323,6 +412,9 @@ function Invoke-AbsCommand {
             if ($sec -eq 'playbooks' -and $act -eq 'test') { return (Invoke-AbsPlaybookTest -Playbook ([string]$f['playbook'])) }
             if ($sec -eq 'abstract' -and $act -eq 'fields') { return (Export-AbsDestinationSheet) }
             if ($sec -eq 'discovery' -and $act -in 'inventory', 'assessment', 'compare', 'export') { return (Invoke-AbsItem -Item (Get-AbsItem -Id $act) -Action 'run') }
+            if ($sec -eq 'discovery' -and $act -eq 'deploy') { Connect-AbsAzure | Out-Null; return (Invoke-AbsDiscoveryDeploy) }
+            if ($sec -eq 'discovery' -and $act -eq 'report') { return (Get-AbsDiscoveryReport) }
+            if ($sec -eq 'discovery' -and $act -eq 'remove' -and -not $f['items']) { return (Remove-AbsDiscoveryAzure) }
             if ($act -notin 'status', 'install', 'update', 'remove') { throw "$sec takes status, install, update or remove (not '$act')." }
             $default = switch ($sec) { 'intake' { if ($act -eq 'status') { '' } else { 'intake' } } 'content' { if ($act -eq 'status') { '' } else { 'content' } } 'discovery' { if ($act -eq 'status') { 'discovery-azure,inventory-workbook' } else { '' } } default { '' } }
             $items = @(Get-AbsSectionItems $sec $f $default | Where-Object { $act -eq 'status' -or $_.kind -ne 'action' })
@@ -337,7 +429,22 @@ function Invoke-AbsCommand {
             if ($act -eq 'status') { Connect-AbsAzure | Out-Null }
             return (Invoke-AbsItems -Items (Resolve-AbsItemList (Split-AbsList $f['items'])) -Action $act)
         }
-        'diagnose' { return (Invoke-AbsDiagnose) }
+        'diagnose' { if ($P.Action -eq 'bundle') { return [bool](Export-AbsDiagnosticBundle) }; return (Invoke-AbsDiagnose) }
+        'bundle' { return [bool](Export-AbsDiagnosticBundle) }
+        'routing' { Connect-AbsAzure | Out-Null; Show-AbsRouting -Measure; return (-not (Test-AbsFallbackStores)) }
+        'versions' { Connect-AbsAzure | Out-Null; [void](Show-AbsVersions); return $true }
+        'uninstall' { return (Remove-AbsStacks -Tables:([bool]$f['tables'])) }
+        'browse' {
+            Connect-AbsAzure | Out-Null
+            $kind = if ($P.Action) { $P.Action } else { '' }
+            if (-not $script:Kinds.Contains($kind)) { throw [System.ArgumentException]::new("browse takes one of: $(@($script:Kinds.Keys) -join ', ').") }
+            if ($script:S.NonInteractive) { Write-AbsTable -Rows @(Get-AbsKindList -Kind $kind) -Columns 'name', 'resourceGroup', 'location', 'id'; return $true }
+            # Main menu from a screen of browse opens the main menu, as it says; Quit and Back end the command.
+            $toMain = $false
+            try { [void](Select-AbsResource -Kind $kind) } catch { if (-not (Test-AbsNav $_)) { throw }; $toMain = Test-AbsNav $_ 'main' }
+            if ($toMain -and -not $script:S.NonInteractive) { Show-AbsMenu }
+            return $true
+        }
         { $_ -in 'reports', 'report' } { Show-AbsReports; return $true }
         'update' { return (Update-AbsSentinelTool -CheckOnly:([bool]$f['check'])) }
         'list' {
@@ -359,102 +466,198 @@ function Invoke-AbsCommand {
 # ---------------------------------------------------------------------------------------------------------------------
 # The menu
 # ---------------------------------------------------------------------------------------------------------------------
+$script:ItemKinds = @{ 'resource-group' = 'resource-group'; workspace = 'workspace'; sentinel = 'sentinel'; keyvault = 'keyvault'; app = 'app'
+    'managed-identity' = 'managed-identity'; intake = 'dcr'; 'playbook-connector' = 'api-connection' }
 function Show-AbsSectionMenu {
     [CmdletBinding()]
     param([string]$Section)
     $label = $script:Sections[$Section].label
-    while ($true) {
-        Write-AbsHeading "$($script:Sections[$Section].key). $label"
-        $items = @(Get-AbsItem -Section $Section)
-        $choices = @($items | ForEach-Object { [pscustomobject]@{ value = $_.id; label = "$($_.label)  [$($_.id)]" } })
-        $choices += [pscustomobject]@{ value = '__status__'; label = 'Status of everything in this section' }
-        $choices += [pscustomobject]@{ value = '__back__'; label = 'Back' }
-        $pick = Select-AbsOne 'Item' $choices $choices.Count
-        if ($pick -eq '__back__') { return }
-        try {
-            if ($pick -eq '__status__') { Connect-AbsAzure | Out-Null; [void](Invoke-AbsItems -Items $items -Action 'status'); continue }
-            $item = Get-AbsItem -Id $pick
-            Write-AbsInfo $item.what
-            $st = Get-AbsItemStatus $item
-            Write-AbsInfo "Now: $($st.State). $($st.Detail)"
-            $acts = if ($item.kind -eq 'action') { @('run') } else { @('install', 'update', 'remove', 'status') }
-            $a = Select-AbsOne 'Action' @(($acts + 'back') | ForEach-Object { [pscustomobject]@{ value = $_; label = $_ } }) 1
-            if ($a -eq 'back') { continue }
-            [void](Invoke-AbsItem -Item $item -Action $a)
-        } catch [System.OperationCanceledException] { throw } catch { Write-AbsFail $_.Exception.Message; Add-AbsStep $Section $pick 'menu' 'failed' $_.Exception.Message }
-    }
+    Enter-AbsScreen "$($script:Sections[$Section].key). $label"
+    try {
+        while ($true) {
+            $items = @(Get-AbsItem -Section $Section)
+            $choices = @($items | ForEach-Object { [pscustomobject]@{ value = $_.id; label = "$($_.label)  [$($_.id)]" } })
+            $choices += [pscustomobject]@{ value = '__status__'; label = 'Status of everything in this section'; key = 'A' }
+            $pick = Show-AbsScreen -Title "$($script:Sections[$Section].key). $label" -Choices $choices -Help "Pick an item to view, create, update or delete it. A shows the status of every item here."
+            if ($pick -eq '__back__') { return }
+            try {
+                if ($pick -eq '__status__') { Connect-AbsAzure | Out-Null; [void](Invoke-AbsItems -Items $items -Action 'status'); continue }
+                Show-AbsItemMenu -Item (Get-AbsItem -Id $pick)
+            } catch { if (Test-AbsNav $_) { throw }; if ($_.Exception -is [System.OperationCanceledException] -or (Test-AbsNoTerminalError $_)) { throw }; Write-AbsFail $_.Exception.Message; Add-AbsStep $Section $pick 'menu' 'failed' $_.Exception.Message }
+        }
+    } finally { Exit-AbsScreen }
+}
+function Show-AbsItemMenu {
+    # One item: View, Create (install), Update or modify, Delete (with what depends on it), and the Azure pick list.
+    [CmdletBinding()]
+    param([object]$Item)
+    Enter-AbsScreen $Item.label
+    try {
+        while ($true) {
+            if ($Item.kind -eq 'action') {
+                $acts = @([pscustomobject]@{ value = 'run'; label = 'Run'; key = 'R' }, [pscustomobject]@{ value = 'view'; label = 'View what it does'; key = 'V' })
+            } else {
+                $acts = @([pscustomobject]@{ value = 'view'; label = 'View (what it is and its status now)'; key = 'V' }
+                    [pscustomobject]@{ value = 'install'; label = 'Create (install, after a preview)'; key = 'C' }
+                    [pscustomobject]@{ value = 'update'; label = 'Update or modify (after a preview)'; key = 'E' }
+                    [pscustomobject]@{ value = 'remove'; label = 'Delete (shows what it removes and keeps, then asks)'; key = 'D' })
+                if ($script:ItemKinds.ContainsKey($Item.id)) { $acts += [pscustomobject]@{ value = 'pick'; label = "Pick from what exists in Azure ($($script:Kinds[$script:ItemKinds[$Item.id]].Label.ToLowerInvariant())s)"; key = 'P' } }
+                if ($Item.id -in 'intake', 'solution' -or $Item.group -in 'vendor', 'family') { $acts += [pscustomobject]@{ value = 'routing'; label = 'Where events go (fallback table)'; key = 'F' } }
+            }
+            $a = Show-AbsScreen -Title $Item.label -Choices $acts -Help "$($Item.what) Needs: $($Item.needs)"
+            switch ($a) {
+                '__back__' { return }
+                'view' {
+                    $st = Get-AbsItemStatus $Item
+                    Write-AbsPanel -Title $Item.label -Rows ([ordered]@{ What = $Item.what; Needs = $Item.needs; Status = "$($st.State). $($st.Detail)"; Id = $Item.id })
+                }
+                'pick' { Connect-AbsAzure | Out-Null; [void](Select-AbsResource -Kind $script:ItemKinds[$Item.id] -Choose) }
+                'routing' { Show-AbsRouting -Measure }
+                default { [void](Invoke-AbsItem -Item $Item -Action $a) }
+            }
+        }
+    } finally { Exit-AbsScreen }
 }
 function Show-AbsSettingsMenu {
+    # Every setting, each with a pick list of what exists where Azure has one. Saved with W from any screen.
     [CmdletBinding()]
     param()
     $s = $script:S.Settings
-    Write-AbsHeading '2. Settings'
-    Write-AbsInfo "File: $(if ($script:S.SettingsPath) { $script:S.SettingsPath } else { '(none yet)' }). It holds choices and names, never a secret."
-    $a = Select-AbsOne 'Settings' @(
-        [pscustomobject]@{ value = 'edit'; label = 'Answer the questions (resource group, workspace, vendors, ASIM, lake, content, Abstract)' }
-        [pscustomobject]@{ value = 'load'; label = 'Load a settings file' }
-        [pscustomobject]@{ value = 'save'; label = 'Save the settings file' }
-        [pscustomobject]@{ value = 'export-arm'; label = 'Export an ARM parameters file for the full template' }
-        [pscustomobject]@{ value = 'import-arm'; label = 'Import an ARM parameters file' }
-        [pscustomobject]@{ value = 'show'; label = 'Show the settings' }
-        [pscustomobject]@{ value = 'back'; label = 'Back' }) 1
-    switch ($a) {
-        'edit' {
-            Connect-AbsAzure | Out-Null
-            $subs = @(Get-AbsSubscriptionList)
-            if ($subs.Count -gt 1) { $pick = Select-AbsOne 'Subscription' @($subs | ForEach-Object { [pscustomobject]@{ value = $_.Id; label = "$($_.Name) ($($_.Id))" } }) ([Math]::Max(1, [array]::IndexOf(@($subs.Id), $script:S.Account.SubscriptionId) + 1)); if ($pick -ne $script:S.Account.SubscriptionId) { Set-AbsSubscription $pick } }
-            $s.subscriptionId = $script:S.Account.SubscriptionId
-            $s.resourceGroup = Read-AbsValue 'Resource group' ($(if ($s.resourceGroup) { $s.resourceGroup } else { 'abstract-sentinel' })) '^[-\w\._\(\)]{1,90}$' 'Use up to 90 letters, digits, - _ . ( )'
-            $s.location = Read-AbsValue 'Region' $s.location '^[a-z0-9]+$' 'Use a region name such as eastus.'
-            $s.workspace.name = ''; Select-AbsWorkspace
-            Write-AbsInfo $script:S.Manifest.form.texts.nativeVendors
-            $s.intake.vendors = Select-AbsMany 'Vendor tables' @($script:S.Manifest.form.vendors | ForEach-Object { [pscustomobject]@{ value = $_.option; label = "$($_.label) -> $(@($_.tables) -join ', ')" } }) @($s.intake.vendors)
-            Write-AbsInfo $script:S.Manifest.form.texts.laneFamilies
-            $s.intake.families = Select-AbsMany 'Families with their own rule' @($script:S.Manifest.form.families | ForEach-Object { [pscustomobject]@{ value = $_.id; label = "$($_.id): $($_.text)" } }) @($s.intake.families)
-            Write-AbsInfo $script:S.Manifest.form.texts.excludeAsimFromAbstractTable
-            $s.intake.storeOnce = Read-AbsYesNo 'Store each event once' ([bool]$s.intake.storeOnce)
-            $s.intake.asim = Select-AbsMany 'Microsoft ASIM tables to write' @($script:S.Manifest.form.asim | ForEach-Object { [pscustomobject]@{ value = $_.id; label = "$($_.id): $($_.text)" } }) @($s.intake.asim)
-            if (Read-AbsYesNo 'Send some event categories to a lake table' ([bool]$s.intake.lakeTable)) {
-                $s.intake.lakeTable = Read-AbsValue 'Lake table (ends in _CL)' ($(if ($s.intake.lakeTable) { $s.intake.lakeTable } else { 'AbstractLake_CL' })) '^[A-Za-z][A-Za-z0-9_]{0,40}_CL$' 'Letters, digits and _, ending in _CL.'
-                $s.intake.lakeCategories = Select-AbsMany 'Categories for the lake' @($script:S.Manifest.form.lake | ForEach-Object { [pscustomobject]@{ value = $_.id; label = "$($_.id): $($_.text)" } }) @($s.intake.lakeCategories)
-            } else { $s.intake.lakeTable = ''; $s.intake.lakeCategories = @() }
-            $s.content.choice = Select-AbsOne 'What the full deployment sets up' @($script:S.Manifest.form.choices | ForEach-Object { [pscustomobject]@{ value = $_.value; label = $_.label } }) 3
-            $s.abstract.vendorAccountId = Read-AbsValue 'Abstract vendor account ID' $s.abstract.vendorAccountId '^[A-Za-z0-9_-]{0,64}$' 'Letters, digits, - and _.'
-            $s.abstract.destinationName = Read-AbsValue 'Name of the destination in Abstract' $s.abstract.destinationName '^[^"\\]{1,100}$' 'Up to 100 characters, no quotes.'
-            if (-not $script:S.SettingsPath) { $script:S.SettingsPath = './abstract-sentinel.settings.json' }
-            Export-AbsSettings -Settings $s -Path $script:S.SettingsPath; Write-AbsOk "Saved $($script:S.SettingsPath)"; Add-AbsStep 'settings' 'file' 'edit' 'changed' $script:S.SettingsPath
+    Enter-AbsScreen 'Settings'
+    try {
+        while ($true) {
+            $fb = Get-AbsFallbackChoice (Get-AbsEffectiveFallback $s)
+            $rows = @(
+                [pscustomobject]@{ value = 'subscription'; label = "Subscription          $(if ($script:S.Account) { $script:S.Account.SubscriptionName } else { $s.subscriptionId })" }
+                [pscustomobject]@{ value = 'resource-group'; label = "Resource group        $($s.resourceGroup)" }
+                [pscustomobject]@{ value = 'region'; label = "Region                $($s.location)" }
+                [pscustomobject]@{ value = 'workspace'; label = "Workspace             $($s.workspace.name)$(if ($s.workspace.create) { ' (create)' })" }
+                [pscustomobject]@{ value = 'dce'; label = "Data Collection Endpoint  $($s.intake.dataCollectionEndpointName)" }
+                [pscustomobject]@{ value = 'dcr'; label = "Data Collection Rule  $($s.intake.dataCollectionRuleName)" }
+                [pscustomobject]@{ value = 'vendors'; label = "Vendor tables         $(if (@($s.intake.vendors).Count) { @($s.intake.vendors) -join ', ' } else { 'none' })" }
+                [pscustomobject]@{ value = 'families'; label = "Family rules          $(if (@($s.intake.families).Count) { @($s.intake.families) -join ', ' } else { 'none' })" }
+                [pscustomobject]@{ value = 'fallback'; label = "Fallback table        $(if ($fb) { $fb.label } else { '-' })" }
+                [pscustomobject]@{ value = 'asim'; label = "ASIM tables           $(if (@($s.intake.asim).Count) { @($s.intake.asim) -join ', ' } else { 'none' })" }
+                [pscustomobject]@{ value = 'lake'; label = "Lake table            $(if ($s.intake.lakeTable) { "$($s.intake.lakeTable): $(@($s.intake.lakeCategories) -join ', ')" } else { 'off' })" }
+                [pscustomobject]@{ value = 'choice'; label = "Full deployment sets up  $($s.content.choice)" }
+                [pscustomobject]@{ value = 'install'; label = "Install as            $(if ($s.install.mode -eq 'incremental') { 'plain deployments' } else { 'two deployment stacks (data, content)' })" }
+                [pscustomobject]@{ value = 'keyvault'; label = "Key Vault             $($s.keyVault.name)" }
+                [pscustomobject]@{ value = 'app'; label = "Abstract app          $($s.identity.appName) $($s.identity.clientId)" }
+                [pscustomobject]@{ value = 'abstract'; label = "Abstract account      $($s.abstract.vendorAccountId)  destination $($s.abstract.destinationName)" }
+                [pscustomobject]@{ value = 'load'; label = 'Load a settings file'; key = 'L' }
+                [pscustomobject]@{ value = 'save'; label = "Save the settings file ($(if ($script:S.SettingsPath) { $script:S.SettingsPath } else { 'not saved yet' }))"; key = 'V' }
+                [pscustomobject]@{ value = 'export-arm'; label = 'Export an ARM parameters file for the full template'; key = 'X' }
+                [pscustomobject]@{ value = 'import-arm'; label = 'Import an ARM parameters file'; key = 'I' }
+                [pscustomobject]@{ value = 'show'; label = 'Show the settings as JSON'; key = 'J' })
+            $pick = Show-AbsScreen -Title 'Settings' -Choices $rows -Help 'Pick a setting to change it; where Azure has a list, it shows what exists with Create new. The settings file holds choices and names, never a secret. W saves it from any screen.'
+            if ($pick -eq '__back__') { return }
+            try {
+                switch ($pick) {
+                    { $_ -in 'subscription', 'resource-group', 'workspace', 'dce', 'dcr', 'keyvault', 'app' } { Connect-AbsAzure | Out-Null; [void](Select-AbsResource -Kind $pick -ResourceGroup $(if ($pick -in 'dce', 'dcr') { $s.resourceGroup } else { '' }) -Choose) }
+                    'region' { Connect-AbsAzure | Out-Null; $r = Select-AbsRegion -ResourceType 'Microsoft.OperationalInsights/workspaces' -Default $s.location; if ($r) { $s.location = $r } }
+                    'vendors' {
+                        Write-AbsInfo $script:S.Manifest.form.texts.nativeVendors
+                        $s.intake.vendors = Select-AbsMany 'Vendor tables' @($script:S.Manifest.form.vendors | ForEach-Object { [pscustomobject]@{ value = $_.option; label = "$($_.label) -> $(@($_.tables) -join ', ')" } }) @($s.intake.vendors)
+                        foreach ($v in @($s.intake.vendors)) { $row = $script:S.Manifest.form.vendors | Where-Object option -EQ $v; if ($row.familyOnly -and $row.family -notin @($s.intake.families)) { $s.intake.families = @($s.intake.families) + $row.family; Write-AbsInfo "$($row.label) runs on its family rule: added family $($row.family)." } }
+                    }
+                    'families' { Write-AbsInfo $script:S.Manifest.form.texts.laneFamilies; $s.intake.families = Select-AbsMany 'Families with their own rule' @($script:S.Manifest.form.families | ForEach-Object { [pscustomobject]@{ value = $_.id; label = "$($_.id): $($_.text)" } }) @($s.intake.families) }
+                    'fallback' { Read-AbsFallbackChoice }
+                    'asim' { $s.intake.asim = Select-AbsMany 'Microsoft ASIM tables to write' @($script:S.Manifest.form.asim | ForEach-Object { [pscustomobject]@{ value = $_.id; label = "$($_.id): $($_.text)" } }) @($s.intake.asim) }
+                    'lake' {
+                        if (Read-AbsYesNo 'Send some event categories to a lake table' ([bool]$s.intake.lakeTable)) {
+                            $s.intake.lakeTable = Read-AbsValue 'Lake table (ends in _CL)' ($(if ($s.intake.lakeTable) { $s.intake.lakeTable } else { 'AbstractLake_CL' })) '^[A-Za-z][A-Za-z0-9_]{0,40}_CL$' 'Letters, digits and _, ending in _CL.'
+                            $s.intake.lakeCategories = Select-AbsMany 'Categories for the lake' @($script:S.Manifest.form.lake | ForEach-Object { [pscustomobject]@{ value = $_.id; label = "$($_.id): $($_.text)" } }) @($s.intake.lakeCategories)
+                        } else { $s.intake.lakeTable = ''; $s.intake.lakeCategories = @() }
+                    }
+                    'choice' { $c = Show-AbsScreen -Title 'What the full deployment sets up' -Choices @($script:S.Manifest.form.choices | ForEach-Object { [pscustomobject]@{ value = $_.value; label = "$($_.label): $($_.text)" } }); if ($c -ne '__back__') { $s.content.choice = $c } }
+                    'install' { $c = Show-AbsScreen -Title 'Install the full template as' -Choices @([pscustomobject]@{ value = 'stacks'; label = 'Two deployment stacks, data and content: a part you turn off stays in Azure, listed as kept; Remove items deletes it' }, [pscustomobject]@{ value = 'incremental'; label = 'Plain deployments (nothing is removed by a later install)' }); if ($c -ne '__back__') { $s.install.mode = $c } }
+                    'abstract' {
+                        $s.abstract.vendorAccountId = Read-AbsValue 'Abstract vendor account ID' $s.abstract.vendorAccountId '^[A-Za-z0-9_-]{0,64}$' 'Letters, digits, - and _.'
+                        $s.abstract.destinationName = Read-AbsValue 'Name of the destination in Abstract' $s.abstract.destinationName '^[^"\\]{1,100}$' 'Up to 100 characters, no quotes.'
+                    }
+                    'load' { $p = Read-AbsValue 'Settings file' './abstract-sentinel.settings.json'; $script:S.Settings = Import-AbsSettings $p; $s = $script:S.Settings; $script:S.SettingsPath = $p; $script:S.Account = $null; Write-AbsOk "Loaded $p" }
+                    'save' { $p = Read-AbsValue 'Save to' ($(if ($script:S.SettingsPath) { $script:S.SettingsPath } else { './abstract-sentinel.settings.json' })); $script:S.SettingsPath = $p; Save-AbsSettingsNow }
+                    'export-arm' { $p = Read-AbsValue 'ARM parameters file' 'abstract-sentinel.parameters.json'; [void](Export-AbsArmParameters -Settings $s -Path $p); Write-AbsOk "Wrote $p" }
+                    'import-arm' { $p = Read-AbsValue 'ARM parameters file to import' 'abstract-sentinel.parameters.json'; $r = Import-AbsArmParameters -Settings $s -Path $p; if ($r.IgnoredSecrets) { Write-AbsCheck "Ignored secret parameter(s): $($r.IgnoredSecrets -join ', ')" }; Write-AbsOk "Imported $p (W saves it)" }
+                    'show' { Write-AbsOut ($s | ConvertTo-Json -Depth 20) }
+                }
+            } catch { if (Test-AbsNav $_) { throw }; if (Test-AbsNoTerminalError $_) { throw }; Write-AbsFail $_.Exception.Message }
         }
-        'load' { $p = Read-AbsValue 'Settings file' './abstract-sentinel.settings.json'; $script:S.Settings = Import-AbsSettings $p; $script:S.SettingsPath = $p; $script:S.Account = $null; Write-AbsOk "Loaded $p" }
-        'save' { $p = Read-AbsValue 'Save to' ($(if ($script:S.SettingsPath) { $script:S.SettingsPath } else { './abstract-sentinel.settings.json' })); Export-AbsSettings -Settings $s -Path $p; $script:S.SettingsPath = $p; Write-AbsOk "Saved $p" }
-        'export-arm' { $p = Read-AbsValue 'ARM parameters file' 'abstract-sentinel.parameters.json'; [void](Export-AbsArmParameters -Settings $s -Path $p); Write-AbsOk "Wrote $p" }
-        'import-arm' { $p = Read-AbsValue 'ARM parameters file to import' 'abstract-sentinel.parameters.json'; $r = Import-AbsArmParameters -Settings $s -Path $p; if ($r.IgnoredSecrets) { Write-AbsCheck "Ignored secret parameter(s): $($r.IgnoredSecrets -join ', ')" }; Write-AbsOk "Imported $p (save the settings to keep it)" }
-        'show' { Write-AbsOut ($s | ConvertTo-Json -Depth 20) }
-    }
+    } finally { Exit-AbsScreen }
+}
+function Show-AbsBrowseMenu {
+    [CmdletBinding()]
+    param()
+    Enter-AbsScreen 'Azure resources'
+    try {
+        while ($true) {
+            $c = @($script:Kinds.Keys | ForEach-Object { [pscustomobject]@{ value = $_; label = $script:Kinds[$_].Label } })
+            $c += [pscustomobject]@{ value = '__tree__'; label = "The resource group as a tree ($($script:S.Settings.resourceGroup))"; key = 'T' }
+            $k = Show-AbsScreen -Title 'Azure resources' -Choices $c -Help 'Lists what exists, from Azure Resource Graph, with Create new, View, Update and Delete.'
+            if ($k -eq '__back__') { return }
+            Connect-AbsAzure | Out-Null
+            if ($k -eq '__tree__') { if ($script:S.Settings.resourceGroup) { Show-AbsTree -ResourceGroup $script:S.Settings.resourceGroup } else { Write-AbsCheck 'No resource group in the settings yet.' }; continue }
+            [void](Select-AbsResource -Kind $k)
+        }
+    } finally { Exit-AbsScreen }
 }
 function Show-AbsMenu {
     [CmdletBinding()]
     param()
     try { Connect-AbsAzure | Out-Null } catch { Write-AbsLog "not signed in yet: $($_.Exception.Message)" }
+    [Console]::Out.WriteLine('')
+    Show-AbsHeader
+    $script:S.Nav.Clear(); $script:S.Nav.Add('Main menu')
+    $start = [string]$script:S.InMemory['flag:start']
+    if ($start) {
+        $script:S.InMemory['flag:start'] = ''
+        if (-not $script:Sections.Contains($start)) { Write-AbsCheck "--start takes a section: $(@($script:Sections.Keys) -join ', ')." }
+        else { try { Show-AbsSectionMenu $start } catch { if (Test-AbsNav $_ 'quit') { return }; if (Test-AbsNoTerminalError $_) { throw }; if (-not (Test-AbsNav $_)) { Write-AbsFail $_.Exception.Message } } }
+    }
     while ($true) {
-        [Console]::Out.WriteLine('')
-        Show-AbsHeader
-        $entries = @(foreach ($k in $script:Sections.Keys) { [pscustomobject]@{ value = $k; key = $script:Sections[$k].key; label = $script:Sections[$k].label } })
+        $entries = @(foreach ($k in $script:Sections.Keys) { if ($k -ne 'settings') { [pscustomobject]@{ value = $k; key = $script:Sections[$k].key; label = $script:Sections[$k].label } } })
+        $entries += [pscustomobject]@{ value = 'browse'; key = 'A'; label = 'Azure resources (pick lists, create, view, update, delete)' }
+        $entries += [pscustomobject]@{ value = 'routing'; key = 'F'; label = 'Where events go (fallback table) and the volume effect' }
+        $entries += [pscustomobject]@{ value = 'versions'; key = 'V'; label = 'Installed versus the latest, and update these items' }
+        $entries += [pscustomobject]@{ value = 'remove-items'; key = 'Z'; label = 'Remove items (a re-run never removes anything; this does, after a preview)' }
         $entries += [pscustomobject]@{ value = 'diagnose'; key = 'D'; label = 'Diagnose (read-only)' }
+        $entries += [pscustomobject]@{ value = 'bundle'; key = 'X'; label = 'Copy a diagnostic bundle (zip for support)' }
         $entries += [pscustomobject]@{ value = 'reports'; key = 'R'; label = 'Reports' }
-        $entries += [pscustomobject]@{ value = 'update'; key = 'U'; label = "Update$(if ($script:S.UpdateAvailable) { " (version $($script:S.UpdateAvailable) is available)" })" }
-        $entries += [pscustomobject]@{ value = 'quit'; key = 'Q'; label = 'Quit' }
-        $pick = Select-AbsOne 'Choose' $entries $entries.Count
+        $entries += [pscustomobject]@{ value = 'update'; key = 'U'; label = "Update this tool$(if ($script:S.UpdateAvailable) { " (version $($script:S.UpdateAvailable) is available)" })" }
         try {
+            $pick = Show-AbsScreen -Title 'Main menu' -Choices $entries -Root -Default 0 -Help 'Numbers 1 to 9 are the sections in the order a setup goes. S opens Settings and W saves them from any screen.'
             switch ($pick) {
-                'quit' { return }
-                'setup' { $a = Select-AbsOne 'Setup' @([pscustomobject]@{ value = 'status'; label = 'Check' }, [pscustomobject]@{ value = 'install'; label = 'Install what is missing (pinned versions)' }) 1; [void](Invoke-AbsSetup -Action $a) }
-                'settings' { Show-AbsSettingsMenu }
+                'setup' {
+                    Enter-AbsScreen '1. Setup checks'
+                    try { $a = Show-AbsScreen -Title '1. Setup checks' -Choices @([pscustomobject]@{ value = 'status'; label = 'Check' }, [pscustomobject]@{ value = 'install'; label = 'Install what is missing (pinned versions)' }); if ($a -ne '__back__') { [void](Invoke-AbsSetup -Action $a) } } finally { Exit-AbsScreen }
+                }
                 'diagnose' { [void](Invoke-AbsDiagnose) }
+                'bundle' { [void](Export-AbsDiagnosticBundle) }
+                'routing' { Show-AbsRouting -Measure }
+                'versions' {
+                    Connect-AbsAzure | Out-Null
+                    $old = @(Show-AbsVersions)
+                    if ($old.Count -and (Read-AbsYesNo "Update these items now ($(@($old.item) -join ', '))" $false)) { [void](Invoke-AbsItems -Items @($old | ForEach-Object { Get-AbsItem -Id $_.item }) -Action 'update') }
+                }
+                'browse' { Show-AbsBrowseMenu }
+                'remove-items' {
+                    Connect-AbsAzure | Out-Null
+                    $inst = @(Get-AbsVersions | Where-Object { $_.item -ne 'content package' })
+                    if (-not $inst.Count) { Write-AbsInfo 'Nothing of this solution is installed in this resource group.'; continue }
+                    Write-AbsInfo 'A re-run of the installer never removes an item you turned off: it stays, with your edits and tuning. Pick the items to delete now; each shows what goes, and asks.'
+                    $pickIds = @(Select-AbsMany 'Items to remove' @($inst | ForEach-Object { [pscustomobject]@{ value = $_.item; label = "$($_.item) ($($_.installed))" } }) @())
+                    if ($pickIds.Count) { [void](Invoke-AbsItems -Items @($pickIds | ForEach-Object { Get-AbsItem -Id $_ }) -Action 'remove') }
+                }
                 'reports' { Show-AbsReports }
                 'update' { [void](Update-AbsSentinelTool) }
                 default { Show-AbsSectionMenu $pick }
             }
-        } catch [System.OperationCanceledException] { throw } catch { Write-AbsFail $_.Exception.Message; Add-AbsStep 'menu' $pick 'menu' 'failed' $_.Exception.Message }
+        } catch {
+            if (Test-AbsNav $_ 'quit') { return }
+            if (Test-AbsNav $_ 'main') { $script:S.Nav.Clear(); $script:S.Nav.Add('Main menu'); continue }
+            if ($_.Exception -is [System.OperationCanceledException] -or (Test-AbsNoTerminalError $_)) { throw }
+            Write-AbsFail $_.Exception.Message; Add-AbsStep 'menu' 'main' 'menu' 'failed' $_.Exception.Message
+        }
     }
 }
 
@@ -483,8 +686,15 @@ function Invoke-AbstractSentinel {
     if ($null -eq $early) { try { Initialize-AbsRun -Flags $p.Flags -Command ((@($cmd, $p.Action) | Where-Object { $_ }) -join ' ') } catch { [Console]::Error.WriteLine("abstract-sentinel: $($_.Exception.Message)"); $early = 2 } }
     if ($null -ne $early) { if ($PassThru) { return $early }; return }
     $code = 0
+    # Any error a step writes stops the run with exit code 1 (it was non-terminating before, so a run could print errors and
+    # exit 0). Steps that expect a failure say so with -ErrorAction SilentlyContinue or try/catch.
+    $ErrorActionPreference = 'Stop'
+    # The outer finally runs on Ctrl+C too: a transcript left in the temporary folder is stopped and deleted.
+    try {
     try {
         Set-AbsFromFlags -Flags $p.Flags -Params $p.Params
+        # Flags are this run's overrides: only a change the run itself makes (the menu, settings commands) is saved.
+        $script:S.InMemory['settings-at-start'] = ($script:S.Settings | ConvertTo-Json -Depth 20 -Compress)
         if ($cmd -eq 'menu') {
             if ($script:S.NonInteractive) { throw [System.ArgumentException]::new('--non-interactive needs a command. See: abstract-sentinel help') }
             Show-AbsMenu
@@ -505,12 +715,15 @@ function Invoke-AbstractSentinel {
         $code = if ($_.Exception.Message -match '^Not signed in|is not installed') { 4 } else { 1 }
     }
     $script:S.ExitCode = $code
-    if ($script:S.SettingsPath -and $script:S.Settings -and $cmd -notin 'list') {
+    $changed = $script:S.InMemory.ContainsKey('settings-at-start') -and (($script:S.Settings | ConvertTo-Json -Depth 20 -Compress) -ne $script:S.InMemory['settings-at-start'])
+    # Saved only when this run changed a setting, and never by a preview.
+    if ($script:S.SettingsPath -and $script:S.Settings -and $cmd -notin 'list' -and $changed -and -not $script:S.WhatIf) {
         try { Export-AbsSettings -Settings $script:S.Settings -Path $script:S.SettingsPath } catch { Write-AbsLog "settings not saved: $($_.Exception.Message)" }
     }
     $rep = Complete-AbsRun
     if ($rep -and $cmd -notin 'list') { [Console]::Out.WriteLine(('{0}Report: {1}{2}' -f (Get-AbsColour 'dim'), $rep.Html, (Get-AbsColour 'off'))) }
     if ($PassThru) { return $code }
+    } finally { Clear-AbsTranscript }
 }
 Set-Alias -Name 'abstract-sentinel' -Value Invoke-AbstractSentinel
 Export-ModuleMember -Function Invoke-AbstractSentinel -Alias 'abstract-sentinel'

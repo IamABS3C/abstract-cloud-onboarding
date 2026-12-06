@@ -52,6 +52,54 @@ SENTINEL_ROWS = f"filter({WS_ROWS}, (w) => equals(w.sentinel, 'yes'))"
 # and nothing else, because `visible` on a whole step is ignored by the portal (measured in the sandbox 2026-11-11).
 # A preset form (forms/createUiDefinition.<choice>.json) fixes the choice and leaves out the tabs it does not use.
 # ---------------------------------------------------------------------------------------------------------------
+# With the fallback table off, what each vendor's tables leave out is stored nowhere. Written from each lane's selectKql
+# (native-lanes.generated.json and native-vendors.json); "more than 2 days old" is added wherever the selection has ago(2d).
+FALLBACK_GAPS = {
+    "okta": "Okta records that are not System Log events (user objects, Access Gateway)",
+    "csl-cef": "lines that are not CEF",
+    "csl-acs": "products other than Cisco ASA, FortiGate and F5 ASM, and their CEF lines",
+    "syslog": "vendors other than Linux, Nutanix and Infoblox, CEF lines and records with no original line",
+    "aws-cloudtrail": "records that are not CloudTrail events (no eventVersion, eventSource or awsRegion)",
+    "crowdstrike-hosts": "Falcon records that are not host records (no device_id or agent_version)",
+    "asim-alert": "nothing beyond its age limit",
+    "asim-dhcp": "events that are not DHCP actions",
+    "asim-user-management": "IAM events other than the user and group changes it maps",
+    "windows-securityevent": "events outside the Windows Security channel, and OpenTelemetry records with no Event XML",
+    "crowdstrike-fdr": "Falcon Data Replicator event names outside the eight ASim tables",
+    "aws-vpcflow": "lines other than default version 2 (Transit Gateway flow logs, custom formats)",
+    "zscaler-nss-web": "records with no URL",
+    "syslog-appliances": "products other than ISC BIND, Sophos XG Firewall and Veeam Backup & Replication, and CEF lines",
+    "cisco-umbrella": "lines that are not web, DNS or cloud firewall CSV",
+}
+
+
+def fallback_gap(option: str) -> str:
+    """What the vendor's tables leave out, which the fallback table off would drop."""
+    gap = FALLBACK_GAPS[option]
+    lanes = [v for v in _native_catalog() if v.get("option", v["name"]) == option]
+    if any("ago(2d)" in lane["selectKql"] for lane in lanes):
+        gap = ("events more than 2 days old" if gap == "nothing beyond its age limit" else gap + "; events more than 2 days old")
+    return gap
+
+
+def _native_catalog() -> list[dict]:
+    sol = REPO / "templates" / "azure" / "azure-destination-sentinel-solution" / "content"
+    return json.loads((sol / "native-vendors.json").read_text())["vendors"] + json.loads((sol / "native-lanes.generated.json").read_text())["lanes"]
+
+
+# The fallback table, AbstractEventLogs_CL (main.bicep fallbackTable): (value, label, what it means). The default first.
+FALLBACK_CHOICES = [
+    ("whenNeeded", "When no other table takes the event (recommended)",
+     "Each event is stored once: in its vendor, family, ASim or lake table, or else in AbstractEventLogs_CL."),
+    ("always", "Always, as well as the event's own table",
+     "Every event also lands in AbstractEventLogs_CL, as before this choice existed. A mapped event is billed twice."),
+    ("off", "Off: store events in vendor, family, ASim and lake tables alone",
+     "AbstractEventLogs_CL stays empty. An event no other table takes is dropped and stored nowhere."),
+]
+FALLBACK_OFF_TEXT = ("Fallback table off: data with no vendor table, family table, ASim table or lake table will not be stored. "
+                     "That is every source you send that is not under Vendor tables, every event no ASim schema maps, Abstract "
+                     "findings unless ASIM Alert is selected, and, of the vendors you select, the events their tables leave out "
+                     "(listed on the Vendor tables tab). AbstractEventLogs_CL is still created, and stays empty.")
 CHOICES = [  # (value, label, what it deploys)
     ("dataplane", "Azure resources only",
      "Creates the Azure resources Abstract sends to: the workspace (new or yours), the Data Collection Endpoint, the "
@@ -456,6 +504,12 @@ TOOLTIP = {
         "first install; 'Use existing' only for a rule an earlier run of this solution made. Consequence: deploying "
         "REPLACES its streams, destinations and dataflows and keeps its immutable ID, so Abstract keeps sending "
         "unchanged. Portal: Monitor > Settings > Data Collection Rules."
+    ),
+    "fallbackTable": (
+        "What: which events also go to AbstractEventLogs_CL. When needed: those no vendor, family, ASim or lake table "
+        "takes, so each is stored once. Always: every event, as well as its own table. Off: none; an event no other table "
+        "takes is dropped. When: keep When needed unless your queries read AbstractEventLogs_CL alone (Always). "
+        "Consequence: Always bills mapped events twice; Off loses what no table maps. Portal: Logs, AbstractEventLogs_CL."
     ),
     "excludeAsimFromAbstractTable": (
         "What: an event a vendor table or ASim table stores is not also written to AbstractEventLogs_CL, so it is "
@@ -1033,10 +1087,10 @@ def build() -> tuple[list, list, dict, str]:
                  "workspace > Tables > AbstractEventLogs_CL > Manage table.",
                  days([0, 30, 90, 180, 365, 730, 1095, 1825, 2555, 4383], zero_label="Leave unchanged"),
                  default="Leave unchanged"),
-        checkbox("excludeAsimFromAbstractTable",
-                 "Store each event once (keep events a vendor table or ASim table stores out of AbstractEventLogs_CL)",
-                 TOOLTIP["excludeAsimFromAbstractTable"],
-                 default=False),
+        dropdown("fallbackTable", "Fallback table (AbstractEventLogs_CL)", TOOLTIP["fallbackTable"],
+                 [{"label": label, "description": text, "value": value} for value, label, text in FALLBACK_CHOICES],
+                 default=FALLBACK_CHOICES[0][1]),
+        info("fallbackOffWarn", FALLBACK_OFF_TEXT, icon="Warning", visible="[equals(steps('collection').fallbackTable, 'off')]"),
         checkbox("enableDcrErrorLogs", "Record ingestion errors in DCRLogErrors",
                  "What: a diagnostic setting on the rule that writes transformation and ingestion errors to the "
                  "DCRLogErrors table. When: keep it on; it is how you see an event the rule could not store. "
@@ -1232,9 +1286,15 @@ def build() -> tuple[list, list, dict, str]:
         textblock("vendorOrder",
                   "When several selected vendors on one rule match an event, the first in this order takes it: "
                   f"{'; '.join(dict.fromkeys(VENDOR_SOLUTIONS[next((v.get('option', v['name']) for v in vendors if v['name'] == n), n)]['label'] for n in json.loads((SOLUTION / 'content' / 'lane-precedence.json').read_text())['order']))}. "
-                  "With Store each event once (Data collection tab) and Store each vendor event once both on, "
-                  "AbstractEventLogs_CL keeps only the events no vendor, ASIM or lake table takes; with either off, it also "
-                  "keeps every vendor event."),
+                  "With the fallback table (Data collection tab) set to When no other table takes the event, "
+                  "AbstractEventLogs_CL keeps the events no vendor, ASIM or lake table takes; set to Always, it also keeps "
+                  "every vendor event; set to Off, it keeps nothing."),
+        info("fallbackOffVendors",
+             "[concat('Fallback table off (Data collection tab): of the vendors selected here, these events are not stored: ', "
+             + ", ".join(f"if(contains(coalesce(steps('vendors').nativeVendors, parse('[]')), '{o}'), '{VENDOR_SOLUTIONS[o]['label']}: {fallback_gap(o)}. ', '')"
+                         for o in FALLBACK_GAPS)
+             + ", 'Every source not selected here is not stored either.')]",
+             icon="Warning", visible="[equals(steps('collection').fallbackTable, 'off')]"),
         checkbox("installContentHubSolutions", "Also install each selected vendor's Microsoft solutions from Content hub",
                  TOOLTIP["installContentHubSolutions"],
                  default=False),
@@ -1375,6 +1435,10 @@ def build() -> tuple[list, list, dict, str]:
     # never the marker.
     catch_all = "equals(coalesce(f.outputStream, ''), 'Custom-AbstractEventLogs_CL')"
     kql = "coalesce(f.transformKql, '')"
+    # Fallback table off: the main rule has no dataflow into AbstractEventLogs_CL at all. whenNeeded with its own vendor
+    # selection: the fallback dataflow drops `_fb` (data plane main.bicep, fallbackExcludeKql).
+    d_off = f"empty(filter({flows}, (f) => {catch_all}))"
+    d_fb = f"not(empty(filter({flows}, (f) => and({catch_all}, or(contains({kql}, '| where not(_fb)'), contains({kql}, ' or _fb)'))))))"
     d_once = (f"or(and({d_asim}, not(empty(filter({flows}, (f) => and({catch_all}, contains({kql}, 'where not((_sel_')))))), "
               f"not(empty(filter({flows}, (f) => and({catch_all}, or(contains({kql}, '| where not(_lane)'), "
               f"contains({kql}, ' or _lane)')))))))")
@@ -1492,8 +1556,12 @@ def build() -> tuple[list, list, dict, str]:
     DUAL.clear()
     DUAL.update({
         "enableAsim": ("steps('asim').enableAsim", f"if({derived}, {d_asim}, {ct}.ctEnableAsim)"),
-        "excludeAsimFromAbstractTable": ("steps('collection').excludeAsimFromAbstractTable",
-                                         f"if({derived}, {d_once}, and({ct_once_asked}, {ct}.ctExcludeAsim))"),
+        "excludeAsimFromAbstractTable": ("equals(steps('collection').fallbackTable, 'whenNeeded')",
+                                         f"if({derived}, or({d_once}, {d_off}), and({ct_once_asked}, {ct}.ctExcludeAsim))"),
+        # The earlier deployment's fallback table: off when its main rule writes nothing to AbstractEventLogs_CL, whenNeeded
+        # when the fallback dataflow drops its own vendor selection (_fb), else empty, which keeps excludeAsimFromAbstractTable.
+        "fallbackTable": ("steps('collection').fallbackTable",
+                          f"if({derived}, if({d_off}, 'off', if({d_fb}, 'whenNeeded', '')), '')"),
         "nativeVendors": ("coalesce(steps('vendors').nativeVendors, parse('[]'))",
                           f"if({derived}, {d_vendors}, coalesce({ct}.ctNativeVendors, parse('[]')))"),
         "excludeNativeVendorsFromAsim": (f"if({ADV_ON}, steps('vendors').excludeNativeVendorsFromAsim, bool('true'))",

@@ -1,0 +1,12 @@
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | no workspace
+Log file   <run>/reports/abstract-sentinel-20261205T171404Z.log
+  ERROR  abs-r6-ws-1205 is not a Discovery group (it has no abstract-sentinel-discovery identity): discovery remove deletes the whole group, so it refuses this one.
+Report: <run>/reports/abstract-sentinel-20261205T171404Z.html

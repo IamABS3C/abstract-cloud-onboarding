@@ -120,6 +120,15 @@ param asimSchemas array = [
 @description('Store each event once: one an ASIM dataflow or a main-rule vendor table stores is not also written to AbstractEventLogs_CL (vendor tables also need excludeNativeVendorsFromAsim). This solution\'s rules and parser read those tables; your content reading only AbstractEventLogs_CL stops seeing them. Off keeps a copy of every event. Family rules are unaffected. Find: Logs, AbstractEventLogs_CL. Default: false. Example: true.')
 param excludeAsimFromAbstractTable bool = false
 
+@description('Which events also go to the fallback table, AbstractEventLogs_CL. whenNeeded: the events no vendor table, family table, ASim table or lake takes, so every event is stored once. always: every event, as well as its own table (billed twice where another table takes it). off: none; an event nothing else takes is dropped, and AbstractEventLogs_CL stays empty (it is still created, because the content\'s queries name it). Empty keeps what excludeAsimFromAbstractTable says (on: whenNeeded, off: always), so a redeploy without this value changes nothing. The portal form and abstract-sentinel send whenNeeded for a new deployment. Find: Logs, query AbstractEventLogs_CL. Default: empty. Example: whenNeeded.')
+@allowed([
+  ''
+  'whenNeeded'
+  'always'
+  'off'
+])
+param fallbackTable string = ''
+
 @description('Name of a second custom table on the Auxiliary (data lake) plan, for events nothing alerts on; set with lakeCategories. Lake rows cost about 0.15 USD/GB (eastus list) against about 4.30 in Analytics, but rules, ASIM parsers and this content do not run on them, and /query returns no rows (use /search or a KQL job). Must end in _CL. Default: empty, lake off. Example: AbstractLake_CL.')
 param lakeTableName string = ''
 
@@ -290,7 +299,7 @@ var familyNative = filter(enabledNative, vendor => contains(laneFamilies, vendor
 var nativeTables = map(filter(mainNative, vendor => contains(vendor, 'table')), vendor => vendor.table)
 // Microsoft's Okta transform takes DomainName from its poller; the okta lane's prefix sets it from oktaDomain.
 // Each lane's own selection, minus every earlier enabled lane's selection: each event lands in exactly one lane table.
-// The union of the lanes (nativeSelection, the catch-all's _lane) is unchanged, so the catch-all transform does not grow.
+// The union of the lanes (nativeSelection, the fallback dataflow's _lane) is unchanged, so the fallback dataflow transform does not grow.
 // With matchLaneKey, a lane takes a record whose ext.abstract_lane names it, and otherwise (no key, or a key naming no lane
 // of this rule) only what its conditions select, as without the key. laneKeyIn is "the key names a lane of this rule".
 var laneKey = 'tostring(ext.abstract_lane)'
@@ -302,11 +311,14 @@ var nativeFlows = [for (vendor, i) in mainNative: {
 // oktaDomain is spliced into a KQL string literal, so characters that would end or escape it are refused.
 var oktaDomainUnsafe = !empty(filter(['"', '\'', '\\', ' ', '\n', '\r', '|', ';'], c => contains(oktaDomain, c)))
 
-// Azure allows at most 20 dataflows per DCR: the catch-all, the ASIM routes, the lake route and the vendor lanes.
+// Azure allows at most 20 dataflows per DCR: the fallback dataflow, the ASIM routes, the lake route and the vendor lanes.
 var asimRouteNames = loadJsonContent('../_modules/sentinel/sentinel-asim-routes.generated.json', '$.routes[*].name')
 var asimFlowCount = enableAsim ? length(filter(asimRouteNames, name => contains(asimSchemas, '*') || contains(asimSchemas, name))) : 0
 var lakeFlowCount = (!empty(lakeTableName) && !empty(lakeCategories)) ? 1 : 0
-var dataFlowCount = 1 + asimFlowCount + lakeFlowCount + length(nativeFlows)
+// The fallback table (fallbackTable, or excludeAsimFromAbstractTable when it is empty): whenNeeded, always or off.
+var effectiveFallback = empty(fallbackTable) ? (excludeAsimFromAbstractTable ? 'whenNeeded' : 'always') : fallbackTable
+var fallbackFlowCount = effectiveFallback == 'off' ? 0 : 1
+var dataFlowCount = fallbackFlowCount + asimFlowCount + lakeFlowCount + length(nativeFlows)
 // No @allowed on nativeVendors: the portal's parameter form marks an array with allowedValues and an empty default as
 // required ("default value which is not present in the list of allowed values"). Unknown names fail here instead.
 var unknownRules = filter(enabledAnalyticsRules, r => !contains(['finding', 'high-or-critical', 'repeated-auth-failures', 'data-stopped', 'new-source', 'ingestion-errors'], r))
@@ -315,11 +327,14 @@ var unknownVendors = filter(nativeVendors, v => !contains(map(nativeCatalog, c =
 // What the vendor lanes take, from the catalog's selectKql: the exact selection each lane's transformKql starts with.
 // With matchLaneKey, a record a lane takes by its key is excluded too: the key test, or the lanes' conditions.
 var nativeSelection = (excludeNativeVendorsFromAsim && !empty(mainNative)) ? '${matchLaneKey ? '${mainLaneKeyIn} or ' : ''}${join(map(mainNative, vendor => '(${vendor.selectKql})'), ' or ')}' : ''
-var checkedNativeFlows = oktaDomainUnsafe ? fail('oktaDomain must be a domain name such as example.okta.com, with no quotes, spaces, backslashes, | or ;.') : !empty(unknownFamilies) ? fail('laneFamilies has unsupported values ${string(unknownFamilies)}. Supported: ${string(laneFamilyOrder)}.') : !empty(familyOnlyOff) ? fail('These nativeVendors run only on their family\'s own Data Collection Rule; add the family to laneFamilies: ${string(familyOnlyOff)}.') : length(unknownVendors) > 0 ? fail('nativeVendors has unsupported values ${string(unknownVendors)}. Supported: ${string(map(nativeCatalog, c => c.option))}.') : (dataFlowCount > 20 ? fail('The Data Collection Rule would have ${dataFlowCount} dataflows; Azure allows 20. Remove ASIM schemas or entries from nativeVendors.') : nativeFlows)
+// Everything the main rule's vendor tables take, whatever excludeNativeVendorsFromAsim says: with fallbackTable set, a
+// vendor event goes to its vendor table and not to the fallback table (whenNeeded).
+var mainSelectionAll = empty(mainNative) ? '' : '${matchLaneKey ? '${mainLaneKeyIn} or ' : ''}${join(map(mainNative, vendor => '(${vendor.selectKql})'), ' or ')}'
+var checkedNativeFlows = (dataFlowCount == 0 && deployDataPlane) ? fail('fallbackTable off leaves the main Data Collection Rule with no dataflow, so nothing would be stored. Choose ASIM schemas, a vendor table on the main rule or a lake table, or use whenNeeded.') : oktaDomainUnsafe ? fail('oktaDomain must be a domain name such as example.okta.com, with no quotes, spaces, backslashes, | or ;.') : !empty(unknownFamilies) ? fail('laneFamilies has unsupported values ${string(unknownFamilies)}. Supported: ${string(laneFamilyOrder)}.') : !empty(familyOnlyOff) ? fail('These nativeVendors run only on their family\'s own Data Collection Rule; add the family to laneFamilies: ${string(familyOnlyOff)}.') : length(unknownVendors) > 0 ? fail('nativeVendors has unsupported values ${string(unknownVendors)}. Supported: ${string(map(nativeCatalog, c => c.option))}.') : (dataFlowCount > 20 ? fail('The Data Collection Rule would have ${dataFlowCount} dataflows; Azure allows 20. Remove ASIM schemas or entries from nativeVendors.') : nativeFlows)
 
 // One rule per lane family in laneFamilies that has an enabled lane, in this order. Within a family rule, each lane takes
 // only what no earlier lane of that rule takes (lane-precedence.json), as on the main rule. A family rule has no
-// catch-all: one table per event across rules depends on Abstract sending each source to one rule only.
+// fallback dataflow: one table per event across rules depends on Abstract sending each source to one rule only.
 var laneFamilyOrder = [
   'csl'
   'syslog'
@@ -334,20 +349,39 @@ var familyPlan = filter(map(laneFamilyOrder, f => {
   family: f
   lanes: filter(familyNative, vendor => vendor.family == f)
 }), plan => !empty(plan.lanes))
-var familyFlows = map(familyPlan, plan => map(range(0, length(plan.lanes)), i => {
+var familyLaneFlows = map(familyPlan, plan => map(range(0, length(plan.lanes)), i => {
   transformKql: replace(matchLaneKey ? replace(plan.lanes[i].transformKql, '| where ${plan.lanes[i].selectKql}\n', '| where ${laneKey} == \'${plan.lanes[i].name}\' or (not(${laneKey} in (${join(map(plan.lanes, lane => '\'${lane.name}\''), ', ')})) and ${i == 0 ? '(${plan.lanes[i].selectKql})' : '(${plan.lanes[i].selectKql}) and not(${join(map(take(plan.lanes, i), earlier => '(${earlier.selectKql})'), ' or ')})'})\n') : (i == 0 ? plan.lanes[i].transformKql : replace(plan.lanes[i].transformKql, '| where ${plan.lanes[i].selectKql}\n', '| where (${plan.lanes[i].selectKql}) and not(${join(map(take(plan.lanes, i), earlier => '(${earlier.selectKql})'), ' or ')})\n')), 'DomainName = ""', 'DomainName = "${oktaDomain}"')
   outputStream: plan.lanes[i].outputStream
 }))
+// The fallback table on a family rule (fallbackTable set; empty keeps the rule as it was): whenNeeded adds one dataflow for
+// the events no lane of the rule takes, always one for every event, and off none. A lane that itself writes the fallback
+// table (crowdstrike-fdr-other) is left out in all three: whenNeeded and always cover its events, off drops them.
+var fallbackStream = 'Custom-AbstractEventLogs_CL'
+var acsTransformKql = loadJsonContent('../_modules/sentinel/sentinel-destination.schema.json').transformKql
+var familyFallbackFlows = map(familyPlan, plan => effectiveFallback == 'always' ? [
+  {
+    transformKql: acsTransformKql
+    outputStream: fallbackStream
+  }
+] : effectiveFallback == 'whenNeeded' ? [
+  {
+    transformKql: 'source\n| where ${matchLaneKey ? 'not(${laneKey} in (${join(map(filter(plan.lanes, lane => lane.outputStream != fallbackStream), lane => '\'${lane.name}\''), ', ')})) and ' : ''}not(${join(map(filter(plan.lanes, lane => lane.outputStream != fallbackStream), lane => '(${lane.selectKql})'), ' or ')})\n${substring(acsTransformKql, length('source\n'))}'
+    outputStream: fallbackStream
+  }
+] : [])
+var familyFlows = empty(fallbackTable) ? familyLaneFlows : map(range(0, length(familyPlan)), k => concat(filter(familyLaneFlows[k], flow => flow.outputStream != fallbackStream), familyFallbackFlows[k]))
 var oversizedFamilies = map(filter(range(0, length(familyPlan)), k => length(familyFlows[k]) > 20), k => '${familyPlan[k].family} (${length(familyFlows[k])})')
 var checkedFamilyFlows = !empty(oversizedFamilies) ? fail('A lane family rule would have more than 20 dataflows: ${string(oversizedFamilies)}.') : familyFlows
 var streamColumns = loadJsonContent('../_modules/sentinel/sentinel-destination.schema.json').streamColumns
 
 // What ASim_AbstractEvent must read so each stored event counts once. With store-once off, AbstractEventLogs_CL already
 // holds everything; with it on, the ASim tables hold what they took, and a main-rule vendor table holds what its lane
-// took whenever excludeNativeVendorsFromAsim is on too (the catch-all then drops the lane events, with or without ASIM).
-var parserReadsAsim = enableAsim && excludeAsimFromAbstractTable && asimFlowCount > 0
-// A family lane's events reach only its family rule, so the parser always reads that lane's table.
-var parserNativeVendors = union((excludeAsimFromAbstractTable && excludeNativeVendorsFromAsim) ? map(mainNative, vendor => vendor.name) : [], map(familyNative, vendor => vendor.name))
+// took whenever excludeNativeVendorsFromAsim is on too (the fallback dataflow then drops the lane events, with or without ASIM).
+var parserReadsAsim = enableAsim && effectiveFallback != 'always' && asimFlowCount > 0
+// A family lane's events reach only its family rule, so the parser reads that lane's table, except when fallbackTable is
+// set to always: the family rule then copies every event to AbstractEventLogs_CL too, and reading both would count it twice.
+var familyCopiedToFallback = !empty(fallbackTable) && effectiveFallback == 'always'
+var parserNativeVendors = union((effectiveFallback != 'always' && (excludeNativeVendorsFromAsim || !empty(fallbackTable))) ? map(mainNative, vendor => vendor.name) : [], familyCopiedToFallback ? [] : map(familyNative, vendor => vendor.name))
 
 // With the data plane off, content targets an existing workspace in this resource group, named by workspaceName.
 var noWorkspaceTarget = !deployDataPlane && (createWorkspace || empty(workspaceName))
@@ -451,6 +485,8 @@ module dataPlane '../azure-destination-sentinel/main.bicep' = if (deployDataPlan
     asimSchemas: asimSchemas
     excludeAsimFromAbstractTable: excludeAsimFromAbstractTable
     asimExcludeKql: nativeSelection
+    fallbackTable: fallbackTable
+    fallbackExcludeKql: empty(fallbackTable) ? '' : mainSelectionAll
     lakeTableName: lakeTableName
     lakeCategories: lakeCategories
     lakeRetentionDays: lakeRetentionDays

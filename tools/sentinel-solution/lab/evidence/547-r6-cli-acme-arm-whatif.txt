@@ -1,0 +1,148 @@
+# abstract-sentinel round 6, batch 3: ARM opt-in values as what-ifs, ACME test bed abs-r6-cli-acme-12051704, 2026-12-05T21:08:37Z
+# columns: option, CLI exit code, what-if Create / Modify / Delete / Ignore line counts, first CHECK/FAIL line
+arm:abstractDestinationActive=false	exit 0	create 0	modify 46	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:appKeyVaultMode=Create	exit 0	create 23	modify 24	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:appKeyVaultMode=Existing	exit 0	create 23	modify 24	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:appKeyVaultMode=None	exit 0	create 23	modify 24	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:appMode=CreateWithScript	exit 0	create 23	modify 24	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:appMode=Existing	exit 0	create 23	modify 24	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:createAbstractDestination=true	exit 0	create 0	modify 46	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:createWorkspace=false	exit 0	create 23	modify 24	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:customTablePlan=Analytics	exit 0	create 23	modify 24	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:customTablePlan=Auxiliary	exit 0	create 23	modify 24	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:customTablePlan=Basic	exit 0	create 23	modify 24	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:customTablePlan=Keep	exit 0	create 23	modify 24	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployAnalyticsRules=false	exit 0	create 0	modify 46	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployAutomationRules=false	exit 0	create 0	modify 46	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployContent=false	exit 0	create 0	modify 46	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployDataConnectors=false	exit 0	create 0	modify 46	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployDataPlane=false	exit 0	create 0	modify 46	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployHuntingQueries=false	exit 0	create 0	modify 46	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployParsers=false	exit 0	create 0	modify 46	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployPlaybookAutomationRules=true	exit 0	create 0	modify 46	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployPlaybooks=false	exit 0	create 0	modify 46	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployWorkbooks=false	exit 0	create 0	modify 46	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:enableAsim=true	exit 0	create 23	modify 24	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:enableAutomationRules=true	exit 0	create 0	modify 46	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:enableDcrErrorLogs=false	exit 0	create 23	modify 24	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:excludeAsimFromAbstractTable=true	exit 0	create 23	modify 24	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:excludeNativeVendorsFromAsim=false	exit 0	create 0	modify 46	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:fallbackTable=	exit 0	create 23	modify 24	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:fallbackTable=always	exit 0	create 0	modify 46	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:fallbackTable=off	exit 0	create 0	modify 46	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:fallbackTable=whenNeeded	exit 0	create 0	modify 46	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:grantPlaybookResponder=false	exit 0	create 0	modify 46	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:grantPlaybookRoles=false	exit 0	create 0	modify 46	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:grantPlaybookSecretsUser=false	exit 0	create 0	modify 46	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:installContentHubSolutions=true	exit 0	create 0	modify 46	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:keyVaultMode=Create	exit 0	create 0	modify 46	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:keyVaultMode=Existing	exit 0	create 0	modify 46	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:keyVaultMode=None	exit 0	create 0	modify 46	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:matchLaneKey=true	exit 0	create 0	modify 46	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:verdictCloseBenign=true	exit 0	create 0	modify 46	delete 0	ignore 2	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+# finished 2026-12-05T21:18:18Z
+# The run above does NOT count for the matrix (measured from its own run logs): --param solution.NAME=VALUE never reached
+# the template. Asked enableAsim=true, both stacks were sent false; fallbackTable=always, both sent whenNeeded;
+# customTablePlan was not sent at all. Get-AbsItemParameters built the full template's parameters from the settings only
+# and never read pieceParameters, so the value was dropped without a word. Fixed in 50-templates.ps1 (solution.NAME for
+# both stacks, intake./content.NAME for one, typed from the template, an unknown name refused), with a Pester test that
+# failed before the fix. The rerun below records the value each stack was sent; PASS needs it to equal the value asked.
+# abstract-sentinel round 6, batch 3: ARM opt-in values as what-ifs, ACME test bed abs-r6-cli-acme-12051704, 2026-12-05T21:20:46Z
+# columns: option, CLI exit code, what-if Create / Modify / Delete / Ignore line counts shown, the value each stack was sent, first CHECK/FAIL line
+arm:abstractDestinationActive=false	exit 0	create 0	modify 46	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:appKeyVaultMode=Create	exit 0	create 0	modify 46	delete 0	ignore 2	sent "Create","Create"	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:appKeyVaultMode=Existing	exit 0	create 0	modify 46	delete 0	ignore 2	sent "Existing","Existing"	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:appKeyVaultMode=None	exit 0	create 0	modify 46	delete 0	ignore 2	sent "None","None"	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:appMode=CreateWithScript	exit 1	create 0	modify 0	delete 0	ignore 0	sent "CreateWithScript"	
+arm:appMode=Existing	exit 0	create 0	modify 46	delete 0	ignore 2	sent "Existing","Existing"	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:createAbstractDestination=true	exit 1	create 0	modify 0	delete 0	ignore 0	sent true	
+arm:createWorkspace=false	exit 0	create 0	modify 46	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:customTablePlan=Analytics	exit 0	create 0	modify 46	delete 0	ignore 2	sent "Analytics","Analytics"	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:customTablePlan=Auxiliary	exit 0	create 0	modify 46	delete 0	ignore 2	sent "Auxiliary","Auxiliary"	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:customTablePlan=Basic	exit 0	create 0	modify 46	delete 0	ignore 2	sent "Basic","Basic"	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:customTablePlan=Keep	exit 0	create 0	modify 46	delete 0	ignore 2	sent "Keep","Keep"	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployAnalyticsRules=false	exit 0	create 0	modify 46	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployAutomationRules=false	exit 0	create 0	modify 46	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployContent=false	exit 1	create 0	modify 5	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployDataConnectors=false	exit 0	create 0	modify 46	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployDataPlane=false	exit 1	create 0	modify 0	delete 0	ignore 1	sent false	
+arm:deployHuntingQueries=false	exit 1	create 0	modify 46	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployParsers=false	exit 1	create 0	modify 46	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployPlaybookAutomationRules=true	exit 0	create 0	modify 46	delete 0	ignore 2	sent true,true	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployPlaybooks=false	exit 0	create 0	modify 46	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployWorkbooks=false	exit 0	create 0	modify 46	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:enableAsim=true	exit 0	create 0	modify 47	delete 0	ignore 2	sent true,true	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:enableAutomationRules=true	exit 0	create 0	modify 46	delete 0	ignore 2	sent true,true	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:enableDcrErrorLogs=false	exit 1	create 0	modify 4	delete 0	ignore 1	sent false	
+arm:excludeAsimFromAbstractTable=true	exit 0	create 0	modify 46	delete 0	ignore 2	sent true,true	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:excludeNativeVendorsFromAsim=false	exit 0	create 0	modify 47	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:fallbackTable=	exit 0	create 0	modify 46	delete 0	ignore 2	sent "",""	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:fallbackTable=always	exit 0	create 0	modify 47	delete 0	ignore 2	sent "always","always"	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:fallbackTable=off	exit 0	create 0	modify 47	delete 0	ignore 2	sent "off","off"	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:fallbackTable=whenNeeded	exit 0	create 0	modify 46	delete 0	ignore 2	sent "whenNeeded","whenNeeded"	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:grantPlaybookResponder=false	exit 0	create 0	modify 46	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:grantPlaybookRoles=false	exit 0	create 0	modify 46	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:grantPlaybookSecretsUser=false	exit 0	create 0	modify 46	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:installContentHubSolutions=true	exit 0	create 0	modify 47	delete 0	ignore 2	sent true,true	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:keyVaultMode=Create	exit 1	create 0	modify 0	delete 0	ignore 0	sent "Create"	
+arm:keyVaultMode=Existing	exit 1	create 0	modify 0	delete 0	ignore 0	sent "Existing"	
+arm:keyVaultMode=None	exit 0	create 0	modify 46	delete 0	ignore 2	sent "None","None"	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:matchLaneKey=true	exit 0	create 0	modify 47	delete 0	ignore 2	sent true,true	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:verdictCloseBenign=true	exit 0	create 0	modify 46	delete 0	ignore 2	sent true,true	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+# finished 2026-12-05T21:30:44Z
+# The second run above: every value now reached both stacks. 31 of 40 exit 0 with 0 Delete lines. 4 were refused by the
+# template's own input checks (appMode CreateWithScript without appManagedIdentityResourceId, keyVaultMode Existing
+# without keyVaultName, keyVaultMode Create and createAbstractDestination without abstractApiKey). 5 found a CLI defect:
+# after a correct preview the tool stopped with "The property 'Microsoft.OperationalInsights/workspaces/savedSearches'
+# (or 'Microsoft.Insights/diagnosticSettings') cannot be found on this object". Get-AbsApiVersion read the version map
+# by property, which throws under StrictMode for a type the map lacks, and the map was keyed by the un-nested
+# workspace child type. Fixed (a safe lookup, plus the nested types and diagnosticSettings in the map), with a Pester
+# test that failed before the fix. The third run below has that fix, plus the companion value each refused check asks for.
+# abstract-sentinel round 6, batch 3: ARM opt-in values as what-ifs, ACME test bed abs-r6-cli-acme-12051704, 2026-12-05T21:32:50Z
+# columns: option, CLI exit code, what-if Create / Modify / Delete / Ignore line counts shown, the value each stack was sent, first CHECK/FAIL line
+arm:abstractDestinationActive=false	exit 0	create 0	modify 46	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:appKeyVaultMode=Create	exit 0	create 0	modify 46	delete 0	ignore 2	sent "Create","Create"	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:appKeyVaultMode=Existing	exit 0	create 0	modify 46	delete 0	ignore 2	sent "Existing","Existing"	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:appKeyVaultMode=None	exit 0	create 0	modify 46	delete 0	ignore 2	sent "None","None"	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:appMode=CreateWithScript	exit 0	create 5	modify 45	delete 0	ignore 2	sent "CreateWithScript","CreateWithScript"	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:appMode=Existing	exit 0	create 0	modify 46	delete 0	ignore 2	sent "Existing","Existing"	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:createAbstractDestination=true	exit 1	create 0	modify 0	delete 0	ignore 0	sent true	
+arm:createWorkspace=false	exit 0	create 0	modify 46	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:customTablePlan=Analytics	exit 0	create 0	modify 46	delete 0	ignore 2	sent "Analytics","Analytics"	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:customTablePlan=Auxiliary	exit 0	create 0	modify 46	delete 0	ignore 2	sent "Auxiliary","Auxiliary"	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:customTablePlan=Basic	exit 0	create 0	modify 46	delete 0	ignore 2	sent "Basic","Basic"	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:customTablePlan=Keep	exit 0	create 0	modify 46	delete 0	ignore 2	sent "Keep","Keep"	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployAnalyticsRules=false	exit 0	create 0	modify 46	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployAutomationRules=false	exit 0	create 0	modify 46	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployContent=false	exit 0	create 0	modify 5	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployDataConnectors=false	exit 0	create 0	modify 46	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployDataPlane=false	exit 0	create 0	modify 41	delete 0	ignore 2	sent false,false	  Kept   Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployHuntingQueries=false	exit 0	create 0	modify 46	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployParsers=false	exit 0	create 0	modify 46	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployPlaybookAutomationRules=true	exit 0	create 0	modify 46	delete 0	ignore 2	sent true,true	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployPlaybooks=false	exit 0	create 0	modify 46	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:deployWorkbooks=false	exit 0	create 0	modify 46	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:enableAsim=true	exit 0	create 0	modify 47	delete 0	ignore 2	sent true,true	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:enableAutomationRules=true	exit 0	create 0	modify 46	delete 0	ignore 2	sent true,true	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:enableDcrErrorLogs=false	exit 0	create 0	modify 45	delete 0	ignore 2	sent false,false	  Kept   Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:excludeAsimFromAbstractTable=true	exit 0	create 0	modify 46	delete 0	ignore 2	sent true,true	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:excludeNativeVendorsFromAsim=false	exit 0	create 0	modify 47	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:fallbackTable=	exit 0	create 0	modify 46	delete 0	ignore 2	sent "",""	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:fallbackTable=always	exit 0	create 0	modify 47	delete 0	ignore 2	sent "always","always"	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:fallbackTable=off	exit 0	create 0	modify 47	delete 0	ignore 2	sent "off","off"	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:fallbackTable=whenNeeded	exit 0	create 0	modify 46	delete 0	ignore 2	sent "whenNeeded","whenNeeded"	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:grantPlaybookResponder=false	exit 0	create 0	modify 46	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:grantPlaybookRoles=false	exit 0	create 0	modify 46	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:grantPlaybookSecretsUser=false	exit 0	create 0	modify 46	delete 0	ignore 2	sent false,false	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:installContentHubSolutions=true	exit 0	create 0	modify 47	delete 0	ignore 2	sent true,true	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:keyVaultMode=Create	exit 1	create 0	modify 0	delete 0	ignore 0	sent "Create"	
+arm:keyVaultMode=Existing	exit 1	create 0	modify 0	delete 0	ignore 0	sent "Existing"	
+arm:keyVaultMode=None	exit 0	create 0	modify 46	delete 0	ignore 2	sent "None","None"	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:matchLaneKey=true	exit 0	create 0	modify 47	delete 0	ignore 2	sent true,true	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+arm:verdictCloseBenign=true	exit 1	create 0	modify 0	delete 0	ignore 0	sent true	
+# finished 2026-12-05T21:43:23Z
+# Run 3: verdictCloseBenign=true failed on this Mac's network (OSError 49, Can't assign requested address, with four runs in parallel), not in Azure; it is run again alone below.
+# abstract-sentinel round 6, batch 3: ARM opt-in values as what-ifs, ACME test bed abs-r6-cli-acme-12051704, 2026-12-05T21:43:45Z
+# columns: option, CLI exit code, what-if Create / Modify / Delete / Ignore line counts shown, the value each stack was sent, first CHECK/FAIL line
+arm:verdictCloseBenign=true	exit 0	create 0	modify 46	delete 0	ignore 2	sent true,true	    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors 
+# finished 2026-12-05T21:45:16Z

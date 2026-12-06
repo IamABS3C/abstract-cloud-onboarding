@@ -1,0 +1,62 @@
+[
+ {
+  "file": "old-344.html",
+  "width": 1024,
+  "scheme": "light",
+  "shot": "old-344-1024-light.png",
+  "logoHeight": 0,
+  "problems": [
+   "no visible logo in the header"
+  ]
+ },
+ {
+  "file": "old-344.html",
+  "width": 1024,
+  "scheme": "dark",
+  "shot": "old-344-1024-dark.png",
+  "logoHeight": 0,
+  "problems": [
+   "no visible logo in the header"
+  ]
+ },
+ {
+  "file": "old-344.html",
+  "width": 1280,
+  "scheme": "light",
+  "shot": "old-344-1280-light.png",
+  "logoHeight": 0,
+  "problems": [
+   "no visible logo in the header"
+  ]
+ },
+ {
+  "file": "old-344.html",
+  "width": 1280,
+  "scheme": "dark",
+  "shot": "old-344-1280-dark.png",
+  "logoHeight": 0,
+  "problems": [
+   "no visible logo in the header"
+  ]
+ },
+ {
+  "file": "old-344.html",
+  "width": 1440,
+  "scheme": "light",
+  "shot": "old-344-1440-light.png",
+  "logoHeight": 0,
+  "problems": [
+   "no visible logo in the header"
+  ]
+ },
+ {
+  "file": "old-344.html",
+  "width": 1440,
+  "scheme": "dark",
+  "shot": "old-344-1440-dark.png",
+  "logoHeight": 0,
+  "problems": [
+   "no visible logo in the header"
+  ]
+ }
+]

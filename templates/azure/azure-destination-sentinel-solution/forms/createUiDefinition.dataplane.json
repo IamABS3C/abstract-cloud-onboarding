@@ -1196,12 +1196,42 @@
                 "defaultValue": "Leave unchanged"
               },
               {
-                "name": "excludeAsimFromAbstractTable",
-                "type": "Microsoft.Common.CheckBox",
-                "label": "Store each event once (keep events a vendor table or ASim table stores out of AbstractEventLogs_CL)",
-                "defaultValue": false,
-                "toolTip": "What: an event a vendor table or ASim table stores is not also written to AbstractEventLogs_CL, so it is stored and billed once; works with vendor tables, ASIM, or both. When: on, unless your own report needs a second copy. Consequence: your queries that read only AbstractEventLogs_CL stop seeing those events; this solution's rules and parser read the other tables too. Portal: Log Analytics workspace > Logs, AbstractEventLogs_CL.",
-                "visible": true
+                "name": "fallbackTable",
+                "type": "Microsoft.Common.DropDown",
+                "label": "Fallback table (AbstractEventLogs_CL)",
+                "toolTip": "What: which events also go to AbstractEventLogs_CL. When needed: those no vendor, family, ASim or lake table takes, so each is stored once. Always: every event, as well as its own table. Off: none; an event no other table takes is dropped. When: keep When needed unless your queries read AbstractEventLogs_CL alone (Always). Consequence: Always bills mapped events twice; Off loses what no table maps. Portal: Logs, AbstractEventLogs_CL.",
+                "multiLine": true,
+                "constraints": {
+                  "allowedValues": [
+                    {
+                      "label": "When no other table takes the event (recommended)",
+                      "description": "Each event is stored once: in its vendor, family, ASim or lake table, or else in AbstractEventLogs_CL.",
+                      "value": "whenNeeded"
+                    },
+                    {
+                      "label": "Always, as well as the event's own table",
+                      "description": "Every event also lands in AbstractEventLogs_CL, as before this choice existed. A mapped event is billed twice.",
+                      "value": "always"
+                    },
+                    {
+                      "label": "Off: store events in vendor, family, ASim and lake tables alone",
+                      "description": "AbstractEventLogs_CL stays empty. An event no other table takes is dropped and stored nowhere.",
+                      "value": "off"
+                    }
+                  ],
+                  "required": true
+                },
+                "visible": true,
+                "defaultValue": "When no other table takes the event (recommended)"
+              },
+              {
+                "name": "fallbackOffWarn",
+                "type": "Microsoft.Common.InfoBox",
+                "visible": "[equals(steps('collection').on_collection.fallbackTable, 'off')]",
+                "options": {
+                  "icon": "Warning",
+                  "text": "Fallback table off: data with no vendor table, family table, ASim table or lake table will not be stored. That is every source you send that is not under Vendor tables, every event no ASim schema maps, Abstract findings unless ASIM Alert is selected, and, of the vendors you select, the events their tables leave out (listed on the Vendor tables tab). AbstractEventLogs_CL is still created, and stays empty."
+                }
               },
               {
                 "name": "enableDcrErrorLogs",
@@ -1970,7 +2000,16 @@
                 "type": "Microsoft.Common.TextBlock",
                 "visible": true,
                 "options": {
-                  "text": "When several selected vendors on one rule match an event, the first in this order takes it: ASIM Alert (Abstract findings); Okta; CrowdStrike Falcon hosts; CrowdStrike FDR (8 ASim tables); AWS CloudTrail; AWS VPC Flow Logs; Windows Security events; CEF sources; Cisco ASA, FortiGate and F5 ASM; Zscaler NSS web logs; Syslog (Linux, Nutanix, Infoblox); Syslog (ISC BIND, Sophos XG, Veeam); Cisco Umbrella (web, DNS, firewall); ASIM DHCP; ASIM User Management. With Store each event once (Data collection tab) and Store each vendor event once both on, AbstractEventLogs_CL keeps only the events no vendor, ASIM or lake table takes; with either off, it also keeps every vendor event."
+                  "text": "When several selected vendors on one rule match an event, the first in this order takes it: ASIM Alert (Abstract findings); Okta; CrowdStrike Falcon hosts; CrowdStrike FDR (8 ASim tables); AWS CloudTrail; AWS VPC Flow Logs; Windows Security events; CEF sources; Cisco ASA, FortiGate and F5 ASM; Zscaler NSS web logs; Syslog (Linux, Nutanix, Infoblox); Syslog (ISC BIND, Sophos XG, Veeam); Cisco Umbrella (web, DNS, firewall); ASIM DHCP; ASIM User Management. With the fallback table (Data collection tab) set to When no other table takes the event, AbstractEventLogs_CL keeps the events no vendor, ASIM or lake table takes; set to Always, it also keeps every vendor event; set to Off, it keeps nothing."
+                }
+              },
+              {
+                "name": "fallbackOffVendors",
+                "type": "Microsoft.Common.InfoBox",
+                "visible": "[equals(steps('collection').on_collection.fallbackTable, 'off')]",
+                "options": {
+                  "icon": "Warning",
+                  "text": "[concat('Fallback table off (Data collection tab): of the vendors selected here, these events are not stored: ', if(contains(coalesce(steps('vendors').on_vendors.nativeVendors, parse('[]')), 'okta'), 'Okta: Okta records that are not System Log events (user objects, Access Gateway). ', ''), if(contains(coalesce(steps('vendors').on_vendors.nativeVendors, parse('[]')), 'csl-cef'), 'CEF sources: lines that are not CEF; events more than 2 days old. ', ''), if(contains(coalesce(steps('vendors').on_vendors.nativeVendors, parse('[]')), 'csl-acs'), 'Cisco ASA, FortiGate and F5 ASM: products other than Cisco ASA, FortiGate and F5 ASM, and their CEF lines; events more than 2 days old. ', ''), if(contains(coalesce(steps('vendors').on_vendors.nativeVendors, parse('[]')), 'syslog'), 'Syslog (Linux, Nutanix, Infoblox): vendors other than Linux, Nutanix and Infoblox, CEF lines and records with no original line; events more than 2 days old. ', ''), if(contains(coalesce(steps('vendors').on_vendors.nativeVendors, parse('[]')), 'aws-cloudtrail'), 'AWS CloudTrail: records that are not CloudTrail events (no eventVersion, eventSource or awsRegion); events more than 2 days old. ', ''), if(contains(coalesce(steps('vendors').on_vendors.nativeVendors, parse('[]')), 'crowdstrike-hosts'), 'CrowdStrike Falcon hosts: Falcon records that are not host records (no device_id or agent_version). ', ''), if(contains(coalesce(steps('vendors').on_vendors.nativeVendors, parse('[]')), 'asim-alert'), 'ASIM Alert (Abstract findings): events more than 2 days old. ', ''), if(contains(coalesce(steps('vendors').on_vendors.nativeVendors, parse('[]')), 'asim-dhcp'), 'ASIM DHCP: events that are not DHCP actions; events more than 2 days old. ', ''), if(contains(coalesce(steps('vendors').on_vendors.nativeVendors, parse('[]')), 'asim-user-management'), 'ASIM User Management: IAM events other than the user and group changes it maps; events more than 2 days old. ', ''), if(contains(coalesce(steps('vendors').on_vendors.nativeVendors, parse('[]')), 'windows-securityevent'), 'Windows Security events: events outside the Windows Security channel, and OpenTelemetry records with no Event XML. ', ''), if(contains(coalesce(steps('vendors').on_vendors.nativeVendors, parse('[]')), 'crowdstrike-fdr'), 'CrowdStrike FDR (8 ASim tables): Falcon Data Replicator event names outside the eight ASim tables. ', ''), if(contains(coalesce(steps('vendors').on_vendors.nativeVendors, parse('[]')), 'aws-vpcflow'), 'AWS VPC Flow Logs: lines other than default version 2 (Transit Gateway flow logs, custom formats). ', ''), if(contains(coalesce(steps('vendors').on_vendors.nativeVendors, parse('[]')), 'zscaler-nss-web'), 'Zscaler NSS web logs: records with no URL; events more than 2 days old. ', ''), if(contains(coalesce(steps('vendors').on_vendors.nativeVendors, parse('[]')), 'syslog-appliances'), 'Syslog (ISC BIND, Sophos XG, Veeam): products other than ISC BIND, Sophos XG Firewall and Veeam Backup & Replication, and CEF lines; events more than 2 days old. ', ''), if(contains(coalesce(steps('vendors').on_vendors.nativeVendors, parse('[]')), 'cisco-umbrella'), 'Cisco Umbrella (web, DNS, firewall): lines that are not web, DNS or cloud firewall CSV. ', ''), 'Every source not selected here is not stored either.')]"
                 }
               },
               {
@@ -2173,7 +2212,8 @@
       "customTableRetentionDays": "[if(equals(basics('depth'), 'all'), steps('collection').on_collection.customTableRetentionDays, 0)]",
       "enableDcrErrorLogs": "[if(equals(basics('depth'), 'all'), steps('collection').on_collection.enableDcrErrorLogs, bool('true'))]",
       "enableAsim": "[steps('asim').on_asim.enableAsim]",
-      "excludeAsimFromAbstractTable": "[steps('collection').on_collection.excludeAsimFromAbstractTable]",
+      "excludeAsimFromAbstractTable": "[equals(steps('collection').on_collection.fallbackTable, 'whenNeeded')]",
+      "fallbackTable": "[steps('collection').on_collection.fallbackTable]",
       "nativeVendors": "[coalesce(steps('vendors').on_vendors.nativeVendors, parse('[]'))]",
       "excludeNativeVendorsFromAsim": "[if(equals(basics('depth'), 'all'), steps('vendors').on_vendors.excludeNativeVendorsFromAsim, bool('true'))]",
       "laneFamilies": "[coalesce(steps('vendors').on_vendors.laneFamilies, parse('[]'))]",

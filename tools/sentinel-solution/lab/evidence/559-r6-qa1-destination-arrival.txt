@@ -1,0 +1,34 @@
+# abstract-sentinel round 6, QA1 plan row 5: destination arrival on QA1 (IXu3wzoGTW), 2026-12-05
+# path: my HTTP collector Ca4YvrS5P7OVH3vmQJtRM -> route 6Aq6AzlUbR -> destination plIXFzxKoenV2GpUJ539J (set active 22:33)
+#   -> Sentinel workspace abs-r6-az-qa1-ws (group abs-r6-az-qa1-12051751), table AbstractEventLogs_CL
+# sent: 5 of 5 events tagged r6qa1arrival223456, accepted by the collector at 22:34:59Z (token in the URL)
+# measured: 5 rows at 22:37:18Z (first poll that saw them; polls at 22:35:10Z and 22:36:14Z saw 0); First 22:34:58.754Z, Last 22:34:59.906Z
+# the collector has no parser, so the event lands whole in event.original; empty columns are left out of the sample row
+$ TENANT=qa1 destination_arrival.py count abs-r6-az-qa1-12051751 abs-r6-az-qa1-ws r6qa1arrival223456 <out.json>
+{
+ "measured_utc": "2026-12-05T22:37:18.208974+00:00",
+ "marker": "r6qa1arrival223456",
+ "rows": [
+  {
+   "First": "2026-12-05T22:34:58.754Z",
+   "Last": "2026-12-05T22:34:59.906Z",
+   "Rows": "5",
+   "TableName": "PrimaryResult"
+  }
+ ],
+ "sample_row": [
+  {
+   "TableName": "PrimaryResult",
+   "TenantId": "<workspace id redacted>",
+   "TimeGenerated": "2026-12-05T22:34:58.754Z",
+   "Type": "AbstractEventLogs_CL",
+   "acs_id": "01m945h9a28n68kft83ke7rmf8",
+   "acs_type": "event",
+   "aggregation_count": "1",
+   "data_stream": "{\"dataset\":\"abstract-sentinel-r6 arrival collector (qa1)\",\"namespace\":\"default.http_collector.1_0_0\"}",
+   "event": "{\"original\":\"{\\\"message\\\": \\\"r6qa1arrival223456 synthetic event 1 of 5\\\", \\\"marker\\\": \\\"r6qa1arrival223456\\\", \\\"severity\\\": \\\"low\\\", \\\"product\\\": \\\"abstract-sentinel-r6\\\", \\\"@timestamp\\\": \\\"2026-12-05T22:34:58.262611+00:00\\\"}\"}",
+   "ingested_time": "2026-12-05T22:34:58.754Z",
+   "timestamp": "2026-12-05T22:34:58.754Z"
+  }
+ ]
+}
