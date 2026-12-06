@@ -100,8 +100,9 @@ def cli_facts() -> dict:
                                                 "the section action check").group(1)))
     sec_names = re.findall(r"'(\w+)'", _need(r"\{ \$_ -in ('identity'[^}]*?) \} \{\s*\$sec = \$P.Command", t, "the section list").group(1))
     code_actions = {s: set(generic) for s in sec_names}
-    code_actions["playbooks"].add("test")
-    code_actions["abstract"].add("fields")
+    # Section actions handled before the generic check: if ($sec -eq 'playbooks' -and $act -eq 'test') ...
+    for sec, act in re.findall(r"if \(\$sec -eq '(\w+)' -and \$act -eq '([\w-]+)'\)", t):
+        code_actions.setdefault(sec, set()).add(act)
     code_actions["discovery"] |= set(re.findall(r"'(\w+)'", _need(r"\$act -in ('inventory'[^)]*?)\) \{ return \(Invoke-AbsItem", t,
                                                                   "the discovery run actions").group(1)))
     code_actions["setup"] = set(re.findall(r"'(\w+)'", _need(r"function Invoke-AbsSetup.*?ValidateSet\(([^)]*)\)", t, "setup's actions").group(1)))
