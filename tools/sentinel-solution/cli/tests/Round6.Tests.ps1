@@ -983,3 +983,18 @@ Describe 'removing the abstract-destination piece deletes the Abstract configura
         }
     }
 }
+
+Describe 'removing the API key secret says why when Key Vault refuses (evidence 587)' {
+    BeforeEach { New-TestState }
+    It 'names the 403 and the role it needs, and that the secret is still there' {
+        InModuleScope AbstractSentinel {
+            $script:S.Settings.keyVault.name = 'kv1'; $script:S.Settings.resourceGroup = 'rg'
+            Mock Get-AbsKeyStatus { [pscustomobject]@{ State = 'installed' } }
+            Mock Confirm-AbsChange { $true }
+            Mock Invoke-AbsRest { if ($Path -like 'https://kv1.vault.azure.net/*') { [pscustomobject]@{ Status = 403; Text = 'Forbidden' } } else { [pscustomobject]@{ Status = 405; Text = '' } } }
+            Mock Write-AbsFail { }
+            Remove-AbsKey | Should -BeFalse
+            Should -Invoke Write-AbsFail -ParameterFilter { $Text -match '403' -and $Text -match 'Key Vault Secrets Officer' -and $Text -match 'still' } -Times 1 -Exactly
+        }
+    }
+}

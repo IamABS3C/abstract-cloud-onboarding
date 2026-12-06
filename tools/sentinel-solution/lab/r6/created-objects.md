@@ -79,6 +79,14 @@ the ACME test bed and what it holds are KEPT (see README.md).
 | 2026-12-06 03:52:29 | Azure lab subscription | 3 synthetic Abstract finding rows (marker abs-r6-row4-5f769669, insight 7UC6Ef8Pc9) into abs-r6-cli-acme2-ws through abstract-dcr; read back 3 in ASimAlertEventLogs at 03:57:31Z | posted (data in the scratch workspace) |
 | 2026-12-06 05:41 | Azure lab subscription | switched on in abs-r6-cli-acme2-ws only (Matt's approval relayed): analytics rule Abstract Security - Finding (39247486-...), automation rules Run ASTRO Verdict and Tune at source | changed |
 | 2026-12-06 05:44:45 | Azure lab subscription | automation rule Abstract Security - Label Abstract incidents (d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f), on, in abs-r6-cli-acme2-ws: the full template's own definition put with az rest (the content item would have switched rule-finding back off mid row 4); to see it label the row 4 incident | created |
+| 2026-12-06 06:14:04 | Azure lab subscription | 3 fresh synthetic finding rows (marker abs-r6-row4-482e9d7d, insight 7UC6Ef8Pc9) into abs-r6-cli-acme2-ws | posted |
+| 2026-12-06 06:14:24-32 | Azure lab subscription | rule-finding switched off and on to force its run (the incident was forced, not waited for) | changed |
+| 2026-12-06 06:15:42 | Azure lab subscription | Sentinel incident 1 (3fb83a93-f631-4ce4-85c0-fc88040e770c), raised by rule-finding; closed once at 06:16:55 as FalsePositive (evidence 585) | created, closed, kept in the workspace |
+| 2026-12-06 06:15:50 | ACME (k5ZkaL1zrx) | one ASTRO verdict workflow run for insight 7UC6Ef8Pc9, started by the Abstract-Verdict playbook (Start_verdict_workflow); no other ACME write by Verdict or Tune; ACME tuning filters 6 before and after (Tune found no SrcIpAddr) | ran |
+| 2026-12-06 06:18-06:19 | Azure lab subscription | a2-cleanup (evidence 587): the two automation rules and the automation grant (role assignment 184fce7f-e11f-4dd1-b573-cbfb6b7a4371), the three playbooks and the API connector, by the tool's own playbooks remove | deleted |
+| 2026-12-06 06:19 | Azure lab subscription | the ACME key secret abstract-api-key in abs6cli81703f: abstract remove --items abstract-key refused, HTTP 403 (my user has no data-plane role on the vault; no role was granted). The secret stays in that scratch vault | NOT removed |
+| 2026-12-06 06:21:02 | Azure lab subscription | role assignment e5cbae72-0aa9-4223-84c1-1aba2eff0ccc (my lab user, Monitoring Metrics Publisher on abstract-dcr) deleted; read back absent | deleted |
+| 2026-12-06 06:21 | Azure lab subscription | switched off in abs-r6-cli-acme2-ws: rule-finding (39247486-...) and the Label automation rule (d3e4f5a6-...); both left in place, off | changed |
 
 ## On this Mac, outside the repo (to delete by hand)
 

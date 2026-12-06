@@ -46,14 +46,16 @@
   "needle": "Created destination FMHmoMEX35McnpV81bTwG and read it back"
  },
  "autorule:Abstract Security - Run ASTRO Verdict on Abstract incidents": {
-  "status": "PENDING DECISION",
-  "how": "PENDING DECISION: installed and read back 2 of 2, off by design (evidence 522). Firing it needs an enabled hourly Abstract analytics rule to raise an incident and the automation rule turned on outside the tool; put to the coordinator",
-  "evidence": "522"
+  "status": "PASS",
+  "how": "fired by the automation rule on incident 1 (raised by rule-finding, its run FORCED by switching the rule off and on at 06:14Z): Abstract-Verdict started 8 s after creation, trigger Microsoft_Sentinel_incident, Succeeded, commented the ACME verdict (True-Positive Malicious, 85%) and labelled it",
+  "evidence": "585",
+  "needle": "Abstract-Verdict run 08584050691347274397586035992CU00"
  },
  "autorule:Abstract Security - Tune at source on closed Abstract incidents": {
-  "status": "PENDING DECISION",
-  "how": "PENDING DECISION: installed and read back 2 of 2, off by design (evidence 522). Firing it needs an enabled hourly Abstract analytics rule to raise an incident and the automation rule turned on outside the tool; each firing also creates an ACME tuning filter, beyond Matt's 'rerun once'; put to the coordinator",
-  "evidence": "522"
+  "status": "PASS",
+  "how": "fired once by the automation rule when incident 1 was closed as FalsePositive: Abstract-Tune-At-Source Succeeded 3 s later and commented that the incident carries no SrcIpAddr, so no ACME tuning filter was made (6 before, 6 after). Finding: the Finding rule maps DvcIpAddr, not SrcIpAddr",
+  "evidence": "585",
+  "needle": "Abstract-Tune-At-Source run 08584050690665748100468818383CU48"
  },
  "arm:keyVaultMode=Create": {
   "status": "NOT RUN",
@@ -82,5 +84,11 @@
   "how": "discovery remove refused the row 1 scratch group because it holds no Discovery identity (the command deletes a whole group, so it guards against any other); the delete path itself was exercised only by the round's earlier discovery remove (record line 22)",
   "evidence": "558",
   "needle": "is not a Discovery group (it has no abstract-sentinel-discovery identity): discovery remove deletes the whole group, so it refuses this one."
+ },
+ "autorule:Abstract Security - Label Abstract incidents": {
+  "status": "PASS",
+  "how": "the full template's own definition, put with az rest (the content item install would have switched rule-finding off mid row 4): incident 1 carried the label 'Abstract Security' at creation",
+  "evidence": "585",
+  "needle": "label \"Abstract Security\" (labelType User) at creation"
  }
 }
