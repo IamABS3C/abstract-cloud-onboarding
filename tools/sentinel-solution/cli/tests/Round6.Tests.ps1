@@ -872,3 +872,33 @@ Describe 'api-connector owns its DCR; the shared DCE and the tables stay with re
         InModuleScope AbstractSentinel { (Get-Command Remove-AbsTables).Definition | Should -Match 'AbstractMttx_CL' }
     }
 }
+
+Describe 'intake remove keeps the endpoint while vendor or family rules still use it (evidence 573)' {
+    BeforeEach { New-TestState }
+    It 'deletes the rule but keeps the DCE another rule is associated with, and succeeds' {
+        InModuleScope AbstractSentinel {
+            $script:S.Settings.resourceGroup = 'rg'
+            $p = '/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers'
+            $dcr = "$p/Microsoft.Insights/dataCollectionRules/abstract-dcr"; $dce = "$p/Microsoft.Insights/dataCollectionEndpoints/abstract-dce"
+            $item = [pscustomobject]@{ id = 'intake'; label = 'Data collection'; section = 'intake'; deployment = 'abstract-sentinel-intake'; kind = 'template'
+                own = @([pscustomobject]@{ type = 'Microsoft.Insights/dataCollectionRules' }, [pscustomobject]@{ type = 'Microsoft.Insights/dataCollectionEndpoints' }) }
+            $dep = [pscustomobject]@{ properties = [pscustomobject]@{ outputResources = @([pscustomobject]@{ id = $dcr }, [pscustomobject]@{ id = $dce }) } }
+            Mock Connect-AbsAzure { }
+            Mock Get-AbsTemplateStatus { [pscustomobject]@{ State = 'installed'; Deployment = $dep } }
+            Mock Get-AbsArm {
+                if ($Path -like '*providers/Microsoft.Insights/dataCollectionRules?*') {
+                    return [pscustomobject]@{ value = @([pscustomobject]@{ id = $dcr; properties = [pscustomobject]@{ dataCollectionEndpointId = $dce } },
+                            [pscustomobject]@{ id = "$p/Microsoft.Insights/dataCollectionRules/abstract-dcr-okta"; name = 'abstract-dcr-okta'; properties = [pscustomobject]@{ dataCollectionEndpointId = $dce } }) }
+                }
+                [pscustomobject]@{ id = 'x' }
+            }
+            Mock Confirm-AbsChange { $true }
+            Mock Get-AbsDeploymentPath { '/dep' }
+            Mock Invoke-AbsRest { [pscustomobject]@{ Status = 200; Text = '' } }
+            Remove-AbsTemplateItem $item | Should -BeTrue
+            Should -Invoke Invoke-AbsRest -ParameterFilter { $Method -eq 'DELETE' -and $Path -like '*dataCollectionEndpoints*' } -Times 0 -Exactly
+            Should -Invoke Invoke-AbsRest -ParameterFilter { $Method -eq 'DELETE' -and $Path -like '*dataCollectionRules/abstract-dcr?*' } -Times 1 -Exactly
+            Should -Invoke Invoke-AbsRest -ParameterFilter { $Method -eq 'DELETE' -and $Path -eq '/dep' } -Times 0 -Exactly
+        }
+    }
+}

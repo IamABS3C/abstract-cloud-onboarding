@@ -2340,8 +2340,25 @@ function Remove-AbsTemplateItem {
     $own = Select-AbsOwned $Item $ids
     $present = @($own | Where-Object { Get-AbsArm "$_`?api-version=$(Get-AbsApiVersion (Get-AbsResourceType $_))" })
     $shared = @($ids | Where-Object { $_ -notin $own -and (Get-AbsResourceType $_) -ne 'Microsoft.Resources/deployments' })
+    # An endpoint another rule still uses cannot be deleted (Azure: ExistingAssociationsPreventDelete), so it is kept, named
+    # with the rules that hold it, until they go (round 6, evidence 573: intake remove before the vendor and family rules).
+    $keptOwn = $false
+    $dces = @($present | Where-Object { (Get-AbsResourceType $_) -eq 'Microsoft.Insights/dataCollectionEndpoints' })
+    if ($dces.Count) {
+        $rules = @((Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Insights/dataCollectionRules?api-version=$(Get-AbsApiVersion 'Microsoft.Insights/dataCollectionRules')").value)
+        foreach ($e in $dces) {
+            $users = @($rules | Where-Object { $_.id -notin $present -and [string]$_.properties.dataCollectionEndpointId -eq $e } | ForEach-Object { ($_.id -split '/')[-1] })
+            if ($users.Count) {
+                $keptOwn = $true
+                $present = @($present | Where-Object { $_ -ne $e })
+                $shared += $e
+                Write-AbsInfo "Keeping $(($e -split '/')[-1]): still used by $($users -join ', '). Remove those items first, then this one again to delete it."
+            }
+        }
+    }
     $lines = @($present | ForEach-Object { 'Delete  ' + ($_ -replace '^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/', '') })
-    $lines += "Delete  the deployment record $($Item.deployment) (the history entry, not a resource)"
+    if (-not $keptOwn) { $lines += "Delete  the deployment record $($Item.deployment) (the history entry, not a resource)" }
+    else { $lines += "Keep    the deployment record $($Item.deployment): a later remove finds the kept endpoint through it" }
     if ($shared) { $lines += @($shared | ForEach-Object { 'Keep    ' + ($_ -replace '^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/', '') + '  (shared, or data)' }) }
     Show-AbsPlan $lines "Preview: removing $($Item.label)"
     if ($present.Count) { Write-AbsCheck 'Any change made to these items in Azure (an edited query, tuning, a renamed workbook) is lost with them.' }
@@ -2359,8 +2376,10 @@ function Remove-AbsTemplateItem {
         if (@($k | Where-Object { $_ -in $present }).Count) { Set-AbsKept $st.Name @($k | Where-Object { $_ -notin $present }) }
     }
     $script:S.InMemory.Remove('stack-cache') | Out-Null
-    $d = Invoke-AbsRest -Method DELETE -Path (Get-AbsDeploymentPath $Item) -Wait
-    if ($d.Status -lt 300) { Add-AbsRemoved 'deployment' $Item.deployment }
+    if (-not $keptOwn) {
+        $d = Invoke-AbsRest -Method DELETE -Path (Get-AbsDeploymentPath $Item) -Wait
+        if ($d.Status -lt 300) { Add-AbsRemoved 'deployment' $Item.deployment }
+    }
     $res = if ($failed) { 'failed' } else { 'changed' }
     Add-AbsStep $Item.section $Item.id 'remove' $res "$($present.Count - $failed) of $($present.Count) deleted"
     if (-not $failed) { Write-AbsOk "Removed $($Item.label): $($present.Count) resource(s)" }
