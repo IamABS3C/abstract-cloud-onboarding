@@ -264,6 +264,15 @@ a2-finding)
   # call; a what-if first as a read-only check of the same path.
   step "$(n 0)" acme2-finding-retry -- "deploy --items rule-finding --what-if" "deploy --items rule-finding --yes"
   ;;
+a2-finding-once)
+  step "$(n 0)" acme2-finding-once -- "deploy --items rule-finding --yes"
+  ;;
+a2-piece2)
+  # Ship-blocker proof: a throwaway inactive piece destination, then the tool's own remove must delete its Abstract configuration.
+  step "$(n 0)" acme2-piece-remove-proof -- \
+    "abstract install --items abstract-destination --param abstract-destination.destinationName=abs-r6-armdest-piece2 --param abstract-destination.abstractDestinationActive=false --yes" \
+    "KEY:abstract remove --items abstract-destination --yes"
+  ;;
 a2-repro)
   # The delete paths of round 6's defects, on live state: each must list what it removed in its run record.
   step "$(n 0)" acme2-remove-paths -- \

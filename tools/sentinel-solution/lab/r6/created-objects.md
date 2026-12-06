@@ -74,6 +74,8 @@ the ACME test bed and what it holds are KEPT (see README.md).
 | 2026-12-06 03:08 | Azure lab subscription | the piece's identity, script and two vault role grants, by abstract remove --items abstract-destination (evidence 578) | deleted |
 | 2026-12-06 03:09 | ACME (k5ZkaL1zrx) | g5MK8zvw2jifjjqAu3hTY: one DELETE (200), read back 404. The tool's remove of the piece leaves the Abstract configuration (a gap) | deleted |
 | 2026-12-06 03:11:27 | Azure lab subscription | role assignment e5cbae72-0aa9-4223-84c1-1aba2eff0ccc: Monitoring Metrics Publisher for my lab user on abs-r6-cli-acme2-12060229/abstract-dcr only (row 4 synthetic finding rows; Matt's approval relayed 2026-12-06) | created, to remove in clean-up |
+| 2026-12-06 03:4x | ACME / Azure | throwaway destination abs-r6-armdest-piece2 n97SuyOZMl0P8GV9JLYBc (inactive) and the piece's identity and script (evidence 583) | created |
+| 2026-12-06 03:5x | ACME / Azure | the same, by the tool's own abstract remove --items abstract-destination (the fix): the Abstract configuration by its recorded id, read back 404 at 03:51:13Z, and the Azure side | deleted |
 
 ## On this Mac, outside the repo (to delete by hand)
 

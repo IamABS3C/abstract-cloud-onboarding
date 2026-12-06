@@ -185,6 +185,8 @@ function Install-AbsTemplateItem {
     $secs = [int]((Get-Date) - $started).TotalSeconds
     if ($r.State -ne 'Succeeded') {
         Write-AbsFail "The deployment failed after $secs s: $($r.Error)"
+        $hint = Get-AbsDeployFailureHint "$(Get-AbsRgPath)/providers/Microsoft.Resources/deployments/$($Item.deployment)"
+        if ($hint) { Write-AbsCheck $hint }
         Write-AbsInfo "In the portal: $($s.resourceGroup), Deployments, $($Item.deployment). Fix what it names and run update."
         Add-AbsStep $Item.section $Item.id $Action 'failed' $r.Error
         return $false
@@ -236,6 +238,20 @@ function Select-AbsOwned {
     $order = @($script:S.Manifest.deleteOrder)
     return , @($keep | Select-Object -Unique | Sort-Object { $i = [array]::IndexOf($order, (Get-AbsResourceType $_)); if ($i -lt 0) { 99 } else { $i } })
 }
+function Get-AbsDeployFailureHint {
+    # Plain words for a failed deployment whose reason only its operations carry. Sentinel refuses to re-create an analytics
+    # rule (or other content) whose id was deleted a short while ago: a remove followed by a reinstall hits it (round 6,
+    # evidence 579-581).
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([string]$DeploymentId)
+    $ops = Get-AbsArm "$DeploymentId/operations?api-version=2021-04-01"
+    $msgs = @(@(Get-AbsList $ops) | Where-Object { $_.properties.provisioningState -eq 'Failed' } | ForEach-Object { [string]($_.properties.statusMessage | ConvertTo-Json -Depth 10 -Compress) })
+    if ($msgs -match 'was recently deleted') {
+        return 'Microsoft Sentinel still holds the id of a rule that was removed a short while ago and will not re-create it yet. Nothing is wrong with the setup: wait, then run the same command again (a rerun changes nothing that already succeeded).'
+    }
+    return ''
+}
 function Remove-AbsTemplateItem {
     [CmdletBinding()]
     param([object]$Item)
@@ -269,6 +285,21 @@ function Remove-AbsTemplateItem {
     if (-not $keptOwn) { $lines += "Delete  the deployment record $($Item.deployment) (the history entry, not a resource)" }
     else { $lines += "Keep    the deployment record $($Item.deployment): a later remove finds the kept endpoint through it" }
     if ($shared) { $lines += @($shared | ForEach-Object { 'Keep    ' + ($_ -replace '^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/', '') + '  (shared, or data)' }) }
+    # Abstract destinations the deployment itself created (its destinations output, action created) go with it, each by the id
+    # it recorded and only while that configuration still has the recorded name; one it only updated was there before and
+    # stays (round 6, evidence 578: the piece's remove left its destination in Abstract).
+    $absDel = @()
+    $o = if ($st.Deployment -and $st.Deployment.properties.PSObject.Properties['outputs']) { $st.Deployment.properties.outputs } else { $null }
+    if ($o -and $o.PSObject.Properties['destinations']) {
+        foreach ($d in @($o.destinations.value)) {
+            if (-not $d.configurationId) { continue }
+            if ($d.action -ne 'created') { $lines += "Keep    Abstract destination '$($d.name)' ($($d.configurationId)): this deployment updated it, it did not create it"; continue }
+            $g = Invoke-AbsAbstract GET "/v2/configurations/$($d.configurationId)"
+            if ($g.Status -eq 404) { $lines += "Gone    Abstract destination $($d.configurationId) (already deleted)"; continue }
+            if ($g.Status -ne 200 -or $g.Json.name -ne $d.name) { $lines += "Keep    Abstract destination $($d.configurationId): it no longer reads back as '$($d.name)'"; continue }
+            $absDel += $d; $lines += "Delete  Abstract destination '$($d.name)' ($($d.configurationId)), which this deployment created"
+        }
+    }
     Show-AbsPlan $lines "Preview: removing $($Item.label)"
     if ($present.Count) { Write-AbsCheck 'Any change made to these items in Azure (an edited query, tuning, a renamed workbook) is lost with them.' }
     if (-not (Confirm-AbsChange "delete $($present.Count) resource(s) of $($Item.label)")) { Add-AbsStep $Item.section $Item.id 'remove' 'skipped' 'not confirmed'; return $false }
@@ -278,6 +309,10 @@ function Remove-AbsTemplateItem {
         $r = Invoke-AbsRest -Method DELETE -Path "$id`?api-version=$(Get-AbsApiVersion $t)" -Wait
         if ($r.Status -ge 300 -and $r.Status -ne 404) { $failed++; Write-AbsFail "Could not delete $id ($($r.Status))"; Write-AbsLog $r.Text }
         else { Add-AbsRemoved $t $id }
+    }
+    foreach ($d in $absDel) {
+        $x = Invoke-AbsAbstract DELETE "/v1/configurations/$($d.configurationId)?vendor_account_id=$([uri]::EscapeDataString($script:S.Settings.abstract.vendorAccountId))"
+        if ($x.Status -lt 300 -or $x.Status -eq 404) { Add-AbsRemoved 'abstractDestination' $d.configurationId 'abstract' } else { $failed++; Write-AbsFail "Could not delete Abstract destination $($d.configurationId) ($($x.Status))" }
     }
     # What was deleted is no longer kept by either stack.
     foreach ($st in $script:Stacks.Values) {

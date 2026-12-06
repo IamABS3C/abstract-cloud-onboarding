@@ -938,3 +938,47 @@ Describe 'an az call cannot hang the run (round 6: a what-if waited 15 minutes w
     }
     AfterEach { InModuleScope AbstractSentinel { $script:AzExe = 'az' } }
 }
+
+Describe 'a reinstall soon after a remove says why Sentinel refused the rule (evidence 579, 580, 581)' {
+    BeforeEach { New-TestState }
+    It 'reads the failed operation and explains the recently deleted rule id in plain words' {
+        InModuleScope AbstractSentinel {
+            Mock Get-AbsArm { [pscustomobject]@{ value = @([pscustomobject]@{ properties = [pscustomobject]@{ provisioningState = 'Failed'
+                                statusMessage = [pscustomobject]@{ error = [pscustomobject]@{ code = 'Conflict'; message = "The rule with id '39247486-937c-5d06-bb48-49211a154781' was recently deleted. You need to allow some time before re-using the same id. Please try again later." } } } }) } }
+            $h = Get-AbsDeployFailureHint '/subscriptions/0/resourceGroups/rg/providers/Microsoft.Resources/deployments/abstract-piece-rule-finding'
+            $h | Should -Match 'removed a short while ago'
+            $h | Should -Match 'run the same command again'
+        }
+    }
+    It 'says nothing extra for other failures' {
+        InModuleScope AbstractSentinel {
+            Mock Get-AbsArm { [pscustomobject]@{ value = @([pscustomobject]@{ properties = [pscustomobject]@{ provisioningState = 'Failed'; statusMessage = [pscustomobject]@{ error = [pscustomobject]@{ code = 'BadRequest'; message = 'other' } } } }) } }
+            Get-AbsDeployFailureHint '/x' | Should -BeNullOrEmpty
+        }
+    }
+}
+
+Describe 'removing the abstract-destination piece deletes the Abstract configuration its deployment created (evidence 578)' {
+    BeforeEach { New-TestState }
+    It 'deletes a created configuration by its recorded id and keeps one it only updated' {
+        InModuleScope AbstractSentinel {
+            $script:S.Settings.resourceGroup = 'rg'; $script:S.Settings.abstract.vendorAccountId = 'va'
+            $dep = [pscustomobject]@{ properties = [pscustomobject]@{ outputResources = @()
+                    outputs = [pscustomobject]@{ destinations = [pscustomobject]@{ value = @(
+                                [pscustomobject]@{ action = 'created'; configurationId = 'newId'; name = 'abs-r6-armdest-piece' },
+                                [pscustomobject]@{ action = 'updated'; configurationId = 'oldId'; name = 'someone-elses' }) } } } }
+            $item = Get-AbsItem -Id 'abstract-destination'
+            Mock Connect-AbsAzure { }
+            Mock Get-AbsTemplateStatus { [pscustomobject]@{ State = 'installed'; Deployment = $dep } }
+            Mock Get-AbsStackHeld { @() }
+            Mock Get-AbsArm { $null }
+            Mock Confirm-AbsChange { $true }
+            Mock Get-AbsDeploymentPath { '/dep' }
+            Mock Invoke-AbsRest { [pscustomobject]@{ Status = 200; Text = '' } }
+            Mock Invoke-AbsAbstract { if ($Method -eq 'GET') { [pscustomobject]@{ Status = 200; Json = [pscustomobject]@{ name = 'abs-r6-armdest-piece' } } } else { [pscustomobject]@{ Status = 200 } } }
+            Remove-AbsTemplateItem $item | Should -BeTrue
+            Should -Invoke Invoke-AbsAbstract -ParameterFilter { $Method -eq 'DELETE' -and $Path -like '/v1/configurations/newId*' } -Times 1 -Exactly
+            Should -Invoke Invoke-AbsAbstract -ParameterFilter { $Path -like '*oldId*' } -Times 0 -Exactly
+        }
+    }
+}
