@@ -28,6 +28,8 @@ Measured facts the design rests on (2026-12-05, evidence 350-353):
 - /v3/pipelines/metrics/ needs pipeline ids (no id returns {}), so per-pipeline in/out cannot be polled by one call;
   /v1/dashboard/metrics returns the tenant-wide hourly series as flat arrays, which a poller can take.
 """
+import copy
+
 
 DEF_ID = "AbstractSecurityApi"
 CONN_ID = "AbstractSecurityApiConnections"
@@ -182,6 +184,29 @@ def _table(name, cols):
 
 
 TABLES = [_table(n, c) for n, c in COLUMNS.items()]
+
+
+def deployable(package_resources=None):
+    """The DCR and the tables as top-level resources of the package (the mainTemplate copies are never deployed)."""
+    tables = []
+    for t in TABLES:
+        x = copy.deepcopy(t)
+        x["name"] = f"[concat(parameters('workspace'), '/{t['name']}')]"
+        x.pop("kind", None)
+        tables.append(x)
+    # The DCR names a data collection endpoint called after the workspace, the CCF convention ("Only one DCE is created
+    # per log analytics workspace DCR deployment. Every DCR deployed for a Microsoft Sentinel workspace uses the same
+    # DCE", learn.microsoft.com/azure/sentinel/create-codeless-connector). Nothing else creates it: measured 2026-12-06,
+    # the DCR is refused with InvalidEndpoint on a Sentinel workspace without it (lab evidence 603). So this package
+    # makes it, public, in the workspace's region; a workspace that already has one keeps it under the same name.
+    dce = {"type": "Microsoft.Insights/dataCollectionEndpoints", "apiVersion": "2022-06-01",
+           "name": "[parameters('workspace')]", "location": "[parameters('workspace-location')]",
+           "properties": {"networkAcls": {"publicNetworkAccess": "Enabled"}}}
+    dcr = copy.deepcopy(DCR)
+    dcr.pop("kind", None)
+    dcr["dependsOn"] = ([f"[resourceId('Microsoft.OperationalInsights/workspaces/tables', parameters('workspace'), '{t['name']}')]"
+                         for t in TABLES] + ["[resourceId('Microsoft.Insights/dataCollectionEndpoints', parameters('workspace'))]"])
+    return tables + [dce, dcr]
 
 # ------------------------------------------------------------------------------------------------------- pollers
 REQUESTS = {
