@@ -298,6 +298,18 @@ a2-matrix)
     "intake install --items solution --what-if --choice dataplane-content" \
     "intake install --items intake --what-if --lake-table AbstractLake_CL --lake-categories network,web,file,process,authentication,configuration,iam,session"
   ;;
+a2-restore)
+  # Put back what a2-cleanup removed (Matt did not want the setup removed): the tool's own installs, as in row 4.
+  step "$(n 0)" acme2-restore -- \
+    "playbooks install --items playbook-connector,playbook-enrich,playbook-verdict,playbook-tune --yes" \
+    "playbooks install --items automation-grant --yes" \
+    "playbooks install --items automation-rules --yes" \
+    "KEY:abstract status --items abstract-key" \
+    "playbooks status"
+  ;;
+a2-enrich)
+  step "$(n 0)" acme2-enrich-proof -- "KEY:playbooks test --playbook Abstract-Enrich-Incident --yes"
+  ;;
 a2-repro)
   # The delete paths of round 6's defects, on live state: each must list what it removed in its run record.
   step "$(n 0)" acme2-remove-paths -- \
@@ -308,6 +320,8 @@ a2-repro)
     "status --items intake,content,vendor-okta,family-csl"
   ;;
 a2-cleanup)
+  # DO NOT RUN: Matt does not want this setup removed (2026-12-06); what it removed was restored by a2-restore.
+  echo 'a2-cleanup is retired: the acme2 setup is kept'; exit 2
   # Kept to validate and show (Matt, 2026-12-06): the ARM destinations abs-r6-armdest-active, abs-r6-armdest-active-csl and
   # abs-r6-armdest-inactive, with the group, the workspace, the DCRs and the app (and its client secret) they point at. So
   # no identity remove, no workspace remove and no intake remove here. Removed with the tool's own commands: the playbooks

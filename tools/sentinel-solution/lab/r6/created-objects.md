@@ -87,6 +87,10 @@ the ACME test bed and what it holds are KEPT (see README.md).
 | 2026-12-06 06:19 | Azure lab subscription | the ACME key secret abstract-api-key in abs6cli81703f: abstract remove --items abstract-key refused, HTTP 403 (my user has no data-plane role on the vault; no role was granted). The secret stays in that scratch vault | NOT removed |
 | 2026-12-06 06:21:02 | Azure lab subscription | role assignment e5cbae72-0aa9-4223-84c1-1aba2eff0ccc (my lab user, Monitoring Metrics Publisher on abstract-dcr) deleted; read back absent | deleted |
 | 2026-12-06 06:21 | Azure lab subscription | switched off in abs-r6-cli-acme2-ws: rule-finding (39247486-...) and the Label automation rule (d3e4f5a6-...); both left in place, off | changed |
+| 2026-12-06 06:5x | Azure lab subscription | RESTORED by the tool's own installs (evidence 588; Matt did not want the setup removed, a2-cleanup went against that): playbook connector and the three playbooks with their connections and role grants, the automation grant, the Verdict and Tune automation rules | created again, KEPT |
+| 2026-12-06 06:57:08 | Azure lab subscription | switched on again: rule-finding, the Label rule and the Verdict and Tune automation rules (the state at the time of the test) | changed, KEPT on |
+| 2026-12-06 06:58:02 | Azure lab subscription / ACME | incident 2 raised by rule-finding on enable (rows of 06:14Z still in its lookback); Verdict ran on it at 06:58:09 (a second ASTRO verdict run on ACME for 7UC6Ef8Pc9). Left open; Tune not fired | created, kept |
+| 2026-12-06 06:58:51 | Azure lab subscription / ACME | playbooks test --playbook Abstract-Enrich-Incident (evidence 589): test incident 3, Enrich Succeeded (Search_Abstract_events read ACME), the tool closed its test incident; Tune did not run (0 runs), ACME tuning filters still 6 | created, closed |
 
 ## On this Mac, outside the repo (to delete by hand)
 
@@ -142,5 +146,7 @@ Rollback copy of the list before any change: [evidence 566](../evidence/566-r6-a
 | ACME k5ZkaL1zrx | 0gANruH7CT8a8Dy0nxlXR | abs-r6-armdest-active-csl | yes | abstract-dcr-csl (dcr-96219c1cd13c4f2b9b8b7f444c7858a2), same workspace | route CEF events to it: CommonSecurityLog shows them |
 | ACME k5ZkaL1zrx | k3qgYmo89yoDW9dPepfug | abs-r6-armdest-inactive | no | abstract-dcr (dcr-962e059727ea4da5ad95c3a73e381b82), same workspace | GET /v2/configurations/k3qgYmo89yoDW9dPepfug: active false, verified at creation (evidence 574, read back 576) |
 | QA1 IXu3wzoGTW | plIXFzxKoenV2GpUJ539J | abstract-sentinel-r6-az-abs-r6-az-qa1-12051751 | yes | the rule of group abs-r6-az-qa1-12051751, workspace abs-r6-az-qa1-ws; fed by collector Ca4YvrS5P7OVH3vmQJtRM through route 6Aq6AzlUbR | post one event to the collector, then AbstractEventLogs_CL in abs-r6-az-qa1-ws shows it (proven, evidence 559) |
+
+Also kept in abs-r6-cli-acme2-ws, on and working (restored 06:5x, evidence 588, proven by one Enrich run, 589): playbooks Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source with their connector, connections and role grants; the automation grant; automation rules Run ASTRO Verdict, Tune at source and Label Abstract incidents (all on); analytics rule Abstract Security - Finding (on); the ACME key abstract-api-key in abs6cli81703f (never removed); incidents 1 (closed), 2 (open) and 3 (closed test).
 
 The Azure side kept with them: group abs-r6-cli-acme2-12060229 (workspace, endpoint, both rules, tables, the app abs-r6-cli-acme2-app and its client secret in abs6cli81703f, which the ACME destinations sign in with) and group abs-r6-az-qa1-12051751 with abs-r6-az-qa1-app. Removing either app or its secret breaks its destinations.

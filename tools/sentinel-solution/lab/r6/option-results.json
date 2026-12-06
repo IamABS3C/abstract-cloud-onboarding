@@ -361,7 +361,7 @@
  "cmd:abstract status": {
   "status": "PASS",
   "how": "abstract status",
-  "evidence": "521,540,549,557,558,577,578"
+  "evidence": "521,540,549,557,558,577,578,588"
  },
  "cmd:abstract update": {
   "status": "PASS",
@@ -541,7 +541,7 @@
  "cmd:playbooks install": {
   "status": "PASS",
   "how": "playbooks install --items keyvault --yes",
-  "evidence": "520,522,530,541,550,556,568,579"
+  "evidence": "520,522,530,541,550,556,568,579,588"
  },
  "cmd:playbooks remove": {
   "status": "PASS",
@@ -551,12 +551,12 @@
  "cmd:playbooks status": {
   "status": "PASS",
   "how": "playbooks status",
-  "evidence": "522,540,550,579"
+  "evidence": "522,540,550,579,588"
  },
  "cmd:playbooks test": {
   "status": "PASS",
   "how": "playbooks test --playbook Abstract-Enrich-Incident --yes",
-  "evidence": "523,553"
+  "evidence": "523,553,589"
  },
  "cmd:playbooks update": {
   "status": "PASS",
@@ -701,7 +701,7 @@
  "engine:cli": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,540,541,552,553,554,556,557,558,568,572,573,577,578,579,580,582,583,584,586,587"
+  "evidence": "520,521,522,523,524,540,541,552,553,554,556,557,558,568,572,573,577,578,579,580,582,583,584,586,587,588,589"
  },
  "flag:--action": {
   "status": "PASS",
@@ -781,7 +781,7 @@
  "flag:--engine": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584,586,587"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584,586,587,588,589"
  },
  "flag:--fallback-table": {
   "status": "PASS",
@@ -831,7 +831,7 @@
  "flag:--items": {
   "status": "PASS",
   "how": "workspace install --items resource-group,workspace,sentinel --yes",
-  "evidence": "520,521,522,524,530,540,541,543,546,547,549,550,552,556,557,558,568,572,573,577,578,579,580,582,583,584,586,587"
+  "evidence": "520,521,522,524,530,540,541,543,546,547,549,550,552,556,557,558,568,572,573,577,578,579,580,582,583,584,586,587,588"
  },
  "flag:--key-days": {
   "status": "PASS",
@@ -881,17 +881,17 @@
  "flag:--no-color": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584,586,587"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584,586,587,588,589"
  },
  "flag:--no-update-check": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584,586,587"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584,586,587,588,589"
  },
  "flag:--non-interactive": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584,586,587"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584,586,587,588,589"
  },
  "flag:--out": {
   "status": "PASS",
@@ -926,7 +926,7 @@
  "flag:--playbook": {
   "status": "PASS",
   "how": "playbooks test --playbook Abstract-Enrich-Incident --yes",
-  "evidence": "523,553"
+  "evidence": "523,553,589"
  },
  "flag:--playbooks": {
   "status": "PASS",
@@ -946,7 +946,7 @@
  "flag:--report-dir": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584,586,587"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584,586,587,588,589"
  },
  "flag:--resource-group": {
   "status": "PASS",
@@ -961,7 +961,7 @@
  "flag:--settings": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584,586,587"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584,586,587,588,589"
  },
  "flag:--src-ip": {
   "status": "PASS",
@@ -1046,7 +1046,7 @@
  "flag:--yes": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,543,546,549,550,552,553,554,556,557,558,568,570,572,573,577,578,579,582,583,584,587"
+  "evidence": "520,521,522,523,524,530,540,541,543,546,549,550,552,553,554,556,557,558,568,570,572,573,577,578,579,582,583,584,587,588,589"
  },
  "group:abstract": {
   "status": "PASS",
@@ -1116,7 +1116,7 @@
  "item:abstract-key": {
   "status": "PASS",
   "how": "abstract install --items abstract-key --yes",
-  "evidence": "521,541,549,568,587"
+  "evidence": "521,541,549,568,587,588"
  },
  "item:abstract-key-new": {
   "status": "PASS",
@@ -1141,12 +1141,12 @@
  "item:automation-grant": {
   "status": "PASS",
   "how": "playbooks install --items automation-grant --yes",
-  "evidence": "522,541,550,579,587"
+  "evidence": "522,541,550,579,587,588"
  },
  "item:automation-rules": {
   "status": "PASS",
   "how": "playbooks install --items automation-rules --yes",
-  "evidence": "522,541,550,579,587"
+  "evidence": "522,541,550,579,587,588"
  },
  "item:compare": {
   "status": "PASS",
@@ -1321,27 +1321,27 @@
  "item:playbook-connector": {
   "status": "PASS",
   "how": "playbooks install --items playbook-connector,playbook-enrich,playbook-verdict,playbook-tune --yes",
-  "evidence": "522,541,550,579,587"
+  "evidence": "522,541,550,579,587,588"
  },
  "item:playbook-enrich": {
   "status": "PASS",
   "how": "playbooks install --items playbook-connector,playbook-enrich,playbook-verdict,playbook-tune --yes",
-  "evidence": "522,541,550,579,587"
+  "evidence": "522,541,550,579,587,588"
  },
  "item:playbook-test": {
   "status": "PASS",
   "how": "playbooks test --playbook Abstract-Enrich-Incident --yes",
-  "evidence": "523,553"
+  "evidence": "523,553,589"
  },
  "item:playbook-tune": {
   "status": "PASS",
   "how": "playbooks install --items playbook-connector,playbook-enrich,playbook-verdict,playbook-tune --yes",
-  "evidence": "522,541,550,579,587"
+  "evidence": "522,541,550,579,587,588"
  },
  "item:playbook-verdict": {
   "status": "PASS",
   "how": "playbooks install --items playbook-connector,playbook-enrich,playbook-verdict,playbook-tune --yes",
-  "evidence": "522,541,550,579,587"
+  "evidence": "522,541,550,579,587,588"
  },
  "item:resource-group": {
   "status": "PASS",
@@ -1556,6 +1556,6 @@
  "mode:non-interactive": {
   "status": "PASS",
   "how": "settings new --resource-group abs-r6-cli-acme-12051704 --workspace abs-r6-cli-acme-ws --location eastus --key-vault abs6cli6985d6 --vendors okta --vendor-accoun",
-  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584,586,587"
+  "evidence": "520,521,522,523,524,530,540,541,549,550,552,553,554,555,556,557,558,568,572,573,577,578,579,580,582,583,584,586,587,588,589"
  }
 }
