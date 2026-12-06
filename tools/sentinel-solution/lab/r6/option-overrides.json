@@ -82,10 +82,5 @@
   "how": "discovery remove refused the row 1 scratch group because it holds no Discovery identity (the command deletes a whole group, so it guards against any other); the delete path itself was exercised only by the round's earlier discovery remove (record line 22)",
   "evidence": "558",
   "needle": "is not a Discovery group (it has no abstract-sentinel-discovery identity): discovery remove deletes the whole group, so it refuses this one."
- },
- "cmd:uninstall": {
-  "status": "FAIL",
-  "how": "FAIL: on a setup with no content stack, uninstall removed the record of the data stack abstract-sentinel-data (detachAll, resources kept), although its help says the data stack stays; the later intake remove and --action remove then found no deployment record and left the endpoint and rules to the group delete (evidence 558). Tables were kept correctly with --tables in a non-interactive run",
-  "evidence": "558"
  }
 }

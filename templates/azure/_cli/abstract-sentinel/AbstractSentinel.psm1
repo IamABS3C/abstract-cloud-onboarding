@@ -485,19 +485,49 @@ $script:Resources = @{
 }
 function Get-AbsEngineLabel { if ($script:S -and $script:S.Engine -eq 'az') { 'Az PowerShell' } else { 'Azure CLI' } }
 
+$script:AzExe = 'az'
 function Invoke-AbsAzCli {
     # Runs az with the arguments given (never a secret: secrets go through private files). Returns exit code, stdout, stderr.
+    # Bounded: a call that runs past TimeoutSec is stopped (exit code 124, said in words), and the wait ends when az exits even
+    # if a process az left behind still holds its output pipe. "& az" waited for that pipe: a what-if sat 15 minutes after az
+    # had gone (round 6, evidence 572; the same wait measured at 60 s against a test az that leaves a child).
     [CmdletBinding()]
-    param([string[]]$Arguments)
-    $err = New-AbsPrivateFile
-    try {
-        Write-AbsLog ("az {0}" -f ($Arguments -join ' '))
-        $out = & az @Arguments 2> $err
-        $code = $LASTEXITCODE
-        $e = Get-Content -LiteralPath $err -Raw -ErrorAction SilentlyContinue
-        if ($code -ne 0) { Write-AbsLog "az exit $code $e" }
-        return [pscustomobject]@{ ExitCode = $code; Out = (($out | Out-String).Trim()); Err = "$e".Trim() }
-    } finally { Remove-Item -LiteralPath $err -Force -ErrorAction SilentlyContinue }
+    param([string[]]$Arguments, [int]$TimeoutSec = 0)
+    if (-not $TimeoutSec) { $TimeoutSec = if ($Arguments -contains 'what-if') { 600 } else { 3600 } }
+    Write-AbsLog ("az {0}" -f ($Arguments -join ' '))
+    $exe = (Get-Command $script:AzExe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+    $psi = [System.Diagnostics.ProcessStartInfo]::new($exe)
+    foreach ($a in $Arguments) { $psi.ArgumentList.Add($a) }
+    $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true; $psi.RedirectStandardInput = $true; $psi.UseShellExecute = $false
+    $p = [System.Diagnostics.Process]::new(); $p.StartInfo = $psi
+    [void]$p.Start(); $p.StandardInput.Close()
+    # Read both pipes in chunks: reading to the end would wait for a pipe a leftover child still holds.
+    $rd = @(@{ R = $p.StandardOutput; B = [char[]]::new(65536); S = [System.Text.StringBuilder]::new(); T = $null; Done = $false },
+        @{ R = $p.StandardError; B = [char[]]::new(65536); S = [System.Text.StringBuilder]::new(); T = $null; Done = $false })
+    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSec); $exitedAt = $null
+    while ($true) {
+        $got = $false
+        foreach ($x in $rd) {
+            if ($x.Done) { continue }
+            if (-not $x.T) { $x.T = $x.R.ReadAsync($x.B, 0, $x.B.Length) }
+            if ($x.T.Wait(100)) { $n = $x.T.Result; $x.T = $null; if ($n -le 0) { $x.Done = $true } else { [void]$x.S.Append($x.B, 0, $n); $got = $true } }
+        }
+        if (-not ($rd | Where-Object { -not $_.Done })) { break }
+        if ($p.HasExited) {
+            if (-not $exitedAt) { $exitedAt = [DateTime]::UtcNow }
+            elseif (-not $got -and ([DateTime]::UtcNow - $exitedAt).TotalSeconds -gt 2) { Write-AbsLog 'az exited but its output pipe stayed open (a process it left holds it); not waiting for it.'; break }
+        } elseif ([DateTime]::UtcNow -gt $deadline) {
+            try { $p.Kill($true) } catch { Write-AbsLog "az stop: $($_.Exception.Message)" }
+            $msg = "az $(@($Arguments | Select-Object -First 3) -join ' ') did not finish within $TimeoutSec s and was stopped."
+            Write-AbsLog $msg
+            return [pscustomobject]@{ ExitCode = 124; Out = ''; Err = $msg }
+        }
+    }
+    $p.WaitForExit(5000) | Out-Null
+    $o = $rd[0].S.ToString(); $e = $rd[1].S.ToString()
+    $code = $p.ExitCode
+    if ($code -ne 0) { Write-AbsLog "az exit $code $e" }
+    return [pscustomobject]@{ ExitCode = $code; Out = $o.Trim(); Err = "$e".Trim() }
 }
 function Test-AbsCommand([string]$Name) { [bool](Get-Command $Name -ErrorAction SilentlyContinue) }
 
@@ -782,6 +812,8 @@ function Invoke-AbsTemplatePreview {
     try {
         Set-Content -LiteralPath $pf -Value (ConvertTo-AbsParameterFile $Parameters) -Encoding utf8
         $r = Invoke-AbsAzCli @('deployment', 'group', 'what-if', '-g', $ResourceGroup, '-n', $Name, '--template-file', $TemplateFile, '--parameters', "@$pf", '--no-pretty-print', '-o', 'json')
+        # A what-if only reads, so one that ran out of time is asked once more before the run stops on it.
+        if ($r.ExitCode -eq 124) { Write-AbsCheck "$($r.Err) Asking Azure once more."; $r = Invoke-AbsAzCli @('deployment', 'group', 'what-if', '-g', $ResourceGroup, '-n', $Name, '--template-file', $TemplateFile, '--parameters', "@$pf", '--no-pretty-print', '-o', 'json') }
     } finally { Remove-Item -LiteralPath $pf -Force -ErrorAction SilentlyContinue }
     if ($r.ExitCode -ne 0) { throw (Protect-AbsText $r.Err) }
     $j = $r.Out | ConvertFrom-Json -Depth 100

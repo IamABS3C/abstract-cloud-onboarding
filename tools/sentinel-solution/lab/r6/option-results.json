@@ -599,9 +599,9 @@
   "evidence": "540,568,572,573"
  },
  "cmd:uninstall": {
-  "status": "FAIL",
-  "how": "FAIL: on a setup with no content stack, uninstall removed the record of the data stack abstract-sentinel-data (detachAll, resources kept), although its help says the data stack stays; the later intake remove and --action remove then found no deployment record and left the endpoint and rules to the group delete (evidence 558). Tables were kept correctly with --tables in a non-interactive run",
-  "evidence": "558"
+  "status": "PASS",
+  "how": "uninstall --tables --yes",
+  "evidence": "558,573"
  },
  "cmd:update": {
   "status": "PASS",

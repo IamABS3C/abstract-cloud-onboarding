@@ -250,6 +250,20 @@ a2-piece)
 a2-piece-remove)
   step "$(n 0)" acme2-destination-piece-remove -- "abstract remove --items abstract-destination --yes" "abstract status --items abstract-destination"
   ;;
+a2-row4)
+  # Row 4: the Finding rule, the playbooks and the automation rules over the full template's main rule (asim-alert route).
+  step "$(n 0)" acme2-row4-install -- \
+    "deploy --items rule-finding --yes" \
+    "playbooks install --items playbook-connector,playbook-enrich,playbook-verdict,playbook-tune --yes" \
+    "playbooks install --items automation-grant --yes" \
+    "playbooks install --items automation-rules --yes" \
+    "playbooks status"
+  ;;
+a2-finding)
+  # Row 4: rule-finding again (Sentinel refused its id for a while after content remove deleted it), through the bounded az
+  # call; a what-if first as a read-only check of the same path.
+  step "$(n 0)" acme2-finding-retry -- "deploy --items rule-finding --what-if" "deploy --items rule-finding --yes"
+  ;;
 a2-repro)
   # The delete paths of round 6's defects, on live state: each must list what it removed in its run record.
   step "$(n 0)" acme2-remove-paths -- \

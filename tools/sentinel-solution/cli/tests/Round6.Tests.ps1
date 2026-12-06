@@ -902,3 +902,39 @@ Describe 'intake remove keeps the endpoint while vendor or family rules still us
         }
     }
 }
+
+Describe 'an az call cannot hang the run (round 6: a what-if waited 15 minutes with no az process left)' {
+    BeforeEach { New-TestState }
+    It 'returns once az has exited, even when a child it left keeps the output pipe open' {
+        InModuleScope AbstractSentinel -Parameters @{ Fx = (Join-Path $PSScriptRoot 'fixtures') } {
+            param($Fx)
+            $script:AzExe = Join-Path $Fx 'az-leaves-child.sh'
+            $t = [Diagnostics.Stopwatch]::StartNew()
+            $r = Invoke-AbsAzCli @('version') -TimeoutSec 20
+            $t.Elapsed.TotalSeconds | Should -BeLessThan 15
+            $r.ExitCode | Should -Be 0
+            $r.Out | Should -Match '"ok"'
+        }
+    }
+    It 'stops an az call that runs past its time, with a clear message' {
+        InModuleScope AbstractSentinel -Parameters @{ Fx = (Join-Path $PSScriptRoot 'fixtures') } {
+            param($Fx)
+            $script:AzExe = Join-Path $Fx 'az-hangs.sh'
+            $t = [Diagnostics.Stopwatch]::StartNew()
+            $r = Invoke-AbsAzCli @('deployment', 'group', 'what-if') -TimeoutSec 2
+            $t.Elapsed.TotalSeconds | Should -BeLessThan 20
+            $r.ExitCode | Should -Be 124
+            $r.Err | Should -Match 'did not finish within 2 s'
+        }
+    }
+    It 'asks a timed-out what-if once more' {
+        InModuleScope AbstractSentinel {
+            $script:calls = 0
+            Mock Invoke-AbsAzCli { $script:calls++; if ($script:calls -eq 1) { [pscustomobject]@{ ExitCode = 124; Out = ''; Err = 'az deployment group what-if did not finish within 600 s and was stopped.' } } else { [pscustomobject]@{ ExitCode = 0; Out = '{"changes": []}'; Err = '' } } }
+            $script:S.Engine = 'cli'
+            { Invoke-AbsTemplatePreview -ResourceGroup 'rg' -Name 'n' -TemplateFile 'x.json' -Parameters @{} } | Should -Not -Throw
+            $script:calls | Should -Be 2
+        }
+    }
+    AfterEach { InModuleScope AbstractSentinel { $script:AzExe = 'az' } }
+}
