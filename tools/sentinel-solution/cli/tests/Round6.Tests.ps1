@@ -826,3 +826,33 @@ Describe 'the update check reads the real manifest (round 6: it never could, -De
         }
     }
 }
+
+Describe 'diagnose --defender signs in as the Abstract app when its client secret is at hand (round 6)' {
+    BeforeEach { New-TestState }
+    It 'reads incidents and alerts with an app-only token and no interactive Graph sign-in' {
+        InModuleScope AbstractSentinel {
+            $script:S.Settings.identity.clientId = '00000000-0000-0000-0000-00000000c1d0'
+            Mock Get-AbsVaultSecret { ConvertTo-AbsSecure 'not-a-real-secret' }
+            Mock Connect-MgGraph { throw 'interactive sign-in must not be used' }
+            Mock Import-AbsModuleOnDemand { $true }
+            Mock Invoke-RestMethod {
+                if ($Uri -like 'https://login.microsoftonline.com/*') { return [pscustomobject]@{ access_token = 'tok' } }
+                if ($Uri -like '*security/incidents*') { return [pscustomobject]@{ value = @([pscustomobject]@{ displayName = 'Abstract Security - Finding'; createdDateTime = '2026-12-06'; severity = 'high'; status = 'active' }) } }
+                return [pscustomobject]@{ value = @([pscustomobject]@{ title = 'Abstract Security - Finding' }) }
+            }
+            Show-AbsDefenderIncidents | Should -BeTrue
+            Should -Invoke Connect-MgGraph -Times 0 -Exactly
+            Should -Invoke Invoke-RestMethod -ParameterFilter { $Uri -like 'https://login.microsoftonline.com/t/oauth2/v2.0/token' } -Times 1 -Exactly
+            ($script:S.Steps | Where-Object item -EQ 'defender').detail | Should -Match '1 incidents, 1 alerts \(app-only'
+        }
+    }
+    It 'without a client secret keeps the interactive Microsoft Graph sign-in' {
+        InModuleScope AbstractSentinel {
+            Mock Get-AbsVaultSecret { $null }
+            Mock Import-AbsModuleOnDemand { $true }
+            Mock Connect-MgGraph { throw 'signed-in path reached' }
+            Show-AbsDefenderIncidents | Should -BeFalse
+            Should -Invoke Connect-MgGraph -Times 1 -Exactly
+        }
+    }
+}

@@ -352,15 +352,45 @@ function Import-AbsModuleOnDemand {
     Import-Module $have.Path -ErrorAction Stop -WarningAction SilentlyContinue | Out-Null
     return $true
 }
+function Get-AbsDefenderAppToken {
+    # A Microsoft Graph token for the Abstract app itself (client credentials), or '' when its client secret is not at hand:
+    # AZURE_CLIENT_SECRET for this run, else the secret in Key Vault. The app needs SecurityIncident.Read.All and
+    # SecurityAlert.Read.All as application permissions with admin consent. The secret is never printed or written.
+    [CmdletBinding()]
+    [OutputType([string])]
+    param()
+    $s = $script:S.Settings
+    if (-not $s.identity.clientId) { return '' }
+    $sec = if ($env:AZURE_CLIENT_SECRET) { ConvertTo-AbsSecure $env:AZURE_CLIENT_SECRET } else { Get-AbsVaultSecret $s.keyVault.clientSecretName }
+    if (-not $sec) { return '' }
+    $body = @{ client_id = $s.identity.clientId; client_secret = (ConvertFrom-AbsSecure $sec); grant_type = 'client_credentials'; scope = 'https://graph.microsoft.com/.default' }
+    $t = Invoke-RestMethod -Method POST -Uri "https://login.microsoftonline.com/$($script:S.Account.TenantId)/oauth2/v2.0/token" -Body $body -ErrorAction Stop
+    $body = $null
+    return [string]$t.access_token
+}
 function Show-AbsDefenderIncidents {
-    # Diagnose --defender: the latest Defender XDR incidents and alerts that name Abstract, read with Microsoft.Graph.Security
-    # (it signs in to Microsoft Graph with SecurityIncident.Read.All and SecurityAlert.Read.All, which need consent once).
+    # Diagnose --defender: the latest Defender XDR incidents and alerts that name Abstract. As the Abstract app when its
+    # client secret is at hand (application permissions SecurityIncident.Read.All and SecurityAlert.Read.All, admin
+    # consent once); otherwise with Microsoft.Graph.Security and an interactive sign-in with those scopes.
     [CmdletBinding()]
     param()
     Write-AbsHeading 'Microsoft Defender XDR incidents (read-only)'
-    if (-not (Import-AbsModuleOnDemand 'Microsoft.Graph.Authentication')) { return $false }
-    if (-not (Import-AbsModuleOnDemand 'Microsoft.Graph.Security')) { return $false }
     try {
+        $tok = Get-AbsDefenderAppToken
+        if ($tok) {
+            $h = @{ Authorization = "Bearer $tok" }
+            $raw = @((Invoke-RestMethod -Uri 'https://graph.microsoft.com/v1.0/security/incidents?$top=50&$orderby=createdDateTime desc' -Headers $h -ErrorAction Stop).value)
+            $inc = @($raw | Where-Object { $_.displayName -like '*Abstract*' } | Select-Object -First 10)
+            if (-not $inc.Count) { Write-AbsInfo 'No Defender XDR incident in the latest 50 names Abstract.' }
+            foreach ($i in $inc) { Write-AbsOut ("  {0}  {1,-8} {2,-10} {3}" -f $i.createdDateTime, $i.severity, $i.status, $i.displayName) }
+            $al = @(@((Invoke-RestMethod -Uri 'https://graph.microsoft.com/v1.0/security/alerts_v2?$top=50&$orderby=createdDateTime desc' -Headers $h -ErrorAction Stop).value) | Where-Object { $_.title -like '*Abstract*' } | Select-Object -First 10)
+            $tok = $null; $h = $null
+            Write-AbsInfo "$($al.Count) of the latest 50 Defender XDR alerts name Abstract."
+            Add-AbsStep 'diagnose' 'defender' 'status' 'ok' "$($inc.Count) incidents, $($al.Count) alerts (app-only, the Abstract app)"
+            return $true
+        }
+        if (-not (Import-AbsModuleOnDemand 'Microsoft.Graph.Authentication')) { return $false }
+        if (-not (Import-AbsModuleOnDemand 'Microsoft.Graph.Security')) { return $false }
         Connect-MgGraph -Scopes 'SecurityIncident.Read.All', 'SecurityAlert.Read.All' -NoWelcome -ErrorAction Stop | Out-Null
         $inc = @(Get-MgSecurityIncident -Top 50 -Sort 'createdDateTime desc' -ErrorAction Stop | Where-Object { $_.DisplayName -like '*Abstract*' } | Select-Object -First 10)
         if (-not $inc.Count) { Write-AbsInfo 'No Defender XDR incident in the latest 50 names Abstract.' }

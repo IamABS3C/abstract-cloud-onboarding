@@ -28,6 +28,8 @@ Sections and actions
              the group, then the group (the old teardown.sh). remove --items discovery-azure,inventory-workbook: one item
   diagnose   reads every part and reports what is installed, data flowing, errors, rule health and playbook runs
              [--defender] also the Defender XDR incidents and alerts that name Abstract
+             (as the Abstract app when its client secret is at hand, from AZURE_CLIENT_SECRET or Key Vault, with
+             SecurityIncident.Read.All and SecurityAlert.Read.All granted; otherwise an interactive Microsoft Graph sign-in)
   bundle     zips the logs, the settings (no secrets), every call's correlation id and the deployments' operations
   routing    which events go to which table under the fallback table choice, and the measured volume effect
   versions   what is installed against the latest, per item
