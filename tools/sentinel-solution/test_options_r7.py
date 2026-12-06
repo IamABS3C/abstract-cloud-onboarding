@@ -66,3 +66,15 @@ def test_an_installed_item_the_cli_cannot_name_fails(g):
 def test_a_vendor_the_cli_has_and_the_form_does_not_fails(g):
     h = dict(g); h["vendors"] = g["vendors"][:-1]
     assert any("vendor-* items" in b for b in oc.check(h))
+
+
+def test_a_blank_line_inside_a_help_block_does_not_end_it():
+    help_ = "Intro\n\nOptions\n  --one X   first\n\n  Kept from earlier:\n  --two Y   after a blank line\n\nExamples\n  x --three\n"
+    block = oc._block(help_, "Options")
+    assert "--one" in block and "--two" in block and "--three" not in block
+
+
+def test_a_flag_in_any_help_block_but_the_examples_counts_as_documented():
+    help_ = "Options\n  --one X\n\nOptions kept from the earlier scripts\n  --two Y\n\nExamples\n  x --three\n"
+    text = oc._without_block(help_, "Examples")
+    assert "--one" in text and "--two" in text and "--three" not in text

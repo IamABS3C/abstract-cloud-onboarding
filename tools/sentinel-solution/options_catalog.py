@@ -71,13 +71,40 @@ def _need(rx: str, text: str, what: str, flags=re.S) -> re.Match:
     return m
 
 
+def _block(help_: str, header: str) -> str:
+    """The lines under a help header, up to the next header (a line that starts in column 0). Blank lines inside the
+    block do not end it: the flags kept from the earlier scripts were once in a paragraph after a blank line, and a
+    reader that stopped there called them undocumented."""
+    lines = help_.splitlines()
+    try:
+        start = lines.index(header) + 1
+    except ValueError:
+        raise SystemExit(f"options_catalog: the help has no '{header}' header; update the reader")
+    out = []
+    for line in lines[start:]:
+        if line and not line[0].isspace():
+            break
+        out.append(line)
+    return "\n".join(out)
+
+
+def _without_block(help_: str, header: str) -> str:
+    lines, out, skip = help_.splitlines(), [], False
+    for line in lines:
+        if line and not line[0].isspace():
+            skip = line == header
+        if not skip:
+            out.append(line)
+    return "\n".join(out)
+
+
 def cli_facts() -> dict:
     t = _psm()
     help_ = _need(r"\$script:Help = @'\n(.*?)\n'@", t, "the help text").group(1)
     value = re.findall(r"'([a-z-]+)'", _need(r"\$script:ValueFlags = @\((.*?)\)", t, "ValueFlags").group(1))
     switch = re.findall(r"'([a-z-]+)'", _need(r"\$script:SwitchFlags = @\((.*?)\)", t, "SwitchFlags").group(1))
-    options_block = _need(r"\nOptions\n(.*?)\n\n", help_, "the help's Options block").group(1)
-    sections_block = _need(r"\nSections and actions\n(.*?)\n\n", help_, "the help's Sections block").group(1)
+    options_block = _block(help_, "Options")
+    sections_block = _block(help_, "Sections and actions")
     help_actions, help_list = {}, set()
     for line in sections_block.splitlines():
         m = re.match(r"\s{2}([a-z-]+(?:\s\|\s[a-z-]+)*)(?:\s{2,}(.*))?$", line)
@@ -117,7 +144,9 @@ def cli_facts() -> dict:
     top |= {"version", "help"} if re.search(r"'version'", t) else set()
     special_items = set(re.findall(r"\$n -notin ([^)]*?)\)", _need(r"function Resolve-AbsItemList.*?\n\}", t, "Resolve-AbsItemList").group(0))[0].replace("'", "").replace(" ", "").split(","))
     return {"help": help_, "value_flags": value, "switch_flags": switch,
-            "help_flags": set(re.findall(r"--([a-z][a-z-]+)", options_block)) | set(re.findall(r"--([a-z][a-z-]+)", sections_block)),
+            # A flag counts as documented when any part of the help but the examples names it. The earlier reader took
+            # the Options block only, so a later "Options kept from the earlier scripts" block read as undocumented.
+            "help_flags": set(re.findall(r"--([a-z][a-z-]+)", _without_block(help_, "Examples"))),
             "help_actions": help_actions, "help_list": help_list, "code_actions": code_actions, "code_list": code_list,
             "commands": top, "special_items": special_items}
 
