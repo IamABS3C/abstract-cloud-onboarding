@@ -12,7 +12,7 @@ set -uo pipefail
 export ABSTRACT_SENTINEL_PROTECTED_GROUPS="${ABSTRACT_SENTINEL_PROTECTED_GROUPS:-abstract-sentinel-solution-lab}"
 ENGINE="$1"; TENANT="$2"; N="$3"; PHASE="${4:-all}"
 case "$TENANT" in
-  acme) VA=k5ZkaL1zrx; BASEURL=https://api.abstractsecurity.app; KEYACCT=profile:acme:api_key; INSIGHTS="7UC6Ef8Pc9 xbeBOuj6S5 T608WA59Nz" ;;
+  acme|acme2) VA=k5ZkaL1zrx; BASEURL=https://api.abstractsecurity.app; KEYACCT=profile:acme:api_key; INSIGHTS="7UC6Ef8Pc9 xbeBOuj6S5 T608WA59Nz" ;;
   qa1) VA=IXu3wzoGTW; BASEURL=https://api.qa1.abstractsecurity.dev; KEYACCT=profile:QA:api_key; INSIGHTS="${QA1_INSIGHTS:-}" ;;
   *) echo "tenant is acme or qa1"; exit 2 ;;
 esac
