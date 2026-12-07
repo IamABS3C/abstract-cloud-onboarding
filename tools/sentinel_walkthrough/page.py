@@ -963,7 +963,7 @@ FORM_CAPTIONS = {"form-basics.webp": "The form's Basics tab: what to set up, how
                  "form-app-destination.webp": "The Abstract app tab with Also create the Abstract destinations ticked: vendor account ID, API key storage and the app's client secret.",
                  "block-dest-noapp.webp": "The destinations with Skip chosen for the app: the red box and a field that cannot be filled keep Create disabled.",
                  "block-dest-policy-vault.webp": "The destinations' API key in a vault that uses access policies: the red box keeps Create disabled.",
-                 "form-collection.webp": "The Data collection tab: endpoint, rule, table plan and Store each event once.",
+                 "form-collection.webp": "The Data collection tab: endpoint and rule. Taken before the Fallback table choice replaced the Store each event once box, which this picture still shows.",
                  "block-dce-region.webp": "An existing endpoint in another region: Create stays disabled until another endpoint or Create new is chosen.",
                  "block-lake-category.webp": "The lake with every category cleared: Create stays disabled until a category is chosen.",
                  "form-vendors-cef.webp": "The Vendor tables tab with CEF sources selected, its Content hub solution and the family rules.",

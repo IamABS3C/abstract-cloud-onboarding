@@ -1684,7 +1684,7 @@
       "needs": [
         "before"
       ],
-      "why": "One command installs the installer abstract-sentinel for you and starts its menu: the Abstract Security banner and the sections 1 to 9, D, R and U. The same tool runs from PowerShell 7 and from Bash; the Bash start installs PowerShell 7 for you when it is missing.",
+      "why": "One command installs the installer abstract-sentinel for you and starts its menu: the Abstract Security banner and the sections 1 to 9, the A, F, V, Z, D, X, R and U screens, and S for Settings. The same tool runs from PowerShell 7 and from Bash; the Bash start installs PowerShell 7 for you when it is missing.",
       "do": {
         "menu-cli": {
           "kind": "cli",
@@ -1694,7 +1694,7 @@
           "verified": false,
           "source": "tools/sentinel-solution/cli/build_cli.py (the two starts) and tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands)",
           "why_unverified": "Run in the lab through cli/lab/run_lab.sh (evidence 300 to 349), not from this page.",
-          "done_when": "the menu shows the Abstract Security banner and the sections 1 to 9, D Diagnose, R Reports, U Update and Q Quit."
+          "done_when": "the menu shows the Abstract Security banner and the sections 1 to 9, the A, F, V, Z, D, X, R and U screens and Q Quit."
         },
         "menu-powershell": {
           "kind": "powershell",
@@ -1704,7 +1704,7 @@
           "verified": false,
           "source": "tools/sentinel-solution/cli/build_cli.py (the two starts) and tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands)",
           "why_unverified": "Run in the lab through cli/lab/run_lab.sh (evidence 300 to 349), not from this page.",
-          "done_when": "the menu shows the Abstract Security banner and the sections 1 to 9, D Diagnose, R Reports, U Update and Q Quit."
+          "done_when": "the menu shows the Abstract Security banner and the sections 1 to 9, the A, F, V, Z, D, X, R and U screens and Q Quit."
         }
       },
       "screenshots": [
@@ -1714,7 +1714,7 @@
         },
         {
           "path": "sentinel-walkthrough-src/installer-main-menu.webp",
-          "caption": "The main menu: the sections 1 to 9 in the order a setup goes, then Diagnose, Reports and Update."
+          "caption": "The main menu: the sections 1 to 9 in the order a setup goes, then Azure resources, the fallback table, versions, Remove, Diagnose, the diagnostic bundle, Reports and Update."
         }
       ],
       "advanced": "<p>The sections of the menu:</p><ul><li><b>1</b> Setup checks: the PowerShell modules, az extensions and resource providers it needs, and your roles; it offers to install what is missing.</li><li><b>2</b> Settings: your answers (resource group, workspace, vendors, ASIM, lake, content, Abstract), saved as a JSON file with no secrets; it also exports and imports an ARM parameters file.</li><li><b>3</b> Identity: the Abstract app in Entra ID.</li><li><b>4</b> Workspace: the resource group, the workspace and Microsoft Sentinel.</li><li><b>5</b> Data intake: the full deployment, the data collection rules, one vendor or family rule, the data connector pages.</li><li><b>6</b> Content: the parser, the four workbooks, the analytics rules, the hunting queries and the Content hub solutions.</li><li><b>7</b> Playbooks: the Key Vault, the three playbooks, their automation rules, and a test run on a test incident.</li><li><b>8</b> Abstract: the Abstract API key in Key Vault and the Microsoft Sentinel destination in Abstract.</li><li><b>9</b> Discovery: the inventory and assessment of an existing Sentinel.</li><li><b>D</b> Diagnose: reads every part and reports what is installed, data arriving, errors, rule health and playbook runs; changes nothing.</li><li><b>R</b> Reports: the log, JSON record and HTML summary each run writes.</li><li><b>U</b> Update: checks for a new version.</li></ul><p>Every menu choice is also a command, for a pipeline or a second run: <code>abstract-sentinel help</code> lists them. Options: <code>--what-if</code> previews and stops before any change; <code>--non-interactive</code> never asks (a change without <code>--yes</code> stops); <code>--no-color</code>; <code>--no-update-check</code>; <code>--engine az</code> uses Az PowerShell instead of the Azure CLI, with the same template files.</p><p>Once installed, start it again any time with <code>abstract-sentinel</code>, from Bash or PowerShell.</p>",
@@ -1727,8 +1727,8 @@
       "needs_by_method": {},
       "template_does": null,
       "done_when": {
-        "menu-cli": "the menu shows the Abstract Security banner and the sections 1 to 9, D Diagnose, R Reports, U Update and Q Quit.",
-        "menu-powershell": "the menu shows the Abstract Security banner and the sections 1 to 9, D Diagnose, R Reports, U Update and Q Quit."
+        "menu-cli": "the menu shows the Abstract Security banner and the sections 1 to 9, the A, F, V, Z, D, X, R and U screens and Q Quit.",
+        "menu-powershell": "the menu shows the Abstract Security banner and the sections 1 to 9, the A, F, V, Z, D, X, R and U screens and Q Quit."
       }
     },
     {
@@ -3240,7 +3240,7 @@
         },
         {
           "path": "sentinel-arm/shots/form-collection.webp",
-          "caption": "Data collection tab with Store each event once ticked. This test group already had abstract-dce and abstract-dcr, so Use existing is chosen; on a first deployment leave Create new."
+          "caption": "Data collection tab, taken before the Fallback table choice replaced the Store each event once box, which this picture still shows. This test group already had abstract-dce and abstract-dcr, so Use existing is chosen; on a first deployment leave Create new."
         },
         {
           "path": "sentinel-arm/shots/form-vendors.webp",

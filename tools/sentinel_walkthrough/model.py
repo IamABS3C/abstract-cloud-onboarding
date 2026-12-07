@@ -1021,14 +1021,14 @@ def steps() -> list[dict]:
 
     sec_rows = "".join(f"<li><b>{k}</b> {html.escape(t)}: {html.escape(w)}.</li>" for k, t, w in CLI_SECTIONS)
     add(id="menu-get", title="Start abstract-sentinel", phase="Prepare", applies_when=M(*MENU), needs=["before"],
-        why="One command installs the installer abstract-sentinel for you and starts its menu: the Abstract Security banner and the sections 1 to 9, D, R and U. "
+        why="One command installs the installer abstract-sentinel for you and starts its menu: the Abstract Security banner and the sections 1 to 9, the A, F, V, Z, D, X, R and U screens, and S for Settings. "
             "The same tool runs from PowerShell 7 and from Bash; the Bash start installs PowerShell 7 for you when it is missing.",
         do={k: {"kind": "cli" if k == "menu-cli" else "powershell", "shell": "bash" if k == "menu-cli" else "pwsh", "code": MENU_LAUNCH[k],
                 "provenance": NOT_RUN, "verified": False, "source": "tools/sentinel-solution/cli/build_cli.py (the two starts) and " + CLI_SOURCE,
                 "why_unverified": "Run in the lab through cli/lab/run_lab.sh (evidence 300 to 349), not from this page.",
-                "done_when": "the menu shows the Abstract Security banner and the sections 1 to 9, D Diagnose, R Reports, U Update and Q Quit."} for k in MENU},
+                "done_when": "the menu shows the Abstract Security banner and the sections 1 to 9, the A, F, V, Z, D, X, R and U screens and Q Quit."} for k in MENU},
         screenshots=[{"path": W_SHOT + "installer-ps-start.webp", "caption": "Azure Cloud Shell (PowerShell) after the one-line start: the Abstract Security banner and the main menu."},
-                     {"path": W_SHOT + "installer-main-menu.webp", "caption": "The main menu: the sections 1 to 9 in the order a setup goes, then Diagnose, Reports and Update."}],
+                     {"path": W_SHOT + "installer-main-menu.webp", "caption": "The main menu: the sections 1 to 9 in the order a setup goes, then Azure resources, the fallback table, versions, Remove, Diagnose, the diagnostic bundle, Reports and Update."}],
         advanced=("<p>The sections of the menu:</p><ul>" + sec_rows + "</ul>"
                   "<p>Every menu choice is also a command, for a pipeline or a second run: <code>abstract-sentinel help</code> lists them. Options: "
                   "<code>--what-if</code> previews and stops before any change; <code>--non-interactive</code> never asks (a change without "

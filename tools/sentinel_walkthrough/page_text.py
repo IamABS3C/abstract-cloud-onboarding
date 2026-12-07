@@ -315,8 +315,10 @@ TROUBLESHOOT = [
      "The comment names the step and the HTTP status. 401: the key on the playbook's Abstract connection is missing or wrong (redeploy with the key in Key Vault, or edit the API connection abstractsecurity-<playbook>). 403 or 404: a wrong vendor account ID in the Logic App's parameters. 429: the Abstract API was busy; calls that time out or get 408, 429 or a server error are retried four times."),
     ("ASTRO Verdict comments that no verdict was recorded",
      "ASTRO's confidence was below verdictConfidenceThreshold (default 80), or 0. The playbook only records a verdict, raises severity or closes at or above the threshold, and never at 0."),
-    ("The deployment stops at abstract-sentinel-playbook-connections",
-     "The vault that holds the key does not allow template deployment. Turn on Azure Resource Manager for template deployment (Key vault › Access configuration) and deploy again."),
+    ("The deployment stops at abstract-sentinel-content with a Key Vault reference refused",
+     "The vault that holds the key does not allow template deployment. Turn on Azure Resource Manager for template deployment (Key vault › Access configuration) and deploy again. The portal form checks this before it lets you deploy."),
+    ("A reinstall of a rule you removed fails with \"was recently deleted\"",
+     "Microsoft Sentinel holds the id of a removed analytics rule for about an hour (55 to 60 minutes when we checked) and will not create it again until then. Nothing is wrong with the setup: wait, then run the same deployment or installer command again. A rerun changes nothing that already succeeded."),
     ("The workbook's Received by the rules tiles are empty",
      "They read Azure Monitor metrics of the Data Collection Rules picked above them. Pick the Abstract rules, and check you can read metrics on them (Monitoring Reader)."),
 ]
