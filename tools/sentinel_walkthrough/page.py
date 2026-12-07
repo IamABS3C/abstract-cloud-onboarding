@@ -51,9 +51,9 @@ PUBLIC_SITE = homes.guide_site("sentinel-walkthrough")  # tools/templates/homes.
 ALLOWED_HOSTS = {"learn.microsoft.com", "portal.azure.com"}
 FOLDER = "abstract-manual"   # the one folder the zip unpacks to; every command reads its files from it
 EXPOSED = {"method", "sources", "options.workspace", "options.appMode", "options.installContentHub", "options.createDestination"}
-METHOD_TAB = {"template-portal": "Form", "template-cli": "Azure CLI", "template-powershell": "PowerShell", "bicep": "Bicep",
-              "manual-portal": "Portal", "manual-cli": "Azure CLI", "manual-powershell": "PowerShell", "menu-cli": "Menu, Azure CLI",
-              "menu-powershell": "Menu, PowerShell"}
+METHOD_TAB = {"template-portal": "Form", "template-cli": "Azure CLI", "template-powershell": "Azure PowerShell", "bicep": "Bicep",
+              "manual-portal": "Portal", "manual-cli": "Azure CLI", "manual-powershell": "Azure PowerShell", "menu-cli": "Bash",
+              "menu-powershell": "PowerShell"}
 FALLBACK = {"template-powershell": "template-cli", "manual-powershell": "manual-cli", "bicep": "template-cli", "menu-powershell": "menu-cli"}
 # wording the house rules keep off a customer page (checked on the visible text, outside code blocks)
 BANNED = re.compile(
@@ -276,9 +276,13 @@ def tags(notes: list[str]) -> str:
     return f'<span class="opt">Only with {E(names[0])}</span>' if names else ""
 
 
+# Pictures of the earlier single, tabbed workbook: the four workbooks replaced it, so they are no longer shown.
+RETIRED_SHOTS = re.compile(r"^(workbook-abstract-[\w-]+|workbook-checkpoint|workbooks-azure-list)\.webp$")
+
+
 def fig(ctx: Ctx, shot: dict) -> str:
     src = (SHOT_SRC / shot["path"].split("/", 1)[1]) if shot["path"].startswith(W) else PUBLIC / shot["path"]
-    if not src.is_file() or src.name.startswith("form-"):   # the form's pictures sit with the form, tab by tab
+    if not src.is_file() or src.name.startswith("form-") or RETIRED_SHOTS.match(src.name):   # the form's pictures sit with the form, tab by tab
         return ""
     name = src.name if src.name not in ctx.shots or ctx.shots[src.name] == src else f"{src.parent.parent.name}-{src.name}"
     ctx.shots[name] = src
@@ -463,7 +467,7 @@ def _title(step: dict) -> str:
 CARD_METHODS = [c[0] for c in T.CARDS]
 CARD_HASH = {c[0]: c[1] for c in T.CARDS}
 # a card that runs from a shell shows the PowerShell block beside the Azure CLI block wherever one has proof
-GROUP = {"template-cli": ["template-cli", "template-powershell"], "manual-cli": ["manual-cli", "manual-powershell"]}
+GROUP = {"template-cli": ["template-cli", "template-powershell"], "menu-cli": ["menu-powershell", "menu-cli"]}
 TEMPLATE_CARDS = [x for x in CARD_METHODS if x in m.TEMPLATED]
 MANUAL_CARDS = [x for x in CARD_METHODS if x in m.MANUAL]
 
@@ -949,21 +953,23 @@ def form_tabs(ui: dict) -> list[dict]:
 # The form's tabs, captured from the portal (Template Spec form view) on 2026-12-03 with the fixed form, and one picture per
 # blocking box: the red box shown, Create kept disabled. Sources in shots/ beside this file; the build copies them.
 W = "sentinel-walkthrough-src/"
-FORM_SHOTS = {"Basics": [W + "form-basics.webp"],
+FORM_SHOTS = {"Trust": [W + "form-trust-authors.webp"],
+              "Basics": [W + "form-basics.webp"],
               "Abstract app": [W + "form-app-destination.webp", W + "block-dest-noapp.webp", W + "block-dest-policy-vault.webp"],
               "Data collection": [W + "form-collection.webp", W + "block-dce-region.webp"],
               "Data lake": [W + "block-lake-category.webp"],
               "Vendor tables": [W + "form-vendors-cef.webp", W + "block-family-only.webp"],
               "Playbooks": [W + "form-playbooks.webp", W + "block-automation-role.webp"]}
-FORM_CAPTIONS = {"form-basics.webp": "The form's Basics tab: what to set up, how much to show, and the workspace.",
+FORM_CAPTIONS = {"form-trust-authors.webp": "The prompt the portal shows before the form. Select Yes, I trust the authors to get the guided form; behind it is the plain parameter list you get otherwise.",
+                 "form-basics.webp": "The form's Basics tab: what to set up, how much to show, and the workspace.",
                  "form-app-destination.webp": "The Abstract app tab with Also create the Abstract destinations ticked: vendor account ID, API key storage and the app's client secret.",
                  "block-dest-noapp.webp": "The destinations with Skip chosen for the app: the red box and a field that cannot be filled keep Create disabled.",
                  "block-dest-policy-vault.webp": "The destinations' API key in a vault that uses access policies: the red box keeps Create disabled.",
-                 "form-collection.webp": "The Data collection tab: endpoint, rule, table plan and Store each event once.",
+                 "form-collection.webp": "The Data collection tab with an existing endpoint and rule picked, and the fallback table.",
                  "block-dce-region.webp": "An existing endpoint in another region: Create stays disabled until another endpoint or Create new is chosen.",
                  "block-lake-category.webp": "The lake with every category cleared: Create stays disabled until a category is chosen.",
                  "form-vendors-cef.webp": "The Vendor tables tab with CEF sources selected, its Content hub solution and the family rules.",
-                 "block-family-only.webp": "A vendor that runs only on its family rule, without the family: Create stays disabled.",
+                 "block-family-only.webp": "A vendor that runs on its family rule alone, without the family ticked: Create stays disabled.",
                  "form-playbooks.webp": "The Playbooks tab with the destinations on: the playbooks use the destinations' API key, vendor account ID and environment.",
                  "block-automation-role.webp": "Playbook automation rules without the Microsoft Sentinel Automation Contributor role: Create stays disabled."}
 SHOT_SRC = HERE / "shots"   # captured for this guide
@@ -1086,7 +1092,12 @@ def arm_parts(ctx: Ctx) -> dict[str, Part]:
     # the form
     ui = json.loads((OUT / "files/createUiDefinition.json").read_text())
     fh = ['<p>The button opens the form in the Azure portal. Each tab below lists every field in the order the form shows it. '
-          "Recommended settings shows the fields a first install needs; Show every setting, on Basics, shows the rest.</p>"]
+          "Recommended settings shows the fields a first install needs; Show every setting, on Basics, shows the rest.</p>"
+          "<p><b>Do you trust the authors code?</b> The portal asks this before it shows the form, because the form looks up your "
+          "workspaces, endpoints, rules and vaults to fill its lists. Select <b>Yes, I trust the authors</b> to get the guided form. "
+          "With No, the portal shows a plain list of the template's parameters instead. The lookups only read; nothing is created "
+          "until you select Create on the last tab.</p>"
+          + form_shot(ctx, "Trust")]
     for t in form_tabs(ui):
         rows = []
         for f in t["fields"]:
@@ -1291,8 +1302,10 @@ def overview_parts(ctx: Ctx) -> dict[str, Part]:
     dia = ('<figure class="diagram"><button class="zoom" type="button" data-src="shots/architecture.png" aria-label="How the deployment fits together">'
            '<img src="shots/architecture.png" alt="How the deployment fits together" loading="lazy"></button></figure>')
     need = table(["Party", "What it needs", "Who provides it"], [[f"<b>{E(a)}</b>", E(b), E(c)] for a, b, c in T.NEED])
-    roles = ("<p><b>Every role and permission</b></p>" + table(["Role", "On", "Who holds it, and why"], [[f"<b>{E(a)}</b>", E(b), et(c)] for a, b, c in T.ROLES])
-             + "<p><b>When something stops</b></p>" + table(["What you see", "Why, and what to do"], [[f"<b>{E(a)}</b>", et(b)] for a, b in T.TROUBLESHOOT]))
+    roles = "<p><b>Every role and permission</b></p>" + table(["Role", "On", "Who holds it, and why"], [[f"<b>{E(a)}</b>", E(b), et(c)] for a, b, c in T.ROLES])
+    trouble = table(["What you see", "Why, and what to do"], [[f"<b>{E(a)}</b>", et(b)] for a, b in T.TROUBLESHOOT])
+    old = ("<p>" + E(T.OLD_NAMES_LEAD) + "</p>" + table(["Earlier name", "What it does now"], [[f"<code>{E(a)}</code>", E(b)] for a, b in T.OLD_NAMES])
+           + "<p>" + E(T.OLD_LINKS) + "</p>")
     tiles = "".join(f'<div><span class="big">{E(n)}</span><span>{E(t)}</span></div>' for n, t in T.COUNTS)
     cols = ('<div class="qcols"><div class="qcol add"><p class="vh">Added</p><ul>' + "".join(f"<li>{E(x)}</li>" for x in T.ADDED) + "</ul></div>"
             '<div class="qcol keep"><p class="vh">Stays exactly as it is</p><ul>' + "".join(f"<li>{E(x)}</li>" for x in T.KEPT) + "</ul></div></div>")
@@ -1308,7 +1321,9 @@ def overview_parts(ctx: Ctx) -> dict[str, Part]:
     return {"q-what": ("What this does", E(T.WHAT_SHORT), f'<div class="qflow">{flow}</div>{dia}'),
             "q-need": ("What you need", "", need + roles),
             "q-changes": ("What changes", "", f'<div class="facts big6">{tiles}</div>{cols}'),
-            "q-deploy": ("How to deploy", "", note(f"<b>Recommended.</b> {E(T.RECOMMEND)}", "info") + table(["Way", "Best for", "What you need", "How to undo"], rows)),
+            "q-deploy": ("How to deploy", "", note(f"<b>Recommended.</b> {E(T.RECOMMEND)}", "info") + table(["Way", "What it is for", "What you need", "How to undo"], rows)),
+            "q-trouble": ("When something stops", "", trouble),
+            "q-old": ("Earlier menus and links", "", old),
             "q-docs": ("Microsoft's documentation, and how this differs", "",
                        note(f"<b>The rule.</b> {E(T.ONE_PATH)}", "warn") + table(["Vendor", "Microsoft's own path", "This guide"], drows) + pages)}
 
@@ -1363,7 +1378,7 @@ WB_SHOT_R5 = {"ingest": "wb-operations-data-arriving", "firing": "wb-detection-f
 
 def _shot_fig(ctx: Ctx, name: str, cap: str) -> str:
     src = SHOT_SRC / name
-    if not src.is_file():
+    if not src.is_file() or RETIRED_SHOTS.match(name):
         return ""
     ctx.shots[name] = src
     return (f'<figure class="shot"><button class="zoom" type="button" data-src="shots/{E(name)}" aria-label="{E(cap)}">'
@@ -1404,7 +1419,6 @@ def content_ref_parts(ctx: Ctx) -> dict[str, Part]:
     rows = []
     for t in tabs:
         pic = (_shot_fig(ctx, f"r5-{WB_SHOT_R5[t['key']]}.webp", f"The {t['workbook']} workbook's tab {t['label']}.") if t["key"] in WB_SHOT_R5
-               else _shot_fig(ctx, f"workbook-abstract-{WB_SHOT[t['key']]}.webp", f"The {t['workbook']} workbook's tab {t['label']}, pictured before the workbook was split in four.") if t["key"] in WB_SHOT
                else "No picture")
         rows.append([f"<b>{E(t['workbook'])}</b>: {E(t['label'])}", E(t["what"]), ", ".join(f"<code>{E(x)}</code>" for x in t["tables"]) or "None", pic])
     names = [s for s, _, _ in kql_ref.suite()]
@@ -1535,7 +1549,7 @@ def all_parts(ctx: Ctx) -> dict[str, Part]:
 
 
 STEP_PARTS = {   # step id -> [(part id, the cards it shows for)]
-    "before": [("q-what", True), ("arm-before", {"method": TEMPLATE_CARDS}), ("hand-shell", {"method": ["manual-cli"]})],
+    "before": [("q-what", True), ("arm-before", {"method": TEMPLATE_CARDS})],
     "get-template": [("arm-commands", True)],
     "template-deploy": [("q-changes", True), ("arm-form", {"method": ["template-portal"]}), ("arm-first", True), ("arm-creates", True)],
     "template-outputs": [("arm-outputs", True)],
@@ -1544,7 +1558,8 @@ STEP_PARTS = {   # step id -> [(part id, the cards it shows for)]
     "abstract-route": [("connect-routes", True), ("q-docs", True)],
 }
 REF_GROUPS = [   # id, title, one line, the parts inside
-    ("r-methods", "The setup methods", "Every way to build it, what each is best for, what it needs and how to undo it.", ["q-deploy"]),
+    ("r-methods", "The setup methods", "The four ways to build it, what each is for, what it needs and how to undo it.", ["q-deploy", "q-old"]),
+    ("r-trouble", "When something stops", "What you see, why, and what to do.", ["q-trouble"]),
     ("r-changes", "What changes", "What the deployment adds, and what stays exactly as it is.", ["q-changes@all"]),
     ("r-template", "What the template can do for you", "The three template switches, each off until you choose it.", ["arm-optins"]),
     ("r-vendors", "Every vendor and table", "Each vendor option, the table it fills and the Microsoft solution that reads it.", ["sources-all", "sources-detail", "sources-hub"]),
@@ -1635,13 +1650,14 @@ def render(ctx: Ctx) -> str:
     flow, ids = render_flow(ctx)
     data = {"param_map": ctx.mod["param_map"], "default": ctx.default, "labels": {c["value"]: c["label"] for qq in ctx.mod["questions"] for c in qq.get("choices", [])},
             "steps": [{"id": s["id"], "when": step_core(ctx.mod, s), "title": plain(_title(s))} for s in ctx.mod["steps"] if s["id"] != "verify" and s["id"] not in PAGE_HIDDEN_STEPS],
-            "cards": {meth: h for meth, h, _t, _l in T.CARDS}, "old": {},
+            "cards": {meth: h for meth, h, _t, _l in T.CARDS}, "old": T.OLD_METHODS, "oldHash": T.OLD_HASHES,
             "srcLabels": {c["value"]: c["label"] for c in ctx.mod["questions"][1]["choices"]},
             "extras": [[k, on, name] for k, on, name in T.EXTRAS], "templated": m.TEMPLATED, "catchall": m.CATCH_ALL,
             "identity": m.APP_IDENTITY, "vendor": m.VENDOR_ACCOUNT, "client": m.APP_CLIENT, "app": arm.APP, "sep": m._SEP, "folder": FOLDER,
             "moved": OLD_ANCHORS}
-    css = kit_css() + (HERE / "page.css").read_text()
-    js = (HERE / "applies.js").read_text() + (HERE / "page.js").read_text()
+    css = kit_css() + (HERE / "page.css").read_text() + (HERE / "printbook.css").read_text()
+    js = (HERE / "applies.js").read_text() + (HERE / "page.js").read_text() + (HERE / "printbook.js").read_text()
+    pb_btn, pb_panel = printbook(printbook_cfg())
     head = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f"<title>{E(T.TITLE)}: setup playbook</title>"
             '<meta name="description" content="Set up Abstract Security for Microsoft Sentinel: pick how you set it up, then follow the numbered steps for that method. Every file and setting is in the Reference.">'
@@ -1649,7 +1665,7 @@ def render(ctx: Ctx) -> str:
     top = ('<body><div class="ann">Setup playbook · <b>Pick a method, then follow its steps</b> · <a href="#steps">Go to the steps</a></div>'
            f'<header class="top"><div class="wrap topin"><a class="brand" href="#top" aria-label="Back to the top">{_logo("white")}</a>'
            '<span class="for">Microsoft Sentinel</span><div class="topact">'
-           '<a class="btn ghost" href="#reference">Reference</a><a class="btn ghost" href="abstract-sentinel-playbook.pdf">PDF edition</a>'
+           f'<a class="btn ghost" href="#reference">Reference</a>{pb_btn}'
            "</div></div></header><main id=\"top\">")
     hero = ('<section class="hero onehero"><div class="wrap"><p class="eyebrow">Setup playbook · Microsoft Sentinel</p>'
             '<h2>Abstract Security for <span class="bar">Microsoft Sentinel</span></h2>'
@@ -1657,9 +1673,69 @@ def render(ctx: Ctx) -> str:
     pick = f'<div class="wrap pickwrap">{quick_terms(chooser(ctx))}</div>'
     foot = ('</main><dialog id="lightbox"><button class="close" type="button">Close</button><img alt=""></dialog>'
             '<footer class="foot"><div class="wrap">Abstract Security · Abstract Security for Microsoft Sentinel · setup playbook</div></footer>'
+            + pb_panel +
             f'<script type="application/json" id="wt-data">{json.dumps(data, separators=(",", ":")).replace("</", "<\\/")}</script><script>{js}</script></body></html>')
     del ids
     return head + top + hero + pick + flow + foot
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Export PDF (printbook.js, printbook.css), shared with the Sentinel Discovery page
+# ---------------------------------------------------------------------------------------------------------------------
+def printbook(cfg: dict) -> tuple[str, str]:
+    """The header button, and the panel, the book's container and its data. cfg: title, eyebrow, lede, site, methods
+    [{id, key, label, line}], sections [{id, label, line, ids}], pdfs [(label, href)], flow, check, marker."""
+    ms = "".join(f'<label class="pbopt"><input type="checkbox" name="pbm" value="{E(x["id"])}"{" checked" if i == 0 else ""}>'
+                 f'<div><b>{E(x["label"])}</b><span>{E(x["line"])}</span></div></label>' for i, x in enumerate(cfg["methods"]))
+    ss = "".join(f'<label class="pbopt"><input type="checkbox" name="pbs" value="{E(x["id"])}">'
+                 f'<div><b>{E(x["label"])}</b><span>{E(x["line"])}</span></div></label>' for x in cfg["sections"])
+    ready = "".join(f'<li><a href="{E(h)}" download>{E(t)}</a></li>' for t, h in cfg["pdfs"])
+    cfg = json.loads(_words(json.dumps(cfg)))   # the book's own words follow the house wording too
+    data = {k: cfg[k] for k in ("title", "eyebrow", "lede", "site", "methods", "sections", "flow", "check", "marker")}
+    data["sectionKicker"] = "Reference"
+    panel = ('<dialog id="pbpanel" aria-label="Export PDF"><div class="pbin"><button type="button" class="pbclose">Close</button>'
+             '<h2>Export PDF</h2><p class="pblead">Tick what goes in the PDF. The page then shows exactly that, and Save as PDF prints it '
+             '(in the print window, choose Save as PDF as the destination).</p>'
+             f'<fieldset><legend>Methods</legend>{ms}</fieldset>'
+             + (f'<fieldset><legend>Also include</legend>{ss}</fieldset>' if ss else "")
+             + '<div class="pbacts"><button type="button" class="btn" data-pb-go="print">Save as PDF</button>'
+             '<button type="button" class="btn ghost" data-pb-go="preview">Show it on the page</button><span id="pbcount"></span></div>'
+             + (f'<div class="pbready"><p>Ready-made PDFs</p><ul>{ready}</ul></div>' if ready else "")
+             + "</div></dialog>"
+             '<div class="pbbar"><span>The PDF, as it will print</span><button type="button" class="btn" data-pb-print>Save as PDF</button>'
+             '<button type="button" class="btn ghost" data-pb-open>Change what is in it</button><button type="button" class="btn ghost" data-pb-back>Back to the guide</button></div>'
+             '<div id="printbook"></div>'
+             f'<script type="application/json" id="pb-data">{json.dumps(data, separators=(",", ":")).replace("</", "<\\/")}</script>')
+    return '<button type="button" class="btn ghost" data-pb-open>Export PDF</button>', panel
+
+
+PRINT_SECTIONS = [   # the walkthrough's optional sections: id, title, one line, the Reference groups they print
+    ("trouble", "When something stops", "What you see, why, and what to do.", ["r-trouble"]),
+    ("ref", "Reference", "Every file, every setting, every vendor and table, and the rest of the Reference.",
+     [g[0] for g in REF_GROUPS if g[0] != "r-trouble"]),
+    ("one", "Deploy one item", "A Deploy to Azure button for every item, with what it deploys and needs.", ["r-pieces"]),
+    ("kql", "Every query, in full", "Each analytics rule, hunting query, parser, workbook query and transformation. Long.", ["r-kql"]),
+]
+PDF_DIR = "pdf"
+PDF_ALL = "abstract-sentinel-all-methods.pdf"
+
+
+def pdf_name(h: str) -> str:
+    return f"abstract-sentinel-{h}.pdf"
+
+
+def ready_pdfs() -> list[tuple[str, str, list[str], list[str]]]:
+    """The ready-made PDFs: file name, label, the methods and the sections each holds."""
+    out = [(pdf_name(h), t, [h], ["trouble"]) for _m, h, t, _l in T.CARDS]
+    return out + [(PDF_ALL, "All four methods", [c[1] for c in T.CARDS], ["trouble"])]
+
+
+def printbook_cfg() -> dict:
+    return {"title": "Abstract Security for Microsoft Sentinel", "eyebrow": "Setup playbook · Microsoft Sentinel", "lede": T.WHAT,
+            "site": PUBLIC_SITE, "methods": [{"id": h, "key": meth, "label": t, "line": line} for meth, h, t, line in T.CARDS],
+            "sections": [{"id": i, "label": t, "line": line, "ids": ids} for i, t, line, ids in PRINT_SECTIONS],
+            "pdfs": [(lab, f"{PDF_DIR}/{f}") for f, lab, _m, _s in ready_pdfs()],
+            "flow": "#steps .flow", "check": "#check", "marker": "[data-when]"}
 
 
 # where the anchors of the old chapter views and quick start parts now live, so an old link still lands
@@ -1691,6 +1767,38 @@ CUSTOMER_WORDS = [
     (r"\bthe data plane\b", "the Azure resources"), (r"\bdata plane\b", "Azure resources"),
 ]
 INTERNAL_WORDS = re.compile(r"\blanes?\b|catch-all|data plane", re.I)
+# House wording: never "only", "first" or "best" in what a reader sees. Plain swaps, most specific first, applied to visible
+# text after CUSTOMER_WORDS. Names of content the solution deploys, and the form's own option labels, keep their wording:
+# they are what the portal shows.
+DEPLOYED_NAMES = ["Sources stored only in the Abstract table", "Azure resources only", "Content only"]
+PLAIN_WORDS = [
+    (r"\b([Aa]) first (install|deployment)\b", r"\1 new \2"), (r"\b(on|for) a first deployment\b", r"\1 a new deployment"),
+    (r"\b([Tt])he first two\b", r"\1he top two"), (r"\b([Tt])he first (rows?|grid)\b", r"\1he top \2"),
+    (r"\bThe first shows\b", "The opening one shows"), (r"\bas in the first\.", "as in the earlier one."),
+    (r"\bthe first in the order\b", "the earliest in the order"), (r"\bwhose first\b", "whose earliest"),
+    (r"\bfirst (seen|activity)\b", r"earliest \1"), (r"\b(severity|rarest) first\b", r"\1 at the top"), (r"\btile first\b", "tile at the top"),
+    (r"\bto move first\b", "to move early"), (r"\bneeds first\b", "needs beforehand"),
+    (r"([:,]) first (\w+)", r"\1 to begin, \2"), (r"\bfirst(?=[:.,;)]| (?:and|then|with)\b)", "beforehand"),
+    (r"\b(the|its|their|a) first\b", r"\1 initial"), (r"\bFirst\b", "Initial"), (r"\bfirst\b", "initial"),
+    (r"\bBest practice\b", "Guidance"), (r"\bbest practice\b", "guidance"), (r"\bbest\b", "strongest"), (r"\bBest\b", "Strongest"),
+    (r"\bread-only\b", "read-access"), (r"\bRead-only\b", "Read-access"),
+    (r"\bnot only\b", "not just"), (r"\bOnly (when|if|with|for|after|before)\b", lambda mt: mt.group(1).capitalize()), (r"\bonly (when|if)\b", r"\1"),
+    (r"\bonly once\b", "once"), (r"\b(\w+) only(?=[:;.,)'\"&]|$)", r"\1 alone"), (r"\bOnly\b", "Just"), (r"\bonly\b", "just"),
+]
+PLAIN_GATE = re.compile(r"\b(only|first|best)\b", re.I)
+
+
+def _protect(text: str, fn) -> str:
+    """fn on the text with the deployed names held out of it."""
+    keep = {}
+    for i, n in enumerate(DEPLOYED_NAMES):
+        if n in text:
+            keep[f"\x00{i}\x00"] = n
+            text = text.replace(n, f"\x00{i}\x00")
+    text = fn(text)
+    for k, n in keep.items():
+        text = text.replace(k, n)
+    return text
 
 
 def customer_words(page: str) -> str:
@@ -1708,14 +1816,22 @@ def customer_words(page: str) -> str:
 def _words(text: str) -> str:
     for rx, to in CUSTOMER_WORDS:
         text = re.sub(rx, to, text)
+    return _protect(text, _plain)
+
+
+def _plain(text: str) -> str:
+    for rx, to in PLAIN_WORDS:
+        text = re.sub(rx, to, text)
     return text
 
 
 def gate(page: str) -> list[str]:
     hits = []
-    for rx in (BANNED, INTERNAL_WORDS):
-        for mt in rx.finditer(visible_text(page)):
-            s = visible_text(page)
+    s = visible_text(page)
+    for n in DEPLOYED_NAMES:
+        s = s.replace(n, " ")
+    for rx in (BANNED, INTERNAL_WORDS, PLAIN_GATE):
+        for mt in rx.finditer(s):
             hits.append(s[max(0, mt.start() - 60):mt.end() + 40].replace("\n", " "))
     return hits
 

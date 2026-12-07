@@ -1,0 +1,69 @@
+/* ==== Export PDF: the panel, the on-screen preview of the print book, and the print stylesheet ==== */
+#printbook{display:none}
+.pbbar{display:none}
+dialog#pbpanel{border:0;border-top:4px solid var(--pink);padding:0;width:min(720px,92vw);max-height:88vh;overflow:auto;background:#fff;color:var(--ink);box-shadow:0 24px 80px rgba(6,6,8,.45)}
+dialog#pbpanel::backdrop{background:rgba(6,6,8,.6)}
+.pbin{padding:24px 26px 20px}
+.pbin h2{font:800 28px/1.06 var(--display);text-transform:uppercase;margin:0 0 6px}
+.pbin .pblead{color:var(--muted);margin:0 0 16px;font-size:16px}
+.pbin fieldset{border:0;margin:0 0 16px;padding:0}
+.pbin legend{font:800 17px/1.2 var(--display);text-transform:uppercase;letter-spacing:.03em;margin:0 0 8px;padding:0}
+.pbopt{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid var(--line);margin:0 0 6px;cursor:pointer}
+.pbopt input{margin:4px 0 0;accent-color:var(--pink-mid);width:18px;height:18px;flex:0 0 auto}
+.pbopt b{display:block;font:700 16px/1.25 var(--body)}
+.pbopt span{display:block;color:var(--muted);font-size:14px;line-height:1.35}
+.pbacts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0 0}
+.pbacts .btn[disabled]{opacity:.45;cursor:not-allowed}
+#pbcount{color:var(--muted);font-size:14px;margin-left:auto}
+.pbready{border-top:1px solid var(--line);margin:18px 0 0;padding:14px 0 0}
+.pbready p{margin:0 0 6px;font:800 15px/1.2 var(--display);text-transform:uppercase;letter-spacing:.03em}
+.pbready ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px}
+.pbready a{font:600 14px/1.4 var(--mono);color:var(--pink-deep)}
+.pbclose{position:absolute;right:14px;top:12px;background:none;border:0;font:600 14px/1 var(--body);color:var(--muted);cursor:pointer;text-decoration:underline}
+
+/* the preview on screen: the book alone, with a bar to print or go back */
+body.pbmode>*:not(#printbook):not(.pbbar):not(dialog){display:none!important}
+body.pbmode #printbook{display:block;max-width:1080px;margin:0 auto;padding:0 32px 60px}
+body.pbmode .pbbar{display:flex;position:sticky;top:0;z-index:20;gap:12px;align-items:center;background:var(--night,#060608);color:#fff;padding:12px 32px}
+.pbbar span{font:600 15px/1.2 var(--body);margin-right:auto}
+
+/* the book */
+.pbcover{background:#060608;color:#fff;padding:64px 56px;min-height:620px;display:flex;flex-direction:column;
+  background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:64px 64px}
+.pbcover .pbbrand .logo{height:40px;width:auto;display:block;overflow:visible}
+.pbcover .pbeye{display:inline-block;align-self:flex-start;border:1px solid var(--teal);color:var(--teal);font:500 13px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;padding:7px 12px;margin:72px 0 18px}
+.pbcover h1{font:800 56px/1.02 var(--display);text-transform:uppercase;margin:0;color:#fff;border-left:8px solid var(--pink);padding-left:18px}
+.pbcover .pblede{color:#d9d9e0;font-size:19px;max-width:60ch;margin:18px 0 0}
+.pbwhat{margin-top:auto;padding-top:48px}
+.pbwhat .pbk{color:var(--teal)}
+.pbwhat ol{margin:8px 0 0;padding-left:22px;font:600 18px/1.5 var(--body)}
+.pbwhat li.pbx{color:#b9b9c4;font-weight:500}
+.pbsrc{font:500 12px/1.4 var(--mono);color:#9a9aa6;margin:24px 0 0}
+.pbk{font:500 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--pink-deep);margin:0 0 8px}
+.pbch,.pbsec{padding-top:36px}
+.pbch>h2,.pbsec>h2{font:800 38px/1.04 var(--display);text-transform:uppercase;margin:0 0 8px;border-bottom:4px solid var(--pink);padding-bottom:10px}
+.pblede2{color:var(--muted);font-size:17px;margin:0 0 20px;max-width:80ch}
+.pbtab{font:700 13px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#fff;background:var(--ink);display:inline-block;padding:6px 10px;margin:14px 0 6px}
+#printbook .flow{margin:0;padding:0}
+#printbook .check{margin-top:28px}
+#printbook .shot .zoom{cursor:default}
+
+@media print{
+  @page{size:Letter;margin:15mm 14mm 16mm}
+  @page:first{margin:0}
+  html,body{background:#fff!important;margin:0!important;padding:0!important}
+  body>*:not(#printbook){display:none!important}
+  body #printbook,body.pbmode #printbook{display:block!important;max-width:none!important;margin:0!important;padding:0!important}
+  .pbcover{-webkit-print-color-adjust:exact;print-color-adjust:exact;width:215.9mm;height:279.4mm;min-height:0;box-sizing:border-box;padding:22mm 20mm;margin:0;break-after:page;overflow:hidden}
+  .pbch,.pbsec{break-before:page;padding-top:0}
+  .pbch:first-of-type{break-before:auto}
+  #printbook .fstep{break-inside:auto}
+  #printbook .fhead,#printbook h3,#printbook h4,#printbook .pbtab{break-after:avoid}
+  #printbook figure,#printbook pre,#printbook tr,#printbook .callout{break-inside:avoid}
+  #printbook pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:none;overflow:visible}
+  #printbook .tbl{overflow:visible}
+  #printbook .shot img{max-height:120mm;width:auto;max-width:100%}
+  #printbook details>summary::after,#printbook details>summary::before{display:none}
+  #printbook a{color:inherit;text-decoration:none}
+  #printbook .pbtab,#printbook .fnum,#printbook pre,#printbook code{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

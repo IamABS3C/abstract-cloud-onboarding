@@ -32,6 +32,8 @@ def _tree(root: Path) -> dict[str, bytes]:
 def test_the_committed_folder_is_a_fresh_build(tmp_path):
     page.build(tmp_path)
     built, committed = _tree(tmp_path), _tree(OUT)
+    # the ready-made PDFs are printed from the built page (tools.sentinel_walkthrough.print_pdfs), not by the build
+    committed = {k: v for k, v in committed.items() if not k.startswith("pdf/")}
     assert sorted(built) == sorted(committed), "run: python -m tools.sentinel_discovery_page.page"
     # deflate output can differ between zlib builds, so the zip is compared by its members, not its bytes
     zname = f"files/{F.ZIP}"
@@ -199,17 +201,17 @@ def test_proof_records_carry_no_lab_identity():
 
 def test_a_method_without_proof_drops_out_and_the_rest_still_build(monkeypatch):
     proof = B.load_proof()
-    gone = {B.sha(B.BLOCKS["ps-run"]["code"])}
+    gone = {B.sha(B.BLOCKS["installer-ps"]["code"])}
     trimmed = {**proof, "blocks": {k: v for k, v in proof["blocks"].items() if k not in gone}}
     monkeypatch.setattr(B, "load_proof", lambda: trimmed)
     ctx = page.Ctx()
-    assert ctx.hidden == ["ps"]
+    assert ctx.hidden == ["installer"]
     html_ = page.render(ctx)
-    assert 'value="ps"' not in html_ and "Get-SentinelInventory.ps1 -SubscriptionId" not in html_
-    assert 'value="form"' in html_ and 'value="cli"' in html_
+    assert 'value="installer"' not in html_ and "--start discovery" not in html_
+    assert 'value="form"' in html_
 
 
 def test_cleanup_says_the_whole_group_goes_and_the_sas_is_quoted():
     assert re.search(r"deletes the\s+whole\s+discovery resource group", TEXT)
-    assert "'abstractSasUrl=&lt;url&gt;'" in PAGE
+    assert "the SAS URL Abstract gave you" in TEXT   # the form's Send a copy to Abstract field (2026-12-05: the Azure CLI method is folded into the form)
     assert "Leave out workspaceResourceGroup" not in TEXT

@@ -62,7 +62,7 @@ def test_walkthrough_page_has_no_discovery():
 def test_walkthrough_pdf_has_no_discovery():
     from pypdf import PdfReader
 
-    reader = PdfReader(str(WALKTHROUGH / "abstract-sentinel-playbook.pdf"))
+    reader = PdfReader(str(WALKTHROUGH / "pdf/abstract-sentinel-all-methods.pdf"))   # the ready-made PDF with every method
     text = "\n".join(page.extract_text() or "" for page in reader.pages)
     assert len(text) > 10000, "the PDF text could not be read"
     assert _hits(text) == []

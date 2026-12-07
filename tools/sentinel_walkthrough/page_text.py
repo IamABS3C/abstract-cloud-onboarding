@@ -62,27 +62,31 @@ KEPT = [
     "Your routes in Abstract. The template can create destinations; you connect the sources.",
 ]
 
-# method id, name, best for, what you need, how to undo
+# The four ways to set it up, one card each: method id, name, what it is for, what you need, how to undo.
+# The model keeps nine method ids; the page shows four. The installer card shows its Bash and PowerShell starts as two tabs
+# (menu-cli, menu-powershell); the infrastructure-as-code card shows the Azure CLI and Azure PowerShell commands as two
+# tabs (template-cli, template-powershell) and points to the Bicep source.
 WAYS = [
-    ("template-portal", "Deploy to Azure form", "Most teams. Every choice is a labelled field with its own help, and nothing is installed on your machine.",
-     "A browser and the rights above.", "Delete the rule, the endpoint and the content it created. Delete the resource group only when it holds nothing else. Also delete the Entra app the template registered and the Abstract destinations it created. A deleted Key Vault keeps its name for 7 days."),
-    ("template-cli", "ARM template with the Azure CLI", "Repeatable deployments from a shell or a pipeline, with a parameters file you keep.",
-     "Azure CLI 2.60 or later, or Cloud Shell.", "The same as the form."),
-    ("template-powershell", "ARM template with Azure PowerShell", "Teams that run Azure from PowerShell.",
-     "The Az module, or Cloud Shell.", "The same as the form."),
-    ("bicep", "Bicep source", "Teams that keep infrastructure as Bicep and want to read or extend the source.",
-     "Azure CLI with Bicep, and a clone of the template repository.", "The same as the form."),
-    ("manual-portal", "By hand in the Azure portal", "Understanding every resource, or environments where template deployments are not allowed.",
+    ("template-portal", "Deploy to Azure form", "Most teams. A portal form with its own help on every field, and nothing to install on your machine.",
+     "A browser and the rights above.", "Delete the rule, the endpoint and the content it created. Delete the resource group when it holds nothing else. Also delete the Entra app the template registered and the Abstract destinations it created. A deleted Key Vault keeps its name for 7 days."),
+    ("menu-cli", "Guided installer (abstract-sentinel)", "One line in Azure Cloud Shell, PowerShell or Bash, starts a menu that asks each question with a default, previews every change and checks the result.",
+     "Azure Cloud Shell, or PowerShell 7 or Bash signed in to Azure. The Bash start installs PowerShell 7 for you when it is missing.",
+     "Remove items, on the main menu, takes out what the tool created, after a preview."),
+    ("template-cli", "Infrastructure as code", "Pipelines and repeatable runs: the ARM template, or its Bicep source, with a parameters file you keep.",
+     "The Azure CLI 2.60 or later, or the Az PowerShell module. Cloud Shell has both.", "The same as the form."),
+    ("manual-portal", "By hand in the portal", "Teams that must click through each resource, or where template deployments are not allowed.",
      "A browser.", "Delete each resource you created."),
-    ("manual-cli", "By hand with the Azure CLI", "Building one resource at a time from a shell.", "Azure CLI 2.60 or later.", "Delete each resource you created."),
-    ("manual-powershell", "By hand with Azure PowerShell", "Building one resource at a time from PowerShell.", "The Az module.", "Delete each resource you created."),
-    ("menu-cli", "abstract-sentinel, started from Bash", "A guided run in Cloud Shell: one line starts a full-screen menu, every question explained with a default, "
-     "a preview before each change, and a command for every menu choice.",
-     "Azure Cloud Shell (Bash), or Bash with the Azure CLI signed in. The start installs PowerShell 7 for you when it is missing.",
-     "Remove, in each section, takes out what the tool created."),
-    ("menu-powershell", "abstract-sentinel, started from PowerShell", "The same tool and menu, started from PowerShell 7, for teams that run Azure from PowerShell.",
-     "Azure Cloud Shell (PowerShell), or PowerShell 7 signed in to Azure.", "Remove, in each section, takes out what the tool created."),
 ]
+# The earlier menu scripts are hand-offs to abstract-sentinel now; named once, in the Reference, for people with old links.
+OLD_NAMES_LEAD = ("The earlier menu scripts still work for anyone with an old link or a saved command: each one installs abstract-sentinel when it is "
+                  "missing and hands every option it took over to it.")
+OLD_NAMES = [
+    ("abstract-sentinel-menu.sh", "Starts abstract-sentinel from Bash."),
+    ("abstract-sentinel-menu.ps1", "Starts abstract-sentinel from PowerShell."),
+]
+OLD_LINKS = ("A link to the earlier Azure CLI, Azure PowerShell or Bicep sections opens Infrastructure as code; a link to the by-hand Azure CLI "
+             "or Azure PowerShell sections opens By hand in the portal; a link to either menu opens the Guided installer.")
+
 RECOMMEND = ("Use the ARM template, through the Deploy to Azure form. It is the complete deployment: one run builds the Azure side, the vendor tables and the content, "
              "counts each rule's dataflows before it changes anything, and can also register the app, install the Content hub solutions and create the Abstract destination. "
              "Running it again with other choices is how you change anything later.")
@@ -115,20 +119,18 @@ DONE_WHEN = [
 ]
 
 # The method cards at the top of the page: method id, the #hash that opens it, the card title, its one line.
-# Each card leads to its own step list. The two PowerShell cards show the proven PowerShell blocks; a step with no proven
-# PowerShell block shows its Azure CLI block, labelled as such.
-_BEST = {w[0]: w[2] for w in WAYS}   # each card's line is what that way is best for, as the methods table says it
+_BEST = {w[0]: w[2] for w in WAYS}   # each card's line is what that way is for, as the methods table says it
 CARDS = [
     ("template-portal", "form", "Deploy to Azure form", _BEST["template-portal"]),
-    ("template-cli", "azure-cli", "Azure CLI", _BEST["template-cli"]),
-    ("bicep", "bicep", "Bicep", _BEST["bicep"]),
-    ("manual-portal", "by-hand-portal", "By hand in the portal", _BEST["manual-portal"]),
-    ("manual-cli", "by-hand-cli", "By hand with the Azure CLI", _BEST["manual-cli"]),
-    ("template-powershell", "powershell", "Azure PowerShell", _BEST["template-powershell"]),
-    ("manual-powershell", "by-hand-powershell", "By hand with Azure PowerShell", _BEST["manual-powershell"]),
-    ("menu-cli", "menu-cli", "Menu installer, Azure CLI", _BEST["menu-cli"]),
-    ("menu-powershell", "menu-powershell", "Menu installer, PowerShell", _BEST["menu-powershell"]),
+    ("menu-cli", "installer", "Guided installer (abstract-sentinel)", _BEST["menu-cli"]),
+    ("template-cli", "iac", "Infrastructure as code", _BEST["template-cli"]),
+    ("manual-portal", "by-hand", "By hand in the portal", _BEST["manual-portal"]),
 ]
+# A method or a #link of the earlier nine-card page opens the card that now holds its steps.
+OLD_METHODS = {"template-powershell": "template-cli", "bicep": "template-cli", "manual-cli": "manual-portal",
+               "manual-powershell": "manual-portal", "menu-powershell": "menu-cli"}
+OLD_HASHES = {"azure-cli": "template-cli", "bicep": "template-cli", "powershell": "template-cli", "by-hand-portal": "manual-portal",
+              "by-hand-cli": "manual-portal", "by-hand-powershell": "manual-portal", "menu-cli": "menu-cli", "menu-powershell": "menu-cli"}
 # The three template switches under Options: answer key, its On value, the words on the page.
 EXTRAS = [("appMode", "CreateWithScript", "Register the Abstract app"), ("installContentHub", True, "Install the Content hub solutions"),
           ("createDestination", True, "Create the Abstract destinations")]
@@ -313,8 +315,10 @@ TROUBLESHOOT = [
      "The comment names the step and the HTTP status. 401: the key on the playbook's Abstract connection is missing or wrong (redeploy with the key in Key Vault, or edit the API connection abstractsecurity-<playbook>). 403 or 404: a wrong vendor account ID in the Logic App's parameters. 429: the Abstract API was busy; calls that time out or get 408, 429 or a server error are retried four times."),
     ("ASTRO Verdict comments that no verdict was recorded",
      "ASTRO's confidence was below verdictConfidenceThreshold (default 80), or 0. The playbook only records a verdict, raises severity or closes at or above the threshold, and never at 0."),
-    ("The deployment stops at abstract-sentinel-playbook-connections",
-     "The vault that holds the key does not allow template deployment. Turn on Azure Resource Manager for template deployment (Key vault › Access configuration) and deploy again."),
+    ("The deployment stops at abstract-sentinel-content with a Key Vault reference refused",
+     "The vault that holds the key does not allow template deployment. Turn on Azure Resource Manager for template deployment (Key vault › Access configuration) and deploy again. The portal form checks this before it lets you deploy."),
+    ("A reinstall of a rule you removed fails with \"was recently deleted\"",
+     "Microsoft Sentinel holds the id of a removed analytics rule for about an hour (55 to 60 minutes when we checked) and will not create it again until then. Nothing is wrong with the setup: wait, then run the same deployment or installer command again. A rerun changes nothing that already succeeded."),
     ("The workbook's Received by the rules tiles are empty",
      "They read Azure Monitor metrics of the Data Collection Rules picked above them. Pick the Abstract rules, and check you can read metrics on them (Monitoring Reader)."),
 ]

@@ -5,6 +5,11 @@
   var cards = all('.cards input[name="method"]');
   var byHash = {};
   cards.forEach(function (c) { byHash[c.getAttribute("data-hash")] = c.value; });
+  var oldEl = document.getElementById("old-hashes");   // links to the methods the earlier page offered
+  if (oldEl) {
+    var old = JSON.parse(oldEl.textContent);
+    Object.keys(old).forEach(function (h) { var to = cards.filter(function (c) { return c.getAttribute("data-hash") === old[h]; })[0]; if (to && !byHash[h]) byHash[h] = to.value; });
+  }
   function current() { var c = cards.filter(function (x) { return x.checked; })[0]; return c ? c.value : cards[0].value; }
   function has(el, m) { return (" " + el.getAttribute("data-m") + " ").indexOf(" " + m + " ") >= 0; }
   function apply() {
@@ -46,6 +51,13 @@
     el.scrollIntoView();
   }
   document.addEventListener("click", function (ev) {
+    var tb = ev.target.closest(".mtabs .tabs button");
+    if (tb) {
+      var box = tb.closest(".mtabs");
+      all(".tabs button", box).forEach(function (b) { b.setAttribute("aria-selected", b === tb ? "true" : "false"); });
+      Array.prototype.forEach.call(box.children, function (p) { if (p.classList.contains("pane")) p.hidden = p.getAttribute("data-i") !== tb.getAttribute("data-i"); });
+      return;
+    }
     var c = ev.target.closest(".copy");
     if (c) {
       var text = c.parentElement.querySelector("code").textContent;
@@ -68,7 +80,10 @@
       var li = document.getElementById(t.getAttribute("data-tick")); if (li) li.classList.toggle("ticked", t.checked);
     });
   });
-  window.addEventListener("beforeprint", function () { all("details").forEach(function (d) { d.open = true; }); });
+  window.PrintbookAdapter = {   // Export PDF: an element belongs to a method when its data-m names it
+    visible: function (el, m) { return has(el, m); },
+    current: function () { var c = cards.filter(function (x) { return x.checked; })[0] || cards[0]; return c.getAttribute("data-hash"); }
+  };
   window.addEventListener("hashchange", show);
   apply();
   show();

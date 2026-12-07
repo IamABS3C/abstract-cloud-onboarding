@@ -1021,22 +1021,36 @@ def steps() -> list[dict]:
 
     sec_rows = "".join(f"<li><b>{k}</b> {html.escape(t)}: {html.escape(w)}.</li>" for k, t, w in CLI_SECTIONS)
     add(id="menu-get", title="Start abstract-sentinel", phase="Prepare", applies_when=M(*MENU), needs=["before"],
-        why="One command installs the installer abstract-sentinel for you and starts its menu: the Abstract Security banner and the sections 1 to 9, D, R and U. "
+        why="One command installs the installer abstract-sentinel for you and starts its menu: the Abstract Security banner and the sections 1 to 9, the A, F, V, Z, D, X, R and U screens, and S for Settings. "
             "The same tool runs from PowerShell 7 and from Bash; the Bash start installs PowerShell 7 for you when it is missing.",
         do={k: {"kind": "cli" if k == "menu-cli" else "powershell", "shell": "bash" if k == "menu-cli" else "pwsh", "code": MENU_LAUNCH[k],
                 "provenance": NOT_RUN, "verified": False, "source": "tools/sentinel-solution/cli/build_cli.py (the two starts) and " + CLI_SOURCE,
                 "why_unverified": "Run in the lab through cli/lab/run_lab.sh (evidence 300 to 349), not from this page.",
-                "done_when": "the menu shows the Abstract Security banner and the sections 1 to 9, D Diagnose, R Reports, U Update and Q Quit."} for k in MENU},
-        downloads=[_dl("abstract-sentinel-menu.sh", applies_when=M("menu-cli")), _dl("abstract-sentinel-menu.ps1", applies_when=M("menu-powershell"))],
+                "done_when": "the menu shows the Abstract Security banner and the sections 1 to 9, the A, F, V, Z, D, X, R and U screens and Q Quit."} for k in MENU},
+        screenshots=[{"path": W_SHOT + "installer-ps-start.webp", "caption": "Azure Cloud Shell (PowerShell) after the one-line start: the Abstract Security banner and the main menu."},
+                     {"path": W_SHOT + "installer-main-menu.webp", "caption": "The main menu: the sections 1 to 9 in the order a setup goes, then Azure resources, the fallback table, versions, Remove, Diagnose, the diagnostic bundle, Reports and Update."}],
         advanced=("<p>The sections of the menu:</p><ul>" + sec_rows + "</ul>"
-                  "<p>Every menu choice is also a command, for a pipeline or a second run: <code>abstract-sentinel help</code> lists them. For example "
-                  "<code>abstract-sentinel deploy --items rules,workbook --settings ./abstract-sentinel.settings.json --yes</code>. Options: "
+                  "<p>Every menu choice is also a command, for a pipeline or a second run: <code>abstract-sentinel help</code> lists them. Options: "
                   "<code>--what-if</code> previews and stops before any change; <code>--non-interactive</code> never asks (a change without "
                   "<code>--yes</code> stops); <code>--no-color</code>; <code>--no-update-check</code>; <code>--engine az</code> uses Az PowerShell "
                   "instead of the Azure CLI, with the same template files.</p>"
-                  "<p>Every run writes a log, a JSON record and an HTML summary; no secret is written to any of them. The earlier menu scripts "
-                  "<code>abstract-sentinel-menu.sh</code> and <code>abstract-sentinel-menu.ps1</code> still work: they hand every option over to "
-                  "abstract-sentinel.</p>"))
+                  "<p>Once installed, start it again any time with <code>abstract-sentinel</code>, from Bash or PowerShell.</p>"))
+
+    menu_settings = [
+        "Open <b>Settings</b> from the main menu, then answer the questions: the subscription, the resource group (created if new), the region, "
+        "the workspace (one that already runs Microsoft Sentinel, or a new one), the vendor tables, the families with their own rule, the ASIM tables, "
+        "the data lake, what the full deployment sets up, and your Abstract account. Each question offers a default; press Enter to keep it.",
+        "Save the settings. The file is <code>./abstract-sentinel.settings.json</code> unless you name another; it holds your choices and names, never a secret.",
+        "A second run reads the file back as its defaults. Pass it to any command with <code>--settings ./abstract-sentinel.settings.json</code>. "
+        "Settings also exports the same choices as an ARM parameters file, and imports one, so the form, the template and the installer stay in step."]
+    add(id="menu-settings", title="Answer the questions and save the settings file", phase="Prepare", applies_when=M(*MENU), needs=["menu-get"],
+        why="The settings file holds every choice the full deployment needs, so a later run, or a command in a pipeline, deploys exactly the same thing.",
+        do={k: new_variant("portal", clicks=menu_settings, source=CLI_SOURCE + " (Settings: answer, save, export and import ARM parameters)",
+                           done="the tool says it saved the settings file.", why_new="Written for the installer abstract-sentinel.") for k in MENU},
+        screenshots=[{"path": W_SHOT + "installer-settings.webp", "caption": "Settings: every choice of the full deployment, one line each, with its current value."},
+                     {"path": W_SHOT + "installer-settings-saved.webp", "caption": "Settings saved to the settings file, which holds no secret."}],
+        advanced="<p>The questions are the same as the Deploy to Azure form's, with the same defaults. The settings file is plain JSON: keep it with your "
+                 "change records, or check it in next to your other deployment files.</p>")
 
     s2 = arm_h["s2"]
     add(id="get-template", title="Get the template", phase="Prepare", applies_when=M(*FILE_METHODS),
@@ -1080,24 +1094,27 @@ def steps() -> list[dict]:
         done_extra={"methods": TEMPLATED + MENU, "text": obj_id})
 
     menu_items = [
-        "Choose <b>1</b>, Setup checks: the sign-in, the subscription, your roles, the resource providers and the modules the tool uses. It offers to install what is missing.",
-        "Choose <b>2</b>, Settings, then Answer the questions: the resource group (created if new), the workspace (an existing one with Microsoft Sentinel, or a new one), "
-        "the vendors, the families with their own rule, ASIM, the data lake, the content and Abstract. Each offers a default; press Enter to keep it. Save the settings file.",
-        "Choose <b>5</b>, Data intake, then <b>Everything in one deployment</b> and Install. Read the preview (what-if): Azure lists what it would create or change. "
-        "Nothing changes until you confirm.",
-        "The tool deploys and prints the endpoint, the rule ID and the stream. Choose <b>8</b>, Abstract, to create the Microsoft Sentinel destination in Abstract, "
-        "and <b>D</b>, Diagnose, once Abstract sends.",
-        "Later, sections <b>5</b> to <b>7</b> add one piece at a time (a vendor or family rule, an analytics rule, a hunting query, a workbook, a playbook, Content hub "
-        "solutions), and Remove in each section takes out what the tool created."]
-    add(id="menu-deploy", title="Run the full deployment from abstract-sentinel", phase="Azure resources", applies_when=M(*MENU), needs=["menu-get", "app"],
-        why="abstract-sentinel asks the same questions as the Deploy to Azure form, previews the changes, and deploys the same template.",
-        do={k: new_variant("portal", clicks=menu_items, source=CLI_SOURCE, done="the tool prints that the deployment azure-destination-sentinel-solution succeeded.",
+        "From the menu: open <b>Data intake</b>, choose the full deployment and <b>Install</b>. From a command instead: "
+        "<code>abstract-sentinel deploy --items solution --settings ./abstract-sentinel.settings.json --what-if</code>.",
+        "Read the preview. The tool runs Azure what-if and lists what it would create, modify or leave alone, then asks. With <code>--what-if</code> "
+        "it stops after the preview. Nothing has changed yet.",
+        "A resource group that does not exist yet stops the preview at creating the group. Create it before the preview "
+        "(<code>az group create --name &lt;group&gt; --location &lt;region&gt;</code>), or use the menu, which asks to create the group and then "
+        "shows the deployment preview before it asks again.",
+        "Confirm in the menu, or run the same command without <code>--what-if</code> and answer yes after the preview. <code>--yes</code> answers "
+        "for you, so use it after a preview has listed the deployment's changes. The tool deploys the same template as the "
+        "Deploy to Azure form and prints the endpoint, the rule ID and the stream.",
+        "Later, the other sections add one piece at a time (a vendor or family rule, an analytics rule, a hunting query, a workbook, a playbook, "
+        "Content hub solutions). A rerun changes only what the preview lists, and removes nothing: Remove items does that, after its own preview."]
+    add(id="menu-deploy", title="Preview the changes, then deploy", phase="Azure resources", applies_when=M(*MENU), needs=["menu-settings", "app"],
+        why="abstract-sentinel shows Azure's what-if preview before every change and deploys the same template as the Deploy to Azure form.",
+        do={k: new_variant("portal", clicks=menu_items, source=CLI_SOURCE, done="the tool prints that the deployment succeeded, with the endpoint, the rule ID and the stream.",
                            why_new="Written for the installer abstract-sentinel.") for k in MENU},
         sets=[e["parameter"] for e in param_map()],
-        advanced=("<p>The deployment is named <code>azure-destination-sentinel-solution</code>, as with the form. Your answers are in the settings file "
-                  "(no secrets), so a second run reads them back as the defaults.</p>"
-                  "<p>Scripted, the same deployment is one line, for example <code>abstract-sentinel deploy --items solution --settings "
-                  "./abstract-sentinel.settings.json --yes</code>, or <code>--what-if</code> to preview it without changing anything.</p>"))
+        screenshots=[{"path": W_SHOT + "installer-what-if.webp", "caption": "The preview: Azure what-if lists what the deployment would modify or leave alone. Nothing has changed yet."},
+                     {"path": W_SHOT + "installer-deploy.webp", "caption": "The deployment running after you confirm: each resource as Azure creates or updates it."}],
+        advanced=("<p>The deployment is named <code>azure-destination-sentinel-solution</code>, as with the form. Every change is previewed and asks; "
+                  "<code>--non-interactive</code> with <code>--yes</code> runs it unattended in a pipeline.</p>"))
 
     # appMode CreateWithScript: the identity the deployment script registers the app as. Shown only with that option.
     is_cws = {"all": [IS_TEMPLATE, {"options.appMode": ["CreateWithScript"]}]}
@@ -1456,6 +1473,24 @@ def steps() -> list[dict]:
 
     # ------------------------------------------------------------------------------------------------ Verify
     chk = m["check"]
+    add(id="menu-diagnose", title="Run Diagnose", phase="Verify", applies_when=M(*MENU), needs=["abstract-route"],
+        why="Diagnose reads every part and reports what is installed, whether data is arriving, ingestion errors, rule health and playbook runs. It changes nothing.",
+        do={k: new_variant("portal", clicks=[
+            "Choose <b>D</b>, Diagnose, on the main menu, or run <code>abstract-sentinel diagnose</code>.",
+            "Read each section: OK, CHECK (something to look at, with what to do) or a failure with its reason.",
+            "Run it again once Abstract has been sending for a few minutes: the data and ingestion-error checks read the last hour and the last day."],
+            source=CLI_SOURCE + " (D Diagnose)", done="each section reads OK, or names what to do next.",
+            why_new="Written for the installer abstract-sentinel.") for k in MENU},
+        screenshots=[{"path": W_SHOT + "installer-diagnose.webp", "caption": "Diagnose: no ingestion errors, the Abstract analytics rules installed off, and one check with what to do."}])
+    add(id="menu-report", title="Keep the run report", phase="Verify", applies_when=M(*MENU), needs=["menu-diagnose"],
+        why="Every run writes a log, a JSON record and an HTML summary, with secrets removed, so you can show what was done.",
+        do={k: new_variant("portal", clicks=[
+            "Choose <b>R</b>, Reports, on the main menu: it lists the recent runs.",
+            "The files are in <code>./abstract-sentinel-reports</code> (or the folder you passed with <code>--report-dir</code>). The last line of every run names its HTML report.",
+            "In Cloud Shell, select <b>Manage files</b>, then <b>Download</b>, and enter the report's path. Open it in any browser."],
+            source=CLI_SOURCE + " (R Reports, 80-report.ps1)", done="the HTML report opens and names the run, the account and the workspace.",
+            why_new="Written for the installer abstract-sentinel.") for k in MENU},
+        screenshots=[{"path": W_SHOT + "installer-report.webp", "caption": "The top of a run's HTML report: the command, when it ran, and its result."}])
     add(id="verify", title="Check it worked", phase="Verify", applies_when=True, needs=["abstract-route"],
         why="Query each table your answers write for Abstract's rows, and DCRLogErrors for rows Azure refused.",
         do={"*": {"kind": "portal", "clicks": _lis(chk["portal"]), "provenance": manual.label("portal", "check"),

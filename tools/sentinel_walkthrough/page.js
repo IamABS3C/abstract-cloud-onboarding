@@ -15,13 +15,15 @@
   function all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
   var byHash = {};
   Object.keys(D.cards).forEach(function (m) { byHash[D.cards[m]] = m; });
+  Object.keys(D.oldHash || {}).forEach(function (h) { if (!byHash[h] && isMethodName(D.oldHash[h])) byHash[h] = D.oldHash[h]; });   // links to the earlier method cards
+  function isMethodName(m) { return Object.prototype.hasOwnProperty.call(D.cards, m); }
   function isMethod(m) { return Object.prototype.hasOwnProperty.call(D.cards, m); }
 
   var answers = clone(D.default);
   (function restore() {
     var s = load(KEY);
     if (!s || typeof s !== "object") return;
-    var meth = D.old[s.method] || s.method;   // a method the earlier page offered without a card opens the Azure CLI card
+    var meth = D.old[s.method] || s.method;   // a method the earlier page offered without a card opens the card that replaced it
     if (typeof meth === "string" && isMethod(meth)) answers.method = meth;
     if (Array.isArray(s.sources)) {
       var known = Object.keys(D.srcLabels);
@@ -251,6 +253,13 @@
     }, { rootMargin: "-140px 0px -65% 0px" });
     all(".fstep").forEach(function (p) { io.observe(p); });
   }
+  window.PrintbookAdapter = {   // Export PDF: an element belongs to a method when its condition holds with that method chosen
+    visible: function (el, meth) {
+      var w = el.getAttribute("data-when");
+      return !w || W.applies(JSON.parse(w), Object.assign(clone(answers), { method: meth }));
+    },
+    current: function () { return D.cards[answers.method]; }
+  };
   window.SentinelPlaybook = { paramsFile: paramsFile, formRows: formRows, baseRows: baseRows, flow: flowFor, summary: summary,
     answers: function () { return answers; }, set: function (a) { answers = a; apply(); } };
   window.addEventListener("hashchange", show);

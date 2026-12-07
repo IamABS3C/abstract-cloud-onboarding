@@ -76,5 +76,9 @@ def test_the_four_workbooks_have_their_tabs_and_each_is_described():
     assert "Four workbooks, linked to each other" in PAGE and f"with {len(tabs)} tabs between them" in PAGE
     for t in tabs:
         assert t["what"], t["label"]
+    # 2026-12-05 guides v2: the pictures of the earlier single, tabbed workbook are retired; the four workbooks' own (r5) stay
     for k in page.WB_SHOT.values():
-        assert f"shots/workbook-abstract-{k}.webp" in PAGE and (OUT / "shots" / f"workbook-abstract-{k}.webp").is_file()
+        assert f"shots/workbook-abstract-{k}.webp" not in PAGE and not (OUT / "shots" / f"workbook-abstract-{k}.webp").exists()
+    assert "workbook-checkpoint.webp" not in PAGE and "workbooks-azure-list.webp" not in PAGE
+    for k in page.WB_SHOT_R5.values():
+        assert f"shots/r5-{k}.webp" in PAGE

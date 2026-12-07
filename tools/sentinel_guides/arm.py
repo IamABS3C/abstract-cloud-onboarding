@@ -684,8 +684,8 @@ SHOTS = {  # output name -> source file
 }
 SHOTS.update({p.name: p for p in sorted(SHOTS_GUIDE.glob("*.webp"))})
 CAPTIONS = {  # a shot taken for this guide: shown only when its file is in SHOTS_GUIDE
-    "form-basics.webp": "The template's form, Basics tab: Data plane + content, Recommended settings and Use existing, with the workspace picked (name blurred). These form pictures come from this template's own form loaded as a Template Spec in a test subscription; the Deploy to Azure button opens the same form.",
-    "form-collection.webp": "Data collection tab with Store each event once ticked. This test group already had abstract-dce and abstract-dcr, so Use existing is chosen; on a first deployment leave Create new.",
+    "form-basics.webp": "The template's form, Basics tab: Azure resources + content, Recommended settings and Use existing, with the workspace picked. These form pictures come from the Deploy to Azure button, which the portal titles Custom deployment.",
+    "form-collection.webp": "Data collection tab with the fallback table. This resource group already had abstract-dce and abstract-dcr, so Use existing is chosen; on a first deployment leave Create new.",
     "form-vendors.webp": "Vendor tables tab with CEF sources: CommonSecurityLog selected; the note under it counts 2 of the 20 dataflows a rule allows.",
     "template-editor.webp": "Deploy a custom template › Build your own template in the editor, with azuredeploy.json loaded.",
     "deploy-outputs.webp": "The deployment's Outputs page after the Check Point deployment in a test subscription (names and IDs blurred): rbacAssigned true and dataFlowCount 2.",
