@@ -2,3 +2,4 @@ state-*.env
 runs/
 abstract-sentinel-discovery/
 runs-*.out
+abstract-sentinel-reports/

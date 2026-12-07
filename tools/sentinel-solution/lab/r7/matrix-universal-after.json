@@ -1,0 +1,120 @@
+{
+ "steps": [
+  {
+   "do": "identity",
+   "id": "u0-identity",
+   "name": "abs-r7-app-standin"
+  },
+  {
+   "do": "deploy",
+   "id": "u1-main",
+   "template": "git:origin/main:templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
+   "params": "tools/sentinel-solution/lab/r7/params-after.json",
+   "set": {
+    "deployPlaybookAutomationRules": false
+   },
+   "secrets": {
+    "abstractApiKey": "@keychain:profile:acme:api_key"
+   },
+   "what": "origin/main released template, fresh group, real ACME key"
+  },
+  {
+   "do": "deploy",
+   "id": "u2-upgrade-r7",
+   "template": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
+   "params": "tools/sentinel-solution/lab/r7/params-after.json",
+   "secrets": {
+    "abstractApiKey": "@keychain:profile:acme:api_key"
+   },
+   "what": "round 7 over main, same inputs plus the Sentinel automation grant and the playbook automation rules"
+  },
+  {
+   "do": "deploy",
+   "id": "u3-rerun-same",
+   "template": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
+   "params": "tools/sentinel-solution/lab/r7/params-after.json",
+   "secrets": {
+    "abstractApiKey": "@keychain:profile:acme:api_key"
+   },
+   "what": "round 7 again, identical inputs"
+  },
+  {
+   "do": "customise",
+   "id": "u4-admin-edits",
+   "rule": "Abstract Security - High or Critical event",
+   "enable": true,
+   "automation": [
+    "Abstract Security - Label Abstract incidents"
+   ],
+   "what": "admin turns a rule and the label automation rule on"
+  },
+  {
+   "do": "deploy",
+   "id": "u5-rerun-contract",
+   "template": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
+   "params": "tools/sentinel-solution/lab/r7/params-after.json",
+   "set": {
+    "enabledAnalyticsRules": [
+     "finding",
+     "data-stopped",
+     "high-or-critical"
+    ],
+    "enableAutomationRules": true
+   },
+   "secrets": {
+    "abstractApiKey": "@keychain:profile:acme:api_key"
+   },
+   "what": "rerun with the values the rerun contract passes (what the form and installer send)"
+  },
+  {
+   "do": "deploy",
+   "id": "u6-changed",
+   "template": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
+   "params": "tools/sentinel-solution/lab/r7/params-after.json",
+   "set": {
+    "nativeVendors": [
+     "csl-cef",
+     "syslog"
+    ],
+    "laneFamilies": [],
+    "enabledAnalyticsRules": [
+     "high-or-critical"
+    ],
+    "deployHuntingQueries": false,
+    "deployWorkbooks": false,
+    "deployPlaybookAutomationRules": false,
+    "asimSchemas": [
+     "Authentication"
+    ],
+    "lakeTableName": "",
+    "lakeCategories": [],
+    "workspaceRetentionDays": 120,
+    "customTableRetentionDays": 60,
+    "keyVaultMode": "None",
+    "keepAbstractConnections": true,
+    "verdictConfidenceThreshold": 70,
+    "installContentHubSolutions": false,
+    "enableAutomationRules": true
+   },
+   "secrets": {},
+   "what": "items removed, items added, settings changed, keyVaultMode None keeping the connections"
+  },
+  {
+   "do": "deploy",
+   "id": "u7-readd",
+   "template": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
+   "params": "tools/sentinel-solution/lab/r7/params-after.json",
+   "set": {
+    "enabledAnalyticsRules": [
+     "high-or-critical"
+    ],
+    "enableAutomationRules": true,
+    "workspaceRetentionDays": 120
+   },
+   "secrets": {
+    "abstractApiKey": "@keychain:profile:acme:api_key"
+   },
+   "what": "back to the first selections"
+  }
+ ]
+}

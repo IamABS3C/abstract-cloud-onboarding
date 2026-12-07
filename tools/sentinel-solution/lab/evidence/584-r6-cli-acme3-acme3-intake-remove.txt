@@ -1,0 +1,529 @@
+# abstract-sentinel round 6, engine cli, tenant acme3 (k5ZkaL1zrx), 2026-12-06T03:51:46Z
+# resource group abs-r6-cli-acme3-12060351 (scratch), workspace abs-r6-cli-acme3-ws
+
+$ abstract-sentinel settings new --resource-group abs-r6-cli-acme3-12060351 --workspace abs-r6-cli-acme3-ws --location eastus --vendors okta --vendor-account k5ZkaL1zrx --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme3-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme3/abstract-sentinel-20261206T035147Z.log
+  OK     Wrote /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme3/settings.json (no secrets)
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme3/abstract-sentinel-20261206T035147Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T035147Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "settings new",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T03:51:48.9964610Z",
+   "section": "settings",
+   "item": "file",
+   "action": "new",
+   "result": "changed",
+   "detail": "/Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme3/settings.json"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel workspace install --items resource-group,workspace,sentinel --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme3-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme3/abstract-sentinel-20261206T035151Z.log
+
+4. Workspace: install
+
+Preview (what-if)
+  Create  resource group abs-r6-cli-acme3-12060351 in eastus, tag abstract-created-by=abstract-sentinel-cli
+
+About to change: create the resource group abs-r6-cli-acme3-12060351
+  OK     Created resource group abs-r6-cli-acme3-12060351
+
+Preview (what-if)
+  Create  Log Analytics workspace abs-r6-cli-acme3-ws in eastus, pay-as-you-go, retention 90 days, tag abstract-created-by
+
+About to change: create the workspace abs-r6-cli-acme3-ws
+  OK     Created workspace abs-r6-cli-acme3-ws
+
+Preview (what-if)
+  Turn on  Microsoft Sentinel for workspace abs-r6-cli-acme3-ws
+
+About to change: turn on Microsoft Sentinel
+  OK     Microsoft Sentinel is on. It creates its tables over the next few minutes.
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme3/abstract-sentinel-20261206T035151Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T035151Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "workspace install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T03:51:55.4988650Z",
+   "section": "workspace",
+   "item": "resource-group",
+   "action": "install",
+   "result": "changed",
+   "detail": "created abs-r6-cli-acme3-12060351"
+  },
+  {
+   "time": "2026-12-06T03:52:14.9191170Z",
+   "section": "workspace",
+   "item": "workspace",
+   "action": "install",
+   "result": "changed",
+   "detail": "created abs-r6-cli-acme3-ws"
+  },
+  {
+   "time": "2026-12-06T03:52:24.6789280Z",
+   "section": "workspace",
+   "item": "sentinel",
+   "action": "install",
+   "result": "changed",
+   "detail": "Microsoft Sentinel on"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-06T03:51:55.4917640Z",
+   "where": "azure",
+   "kind": "resourceGroup",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme3-12060351",
+   "name": "abs-r6-cli-acme3-12060351"
+  },
+  {
+   "time": "2026-12-06T03:52:14.9177470Z",
+   "where": "azure",
+   "kind": "workspace",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme3-12060351/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme3-ws",
+   "name": "abs-r6-cli-acme3-ws"
+  },
+  {
+   "time": "2026-12-06T03:52:24.6777910Z",
+   "where": "azure",
+   "kind": "sentinelOnboarding",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme3-12060351/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme3-ws/providers/Microsoft.SecurityInsights/onboardingStates/default",
+   "name": ""
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel intake install --items intake,vendor-okta --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme3-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme3/abstract-sentinel-20261206T035226Z.log
+
+5. Data intake: install
+
+Where events go (fallback table: When no other table takes the event (recommended))
+  source         Okta
+  rule           abstract-dcr
+  goesTo         OktaV2_CL
+  fallback table what its tables leave out: Okta records that are not System Log events (user objects, Access Gateway)
+
+  source         Every other source you send
+  rule           abstract-dcr
+  goesTo         AbstractEventLogs_CL
+  fallback table AbstractEventLogs_CL
+
+  Volume effect: not measurable yet (no workspace, or no rows in AbstractEventLogs_CL in the last 7
+  days).
+
+Data collection (endpoint, rule, tables, routes)
+  The Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule with its
+  transformations, and the vendor, ASIM and lake routes in your settings.
+  Needs: Contributor and User Access Administrator (or Owner) on the resource group.
+  Template azure-destination-sentinel-solution/azuredeploy.json (sha256 c620e03d4dc3...), deployment
+  abstract-sentinel-intake, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     5
+  Ignore     2
+    Create  Microsoft.Insights/dataCollectionEndpoints/abstract-dce
+    Create  Microsoft.Insights/dataCollectionRules/abstract-dcr
+    Create  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors
+    Create  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme3-ws/tables/AbstractEventLogs_CL
+    Create  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme3-ws/tables/OktaV2_CL
+  Stack abstract-sentinel-data is new.
+  OK     Stack abstract-sentinel-data: nothing deployed is left unselected.
+
+About to change: install Data collection (endpoint, rule, tables, routes) in abs-r6-cli-acme3-12060351
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  Deploying stack abstract-sentinel-data: initializing, 0 of 0 resources done
+  Deploying stack abstract-sentinel-data: deploying, 0 of 1 resources done, now
+  Microsoft.Resources/deployments/abstract-sentinel-data-plane
+  Deploying stack abstract-sentinel-data: deploying, 2 of 2 resources done
+  Deploying stack abstract-sentinel-data: updatingDenyAssignments, 2 of 2 resources done
+  Deploying stack abstract-sentinel-data: succeeded, 2 of 2 resources done
+  Correlation id ebfdb5ce-f96a-4dce-be79-de2d0bd87a8e (Azure support finds the deployment by it).
+  OK     Data collection (endpoint, rule, tables, routes): deployment abstract-sentinel-intake succeeded in 49 s
+    workspaceName                  abs-r6-cli-acme3-ws
+    dataCollectionEndpointUrl      https://abstract-dce-pqpj.eastus-1.ingest.monitor.azure.com
+    dataCollectionRuleImmutableId  dcr-29c77ab2e3f54525b2ca672c7374da5d
+    logStreamName                  Custom-AbstractEventLogs_CL
+
+Where events go (fallback table: When no other table takes the event (recommended))
+  source         Okta
+  rule           abstract-dcr
+  goesTo         OktaV2_CL
+  fallback table what its tables leave out: Okta records that are not System Log events (user objects, Access Gateway)
+
+  source         Every other source you send
+  rule           abstract-dcr
+  goesTo         AbstractEventLogs_CL
+  fallback table AbstractEventLogs_CL
+
+
+Okta
+  A Data Collection Rule, abstract-dcr-okta, for Okta. It writes the matching Abstract events into
+  OktaV2_CL.
+  Needs: The Abstract Azure resources in this resource group beforehand: the workspace with Microsoft
+  Sentinel, the endpoint abstract-dce and the table AbstractEventLogs_CL (deploy the Azure resources,
+  or everything, once).
+  Template _pieces/azure-destination-sentinel-solution/vendor-okta/azuredeploy.json (sha256
+  dd7107a2d8bd...), deployment abstract-piece-vendor-okta, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     2
+  Ignore     4
+  Modify     1
+    Create  Microsoft.Insights/dataCollectionRules/abstract-dcr-okta
+    Create  Microsoft.Insights/dataCollectionRules/abstract-dcr-okta/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors
+    Modify  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme3-ws/tables/OktaV2_CL
+
+About to change: install Okta in abs-r6-cli-acme3-12060351
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  Deploying abstract-piece-vendor-okta: Running, 1 of 1 resources done
+  Deploying abstract-piece-vendor-okta: Succeeded, 4 of 4 resources done
+  Correlation id a4cd5f15-2642-4866-93c1-8c58b09ef2de (Azure support finds the deployment by it).
+  OK     Okta: deployment abstract-piece-vendor-okta succeeded in 11 s
+    dataCollectionRuleImmutableId  dcr-5bcfebb848ec487ab072ff3fd21eacc8
+    logStreamName                  Custom-AbstractEventLogs_CL
+    dataCollectionRuleName         abstract-dcr-okta
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme3/abstract-sentinel-20261206T035226Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T035226Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "intake install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T03:53:48.2259450Z",
+   "section": "intake",
+   "item": "intake",
+   "action": "install",
+   "result": "changed",
+   "detail": "template sha256 c620e03d4dc3e08c159060c16479dad8b73fccf3a3a9236f44a6d78f2b6d77fa; Create 5, Ignore 2; 49 s"
+  },
+  {
+   "time": "2026-12-06T03:54:21.4172050Z",
+   "section": "intake",
+   "item": "vendor-okta",
+   "action": "install",
+   "result": "changed",
+   "detail": "template sha256 dd7107a2d8bdb7e09ff293d6f19a25465c26b73211632587fb3f5e850eaba2c7; Create 2, Ignore 4, Modify 1; 11 s"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-06T03:53:48.2152010Z",
+   "where": "azure",
+   "kind": "deployment-stack",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme3-12060351/providers/Microsoft.Resources/deploymentStacks/abstract-sentinel-data",
+   "name": "abstract-sentinel-data"
+  },
+  {
+   "time": "2026-12-06T03:54:21.4154730Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme3-12060351/providers/Microsoft.Resources/deployments/abstract-piece-vendor-okta",
+   "name": "abstract-piece-vendor-okta"
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel intake remove --items intake --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme3-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme3/abstract-sentinel-20261206T035423Z.log
+
+5. Data intake: remove
+  Keeping abstract-dce: still used by abstract-dcr-okta. Remove those items first, then this one again
+  to delete it.
+
+Preview: removing Data collection (endpoint, rule, tables, routes)
+  Delete  Microsoft.Insights/dataCollectionRules/abstract-dcr
+  Keep    the deployment record abstract-sentinel-intake: a later remove finds the kept endpoint through it
+  Keep    Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors  (shared, or data)
+  Keep    Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme3-ws/tables/AbstractEventLogs_CL  (shared, or data)
+  Keep    Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme3-ws/tables/OktaV2_CL  (shared, or data)
+  Keep    Microsoft.Insights/dataCollectionEndpoints/abstract-dce  (shared, or data)
+  CHECK  Any change made to these items in Azure (an edited query, tuning, a renamed workbook) is lost with them.
+
+About to change: delete 1 resource(s) of Data collection (endpoint, rule, tables, routes)
+  OK     Removed Data collection (endpoint, rule, tables, routes): 1 resource(s)
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme3/abstract-sentinel-20261206T035423Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T035423Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "intake remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T03:54:35.3895170Z",
+   "section": "intake",
+   "item": "intake",
+   "action": "remove",
+   "result": "changed",
+   "detail": "1 of 1 deleted"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-06T03:54:35.3667550Z",
+   "where": "azure",
+   "kind": "Microsoft.Insights/dataCollectionRules",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme3-12060351/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr"
+  }
+ ]
+}
+
+$ abstract-sentinel intake remove --items vendor-okta --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme3-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme3/abstract-sentinel-20261206T035437Z.log
+
+5. Data intake: remove
+
+Preview: removing Okta
+  Delete  Microsoft.Insights/dataCollectionRules/abstract-dcr-okta
+  Delete  the deployment record abstract-piece-vendor-okta (the history entry, not a resource)
+  Keep    Microsoft.Insights/dataCollectionRules/abstract-dcr-okta/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors  (shared, or data)
+  Keep    Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme3-ws/tables/OktaV2_CL  (shared, or data)
+  CHECK  Any change made to these items in Azure (an edited query, tuning, a renamed workbook) is lost with them.
+
+About to change: delete 1 resource(s) of Okta
+  OK     Removed Okta: 1 resource(s)
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme3/abstract-sentinel-20261206T035437Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T035437Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "intake remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T03:54:48.9809450Z",
+   "section": "intake",
+   "item": "vendor-okta",
+   "action": "remove",
+   "result": "changed",
+   "detail": "1 of 1 deleted"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-06T03:54:42.4933530Z",
+   "where": "azure",
+   "kind": "Microsoft.Insights/dataCollectionRules",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme3-12060351/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr-okta"
+  },
+  {
+   "time": "2026-12-06T03:54:48.9423240Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-piece-vendor-okta"
+  }
+ ]
+}
+
+$ abstract-sentinel intake remove --items intake --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme3-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme3/abstract-sentinel-20261206T035451Z.log
+
+5. Data intake: remove
+
+Preview: removing Data collection (endpoint, rule, tables, routes)
+  Delete  Microsoft.Insights/dataCollectionEndpoints/abstract-dce
+  Delete  the deployment record abstract-sentinel-intake (the history entry, not a resource)
+  Keep    Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors  (shared, or data)
+  Keep    Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme3-ws/tables/AbstractEventLogs_CL  (shared, or data)
+  Keep    Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme3-ws/tables/OktaV2_CL  (shared, or data)
+  CHECK  Any change made to these items in Azure (an edited query, tuning, a renamed workbook) is lost with them.
+
+About to change: delete 1 resource(s) of Data collection (endpoint, rule, tables, routes)
+  OK     Removed Data collection (endpoint, rule, tables, routes): 1 resource(s)
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme3/abstract-sentinel-20261206T035451Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T035451Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "intake remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T03:55:02.8210880Z",
+   "section": "intake",
+   "item": "intake",
+   "action": "remove",
+   "result": "changed",
+   "detail": "1 of 1 deleted"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-06T03:55:01.1657080Z",
+   "where": "azure",
+   "kind": "Microsoft.Insights/dataCollectionEndpoints",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme3-12060351/providers/Microsoft.Insights/dataCollectionEndpoints/abstract-dce"
+  },
+  {
+   "time": "2026-12-06T03:55:02.8047200Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-sentinel-intake"
+  }
+ ]
+}
+
+$ abstract-sentinel status --items intake,vendor-okta
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme3-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme3/abstract-sentinel-20261206T035504Z.log
+  OK     intake                             installed         deployed 12/06/2026 03:53:34 (stack abstract-sentinel-data), same template as the catalog
+  OK     vendor-okta                        installed         4 resource(s) in a deployment stack
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme3/abstract-sentinel-20261206T035504Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T035504Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T03:55:12.2788680Z",
+   "section": "intake",
+   "item": "intake",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/06/2026 03:53:34 (stack abstract-sentinel-data), same template as the catalog"
+  },
+  {
+   "time": "2026-12-06T03:55:13.7269710Z",
+   "section": "intake",
+   "item": "vendor-okta",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 4 resource(s) in a deployment stack"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel workspace remove --items resource-group --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme3-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme3/abstract-sentinel-20261206T035515Z.log
+
+4. Workspace: remove
+
+Preview (what-if)
+  Delete  resource group abs-r6-cli-acme3-12060351 and everything in it:
+            Microsoft.OperationalInsights/workspaces abs-r6-cli-acme3-ws
+            Microsoft.OperationsManagement/solutions SecurityInsights(abs-r6-cli-acme3-ws)
+
+About to change: delete the resource group abs-r6-cli-acme3-12060351 and everything in it
+  OK     Deleted resource group abs-r6-cli-acme3-12060351
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme3/abstract-sentinel-20261206T035515Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T035515Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "workspace remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T03:57:19.9659970Z",
+   "section": "workspace",
+   "item": "resource-group",
+   "action": "remove",
+   "result": "changed",
+   "detail": "abs-r6-cli-acme3-12060351, 2 resource(s), HTTP 200"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-06T03:57:19.9530390Z",
+   "where": "azure",
+   "kind": "resourceGroup",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme3-12060351"
+  }
+ ]
+}

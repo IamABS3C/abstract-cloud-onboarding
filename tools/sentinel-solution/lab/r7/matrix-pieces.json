@@ -1,0 +1,132 @@
+{
+ "steps": [
+  {
+   "do": "identity",
+   "id": "b0-identity",
+   "name": "abs-r7-app-standin"
+  },
+  {
+   "do": "deploy",
+   "id": "b1-dataplane-only",
+   "template": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
+   "params": "tools/sentinel-solution/lab/r7/params-base.json",
+   "set": {
+    "deployContent": false,
+    "installContentHubSolutions": false
+   },
+   "secrets": {
+    "abstractApiKey": "@dummy"
+   },
+   "what": "round 5 Azure resources only"
+  },
+  {
+   "do": "deploy",
+   "id": "b2-piece-parser",
+   "template": "templates/azure/_pieces/azure-destination-sentinel-solution/parser/azuredeploy.json",
+   "set": {
+    "workspace": "@workspace",
+    "workspaceName": "@workspace",
+    "principalId": "@principal"
+   },
+   "what": "piece: parser"
+  },
+  {
+   "do": "deploy",
+   "id": "b3-piece-rule-finding",
+   "template": "templates/azure/_pieces/azure-destination-sentinel-solution/rule-finding/azuredeploy.json",
+   "set": {
+    "workspace": "@workspace",
+    "workspaceName": "@workspace",
+    "principalId": "@principal"
+   },
+   "what": "piece: Finding rule"
+  },
+  {
+   "do": "deploy",
+   "id": "b4-piece-workbook",
+   "template": "templates/azure/_pieces/azure-destination-sentinel-solution/workbook/azuredeploy.json",
+   "set": {
+    "workspace": "@workspace",
+    "workspaceName": "@workspace",
+    "principalId": "@principal"
+   },
+   "what": "piece: workbooks"
+  },
+  {
+   "do": "deploy",
+   "id": "b5-piece-playbook-verdict",
+   "template": "templates/azure/_pieces/azure-destination-sentinel-solution/playbook-verdict/azuredeploy.json",
+   "set": {
+    "workspace": "@workspace",
+    "workspaceName": "@workspace",
+    "principalId": "@principal"
+   },
+   "what": "piece: Verdict playbook"
+  },
+  {
+   "do": "deploy",
+   "id": "b6-piece-hunt",
+   "template": "templates/azure/_pieces/azure-destination-sentinel-solution/hunt-rare-product/azuredeploy.json",
+   "set": {
+    "workspace": "@workspace",
+    "workspaceName": "@workspace",
+    "principalId": "@principal"
+   },
+   "what": "piece: hunting query"
+  },
+  {
+   "do": "deploy",
+   "id": "b7-piece-vendor-okta",
+   "template": "templates/azure/_pieces/azure-destination-sentinel-solution/vendor-okta/azuredeploy.json",
+   "set": {
+    "workspace": "@workspace",
+    "workspaceName": "@workspace",
+    "principalId": "@principal"
+   },
+   "what": "piece: Okta vendor rule"
+  },
+  {
+   "do": "deploy",
+   "id": "b8-universal-over-pieces",
+   "template": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
+   "params": "tools/sentinel-solution/lab/r7/params-base.json",
+   "secrets": {
+    "abstractApiKey": "@dummy"
+   },
+   "what": "universal (everything) over the pieces"
+  },
+  {
+   "do": "deploy",
+   "id": "b9-piece-rule-over-universal",
+   "template": "templates/azure/_pieces/azure-destination-sentinel-solution/rule-finding/azuredeploy.json",
+   "set": {
+    "workspace": "@workspace",
+    "workspaceName": "@workspace",
+    "principalId": "@principal"
+   },
+   "what": "piece Finding rule over the universal one"
+  },
+  {
+   "do": "deploy",
+   "id": "b10-piece-workbook-over-universal",
+   "template": "templates/azure/_pieces/azure-destination-sentinel-solution/workbook/azuredeploy.json",
+   "set": {
+    "workspace": "@workspace",
+    "workspaceName": "@workspace",
+    "principalId": "@principal"
+   },
+   "what": "piece workbooks over the universal ones"
+  },
+  {
+   "do": "deploy",
+   "id": "b11-piece-playbook-over-universal",
+   "template": "templates/azure/_pieces/azure-destination-sentinel-solution/playbook-verdict/azuredeploy.json",
+   "set": {
+    "workspace": "@workspace",
+    "workspaceName": "@workspace",
+    "principalId": "@principal"
+   },
+   "what": "piece Verdict playbook over the universal one"
+  }
+ ]
+}

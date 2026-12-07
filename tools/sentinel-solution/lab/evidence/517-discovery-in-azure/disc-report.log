@@ -1,0 +1,19 @@
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-disc-ws
+Log file   <run>/reports/abstract-sentinel-20261205T171302Z.log
+  OK     report.html -> <run>/reports/discovery-runs_abs-r6-disc-ws_20261205T170143Z/report.html
+  OK     prices.json -> <run>/reports/discovery-runs_abs-r6-disc-ws_20261205T170143Z/prices.json
+  OK     report.log -> <run>/reports/discovery-runs_abs-r6-disc-ws_20261205T170143Z/report.log
+  OK     inventory.zip -> <run>/reports/discovery-runs_abs-r6-disc-ws_20261205T170143Z/inventory.zip
+  Open
+  <run>/reports/discovery-runs_abs-r6-disc-ws_20261205T170143Z/report.html
+  in a browser. In Cloud Shell: download
+  <run>/reports/discovery-runs_abs-r6-disc-ws_20261205T170143Z/report.html
+Report: <run>/reports/abstract-sentinel-20261205T171302Z.html

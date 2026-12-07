@@ -7,8 +7,8 @@
  },
  "steps": 36,
  "files": 99,
- "fields": 87,
- "settings": 63,
+ "fields": 90,
+ "settings": 70,
  "shots": [
   "analytics-active-rules.webp",
   "analytics-rule-detail.webp",
@@ -101,5 +101,5 @@
  ],
  "removed": [],
  "gate": [],
- "bytes": 2127659
+ "bytes": 2232269
 }

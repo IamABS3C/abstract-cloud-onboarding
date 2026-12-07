@@ -1,0 +1,113 @@
+# abstract-sentinel round 6, engine cli, tenant acme2 (k5ZkaL1zrx), 2026-12-06T03:08:55Z
+# resource group abs-r6-cli-acme2-12060229 (scratch), workspace abs-r6-cli-acme2-ws
+
+$ abstract-sentinel abstract remove --items abstract-destination --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme2-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T030856Z.log
+
+8. Abstract: remove
+
+Preview: removing Abstract destination (Azure Sentinel Destination)
+  Delete  Microsoft.Resources/deploymentScripts/abstract-destination-xbyfaecdiy6ig
+  Delete  Microsoft.KeyVault/vaults/abs6cli81703f/secrets/abstract-api-key/providers/Microsoft.Authorization/roleAssignments/81063de2-199f-5889-9f3a-c3d3a1eb6859
+  Delete  Microsoft.KeyVault/vaults/abs6cli81703f/secrets/abstract-sentinel-client-secret/providers/Microsoft.Authorization/roleAssignments/ce3db718-33a4-5579-926a-cb65ab8261c6
+  Delete  Microsoft.ManagedIdentity/userAssignedIdentities/abstract-destination-xbyfaecdiy6ig
+  Delete  the deployment record abstract-piece-abstract-destination (the history entry, not a resource)
+  CHECK  Any change made to these items in Azure (an edited query, tuning, a renamed workbook) is lost with them.
+
+About to change: delete 4 resource(s) of Abstract destination (Azure Sentinel Destination)
+  OK     Removed Abstract destination (Azure Sentinel Destination): 4 resource(s)
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T030856Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T030856Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "abstract remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T03:09:23.9163150Z",
+   "section": "abstract",
+   "item": "abstract-destination",
+   "action": "remove",
+   "result": "changed",
+   "detail": "4 of 4 deleted"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-06T03:09:09.1505380Z",
+   "where": "azure",
+   "kind": "Microsoft.Resources/deploymentScripts",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Resources/deploymentScripts/abstract-destination-xbyfaecdiy6ig"
+  },
+  {
+   "time": "2026-12-06T03:09:10.4699950Z",
+   "where": "azure",
+   "kind": "Microsoft.Authorization/roleAssignments",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.KeyVault/vaults/abs6cli81703f/secrets/abstract-api-key/providers/Microsoft.Authorization/roleAssignments/81063de2-199f-5889-9f3a-c3d3a1eb6859"
+  },
+  {
+   "time": "2026-12-06T03:09:12.8307590Z",
+   "where": "azure",
+   "kind": "Microsoft.Authorization/roleAssignments",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.KeyVault/vaults/abs6cli81703f/secrets/abstract-sentinel-client-secret/providers/Microsoft.Authorization/roleAssignments/ce3db718-33a4-5579-926a-cb65ab8261c6"
+  },
+  {
+   "time": "2026-12-06T03:09:17.4237440Z",
+   "where": "azure",
+   "kind": "Microsoft.ManagedIdentity/userAssignedIdentities",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-destination-xbyfaecdiy6ig"
+  },
+  {
+   "time": "2026-12-06T03:09:23.9031130Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-piece-abstract-destination"
+  }
+ ]
+}
+
+$ abstract-sentinel abstract status --items abstract-destination
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme2-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T030925Z.log
+
+8. Abstract: status
+  abstract-destination not installed no deployment record
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T030925Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T030925Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "abstract status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T03:09:30.1623490Z",
+   "section": "abstract",
+   "item": "abstract-destination",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  }
+ ],
+ "created": [],
+ "removed": []
+}

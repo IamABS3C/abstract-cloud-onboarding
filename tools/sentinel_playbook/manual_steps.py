@@ -451,7 +451,7 @@ New-AzOperationalInsightsTable -ResourceGroupName $Rg -WorkspaceName $Ws -TableN
             "only that family's lanes (no catch-all, ASIM or lake), tagged abstract-lane-family=<family> and abstract-main-rule=abstract-dcr. "
             "Each family rule gets its own Monitoring Metrics Publisher grant (component 7) and DCRLogErrors setting (component 5).",
         ],
-        "settings": ["dataCollectionRuleName", "enableAsim", "asimSchemas", "excludeAsimFromAbstractTable", "lakeTableName", "lakeCategories",
+        "settings": ["dataCollectionRuleName", "enableAsim", "asimSchemas", "excludeAsimFromAbstractTable", "fallbackTable", "lakeTableName", "lakeCategories",
                      "nativeVendors", "laneFamilies", "matchLaneKey", "oktaDomain", "excludeNativeVendorsFromAsim", "location", "tags"],
         "portal": [
             "Catch-all only: the custom log wizard in component 3 already created abstract-dcr with one dataflow.",
@@ -736,6 +736,7 @@ $KvSecretUri = "https://$Kv.vault.azure.net/secrets/abstract-api-key?api-version
             "'Abstract Security for Microsoft Sentinel'. The manual route does not: the items work, but show as custom content, not under the package.",
         ],
         "settings": ["deployContent", "deployParsers", "deployAnalyticsRules", "enabledAnalyticsRules", "deployHuntingQueries", "deployWorkbooks",
+                     "deployApiConnector",
                      "deployDataConnectors", "deployAutomationRules", "enableAutomationRules"],
         "portal": [
             "Parser: Logs › paste ASim_AbstractEvent.kql › Save › Save as function: Function name ASim_AbstractEvent, Legacy category ASIM › Save.",
@@ -839,15 +840,20 @@ Invoke-AzRestMethod -Method PUT -Path "$Si/automationRules/d3e4f5a6-7182-5c9d-0e
             "azuresentinel, parameterValueType Alternative), used with managed-identity authentication.",
             "Roles for each playbook identity (playbook-grants.bicep): Microsoft Sentinel Responder (3e150937-b8fe-4cfb-8069-0eaf05ecd056) on the "
             "workspace; Key Vault Secrets User (4633458b-17de-408a-b874-0445c86b69e6) on the secret only, not the vault.",
-            "Automation rules (deployPlaybookAutomationRules): e4f5a6b7-… order 2, incident created by the three Abstract incident rules, Run "
-            "playbook Abstract-Verdict; f5a6b7c8-… order 3, incident updated with status changed to Closed, Run playbook Abstract-Tune-At-Source. "
-            "Disabled unless enableAutomationRules.",
-            "Prerequisite the template does not grant: Microsoft Sentinel Automation Contributor (f4c81013-99ee-4d62-a7ee-b3f1f648599a) on the "
-            "playbooks' resource group for the Azure Security Insights app (98785600-1bb7-4fb9-b9fa-19afe2c8a360), about 10 minutes before.",
+            "Automation rules (deployPlaybookAutomationRules, in their own template, playbook-automation.json, after the playbooks): "
+            "e4f5a6b7-… order automationRuleOrder + 1 (901 by default), incident created by the Abstract incident rules, Run playbook "
+            "Abstract-Verdict; f5a6b7c8-… order automationRuleOrder + 2, incident updated with status changed to Closed, Run playbook "
+            "Abstract-Tune-At-Source. Disabled unless enableAutomationRules.",
+            "Prerequisite: Microsoft Sentinel Automation Contributor (f4c81013-99ee-4d62-a7ee-b3f1f648599a) on the playbooks' resource group "
+            "for the Azure Security Insights app (98785600-1bb7-4fb9-b9fa-19afe2c8a360). grantSentinelAutomationRole grants it, to the object "
+            "ID in sentinelAutomationPrincipalId; by hand, grant it before the automation rules.",
+            "On a rerun with no key, keepAbstractConnections leaves each abstractsecurity-<playbook> connection, and its key, as it is; "
+            "keepAbstractConnectionsFor does the same for the playbooks it names.",
         ],
         "settings": ["deployPlaybooks", "deployPlaybookAutomationRules", "enableAutomationRules", "abstractBaseUrl", "abstractVendorAccountId",
                      "keyVaultSecretUri", "lookbackHours", "verdictConfidenceThreshold", "verdictCloseBenign", "grantPlaybookRoles",
-                     "grantPlaybookResponder", "grantPlaybookSecretsUser"],
+                     "grantPlaybookResponder", "grantPlaybookSecretsUser", "grantSentinelAutomationRole",
+                     "sentinelAutomationPrincipalId", "automationRuleOrder", "keepAbstractConnections", "keepAbstractConnectionsFor"],
         "portal": [
             "Microsoft Sentinel › Settings › Settings › Playbook permissions › Configure permissions: tick the resource group › Apply "
             "(grants Microsoft Sentinel Automation Contributor to Azure Security Insights).",

@@ -1,0 +1,44 @@
+{
+ "steps": [
+  {
+   "do": "deploy",
+   "id": "d1-abstract-destination",
+   "template": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
+   "params": "tools/sentinel-solution/lab/r7/params-after.json",
+   "set": {
+    "grantSentinelAutomationRole": false,
+    "deployPlaybookAutomationRules": false,
+    "createAbstractDestination": true,
+    "abstractDestinationActive": false,
+    "abstractDestinationName": "abs-r7-proof-dest",
+    "abstractClientId": "6643055d-fd41-48d7-b497-60f90a39dc2c",
+    "principalId": "766c0670-f93b-4bfe-b87d-aeeac87167f1"
+   },
+   "secrets": {
+    "abstractApiKey": "@keychain:profile:acme:api_key",
+    "abstractClientSecret": "@env:R7_DEST_SECRET"
+   },
+   "what": "the Abstract destinations created through the ACME API, inactive, with a placeholder client secret"
+  },
+  {
+   "do": "deploy",
+   "id": "d2-abstract-destination-rerun",
+   "template": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
+   "params": "tools/sentinel-solution/lab/r7/params-after.json",
+   "set": {
+    "grantSentinelAutomationRole": false,
+    "deployPlaybookAutomationRules": false,
+    "createAbstractDestination": true,
+    "abstractDestinationActive": false,
+    "abstractDestinationName": "abs-r7-proof-dest",
+    "abstractClientId": "6643055d-fd41-48d7-b497-60f90a39dc2c",
+    "principalId": "766c0670-f93b-4bfe-b87d-aeeac87167f1"
+   },
+   "secrets": {
+    "abstractApiKey": "@keychain:profile:acme:api_key",
+    "abstractClientSecret": "@env:R7_DEST_SECRET"
+   },
+   "what": "the same again: the destinations are updated in place, none added"
+  }
+ ]
+}

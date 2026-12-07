@@ -27,8 +27,12 @@ HUB = json.loads((SOLUTION / "content" / "content-hub-solutions.json").read_text
 LAB = HERE / "lab"
 NEW_MODULES = {"abstract-sentinel-app": "appMode", "abstract-sentinel-content-hub": "installContentHubSolutions",
                "abstract-sentinel-destination": "createAbstractDestination",
-               # round 3: the playbooks' Abstract connections take the stored key by a Key Vault reference
-               "abstract-sentinel-playbook-connections": "keyVaultMode"}
+               # round 7: the playbook automation rules in their own module, after the playbooks and their grants (the
+               # round 3 playbook-connections module is gone: the content module sets the key in the same write)
+               "abstract-sentinel-playbook-automation": "deployPlaybookAutomationRules",
+               # round 7: opt-in Microsoft Sentinel Automation Contributor for Azure Security Insights, fixed guid name
+               "[guid(resourceGroup().id, variables('checkedAutomationPrincipal'), variables('sentinelAutomationContributorRoleId'))]":
+                   "grantSentinelAutomationRole"}
 # Parameter sets the baseline records, each with the content module off (armeval cannot evaluate the playbooks'
 # reference() to their own Logic Apps): the defaults, and every committed lab parameters file.
 CASES = {"defaults": {}, **{p.stem: {k: v["value"] for k, v in json.loads(p.read_text())["parameters"].items()}
@@ -131,7 +135,11 @@ BASE = json.loads(FIXTURE.read_text()) if FIXTURE.is_file() else None
 # Round 3 rebuilt the content module on purpose (the playbooks on the Abstract connector, the workbook's The case tab).
 # Its type and condition are still checked here; what it deploys is checked by test_content_contracts.py and proven live
 # in lab evidence 214-215 and 218-220.
-REBUILT = {"abstract-sentinel-content"}
+# Round 7 changed the data plane on purpose: a new workspace raises the table's total retention to the workspace's
+# (lab evidence 550-a5). That change is checked by test_rerun_contract.py.
+# Round 6 gave the data plane the fallback table choice (fallbackTable); with it empty, every Data Collection Rule it
+# deploys is unchanged, which test_fallback_table.py proves by evaluating the template before and after over a matrix.
+REBUILT = {"abstract-sentinel-content", "abstract-sentinel-data-plane"}
 
 
 def test_every_earlier_resource_is_unchanged():
@@ -162,6 +170,8 @@ def test_parameters_and_outputs_only_grow():
     assert new["appMode"] == "Existing"
     assert new["installContentHubSolutions"] is False
     assert new["createAbstractDestination"] is False
+    assert new["grantSentinelAutomationRole"] is False and new["keepAbstractConnections"] is False
+    assert new["automationRuleOrder"] == 900
 
 
 @pytest.mark.parametrize("case", sorted(CASES))

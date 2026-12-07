@@ -32,11 +32,14 @@ WORKBOOK_DIR = Path(__file__).resolve().parent / "content" / "workbooks"
 PRICES = REPO / "tools" / "sentinel_playbook" / "prices.json"
 sys.path.insert(0, str(Path(__file__).resolve().parent / "playbooks"))
 import build_playbooks  # noqa: E402  (round 3: the Abstract connector and the playbooks built on it)
+import content_text as ct  # noqa: E402  (the words of each content item)
 CONNECTOR_DEPLOYMENT = "abstract-playbook-connector"
 
 PACKAGE_ID = "ffb59bbb-ab7c-5964-8c86-22d7b5df331b"        # same package id as the content pack: this supersedes it
 SOLUTION_ID = "abstractsecurity.abstract-security-sentinel"
-VERSION = "4.1.2"
+# Round 7: 4.2.0. Every item's text changed (help text rewrite), Verdict and Enrich changed, High or Critical is deduplicated
+# and the playbook automation rules moved. The version is checked against content/ReleaseNotes.md (test_rerun_contract.py).
+VERSION = "4.2.0"
 NAME = "Abstract Security for Microsoft Sentinel"
 NS = uuid.UUID("6f0b6b8e-5d2a-4c1e-9a55-2f0c5e1b7a10")      # namespace for the new content ids
 # One tabbed workbook (content/workbooks/hub.py) replaces Pipeline Overview, Value & ROI, Data Health and Cost by Table.
@@ -80,6 +83,34 @@ RULE_VARS = {"c0543ccb-b53d-5e56-917f-9210def2c413": "ruleHighOrCritical", "7918
 RULE_KEYS = {"c0543ccb-b53d-5e56-917f-9210def2c413": "high-or-critical", "7918c399-841e-5466-ade1-8dc5ac08a6c5": "repeated-auth-failures",
              FINDING_RULE_ID: "finding"}
 PLAYBOOK_AUTOMATION = {"e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80", "f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091"}
+TUNE_AUTOMATION_ID = "f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091"
+FINDING_DETAILS = {"AbstractInsightId": "AbstractInsightId", "RuleName": "RuleName", "AttackTechniques": "AttackTechniques"}
+
+
+def rule_ids_with_source_address(res):
+    """The analytics rules whose alerts carry SrcIpAddr, the one input Tune at Source builds a filter from (round 7,
+    Round 6's evidence 585: the Finding rule maps DvcIpAddr and no SrcIpAddr, so Tune could never tune its incidents)."""
+    ids = []
+    for r in res:
+        if r["type"].endswith("alertRules"):
+            cid = r["name"].split("/")[-1].rstrip("')]")
+            details = {**r["properties"].get("customDetails", {}), **RULE_DETAILS.get(cid, {})}
+            if "SrcIpAddr" in details:
+                ids.append(cid)
+    if "SrcIpAddr" in FINDING_DETAILS:
+        ids.append(FINDING_RULE_ID)
+    return ids
+# Each automation rule's place after automationRuleOrder: label, then Verdict, then Tune at source.
+AUTOMATION_ORDER_OFFSET = {"d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f": 0, "e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80": 1,
+                           "f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091": 2}
+AUTOMATION_ORDER_DEFAULT = 900
+PLAYBOOK_AUTOMATION_RES: list = []   # filled by build(): the two playbook automation rules and their metadata
+PLAYBOOK_AUTOMATION_OUT = HERE / "content" / "playbook-automation.json"
+
+# Round 7: each rule may later carry a second output, a Microsoft Defender XDR custom detection (research M1, V2, M9; the
+# next round). The model is ready for it: a variant per rule id, off (None) for every rule until it is built. A variant will
+# hold {"query", "frequency", "entityMapping", "impactedAssets"}. Nothing reads a variant yet.
+DEFENDER_VARIANTS: dict[str, dict | None] = {}
 
 # Health rules (new content, built from the High or Critical rule like the finding rule). They watch the pipeline, not
 # threats, so they stay out of RULE_QUERIES: the tag, Verdict and Tune-at-source automation rules never act on them.
@@ -88,9 +119,7 @@ HEALTH_RULES = [
     {"id": str(uuid.uuid5(NS, "rule/abstract-data-stopped")), "key": "data-stopped", "var": "ruleDataStopped",
      "file": "data-stopped-arriving.kql", "prefix": True,
      "props": {"displayName": "Abstract Security - Data stopped arriving", "severity": "Medium", "queryPeriod": "P2D",
-               "description": "Identifies sources (vendor and product) that sent at least 20 events to a table in the last two days and "
-                              "have been quiet there for 3 to 4 hours. One alert per source and table, so each silence alerts once. "
-                              "Microsoft's SentinelHealth table covers connectors that poll, not data that Abstract sends.",
+               "description": ct.rule_description("data-stopped"),
                "alertDetailsOverride": {"alertDisplayNameFormat": "Abstract data stopped arriving: {{Source}} in {{SourceTable}}",
                                         "alertDescriptionFormat": "No events from {{Source}} in {{SourceTable}} for {{QuietHours}} "
                                                                   "hours. Events in the two days before: see the Events detail."},
@@ -98,9 +127,7 @@ HEALTH_RULES = [
     {"id": str(uuid.uuid5(NS, "rule/abstract-new-source")), "key": "new-source", "var": "ruleNewSource",
      "file": "new-source-seen.kql", "prefix": True,
      "props": {"displayName": "Abstract Security - New source seen", "severity": "Informational", "queryPeriod": "P14D",
-               "description": "Identifies sources (vendor and product) whose first Abstract event in 14 days arrived in the last "
-                              "hour: a new integration, a changed route or a newly enabled product. One alert per source; on a new "
-                              "workspace every source is new once.",
+               "description": ct.rule_description("new-source"),
                "alertDetailsOverride": {"alertDisplayNameFormat": "New Abstract source: {{Source}}",
                                         "alertDescriptionFormat": "First events from {{Source}} in 14 days ({{Events}} in the last "
                                                                   "hour), stored in {{Tables}}."},
@@ -108,8 +135,7 @@ HEALTH_RULES = [
     {"id": str(uuid.uuid5(NS, "rule/abstract-ingestion-errors")), "key": "ingestion-errors", "var": "ruleIngestionErrors",
      "file": "ingestion-errors.kql", "prefix": False,
      "props": {"displayName": "Abstract Security - Ingestion errors", "severity": "Medium", "queryPeriod": "PT1H",
-               "description": "Identifies events Azure refused on the Abstract stream in the last hour because of their schema, size or "
-                              "transformation (DCRLogErrors). One alert per data collection rule, stream and operation.",
+               "description": ct.rule_description("ingestion-errors"),
                "alertDetailsOverride": {"alertDisplayNameFormat": "Azure refused Abstract events: {{OperationName}} on {{DcrName}}",
                                         "alertDescriptionFormat": "{{Errors}} errors on {{InputStreamId}}. Example: {{SampleMessage}}"},
                "customDetails": {"DcrName": "DcrName", "InputStreamId": "InputStreamId", "Errors": "Errors"},
@@ -374,29 +400,13 @@ def rewrite_connector(res):
     ui = res["properties"]["connectorUiConfig"]
     ui["logo"] = "[variables('logo')]"
     ui["title"] = "Abstract Security"
-    ui["descriptionMarkdown"] = (
-        "**Abstract Security** delivers normalized security events into Microsoft Sentinel "
-        "through the Azure Monitor Logs Ingestion API. This solution deployed the Data Collection Endpoint, the Data "
-        "Collection Rule and the tables. Events land in AbstractEventLogs_CL and, when the routes are on, in "
-        "Microsoft's ASIM tables and the vendor tables you chose. The status below counts Abstract rows in all of them.")
+    ui["descriptionMarkdown"] = ct.CONNECTOR_MARKDOWN
     ui["graphQueriesTableName"] = "AbstractEventLogs_CL"
     ui["graphQueries"] = [{"metricName": "Abstract events received", "legend": "Abstract events (Abstract, ASIM and vendor tables)",
                            "baseQuery": native_expr("connectorBase")}]
     ui["dataTypes"] = [{"name": "AbstractEventLogs_CL", "lastDataReceivedQuery": native_expr("connectorLast")}]
     ui["connectivityCriteria"] = [{"type": "IsConnectedQuery", "value": [native_expr("connectorConnected")]}]
-    ui["instructionSteps"] = [
-        {"title": "1. Azure side: done by this solution",
-         "description": "The deployment created the Data Collection Endpoint, the Data Collection Rule, "
-                        "AbstractEventLogs_CL and the routes you chose, and granted the Abstract app Monitoring "
-                        "Metrics Publisher on the Data Collection Rule. Its outputs list the three values Abstract needs."},
-        {"title": "2. Configure the destination in Abstract",
-         "description": "In Abstract, add the **Azure Sentinel Destination** integration. Enter the app's Client ID, "
-                        "Client Secret and Tenant ID, then the deployment outputs: **Data Collection Rule ID** "
-                        "(dataCollectionRuleImmutableId), **Data Collection Endpoint** (dataCollectionEndpointUrl) and "
-                        "**Log Stream Name** (Custom-AbstractEventLogs_CL)."},
-        {"title": "3. Route data and confirm",
-         "description": "Route a pipeline to the destination. The graph above starts within minutes; ASim tables "
-                        "take 10 to 20 minutes after the Data Collection Rule is created or changed."}]
+    ui["instructionSteps"] = [{"title": a, "description": b} for a, b in ct.CONNECTOR_STEPS]
     return res
 
 
@@ -422,10 +432,11 @@ def build():
             by_parent[r["properties"]["contentId"]] = r
 
     out_res, templates, criteria, playbook_names = [], [], [], []
+    PLAYBOOK_AUTOMATION_RES.clear()
 
     def add_item(kind, content_id, display, live, live_meta_name, parent_id, live_condition, ct_resources,
                  ct_params=None, ct_vars=None):
-        templates.append(content_template(kind, content_id, display, ct_resources, ct_params, inner_vars=ct_vars))
+        templates.append(content_template(kind, content_id, display, ct_resources, ct_params, ct.template_description(kind, display), ct_vars))
         criteria.append({"kind": kind, "contentId": content_id, "version": VERSION})
         if live is not None:
             for x in live:
@@ -467,9 +478,8 @@ def build():
                 # The pack counted insights from AbstractInsights_CL, a table only the separate Insights API poller
                 # (tools/sentinel-ccf pull) creates; this solution counts the findings its asim-alert lane writes instead.
                 r["properties"]["query"] = (HERE / "content" / "hunting" / "daily-value-summary.kql").read_text()
-                r["properties"]["tags"] = [{"name": "description", "value": "Identifies, per day, the events represented and ingested, "
-                                            "the aggregation ratio, the GB ingested, Abstract findings in ASimAlertEventLogs "
-                                            "(all and High) and incidents."}]
+                r["properties"]["tags"] = [{"name": "description", "value": ct.HUNTING[name]}]
+            r["properties"].update(ct.hunting_tags(name, r["properties"]))
             live = copy.deepcopy(r)
             add_item(kind, cid, p["displayName"], [live], f"{kind}-{cid}", pid,
                      f"[parameters('{SWITCH[kind]}')]", [copy.deepcopy(r), metadata(kind, cid, pid, f"{kind}-{cid}")])
@@ -478,6 +488,7 @@ def build():
             live = copy.deepcopy(r)
             live["properties"]["query"] = native_expr(RULE_VARS[cid])
             live["properties"]["customDetails"] = {**live["properties"].get("customDetails", {}), **RULE_DETAILS.get(cid, {})}
+            live["properties"]["description"] = ct.rule_description(RULE_KEYS[cid])
             pid = (f"[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'),"
                    f" 'Microsoft.SecurityInsights', '{cid}')]")
             tmpl = {"type": "Microsoft.SecurityInsights/AlertRuleTemplates", "name": cid,
@@ -485,6 +496,9 @@ def build():
                     "location": "[parameters('workspaceLocation')]", "properties": copy.deepcopy(live["properties"])}
             tmpl["properties"]["enabled"] = False
             live["properties"]["enabled"] = f"[contains(parameters('enabledAnalyticsRules'), '{RULE_KEYS[cid]}')]"
+            # Not set: alertRuleTemplateName and templateVersion (research M4/P11). Measured in the lab (evidence 560-u2):
+            # Azure refuses them on a rule an earlier version created ("already exists and was not created by a template.
+            # Cannot add an  property to an existing rule"), so every upgrade would fail. The rule templates carry the version.
             add_item("AnalyticsRule", cid, p["displayName"], [live], f"AnalyticsRule-{cid}", pid,
                      "[parameters('deployAnalyticsRules')]",
                      [tmpl, metadata("AnalyticsRule", cid,
@@ -501,12 +515,16 @@ def build():
             # Round 3: the pack's HTTP playbooks are replaced by the ones built on the Abstract connector
             # (playbooks/build_playbooks.py). main.bicep passes the secret URI it chose as keyVaultSecretUri.
             name = p["parameters"]["PlaybookName"]["value"]
-            p["template"] = build_playbooks.playbook_template(name)
+            p["template"] = ct.describe_playbook(build_playbooks.playbook_template(name))
             p["parameters"] = {"PlaybookName": {"value": name},
                                "abstractVendorAccountId": {"value": "[parameters('abstractVendorAccountId')]"},
                                "keyVaultSecretUri": {"value": "[parameters('keyVaultSecretUri')]"},
                                **{k: {"value": f"[parameters('{k}')]"} for k in build_playbooks.PLAYBOOKS[name]["extra"]},
-                               "location": {"value": "[parameters('location')]"}}
+                               "location": {"value": "[parameters('location')]"},
+                               "abstractApiKey": {"value": "[parameters('abstractApiKey')]"},
+                               # Review finding 1.2: per playbook, so one playbook's connection never decides another's.
+                               "keepAbstractConnection": {"value": f"[or(parameters('keepAbstractConnections'), "
+                                                                   f"contains(parameters('keepAbstractConnectionsFor'), '{name}'))]"}}
             inner = copy.deepcopy(p["template"])
             pb_name = inner["parameters"]["PlaybookName"]["defaultValue"]
             pid = f"[resourceId('Microsoft.Logic/workflows', '{pb_name}')]"
@@ -515,6 +533,8 @@ def build():
             # Content hub copy: the playbook's own template, escaped, with the deployment's values as defaults.
             ct_params = esc(inner["parameters"])
             for k, v in p["parameters"].items():
+                if k in ("abstractApiKey", "keepAbstractConnection"):
+                    continue
                 if k in ct_params and "value" in v:
                     ct_params[k]["defaultValue"] = v["value"]
             ct_params["workspace"] = {"type": "string", "defaultValue": "[parameters('workspace')]"}
@@ -530,33 +550,54 @@ def build():
         elif t.endswith("automationRules"):
             cid = r["name"].split("/")[-1].rstrip("')]")
             live = copy.deepcopy(r)
+            # Round 7: our automation rules run after the customer's (research P3: Microsoft does not check for duplicate
+            # orders, and equal orders run in random order). The order is a parameter, the base for the label rule.
+            live["properties"]["order"] = f"[add(parameters('automationRuleOrder'), {AUTOMATION_ORDER_OFFSET[cid]})]"
             if cid in PLAYBOOK_AUTOMATION:
-                live["condition"] = "[and(parameters('deployPlaybooks'), parameters('deployPlaybookAutomationRules'))]"
-                live["dependsOn"] = [f"[resourceId('Microsoft.Resources/deployments', '{d['name']}')]"
-                                     for d in res if d["type"] == "Microsoft.Resources/deployments"]
+                # Round 7 (lab evidence 550): these two rules need Microsoft Sentinel Automation Contributor for Azure
+                # Security Insights. In content.json their failure stopped the playbooks' grants and keys. They now live in
+                # their own template, playbook-automation.json, which main.bicep deploys after the playbooks are ready.
+                live["condition"] = "[parameters('deployPlaybookAutomationRules')]"
+                live.pop("dependsOn", None)
             else:
                 live["condition"] = "[parameters('deployAutomationRules')]"
-            live["dependsOn"] = live.get("dependsOn", []) + [
-                f"[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), "
-                f"'Microsoft.SecurityInsights', '{rid}')]" for rid in RULE_QUERIES]
-            # Incidents from the finding rule are Abstract incidents too.
+                live["dependsOn"] = live.get("dependsOn", []) + [
+                    f"[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), "
+                    f"'Microsoft.SecurityInsights', '{rid}')]" for rid in RULE_QUERIES]
+            # Incidents from the finding rule are Abstract incidents too. Tune at source covers only the rules whose alerts
+            # carry a source address, read from the rules themselves so the list cannot drift.
+            def rule_ref(rid):
+                return ("[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), "
+                        f"'Microsoft.SecurityInsights', '{rid}')]")
             for cond in live["properties"].get("triggeringLogic", {}).get("conditions", []):
                 cp = cond.get("conditionProperties", {})
                 if cp.get("propertyName") == "IncidentRelatedAnalyticRuleIds":
-                    cp["propertyValues"] = cp["propertyValues"] + [
-                        "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), "
-                        f"'Microsoft.SecurityInsights', '{FINDING_RULE_ID}')]"]
+                    if cid == TUNE_AUTOMATION_ID:
+                        cp["propertyValues"] = [rule_ref(rid) for rid in rule_ids_with_source_address(res)]
+                    else:
+                        cp["propertyValues"] = cp["propertyValues"] + [rule_ref(FINDING_RULE_ID)]
             live["properties"]["triggeringLogic"]["isEnabled"] = "[parameters('enableAutomationRules')]"
-            out_res.append(live)
+            target = PLAYBOOK_AUTOMATION_RES if cid in PLAYBOOK_AUTOMATION else out_res
+            target.append(live)
+            if cid in PLAYBOOK_AUTOMATION:
+                # A copy content.json never deploys (condition false), with the default order written out, for the
+                # installer's catalog: cli/build_cli.py reads the playbook automation rules from content.json. Round 6
+                # owns that reader; once it reads playbook-automation.json this copy can go.
+                legacy = copy.deepcopy(live)
+                legacy["condition"] = "[equals(1, 0)]"
+                legacy["comments"] = ("Not deployed. The live copy is in playbook-automation.json; this one is read by the "
+                                      "installer's catalog builder.")
+                legacy["properties"]["order"] = AUTOMATION_ORDER_DEFAULT + AUTOMATION_ORDER_OFFSET[cid]
+                out_res.append(legacy)
             pid = (f"[resourceId('Microsoft.OperationalInsights/workspaces/providers/automationRules', "
                    f"parameters('workspace'), 'Microsoft.SecurityInsights', '{cid}')]")
-            out_res.append(metadata("AutomationRule", cid, pid, f"AutomationRule-{cid}", depends=[pid],
-                                    condition=live["condition"]))
+            target.append(metadata("AutomationRule", cid, pid, f"AutomationRule-{cid}", depends=[pid],
+                                   condition=live["condition"]))
         else:
             raise SystemExit(f"unhandled resource type {t}")
 
     # The Abstract API custom connector the playbooks call (round 3), deployed before them behind deployPlaybooks.
-    conn_tmpl = build_playbooks.connector_template()
+    conn_tmpl = ct.describe_custom_connector(build_playbooks.connector_template())
     conn = {"type": "Microsoft.Resources/deployments", "apiVersion": "2021-04-01", "name": CONNECTOR_DEPLOYMENT,
             "properties": {"mode": "Incremental", "expressionEvaluationOptions": {"scope": "inner"},
                            "template": conn_tmpl,
@@ -581,12 +622,11 @@ def build():
     fr["name"] = base["name"].replace("c0543ccb-b53d-5e56-917f-9210def2c413", FINDING_RULE_ID)
     fp = fr["properties"]
     fp.update({"displayName": "Abstract Security - Finding", "severity": "Medium", "enabled": False,
-               "description": "Identifies Abstract Security findings delivered to ASimAlertEventLogs. One alert per finding, with the "
-                              "finding's own name and severity and AbstractInsightId as a custom detail for the Verdict playbook.",
+               "description": ct.rule_description("finding"),
                "query": native_expr("ruleFinding"), "tactics": [],
                "alertDetailsOverride": {"alertDisplayNameFormat": "Abstract finding: {{AlertName}}",
                                         "alertDescriptionFormat": "{{AlertDescription}}", "alertSeverityColumnName": "EventSeverity"},
-               "customDetails": {"AbstractInsightId": "AbstractInsightId", "RuleName": "RuleName", "AttackTechniques": "AttackTechniques"},
+               "customDetails": dict(FINDING_DETAILS),
                "entityMappings": [{"entityType": "Account", "fieldMappings": [{"identifier": "Name", "columnName": "Username"}]},
                                   {"entityType": "Host", "fieldMappings": [{"identifier": "HostName", "columnName": "DvcHostname"}]},
                                   {"entityType": "IP", "fieldMappings": [{"identifier": "Address", "columnName": "DvcIpAddr"}]}]})
@@ -636,9 +676,7 @@ def build():
                          "category": "Hunting Queries", "version": 2,
                          "query": health_expr("huntTableOnly"),
                          "tags": [{"name": "description",
-                                   "value": "Identifies sources whose Abstract events in the last day were stored only in AbstractEventLogs_CL, "
-                                            "with the ASIM table their event category points to: no route is enabled for that "
-                                            "schema, or the route's selection does not match these events."}]}}
+                                   "value": ct.tag_value(ct.HUNTING[hq_name])}]}}
     hq_pid = f"[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), '{hq_name}')]"
     add_item("HuntingQuery", hq_id, hq["properties"]["displayName"], [copy.deepcopy(hq)], f"HuntingQuery-{hq_id}", hq_pid,
              "[parameters('deployHuntingQueries')]", [copy.deepcopy(hq), metadata("HuntingQuery", hq_id, hq_pid, f"HuntingQuery-{hq_id}")])
@@ -674,21 +712,7 @@ def build():
     pp.update({"version": VERSION, "displayName": NAME, "publisherDisplayName": "Abstract Security",
                "contentProductId": f"[concat(take(variables('solutionId'),50),'-','sl','-', uniqueString(concat(variables('solutionId'),'-','Solution','-','{PACKAGE_ID}','-','{VERSION}')))]",
                "id": f"[concat(take(variables('solutionId'),50),'-','sl','-', uniqueString(concat(variables('solutionId'),'-','Solution','-','{PACKAGE_ID}','-','{VERSION}')))]",
-               "descriptionHtml": (
-                   f"<p><strong>{NAME}</strong>: the Azure ingestion stack and the Sentinel content for Abstract "
-                   "data, deployed together. The Azure resources (Data Collection Endpoint, Data Collection Rule, "
-                   "AbstractEventLogs_CL, optional ASIM routes, lake table and vendor tables) are created by the "
-                   "same deployment. Content: a data connector tile whose status reads the Abstract table and the ASim "
-                   "tables, the ASim_AbstractEvent parser, six analytics rules that read the tables directly and call no "
-                   "workspace function (Defender custom detections cannot call one): high or critical events, repeated sign-in failures followed by a success, "
-                   "Abstract findings, and three health rules (data stopped arriving, new source seen, ingestion errors); "
-                   "four hunting queries, four workbooks that link to each other (Operations: data arriving, ingestion delay, "
-                   "collection rule errors, connector, rule and playbook health, the Abstract destination; Detection &amp; Response: "
-                   "rules with MITRE, firing, silent and noisy rules, MTTD and MTTR, automation and ASIM use; Cost &amp; Value: "
-                   "billable volume, plans and retention, duplicate data, commitment tiers, routing options, scenarios and a "
-                   "comparison of Abstract and Sentinel; Discovery &amp; Assessment: inventory, a SOC scorecard and portability), "
-                   "the Abstract API connector (insights, rules, volume and mean times into four tables), three playbooks and "
-                   "three automation rules.</p>"),
+               "descriptionHtml": ct.PACKAGE_HTML,
                "dependencies": {"operator": "AND", "criteria": criteria}})
     pkg["properties"] = pp
 
@@ -700,17 +724,20 @@ def build():
             "workspace": {"type": "string"},
             "workspaceLocation": {"type": "string"},
             "location": {"type": "string"},
-            "abstractBaseUrl": copy.deepcopy(pack["parameters"]["abstractBaseUrl"]),
-            "abstractVendorAccountId": copy.deepcopy(pack["parameters"]["abstractVendorAccountId"]),
-            "keyVaultSecretUri": copy.deepcopy(pack["parameters"]["keyVaultSecretUri"]),
-            "lookbackHours": copy.deepcopy(pack["parameters"]["lookbackHours"]),
+            "abstractBaseUrl": ct.with_description(copy.deepcopy(pack["parameters"]["abstractBaseUrl"]), "abstractBaseUrl"),
+            "abstractVendorAccountId": ct.with_description(copy.deepcopy(pack["parameters"]["abstractVendorAccountId"]), "abstractVendorAccountId"),
+            "keyVaultSecretUri": ct.with_description(copy.deepcopy(pack["parameters"]["keyVaultSecretUri"]), "keyVaultSecretUri"),
+            "lookbackHours": ct.with_description(copy.deepcopy(pack["parameters"]["lookbackHours"]), "lookbackHours"),
             "verdictConfidenceThreshold": {"type": "int", "defaultValue": 80, "minValue": 1, "maxValue": 100},
             "verdictCloseBenign": {"type": "bool", "defaultValue": False},
             **{s: {"type": "bool", "defaultValue": True} for s in
                ["deployDataConnectors", "deployParsers", "deployAnalyticsRules", "deployHuntingQueries",
                 "deployWorkbooks", "deployPlaybooks", "deployAutomationRules", "deployApiConnector"]},
-            "deployPlaybookAutomationRules": {"type": "bool", "defaultValue": False},
             "enabledAnalyticsRules": {"type": "array", "defaultValue": []},
+            "automationRuleOrder": {"type": "int", "defaultValue": AUTOMATION_ORDER_DEFAULT, "minValue": 1, "maxValue": 998},
+            "abstractApiKey": {"type": "securestring", "defaultValue": ""},
+            "keepAbstractConnections": {"type": "bool", "defaultValue": False},
+            "keepAbstractConnectionsFor": {"type": "array", "defaultValue": []},
             "enableAutomationRules": {"type": "bool", "defaultValue": False},
             "parserReadsAsim": {"type": "bool", "defaultValue": False},
             "parserNativeVendors": {"type": "array", "defaultValue": []},
@@ -736,6 +763,29 @@ def build():
     return json.dumps(template, indent=2) + "\n"
 
 
+def playbook_automation_template():
+    """playbook-automation.json: the automation rules that run Verdict and Tune at source, deployed by main.bicep after the
+    playbooks, their grants and their keys, so a missing Sentinel automation role fails these rules and nothing else."""
+    if not PLAYBOOK_AUTOMATION_RES:
+        build()
+    template = {
+        "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+        "contentVersion": "1.0.0.0",
+        "metadata": {"description": f"{NAME}: the automation rules that run the Verdict and Tune at source playbooks. "
+                                    "Generated by build_content.py; do not edit."},
+        "parameters": {
+            "workspace": {"type": "string"},
+            "workspaceLocation": {"type": "string"},
+            "deployPlaybookAutomationRules": {"type": "bool", "defaultValue": True},
+            "enableAutomationRules": {"type": "bool", "defaultValue": False},
+            "automationRuleOrder": {"type": "int", "defaultValue": AUTOMATION_ORDER_DEFAULT, "minValue": 1, "maxValue": 998},
+        },
+        "variables": {},
+        "resources": copy.deepcopy(PLAYBOOK_AUTOMATION_RES),
+    }
+    return json.dumps(template, indent=2) + "\n"
+
+
 def playbook_principals(names):
     """[{name, principalId}] for each playbook, empty when deployPlaybooks is false."""
     # Read from each playbook deployment's own output, not from the Logic App: a reference() to a resource outside this
@@ -757,13 +807,17 @@ def main():
     ap.add_argument("--check", action="store_true", help="exit 1 if content.json is stale")
     a = ap.parse_args()
     text = _brand_text(build())
+    auto = _brand_text(playbook_automation_template())
     if a.check:
-        if not OUT.is_file() or OUT.read_text() != text:
-            print("content/content.json is stale: run tools/sentinel-solution/build_content.py", file=sys.stderr)
+        if not OUT.is_file() or OUT.read_text() != text or not PLAYBOOK_AUTOMATION_OUT.is_file() \
+                or PLAYBOOK_AUTOMATION_OUT.read_text() != auto:
+            print("content/content.json or playbook-automation.json is stale: run tools/sentinel-solution/build_content.py",
+                  file=sys.stderr)
             sys.exit(1)
         print("content.json current")
         return
     OUT.write_text(text)
+    PLAYBOOK_AUTOMATION_OUT.write_text(auto)
     t = json.loads(text)
     print(f"content.json: {len(t['resources'])} resources, "
           f"{sum(r['type'].endswith('contentTemplates') for r in t['resources'])} contentTemplates")

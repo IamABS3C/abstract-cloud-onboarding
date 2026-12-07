@@ -1,0 +1,45 @@
+# round 6, mode:interactive-local-pty: the source of the extra input (evidence 545), 2026-12-06T02:36:25Z
+# lab/r6/pty_probe.py owns the pseudo-terminal, so every byte the menu could read is logged as sent. Two runs, same build, same keys:
+# Enter, Enter, then Q u i t and Enter. Run A answers nothing (as expect does); run B answers each cursor position request
+# (ESC[6n) with ESC[1;1R, as every real terminal and Cloud Shell's xterm.js do. The picks are the tool's own log lines.
+
+## run A: no reply to ESC[6n
+answer DSR: False
+cursor position requests (ESC[6n) the tool wrote: 75
+bytes sent to the tool, in order:
+     5.35s  Enter
+     7.45s  Enter
+    65.99s  Q
+    66.40s  u
+    66.82s  i
+    67.23s  t
+    98.48s  Enter
+picks read by the tool:
+  answer: Main menu = setup
+  answer: 1. Setup checks = status
+  answer: Main menu = setup
+  answer: 1. Setup checks = status
+  answer: Main menu = setup
+  answer: 1. Setup checks = status
+
+## run B: each ESC[6n answered
+answer DSR: True
+cursor position requests (ESC[6n) the tool wrote: 6
+bytes sent to the tool, in order:
+     5.12s  Enter
+     7.22s  Enter
+    17.81s  Q
+    18.23s  u
+    18.65s  i
+    19.07s  t
+    50.05s  Enter
+picks read by the tool:
+  answer: Main menu = setup
+  answer: 1. Setup checks = status
+  answer: Main menu = __quit__
+
+# Result (measured): with the terminal answering, the menu read exactly the keys sent: setup, status, then (Quit) -> __quit__.
+# Without answers it wrote 75 requests, stalled about a minute after Check, and read four picks (setup, status, setup, status) for the typed Q u i t and one Enter: the keys
+# typed while .NET's console waited for a cursor position reply were consumed by that wait and misread. The extra input
+# of evidence 545 is the expect harness, which is not a terminal emulator and never answers ESC[6n. The interactive mode
+# itself, in a terminal that answers, takes the keys it is sent: interactive-local-pty PASS (run B).

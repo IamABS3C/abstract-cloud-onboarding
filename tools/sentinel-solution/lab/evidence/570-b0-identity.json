@@ -1,0 +1,33 @@
+{
+ "what": "",
+ "matrix": "tools/sentinel-solution/lab/r7/matrix-pieces.json",
+ "step": 0,
+ "id": "b0-identity",
+ "do": "identity",
+ "resource_group": "abs-r7-piece-1205",
+ "record": {
+  "identity": "abs-r7-app-standin",
+  "status": 201,
+  "principalId": "e3d72bf7-c413-4d9f-8cfa-f269e831b7fc"
+ },
+ "verdict": null,
+ "problems": [],
+ "inventory": {
+  "read_at": "2026-12-05T11:40:17+00:00",
+  "workspaces": [],
+  "workspace": {},
+  "workbooks": [],
+  "logicApps": [],
+  "connections": [],
+  "customApis": [],
+  "dataCollectionRules": [],
+  "dataCollectionEndpoints": [],
+  "roleAssignments": [],
+  "keyVaults": [],
+  "deletedKeyVaultsFromThisGroup": [],
+  "deploymentScripts": [],
+  "resources": [
+   "Microsoft.ManagedIdentity/userAssignedIdentities/abs-r7-app-standin"
+  ]
+ }
+}

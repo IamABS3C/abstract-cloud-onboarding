@@ -1,0 +1,17 @@
+# round 6, diagnose --defender as the Abstract app (app-only), ACME scratch setup, 2026-12-06T02:50:02+00:00
+# app abs-r6-cli-acme2-app (6fee5ae1-039c-456f-8952-b4aeb0f558df); Graph application permissions read back on its service principal before the run:
+#   SecurityIncident.Read.All, SecurityAlert.Read.All, SecurityAlert.ReadWrite.All (granted 2026-12-06T02:42Z)
+# client secret: a temporary one made for this row (keyId 563945cd-1258-46cb-9430-7340e3f5858c, 1 hour), passed as AZURE_CLIENT_SECRET to this one run,
+# held in memory only; removed with removePassword at 2026-12-06T02:52:12+00:00, keyId read back absent: True
+
+$ abstract-sentinel diagnose --defender
+Microsoft Defender XDR incidents (read-only)
+  12/5/2026 10:54:50 PM  informational resolved   abstract-sentinel test 20261205225355
+  12/5/2026 10:46:58 PM  informational resolved   abstract-sentinel test 20261205224530
+  12/5/2026 9:54:15 PM  informational resolved   abstract-sentinel test 20261205215300
+  12/5/2026 9:29:02 PM  informational resolved   abstract-sentinel test 20261205212753
+  12/5/2026 9:25:45 PM  informational resolved   abstract-sentinel test 20261205212450
+  5 of the latest 50 Defender XDR alerts name Abstract.
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-defender/abstract-sentinel-20261206T025023Z.html
+
+# exit code 0

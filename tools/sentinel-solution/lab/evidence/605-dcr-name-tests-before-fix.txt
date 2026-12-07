@@ -1,0 +1,3 @@
+FAILED tools/sentinel-solution/test_api_connector_deploys_r7.py::test_the_content_hub_copies_stay[solution]
+FAILED tools/sentinel-solution/test_api_connector_deploys_r7.py::test_the_content_hub_copies_stay[pull-package]
+6 failed in 0.06s

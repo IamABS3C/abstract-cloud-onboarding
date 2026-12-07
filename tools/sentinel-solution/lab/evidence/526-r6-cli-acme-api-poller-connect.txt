@@ -1,0 +1,16 @@
+# Round 6 one-time exception (Matt, via the coordinator, 2026-12-05): API poller connected on the ACME scratch workspace only.
+# Lab poll window 5 min (shipped 15/60) so all four tables show rows within the run. 2026-12-05T20:01:19Z
+$ connect_api_poller.py connect abs-r6-cli-acme-12051704 abs-r6-cli-acme-ws abs6cli6985d6 --window 5
+DCE abstract-api-dce 200
+table AbstractInsights_CL 200
+table AbstractRules_CL 200
+table AbstractVolume_CL 200
+table AbstractMttx_CL 200
+DCR Abstract-Api-DCR 200
+key read from Key Vault abs6cli6985d6 secret abstract-api-key (value not shown)
+poller AbstractApiInsightsR6 201
+poller AbstractApiRulesR6 201
+poller AbstractApiVolumeR6 201
+poller AbstractApiMttxR6 201
+{"dcr_immutable_id": "dcr-74ca5691f5f0430685391a36c045d099", "dce": "https://abstract-api-dce-l8ul.eastus-1.ingest.monitor.azure.com", "window_min": 5, "connected_utc": "2026-12-05T20:02:35.374242+00:00"}
+# exit code 0

@@ -1,0 +1,601 @@
+{
+ "what": "piece: Finding rule",
+ "matrix": "tools/sentinel-solution/lab/r7/matrix-pieces.json",
+ "step": 3,
+ "id": "b3-piece-rule-finding",
+ "do": "deploy",
+ "resource_group": "abs-r7-piece-1205",
+ "record": {
+  "state": "Succeeded",
+  "duration": "PT1.2530867S",
+  "error": null,
+  "window": [
+   "2026-12-05T11:46:01+00:00",
+   "2026-12-05T11:46:22+00:00"
+  ],
+  "parameters_sent": [
+   "workspace"
+  ],
+  "outputs": {},
+  "operations": [
+   {
+    "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+    "name": "abstract-sentinel-btzpqwldk7fam/Microsoft.SecurityInsights/AnalyticsRule-39247486-937c-5d06-bb48-49211a154781",
+    "op": "Create",
+    "state": "Succeeded",
+    "duration": "PT0.5414054S"
+   },
+   {
+    "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+    "name": "abstract-sentinel-btzpqwldk7fam/Microsoft.SecurityInsights/39247486-937c-5d06-bb48-49211a154781",
+    "op": "Create",
+    "state": "Succeeded",
+    "duration": "PT0.2444735S"
+   },
+   {
+    "type": null,
+    "name": null,
+    "op": "EvaluateDeploymentOutput",
+    "state": "Succeeded",
+    "duration": "PT0.6351632S"
+   }
+  ],
+  "template": "templates/azure/_pieces/azure-destination-sentinel-solution/rule-finding/azuredeploy.json",
+  "template_sha256": "f12bd4e27c7f6c6def4c15cfa0d593f7feb43faa9fcb1cd6543953f7c5509a25",
+  "template_commit": "d8423ba",
+  "parameters": {
+   "workspace": "abstract-sentinel-btzpqwldk7fam",
+   "workspaceName": "abstract-sentinel-btzpqwldk7fam",
+   "principalId": "e3d72bf7-c413-4d9f-8cfa-f269e831b7fc"
+  }
+ },
+ "verdict": "as-expected",
+ "problems": [],
+ "inventory": {
+  "read_at": "2026-12-05T11:46:37+00:00",
+  "workspaces": [
+   {
+    "name": "abstract-sentinel-btzpqwldk7fam",
+    "retention": 90,
+    "sku": "PerGB2018"
+   }
+  ],
+  "workspace": {
+   "abstract-sentinel-btzpqwldk7fam": {
+    "alertRules": [
+     {
+      "name": "BuiltInFusion",
+      "displayName": "Advanced Multistage Attack Detection",
+      "kind": "Fusion",
+      "enabled": true,
+      "severity": "High",
+      "templateVersion": null,
+      "alertRuleTemplateName": "f71aba3d-28fb-450b-b192-4e76a83015c8"
+     },
+     {
+      "name": "39247486-937c-5d06-bb48-49211a154781",
+      "displayName": "Abstract Security - Finding",
+      "kind": "Scheduled",
+      "enabled": false,
+      "severity": "Medium",
+      "templateVersion": null,
+      "alertRuleTemplateName": null
+     }
+    ],
+    "automationRules": [],
+    "metadata": [
+     "AnalyticsRule-39247486-937c-5d06-bb48-49211a154781",
+     "Parser-a747a581-030c-585b-b7fe-0d56a851727b"
+    ],
+    "contentTemplates": [],
+    "contentPackages": [],
+    "dataConnectorDefinitions": [],
+    "onboardingStates": [
+     "default"
+    ],
+    "savedSearches": [
+     {
+      "name": "asim_abstractevent",
+      "displayName": "ASim_AbstractEvent",
+      "category": "ASIM",
+      "functionAlias": "ASim_AbstractEvent"
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|AllEvents",
+      "displayName": "All Events",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|EventsWithStartedinEventID",
+      "displayName": "Count of Events containing the word \"started\" grouped by EventID",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|EventsByEventLog",
+      "displayName": "Count of Events grouped by Event Log",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|EventsByEventSource",
+      "displayName": "Count of Events grouped by Event Source",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|EventsByEventsID",
+      "displayName": "Count of Events grouped by Event ID",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|WarningEvents",
+      "displayName": "All Events with level \"Warning\"",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|CountOfWarningEvents",
+      "displayName": "Count of Events with level \"Warning\" grouped by Event ID",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|NoOfConnectionsToOMSDKService",
+      "displayName": "How many connections to Operations Manager's SDK service by day",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|EventsInOMBetween2000to3000",
+      "displayName": "Events in the Operations Manager Event Log whose Event ID is in the range between 2000 and 3000",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|ServerRestartTime",
+      "displayName": "When did my servers initiate restart?",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|WindowsFireawallPolicySettingsChanged",
+      "displayName": "Windows Firewall Policy settings have changed",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|WindowsFireawallPolicySettingsChangedByMachines",
+      "displayName": "On which machines and how many times have Windows Firewall Policy settings changed",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|ListAllIISLogEntries",
+      "displayName": "All IIS Log Entries",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|DisplayBreakdownRespondCodes",
+      "displayName": "Shows breakdown of response codes",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|FindMaximumTimeTakenForEachPage",
+      "displayName": "Find the maximum time taken for each page",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|Show404PagesList",
+      "displayName": "Shows which pages people are getting a 404 for",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|AverageHTTPRequestTimeHTTPMethod",
+      "displayName": "Average HTTP Request time by HTTP Method",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|ShowServersThrowingInternalServerError",
+      "displayName": "Shows servers that are throwing internal server error",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|CountIISLogEntriesHTTPRequestMethod",
+      "displayName": "Count of IIS Log Entries by HTTP Request Method",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|CountIISLogEntriesHTTPUserAgent",
+      "displayName": "Count of IIS Log Entries by HTTP User Agent",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|CountIISLogEntriesClientIPAddress",
+      "displayName": "Count of IIS Log Entries by Client IP Address",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|IISLogEntriesForClientIP",
+      "displayName": "IIS Log Entries for a specific client IP Address (replace with your own)",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|CountOfIISLogEntriesByURLRequestedByClient",
+      "displayName": "Count of IIS Log Entries by URL requested by client (without query strings)",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|CountOfIISLogEntriesByHostRequestedByClient",
+      "displayName": "Count of IIS Log Entries by Host requested by client",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|CountOfIISLogEntriesByURLForHost",
+      "displayName": "Count of IIS Log Entries by URL for the host \"www.contoso.com\" (replace with your own)",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|TotalBytesSentByClientIPAddress",
+      "displayName": "Total Bytes sent by Client IP Address",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|TotalBytesReceivedByEachAzureRoleInstance",
+      "displayName": "Total Bytes received by each Azure Role Instance",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|TotalBytesReceivedByEachIISComputer",
+      "displayName": "Total Bytes received by each IIS Computer",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|TotalBytesRespondedToClientsByEachIISServerIPAddress",
+      "displayName": "Total Bytes responded back to clients by each IIS ServerIP Address",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|TotalBytesRespondedToClientsByClientIPAddress",
+      "displayName": "Total Bytes responded back to clients by Client IP Address",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|AverageHTTPRequestTimeByClientIPAddress",
+      "displayName": "Average HTTP Request time by Client IP Address",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|AllSyslog",
+      "displayName": "All Syslogs",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|AllSyslogsWithErrors",
+      "displayName": "All Syslog Records with Errors",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|AllSyslogByFacility",
+      "displayName": "All Syslog Records grouped by Facility",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_LogManagement|AllSyslogByProcessName",
+      "displayName": "All Syslog Records grouped by ProcessName",
+      "category": "Log Management",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_General|dataPointsPerManagementGroup",
+      "displayName": "Which Management Group is generating the most data points?",
+      "category": "General Exploration",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_General|dataTypeDistribution",
+      "displayName": "Distribution of data Types",
+      "category": "General Exploration",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_General|AlphabeticallySortedComputers",
+      "displayName": "All Computers with their most recent data",
+      "category": "General Exploration",
+      "functionAlias": null
+     },
+     {
+      "name": "LogManagement(abstract-sentinel-btzpqwldk7fam)_General|StaleComputers",
+      "displayName": "Stale Computers (data older than 24 hours)",
+      "category": "General Exploration",
+      "functionAlias": null
+     }
+    ],
+    "tables": [
+     {
+      "name": "AWSVPCFlow",
+      "plan": "Analytics",
+      "retention": 90,
+      "totalRetention": 90,
+      "columns": 0
+     },
+     {
+      "name": "SecurityEvent",
+      "plan": "Analytics",
+      "retention": 90,
+      "totalRetention": 90,
+      "columns": 0
+     },
+     {
+      "name": "AWSCloudTrail",
+      "plan": "Analytics",
+      "retention": 90,
+      "totalRetention": 90,
+      "columns": 0
+     },
+     {
+      "name": "CommonSecurityLog",
+      "plan": "Analytics",
+      "retention": 90,
+      "totalRetention": 90,
+      "columns": 0
+     },
+     {
+      "name": "ASimAssetEntityLogs",
+      "plan": "Analytics",
+      "retention": 90,
+      "totalRetention": 90,
+      "columns": 0
+     },
+     {
+      "name": "ASimAgentEventLogs",
+      "plan": "Analytics",
+      "retention": 90,
+      "totalRetention": 90,
+      "columns": 0
+     },
+     {
+      "name": "ASimAlertEventLogs",
+      "plan": "Analytics",
+      "retention": 90,
+      "totalRetention": 90,
+      "columns": 0
+     },
+     {
+      "name": "ASimDhcpEventLogs",
+      "plan": "Analytics",
+      "retention": 90,
+      "totalRetention": 90,
+      "columns": 0
+     },
+     {
+      "name": "ASimFileEventLogs",
+      "plan": "Analytics",
+      "retention": 90,
+      "totalRetention": 90,
+      "columns": 0
+     },
+     {
+      "name": "ASimUserManagementActivityLogs",
+      "plan": "Analytics",
+      "retention": 90,
+      "totalRetention": 90,
+      "columns": 0
+     },
+     {
+      "name": "ASimRegistryEventLogs",
+      "plan": "Analytics",
+      "retention": 90,
+      "totalRetention": 90,
+      "columns": 0
+     },
+     {
+      "name": "ASimAuditEventLogs",
+      "plan": "Analytics",
+      "retention": 90,
+      "totalRetention": 90,
+      "columns": 0
+     },
+     {
+      "name": "ASimAuthenticationEventLogs",
+      "plan": "Analytics",
+      "retention": 90,
+      "totalRetention": 90,
+      "columns": 0
+     },
+     {
+      "name": "ASimDnsActivityLogs",
+      "plan": "Analytics",
+      "retention": 90,
+      "totalRetention": 90,
+      "columns": 0
+     },
+     {
+      "name": "ASimNetworkSessionLogs",
+      "plan": "Analytics",
+      "retention": 90,
+      "totalRetention": 90,
+      "columns": 0
+     },
+     {
+      "name": "ASimProcessEventLogs",
+      "plan": "Analytics",
+      "retention": 90,
+      "totalRetention": 90,
+      "columns": 0
+     },
+     {
+      "name": "ASimWebSessionLogs",
+      "plan": "Analytics",
+      "retention": 90,
+      "totalRetention": 90,
+      "columns": 0
+     },
+     {
+      "name": "ASimEmailEventLogs",
+      "plan": "Analytics",
+      "retention": 90,
+      "totalRetention": 90,
+      "columns": 0
+     },
+     {
+      "name": "Syslog",
+      "plan": "Analytics",
+      "retention": 90,
+      "totalRetention": 90,
+      "columns": 0
+     },
+     {
+      "name": "DCRLogErrors",
+      "plan": "Analytics",
+      "retention": 90,
+      "totalRetention": 90,
+      "columns": 0
+     },
+     {
+      "name": "AbstractEventLogs_CL",
+      "plan": "Analytics",
+      "retention": 90,
+      "totalRetention": 90,
+      "columns": 75
+     },
+     {
+      "name": "AbstractLake_CL",
+      "plan": "Auxiliary",
+      "retention": 30,
+      "totalRetention": 365,
+      "columns": 75
+     },
+     {
+      "name": "OktaV2_CL",
+      "plan": "Analytics",
+      "retention": 90,
+      "totalRetention": 90,
+      "columns": 58
+     }
+    ]
+   }
+  },
+  "workbooks": [],
+  "logicApps": [],
+  "connections": [],
+  "customApis": [],
+  "dataCollectionRules": [
+   {
+    "name": "abstract-dcr",
+    "immutableId": "dcr-950c1258295f41839e35a1fe0c2572b7",
+    "streams": [
+     "Custom-AbstractEventLogs_CL"
+    ],
+    "dataFlows": 7,
+    "outputs": [
+     "Custom-AbstractEventLogs_CL",
+     "Custom-AbstractLake_CL",
+     "Microsoft-ASimAlertEventLogs",
+     "Microsoft-ASimAuthenticationEventLogs",
+     "Microsoft-ASimDnsActivityLogs",
+     "Microsoft-ASimNetworkSessionLogs",
+     "Microsoft-CommonSecurityLog"
+    ]
+   },
+   {
+    "name": "abstract-dcr-saas",
+    "immutableId": "dcr-4e93248662c5466a80ccaadbaa2f35bd",
+    "streams": [
+     "Custom-AbstractEventLogs_CL"
+    ],
+    "dataFlows": 1,
+    "outputs": [
+     "Custom-OktaV2_CL"
+    ]
+   }
+  ],
+  "dataCollectionEndpoints": [
+   "abstract-dce"
+  ],
+  "roleAssignments": [
+   {
+    "name": "43e27253-1bc6-4c78-a8a6-6d2e026e7396",
+    "principalId": "64692da0-ce18-4073-9182-9dd58d364434",
+    "role": "18d7d88d-d35e-4fb5-a5c3-7773c20a72d9",
+    "scope": "<rg>/providers/microsoft.operationalinsights/workspaces/abstract-sentinel-btzpqwldk7fam"
+   },
+   {
+    "name": "9e866da5-41f2-47b0-b24d-1035d1445dda",
+    "principalId": "64692da0-ce18-4073-9182-9dd58d364434",
+    "role": "18d7d88d-d35e-4fb5-a5c3-7773c20a72d9",
+    "scope": "<rg>/providers/microsoft.operationsmanagement/solutions/securityinsights(abstract-sentinel-btzpqwldk7fam)"
+   },
+   {
+    "name": "bccb92cd-22a5-5c56-9f59-bafbf48c1c39",
+    "principalId": "070cb836-74dd-454f-97b2-073d7eda6fcb",
+    "role": "749f88d5-cbae-40b8-bcfc-e573ddc772fa",
+    "scope": "<rg>"
+   },
+   {
+    "name": "ff86489e-efd8-5947-bc0f-c011c3c9e692",
+    "principalId": "e3d72bf7-c413-4d9f-8cfa-f269e831b7fc",
+    "role": "3913510d-42f4-4e42-8a64-420c390055eb",
+    "scope": "<rg>/providers/microsoft.insights/datacollectionrules/abstract-dcr"
+   },
+   {
+    "name": "a870b2f6-f164-5a0f-be08-b32576c95a0c",
+    "principalId": "e3d72bf7-c413-4d9f-8cfa-f269e831b7fc",
+    "role": "3913510d-42f4-4e42-8a64-420c390055eb",
+    "scope": "<rg>/providers/microsoft.insights/datacollectionrules/abstract-dcr-saas"
+   }
+  ],
+  "keyVaults": [
+   {
+    "name": "abskvs-ssokxstgglnvk",
+    "softDelete": true,
+    "purgeProtection": true
+   }
+  ],
+  "deletedKeyVaultsFromThisGroup": [],
+  "deploymentScripts": [
+   {
+    "name": "abstract-table-wait-c2f5ndkeviq4u",
+    "state": "Succeeded",
+    "startTime": "2026-12-05T11:41:07.3202914Z",
+    "forceUpdateTag": null,
+    "cleanupPreference": "OnSuccess"
+   }
+  ],
+  "resources": [
+   "Microsoft.Insights/dataCollectionEndpoints/abstract-dce",
+   "Microsoft.Insights/dataCollectionRules/abstract-dcr",
+   "Microsoft.Insights/dataCollectionRules/abstract-dcr-saas",
+   "Microsoft.KeyVault/vaults/abskvs-ssokxstgglnvk",
+   "Microsoft.ManagedIdentity/userAssignedIdentities/abs-r7-app-standin",
+   "Microsoft.ManagedIdentity/userAssignedIdentities/abstract-table-wait-c2f5ndkeviq4u",
+   "Microsoft.OperationalInsights/workspaces/abstract-sentinel-btzpqwldk7fam",
+   "Microsoft.OperationsManagement/solutions/SecurityInsights(abstract-sentinel-btzpqwldk7fam)",
+   "Microsoft.Resources/deploymentScripts/abstract-table-wait-c2f5ndkeviq4u"
+  ]
+ }
+}

@@ -686,6 +686,9 @@ ROUND3_REWORDED = {   # 2026-12-04 round 3: replaced on purpose (one run on a ne
     "with the list of your vendor table routes, for example",
     "workbooks, with 4 hunting queries",
 }
+ROUND6_FALLBACK = {   # 2026-12-05 round 6: the Store each event once checkbox became the Fallback table choice (whenNeeded)
+    "(keep events a vendor table or ASim table stores out of AbstractEventLogs_CL)",
+}
 ROUND5_FOUR_WORKBOOKS = {   # 2026-12-05 round 5: the one tabbed workbook became four linked workbooks, each with its own file and fixed name
     ": Abstract Security for Microsoft Sentinel",
     ":paste the filled file, then",
@@ -724,8 +727,10 @@ def test_everything_the_chapters_and_quick_start_said_is_still_on_the_page():
     audit = set(json.loads((REPO / "tools/templates/tests/fixtures/sentinel_playbook_text_audit_2026_12_03.json").read_text())["fragments"])
     # 2026-12-05 guides v2: four method cards; the folded-away methods' own text is listed in this fixture.
     audit |= set(json.loads((REPO / "tools/templates/tests/fixtures/sentinel_playbook_text_guides_v2.json").read_text())["fragments"])
+    # Round 7 (2026-12-05) rewrote the same tooltips and descriptions as plain sentences; the replaced fragments are listed.
+    audit |= set(json.loads((REPO / "tools/templates/tests/fixtures/sentinel_playbook_text_round7_2026_12_05.json").read_text())["fragments"])
     for f in old:
-        if f in REMOVED or f in PS_REMOVED or f.startswith(REMOVED_PREFIX) or f in audit or f in ROUND3_REWORDED or f in ROUND5_FOUR_WORKBOOKS:
+        if f in REMOVED or f in PS_REMOVED or f.startswith(REMOVED_PREFIX) or f in audit or f in ROUND3_REWORDED or f in ROUND5_FOUR_WORKBOOKS or f in ROUND6_FALLBACK:
             continue
         if re.search("discover", f, re.I) or f in DISCOVERY_REMOVED:   # Discovery left the solution and the guides
             continue

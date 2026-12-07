@@ -144,6 +144,16 @@ The TCO section is an estimate: measured volumes from the Usage table, multiplie
 
 It removes the identity's role assignments on the workspace's resource group and subscription, their deployment-history records, and then the discovery resource group with every report in it.
 
+Since round 6 `teardown.sh` hands over to the one tool, abstract-sentinel, which runs the same steps (`deploy.sh` stays the
+template's own deploy script, as for every template, and the tool can do the same):
+`abstract-sentinel discovery remove --resource-group <discovery-resource-group>` (add `--what-if` to preview),
+`abstract-sentinel discovery deploy --resource-group <group> --piece discovery-azure --param workspaceName=<name>`, and
+`abstract-sentinel discovery report` downloads the run's report.html, inventory.zip and log. The same installer opens straight
+at Discovery: `curl -fsSL <base>/_cli/abstract-sentinel/install.sh | bash -s -- --start discovery`, or in PowerShell
+`& ([scriptblock]::Create((irm <base>/_cli/abstract-sentinel/install.ps1))) -Start discovery`. `scripts/build-report.sh` and
+`payload/run-inventory.ps1` stay: they are what the template runs inside Azure, and the inventory script they carry is the same
+file the local `discovery inventory` runs (test_cli.py checks the bytes).
+
 ## Maintain it
 
 `azuredeploy.json` and `payload/` are generated. After changing the kit, `main.bicep`, or anything in `scripts/` or `report/`, run `python3 build.py`. `python3 build.py --check` fails if they are stale or too large for Azure's limits (32,000 characters of inline script, 64 KB of environment variables per container).

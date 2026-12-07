@@ -23,6 +23,9 @@ import re
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+import sys as _sys  # noqa: E402
+_sys.path.insert(0, str(HERE))
+import help_text  # noqa: E402
 REPO = HERE.parents[2]
 AZURE = REPO / "templates" / "azure"
 SOLUTION = AZURE / "azure-destination-sentinel-solution"
@@ -52,17 +55,67 @@ SENTINEL_ROWS = f"filter({WS_ROWS}, (w) => equals(w.sentinel, 'yes'))"
 # and nothing else, because `visible` on a whole step is ignored by the portal (measured in the sandbox 2026-11-11).
 # A preset form (forms/createUiDefinition.<choice>.json) fixes the choice and leaves out the tabs it does not use.
 # ---------------------------------------------------------------------------------------------------------------
+# With the fallback table off, what each vendor's tables leave out is stored nowhere. Written from each lane's selectKql
+# (native-lanes.generated.json and native-vendors.json); "more than 2 days old" is added wherever the selection has ago(2d).
+FALLBACK_GAPS = {
+    "okta": "Okta records that are not System Log events (user objects, Access Gateway)",
+    "csl-cef": "lines that are not CEF",
+    "csl-acs": "products other than Cisco ASA, FortiGate and F5 ASM, and their CEF lines",
+    "syslog": "vendors other than Linux, Nutanix and Infoblox, CEF lines and records with no original line",
+    "aws-cloudtrail": "records that are not CloudTrail events (no eventVersion, eventSource or awsRegion)",
+    "crowdstrike-hosts": "Falcon records that are not host records (no device_id or agent_version)",
+    "asim-alert": "nothing beyond its age limit",
+    "asim-dhcp": "events that are not DHCP actions",
+    "asim-user-management": "IAM events other than the user and group changes it maps",
+    "windows-securityevent": "events outside the Windows Security channel, and OpenTelemetry records with no Event XML",
+    "crowdstrike-fdr": "Falcon Data Replicator event names outside the eight ASim tables",
+    "aws-vpcflow": "lines other than default version 2 (Transit Gateway flow logs, custom formats)",
+    "zscaler-nss-web": "records with no URL",
+    "syslog-appliances": "products other than ISC BIND, Sophos XG Firewall and Veeam Backup & Replication, and CEF lines",
+    "cisco-umbrella": "lines that are not web, DNS or cloud firewall CSV",
+}
+
+
+def fallback_gap(option: str) -> str:
+    """What the vendor's tables leave out, which the fallback table off would drop."""
+    gap = FALLBACK_GAPS[option]
+    lanes = [v for v in _native_catalog() if v.get("option", v["name"]) == option]
+    if any("ago(2d)" in lane["selectKql"] for lane in lanes):
+        gap = ("events more than 2 days old" if gap == "nothing beyond its age limit" else gap + "; events more than 2 days old")
+    return gap
+
+
+def _native_catalog() -> list[dict]:
+    sol = REPO / "templates" / "azure" / "azure-destination-sentinel-solution" / "content"
+    return json.loads((sol / "native-vendors.json").read_text())["vendors"] + json.loads((sol / "native-lanes.generated.json").read_text())["lanes"]
+
+
+# The fallback table, AbstractEventLogs_CL (main.bicep fallbackTable): (value, label, what it means). The default first.
+FALLBACK_CHOICES = [
+    ("whenNeeded", "When no other table takes the event (recommended)",
+     "Each event is stored once: in its vendor, family, ASim or lake table, or else in AbstractEventLogs_CL."),
+    ("always", "Always, as well as the event's own table",
+     "Every event also lands in AbstractEventLogs_CL, as before this choice existed. A mapped event is billed twice."),
+    ("off", "Off: store events in vendor, family, ASim and lake tables alone",
+     "AbstractEventLogs_CL stays empty. An event no other table takes is dropped and stored nowhere."),
+]
+FALLBACK_OFF_TEXT = ("Fallback table off: data with no vendor table, family table, ASim table or lake table will not be stored. "
+                     "That covers every source not under Vendor tables and every event no ASim schema maps. It also covers "
+                     "Abstract findings unless ASIM Alert is selected. Of the vendors you select, the events their tables "
+                     "leave out are lost too; the Vendor tables tab lists them. AbstractEventLogs_CL is still created, and "
+                     "stays empty.")
 CHOICES = [  # (value, label, what it deploys)
     ("dataplane", "Azure resources only",
      "Creates the Azure resources Abstract sends to: the workspace (new or yours), the Data Collection Endpoint, the "
-     "AbstractEventLogs_CL table, the Data Collection Rule, and Monitoring Metrics Publisher for the Abstract app on that "
-     "rule only. Optional routes into the Microsoft ASIM tables, a data-lake table and vendor tables."),
+     "AbstractEventLogs_CL table and the Data Collection Rule. The Abstract app gets Monitoring Metrics Publisher on that "
+     "rule and nothing else. Routes into the Microsoft ASIM tables, a data-lake table and vendor tables are optional."),
     ("content", "Content only",
-     "Installs the Abstract content into a workspace whose Azure resources (endpoint, rule, tables) an earlier deployment "
-     "created: the data connector page, the ASim_AbstractEvent parser, analytics rules (installed disabled), hunting "
-     "queries, workbooks, playbooks and automation rules."),
+     "Installs the Abstract content into a workspace where an earlier deployment made the Azure resources (endpoint, "
+     "rule, tables). That is the data connector page, the ASim_AbstractEvent parser, analytics rules (installed "
+     "disabled), hunting queries, workbooks, playbooks and automation rules."),
     ("dataplane-content", "Azure resources + content (recommended)",
-     "The Azure resources (endpoint, rule, tables) and the content in one deployment. The usual first install."),
+     "The Azure resources (endpoint, rule, tables) and the content in one deployment. We recommend it for a new install, "
+     "because the content then has data from the start."),
     ("everything", "Everything",
      "The Azure resources (endpoint, rule, tables) and the content, in one deployment."),
     ("custom", "Custom",
@@ -89,22 +142,22 @@ PARTS_BY_CHOICE = {"dataplane": {"dp"}, "content": {"ct"}, "dataplane-content": 
                    "everything": {"dp", "ct"}}
 # Controls hidden until "Show every setting": tuning a first install does not need. Each output that reads one is sent as
 # the template default while it is hidden, so a hidden control can never change what is deployed.
-ADVANCED = {"workspaceRetentionDays", "tags", "customTablePlan", "customTableRetentionDays", "enableDcrErrorLogs",
+ADVANCED = {"deployApiConnector", "workspaceRetentionDays", "tags", "customTablePlan", "customTableRetentionDays", "enableDcrErrorLogs",
             "lakeRetentionDays", "excludeNativeVendorsFromAsim", "deployDataConnectors", "deployParsers",
             "deployHuntingQueries", "deployWorkbooks", "deployAutomationRules", "baseUrlChoice",
             "lookbackHours", "apiKeySecretName", "destKeySecretName", "destBaseUrlChoice"}
 # Output -> the advanced control it reads (outputs that read only advanced controls fall back to the template default).
-ADVANCED_OUTPUTS = {"workspaceRetentionDays", "tags", "customTablePlan", "customTableRetentionDays", "enableDcrErrorLogs",
+ADVANCED_OUTPUTS = {"deployApiConnector", "workspaceRetentionDays", "tags", "customTablePlan", "customTableRetentionDays", "enableDcrErrorLogs",
                     "lakeRetentionDays", "deployDataConnectors", "deployParsers",
                     "deployHuntingQueries", "deployWorkbooks", "deployAutomationRules",
-                    "abstractBaseUrl", "lookbackHours", "keyVaultSecretName"}
+                    "abstractBaseUrl", "keyVaultSecretName"}   # lookbackHours keeps the installed value instead (finding 1.3)
 
 IS_NEW_WS = f"and({DP_ON}, equals({B('workspaceMode')}, 'new'))"
 WS_NAME = f"if({IS_NEW_WS}, {B('workspaceNameNew')}, {B('workspaceExisting')})"
 # first() of an empty array is null, and a member of null stops the whole form ("Root object is null in path reference"),
 # measured in the sandbox 2026-11-08. Every looked-up row is therefore coalesced to an empty object.
 # The portal logs "Null value referenced" for a member of an empty fallback, so the fallback row carries the members the form reads (defensive).
-FALLBACK_ROW = '{"location":"","name":"","isAbstract":"no","properties":{"version":""}}'
+FALLBACK_ROW = '{"location":"","name":"","isAbstract":"no","retention":0,"properties":{"version":""}}'
 SAFE = lambda row: "coalesce(" + row + ", parse('" + FALLBACK_ROW + "'))"  # noqa: E731
 WS_ROW = SAFE(f"first(filter({WS_ROWS}, (w) => equals(toLower(w.name), toLower(coalesce({B('workspaceExisting')}, '')))))")
 WS_REGION = f"if({IS_NEW_WS}, @LOC@, coalesce({WS_ROW}.location, @LOC@))"
@@ -188,7 +241,10 @@ def blocker(name, label, message, visible, placeholder=None):
     empty, which a required dropdown accepts, so without this the form would pass and send an empty name to the template."""
     return {"name": name, "type": "Microsoft.Common.TextBox", "label": label, "toolTip": message,
             "placeholder": placeholder or message,
-            "constraints": {"required": True, "validations": [{"isValid": "[equals(1, 2)]", "message": message}]}, "visible": visible}
+            # arm-ttk "Textboxes Are Well Formed" wants a regex in one validation; nothing typed can pass this one.
+            "constraints": {"required": True, "validations": [{"regex": "^.{0,0}$", "message": "Nothing to type here."},
+                                                              {"isValid": "[equals(1, 2)]", "message": message}]},
+            "visible": visible}
 
 
 def kv_items_for(vaults: str) -> str:
@@ -342,6 +398,42 @@ LAKE_CATEGORIES = [  # common Abstract event.category values (the ASIM route sel
     ("session", "Session start and end events."),
 ]
 SENTINEL_AUTOMATION_CONTRIBUTOR = "f4c81013-99ee-4d62-a7ee-b3f1f648599a"  # az role definition list, measured 2026-11-08
+KEEP_LABEL = "Keep what is installed"
+LABEL_RULE_ID = "d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f"   # the label automation rule, whose order the others follow
+
+
+def installed(param: str, default: str, only: str | None = None) -> str:
+    """The value an installed playbook has for one of its parameters, or default when none is installed (round 7 review
+    finding 1.3: a rerun keeps what the customer tuned under Logic app > Parameters)."""
+    keys = [only] if only else [k for k, _ in PLAYBOOKS]
+    out = default
+    for k in reversed(keys):
+        v = dig(f"steps('playbooks').pb_{k}", ["properties", "parameters", param, "value"])
+        out = f"if(empty(string({v})), {out}, {v})"
+    return out
+
+
+# The analytics rules (option value, rule name in the workspace, title) and the automation rule names, from build_content.
+def _rules_for_reset():
+    import importlib.util
+    if str(HERE.parent) not in _sys.path:
+        _sys.path.insert(0, str(HERE.parent))
+    spec = importlib.util.spec_from_file_location("_bc", HERE.parent / "build_content.py")
+    bc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bc)
+    titles = {"finding": "Abstract Security - Finding", "high-or-critical": "Abstract Security - High or Critical event",
+              "repeated-auth-failures": "Abstract Security - Repeated auth failures followed by success",
+              "data-stopped": "Abstract Security - Data stopped arriving", "new-source": "Abstract Security - New source seen",
+              "ingestion-errors": "Abstract Security - Ingestion errors"}
+    keys = {**bc.RULE_KEYS, bc.FINDING_RULE_ID: "finding"}
+    return sorted((k, rid, titles[k]) for rid, k in keys.items()), sorted(bc.AUTOMATION_ORDER_OFFSET)
+
+
+RULES_FOR_RESET, AUTOMATION_RULE_IDS = _rules_for_reset()
+AZURE_SECURITY_INSIGHTS_APP = "98785600-1bb7-4fb9-b9fa-19afe2c8a360"   # Microsoft Sentinel's first-party app
+# Its object ID in this tenant, from Microsoft Graph through the portal (GraphApiControl, the signed-in user's own token).
+SENTINEL_SP_ID = ("coalesce(coalesce(first(coalesce(steps('playbooks').sentinelSpApi.value, parse('[]'))), "
+                  "parse('{\"id\":\"\"}')).id, '')")
 # The playbooks' two roles (az role definition list --name "<role>" --query "[].name", read 2026-11-12, as playbook-grants.bicep).
 SENTINEL_RESPONDER = "3e150937-b8fe-4cfb-8069-0eaf05ecd056"
 KEY_VAULT_SECRETS_USER = "4633458b-17de-408a-b874-0445c86b69e6"
@@ -395,178 +487,11 @@ def dig(expr: str, path: list[str], leaf: str = "''") -> str:
     return out
 
 
-# Tooltips kept to about 450 characters (the 2026-12-03 audit: longer balloons are hard to read). Lists that do not fit
-# live in the controls' option descriptions or a line beside the control.
-TOOLTIP = {
-    "choice": (
-        "What: the parts this deployment sets up; tabs and fields the choice does not use are hidden and not "
-        "deployed. When: 'Azure resources + content' for a first install; 'Azure resources only' for the endpoint, "
-        "rule and tables alone; 'Content only' adds content where an earlier run made the endpoint, rule and tables; "
-        "'Custom' to tick parts. Consequence: a later run can make another choice; parts already deployed stay. "
-        "Portal: this resource group > Deployments."
-    ),
-    "depth": (
-        "What: 'Recommended settings' shows what a first install needs and uses Abstract's defaults; 'Show every "
-        "setting' adds retention, table plans, and the individual content switches. When: keep recommended unless "
-        "you need to tune. Consequence: a hidden setting always sends its default, so switching back never deploys a "
-        "value set by mistake. Portal: the template's README describes every setting."
-    ),
-    "workspaceMode": (
-        "What: the Microsoft Sentinel workspace Abstract writes to. When: 'Create new' for a fresh workspace with "
-        "Sentinel on; 'Use existing' for one in this resource group that runs Sentinel. Consequence: Abstract's "
-        "tables and content are added, selected vendor tables (OktaV2_CL, CrowdStrikeHostsV2_CL, Cisco Umbrella) get "
-        "the template's columns even if present; retention, tier and other tables stay. Portal: Microsoft Sentinel > "
-        "the workspace > Overview > Resource group."
-    ),
-    "workspaceExisting": (
-        "What: workspaces in this resource group that run Microsoft Sentinel, read live. When: pick the one your SOC "
-        "uses. Consequence: the endpoint and rule are made in its region; Abstract's tables and content are added; "
-        "selected vendor tables get the template's columns; nothing else changes. Not listed? It is in another "
-        "resource group, or Sentinel is off (Microsoft Sentinel > Create > the workspace > Add). Portal: Microsoft "
-        "Sentinel lists them."
-    ),
-    "tags": (
-        "What: tags (name and value) for the resources this deployment creates. The picker lists one type, Data "
-        "collection rules: tags entered there go on every resource it creates that supports tags (workspace, "
-        "endpoint, rules, playbooks, connections and the rest). When: your cost or ownership policy needs tags. "
-        "Consequence: an existing workspace keeps its own tags. Portal: each created resource > Tags."
-    ),
-    "appMode": (
-        "What: how the form finds the app allowed to send data. When: 'Pick or register' searches app registrations "
-        "or registers one; 'Enter the Object ID' for an app you cannot search, such as a multitenant Abstract app; "
-        "'Skip' leaves the grant for later. Consequence: with 'Skip' everything deploys except the role, and no data "
-        "arrives until someone grants Monitoring Metrics Publisher on the rule. Portal: Microsoft Entra ID > "
-        "Enterprise applications."
-    ),
-    "principalIdManual": (
-        "What: the Object ID of the app's service principal (enterprise application), not its client ID. When: the "
-        "picker cannot find the app, or Abstract gave you an Object ID. Consequence: a wrong ID fails the deployment "
-        "or grants the role to the wrong identity. Portal: Microsoft Entra ID > Enterprise applications > the app > "
-        "Overview > Object ID, or az ad sp show --id <client-id> --query id -o tsv."
-    ),
-    "appKeyVaultMode": (
-        "What: where the script writes the client secret: a new vault (abskv-<hash> or the name below), an existing "
-        "Azure RBAC vault in this resource group, or none. When: keep a vault so the secret is never copied by hand. "
-        "Consequence: only the secret's URI is in the outputs; without a vault, create the secret in Entra and give "
-        "it to Abstract yourself, and the destinations cannot be created. Portal: Key vaults > the vault > Objects > "
-        "Secrets."
-    ),
-    "dcrMode": (
-        "What: the rule that receives Abstract's stream and routes each event to its table. When: 'Create new' for a "
-        "first install; 'Use existing' only for a rule an earlier run of this solution made. Consequence: deploying "
-        "REPLACES its streams, destinations and dataflows and keeps its immutable ID, so Abstract keeps sending "
-        "unchanged. Portal: Monitor > Settings > Data Collection Rules."
-    ),
-    "excludeAsimFromAbstractTable": (
-        "What: an event a vendor table or ASim table stores is not also written to AbstractEventLogs_CL, so it is "
-        "stored and billed once; works with vendor tables, ASIM, or both. When: on, unless your own report needs a "
-        "second copy. Consequence: your queries that read only AbstractEventLogs_CL stop seeing those events; this "
-        "solution's rules and parser read the other tables too. Portal: Log Analytics workspace > Logs, "
-        "AbstractEventLogs_CL."
-    ),
-    "nativeVendors": (
-        "What: vendors whose own Sentinel table Abstract also fills, so the vendor's Microsoft solution reads "
-        "Abstract data unchanged. When: you use that solution and no Microsoft connector already collects the vendor, "
-        "or events arrive twice. Consequence: one dataflow per table (CrowdStrike FDR: nine); an event goes to one "
-        "vendor table, the first in the order shown below the list. Portal: Microsoft Sentinel > Content hub, the "
-        "vendor's solution."
-    ),
-    "installContentHubSolutions": (
-        "What: installs from Content hub each selected vendor's Microsoft solution and the solutions whose rules read "
-        "its table (listed below). When: unless already installed. Consequence: connector pages, rule templates, "
-        "hunting queries, workbooks and parsers; no rule, table or polling connector. Vendors with none are in output "
-        "contentHubSkippedLanes. Runs a script with Microsoft Sentinel Contributor here. Portal: Microsoft Sentinel > "
-        "Content hub > Installed."
-    ),
-    "laneFamilies": (
-        "What: families of vendor tables that get a Data Collection Rule of their own on the same endpoint (each "
-        "family's vendors are in its description). When: the main rule nears 20 dataflows, and always for a "
-        "family-only vendor. Consequence: each family rule needs its own Abstract destination (output "
-        "laneDataCollectionRules) and keeps only what its vendor tables select; empty keeps all on the main rule. "
-        "Portal: Monitor > Data Collection Rules, <main rule>-<family>."
-    ),
-    "matchLaneKey": (
-        "What: a record whose ext.abstract_lane names a vendor-table route on this rule (okta, crowdstrike-fdr-auth) "
-        "goes to that table whatever its conditions say; a SET_FIELD function sets it. When: once your Abstract "
-        "routes stamp the field. Consequence: longer transformations, the table's later checks still apply and a "
-        "stamped record it refuses is stored nowhere; unstamped records route as before. Portal: Logs, "
-        "AbstractEventLogs_CL | where isnotempty(ext.abstract_lane)."
-    ),
-    "dpRule": (
-        "What: the Abstract Data Collection Rules in this resource group (they declare Custom-AbstractEventLogs_CL), "
-        "read live. When: pick the one the earlier deployment made (abstract-dcr unless renamed), or the last entry "
-        "to answer the questions yourself. Consequence: the form reads its dataflows and sends the matching ASIM, "
-        "store-once and vendor settings, so the parser reads the same tables. Portal: Monitor > Settings > Data "
-        "Collection Rules."
-    ),
-    "ctExcludeAsim": (
-        "What: whether that deployment had Store each event once on (Data collection tab). It must describe what that deployment set: "
-        "the parser reads the ASim tables and the main rule's vendor tables only with it on. When: the form could not read "
-        "the rule. Consequence: a wrong answer makes the parser miss those events or count them twice. Portal: Log "
-        "Analytics workspace > Logs, query AbstractEventLogs_CL."
-    ),
-    "ctLaneFamilies": (
-        "What: the families that deployment gave a family rule (Vendor tables tab). A family rule keeps its vendors' "
-        "events only in their tables, so the parser reads them whatever the store-once settings. When: the form could "
-        "not read the rule; each family-only vendor above needs its family here. Consequence: a family left out makes "
-        "the parser miss its tables. Portal: Monitor > Data Collection Rules, rules named <main rule>-<family>."
-    ),
-    "apiKeyMode": (
-        "What: where the playbooks read the Abstract API key: stored now in a new or existing vault here, a secret "
-        "you made, or 'Later'. When: the first two if you have the key. Consequence: a stored key is a secure "
-        "parameter only, and each playbook gets Key Vault Secrets User on it; Responder is granted in every mode; "
-        "with no key the playbooks only comment that it is missing; on a rerun Later keeps the current secret. "
-        "Portal: Key vaults > the vault > Objects > Secrets."
-    ),
-    "kvNameNew": (
-        "What: the vault this deployment creates, with Azure RBAC, soft delete and purge protection. When: a first "
-        "install; follow your naming standard. Consequence: unique across Azure and fixed; a deleted vault keeps its "
-        "name 7 days; a vault already here is refused (recreating resets its network settings). The form checks the "
-        "name with Azure and the deleted vaults as you type. Portal: Key vaults, and Key vaults > Manage deleted "
-        "vaults."
-    ),
-    "grantPlaybookRoles": (
-        "What: gives each playbook Key Vault Secrets User on this secret only and Microsoft Sentinel Responder on the "
-        "workspace. When: keep on unless another process grants roles. Consequence: needs Owner or User Access "
-        "Administrator here; cleared, the playbooks fail until both are granted. A role already held from an outside "
-        "assignment is skipped for all three (RoleAssignmentExists). Portal: the secret, and the workspace > Access "
-        "control (IAM)."
-    ),
-}
-
-TOOLTIP_SUFFIX = {
-    "dceNameNew": "When: a first install. Portal: Monitor > Settings > Data Collection Endpoints.",
-    "dceExisting": "When: re-running over an endpoint an earlier run created. Portal: Monitor > Settings > Data Collection Endpoints.",
-    "dcrNameNew": "When: a first install. Portal: Monitor > Settings > Data Collection Rules.",
-    "dcrExisting": "When: re-running over a rule an earlier run created. Portal: Monitor > Settings > Data Collection Rules.",
-    "enableAsim": "Portal: Log Analytics workspace > Tables, the ASim tables.",
-    "asimSchemas": "When: keep all eight unless a Microsoft connector already fills a schema. Portal: Log Analytics workspace > Tables.",
-    "enableLake": "Portal: Log Analytics workspace > Tables.",
-    "lakeTableName": "When: change the name only if your naming standard needs it.",
-    "lakeCategories": "When: pick categories no analytics rule reads. Portal: Log Analytics workspace > Tables > the lake table.",
-    "lakeCategoriesOther": "Consequence: a category nothing sets matches no events. Portal: your Abstract pipeline, field event.category.",
-    "lakeRetentionDays": "When: set it to your retention policy.",
-    "deployDataConnectors": "When: keep on unless you do not want the tile.",
-    "deployParsers": "When: keep on if you use the hunting queries.",
-    "deployAnalyticsRules": "When: keep on. Portal: Microsoft Sentinel > Analytics.",
-    "enabledAnalyticsRules": "Portal: Microsoft Sentinel > Analytics.",
-    "enableAutomationRules": "When: turn on once you have read what each rule does. Portal: Microsoft Sentinel > Automation.",
-    "deployHuntingQueries": "When: keep on. Consequence: none on data; queries run only when someone opens them.",
-    "deployWorkbooks": "When: keep on. Consequence: none on data; opened on demand.",
-    "deployAutomationRules": "When: keep on. Portal: Microsoft Sentinel > Automation.",
-    "deployPlaybooks": "When: keep on if you plan to use them; clear to install only the package and content.",
-    "baseUrlChoice": "Consequence: a wrong URL makes every playbook call fail. Portal: the URL you sign in to Abstract with.",
-    "baseUrlOther": "When: only if Abstract gave you another environment. Consequence: every playbook call goes to this URL. Portal: Logic app > Parameters.",
-    "abstractVendorAccountId": "Consequence: the Abstract API refuses calls without it, so the playbooks fail until it is set.",
-    "kvMode": "When: you chose 'I already have a secret' above. Portal: Key vaults > the vault > Objects > Secrets.",
-    "kvSelector": "When: keep the API key in one vault you control. Portal: Key vaults.",
-    "kvSecret": "When: pick the secret that holds the Abstract API key. Portal: Key vault > Objects > Secrets.",
-    "kvUriManual": "When: the vault cannot be listed from this form. Consequence: a wrong URI fails at the first Abstract call of each playbook.",
-    "lookbackHours": "When: 24 hours suits most SOCs. Portal: Logic app > Parameters.",
-    "verdictConfidenceThreshold": "When: keep 80 until you have reviewed ASTRO's verdicts for a while. Portal: Logic app Abstract-Verdict > Parameters.",
-    "verdictCloseBenign": "When: once you trust ASTRO's benign verdicts at this confidence. Portal: Logic app Abstract-Verdict > Parameters.",
-    "deployPlaybookAutomationRules": "When: only after the role above has been granted. Portal: Microsoft Sentinel > Automation.",
-}
+# Every control's tooltip and every fixed info box text lives in help_text.py: what the option does, what it creates in
+# Azure, what we recommend and why, and what to watch for. TOOLTIP is the rendered tooltip per control, which
+# cli/build_cli.py also reads.
+TOOLTIP = {name: help_text.render(name) for name in help_text.HELP}
+INFO = help_text.info
 
 
 # Outputs with one value when this run deploys the data plane and another when it does not: name -> (data plane tabs,
@@ -605,23 +530,13 @@ def build() -> tuple[list, list, dict, str]:
         f"w.name, '\"}}'))))]"
     )
     basics = [
-        textblock("intro",
-                  "Pick what to set up below, and the form shows only the tabs and fields that choice needs. The full set "
-                  "is the Log Analytics workspace (new or yours), the Data Collection Endpoint and Rule Abstract sends to, "
-                  "the AbstractEventLogs_CL table, optional routes into the Microsoft ASIM tables, a data-lake table and "
-                  "vendor tables, the Abstract content (data connector page, parser, analytics rules, hunting queries, "
-                  "workbooks, playbooks and automation rules). Have ready: "
-                  "Contributor and User Access Administrator (or Owner) on the resource group, and the Abstract app "
-                  "registration if Abstract has already given you one."),
+        textblock("intro", INFO("intro")),
         api("wsApi", arg_post(ws_query)),
         options("workspaceMode", "Log Analytics workspace",
                 TOOLTIP["workspaceMode"],
                 [("Create new", "new"), ("Use existing", "existing")], "Create new", visible=f"[{DP_ON}]"),
         textbox("workspaceNameNew", "New workspace name",
-                "What: the name of the new Log Analytics workspace. When: leave empty and the deployment names it "
-                "abstract-sentinel-<unique suffix>. Consequence: the name cannot be changed later. 4 to 63 letters, "
-                "digits and hyphens. The form checks it against the workspaces already in this resource group. Portal: "
-                "Log Analytics workspaces lists the names in use.",
+                TOOLTIP["workspaceNameNew"],
                 placeholder="Leave empty to generate abstract-sentinel-<suffix>",
                 visible=f"[{IS_NEW_WS}]",
                 validations=[
@@ -629,15 +544,12 @@ def build() -> tuple[list, list, dict, str]:
                      "message": "4 to 63 letters, digits and hyphens, starting and ending with a letter or digit."},
                     {"isValid": f"[or(empty({B('workspaceNameNew')}), empty(filter({WS_ROWS}, (w) => equals(toLower(w.name), "
                                 f"toLower({B('workspaceNameNew')})))))]",
-                     "message": "A workspace with this name is already in this resource group. Choose 'Use existing' "
-                                "instead, or pick another name: creating it again would update that workspace."},
+                     "message": "A workspace with this name is already in this resource group, and creating it again "
+                                "would update it. Choose Use existing, or pick another name."},
                 ]),
         {"name": "workspaceRetentionDays", "type": "Microsoft.Common.Slider", "label": "Retention of the new workspace",
          "subLabel": "days", "min": 7, "max": 730, "step": 1, "defaultValue": 90, "showStepMarkers": False,
-         "toolTip": "What: how long the new workspace keeps data in its interactive (Analytics) tier. When: 90 days "
-                    "is included in the Microsoft Sentinel price; longer costs per GB per month. Consequence: applies to "
-                    "the new workspace only. Portal: change it later in Log Analytics workspace > Usage and estimated costs > "
-                    "Data retention.",
+         "toolTip": TOOLTIP["workspaceRetentionDays"],
          "visible": f"[{IS_NEW_WS}]"},
         dropdown("workspaceExisting", "Existing Microsoft Sentinel workspace",
                  TOOLTIP["workspaceExisting"],
@@ -651,12 +563,10 @@ def build() -> tuple[list, list, dict, str]:
                 f"[and(not({IS_NEW_WS}), empty({SENTINEL_ROWS}))]", placeholder=EMPTY_LIST_PLACEHOLDER),
         info("existingRegion",
              f"[concat('Region of ', coalesce({B('workspaceExisting')}, ''), ': ', coalesce({WS_ROW}.location, 'unknown'), "
-             f"'. The Data Collection Endpoint and Rule are created in this region (Azure requires them to match the "
-             f"workspace), whatever region is selected above.')]",
+             f"'. Azure requires the Data Collection Endpoint and Rule to match the workspace region, so they are "
+             f"created there whatever region you chose above.')]",
              visible=f"[and(not({IS_NEW_WS}), not(empty({B('workspaceExisting')})))]"),
-        textblock("tagsInfo", "Tags: enter them under Data collection rules, the one type the tag picker lists. The deployment "
-                  "puts the same tags on every resource it creates that supports tags, not only the rules.",
-                  visible=f"[{ADV_ON}]"),
+        textblock("tagsInfo", INFO("tagsInfo"), visible=f"[{ADV_ON}]"),
         {"name": "tags", "type": "Microsoft.Common.TagsByResource",
          "resources": ["Microsoft.Insights/dataCollectionRules"],
          "toolTip": TOOLTIP["tags"],
@@ -681,11 +591,7 @@ def build() -> tuple[list, list, dict, str]:
     client_vault_ok = (f"filter({d_vaults}, (v) => and(equals(toLower(v.name), {client_vault}), "
                        f"coalesce(v.properties.enableRbacAuthorization, bool('false'))))")
     app = [
-        info("appInfo",
-             "Abstract sends data as a Microsoft Entra ID app registration through the Logs Ingestion API. The deployment "
-             "gives that app's service principal one role, Monitoring Metrics Publisher, on the Data Collection Rule "
-             "only: nothing on the workspace, the subscription or any other resource. Afterwards, enter the app's "
-             "Application (client) ID, a client secret and your tenant ID in the Abstract Azure Sentinel Destination."),
+        info("appInfo", INFO("appInfo")),
         options("appMode", "How to identify the Abstract app",
                 TOOLTIP["appMode"],
                 [("Pick or register", "picker"), ("Enter the Object ID", "manual"),
@@ -694,27 +600,19 @@ def build() -> tuple[list, list, dict, str]:
         {"name": "sp", "type": "Microsoft.Common.ServicePrincipalSelector",
          "label": {"password": "Client secret (not used by this deployment)", "certificateThumbprint": "Certificate thumbprint (not used)",
                    "authenticationType": "Authentication type", "sectionHeader": "Abstract app registration"},
-         "toolTip": {"password": "What: the selector picks the app registration Abstract signs in as, or registers a new one, "
-                                 "and passes its service principal Object ID to the deployment. It always asks for this "
-                                 "credential too; the deployment does not read or store it. When: you registered the app "
-                                 "yourself: select Change selection and pick it by its name. Consequence: with no app picked, "
-                                 "Monitoring Metrics Publisher is not granted and Abstract cannot send until someone grants it. Create the app's client "
-                                 "secret in Microsoft Entra ID > App registrations > the app > Certificates & secrets, and "
-                                 "enter it in Abstract, not here. Portal: Microsoft Entra ID > App registrations.",
+         "toolTip": {"password": TOOLTIP["sp"],
                      "certificateThumbprint": "Not used by this template.",
                      "authenticationType": "Not used by this template; leave Password."},
          "defaultValue": {"principalId": "<default guid>", "name": "(no app selected)"},
          "constraints": {"required": False},
          "options": {"hideCertificate": True},
          "visible": "[equals(steps('app').appMode, 'picker')]"},
-        info("spNone",
-             "No app is selected yet. Select 'Change selection' to search your app registrations or register a new one. "
-             "If you continue without one, the deployment skips the role grant.",
+        info("spNone", INFO("spNone"),
              icon="Warning", visible=f"[and(equals(steps('app').appMode, 'picker'), not({sp_has_app}))]"),
         info("spChosen",
              f"[concat('Selected app: Application (client) ID ', coalesce({sp}.appId, ''), ', service principal Object ID ', "
-             f"{sp_obj}, '. The deployment grants Monitoring Metrics Publisher on the Data "
-             f"Collection Rule to this Object ID. Enter the Application (client) ID in Abstract.')]",
+             f"{sp_obj}, '. The deployment grants this Object ID Monitoring Metrics Publisher on the Data Collection "
+             f"Rule. Enter the Application (client) ID in Abstract.')]",
              visible=f"[{sp_has_app}]"),
         textbox("principalIdManual", "Service principal Object ID",
                 TOOLTIP["principalIdManual"],
@@ -722,29 +620,16 @@ def build() -> tuple[list, list, dict, str]:
                 visible="[equals(steps('app').appMode, 'manual')]",
                 validations=[{"regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
                               "message": "A GUID such as 00000000-0000-0000-0000-000000000000."}]),
-        info("appScriptInfo",
-             "The deployment registers the app, its service principal and a client secret with a deployment script (the "
-             "script of the azure-destination-sentinel-app-by-script template), and grants the new service principal "
-             "Monitoring Metrics Publisher on every Data Collection Rule. Before you continue: (1) a user-assigned managed "
-             "identity that a Global Administrator has granted the Microsoft Graph application permission "
-             "Application.ReadWrite.All, with admin consent. It can add a credential to any app in the tenant, so treat it "
-             "as tier-0 and remove the permission after onboarding. (2) Deployment scripts run in Azure Container Instances "
-             "with a storage account Azure creates in this resource group: an Azure Policy that denies those blocks the "
-             "deployment. The client secret goes into Key Vault and is never shown in the deployment.",
+        info("appScriptInfo", INFO("appScriptInfo"),
              icon="Warning", visible="[equals(steps('app').appMode, 'script')]"),
         textbox("appIdentityId", "Resource ID of the app-creation identity",
-                "What: the user-assigned managed identity the script runs as. When: it must already hold Microsoft Graph "
-                "Application.ReadWrite.All with admin consent. Consequence: without that permission the script stops with "
-                "'cannot list app registrations' and nothing is created in Entra. Portal: Managed Identities > the identity "
-                "> Properties > Resource ID.",
+                TOOLTIP["appIdentityId"],
                 placeholder="/subscriptions/.../providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-app-creator",
                 required=True, visible="[equals(steps('app').appMode, 'script')]",
                 validations=[{"regex": "^/subscriptions/[^/]+/resource[Gg]roups/[^/]+/providers/Microsoft\\.ManagedIdentity/userAssignedIdentities/[^/]+$",
                               "message": "The full resource ID of a user-assigned managed identity."}]),
         textbox("appDisplayName", "Name of the new app registration",
-                "What: the display name of the app the script registers. When: keep the default unless your naming standard "
-                "says otherwise. Consequence: a rerun finds the app again by this name; an app of this name that this script "
-                "did not create stops the deployment rather than being reused. Portal: Microsoft Entra ID > App registrations.",
+                TOOLTIP["appDisplayName"],
                 default="Abstract-Sentinel-App", required=True, visible="[equals(steps('app').appMode, 'script')]",
                 validations=[{"regex": "^[^'\"]{1,120}$", "message": "1 to 120 characters, without quotes."}]),
         options("appKeyVaultMode", "Where to keep the app's client secret",
@@ -752,10 +637,8 @@ def build() -> tuple[list, list, dict, str]:
                 [("In a new Key Vault", "Create"), ("In an existing Key Vault in this resource group", "Existing"),
                  ("Do not create a secret", "None")], "In a new Key Vault", visible="[equals(steps('app').appMode, 'script')]"),
         textbox("appKeyVaultName", "Key Vault name for the client secret",
-                "What: the vault for the client secret. When: a new vault: leave empty for abskv-<hash>; an existing vault: "
-                "its exact name in this resource group. Consequence: a new vault has purge protection, so its name stays "
-                "reserved for 7 days after a delete. Portal: Key vaults.",
-                placeholder="Leave empty for abskv-<hash> (new vault only)",
+                TOOLTIP["appKeyVaultName"],
+                placeholder="New vault: leave empty for abskv-<hash>",
                 required="[equals(steps('app').appKeyVaultMode, 'Existing')]",
                 visible="[and(equals(steps('app').appMode, 'script'), not(equals(steps('app').appKeyVaultMode, 'None')))]",
                 validations=[{"regex": "^$|^[A-Za-z][A-Za-z0-9-]{1,22}[A-Za-z0-9]$", "message": "3 to 24 letters, digits and hyphens."},
@@ -765,79 +648,57 @@ def build() -> tuple[list, list, dict, str]:
         # On this tab, not Playbooks: the destinations need the rule this deployment makes, not the playbooks, so an
         # Azure-resources-only run can create them, and a content-only run is never offered them. Everything they need is
         # asked here, so the dataplane preset (no Playbooks tab) works too.
-        info("destInfo",
-             "Abstract destinations: tick the box below and the deployment also creates, through the Abstract API, the "
-             "Abstract Azure Sentinel Destination for the Data Collection Rule (and one per family rule), filled in. It "
-             "needs your Abstract vendor account ID, an Abstract API key (stored in Key Vault here), and the app's client "
-             "ID and client secret."),
+        info("destInfo", INFO("destInfo")),
         checkbox("createAbstractDestination", "Also create the Abstract destinations",
-                 "What: creates the Abstract Azure Sentinel Destination for the main Data Collection Rule and one for each "
-                 "family rule, through the Abstract API, with every value filled in. When: you have an Abstract API key and "
-                 "your vendor account ID to hand. Consequence: a destination with the same name is updated in place; a "
-                 "name used twice in Abstract stops the deployment. No routes are created. Portal: in Abstract, Pipelines > "
-                 "Integrations > Configured.",
+                 TOOLTIP["createAbstractDestination"],
                  default=False),
-        blocker("destNoAppBlock", "App needed", "The destinations need the app: choose Pick or register, Enter the Object ID, "
-                "or Create it with a deployment script above, or clear Also create the Abstract destinations.",
+        blocker("destNoAppBlock", "App needed", "The destinations need the app. Choose Pick or register, Enter the Object ID or "
+                "Create it with a deployment script above. Or clear Also create the Abstract destinations.",
                 f"[and({dest}, equals(steps('app').appMode, 'skip'))]"),
-        blocker("destNoPickBlock", "Pick the app", "The destinations need the app: select Change selection above and pick or "
+        blocker("destNoPickBlock", "Pick the app", "The destinations need the app. Select Change selection above and pick or "
                 "register it, or clear Also create the Abstract destinations.",
                 f"[and({dest}, equals(steps('app').appMode, 'picker'), not({sp_has_app}))]"),
         blocker("destScriptNoVaultBlock", "Client secret vault needed", "With a deployment script, the destinations read the "
-                "client secret from Key Vault: choose In a new or In an existing Key Vault above.",
+                "client secret from Key Vault. Choose In a new or In an existing Key Vault above.",
                 f"[and({dest}, {script}, equals(steps('app').appKeyVaultMode, 'None'))]"),
         textbox("destVendorAccountId", "Abstract vendor account ID",
-                "What: your Abstract tenant's vendor account ID. When: always, for the destinations; the playbooks use it "
-                "too. Consequence: the Abstract API refuses calls without it. Portal: in Abstract, your account settings.",
+                TOOLTIP["destVendorAccountId"],
                 required=True, visible=f"[{dest}]",
                 validations=[{"regex": "^[A-Za-z0-9_-]{1,64}$", "message": "Letters, digits, underscores and hyphens."}]),
         info("destClientIdPicked", f"[concat('Application (client) ID for the destinations: ', {sp_app_id}, ', from the app "
              f"selected above.')]", visible=f"[and({dest}, {sp_has_app})]"),
         textbox("abstractClientId", "Application (client) ID of the Abstract app",
-                "What: the client ID Abstract signs in with. When: the app is given by its Object ID above. Consequence: "
-                "every destination uses it; it is not the Object ID. Portal: Microsoft Entra ID > App registrations > the "
-                "app > Overview > Application (client) ID.",
+                TOOLTIP["abstractClientId"],
                 placeholder="00000000-0000-0000-0000-000000000000", required=True,
                 visible=f"[and({dest}, equals(steps('app').appMode, 'manual'))]",
                 validations=[{"regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
                               "message": "A GUID such as 00000000-0000-0000-0000-000000000000."}]),
         options("clientSecretMode", "Client secret of the Abstract app",
-                "What: how the destinations get the app's client secret. When: 'Type it here' for a secret you have; 'It is "
-                "in Key Vault' for one already stored in a vault in this resource group. Consequence: a typed secret travels "
-                "as a secure parameter only; a stored one is read by the deployment's script identity. Portal: Microsoft "
-                "Entra ID > App registrations > the app > Certificates & secrets.",
+                TOOLTIP["clientSecretMode"],
                 [("Type it here", "typed"), ("It is in Key Vault", "kv")], "Type it here",
                 visible=f"[and({dest}, not({script}))]"),
         {"name": "abstractClientSecret", "type": "Microsoft.Common.PasswordBox",
          "label": {"password": "Client secret of the Abstract app", "confirmPassword": "Confirm the client secret"},
-         "toolTip": "What: the client secret Abstract signs in with. When: you have it to hand. Consequence: sent to the "
-                    "template as a secure parameter only, never in the outputs or the deployment history. Portal: Microsoft "
-                    "Entra ID > App registrations > the app > Certificates & secrets.",
+         "toolTip": TOOLTIP["abstractClientSecret"],
          "constraints": {"required": True},
          "options": {"hideConfirmation": False},
          "visible": f"[and({dest}, not({script}), equals(steps('app').clientSecretMode, 'typed'))]"},
         textbox("clientSecretUri", "Key Vault secret holding the client secret",
-                "What: the secret's identifier, without a version or ?api-version. When: the vault is in this resource group "
-                "and uses Azure RBAC. Consequence: the deployment gives its script identity Key Vault Secrets User on this "
-                "secret only. Portal: Key vaults > the vault > Objects > Secrets > the secret > Secret Identifier.",
+                TOOLTIP["clientSecretUri"],
                 placeholder="https://<vault>.vault.azure.net/secrets/<name>", required=True,
                 visible=f"[and({dest}, not({script}), equals(steps('app').clientSecretMode, 'kv'))]",
                 validations=[{"regex": "^https://[A-Za-z][A-Za-z0-9-]{1,22}[A-Za-z0-9]\\.vault\\.azure\\.net/secrets/[A-Za-z0-9-]{1,127}$",
                               "message": "https://<vault>.vault.azure.net/secrets/<name>, with no version and no ?api-version."},
                              {"isValid": f"[not(empty({client_vault_ok}))]",
-                              "message": "That vault is not in this resource group, or it uses access policies: the deployment "
-                                         "grants Key Vault Secrets User, which only an Azure RBAC vault honours."}]),
+                              "message": "That vault is not in this resource group, or it uses access policies. The deployment "
+                                         "grants Key Vault Secrets User, and an access-policy vault ignores that role."}]),
         options("destKeyMode", "Where to store the Abstract API key",
-                "What: the destinations, and the playbooks if installed, read the Abstract API key from a Key Vault secret. "
-                "When: 'In a new Key Vault' for a first install. Consequence: the key travels only as a secure parameter; "
-                "the deployment grants the readers their role on that secret. Portal: Key vaults > the vault > Objects > Secrets.",
+                TOOLTIP["destKeyMode"],
                 [("In a new Key Vault", "create"), ("In an existing Key Vault in this resource group", "existing")],
                 "In a new Key Vault", visible=f"[{dest}]"),
         {"name": "destApiKey", "type": "Microsoft.Common.PasswordBox",
          "label": {"password": "Abstract API key", "confirmPassword": "Confirm the Abstract API key"},
-         "toolTip": "What: the Abstract API key the destinations are created with, written as a Key Vault secret. When: "
-                    "have the key Abstract issued for your tenant. Consequence: anyone who can read the secret can call the "
-                    "Abstract API as your tenant. Portal: Key vaults > the vault > Objects > Secrets.",
+         "toolTip": TOOLTIP["destApiKey"],
          "constraints": {"required": True, "regex": "^\\S+$", "validationMessage": "The key as Abstract gave it, with no spaces."},
          "options": {"hideConfirmation": False}, "visible": f"[{dest}]"},
         api("destKvListApi", {"method": "GET", "path": f"[concat({RGID}, '/providers/Microsoft.KeyVault/vaults?api-version=2023-07-01')]"}),
@@ -847,60 +708,53 @@ def build() -> tuple[list, list, dict, str]:
                               "path": "[concat('/subscriptions/', @SUB@, '/providers/Microsoft.KeyVault/checkNameAvailability?api-version=2023-07-01')]",
                               "body": {"name": "[coalesce(steps('app').destKvNameNew, 'abskvs-placeholder')]", "type": "Microsoft.KeyVault/vaults"}}),
         textbox("destKvNameNew", "New Key Vault name",
-                "What: the vault this deployment creates for the key, with Azure RBAC, soft delete and purge protection. "
-                "When: a first install. Consequence: the name is unique across Azure and stays reserved 7 days after a "
-                "delete. Portal: Key vaults, and Key vaults > Manage deleted vaults.",
+                TOOLTIP["destKvNameNew"],
                 placeholder="abstract-sentinel-kv", required=True, visible=f"[and({dest}, equals(steps('app').destKeyMode, 'create'))]",
                 validations=kv_name_rules("steps('app').destKvNameNew", d_vaults, "steps('app').destKvDeletedApi",
                                           "steps('app').destKvNameApi")),
         dropdown("destKvExisting", "Existing Key Vault in this resource group",
-                 "What: the Key Vaults in this resource group, read live, each marked with its permission model. When: pick "
-                 "the vault your team keeps integration secrets in. Consequence: the key is written as a new secret (or a new "
-                 "version). Portal: Key vaults, filtered to this resource group.",
+                 TOOLTIP["destKvExisting"],
                  kv_items_for(d_vaults), visible=f"[and({dest}, equals(steps('app').destKeyMode, 'existing'))]", filter_=True),
         blocker("destNoKvBlock", "Key Vault required", "There is no Key Vault in this resource group. Choose 'In a new Key Vault'.",
                 f"[and({dest}, equals(steps('app').destKeyMode, 'existing'), empty({d_vaults}))]"),
-        info("destKvPolicies", "This vault uses access policies, not Azure RBAC. The destinations' script identity is granted "
-             "Key Vault Secrets User on the key, which such a vault ignores, so the script could not read the key and the "
-             "deployment would fail. Pick a vault that uses Azure RBAC, or choose 'In a new Key Vault'.",
+        info("destKvPolicies", INFO("destKvPolicies"),
              icon="Error", visible=f"[{d_kv_policy}]"),
         blocker("destKvPolicyBlock", "RBAC vault needed", "Pick a vault that uses Azure RBAC, or choose 'In a new Key Vault'.",
                 f"[{d_kv_policy}]"),
+        # Review finding 1.1: the playbooks' connections take the key from this vault through a Key Vault reference, which
+        # Azure refuses while the vault's template deployment access is off.
+        blocker("destKvTemplateDeploymentBlock", "Key Vault: template deployment is off",
+                "The playbooks' Abstract connections read the key from this vault through a Key Vault reference. Azure "
+                "refuses that reference while template deployment access is off. Turn on Azure Resource Manager for template "
+                "deployment under Key vault > Settings > Access configuration, then reopen this form. Or choose 'In a new Key "
+                "Vault', or clear the playbooks.",
+                f"[and({dest}, equals(steps('app').destKeyMode, 'existing'), not(empty(coalesce(steps('app').destKvExisting, ''))), "
+                f"coalesce({d_kv_row}.properties.enableRbacAuthorization, bool('false')), "
+                f"not(coalesce({d_kv_row}.properties.enabledForTemplateDeployment, bool('false'))), "
+                f"{CT_ON}, coalesce(steps('playbooks').deployPlaybooks, bool('true')))]"),
         textbox("destKeySecretName", "Secret name",
-                "What: the name of the secret that holds the key. When: keep abstract-api-key unless your naming standard "
-                "says otherwise. Consequence: a secret of that name gets a new version. Portal: Key vaults > the vault > "
-                "Objects > Secrets.",
+                TOOLTIP["destKeySecretName"],
                 default="abstract-api-key", required=True, visible=f"[{dest}]",
                 validations=[{"regex": "^[0-9A-Za-z-]{1,127}$", "message": "1 to 127 letters, digits and hyphens."}]),
         dropdown("destBaseUrlChoice", "Abstract environment",
-                 "What: which Abstract API the deployment creates the destinations through (and the playbooks call). When: "
-                 "Abstract tells you if your tenant is elsewhere. Consequence: the wrong environment refuses the key. Portal: "
-                 "the URL you sign in to Abstract with.",
+                 TOOLTIP["destBaseUrlChoice"],
                  [{"label": "Abstract production (api.abstractsecurity.app)", "value": "https://api.abstractsecurity.app"},
                   {"label": "Another Abstract environment", "value": "other"}],
                  default="Abstract production (api.abstractsecurity.app)", visible=f"[{dest}]"),
         textbox("destBaseUrlOther", "Abstract API base URL",
-                "What: the HTTPS base URL of the Abstract API, as Abstract gave it to you, without a trailing slash. When: only "
-                "for another Abstract environment. Consequence: the destinations are created there. Portal: none; Abstract "
-                "gives it to you.",
+                TOOLTIP["destBaseUrlOther"],
                 placeholder="https://api.example.abstractsecurity.app", required=True,
                 visible=f"[and({dest}, equals(steps('app').destBaseUrlChoice, 'other'))]",
                 validations=[{"regex": "^https://[A-Za-z0-9.-]+(:[0-9]+)?$", "message": "An https:// URL with no path or trailing slash."}]),
         textbox("abstractDestinationName", "Destination name in Abstract",
-                "What: the name of the main rule's destination; each family rule's is this name plus -<family>. When: "
-                "leave empty for sentinel-<workspace name>. Consequence: a rerun finds the destination by this name, so keep "
-                "it. Portal: in Abstract, Pipelines > Integrations > Configured.",
+                TOOLTIP["abstractDestinationName"],
                 placeholder="Leave empty for sentinel-<workspace name>", visible=f"[{dest}]",
                 validations=[{"regex": "^$|^[A-Za-z0-9][A-Za-z0-9 ._-]{0,100}$", "message": "Letters, digits, spaces, dots, underscores and hyphens."}]),
         checkbox("abstractDestinationActive", "Create the destinations switched on",
-                 "What: whether a new destination starts active. When: clear it for a staged roll-out, or when the Abstract "
-                 "instance is near its cap on active configurations. Consequence: an existing destination keeps its state. "
-                 "Portal: in Abstract, the destination's Active switch.",
+                 TOOLTIP["abstractDestinationActive"],
                  default=True, visible=f"[{dest}]"),
         textbox("abstractIntegrationId", "Abstract integration version",
-                "What: the Azure Sentinel Destination version the destinations use. When: keep the pinned default so a rerun "
-                "is repeatable; enter latest for the newest version. Consequence: an update never changes an existing "
-                "destination's version. Portal: in Abstract, Pipelines > Integrations > Available.",
+                TOOLTIP["abstractIntegrationId"],
                 default="default.azure_sentinel_destination.0_1_1", required=True, visible=f"[{dest}]",
                 validations=[{"regex": "^(latest|default\\.azure_sentinel_destination\\.[0-9_]+)$",
                               "message": "latest, or default.azure_sentinel_destination.<version>."}]),
@@ -939,7 +793,7 @@ def build() -> tuple[list, list, dict, str]:
     table_get = ws_get("/tables/AbstractEventLogs_CL?api-version=2022-10-01")
     plan_values = [
         {"label": "Keep (a new table starts on Analytics)", "value": "Keep",
-         "description": "Never changes an existing table's plan. Safe default for a re-run."},
+         "description": "Never changes an existing table's plan, so a rerun cannot change cost. We recommend it."},
         {"label": "Analytics", "value": "Analytics",
          "description": "Full KQL, analytics rules, workbooks and hunting. Highest ingestion price."},
         {"label": "Basic", "value": "Basic",
@@ -949,36 +803,25 @@ def build() -> tuple[list, list, dict, str]:
     ]
     collection = [
         api("dcApi", arg_post(dc_query)),
-        info("dcInfo",
-             "Abstract sends every event to one Data Collection Rule (DCR) through one Data Collection Endpoint (DCE). "
-             "The rule's transformation decides which table each event lands in. Both are created in the workspace's "
-             "region. Their names are listed live from this resource group, so a clash is caught here and not at "
-             "deployment time."),
+        info("dcInfo", INFO("dcInfo")),
         options("dceMode", "Data Collection Endpoint",
-                "What: the HTTPS endpoint Abstract posts events to. When: 'Create new' for a first install; 'Use "
-                "existing' to re-run over the endpoint an earlier run created. Consequence: choosing an existing "
-                "endpoint re-applies this template's settings to it (public network access Enabled, these tags); "
-                "other rules that use it keep working. Portal: Monitor > Settings > Data Collection Endpoints.",
+                TOOLTIP["dceMode"],
                 [("Create new", "new"), ("Use existing", "existing")], "Create new", visible=f"[{DP_ON}]"),
         textbox("dceNameNew", "New endpoint name",
-                "What: the name of the new Data Collection Endpoint. Consequence: the endpoint's URL, which you enter in "
-                "Abstract, is derived from it. 3 to 44 letters, digits and hyphens.",
+                TOOLTIP["dceNameNew"],
                 default="abstract-dce", required=True, visible=f"[{dce_new}]",
                 validations=[
                     {"regex": "^[A-Za-z0-9][A-Za-z0-9-]{1,42}[A-Za-z0-9]$", "message": "3 to 44 letters, digits and hyphens."},
                     {"isValid": f"[empty(filter({dces}, (r) => equals(toLower(r.name), toLower(steps('collection').dceNameNew))))]",
-                     "message": "An endpoint with this name is already in this resource group, so deploying would overwrite "
-                                "its settings. Choose 'Use existing' to do that on purpose, or pick another name."},
+                     "message": "An endpoint with this name is already in this resource group, and deploying would "
+                                "overwrite its settings. Choose Use existing to do that on purpose, or pick another name."},
                 ]),
         dropdown("dceExisting", "Existing endpoint",
-                 "What: the Data Collection Endpoints in this resource group, read live. Consequence: the deployment "
-                 "re-applies its settings and keeps its URL. It must be in the workspace's region.",
+                 TOOLTIP["dceExisting"],
                  dce_items, visible=f"[not({dce_new})]"),
         blocker("noDceBlock", "Endpoint required", "There is no Data Collection Endpoint in this resource group. Choose Create new.", f"[and(not({dce_new}), empty({dces}))]",
                 placeholder=EMPTY_LIST_PLACEHOLDER),
-        info("dceRegionBad",
-             "This endpoint is not in the workspace's region. Azure refuses a Data Collection Rule whose endpoint is in "
-             "another region. Pick another endpoint or create a new one.",
+        info("dceRegionBad", INFO("dceRegionBad"),
              icon="Error", visible=f"[{dce_region_bad}]"),
         blocker("dceRegionBlock", "Endpoint in another region", "Pick an endpoint in the workspace's region, or choose Create new.",
                 f"[{dce_region_bad}]"),
@@ -986,30 +829,23 @@ def build() -> tuple[list, list, dict, str]:
                 TOOLTIP["dcrMode"],
                 [("Create new", "new"), ("Use existing", "existing")], "Create new", visible=f"[{DP_ON}]"),
         textbox("dcrNameNew", "New rule name",
-                "What: the name of the new Data Collection Rule. Consequence: its immutable ID (an output of the "
-                "deployment) is what you enter in Abstract as Data Collection Rule ID. 3 to 64 characters.",
+                TOOLTIP["dcrNameNew"],
                 default="abstract-dcr", required=True, visible=f"[{dcr_new}]",
                 validations=[
                     {"regex": "^[A-Za-z0-9][A-Za-z0-9._-]{1,62}[A-Za-z0-9_]$", "message": "3 to 64 letters, digits, periods, underscores and hyphens."},
                     {"isValid": f"[empty(filter({dcrs}, (r) => equals(toLower(r.name), toLower(steps('collection').dcrNameNew))))]",
                      "message": "A rule with this name is already in this resource group, and deploying would replace its "
-                                "streams, destinations and dataflows. Choose 'Use existing' to do that on purpose, or pick "
+                                "streams, destinations and dataflows. Choose Use existing to do that on purpose, or pick "
                                 "another name."},
                 ]),
         dropdown("dcrExisting", "Existing rule",
-                 "What: the Data Collection Rules in this resource group, read live, each marked as an Abstract rule (it "
-                 "declares Custom-AbstractEventLogs_CL) or not. Consequence: the deployment replaces the rule's "
-                 "definition and keeps its immutable ID.",
+                 TOOLTIP["dcrExisting"],
                  dcr_items, visible=f"[not({dcr_new})]"),
         blocker("noDcrBlock", "Rule required", "There is no Data Collection Rule in this resource group. Choose Create new.", f"[and(not({dcr_new}), empty({dcrs}))]",
                 placeholder=EMPTY_LIST_PLACEHOLDER),
-        info("dcrForeign",
-             "This rule was not created by this solution. Deploying replaces ALL of its streams, destinations and "
-             "dataflows, and whatever it collects today stops. Choose Create new unless you mean to take it over.",
+        info("dcrForeign", INFO("dcrForeign"),
              icon="Warning", visible=f"[and(not({dcr_new}), not(empty(steps('collection').dcrExisting)), not(equals(coalesce({dcr_row}.isAbstract, 'no'), 'yes')))]"),
-        info("dcrRegionBad",
-             "This rule is not in the workspace's region. A Data Collection Rule must be in its workspace's region; "
-             "deploying would fail. Pick another rule or create a new one.",
+        info("dcrRegionBad", INFO("dcrRegionBad"),
              icon="Error", visible=f"[{dcr_region_bad}]"),
         blocker("dcrRegionBlock", "Rule in another region", "Pick a rule in the workspace's region, or choose Create new.",
                 f"[{dcr_region_bad}]"),
@@ -1020,51 +856,39 @@ def build() -> tuple[list, list, dict, str]:
              "string(coalesce(steps('collection').tableApi.properties.totalRetentionInDays, 0)), ' days total retention.')]",
              visible="[not(empty(coalesce(steps('collection').tableApi.properties.plan, '')))]"),
         dropdown("customTablePlan", "Plan of AbstractEventLogs_CL",
-                 "What: the Log Analytics table plan for the table that receives every Abstract event not routed "
-                 "elsewhere. When: keep Analytics if analytics rules or workbooks read it; Basic or Auxiliary only for "
-                 "search-only data. Consequence: Basic and Auxiliary stop this solution's analytics rules working on the "
-                 "table. 'Keep' never changes an existing table. Portal: Log Analytics workspace > Tables > "
-                 "AbstractEventLogs_CL > Manage table.",
+                 TOOLTIP["customTablePlan"],
                  plan_values, default="Keep (a new table starts on Analytics)"),
         dropdown("customTableRetentionDays", "Total retention of AbstractEventLogs_CL",
-                 "What: how long AbstractEventLogs_CL keeps data, interactive and long-term together. When: leave "
-                 "'Leave unchanged' to inherit the workspace default (or keep what an earlier run set). Consequence: "
-                 "longer retention is billed per GB per month after the included period. Portal: Log Analytics "
-                 "workspace > Tables > AbstractEventLogs_CL > Manage table.",
+                 TOOLTIP["customTableRetentionDays"],
                  days([0, 30, 90, 180, 365, 730, 1095, 1825, 2555, 4383], zero_label="Leave unchanged"),
                  default="Leave unchanged"),
-        checkbox("excludeAsimFromAbstractTable",
-                 "Store each event once (keep events a vendor table or ASim table stores out of AbstractEventLogs_CL)",
-                 TOOLTIP["excludeAsimFromAbstractTable"],
-                 default=False),
+        # Round 7 (lab evidence 550-a5): a total retention below the interactive retention is refused by Azure.
+        blocker("retentionBelowBlock", "Total retention too short",
+                "Azure refuses a total retention below the table's interactive retention, which follows this workspace. "
+                "Pick a total retention at least as long as the workspace retention, or Leave unchanged.",
+                f"[and(not({IS_NEW_WS}), greater(coalesce(steps('collection').customTableRetentionDays, 0), 0), "
+                f"less(coalesce(steps('collection').customTableRetentionDays, 0), max(coalesce({WS_ROW}.retention, 0), "
+                f"coalesce(steps('collection').tableApi.properties.retentionInDays, 0))))]"),
+        dropdown("fallbackTable", "Fallback table (AbstractEventLogs_CL)", TOOLTIP["fallbackTable"],
+                 [{"label": label, "description": text, "value": value} for value, label, text in FALLBACK_CHOICES],
+                 default=FALLBACK_CHOICES[0][1]),
+        info("fallbackOffWarn", FALLBACK_OFF_TEXT, icon="Warning", visible="[equals(steps('collection').fallbackTable, 'off')]"),
         checkbox("enableDcrErrorLogs", "Record ingestion errors in DCRLogErrors",
-                 "What: a diagnostic setting on the rule that writes transformation and ingestion errors to the "
-                 "DCRLogErrors table. When: keep it on; it is how you see an event the rule could not store. "
-                 "Consequence: a few rows per error, billed like any other Analytics data. Portal: the rule > Monitoring "
-                 "> Diagnostic settings."),
+                 TOOLTIP["enableDcrErrorLogs"]),
     ]
 
     # -------------------------------------------------------------------------------------------- ASIM and one copy
     asim_values = [{"label": f"{r['name']} ({r['table']})", "description": ASIM_TEXT[r["name"]], "value": r["name"]}
                    for r in sorted(routes, key=lambda r: r["name"])]
     asim = [
-        info("asimInfo",
-             "ASIM (the Advanced Security Information Model) is Microsoft's common schema. Writing Abstract events into "
-             "Microsoft's ASim tables means the ASIM analytics rules, hunting queries and workbooks already in the "
-             "workspace see Abstract data with no change. Each schema adds one dataflow to the rule."),
+        info("asimInfo", INFO("asimInfo")),
         checkbox("enableAsim", "Write mapped events into Microsoft's ASIM tables",
-                 "What: an extra route per chosen schema that maps matching events into that schema's ASim table. When: "
-                 "turn on if your SOC uses ASIM content or Microsoft solutions built on it. Consequence: expect new "
-                 "alerts from ASIM rules, and duplicates where a Microsoft connector already collects the same vendor.",
+                 TOOLTIP["enableAsim"],
                  default=False),
-        dropdown("asimSchemas", "ASIM schemas", "What: the schemas to write, one ASim table each. Consequence: one "
-                 "dataflow per schema (Azure allows 20 per rule).",
+        dropdown("asimSchemas", "ASIM schemas", TOOLTIP["asimSchemas"],
                  asim_values, default=[{"value": v["value"]} for v in asim_values], multiselect=True,
                  visible="[steps('asim').enableAsim]", required="[steps('asim').enableAsim]"),
-        info("asimNewWs",
-             "New workspace with ASIM: Microsoft Sentinel creates the ASim tables about two minutes after it is switched "
-             "on. If the rule is created first, Azure refuses it with InvalidOutputTable. Open the failed deployment and "
-             "select Redeploy with the same values; nothing that already succeeded changes.",
+        info("asimNewWs", INFO("asimNewWs"),
              icon="Warning", visible=f"[and(steps('asim').enableAsim, {IS_NEW_WS})]"),
     ]
 
@@ -1078,18 +902,11 @@ def build() -> tuple[list, list, dict, str]:
     lake_wrong = (f"and({lake_on}, not(empty(coalesce(steps('lake').lakeApi.properties.plan, ''))), "
                   f"not(equals(coalesce(steps('lake').lakeApi.properties.plan, ''), 'Auxiliary')))")
     lake = [
-        info("lakeInfo",
-             "The lake route sends events of the categories you choose to a table on the Auxiliary (data lake) plan "
-             "instead of AbstractEventLogs_CL. Auxiliary is the cheapest plan: searchable with KQL, but analytics rules "
-             "and workbooks do not run on it. Events an ASIM route takes never go to the lake."),
+        info("lakeInfo", INFO("lakeInfo")),
         checkbox("enableLake", "Send chosen categories to a data-lake table",
-                 "What: one extra route to an Auxiliary-plan table. When: turn on for high-volume, low-alert data such "
-                 "as network flows. Consequence: those events leave AbstractEventLogs_CL, so analytics rules no longer "
-                 "see them.", default=False),
+                 TOOLTIP["enableLake"], default=False),
         textbox("lakeTableName", "Lake table name",
-                "What: the Auxiliary-plan table that receives the chosen categories. Consequence: created if missing; "
-                "an existing table must already be on the Auxiliary plan, because a table's plan cannot be switched to "
-                "Auxiliary. Must end in _CL. Portal: Log Analytics workspace > Tables.",
+                TOOLTIP["lakeTableName"],
                 default="AbstractLake_CL", required=f"[{lake_on}]", visible=f"[{lake_on}]",
                 validations=[{"regex": "^[A-Za-z][A-Za-z0-9_]{0,40}_CL$", "message": "A table name ending in _CL, such as AbstractLake_CL."}]),
         api("lakeApi", {"method": "GET", "path": f"[if(or(not({lake_on}), {IS_NEW_WS}), {NOOP_GET}, concat({WS_ID}, '/tables/', coalesce(steps('lake').lakeTableName, 'none'), '?api-version=2022-10-01'))]"}),
@@ -1099,27 +916,27 @@ def build() -> tuple[list, list, dict, str]:
              visible=f"[and({lake_on}, equals(coalesce(steps('lake').lakeApi.properties.plan, ''), 'Auxiliary'))]"),
         info("lakeWrongPlan",
              "[concat(steps('lake').lakeTableName, ' already exists on the ', coalesce(steps('lake').lakeApi.properties.plan, ''), "
-             "' plan. A lake table must be on the Auxiliary plan and an existing table cannot be moved to it. Choose another name.')]",
+             "' plan. A lake table must be on the Auxiliary plan, and Azure cannot move an existing table to it. Choose another name.')]",
              icon="Error", visible=f"[{lake_wrong}]"),
-        blocker("lakeWrongPlanBlock", "Lake table on another plan", "Choose another lake table name: this one is not on the Auxiliary plan.",
+        blocker("lakeWrongPlanBlock", "Lake table on another plan", "Choose another lake table name. This one is not on the Auxiliary plan.",
                 f"[{lake_wrong}]"),
         dropdown("lakeCategories", "Event categories for the lake",
-                 "What: the Abstract event categories (event.category) sent to the lake. Matching contains the word, so "
-                 "'network' also takes 'network_traffic'. Consequence: an event of a chosen category that an ASIM route "
-                 "also takes goes to the ASim table, not the lake.",
+                 TOOLTIP["lakeCategories"],
                  [{"label": c, "description": d, "value": c} for c, d in LAKE_CATEGORIES],
                  default=[{"value": "network"}], multiselect=True, visible=f"[{lake_on}]", required=False),
         textbox("lakeCategoriesOther", "Other categories",
-                "What: further categories, comma-separated, for values not in the list. When: leave empty unless your "
-                "Abstract pipelines set their own event.category values.",
+                TOOLTIP["lakeCategoriesOther"],
                 placeholder="dns, endpoint", visible=f"[{lake_on}]",
                 validations=[{"regex": "^$|^[A-Za-z_]+( *, *[A-Za-z_]+)*$", "message": "Category names separated by commas."}]),
-        blocker("lakeNoCategoryBlock", "Pick a category", "Pick at least one category, or type one under Other categories: "
-                "with none, the lake route is not created and nothing goes to the lake.",
+        blocker("lakeNoCategoryBlock", "Pick a category", "Pick at least one category, or type one under Other categories. "
+                "With none, the lake route is not created and nothing goes to the lake.",
                 f"[and({lake_on}, empty({lake_cats}))]", placeholder="Pick at least one category, or type one under Other categories."),
+        # Round 7: the template refuses more than 20 categories (Azure caps a transformation at 15,360 characters).
+        blocker("lakeTooManyBlock", "Too many categories", "Pick 20 categories or fewer. Each one lengthens the rule's "
+                "transformation, and Azure refuses one over 15,360 characters.",
+                f"[and({lake_on}, greater(length({lake_cats}), 20))]", placeholder="Pick 20 categories or fewer."),
         dropdown("lakeRetentionDays", "Total retention of the lake table",
-                 "What: how long the lake table keeps data. Consequence: lake storage is billed per GB per month; this "
-                 "sets the table's total retention. Portal: Log Analytics workspace > Tables > the table > Manage table.",
+                 TOOLTIP["lakeRetentionDays"],
                  days([30, 90, 180, 365, 730, 1095, 1825, 2555, 3650, 4383]), default="365 days (1 year)",
                  visible=f"[{lake_on}]"),
     ]
@@ -1170,12 +987,12 @@ def build() -> tuple[list, list, dict, str]:
         table = meta.get("tables") or (v["table"]["name"] if "table" in v else v["outputStream"].split("-", 1)[1])
         note = ""
         if v.get("family", "main") != "main":
-            note += (f" Runs only on the {v['family']} family rule: tick {v['family']} under Family rules too." if v.get("familyOnly")
+            note += (f" Runs on the {v['family']} family rule and no other: tick {v['family']} under Family rules too." if v.get("familyOnly")
                      else f" Family {v['family']}: moves to that family rule when {v['family']} is ticked under Family rules.")
         if v.get("optIn"):
             note += f" Opt-in: {v['optIn']}"
         if v.get("default") is False:
-            note += " Not a default: pick it only if you use its table."
+            note += " Not a default: pick it if you use its table."
         vendor_values.append({"label": f"{meta['label']}: {table}", "value": v["name"],
                               "description": f"Fills {table}, the table Microsoft's {meta['solution']} solution reads"
                                              + (", with Microsoft's own connector transformation." if str(v.get("provenance", {}).get("kind", "")).startswith("microsoft")
@@ -1216,25 +1033,25 @@ def build() -> tuple[list, list, dict, str]:
     fam_only_names = ("concat(" + ", ".join(f"if({t}, ' {label_of({'name': o})} needs family {f}.', '')"
                                             for (o, f), t in zip(fam_only_pairs, fam_only_tests.values())) + ")")
     vendors_step = [
-        info("vendorInfo",
-             "For each entry selected, the rule also writes the matching Abstract events into a Microsoft table: the "
-             "vendor's own table (Okta and CrowdStrike with the transformation Microsoft publishes for that connector), "
-             "CommonSecurityLog, Syslog, AWSCloudTrail, or an ASIM table. Install the vendor's solution from Content hub "
-             "and its parsers, analytics rules and workbooks read Abstract-delivered data. The status of each vendor in "
-             "the chosen workspace is read live below."),
+        info("vendorInfo", INFO("vendorInfo")),
         api("pkgApi", {"method": "GET", "path": pkg_get}),
         *vendor_status,
-        info("vendorsNewWs", "A new workspace has no vendor tables or solutions yet. The deployment creates each selected "
-             "vendor's table; install the vendor's solution from Content hub afterwards.", visible=f"[{IS_NEW_WS}]"),
+        info("vendorsNewWs", INFO("vendorsNewWs"), visible=f"[{IS_NEW_WS}]"),
         dropdown("nativeVendors", "Vendor tables",
                  TOOLTIP["nativeVendors"],
                  vendor_values, default=[], multiselect=True, required=False),
         textblock("vendorOrder",
-                  "When several selected vendors on one rule match an event, the first in this order takes it: "
+                  "When several selected vendors on one rule match an event, the earliest in this order takes it: "
                   f"{'; '.join(dict.fromkeys(VENDOR_SOLUTIONS[next((v.get('option', v['name']) for v in vendors if v['name'] == n), n)]['label'] for n in json.loads((SOLUTION / 'content' / 'lane-precedence.json').read_text())['order']))}. "
-                  "With Store each event once (Data collection tab) and Store each vendor event once both on, "
-                  "AbstractEventLogs_CL keeps only the events no vendor, ASIM or lake table takes; with either off, it also "
-                  "keeps every vendor event."),
+                  "With the fallback table (Data collection tab) set to When no other table takes the event, "
+                  "AbstractEventLogs_CL keeps the events no vendor, ASIM or lake table takes; set to Always, it also keeps "
+                  "every vendor event; set to Off, it keeps nothing."),
+        info("fallbackOffVendors",
+             "[concat('Fallback table off (Data collection tab): of the vendors selected here, these events are not stored: ', "
+             + ", ".join(f"if(contains(coalesce(steps('vendors').nativeVendors, parse('[]')), '{o}'), '{VENDOR_SOLUTIONS[o]['label']}: {fallback_gap(o)}. ', '')"
+                         for o in FALLBACK_GAPS)
+             + ", 'Every source not selected here is not stored either.')]",
+             icon="Warning", visible="[equals(steps('collection').fallbackTable, 'off')]"),
         checkbox("installContentHubSolutions", "Also install each selected vendor's Microsoft solutions from Content hub",
                  TOOLTIP["installContentHubSolutions"],
                  default=False),
@@ -1248,40 +1065,45 @@ def build() -> tuple[list, list, dict, str]:
                  [{"label": f, "value": f, "description": f"Vendor tables: {d}."} for f, d in family_text.items()],
                  default=[], multiselect=True, required=False),
         textblock("familyNote",
-                  f"Vendors that run only on their family rule: {'; '.join(family_only)}. A family rule also frees room in "
-                  "the main rule's transformations, which Azure caps at 15,360 characters each."),
+                  f"These vendors run on their family rule and nowhere else: {'; '.join(family_only)}. A family rule also "
+                  "frees room in the main rule's transformations, which Azure caps at 15,360 characters each."),
         # A vendor that runs only on its family rule needs that family ticked, or the template refuses the deployment
         # (checkedNativeFlows). One test per option, no nested lambda.
-        info("familyOnlyMissing", f"[concat('These vendor tables run only on their family rule: tick the family under Family rules, or clear the vendor.', {fam_only_names})]",
+        info("familyOnlyMissing", f"[concat('These vendor tables run on their family rule and nowhere else. Tick the family under Family rules, or clear the vendor.', {fam_only_names})]",
              icon="Error", visible=f"[{fam_only_bad}]"),
-        blocker("familyOnlyBlock", "Family rule needed", "Tick the family of each vendor that runs only on its family rule, or clear that vendor.",
+        blocker("familyOnlyBlock", "Family rule needed", "Tick the family of each vendor that runs on its family rule alone, or clear that vendor.",
                 f"[{fam_only_bad}]"),
+        # Round 7 (lab evidence 570-b8): a vendor rule from a piece template (abstract-dcr-<vendor>) and this deployment
+        # would both route that vendor, so Abstract would store its events twice if it sends to both rules.
+        blocker("doubleRouteBlock", "Vendor already has its own rule",
+                "A vendor you ticked already has its own Data Collection Rule here (abstract-dcr-<vendor>, from a piece "
+                "template). Two rules for one vendor store its events twice when Abstract sends to both. Clear the vendor "
+                "here, or remove that rule with the installer, abstract-sentinel remove.",
+                "[or(" + ", ".join(
+                    f"and(contains(coalesce(steps('vendors').nativeVendors, parse('[]')), '{o}'), not(empty(filter("
+                    f"coalesce(steps('collection').dcApi.data, parse('[]')), (r) => equals(toLower(r.name), 'abstract-dcr-{o}')))))"
+                    for o in sorted({v.get('option', v['name']) for v in vendors})) + ")]"),
         # A family rule is named <main rule>-<family>, and Azure replaces a rule that already has that name. Each family the
         # choices would create a rule for is checked against the rules in this resource group: a rule of that name is
         # accepted only when it carries this deployment's tags (made by an earlier run). Unrolled per family, so no lambda
         # sits inside another (nested lambdas are not measured in the portal).
         info("familyRuleCollision",
-             f"[concat('A Data Collection Rule named like a family rule this deployment would create is already in this "
-             f"resource group and was not made by this deployment: ', {collision_names}, '. Deploying would replace its streams, "
+             f"[concat('This resource group already has a Data Collection Rule with the name of a family rule this deployment "
+             f"would create, and this deployment did not make it: ', {collision_names}, '. Deploying would replace its streams, "
              f"destinations and dataflows. Rename or remove that rule, choose another rule name on the Data collection tab, or "
              f"leave the family out.')]", icon="Error", visible=f"[{collision_any}]"),
         blocker("familyRuleCollisionBlock", "Family rule name in use",
-                "What: a family rule this deployment would create has the name of a Data Collection Rule it did not make. "
-                "When: shown only then. Consequence: deploying would replace that rule's streams, destinations and dataflows, "
-                "so the form stops here. Portal: Monitor > Settings > Data Collection Rules.",
+                "A family rule this deployment would create has the name of a Data Collection Rule it did not make. "
+                "Deploying would replace that rule's streams, destinations and dataflows, so the form stops here. You find "
+                "the rule under Monitor > Data Collection Rules.",
                 f"[{collision_any}]", placeholder="Rename or remove that rule, or leave the family out."),
         textbox("oktaDomain", "Okta domain",
-                "What: your Okta org domain, written to the DomainName column of OktaV2_CL as Microsoft's own Okta connector does. "
-                "When: set it when Okta is selected; empty leaves the column empty. Consequence: Microsoft's Okta content does not "
-                "filter on it. Portal: the address you sign in to Okta with, without https://.",
+                TOOLTIP["oktaDomain"],
                 default="", placeholder="example.okta.com",
-                validations=[{"regex": "^$|^[A-Za-z0-9.-]+$", "message": "A domain name such as example.okta.com: letters, digits, dots and hyphens."}],
+                validations=[{"regex": "^$|^[A-Za-z0-9.-]+$", "message": "A domain name such as example.okta.com, in letters, digits, dots and hyphens."}],
                 visible="[contains(string(coalesce(steps('vendors').nativeVendors, parse('[]'))), '\"okta\"')]"),
         checkbox("excludeNativeVendorsFromAsim", "Store each vendor event once",
-                 "What: an event a vendor table takes is not also written to the ASim tables or the lake, and, with Store "
-                 "each event once on (Data collection tab), not to AbstractEventLogs_CL. When: keep on, unless a report needs a second copy. Consequence: turned off, "
-                 "the same event is stored and billed in both tables and every search that unions them counts it twice. "
-                 "Portal: Log Analytics workspace > Tables.",
+                 TOOLTIP["excludeNativeVendorsFromAsim"],
                  default=True),
         checkbox("matchLaneKey", "Route by the name Abstract stamps (ext.abstract_lane)",
                  TOOLTIP["matchLaneKey"],
@@ -1294,32 +1116,19 @@ def build() -> tuple[list, list, dict, str]:
     abstract_pkg = SAFE(f"first(filter({pkgs_ct}, (p) => equals(p.properties.displayName, '{ABSTRACT_PACKAGE_NAME}')))")
     content = [
         api("pkgApi", {"method": "GET", "path": pkg_get}),
-        textblock("contentInfo",
-                  "The deployment always registers the Abstract package and its content templates, so Content hub lists "
-                  "them under 'Abstract Security for Microsoft Sentinel'. Choose which items to install now, and which analytics "
-                  "and automation rules to turn on. Choose them here: every deployment, including the ones that add a route later, "
-                  "sets each rule on or off from this form."),
+        textblock("contentInfo", INFO("contentInfo")),
         info("abstractPkgNow",
              f"[concat('This workspace already has the Abstract package, version ', coalesce({abstract_pkg}.properties.version, ''), "
-             f"'. Deploying updates it in place; your own rules, workbooks and playbooks are not touched.')]",
+             f"'. Deploying updates it in place and leaves your own rules, workbooks and playbooks alone.')]",
              visible=f"[not(empty({abstract_pkg}.properties.version))]"),
         checkbox("deployDataConnectors", "Data connector tile",
-                 "What: the 'Abstract Security' tile in Microsoft Sentinel > Data connectors. "
-                 "Its status reads AbstractEventLogs_CL and Abstract rows in the ASim tables. Consequence: none on data; "
-                 "it only shows whether data is arriving. Portal: Microsoft Sentinel > Data connectors."),
+                 TOOLTIP["deployDataConnectors"]),
         checkbox("deployParsers", "ASim_AbstractEvent parser",
-                 "What: a workspace function that presents AbstractEventLogs_CL in ASIM shape. The hunting queries use "
-                 "it. Consequence: without it three of the four hunting queries and the Abstract workbook fail. Portal: Log Analytics workspace > Logs > "
-                 "Functions."),
+                 TOOLTIP["deployParsers"]),
         checkbox("deployAnalyticsRules", "Analytics rules (6)",
-                 "What: 'Abstract Security - High or Critical event', 'Abstract Security - Repeated auth failures followed by "
-                 "success' and 'Abstract Security - Finding' (Abstract findings in ASimAlertEventLogs), and three health rules: "
-                 "'Data stopped arriving', 'New source seen' and 'Ingestion errors'. They read AbstractEventLogs_CL and the "
-                 "ASim tables directly. Consequence: none until you turn one on below."),
+                 TOOLTIP["deployAnalyticsRules"]),
         dropdown("enabledAnalyticsRules", "Turn these rules on",
-                 "What: the analytics rules that run. Each runs every hour and can create incidents. When: choose Abstract finding if "
-                 "Abstract findings reach Sentinel (ASIM Alert on the Vendor tables tab), and the High or critical rule only if findings do not, or "
-                 "the same event raises two incidents. Consequence: a rule left out is installed but off.",
+                 TOOLTIP["enabledAnalyticsRules"],
                  [{"label": "Abstract finding: one incident per Abstract finding", "value": "finding"},
                   {"label": "High or critical Abstract event", "value": "high-or-critical"},
                   {"label": "Repeated sign-in failures followed by a success", "value": "repeated-auth-failures"},
@@ -1327,17 +1136,32 @@ def build() -> tuple[list, list, dict, str]:
                   {"label": "Health: a new source appeared", "value": "new-source"},
                   {"label": "Health: Azure refused Abstract events", "value": "ingestion-errors"}],
                  default=[], multiselect=True, required=False, visible="[steps('content').deployAnalyticsRules]"),
+        # Round 7 (lab evidence 550): every deployment sets each rule on or off from this list, so a rule an admin turned on
+        # in Sentinel is turned off again. The form reads the rules now in the workspace and warns about each one.
+        api("rulesNowApi", {"method": "GET", "path": ws_get("/providers/Microsoft.SecurityInsights/alertRules?api-version=2024-09-01")}),
+        *[info(f"ruleReset_{key.replace('-', '_')}",
+               f"{title} is turned on in this workspace now. It is not ticked above, so this deployment turns it off. "
+               f"Tick it to keep it on.", icon="Warning",
+               visible=f"[and(steps('content').deployAnalyticsRules, not(empty(filter(coalesce(steps('content').rulesNowApi.value, "
+                       f"parse('[]')), (r) => and(equals(r.name, '{rid}'), coalesce(r.properties.enabled, false))))), "
+                       f"not(contains(coalesce(steps('content').enabledAnalyticsRules, parse('[]')), '{key}')))]")
+          for key, rid, title in RULES_FOR_RESET],
+        checkbox("deployApiConnector", "Data connector: Abstract Security (API connector)",
+                 TOOLTIP["deployApiConnector"]),
         checkbox("deployHuntingQueries", "Hunting queries (4)",
-                 "What: 'Rare or newly-seen product', 'High cumulative-risk identities', 'Daily volume and aggregation "
-                 "summary' and 'Sources stored only in the Abstract table'. Portal: Microsoft Sentinel > Hunting > Queries."),
+                 TOOLTIP["deployHuntingQueries"]),
         checkbox("deployWorkbooks", "Workbooks: Abstract Security for Microsoft Sentinel (four)",
-                 "What: four workbooks, linked to each other: Operations, Detection & Response, Cost & Value, and Discovery & "
-                 "Assessment. Portal: Microsoft Sentinel > Workbooks > My workbooks."),
+                 TOOLTIP["deployWorkbooks"]),
         checkbox("deployAutomationRules", "Automation rule: label Abstract incidents",
-                 "What: labels incidents raised by this solution's rules. Consequence: none until it is turned on below."),
+                 TOOLTIP["deployAutomationRules"]),
         checkbox("enableAutomationRules", "Turn the automation rules on",
-                 "What: turns on the labelling rule and, when the Playbooks tab installs them, the rules that run Verdict "
-                 "and Tune at source. Consequence: they act on new incidents from this solution's rules.", default=False),
+                 TOOLTIP["enableAutomationRules"], default=False),
+        api("autoNowApi", {"method": "GET", "path": ws_get("/providers/Microsoft.SecurityInsights/automationRules?api-version=2024-09-01")}),
+        info("autoReset", "An Abstract automation rule is turned on in this workspace now. With the box above cleared, this "
+                          "deployment turns it off. Tick it to keep it on.", icon="Warning",
+             visible=f"[and(not(coalesce(steps('content').enableAutomationRules, false)), not(empty(filter(coalesce("
+                     f"steps('content').autoNowApi.value, parse('[]')), (r) => and(contains(parse('{json.dumps(AUTOMATION_RULE_IDS)}'), r.name), "
+                     f"coalesce(r.properties.triggeringLogic.isEnabled, false))))))]"),
     ]
 
     # -------------------------------------------------------------------------------------------- Existing data plane
@@ -1375,6 +1199,10 @@ def build() -> tuple[list, list, dict, str]:
     # never the marker.
     catch_all = "equals(coalesce(f.outputStream, ''), 'Custom-AbstractEventLogs_CL')"
     kql = "coalesce(f.transformKql, '')"
+    # Fallback table off: the main rule has no dataflow into AbstractEventLogs_CL at all. whenNeeded with its own vendor
+    # selection: the fallback dataflow drops `_fb` (data plane main.bicep, fallbackExcludeKql).
+    d_off = f"empty(filter({flows}, (f) => {catch_all}))"
+    d_fb = f"not(empty(filter({flows}, (f) => and({catch_all}, or(contains({kql}, '| where not(_fb)'), contains({kql}, ' or _fb)'))))))"
     d_once = (f"or(and({d_asim}, not(empty(filter({flows}, (f) => and({catch_all}, contains({kql}, 'where not((_sel_')))))), "
               f"not(empty(filter({flows}, (f) => and({catch_all}, or(contains({kql}, '| where not(_lane)'), "
               f"contains({kql}, ' or _lane)')))))))")
@@ -1428,12 +1256,7 @@ def build() -> tuple[list, list, dict, str]:
     # otherwise, so a hidden answer never changes what is deployed.
     ct_once_asked = f"or({X}.ctEnableAsim, not(empty(coalesce({X}.ctNativeVendors, parse('[]')))))"
     existing_dp = [
-        info("dpInfo",
-             "This deployment installs the content without the Azure resources (endpoint, rule, tables). The "
-             "ASim_AbstractEvent parser it installs reads exactly the tables an earlier deployment stores events in, so it "
-             "needs four settings of that deployment: Write mapped events into Microsoft's ASIM tables, Store each event "
-             "once, Vendor tables and Store each vendor event once. Pick that deployment's Data Collection Rule and the "
-             "form reads them from it. Nothing in those resources changes."),
+        info("dpInfo", INFO("dpInfo")),
         api("dpListApi", arg_post(dp_query)),
         dropdown("dpRule", "Data Collection Rule of the earlier deployment",
                  TOOLTIP["dpRule"],
@@ -1448,41 +1271,29 @@ def build() -> tuple[list, list, dict, str]:
              f"replace(replace(replace(string({d_families}), '[', ''), ']', ''), '\"', '')), ', Store each vendor event once ', "
              f"{yes_no(d_excl)}, '. The parser this deployment installs reads exactly these tables.')]",
              visible=f"[{derived}]"),
-        info("dpUnreadable",
-             "The rule's dataflows could not be read (no permission, or it has none). Answer the questions below with what "
-             "the earlier deployment set.", icon="Warning", visible=f"[and({picked}, not({derived}))]"),
+        info("dpUnreadable", INFO("dpUnreadable"), icon="Warning", visible=f"[and({picked}, not({derived}))]"),
         checkbox("ctEnableAsim", "The earlier deployment writes Microsoft's ASIM tables",
-                 "What: whether the deployment that created the Azure resources turned on Write mapped events into "
-                 "Microsoft's ASIM tables (ASIM tab). It must describe what "
-                 "that deployment set: the parser reads exactly the tables these answers name. When: answer it when the form "
-                 "could not read the rule. Consequence: a wrong answer makes the parser miss, or count twice, the events in "
-                 "the ASim tables. Portal: Log Analytics workspace > Tables, the ASim tables.",
+                 TOOLTIP["ctEnableAsim"],
                  default=False, visible=f"[not({derived})]"),
         dropdown("ctNativeVendors", "Vendor tables it writes",
-                 "What: the vendor tables that deployment fills (Vendor tables tab). It must describe what that deployment set: "
-                 "the parser reads exactly these tables. When: answer it when the form could not read the rule. Consequence: "
-                 "a vendor left out makes the parser miss its events; one that is not there changes nothing. Portal: Log "
-                 "Analytics workspace > Tables, the vendor tables.",
+                 TOOLTIP["ctNativeVendors"],
                  vendor_values, default=[], multiselect=True, required=False, visible=f"[not({derived})]"),
         checkbox("ctExcludeAsim", "It stores each event once (keeps events a vendor table or ASim table stores out of "
                  "AbstractEventLogs_CL)",
                  TOOLTIP["ctExcludeAsim"],
                  default=False, visible=f"[and(not({derived}), {ct_once_asked})]"),
         checkbox("ctExcludeNative", "It keeps vendor events out of the ASIM tables",
-                 "What: whether that deployment had Store each vendor event once on (Vendor tables tab). It must "
-                 "describe what that deployment set: the parser reads the vendor tables only when it is on. When: answer it "
-                 "when the form could not read the rule; keep on unless that deployment turned it off. Consequence: a wrong "
-                 "answer makes the parser miss vendor events or count them twice. Portal: Log Analytics workspace > Tables.",
+                 TOOLTIP["ctExcludeNative"],
                  default=True, visible=f"[not({derived})]"),
         dropdown("ctLaneFamilies", "Family rules it created",
                  TOOLTIP["ctLaneFamilies"],
                  [{"label": f, "value": f} for f in families if f != "main"], default=[], multiselect=True, required=False,
                  visible=f"[not({derived})]"),
         blocker("ctFamilyOnlyBlock", "Family rule needed",
-                "A vendor table above runs only on its family rule, so the earlier deployment must have created that family: "
-                "tick it under Family rules it created, or clear the vendor (the template refuses the deployment otherwise).",
+                "A vendor table above runs on its family rule and nowhere else, so the earlier deployment must have created "
+                "that family. Tick it under Family rules it created, or clear the vendor, or the template refuses the deployment.",
                 f"[and(not({derived}), {fam_only_missing(f'{X}.ctNativeVendors', f'{X}.ctLaneFamilies')})]",
-                placeholder="Tick the family of each vendor that runs only on its family rule."),
+                placeholder="Tick the family of each vendor that runs on its family rule alone."),
     ]
     existing_dp_section = {"name": "on_existingDataPlane", "type": "Microsoft.Common.Section", "label": "Your existing Azure resources",
                            "elements": existing_dp, "visible": f"[and({CT_ON}, not({DP_ON}))]"}
@@ -1492,8 +1303,12 @@ def build() -> tuple[list, list, dict, str]:
     DUAL.clear()
     DUAL.update({
         "enableAsim": ("steps('asim').enableAsim", f"if({derived}, {d_asim}, {ct}.ctEnableAsim)"),
-        "excludeAsimFromAbstractTable": ("steps('collection').excludeAsimFromAbstractTable",
-                                         f"if({derived}, {d_once}, and({ct_once_asked}, {ct}.ctExcludeAsim))"),
+        "excludeAsimFromAbstractTable": ("equals(steps('collection').fallbackTable, 'whenNeeded')",
+                                         f"if({derived}, or({d_once}, {d_off}), and({ct_once_asked}, {ct}.ctExcludeAsim))"),
+        # The earlier deployment's fallback table: off when its main rule writes nothing to AbstractEventLogs_CL, whenNeeded
+        # when the fallback dataflow drops its own vendor selection (_fb), else empty, which keeps excludeAsimFromAbstractTable.
+        "fallbackTable": ("steps('collection').fallbackTable",
+                          f"if({derived}, if({d_off}, 'off', if({d_fb}, 'whenNeeded', '')), '')"),
         "nativeVendors": ("coalesce(steps('vendors').nativeVendors, parse('[]'))",
                           f"if({derived}, {d_vendors}, coalesce({ct}.ctNativeVendors, parse('[]')))"),
         "excludeNativeVendorsFromAsim": (f"if({ADV_ON}, steps('vendors').excludeNativeVendorsFromAsim, bool('true'))",
@@ -1565,38 +1380,29 @@ def build() -> tuple[list, list, dict, str]:
     secrets_user_held = held(sec_ra, KEY_VAULT_SECRETS_USER, secret_id)
     playbooks = [
         checkbox("deployPlaybooks", "Install the playbooks (Enrich incident, Verdict, Tune at source)",
-                 "What: three Logic Apps that call the Abstract API from an incident: add Abstract context, ask for a "
-                 "verdict, and tune noisy sources at the pipeline. Each has a managed identity and a Microsoft Sentinel "
-                 "API connection. Consequence: they do nothing until run from an incident or an automation rule. "
-                 "Portal: Microsoft Sentinel > Automation > Active playbooks."),
+                 TOOLTIP["deployPlaybooks"]),
         dropdown("baseUrlChoice", "Abstract environment",
-                 "What: which Abstract API the playbooks call. When: Abstract tells you if your tenant is elsewhere.",
+                 TOOLTIP["baseUrlChoice"],
                  [{"label": "Abstract production (api.abstractsecurity.app)", "value": "https://api.abstractsecurity.app"},
                   {"label": "Another Abstract environment", "value": "other"}],
                  default="Abstract production (api.abstractsecurity.app)", visible=f"[{pbk}]"),
         textbox("baseUrlOther", "Abstract API base URL",
-                "What: the HTTPS base URL of the Abstract API the playbooks call, as Abstract gave it to you, without a "
-                "trailing slash.",
+                TOOLTIP["baseUrlOther"],
                 placeholder="https://api.example.abstractsecurity.app", required=True,
                 visible=f"[and({pbk}, equals(steps('playbooks').baseUrlChoice, 'other'))]",
                 validations=[{"regex": "^https://[A-Za-z0-9.-]+(:[0-9]+)?$", "message": "An https:// URL with no path or trailing slash."}]),
         textbox("abstractVendorAccountId", "Abstract vendor account ID",
-                "What: your Abstract tenant's vendor account ID, sent as x-as-vendor-account-id. When: leave empty to "
-                "set it later on each playbook (Logic app > Parameters). Portal: in Abstract, your account settings.",
-                placeholder="Leave empty to set it later", visible=f"[{pbk}]"),
-        info("pbUseDest", "The playbooks use the vendor account ID, the Abstract API key and the Abstract environment you "
-             "gave for the Abstract destinations on the Abstract app tab, so this tab does not ask for them.", visible=f"[and({pb_on}, {dest_pb})]"),
+                TOOLTIP["abstractVendorAccountId"],
+                placeholder="Leave empty to keep the installed value, or to set it later", visible=f"[{pbk}]",
+                validations=[{"regex": "^[A-Za-z0-9_-]{0,64}$", "message": "Letters, digits, - and _, as Abstract shows it."}]),
+        info("pbUseDest", INFO("pbUseDest"), visible=f"[and({pb_on}, {dest_pb})]"),
         options("apiKeyMode", "Store my Abstract API key now",
                 TOOLTIP["apiKeyMode"],
                 [("In a new Key Vault", "create"), ("In an existing Key Vault (pick it)", "existing"),
                  ("I already have a secret", "secret"), ("Later", "later")], "Later", visible=f"[{pbk}]"),
         {"name": "apiKey", "type": "Microsoft.Common.PasswordBox",
          "label": {"password": "Abstract API key", "confirmPassword": "Confirm the Abstract API key"},
-         "toolTip": "What: the Abstract API key the playbooks send to Abstract. It is written as a Key Vault secret and sent "
-                    "to the template as a secure parameter only. When: have the key Abstract issued for your tenant to hand; "
-                    "choose 'Later' if you do not. Consequence: anyone who can read the secret can call the Abstract API as "
-                    "your tenant; a later run that stores the key again writes a new version. Portal: Key vaults > the vault > "
-                    "Objects > Secrets > the secret.",
+         "toolTip": TOOLTIP["apiKey"],
          "constraints": {"required": True, "regex": "^\\S+$", "validationMessage": "The key as Abstract gave it, with no spaces."},
          "options": {"hideConfirmation": False}, "visible": f"[and({pbk}, {key_stored})]"},
         textbox("kvNameNew", "New Key Vault name",
@@ -1607,20 +1413,20 @@ def build() -> tuple[list, list, dict, str]:
                     {"regex": "^[A-Za-z](?!.*--)[A-Za-z0-9-]{1,22}[A-Za-z0-9]$",
                      "message": "3 to 24 letters, digits and hyphens, starting with a letter, ending with a letter or digit, no two hyphens in a row."},
                     {"isValid": f"[empty({kv_here})]",
-                     "message": "A Key Vault with this name is already in this resource group. Choose 'In an existing Key Vault' "
-                                "and pick it: creating it again would reset its network settings to public access."},
+                     "message": "A Key Vault with this name is already in this resource group. Choose In an existing Key Vault "
+                                "and pick it, because creating it again would reset its network settings to public access."},
                     {"isValid": f"[empty({kv_deleted})]",
-                     "message": "A deleted Key Vault with this name is still held under purge protection (up to 7 days after "
-                                "it was deleted), so Azure refuses the name. Pick another name, or recover that vault and "
-                                "choose 'In an existing Key Vault'."},
+                     "message": "A deleted Key Vault with this name is still held under purge protection, for up to 7 days "
+                                "after the delete, so Azure refuses the name. Pick another name, or recover that vault and "
+                                "choose In an existing Key Vault."},
                     {"isValid": f"[or(empty({kv_new}), coalesce(steps('playbooks').kvNameApi.nameAvailable, bool('true')))]",
-                     "message": "Azure says this Key Vault name is taken (a vault anywhere in Azure, possibly one an earlier run "
-                                "created here). Pick another name, or choose 'In an existing Key Vault' to reuse a vault in this "
+                     "message": "Azure says this Key Vault name is taken by a vault somewhere in Azure, possibly one an earlier "
+                                "run created here. Pick another name, or choose In an existing Key Vault to reuse a vault in this "
                                 "resource group."},
                 ]),
         info("kvExistsHere",
              f"[concat('Key Vault ', {kv_new}, ' is already in this resource group. Choose In an existing Key Vault and pick "
-             f"it: Create new would apply the new-vault settings to it again and reopen a vault you locked down.')]",
+             f"it. Creating it again would re-apply the new-vault settings and reopen a vault you locked down.')]",
              icon="Warning", visible=f"[and({pbk}, equals(steps('playbooks').apiKeyMode, 'create'), not(empty({kv_here})))]"),
         api("kvDeletedApi", {"method": "GET",
                              "path": "[concat('/subscriptions/', @SUB@, '/providers/Microsoft.KeyVault/deletedVaults?api-version=2023-07-01')]"}),
@@ -1629,22 +1435,15 @@ def build() -> tuple[list, list, dict, str]:
                           "body": {"name": "[coalesce(steps('playbooks').kvNameNew, 'abskvs-placeholder')]", "type": "Microsoft.KeyVault/vaults"}}),
         api("kvListApi", {"method": "GET", "path": f"[concat({RGID}, '/providers/Microsoft.KeyVault/vaults?api-version=2023-07-01')]"}),
         dropdown("kvExisting", "Existing Key Vault in this resource group",
-                 "What: the Key Vaults in this resource group, read live, each marked with its permission model. When: pick the "
-                 "vault your team keeps integration secrets in. Consequence: the key is written into it as a new secret (or a "
-                 "new version of it); nothing else in the vault changes. Portal: Key vaults, filtered to this resource group.",
+                 TOOLTIP["kvExisting"],
                  kv_items, visible=f"[and({pbk}, equals(steps('playbooks').apiKeyMode, 'existing'))]", filter_=True),
         blocker("noKvBlock", "Key Vault required", "There is no Key Vault in this resource group. Choose 'In a new Key Vault'.",
                 f"[and({pbk}, equals(steps('playbooks').apiKeyMode, 'existing'), empty({vaults}))]"),
-        info("kvAccessPolicies",
-             "This vault uses access policies, not Azure RBAC, so the Key Vault Secrets User grant has no effect there. After "
-             "the deployment, add an access policy with the Get secret permission for each playbook (Key vaults > the vault > "
-             "Access policies), or pick a vault that uses Azure role-based access control.",
+        info("kvAccessPolicies", INFO("kvAccessPolicies"),
              icon="Warning", visible=f"[and({pbk}, equals(steps('playbooks').apiKeyMode, 'existing'), "
                                     f"not(empty(coalesce(steps('playbooks').kvExisting, ''))), not({kv_rbac}))]"),
         textbox("apiKeySecretName", "Secret name",
-                "What: the name of the secret that holds the key. When: keep abstract-api-key unless your naming standard says "
-                "otherwise. Consequence: a secret of that name already in the vault gets a new version, and the playbooks read "
-                "the latest version. Portal: Key vaults > the vault > Objects > Secrets.",
+                TOOLTIP["apiKeySecretName"],
                 default="abstract-api-key", required=True, visible=f"[and({pbk}, {key_stored})]",
                 validations=[{"regex": "^[0-9A-Za-z-]{1,127}$", "message": "1 to 127 letters, digits and hyphens."}]),
         checkbox("grantPlaybookRoles", "Grant the playbooks their roles",
@@ -1657,101 +1456,99 @@ def build() -> tuple[list, list, dict, str]:
                                                      f"'/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&$filter=atScope()'))]"}),
         info("skipResponder",
              f"[concat('Microsoft Sentinel Responder on this workspace is already assigned to ', string(length({responder_held})), "
-             f"' of the three Abstract playbooks by an assignment made outside this deployment, so the deployment does not grant "
-             f"it: a second assignment fails with RoleAssignmentExists. Grant it yourself to any playbook that lacks it: the "
-             f"workspace > Access control (IAM).')]",
+             f"' of the three Abstract playbooks by an assignment made outside this deployment. The deployment does not grant "
+             f"it, because a second assignment fails with RoleAssignmentExists. Grant it yourself to any playbook that lacks it, "
+             f"under the workspace > Access control (IAM).')]",
              visible=f"[and({pb_on}, {grant_eff}, not(empty({responder_held})))]"),
         info("skipSecretsUser",
              f"[concat('Key Vault Secrets User on the secret is already assigned to ', string(length({secrets_user_held})), "
-             f"' of the three Abstract playbooks by an assignment made outside this deployment, so the deployment does not grant "
-             f"it: a second assignment fails with RoleAssignmentExists. Grant it yourself to any playbook that lacks it: the "
-             f"secret > Access control (IAM).')]",
+             f"' of the three Abstract playbooks by an assignment made outside this deployment. The deployment does not grant "
+             f"it, because a second assignment fails with RoleAssignmentExists. Grant it yourself to any playbook that lacks it, "
+             f"under the secret > Access control (IAM).')]",
              visible=f"[and({pb_on}, {any_key}, {grant_eff}, not(empty({secrets_user_held})))]"),
         info("keepSecret",
-             f"[concat('The installed playbooks read the Abstract API key from ', {current_uri}, '. Later keeps that secret: "
-             f"this deployment gives the same URI to the playbooks it installs again.')]",
+             f"[concat('The installed playbooks are set up with the Abstract API key secret ', {current_uri}, '. Later keeps that secret URI, "
+             f"and the key on their Abstract connections stays as it is.')]",
              visible=f"[and({pbk}, equals(steps('playbooks').apiKeyMode, 'later'), not(empty({current_uri})))]"),
         options("kvMode", "Your Abstract API key secret",
-                "What: how to find the secret you made yourself. The key itself never enters this deployment. When: 'Pick a "
-                "secret' lists vaults and their secrets; 'Enter the URI' for a vault you cannot list. Consequence: a wrong "
-                "secret fails each playbook at its first Abstract call.",
+                TOOLTIP["kvMode"],
                 [("Pick a secret", "pick"), ("Enter the URI", "manual")], "Pick a secret",
                 visible=f"[and({pbk}, equals(steps('playbooks').apiKeyMode, 'secret'))]"),
     {"name": "kvSelector", "type": "Microsoft.Solutions.ResourceSelector", "label": "Key Vault",
          "resourceType": "Microsoft.KeyVault/vaults",
-         "toolTip": "What: the vaults in your subscriptions that you can see. Pick the one that holds (or will hold) the "
-                    "Abstract API key. Consequence: none on the vault; the deployment does not change it.",
+         "toolTip": TOOLTIP["kvSelector"],
          "options": {"filter": {"subscription": "onBasics"}},
          "visible": f"[and({pbk}, equals(steps('playbooks').apiKeyMode, 'secret'), equals(steps('playbooks').kvMode, 'pick'))]"},
         api("secretsApi", {"method": "GET", "path": f"[if(empty(coalesce({kv}.id, '')), {NOOP_GET}, concat({kv}.id, '/secrets?api-version=2023-07-01'))]"}),
         dropdown("kvSecret", "Secret holding the Abstract API key",
-                 "What: the vault's secrets, listed through Azure Resource Manager (names and URIs only; values are never "
-                 "read). Consequence: the playbooks read the latest version of this secret on every run, so rotating the "
-                 "key needs no redeploy.",
+                 TOOLTIP["kvSecret"],
                  secret_items, visible=f"[and({pbk}, equals(steps('playbooks').apiKeyMode, 'secret'), equals(steps('playbooks').kvMode, 'pick'), not(empty(coalesce({kv}.id, ''))))]"),
         textbox("kvUriManual", "Secret URI",
-                "What: the secret's URI with the Key Vault API version, as the playbooks call it. Find it: Key vault > "
-                "Objects > Secrets > the secret > Secret Identifier, then add ?api-version=7.4.",
+                TOOLTIP["kvUriManual"],
                 placeholder="https://<vault>.vault.azure.net/secrets/abstract-api-key?api-version=7.4", required=True,
                 visible=f"[and({pbk}, equals(steps('playbooks').apiKeyMode, 'secret'), equals(steps('playbooks').kvMode, 'manual'))]",
                 validations=[{"regex": "^https://[A-Za-z0-9-]+\\.vault\\.azure\\.net/secrets/[A-Za-z0-9-]+(/[0-9a-f]{32})?\\?api-version=[0-9.]+(-preview)?$",
                               "message": "https://<vault>.vault.azure.net/secrets/<name>?api-version=7.4"}]),
         # Responder is granted in every key mode (main.bicep grantPlaybooks); Secrets User only when this deployment stores
         # the key. So the secret a customer made needs only Secrets User by hand.
-        info("kvRbac",
-             "After the deployment, give each playbook's managed identity 'Key Vault Secrets User' on your secret (Key "
-             "vault > Objects > Secrets > the secret > Access control (IAM)). The deployment grants that role only on a key "
-             "it stores; it grants 'Microsoft Sentinel Responder' on the workspace itself.",
+        info("kvRbac", INFO("kvRbac"),
              visible=f"[and({pbk}, equals(steps('playbooks').apiKeyMode, 'secret'))]"),
-        info("kvRbacOff",
-             "Grant the playbooks their roles is cleared: after the deployment, give each playbook's managed identity 'Key "
-             "Vault Secrets User' on the secret and 'Microsoft Sentinel Responder' on the workspace yourself.",
+        info("kvRbacOff", INFO("kvRbacOff"),
              visible=f"[and({pb_on}, {any_key}, not(steps('playbooks').grantPlaybookRoles))]"),
         dropdown("lookbackHours", "Enrich-incident lookback",
-                 "What: how far back the Enrich-incident playbook searches Abstract for related events. Consequence: a "
-                 "longer window finds more context and takes longer to run.",
-                 [{"label": f"{h} hour{'s' if h > 1 else ''}" if h < 48 else f"{h // 24} days", "value": h} for h in (1, 4, 12, 24, 48, 72, 168)],
-                 default="24 hours", visible=f"[{pb_on}]"),
+                 TOOLTIP["lookbackHours"],
+                 [{"label": KEEP_LABEL + " (24 hours on a new install)", "value": 0}]
+                 + [{"label": f"{h} hour{'s' if h > 1 else ''}" if h < 48 else f"{h // 24} days", "value": h} for h in (1, 4, 12, 24, 48, 72, 168)],
+                 default=KEEP_LABEL + " (24 hours on a new install)", visible=f"[{pb_on}]"),
         dropdown("verdictConfidenceThreshold", "ASTRO Verdict: least confidence to act on",
-                 "What: the ASTRO confidence at or above which the Verdict playbook records the verdict on the incident and "
-                 "acts on it. Below it the playbook only comments; a confidence of 0 is never acted on. Consequence: a lower "
-                 "value acts on weaker verdicts.",
-                 [{"label": f"{v}%", "value": v} for v in (50, 60, 70, 80, 90, 95, 100)], default="80%", visible=f"[{pb_on}]"),
-        checkbox("verdictCloseBenign", "ASTRO Verdict: close benign and false-positive incidents",
-                 "What: lets the Verdict playbook close an incident whose verdict is benign or a false positive at or above "
-                 "the confidence above, with the matching classification. Consequence: off, it only comments.",
-                 default=False, visible=f"[{pb_on}]"),
-        info("kvSecretConnectionKey",
-             "With a secret you already have, the deployment cannot read the key: after it, set the key on each of the "
-             "three API connections abstractsecurity-Abstract-Enrich-Incident, -Abstract-Verdict and -Abstract-Tune-At-Source "
-             "(API connection > Edit API connection > API key: Bearer and the key), or each playbook run fails with HTTP 401 "
-             "and comments that on the incident. Choose 'In a new Key Vault' or 'In an existing Key Vault' to have the "
-             "deployment set it.",
+                 TOOLTIP["verdictConfidenceThreshold"],
+                 [{"label": KEEP_LABEL + " (80% on a new install)", "value": 0}]
+                 + [{"label": f"{v}%", "value": v} for v in (50, 60, 70, 80, 90, 95, 100)],
+                 default=KEEP_LABEL + " (80% on a new install)", visible=f"[{pb_on}]"),
+        dropdown("verdictCloseBenign", "ASTRO Verdict: close benign and false-positive incidents",
+                 TOOLTIP["verdictCloseBenign"],
+                 [{"label": KEEP_LABEL + " (off on a new install)", "value": "keep"}, {"label": "On", "value": "on"},
+                  {"label": "Off", "value": "off"}],
+                 default=KEEP_LABEL + " (off on a new install)", visible=f"[{pb_on}]"),
+        info("kvSecretConnectionKey", INFO("kvSecretConnectionKey"),
              icon="Warning", visible=f"[and({pb_on}, equals(steps('playbooks').apiKeyMode, 'secret'))]"),
         blocker("kvTemplateDeploymentBlock", "Key Vault: template deployment is off",
-                "The playbooks' Abstract connections read the key from this vault through a Key Vault reference, which Azure "
-                "refuses while the vault's 'Azure Resource Manager for template deployment' is off. Turn it on (Key vault > "
-                "Settings > Access configuration), then reopen this form, or choose 'In a new Key Vault'.",
+                "The playbooks' Abstract connections read the key from this vault through a Key Vault reference. Azure "
+                "refuses that while the vault's Azure Resource Manager for template deployment is off. Turn it on under Key "
+                "vault > Settings > Access configuration and reopen this form, or choose In a new Key Vault.",
                 f"[and({pb_on}, equals(steps('playbooks').apiKeyMode, 'existing'), "
                 f"not(empty(coalesce(steps('playbooks').kvExisting, ''))), not({kv_tdep}))]"),
         api("raApi", {"method": "GET", "path": f"[concat({RGID}, '/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&$filter=atScope()')]"}),
         checkbox("deployPlaybookAutomationRules", "Automation rules that run Verdict and Tune at source",
-                 "What: two automation rules that run the Verdict and Tune-at-source playbooks on new incidents. "
-                 "Consequence: the deployment FAILS unless Microsoft Sentinel's own app (Azure Security Insights) holds "
-                 "'Microsoft Sentinel Automation Contributor' on this resource group, granted about 10 minutes earlier. "
-                 "The form checks for that role below.",
+                 TOOLTIP["deployPlaybookAutomationRules"],
                  default=False, visible=f"[{pb_on}]"),
-        info("autoRoleOk", "A 'Microsoft Sentinel Automation Contributor' assignment exists on this resource group. Make "
-             "sure it is held by Azure Security Insights (app ID 98785600-1bb7-4fb9-b9fa-19afe2c8a360).", icon="Info",
+        info("autoRoleOk", INFO("autoRoleOk"), icon="Info",
              visible=f"[and({pb_on}, steps('playbooks').deployPlaybookAutomationRules, {has_auto})]"),
-        info("autoRoleMissing",
-             "No 'Microsoft Sentinel Automation Contributor' assignment was found on this resource group, so this "
-             "deployment would fail. Clear the box, or first run in Cloud Shell: az role assignment create --assignee "
-             "98785600-1bb7-4fb9-b9fa-19afe2c8a360 --role \"Microsoft Sentinel Automation Contributor\" --scope "
-             "<this resource group's ID>, then wait about 10 minutes.",
-             icon="Error", visible=f"[and({pb_on}, steps('playbooks').deployPlaybookAutomationRules, not({has_auto}))]"),
-        blocker("autoRoleBlock", "Automation role missing", "Clear the box above, or grant the role first and start again.",
-                f"[and({pb_on}, steps('playbooks').deployPlaybookAutomationRules, not({has_auto}))]"),
+        # Round 7: the role can be granted here (grantSentinelAutomationRole). Without it, and with no assignment found, the
+        # form skips the two automation rules instead of blocking or failing: the playbooks and their keys still deploy.
+        info("autoRoleMissing", INFO("autoRoleMissing"),
+             icon="Warning", visible=f"[and({pb_on}, steps('playbooks').deployPlaybookAutomationRules, not({has_auto}))]"),
+        {"name": "sentinelSpApi", "type": "Microsoft.Solutions.GraphApiControl",
+         "request": {"method": "GET",
+                     "path": f"/v1.0/servicePrincipals?$filter=appId eq '{AZURE_SECURITY_INSIGHTS_APP}'&$select=id,displayName"}},
+        checkbox("grantSentinelAutomationRole", "Grant Microsoft Sentinel Automation Contributor to Azure Security Insights",
+                 TOOLTIP["grantSentinelAutomationRole"], default=False,
+                 visible=f"[and({pb_on}, steps('playbooks').deployPlaybookAutomationRules, not({has_auto}))]"),
+        info("autoRoleGrantScope", INFO("autoRoleGrantScope"), icon="Info",
+             visible=f"[and({pb_on}, steps('playbooks').deployPlaybookAutomationRules, not({has_auto}), "
+                     f"coalesce(steps('playbooks').grantSentinelAutomationRole, false))]"),
+        info("autoRoleSkipped", INFO("autoRoleSkipped"), icon="Warning",
+             visible=f"[and({pb_on}, steps('playbooks').deployPlaybookAutomationRules, not({has_auto}), "
+                     f"not(coalesce(steps('playbooks').grantSentinelAutomationRole, false)))]"),
+        textbox("sentinelSpManual", "Object ID of Azure Security Insights", TOOLTIP["sentinelSpManual"],
+                placeholder="00000000-0000-0000-0000-000000000000", required=True,
+                validations=[{"regex": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+                              "message": "Enter the object ID: 8-4-4-4-12 hexadecimal characters."}],
+                visible=f"[and({pb_on}, steps('playbooks').deployPlaybookAutomationRules, not({has_auto}), "
+                        f"coalesce(steps('playbooks').grantSentinelAutomationRole, false), empty({SENTINEL_SP_ID}))]"),
+        # Round 7: the Abstract connections of installed playbooks, so a rerun with no key leaves their key alone.
+        *[api(f"abstractConnApi_{k}", {"method": "GET", "path": f"[concat({RGID}, '/providers/Microsoft.Web/connections/abstractsecurity-{name}?api-version=2016-06-01')]"})
+          for k, name in PLAYBOOKS],
     ]
 
     # -------------------------------------------------------------------------------------------- Review aid
@@ -1767,9 +1564,9 @@ def build() -> tuple[list, list, dict, str]:
     flows = (f"add(add(add(1, if(steps('asim').enableAsim, length(coalesce(steps('asim').asimSchemas, parse('[]'))), 0)), "
              f"if(and({lake_on}, not(empty({lake_cats}))), 1, 0)), {on_main})")
     vendors_step.append(info("budget", f"[concat('This configuration gives the main Data Collection Rule ', string({flows}), "
-                                       f"' of the 20 dataflows Azure allows: 1 for the Abstract table (AbstractEventLogs_CL), one per ASIM "
-                                       f"schema, one for the lake and one per vendor table that stays on the main rule. A vendor "
-                                       f"table whose family is ticked under Family rules runs on that family rule instead.')]"))
+                                       f"' of the 20 dataflows Azure allows. That is 1 for the Abstract table (AbstractEventLogs_CL), "
+                                       f"one per ASIM schema, one for the lake and one per vendor table that stays on the main rule. "
+                                       f"A vendor table whose family is ticked under Family rules runs on that family rule instead.')]"))
 
     steps = [
         {"name": "app", "label": "Abstract app", "elements": app},
@@ -1823,23 +1620,39 @@ def build() -> tuple[list, list, dict, str]:
         "deployParsers": "[steps('content').deployParsers]",
         "deployAnalyticsRules": "[steps('content').deployAnalyticsRules]",
         "deployHuntingQueries": "[steps('content').deployHuntingQueries]",
+        "deployApiConnector": "[steps('content').deployApiConnector]",
         "deployWorkbooks": "[steps('content').deployWorkbooks]",
         "deployAutomationRules": "[steps('content').deployAutomationRules]",
         "enabledAnalyticsRules": "[if(steps('content').deployAnalyticsRules, coalesce(steps('content').enabledAnalyticsRules, parse('[]')), parse('[]'))]",
         "enableAutomationRules": "[steps('content').enableAutomationRules]",
         "deployPlaybooks": f"[{pb_on}]",
-        "deployPlaybookAutomationRules": f"[and({pb_on}, steps('playbooks').deployPlaybookAutomationRules)]",
+        # Skipped, not failed, when Azure Security Insights holds no automation role here and the form does not grant it.
+        "deployPlaybookAutomationRules": f"[and({pb_on}, steps('playbooks').deployPlaybookAutomationRules, or({has_auto}, "
+                                         f"coalesce(steps('playbooks').grantSentinelAutomationRole, false)))]",
+        "grantSentinelAutomationRole": f"[and({pb_on}, steps('playbooks').deployPlaybookAutomationRules, not({has_auto}), "
+                                       f"coalesce(steps('playbooks').grantSentinelAutomationRole, false))]",
+        "sentinelAutomationPrincipalId": f"[if(and({pb_on}, steps('playbooks').deployPlaybookAutomationRules, not({has_auto}), "
+                                         f"coalesce(steps('playbooks').grantSentinelAutomationRole, false)), "
+                                         f"if(empty({SENTINEL_SP_ID}), coalesce(steps('playbooks').sentinelSpManual, ''), {SENTINEL_SP_ID}), '')]",
+        # Review finding 1.3: the order the label automation rule has now, when it is installed.
+        "automationRuleOrder": f"[coalesce({SAFE("first(filter(coalesce(steps('content').autoNowApi.value, parse('[]')), (r) => equals(r.name, '" + LABEL_RULE_ID + "')))")}.properties.order, 900)]",
+        # Review finding 1.2: each playbook whose Abstract connection exists keeps it; the others get one.
+        "keepAbstractConnections": "[bool('false')]",
+        "keepAbstractConnectionsFor": "[filter(parse('" + json.dumps([n for _, n in PLAYBOOKS]) + "'), (n) => or("
+                                      + ", ".join(f"and(equals(n, '{n}'), not(empty(coalesce(steps('playbooks').abstractConnApi_{k}.name, ''))))"
+                                                  for k, n in PLAYBOOKS) + "))]",
         "abstractBaseUrl": "[if(equals(steps('playbooks').baseUrlChoice, 'other'), steps('playbooks').baseUrlOther, "
                            "coalesce(steps('playbooks').baseUrlChoice, 'https://api.abstractsecurity.app'))]",
-        "abstractVendorAccountId": "[coalesce(steps('playbooks').abstractVendorAccountId, '')]",
+        # Review finding 1.3: an empty box keeps the value the installed playbooks have.
+        "abstractVendorAccountId": f"[if(empty(coalesce(steps('playbooks').abstractVendorAccountId, '')), {installed('abstractVendorAccountId', "''")}, steps('playbooks').abstractVendorAccountId)]",
         # Later on a rerun keeps the URI the installed playbooks read now, or the rerun would clear it.
         "keyVaultSecretUri": f"[if(and({pb_on}, equals(steps('playbooks').apiKeyMode, 'later')), {current_uri}, "
                              f"if(not(and({pb_on}, equals(steps('playbooks').apiKeyMode, 'secret'))), '', if(equals(steps('playbooks').kvMode, 'pick'), if(empty(coalesce(steps('playbooks').kvSecret, '')), '', "
                              f"concat(steps('playbooks').kvSecret, '?api-version=7.4')), if(equals(steps('playbooks').kvMode, 'manual'), "
                              f"steps('playbooks').kvUriManual, ''))))]",
-        "lookbackHours": "[coalesce(steps('playbooks').lookbackHours, 24)]",
-        "verdictConfidenceThreshold": "[coalesce(steps('playbooks').verdictConfidenceThreshold, 80)]",
-        "verdictCloseBenign": "[coalesce(steps('playbooks').verdictCloseBenign, false)]",
+        "lookbackHours": f"[if(equals(coalesce(steps('playbooks').lookbackHours, 0), 0), {installed('lookbackHours', '24', 'enrich')}, steps('playbooks').lookbackHours)]",
+        "verdictConfidenceThreshold": f"[if(equals(coalesce(steps('playbooks').verdictConfidenceThreshold, 0), 0), {installed('verdictConfidenceThreshold', '80', 'verdict')}, steps('playbooks').verdictConfidenceThreshold)]",
+        "verdictCloseBenign": f"[if(equals(coalesce(steps('playbooks').verdictCloseBenign, 'keep'), 'keep'), {installed('verdictCloseBenign', "bool('false')", 'verdict')}, equals(steps('playbooks').verdictCloseBenign, 'on'))]",
         # A hidden control's output is omitted, so each of these is written as if(shown, control, default).
         "keyVaultMode": f"[if(and({pb_on}, equals(steps('playbooks').apiKeyMode, 'create')), 'Create', "
                         f"if(and({pb_on}, equals(steps('playbooks').apiKeyMode, 'existing')), 'Existing', 'None'))]",
@@ -1882,14 +1695,7 @@ def build() -> tuple[list, list, dict, str]:
     for name, dexpr in key_dest.items():
         KEY_DUAL[name] = (dexpr, outputs[name][1:-1])
         outputs[name] = f"[if({dest_pb}, {dexpr}, {outputs[name][1:-1]})]"
-    # Second sentences so every control answers what, when, consequence and where, without repeating a phrase already there.
-    for el in [e for group in [basics] + [st["elements"] for st in steps] for e in group]:
-        extra = TOOLTIP_SUFFIX.get(el["name"])
-        if extra and isinstance(el.get("toolTip"), str):
-            el["toolTip"] = el["toolTip"].rstrip() + " " + extra
-
-    description = ("Choose the resource group that holds your Sentinel workspace, or a new one. Every field below explains "
-                   "what it sets, when to change it and what follows.")
+    description = help_text.DESCRIPTION
     return basics, steps, outputs, description
 
 
@@ -1938,14 +1744,10 @@ def apply_menu(basics: list, steps: list, outputs: dict) -> tuple[list, list, di
                 [(l, v) for v, l, _ in CHOICES], CHOICE_LABEL[DEFAULT_CHOICE]),
         info("choiceInfo", menu_text),
         checkbox("partDataPlane", "Azure resources (workspace, endpoint, rule, tables, role for the Abstract app)",
-                 "What: the Azure resources Abstract sends to. When: on for a first install. Consequence: off, the workspace "
-                 "must already exist in this resource group. Portal: Monitor > Data Collection Rules.",
+                 TOOLTIP["partDataPlane"],
                  default=True, visible=f"[{_is('custom')}]"),
         checkbox("partContent", "Content (connector page, parser, rules, hunting queries, workbooks, playbooks)",
-                 "What: the Microsoft Sentinel content for Abstract data. When: on unless you only want the Azure resources. "
-                 "Consequence: its analytics rules read AbstractEventLogs_CL, so the Azure resources (endpoint, rule, tables) "
-                 "must exist in the workspace, from this deployment or an earlier one. "
-                 "Portal: Microsoft Sentinel > Content hub.", default=True, visible=f"[{_is('custom')}]"),
+                 TOOLTIP["partContent"], default=True, visible=f"[{_is('custom')}]"),
         blocker("noPartBlock", "Pick at least one part", "Tick at least one part, or choose another option above.",
                 f"[and({_is('custom')}, not(or({B('partDataPlane')}, {B('partContent')})))]"),
         options("depth", "How much to show",
@@ -1965,11 +1767,10 @@ def apply_menu(basics: list, steps: list, outputs: dict) -> tuple[list, list, di
         part = PART_EXPR[PART_OF_STEP[st["name"]]]
         section = {"name": f"on_{st['name']}", "type": "Microsoft.Common.Section", "label": st["label"],
                    "elements": st["elements"], "visible": f"[{part}]"}
-        note = textblock(f"off_{st['name']}",
-                         f"Not used by what you chose on Basics, so nothing on this tab is deployed. Go to Review + create, "
-                         f"or go back to Basics and change the choice.", visible=f"[not({part})]")
+        note = textblock(f"off_{st['name']}", INFO("off"), visible=f"[not({part})]")
         wrapped.append({"name": st["name"], "label": st["label"], "elements": [section, *st.get("after", []), note]})
 
+    wrapped.append(contents_step())
     outputs = dict(outputs)
     outputs["deployDataPlane"] = f"[{DP_ON}]"
     outputs["deployContent"] = f"[{CT_ON}]"
@@ -1978,6 +1779,48 @@ def apply_menu(basics: list, steps: list, outputs: dict) -> tuple[list, list, di
         outputs[name] = f"[if({ADV_ON}, {inner}, {_literal(p_default[name])})]"
 
     return sectioned(basics), sectioned(wrapped), sectioned(outputs)
+
+
+ITEMS = SOLUTION / "content" / "items.json"
+
+
+def contents_step() -> dict:
+    """Round 7: the last tab lists every item the solution installs, read from content/items.json (build_items.py), so the
+    list is generated, never typed. Each section names its switch; what is off is not installed."""
+    cat = json.loads(ITEMS.read_text())["items"]
+    els = [textblock("contentsIntro", INFO("contentsIntro"))]
+
+    def section(name, label, lines, note=None):
+        body = ([info(f"{name}Note", note)] if note else []) + [
+            textblock(f"{name}{i}", line) for i, line in enumerate(lines)]
+        els.append({"name": name, "type": "Microsoft.Common.Section", "label": label, "elements": body, "visible": True})
+
+    section("listRules", f"Analytics rules ({len(cat['analyticsRules'])}), installed turned off",
+            [f"{r['name']}. {r['detects']} Severity {r['severity']}. MITRE: {r['mitre']}. Reads {', '.join(r['tables'][:6])}"
+             + (" and other tables it finds." if len(r['tables']) > 6 else ".") for r in cat["analyticsRules"]],
+            INFO("listRulesNote"))
+    section("listHunts", f"Hunting queries ({len(cat['huntingQueries'])})",
+            [f"{h['name']}. {h['what']}" for h in cat["huntingQueries"]])
+    section("listWorkbooks", f"Workbooks ({len(cat['workbooks'])})",
+            [f"{w['name']}. {w['what']} Tabs: {', '.join(w['tabs'])}." for w in cat["workbooks"]])
+    section("listPlaybooks", f"Playbooks ({len(cat['playbooks'])})",
+            [f"{pb['name']}. {pb['what']} Trigger: {pb['trigger']} Permissions: {'; '.join(pb['permissions'])}."
+             for pb in cat["playbooks"]])
+    section("listAutomation", f"Automation rules ({len(cat['automationRules'])}), installed turned off",
+            [f"{a['name']}: {a['does']}, on {a['trigger'].lower()}." + (f" Needs {a['needs']}." if a["needs"] else "")
+             for a in cat["automationRules"]])
+    section("listParser", "Parser and connector page",
+            [f"{x['name']}. {x['what']}" for x in cat["parser"] + cat["dataConnectors"]])
+    created = sorted({t["name"] for t in cat["tables"] if t["createdBy"].startswith("the template")})
+    section("listTables", "Tables",
+            [f"Created by this deployment when selected: {', '.join(created)}.",
+             "Microsoft's tables it writes to when selected: the ASim tables of the chosen schemas, and the vendor tables of "
+             "the chosen vendors (CommonSecurityLog, Syslog, SecurityEvent, AWSCloudTrail, AWSVPCFlow and others).",
+             "Every event arrives on one stream, Custom-AbstractEventLogs_CL, on the Data Collection Rule. A family rule "
+             "takes the same stream."])
+    section("listHelpers", "Helper identities that stay after the deployment",
+            [f"{h['identity']}: {h['does']}. It holds {', '.join(h['roles'])}; {h['keeps']}." for h in cat["helperIdentities"]])
+    return {"name": "contents", "label": "What gets installed", "elements": els}
 
 
 def sectioned(node):
@@ -2000,6 +1843,7 @@ def preset(cuid: dict, choice: str) -> dict:
     menu_names = {"choice", "choiceInfo", "partDataPlane", "partContent", "noPartBlock"}
     at = next(i for i, e in enumerate(p["basics"]) if e["name"] == "choice")
     p["basics"] = [e for e in p["basics"] if e["name"] not in menu_names]
+    # apply_brand.py finds the preset's brand variant by this opening, so the menu label stays in it as the form names it.
     p["basics"].insert(at, info("choiceInfo", f"This wizard sets up: {CHOICE_LABEL[choice]}. {CHOICE_TEXT[choice]}"))
     p["steps"] = [st for st in p["steps"] if st["name"] not in drop_steps]
     # An output that depends on whether the data plane is deployed takes the branch this preset's tabs have.
@@ -2016,6 +1860,11 @@ def preset(cuid: dict, choice: str) -> dict:
         if name in ADVANCED_OUTPUTS:
             expr = f"if({ADV_ON}, {expr}, {_literal(p_default[name])})"
         p["outputs"][name] = "[" + resolve(sectioned(expr), "cuid") + "]"
+    if "ct" not in parts:      # no Playbooks tab: the Abstract app tab's playbook checks read "no playbooks"
+        text = json.dumps(doc, ensure_ascii=False)
+        text = text.replace(json.dumps(resolve(sectioned("steps('playbooks').deployPlaybooks"), "cuid"))[1:-1], "bool('false')")
+        doc = json.loads(text)
+        p = doc["parameters"]
     if "dp" not in parts:      # no Abstract app tab: no destinations, and nothing reads that tab
         text = json.dumps(doc, ensure_ascii=False)
         for sub, lit in DEST_SUBS:
@@ -2071,9 +1920,7 @@ def render() -> tuple[dict, dict]:
                 "subscription": {"resourceProviders": RESOURCE_PROVIDERS},
                 "resourceGroup": {"allowExisting": True},
                 "location": {"label": "Region",
-                             "toolTip": "What: the region of a new workspace and of the Data Collection Endpoint and Rule. "
-                                        "With an existing workspace, the endpoint and rule follow the workspace's region "
-                                        "whatever is chosen here.",
+                             "toolTip": TOOLTIP["location"],
                              "resourceTypes": ["Microsoft.OperationalInsights/workspaces"]}}},
             "basics": basics,
             "steps": steps,
@@ -2084,9 +1931,7 @@ def render() -> tuple[dict, dict]:
                 "subscription": {"resourceProviders": RESOURCE_PROVIDERS},
                 "resourceGroup": {"allowExisting": True},
                 "location": {"label": "Region",
-                             "toolTip": "What: the region of a new workspace and of the Data Collection Endpoint and Rule. "
-                                        "With an existing workspace, the endpoint and rule follow the workspace's region "
-                                        "whatever is chosen here.",
+                             "toolTip": TOOLTIP["location"],
                              "resourceTypes": ["Microsoft.OperationalInsights/workspaces"]}}
     form_steps = [{"name": "basics", "label": "Basics", "description": description,
                    "elements": [scope_el] + basics}] + steps
@@ -2129,7 +1974,7 @@ def installer(form: dict) -> dict:
             {"type": "Microsoft.Resources/templateSpecs", "apiVersion": "2022-02-01", "name": "[parameters('templateSpecName')]",
              "location": "[parameters('location')]",
              "properties": {"displayName": "Abstract Security for Microsoft Sentinel",
-                            "description": "One deployment for the Abstract data plane and content in Microsoft Sentinel, with a guided form."}},
+                            "description": "One deployment for the Abstract Azure resources and content in Microsoft Sentinel, with a guided form."}},
             {"type": "Microsoft.Resources/templateSpecs/versions", "apiVersion": "2022-02-01",
              "name": "[format('{0}/{1}', parameters('templateSpecName'), parameters('templateSpecVersion'))]",
              "location": "[parameters('location')]",
@@ -2156,7 +2001,7 @@ def content_hub_solutions() -> dict:
         ids = list(dict.fromkeys(i for _, i in sols if i))
         missing = [n for n, i in sols if not i]
         if not names:
-            gap = "no vendor Content hub solution: the lane writes a Microsoft ASim table"
+            gap = "no vendor Content hub solution: this route writes a Microsoft ASim table"
         elif missing:
             gap = f"no Content hub contentId recorded for {'; '.join(missing)}"
         else:

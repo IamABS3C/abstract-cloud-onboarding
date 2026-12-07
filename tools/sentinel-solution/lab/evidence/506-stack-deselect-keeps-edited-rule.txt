@@ -1,0 +1,40 @@
+# 1. rules selected
+  Correlation id 07fb6143-b1fa-4ff8-9280-9e9042446ae1 (Azure support finds the deployment by it).
+  OK     All Abstract content: deployment abstract-sentinel-content succeeded in 53 s
+    workspaceName                  abs-r6-fb-ws
+Report: /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/r6-lab/reports/abstract-sentinel-20261205T132046Z.html
+EXIT 0
+# 2. analytics-rules turned off in the settings, re-run
+Deployed but no longer selected: 12 item(s) kept; use Remove to delete them
+  Kept   Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/providers/Microsoft.SecurityInsights/alertRules/39247486-937c-5d06-bb48-49211a154781
+  Kept   Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/providers/Microsoft.SecurityInsights/alertRules/6126efee-c110-5e32-9653-e66192fc6c77
+  Kept   Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/providers/Microsoft.SecurityInsights/alertRules/7918c399-841e-5466-ade1-8dc5ac08a6c5
+  Kept   Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/providers/Microsoft.SecurityInsights/alertRules/8c0dfe7d-54e5-5356-8616-1709a3724040
+  Kept   Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/providers/Microsoft.SecurityInsights/alertRules/a8979ebf-506b-5961-8d6a-14d6c6d04cbb
+  Kept   Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/providers/Microsoft.SecurityInsights/alertRules/c0543ccb-b53d-5e56-917f-9210def2c413
+  Kept   Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-39247486-937c-5d06-bb48-49211a154781
+  Kept   Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-6126efee-c110-5e32-9653-e66192fc6c77
+  Kept   Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-7918c399-841e-5466-ade1-8dc5ac08a6c5
+  Kept   Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-8c0dfe7d-54e5-5356-8616-1709a3724040
+  Kept   Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-a8979ebf-506b-5961-8d6a-14d6c6d04cbb
+  Kept   Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-c0543ccb-b53d-5e56-917f-9210def2c413
+  OK     All Abstract content: deployment abstract-sentinel-content succeeded in 44 s
+EXIT 0
+# 3. the Finding rule edited in Azure (description + EDITED-IN-PORTAL-r6), then re-run
+Deployed but no longer selected: 12 item(s) kept; use Remove to delete them
+  Kept   Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/providers/Microsoft.SecurityInsights/alertRules/39247486-937c-5d06-bb48-49211a154781
+  Kept   Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/providers/Microsoft.SecurityInsights/alertRules/6126efee-c110-5e32-9653-e66192fc6c77
+  Kept   Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/providers/Microsoft.SecurityInsights/alertRules/7918c399-841e-5466-ade1-8dc5ac08a6c5
+  Kept   Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/providers/Microsoft.SecurityInsights/alertRules/8c0dfe7d-54e5-5356-8616-1709a3724040
+  Kept   Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/providers/Microsoft.SecurityInsights/alertRules/a8979ebf-506b-5961-8d6a-14d6c6d04cbb
+  Kept   Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/providers/Microsoft.SecurityInsights/alertRules/c0543ccb-b53d-5e56-917f-9210def2c413
+  Kept   Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-39247486-937c-5d06-bb48-49211a154781
+  Kept   Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-6126efee-c110-5e32-9653-e66192fc6c77
+  Kept   Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-7918c399-841e-5466-ade1-8dc5ac08a6c5
+  Kept   Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-8c0dfe7d-54e5-5356-8616-1709a3724040
+  Kept   Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-a8979ebf-506b-5961-8d6a-14d6c6d04cbb
+  Kept   Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-c0543ccb-b53d-5e56-917f-9210def2c413
+  OK     All Abstract content: deployment abstract-sentinel-content succeeded in 45 s
+EXIT 0
+# rule after the re-run:
+...the Verdict playbook. EDITED-IN-PORTAL-r6 (read back with az rest GET)

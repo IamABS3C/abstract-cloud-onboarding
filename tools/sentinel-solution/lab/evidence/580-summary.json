@@ -1,0 +1,28 @@
+[
+ {
+  "step": "p5-universal-over-pieces",
+  "state": "Succeeded",
+  "verdict": "as-expected",
+  "problems": {
+   "setting-changed": 1
+  }
+ },
+ {
+  "step": "p6-piece-rule-over-universal",
+  "state": "Succeeded",
+  "verdict": "as-expected",
+  "problems": {}
+ },
+ {
+  "step": "p7-piece-workbook-over-universal",
+  "state": "Succeeded",
+  "verdict": "as-expected",
+  "problems": {}
+ },
+ {
+  "step": "p8-piece-playbook-over-universal",
+  "state": "Succeeded",
+  "verdict": "as-expected",
+  "problems": {}
+ }
+]

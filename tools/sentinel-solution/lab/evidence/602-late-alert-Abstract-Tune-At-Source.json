@@ -1,0 +1,252 @@
+{
+ "workflow": "Abstract-Tune-At-Source",
+ "run": "08584050827324979784509568193CU25",
+ "status": "Failed",
+ "start": "2026-12-06T02:29:12.983428Z",
+ "end": "2026-12-06T02:29:58.5295869Z",
+ "actions": {
+  "Abstract_key_configured": {
+   "status": "Cancelled",
+   "start": "2026-12-06T02:29:57.1438584Z",
+   "end": "2026-12-06T02:29:58.9337774Z",
+   "repetitions": null
+  },
+  "Already_exists": {
+   "status": "Skipped",
+   "start": "2026-12-06T02:29:57.6422653Z",
+   "end": "2026-12-06T02:29:57.6425297Z",
+   "repetitions": null
+  },
+  "Catch": {
+   "status": "Cancelled",
+   "start": "2026-12-06T02:29:57.7757061Z",
+   "end": "2026-12-06T02:29:58.7988612Z",
+   "repetitions": null
+  },
+  "Comment_failure": {
+   "status": "Succeeded",
+   "start": "2026-12-06T02:29:57.8507568Z",
+   "end": "2026-12-06T02:29:58.4833459Z",
+   "repetitions": null
+  },
+  "Comment_key_not_configured": {
+   "status": "Skipped",
+   "start": "2026-12-06T02:29:58.8844133Z",
+   "end": "2026-12-06T02:29:58.8847108Z",
+   "repetitions": null
+  },
+  "Comment_no_ip": {
+   "status": "Skipped",
+   "start": "2026-12-06T02:29:58.8216046Z",
+   "end": "2026-12-06T02:29:58.8218724Z",
+   "repetitions": null
+  },
+  "Comment_result": {
+   "status": "Skipped",
+   "start": "2026-12-06T02:29:57.6624079Z",
+   "end": "2026-12-06T02:29:57.6690591Z",
+   "repetitions": null
+  },
+  "Create_tuning_filter": {
+   "status": "Skipped",
+   "start": "2026-12-06T02:29:57.5784287Z",
+   "end": "2026-12-06T02:29:57.5789439Z",
+   "repetitions": null
+  },
+  "Delay_before_read": {
+   "status": "Succeeded",
+   "start": "2026-12-06T02:29:34.8808008Z",
+   "end": "2026-12-06T02:29:56.7399814Z",
+   "repetitions": 2
+  },
+  "Fail_the_run": {
+   "status": "Succeeded",
+   "start": "2026-12-06T02:29:58.5291749Z",
+   "end": "2026-12-06T02:29:58.7513811Z",
+   "repetitions": null
+  },
+  "Failed_steps": {
+   "status": "Succeeded",
+   "start": "2026-12-06T02:29:57.8014205Z",
+   "end": "2026-12-06T02:29:57.8025337Z",
+   "repetitions": null
+  },
+  "Failure_lines": {
+   "status": "Succeeded",
+   "start": "2026-12-06T02:29:57.8276497Z",
+   "end": "2026-12-06T02:29:57.8283693Z",
+   "repetitions": null
+  },
+  "Filter_address": {
+   "status": "Succeeded",
+   "start": "2026-12-06T02:29:57.1969414Z",
+   "end": "2026-12-06T02:29:57.1976696Z",
+   "repetitions": null
+  },
+  "Filter_title": {
+   "status": "Succeeded",
+   "start": "2026-12-06T02:29:57.2475591Z",
+   "end": "2026-12-06T02:29:57.2483378Z",
+   "repetitions": null
+  },
+  "Get_alert_entity": {
+   "status": "Succeeded",
+   "start": "2026-12-06T02:29:55.6195694Z",
+   "end": "2026-12-06T02:29:56.8708208Z",
+   "repetitions": 2,
+   "repetitionDetail": [
+    {
+     "index": "000000",
+     "status": "Skipped",
+     "code": "ActionSkipped",
+     "start": "2026-12-06T02:29:34.514319Z"
+    },
+    {
+     "index": "000001",
+     "status": "Succeeded",
+     "code": "OK",
+     "start": "2026-12-06T02:29:55.6195694Z",
+     "httpStatus": 200,
+     "customDetails": "{\"AbstractInsightId\":[\"r7fbInsigh\"],\"SrcIpAddr\":[\"203.0.113.7\"]}"
+    }
+   ]
+  },
+  "Get_source_ip": {
+   "status": "Succeeded",
+   "start": "2026-12-06T02:29:57.1028345Z",
+   "end": "2026-12-06T02:29:57.1195613Z",
+   "repetitions": null,
+   "value": "203.0.113.7"
+  },
+  "Has_alert_now": {
+   "status": "Succeeded",
+   "start": "2026-12-06T02:29:55.5271176Z",
+   "end": "2026-12-06T02:29:56.990688Z",
+   "repetitions": 2
+  },
+  "Has_source_ip": {
+   "status": "Cancelled",
+   "start": "2026-12-06T02:29:57.1752191Z",
+   "end": "2026-12-06T02:29:58.8606856Z",
+   "repetitions": null
+  },
+  "Init_alerts": {
+   "status": "Succeeded",
+   "start": "2026-12-06T02:29:13.3816906Z",
+   "end": "2026-12-06T02:29:13.4369338Z",
+   "repetitions": null
+  },
+  "Is_false_positive": {
+   "status": "Cancelled",
+   "start": "2026-12-06T02:29:13.5440346Z",
+   "end": "2026-12-06T02:29:58.982286Z",
+   "repetitions": null
+  },
+  "Keep_unless_ipv4": {
+   "status": "Succeeded",
+   "start": "2026-12-06T02:29:57.2720191Z",
+   "end": "2026-12-06T02:29:57.2727501Z",
+   "repetitions": null
+  },
+  "Keep_unless_ipv6": {
+   "status": "Succeeded",
+   "start": "2026-12-06T02:29:57.3337467Z",
+   "end": "2026-12-06T02:29:57.3348767Z",
+   "repetitions": null
+  },
+  "Label_tuned": {
+   "status": "Skipped",
+   "start": "2026-12-06T02:29:57.6905263Z",
+   "end": "2026-12-06T02:29:57.6909677Z",
+   "repetitions": null
+  },
+  "List_incident_alerts": {
+   "status": "Succeeded",
+   "start": "2026-12-06T02:29:55.3415816Z",
+   "end": "2026-12-06T02:29:56.7899648Z",
+   "repetitions": 2,
+   "repetitionDetail": [
+    {
+     "index": "000000",
+     "status": "Succeeded",
+     "code": "OK",
+     "start": "2026-12-06T02:29:34.182535Z",
+     "httpStatus": 200,
+     "alerts": 0
+    },
+    {
+     "index": "000001",
+     "status": "Succeeded",
+     "code": "OK",
+     "start": "2026-12-06T02:29:55.3415816Z",
+     "httpStatus": 200,
+     "alerts": 1
+    }
+   ]
+  },
+  "List_tuning_filters": {
+   "status": "Failed",
+   "start": "2026-12-06T02:29:57.3852692Z",
+   "end": "2026-12-06T02:29:57.5089343Z",
+   "repetitions": null
+  },
+  "Read_alerts_again": {
+   "status": "Succeeded",
+   "start": "2026-12-06T02:29:13.6029839Z",
+   "end": "2026-12-06T02:29:57.0366895Z",
+   "repetitions": null
+  },
+  "Read_classification": {
+   "status": "Succeeded",
+   "start": "2026-12-06T02:29:13.4773405Z",
+   "end": "2026-12-06T02:29:13.478004Z",
+   "repetitions": null
+  },
+  "Same_filter": {
+   "status": "Skipped",
+   "start": "2026-12-06T02:29:57.5327573Z",
+   "end": "2026-12-06T02:29:57.5332681Z",
+   "repetitions": null
+  },
+  "Set_alerts": {
+   "status": "Succeeded",
+   "start": "2026-12-06T02:29:56.4423738Z",
+   "end": "2026-12-06T02:29:56.9237097Z",
+   "repetitions": 2,
+   "repetitionDetail": [
+    {
+     "index": "000000",
+     "status": "Skipped",
+     "code": "ActionSkipped",
+     "start": "2026-12-06T02:29:34.543401Z"
+    },
+    {
+     "index": "000001",
+     "status": "Succeeded",
+     "code": "NotSpecified",
+     "start": "2026-12-06T02:29:56.4423738Z"
+    }
+   ]
+  },
+  "Try": {
+   "status": "Failed",
+   "start": "2026-12-06T02:29:57.3599483Z",
+   "end": "2026-12-06T02:29:57.7301355Z",
+   "repetitions": null
+  },
+  "Wait_for_alerts": {
+   "status": "Succeeded",
+   "start": "2026-12-06T02:29:13.5713109Z",
+   "end": "2026-12-06T02:29:57.0793433Z",
+   "repetitions": null
+  }
+ },
+ "trigger": {
+  "incident": "r7fb-late-0003",
+  "alerts": 0,
+  "relatedEntities": 0,
+  "alertAdditionalDataKeys": [],
+  "alertCustomDetails": [],
+  "entityKinds": []
+ }
+}

@@ -1,0 +1,35 @@
+{
+ "read_utc": "2026-12-06T03:05:57+00:00",
+ "destinations": [
+  {
+   "id": "k3qgYmo89yoDW9dPepfug",
+   "status": 200,
+   "name": "abs-r6-armdest-inactive",
+   "active": false,
+   "created_by": "Uy0c5wHZ0k",
+   "dcr": "dcr-962e059727ea4da5ad95c3a73e381b82",
+   "stream": "Custom-AbstractEventLogs_CL",
+   "has_secret": true
+  },
+  {
+   "id": "VRHIbw203vCHEP8uGj2cB",
+   "status": 200,
+   "name": "abs-r6-armdest-active",
+   "active": true,
+   "created_by": "Uy0c5wHZ0k",
+   "dcr": "dcr-962e059727ea4da5ad95c3a73e381b82",
+   "stream": "Custom-AbstractEventLogs_CL",
+   "has_secret": true
+  },
+  {
+   "id": "0gANruH7CT8a8Dy0nxlXR",
+   "status": 200,
+   "name": "abs-r6-armdest-active-csl",
+   "active": true,
+   "created_by": "Uy0c5wHZ0k",
+   "dcr": "dcr-96219c1cd13c4f2b9b8b7f444c7858a2",
+   "stream": "Custom-AbstractEventLogs_CL",
+   "has_secret": true
+  }
+ ]
+}

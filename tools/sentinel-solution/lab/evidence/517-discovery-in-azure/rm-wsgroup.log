@@ -1,0 +1,21 @@
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | no workspace
+Log file   <run>/reports/abstract-sentinel-20261205T171433Z.log
+
+4. Workspace: remove
+
+Preview (what-if)
+  Delete  resource group abs-r6-ws-1205 and everything in it:
+            Microsoft.OperationalInsights/workspaces abs-r6-disc-ws
+            Microsoft.OperationsManagement/solutions SecurityInsights(abs-r6-disc-ws)
+
+About to change: delete the resource group abs-r6-ws-1205 and everything in it
+  OK     Deleted resource group abs-r6-ws-1205
+Report: <run>/reports/abstract-sentinel-20261205T171433Z.html

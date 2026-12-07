@@ -1,0 +1,29 @@
+# 2026-12-05T20:22:07Z destination creation path rest-active: abstract install --items destination with active true, settings-active.json (copy of the test bed settings, destination name abstract-sentinel-r6-active-acme)
+$ abstract-sentinel abstract install --items destination --yes   (settings-active.json)
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202208Z.log
+
+8. Abstract: install
+
+Preview (what-if)
+  Create  destination 'abstract-sentinel-r6-active-acme' on https://api.abstractsecurity.app, vendor account k5ZkaL1zrx
+          integration default.azure_sentinel_destination.0_1_1, on
+          tenant_id                  35939e4f-8ad1-41ce-a965-5e49941737bb
+          client_id                  4e61a4ed-9d9e-4473-a1c8-5071ddb9bac5
+          data_collection_endpoint   https://abstract-dce-9bex.eastus-1.ingest.monitor.azure.com
+          data_collection_rule_id    dcr-cf088bb0a0ed42479867dbdbb00dee10
+          log_stream_name            Custom-AbstractEventLogs_CL
+          client_secret              (from Key Vault, hidden)
+
+About to change: create the Abstract destination
+  OK     Created destination FMHmoMEX35McnpV81bTwG and read it back: tenant, client ID, endpoint, rule ID and stream match.
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T202208Z.html
+# exit code 0

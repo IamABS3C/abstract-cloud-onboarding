@@ -69,6 +69,10 @@ STILL_VALID = [n for n in VALID if n not in GONE]
 # Round 3 (2026-12-04) added two playbook settings; every combination sends them, at the template defaults unless the
 # Playbooks step changes them.
 ROUND3_DEFAULTS = {"verdictConfidenceThreshold": 80, "verdictCloseBenign": False}
+# Round 7 added four: the Sentinel automation role (off unless ticked), its principal, the automation rule order and keeping
+# an existing Abstract connection (no connection in these scratch groups).
+ROUND3_DEFAULTS.update({"grantSentinelAutomationRole": False, "sentinelAutomationPrincipalId": "", "automationRuleOrder": 900,
+                        "keepAbstractConnections": False, "keepAbstractConnectionsFor": [], "deployApiConnector": True})
 
 
 def without_discovery(outs: dict) -> dict:
@@ -88,7 +92,22 @@ def test_valid_combination_sends_the_same(name):
     """Everything but discovery is sent exactly as before; no discovery parameter is sent any more."""
     outs, why = run(NEW, name)
     assert not why, why
-    assert outs == without_discovery(GOLDEN[name]["outputs"])
+    assert outs == with_fallback(without_discovery(GOLDEN[name]["outputs"]), name)
+
+
+def with_fallback(want: dict, name: str) -> dict:
+    """The fallback table choice (2026-12-05) replaced Store each event once: with the Azure resources deployed, the form
+    sends the choice (default When needed, which is store-once on); content alone keeps excludeAsimFromAbstractTable and
+    sends an empty fallbackTable unless the earlier rule has no fallback dataflow."""
+    want = dict(want)
+    vals = dict(M.defaults(), **json.loads(json.dumps(M.C[name][1])))
+    if want.get("deployDataPlane"):
+        choice = vals["collection.on_collection.fallbackTable"]
+        want["fallbackTable"] = choice
+        want["excludeAsimFromAbstractTable"] = choice == "whenNeeded"
+    else:
+        want["fallbackTable"] = ""
+    return want
 
 
 def test_everything_equals_azure_resources_and_content():
@@ -133,11 +152,18 @@ def f6_providers(form):
 
 def f7_error_boxes_block(form):
     """7. Each Error box is paired with a blocking control: shown together, so Create stays disabled."""
-    for d in ("d17-lake-wrong-plan", "d18-dcr-other-region", "d19-automation-role-missing"):
+    for d in ("d17-lake-wrong-plan", "d18-dcr-other-region"):
         if not run(form, d)[1]:
             return False
+    # Round 7 (owner decision 2026-12-05): a missing Sentinel automation role no longer blocks. The form skips the two
+    # playbook automation rules (or grants the role when ticked), so d19 passes and sends the rules off.
+    outs, why = run(form, "d19-automation-role-missing")
+    if why or outs["deployPlaybookAutomationRules"] is not False or outs["grantSentinelAutomationRole"] is not False:
+        return False
     els = by_name(form)
-    for box in ("dceRegionBad", "dcrRegionBad", "lakeWrongPlan", "autoRoleMissing"):
+    if els["autoRoleMissing"]["options"]["icon"] != "Warning" or "autoRoleBlock" in els:
+        return False
+    for box in ("dceRegionBad", "dcrRegionBad", "lakeWrongPlan"):
         vis = els[box]["visible"]
         if not any(e["name"].endswith("Block") and e.get("visible") == vis for e in els.values()):
             return False
@@ -210,6 +236,22 @@ def f11_polish(form):
     return run(form, "c29-picker-registered-new")[0]["principalId"] == "11111111-1111-1111-1111-111111111111"
 
 
+@pytest.mark.parametrize("choice", ["whenNeeded", "always", "off"])
+def test_fallback_table_choice_is_sent_and_off_warns(choice):
+    """The fallback table choice reaches the template, and Off shows the warning naming the selected vendors' gaps."""
+    vals = dict(M.defaults(), **{"basics.choice": "dataplane", "collection.on_collection.fallbackTable": choice,
+                                  "vendors.on_vendors.nativeVendors": ["okta", "aws-cloudtrail"]})
+    outs = {k: evaluate(v, vals, M.ENV) for k, v in NEW["parameters"]["outputs"].items() if k in ("fallbackTable", "excludeAsimFromAbstractTable")}
+    assert outs == {"fallbackTable": choice, "excludeAsimFromAbstractTable": choice == "whenNeeded"}
+    shown = {p.rsplit(".", 1)[-1] for p, _ in visible_controls(NEW, vals, M.ENV)}
+    assert ("fallbackOffWarn" in shown) == (choice == "off") and ("fallbackOffVendors" in shown) == (choice == "off")
+    if choice == "off":
+        text = evaluate(by_name(NEW)["fallbackOffVendors"]["options"]["text"], vals, M.ENV)
+        assert "Okta records that are not System Log events" in text and "CloudTrail" in text and "Cisco Umbrella" not in text
+        assert "will not be stored" in by_name(NEW)["fallbackOffWarn"]["options"]["text"]
+    assert by_name(NEW)["fallbackTable"]["defaultValue"].startswith("When no other table takes the event")
+
+
 FINDINGS = [f1_destination, f2_family_only, f3_responder_every_mode, f4_access_policy_vault, f5_lake_category,
             f6_providers, f7_error_boxes_block, f8_status_boxes, f9_text, f10_client_secret_in_kv, f11_polish]
 
@@ -278,3 +320,34 @@ def test_d14_existing_vault_without_template_deployment_is_blocked():
     template deployment access is off. The form stops there, and lets the same vault through once it is on (c18)."""
     assert run(NEW, "d14-kv-existing-no-template-deployment")[1]
     assert not run(NEW, "c18-kv-existing")[1]
+
+
+def test_r7_grant_sends_the_role_and_the_rules():
+    """Round 7: with the role missing and the grant ticked, the rules deploy and the role is granted to Azure Security
+    Insights, by the object ID Graph returned or, when Graph gave none, the one typed in."""
+    over = dict(M.C["d19-automation-role-missing"][1])
+    vals = M.defaults()
+    vals.update(json.loads(json.dumps(over)))
+    vals["playbooks.on_playbooks.grantSentinelAutomationRole"] = True
+    vals["playbooks.on_playbooks.sentinelSpApi"] = {"value": [{"id": "aaaaaaaa-0000-0000-0000-000000000001"}]}
+    outs = {k: evaluate(v, vals, M.ENV) for k, v in NEW["parameters"]["outputs"].items()
+            if k in ("deployPlaybookAutomationRules", "grantSentinelAutomationRole", "sentinelAutomationPrincipalId")}
+    assert outs == {"deployPlaybookAutomationRules": True, "grantSentinelAutomationRole": True,
+                    "sentinelAutomationPrincipalId": "aaaaaaaa-0000-0000-0000-000000000001"}
+    vals["playbooks.on_playbooks.sentinelSpApi"] = {"value": []}
+    vals["playbooks.on_playbooks.sentinelSpManual"] = "bbbbbbbb-0000-0000-0000-000000000002"
+    assert evaluate(NEW["parameters"]["outputs"]["sentinelAutomationPrincipalId"], vals, M.ENV) == "bbbbbbbb-0000-0000-0000-000000000002"
+    assert not blocks(NEW, vals, M.ENV)
+
+
+def test_r7_existing_connection_is_kept():
+    vals = M.defaults()
+    vals["playbooks.on_playbooks.abstractConnApi_enrich"] = {"name": "abstractsecurity-Abstract-Enrich-Incident"}
+    assert evaluate(NEW["parameters"]["outputs"]["keepAbstractConnectionsFor"], vals, M.ENV) == ["Abstract-Enrich-Incident"]
+
+
+def test_store_once_off_is_its_own_case():
+    """Review finding 12: once the fallback table defaulted to When needed, c11 (store-once off) sent what c10 sends."""
+    vals = lambda n: dict(M.defaults(), **json.loads(json.dumps(M.C[n][1])))
+    assert vals("c11-asim-no-store-once")["collection.on_collection.fallbackTable"] == "always"
+    assert vals("c10-asim-store-once") != vals("c11-asim-no-store-once")

@@ -1,0 +1,449 @@
+# abstract-sentinel round 6, engine cli, tenant acme2 (k5ZkaL1zrx), 2026-12-06T06:17:36Z
+# resource group abs-r6-cli-acme2-12060229 (scratch), workspace abs-r6-cli-acme2-ws
+
+$ abstract-sentinel playbooks remove --items automation-rules,automation-grant --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme2-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T061737Z.log
+
+7. Playbooks: remove
+
+Preview (what-if)
+  Delete  automation rule Abstract Security - Run ASTRO Verdict on Abstract incidents
+  Delete  automation rule Abstract Security - Tune at source on closed Abstract incidents
+
+About to change: delete 2 automation rule(s)
+
+Preview: removing the grant
+  Delete  role assignment 184fce7f-e11f-4dd1-b573-cbfb6b7a4371: Microsoft Sentinel Automation Contributor for Azure Security Insights
+
+About to change: remove the grant (automation rules stop running playbooks here)
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T061737Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T061737Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "playbooks remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T06:17:43.1356380Z",
+   "section": "playbooks",
+   "item": "automation-rules",
+   "action": "remove",
+   "result": "changed",
+   "detail": "2 rules"
+  },
+  {
+   "time": "2026-12-06T06:17:47.1208440Z",
+   "section": "playbooks",
+   "item": "automation-grant",
+   "action": "remove",
+   "result": "changed",
+   "detail": "1 removed"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-06T06:17:42.5466650Z",
+   "where": "azure",
+   "kind": "automationRule",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/automationRules/e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80"
+  },
+  {
+   "time": "2026-12-06T06:17:43.1184710Z",
+   "where": "azure",
+   "kind": "automationRule",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/automationRules/f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091"
+  },
+  {
+   "time": "2026-12-06T06:17:47.1182360Z",
+   "where": "azure",
+   "kind": "role-assignment",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Authorization/roleAssignments/184fce7f-e11f-4dd1-b573-cbfb6b7a4371"
+  }
+ ]
+}
+
+$ abstract-sentinel playbooks remove --items playbook-tune,playbook-verdict,playbook-enrich,playbook-connector --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme2-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T061749Z.log
+
+7. Playbooks: remove
+
+Preview: removing Playbook Abstract-Tune-At-Source
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/Playbook-3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718
+  Delete  Microsoft.Logic/workflows/Abstract-Tune-At-Source
+  Delete  Microsoft.Web/connections/abstractsecurity-Abstract-Tune-At-Source
+  Delete  Microsoft.Web/connections/azuresentinel-Abstract-Tune-At-Source
+  Delete  Microsoft.KeyVault/vaults/abs6cli81703f/secrets/abstract-api-key/providers/Microsoft.Authorization/roleAssignments/63d336b8-a76c-53e8-b7cb-4fb066ae882e
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.Authorization/roleAssignments/be54f87f-f641-5c5e-abbc-6642ecce4f7c
+  Delete  the deployment record abstract-piece-playbook-tune (the history entry, not a resource)
+  Keep    Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/LogicAppsCustomConnector-02d74bbc-67a2-54b0-96af-3c883a31ceb2  (shared, or data)
+  Keep    Microsoft.Web/customApis/Abstract-Security-API  (shared, or data)
+  CHECK  Any change made to these items in Azure (an edited query, tuning, a renamed workbook) is lost with them.
+
+About to change: delete 6 resource(s) of Playbook Abstract-Tune-At-Source
+  OK     Removed Playbook Abstract-Tune-At-Source: 6 resource(s)
+
+Preview: removing Playbook Abstract-Verdict
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/Playbook-2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607
+  Delete  Microsoft.Logic/workflows/Abstract-Verdict
+  Delete  Microsoft.Web/connections/abstractsecurity-Abstract-Verdict
+  Delete  Microsoft.Web/connections/azuresentinel-Abstract-Verdict
+  Delete  Microsoft.KeyVault/vaults/abs6cli81703f/secrets/abstract-api-key/providers/Microsoft.Authorization/roleAssignments/9a1a4270-93bd-5fd8-adae-61ee4d64ea96
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.Authorization/roleAssignments/52f729db-845d-59e2-be44-8991cd1a00ca
+  Delete  the deployment record abstract-piece-playbook-verdict (the history entry, not a resource)
+  Keep    Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/LogicAppsCustomConnector-02d74bbc-67a2-54b0-96af-3c883a31ceb2  (shared, or data)
+  Keep    Microsoft.Web/customApis/Abstract-Security-API  (shared, or data)
+  CHECK  Any change made to these items in Azure (an edited query, tuning, a renamed workbook) is lost with them.
+
+About to change: delete 6 resource(s) of Playbook Abstract-Verdict
+  OK     Removed Playbook Abstract-Verdict: 6 resource(s)
+
+Preview: removing Playbook Abstract-Enrich-Incident
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/Playbook-1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6
+  Delete  Microsoft.Logic/workflows/Abstract-Enrich-Incident
+  Delete  Microsoft.Web/connections/abstractsecurity-Abstract-Enrich-Incident
+  Delete  Microsoft.Web/connections/azuresentinel-Abstract-Enrich-Incident
+  Delete  Microsoft.KeyVault/vaults/abs6cli81703f/secrets/abstract-api-key/providers/Microsoft.Authorization/roleAssignments/f9ff25cf-3cdd-5dcb-a6ad-87b9822f903c
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.Authorization/roleAssignments/5062f1cc-3d3a-542e-b314-13dc962ddd25
+  Delete  the deployment record abstract-piece-playbook-enrich (the history entry, not a resource)
+  Keep    Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/LogicAppsCustomConnector-02d74bbc-67a2-54b0-96af-3c883a31ceb2  (shared, or data)
+  Keep    Microsoft.Web/customApis/Abstract-Security-API  (shared, or data)
+  CHECK  Any change made to these items in Azure (an edited query, tuning, a renamed workbook) is lost with them.
+
+About to change: delete 6 resource(s) of Playbook Abstract-Enrich-Incident
+  OK     Removed Playbook Abstract-Enrich-Incident: 6 resource(s)
+
+Preview: removing Abstract Security API connector
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/LogicAppsCustomConnector-02d74bbc-67a2-54b0-96af-3c883a31ceb2
+  Delete  Microsoft.Web/customApis/Abstract-Security-API
+  Delete  the deployment record abstract-piece-playbook-connector (the history entry, not a resource)
+  CHECK  Any change made to these items in Azure (an edited query, tuning, a renamed workbook) is lost with them.
+
+About to change: delete 2 resource(s) of Abstract Security API connector
+  OK     Removed Abstract Security API connector: 2 resource(s)
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T061749Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T061749Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "playbooks remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T06:18:10.0572840Z",
+   "section": "playbooks",
+   "item": "playbook-tune",
+   "action": "remove",
+   "result": "changed",
+   "detail": "6 of 6 deleted"
+  },
+  {
+   "time": "2026-12-06T06:18:26.8749330Z",
+   "section": "playbooks",
+   "item": "playbook-verdict",
+   "action": "remove",
+   "result": "changed",
+   "detail": "6 of 6 deleted"
+  },
+  {
+   "time": "2026-12-06T06:18:48.1738670Z",
+   "section": "playbooks",
+   "item": "playbook-enrich",
+   "action": "remove",
+   "result": "changed",
+   "detail": "6 of 6 deleted"
+  },
+  {
+   "time": "2026-12-06T06:18:58.3476340Z",
+   "section": "playbooks",
+   "item": "playbook-connector",
+   "action": "remove",
+   "result": "changed",
+   "detail": "2 of 2 deleted"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-06T06:17:56.8951330Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/metadata",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/Playbook-3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718"
+  },
+  {
+   "time": "2026-12-06T06:17:57.6516430Z",
+   "where": "azure",
+   "kind": "Microsoft.Logic/workflows",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Logic/workflows/Abstract-Tune-At-Source"
+  },
+  {
+   "time": "2026-12-06T06:17:58.7270040Z",
+   "where": "azure",
+   "kind": "Microsoft.Web/connections",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Web/connections/abstractsecurity-Abstract-Tune-At-Source"
+  },
+  {
+   "time": "2026-12-06T06:17:59.6443150Z",
+   "where": "azure",
+   "kind": "Microsoft.Web/connections",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Web/connections/azuresentinel-Abstract-Tune-At-Source"
+  },
+  {
+   "time": "2026-12-06T06:18:01.8877360Z",
+   "where": "azure",
+   "kind": "Microsoft.Authorization/roleAssignments",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.KeyVault/vaults/abs6cli81703f/secrets/abstract-api-key/providers/Microsoft.Authorization/roleAssignments/63d336b8-a76c-53e8-b7cb-4fb066ae882e"
+  },
+  {
+   "time": "2026-12-06T06:18:03.6782290Z",
+   "where": "azure",
+   "kind": "Microsoft.Authorization/roleAssignments",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.Authorization/roleAssignments/be54f87f-f641-5c5e-abbc-6642ecce4f7c"
+  },
+  {
+   "time": "2026-12-06T06:18:10.0475960Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-piece-playbook-tune"
+  },
+  {
+   "time": "2026-12-06T06:18:14.5163080Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/metadata",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/Playbook-2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607"
+  },
+  {
+   "time": "2026-12-06T06:18:15.1748380Z",
+   "where": "azure",
+   "kind": "Microsoft.Logic/workflows",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Logic/workflows/Abstract-Verdict"
+  },
+  {
+   "time": "2026-12-06T06:18:16.1591210Z",
+   "where": "azure",
+   "kind": "Microsoft.Web/connections",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Web/connections/abstractsecurity-Abstract-Verdict"
+  },
+  {
+   "time": "2026-12-06T06:18:17.2803870Z",
+   "where": "azure",
+   "kind": "Microsoft.Web/connections",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Web/connections/azuresentinel-Abstract-Verdict"
+  },
+  {
+   "time": "2026-12-06T06:18:18.6051820Z",
+   "where": "azure",
+   "kind": "Microsoft.Authorization/roleAssignments",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.KeyVault/vaults/abs6cli81703f/secrets/abstract-api-key/providers/Microsoft.Authorization/roleAssignments/9a1a4270-93bd-5fd8-adae-61ee4d64ea96"
+  },
+  {
+   "time": "2026-12-06T06:18:20.4669790Z",
+   "where": "azure",
+   "kind": "Microsoft.Authorization/roleAssignments",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.Authorization/roleAssignments/52f729db-845d-59e2-be44-8991cd1a00ca"
+  },
+  {
+   "time": "2026-12-06T06:18:26.8741190Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-piece-playbook-verdict"
+  },
+  {
+   "time": "2026-12-06T06:18:31.4277090Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/metadata",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/Playbook-1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6"
+  },
+  {
+   "time": "2026-12-06T06:18:32.3445300Z",
+   "where": "azure",
+   "kind": "Microsoft.Logic/workflows",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Logic/workflows/Abstract-Enrich-Incident"
+  },
+  {
+   "time": "2026-12-06T06:18:36.4250080Z",
+   "where": "azure",
+   "kind": "Microsoft.Web/connections",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Web/connections/abstractsecurity-Abstract-Enrich-Incident"
+  },
+  {
+   "time": "2026-12-06T06:18:37.7717500Z",
+   "where": "azure",
+   "kind": "Microsoft.Web/connections",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Web/connections/azuresentinel-Abstract-Enrich-Incident"
+  },
+  {
+   "time": "2026-12-06T06:18:39.0823820Z",
+   "where": "azure",
+   "kind": "Microsoft.Authorization/roleAssignments",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.KeyVault/vaults/abs6cli81703f/secrets/abstract-api-key/providers/Microsoft.Authorization/roleAssignments/f9ff25cf-3cdd-5dcb-a6ad-87b9822f903c"
+  },
+  {
+   "time": "2026-12-06T06:18:41.5260950Z",
+   "where": "azure",
+   "kind": "Microsoft.Authorization/roleAssignments",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.Authorization/roleAssignments/5062f1cc-3d3a-542e-b314-13dc962ddd25"
+  },
+  {
+   "time": "2026-12-06T06:18:48.1731700Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-piece-playbook-enrich"
+  },
+  {
+   "time": "2026-12-06T06:18:50.8502390Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/metadata",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/LogicAppsCustomConnector-02d74bbc-67a2-54b0-96af-3c883a31ceb2"
+  },
+  {
+   "time": "2026-12-06T06:18:52.1991370Z",
+   "where": "azure",
+   "kind": "Microsoft.Web/customApis",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Web/customApis/Abstract-Security-API"
+  },
+  {
+   "time": "2026-12-06T06:18:58.3470140Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-piece-playbook-connector"
+  }
+ ]
+}
+
+$ abstract-sentinel KEY:abstract remove --items abstract-key --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme2-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T061900Z.log
+
+8. Abstract: remove
+
+Preview (what-if)
+  Delete  secret abstract-api-key from Key Vault abs6cli81703f (the key itself stays valid in Abstract)
+
+About to change: delete the secret abstract-api-key
+  CHECK  Stopped after abstract-key.
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T061900Z.html
+# exit code 1
+# run record abstract-sentinel-20261206T061900Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "abstract remove",
+ "exitCode": 1,
+ "steps": [
+  {
+   "time": "2026-12-06T06:19:05.5486210Z",
+   "section": "abstract",
+   "item": "abstract-key",
+   "action": "remove",
+   "result": "failed",
+   "detail": "HTTP 403"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel status --items intake,app,keyvault,abstract-key,playbook-verdict,automation-rules
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme2-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T061907Z.log
+  OK     intake                             installed         deployed 12/06/2026 02:54:00 (stack abstract-sentinel-data), same template as the catalog
+  OK     app                                installed         abs-r6-cli-acme2-app, client ID 6fee5ae1-039c-456f-8952-b4aeb0f558df, service principal 92489d96-09c3-4ddf-9685-af0a93ae867b, created by this tool
+  OK     keyvault                           installed         abs6cli81703f, secrets: abstract-api-key, abstract-sentinel-client-secret, created by this tool
+  OK     abstract-key                       installed         secret abstract-api-key in abs6cli81703f, updated 1796525979
+  playbook-verdict not installed no deployment record
+  automation-rules not installed 0 of 2
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T061907Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T061907Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T06:19:15.8222310Z",
+   "section": "intake",
+   "item": "intake",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/06/2026 02:54:00 (stack abstract-sentinel-data), same template as the catalog"
+  },
+  {
+   "time": "2026-12-06T06:19:17.1645940Z",
+   "section": "identity",
+   "item": "app",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: abs-r6-cli-acme2-app, client ID 6fee5ae1-039c-456f-8952-b4aeb0f558df, service principal 92489d96-09c3-4ddf-9685-af0a93ae867b, created by this tool"
+  },
+  {
+   "time": "2026-12-06T06:19:18.2395230Z",
+   "section": "playbooks",
+   "item": "keyvault",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: abs6cli81703f, secrets: abstract-api-key, abstract-sentinel-client-secret, created by this tool"
+  },
+  {
+   "time": "2026-12-06T06:19:18.6224810Z",
+   "section": "abstract",
+   "item": "abstract-key",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: secret abstract-api-key in abs6cli81703f, updated 1796525979"
+  },
+  {
+   "time": "2026-12-06T06:19:21.2104090Z",
+   "section": "playbooks",
+   "item": "playbook-verdict",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: no deployment record"
+  },
+  {
+   "time": "2026-12-06T06:19:22.3700370Z",
+   "section": "playbooks",
+   "item": "automation-rules",
+   "action": "status",
+   "result": "ok",
+   "detail": "not installed: 0 of 2"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
