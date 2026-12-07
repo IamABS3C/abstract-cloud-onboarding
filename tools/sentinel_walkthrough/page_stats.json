@@ -55,6 +55,7 @@
   "form-basics.webp",
   "form-collection.webp",
   "form-playbooks.webp",
+  "form-trust-authors.webp",
   "form-vendors-cef.webp",
   "hunting-queries.webp",
   "iam-done.webp",
@@ -101,5 +102,5 @@
  ],
  "removed": [],
  "gate": [],
- "bytes": 2233373
+ "bytes": 2234297
 }

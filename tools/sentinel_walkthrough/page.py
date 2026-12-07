@@ -953,21 +953,23 @@ def form_tabs(ui: dict) -> list[dict]:
 # The form's tabs, captured from the portal (Template Spec form view) on 2026-12-03 with the fixed form, and one picture per
 # blocking box: the red box shown, Create kept disabled. Sources in shots/ beside this file; the build copies them.
 W = "sentinel-walkthrough-src/"
-FORM_SHOTS = {"Basics": [W + "form-basics.webp"],
+FORM_SHOTS = {"Trust": [W + "form-trust-authors.webp"],
+              "Basics": [W + "form-basics.webp"],
               "Abstract app": [W + "form-app-destination.webp", W + "block-dest-noapp.webp", W + "block-dest-policy-vault.webp"],
               "Data collection": [W + "form-collection.webp", W + "block-dce-region.webp"],
               "Data lake": [W + "block-lake-category.webp"],
               "Vendor tables": [W + "form-vendors-cef.webp", W + "block-family-only.webp"],
               "Playbooks": [W + "form-playbooks.webp", W + "block-automation-role.webp"]}
-FORM_CAPTIONS = {"form-basics.webp": "The form's Basics tab: what to set up, how much to show, and the workspace.",
+FORM_CAPTIONS = {"form-trust-authors.webp": "The prompt the portal shows before the form. Select Yes, I trust the authors to get the guided form; behind it is the plain parameter list you get otherwise.",
+                 "form-basics.webp": "The form's Basics tab: what to set up, how much to show, and the workspace.",
                  "form-app-destination.webp": "The Abstract app tab with Also create the Abstract destinations ticked: vendor account ID, API key storage and the app's client secret.",
                  "block-dest-noapp.webp": "The destinations with Skip chosen for the app: the red box and a field that cannot be filled keep Create disabled.",
                  "block-dest-policy-vault.webp": "The destinations' API key in a vault that uses access policies: the red box keeps Create disabled.",
-                 "form-collection.webp": "The Data collection tab: endpoint and rule. Taken before the Fallback table choice replaced the Store each event once box, which this picture still shows.",
+                 "form-collection.webp": "The Data collection tab with an existing endpoint and rule picked, and the fallback table.",
                  "block-dce-region.webp": "An existing endpoint in another region: Create stays disabled until another endpoint or Create new is chosen.",
                  "block-lake-category.webp": "The lake with every category cleared: Create stays disabled until a category is chosen.",
                  "form-vendors-cef.webp": "The Vendor tables tab with CEF sources selected, its Content hub solution and the family rules.",
-                 "block-family-only.webp": "A vendor that runs only on its family rule, without the family: Create stays disabled.",
+                 "block-family-only.webp": "A vendor that runs on its family rule alone, without the family ticked: Create stays disabled.",
                  "form-playbooks.webp": "The Playbooks tab with the destinations on: the playbooks use the destinations' API key, vendor account ID and environment.",
                  "block-automation-role.webp": "Playbook automation rules without the Microsoft Sentinel Automation Contributor role: Create stays disabled."}
 SHOT_SRC = HERE / "shots"   # captured for this guide
@@ -1090,7 +1092,12 @@ def arm_parts(ctx: Ctx) -> dict[str, Part]:
     # the form
     ui = json.loads((OUT / "files/createUiDefinition.json").read_text())
     fh = ['<p>The button opens the form in the Azure portal. Each tab below lists every field in the order the form shows it. '
-          "Recommended settings shows the fields a first install needs; Show every setting, on Basics, shows the rest.</p>"]
+          "Recommended settings shows the fields a first install needs; Show every setting, on Basics, shows the rest.</p>"
+          "<p><b>Do you trust the authors code?</b> The portal asks this before it shows the form, because the form looks up your "
+          "workspaces, endpoints, rules and vaults to fill its lists. Select <b>Yes, I trust the authors</b> to get the guided form. "
+          "With No, the portal shows a plain list of the template's parameters instead. The lookups only read; nothing is created "
+          "until you select Create on the last tab.</p>"
+          + form_shot(ctx, "Trust")]
     for t in form_tabs(ui):
         rows = []
         for f in t["fields"]:

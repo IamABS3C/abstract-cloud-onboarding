@@ -46,3 +46,5 @@ Subscription 507fb9e4-adf6-4813-aee4-793198e23390 (AliensFault). Scratch groups 
 | 2026-12-07 08:29 | lab subscription | scratch group abs-r7-dcrname-1207 and everything in it, after its proof was recorded | deleted (az group exists: false) |
 | 2026-12-07 10:05 | lab subscription | scratch group abs-r7-whatif2-1207 (workspace abs-r7-wi-ws with Microsoft Sentinel, for the ARM guide's what-if on the final template) | created |
 | 2026-12-07 10:08 | lab subscription | scratch group abs-r7-whatif2-1207 and everything in it, after the what-if was recorded | deleted (az group exists: false) |
+| 2026-12-07 13:52 | lab subscription | scratch group abs-r7-shots-12071352 (eastus): workspace with Microsoft Sentinel, endpoints abstract-dce (eastus) and westus-dce (westus), rule abstract-dcr, for the guide's portal form screenshots; nothing deployed from the form | created |
+| 2026-12-07 14:00 | lab subscription | scratch group abs-r7-shots-12071352 and everything in it, after the portal form shots were taken (nothing was deployed from the form) | deleted (az group exists: false) |
