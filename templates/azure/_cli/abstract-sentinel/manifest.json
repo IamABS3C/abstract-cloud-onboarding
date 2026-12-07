@@ -508,7 +508,7 @@
    "what": "The full template with the choices in your settings: Azure resources, content and playbooks, the same as the portal form.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "30e84199d0edb971b0ba4368738cbb8aa57d3265de17348c7cadb4ed8be4fa38",
+   "sha256": "b1d6c0f1b56a1fcef257582854add85f0958771d3176c913cc584c3d8aeaa491",
    "deployment": "azure-destination-sentinel-solution",
    "inputs": [],
    "own": [
@@ -1062,7 +1062,7 @@
    "what": "The Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule with its transformations, and the vendor, ASIM and lake routes in your settings.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "30e84199d0edb971b0ba4368738cbb8aa57d3265de17348c7cadb4ed8be4fa38",
+   "sha256": "b1d6c0f1b56a1fcef257582854add85f0958771d3176c913cc584c3d8aeaa491",
    "deployment": "abstract-sentinel-intake",
    "inputs": [],
    "own": [
@@ -1581,7 +1581,7 @@
    "what": "The data connector page, the ASim_AbstractEvent parser, analytics rules (installed off), hunting queries, the workbook and the incident-labelling automation rule.",
    "needs": "Contributor on the resource group, and the Data collection item installed.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "30e84199d0edb971b0ba4368738cbb8aa57d3265de17348c7cadb4ed8be4fa38",
+   "sha256": "b1d6c0f1b56a1fcef257582854add85f0958771d3176c913cc584c3d8aeaa491",
    "deployment": "abstract-sentinel-content",
    "inputs": [],
    "own": [
@@ -5029,7 +5029,7 @@
    "what": "Installs the codeless connector that polls the Abstract API into AbstractInsights_CL, AbstractRules_CL, AbstractVolume_CL and AbstractMttx_CL. Microsoft runs the poller, so there is nothing to host. After it installs, open Data connectors, pick Abstract Security (API connector) and add your Abstract vendor account and API key.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/api-connector/azuredeploy.json",
-   "sha256": "c81c772fe19e71d3244c016735febabe1eb41cd0c7726b47e9685bbc4ae20142",
+   "sha256": "35553f0d92e18c70df293d1730c289d354380c15cda10dbccc14d5e3437d3213",
    "deployment": "abstract-piece-api-connector",
    "inputs": [
     "workspace"
@@ -5047,7 +5047,7 @@
     },
     {
      "type": "Microsoft.Insights/dataCollectionRules",
-     "name": "Abstract-Api-DCR"
+     "prefix": "Abstract-Api-DCR"
     }
    ],
    "aliases": [],
@@ -5373,10 +5373,10 @@
    "kind": "template",
    "group": "playbook",
    "label": "Playbook Abstract-Tune-At-Source",
-   "what": "Installs the Logic App Abstract-Tune-At-Source with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. When an incident is closed as a false positive or benign positive, it reads SrcIpAddr from the incident's alert custom details and creates a rule tuning filter in Abstract for that address, or reuses the one it made before. It comments the result and labels the incident. Attached to a rule in Abstract, the filter stops that rule alerting on the address and keeps every other alert. Other classifications do nothing. The automation rule Tune at source on closed Abstract incidents starts it. Its managed identity gets Microsoft Sentinel Responder on the workspace (grantPlaybookRoles). With the Key Vault secret URI of the Abstract API key (a vault in this resource group), the deployment sets the key on its Abstract connection, abstractsecurity-Abstract-Tune-At-Source, and gives the identity Key Vault Secrets User on that secret; abstractApiKey sets a key directly instead. On a rerun the portal form keeps the installed playbook's values when its boxes are empty; called directly, an empty keyVaultSecretUri replaces the one the playbook has.",
+   "what": "Installs the Logic App Abstract-Tune-At-Source with its Microsoft Sentinel and Abstract connections, and the Abstract API connector it needs. When an incident is closed as a false positive or benign positive, it reads SrcIpAddr from the incident's alert custom details and creates a rule tuning filter in Abstract for that address, or reuses the one it made before. It comments the result and labels the incident. Attached to a rule in Abstract, the filter stops that rule alerting on the address and keeps every other alert. Other classifications do nothing. The automation rule Tune at source on closed Abstract incidents starts it, on incidents from the rules whose alerts carry SrcIpAddr (High or Critical event, Repeated auth failures followed by success). Its managed identity gets Microsoft Sentinel Responder on the workspace (grantPlaybookRoles). With the Key Vault secret URI of the Abstract API key (a vault in this resource group), the deployment sets the key on its Abstract connection, abstractsecurity-Abstract-Tune-At-Source, and gives the identity Key Vault Secrets User on that secret; abstractApiKey sets a key directly instead. On a rerun the portal form keeps the installed playbook's values when its boxes are empty; called directly, an empty keyVaultSecretUri replaces the one the playbook has.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group for the role grants.",
    "template": "_pieces/azure-destination-sentinel-solution/playbook-tune/azuredeploy.json",
-   "sha256": "1ca3f4cd18b6e3a769f086316d950b3a1bcfa593a2eb1d122411082a4ab52377",
+   "sha256": "4eb42b9da7d41898c6e6370d3af8a322fa4cbe34886f945471b4539ef9ea94a6",
    "deployment": "abstract-piece-playbook-tune",
    "inputs": [
     "workspace",
@@ -6929,8 +6929,7 @@
         "operator": "Contains",
         "propertyValues": [
          "{{workspaceId}}/providers/Microsoft.SecurityInsights/alertRules/c0543ccb-b53d-5e56-917f-9210def2c413",
-         "{{workspaceId}}/providers/Microsoft.SecurityInsights/alertRules/7918c399-841e-5466-ade1-8dc5ac08a6c5",
-         "{{workspaceId}}/providers/Microsoft.SecurityInsights/alertRules/39247486-937c-5d06-bb48-49211a154781"
+         "{{workspaceId}}/providers/Microsoft.SecurityInsights/alertRules/7918c399-841e-5466-ade1-8dc5ac08a6c5"
         ]
        }
       },

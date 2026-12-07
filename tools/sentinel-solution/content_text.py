@@ -166,7 +166,8 @@ TEMPLATES: dict[str, str] = {
         "it reads SrcIpAddr from the incident's alert custom details and creates a rule tuning filter in Abstract for that address, or reuses "
         "the one it made before. It comments the result and labels the incident. Attached to a rule in Abstract, the filter "
         "stops that rule alerting on the address and keeps every other alert. Other classifications do nothing. The "
-        "automation rule Tune at source on closed Abstract incidents starts it. Its managed identity needs Microsoft "
+        "automation rule Tune at source on closed Abstract incidents starts it, on incidents from the rules whose alerts carry "
+        "SrcIpAddr (High or Critical event, Repeated auth failures followed by success). Its managed identity needs Microsoft "
         "Sentinel Responder on the workspace, and the API key goes on its connection abstractsecurity-Abstract-Tune-At-Source."),
 }
 

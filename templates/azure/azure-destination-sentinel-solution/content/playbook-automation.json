@@ -121,8 +121,7 @@
                 "operator": "Contains",
                 "propertyValues": [
                   "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'c0543ccb-b53d-5e56-917f-9210def2c413')]",
-                  "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '7918c399-841e-5466-ade1-8dc5ac08a6c5')]",
-                  "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '39247486-937c-5d06-bb48-49211a154781')]"
+                  "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '7918c399-841e-5466-ade1-8dc5ac08a6c5')]"
                 ]
               }
             },

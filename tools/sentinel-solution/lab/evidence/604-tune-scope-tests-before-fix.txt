@@ -1,0 +1,36 @@
+F.F                                                                      [100%]
+=================================== FAILURES ===================================
+___________ test_tune_covers_exactly_the_rules_with_a_source_address ___________
+
+    def test_tune_covers_exactly_the_rules_with_a_source_address():
+        with_src = {rid for rid, p in rules().items() if "SrcIpAddr" in (p.get("customDetails") or {})}
+        assert with_src, "no analytics rule maps SrcIpAddr"
+        auto = automation(json.loads((CONTENT / "playbook-automation.json").read_text()))
+>       assert covered(auto[TUNE]) == with_src
+E       AssertionError: assert {'39247486-93...9210def2c413'} == {'7918c399-84...9210def2c413'}
+E         
+E         Extra items in the left set:
+E         '39247486-937c-5d06-bb48-49211a154781'
+E         Use -v to get more diff
+
+tools/sentinel-solution/test_tune_scope_r7.py:41: AssertionError
+___ test_a_hand_run_on_an_incident_without_a_source_address_says_so_plainly ____
+
+    def test_a_hand_run_on_an_incident_without_a_source_address_says_so_plainly():
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parent / "playbooks"))
+        import build_playbooks as bp
+        text = json.dumps(bp.tune_actions())
+        m = re.search(r'"Comment_no_ip".*?"message": "(.*?)"', text)
+        msg = m.group(1)
+        names = [p["displayName"] for p in rules().values() if "SrcIpAddr" in (p.get("customDetails") or {})]
+        for n in names:
+>           assert n in msg, f"the comment does not name {n}"
+E           AssertionError: the comment does not name Abstract Security - High or Critical event
+E           assert 'Abstract Security - High or Critical event' in "<p><b>Abstract Security - Tune at Source</b> ran (incident classified <b>@{outputs('Read_classification')}</b>), but ... alerts again for about two minutes when it started with none; a rule that maps nothing still has nothing to read.</p>"
+
+tools/sentinel-solution/test_tune_scope_r7.py:59: AssertionError
+=========================== short test summary info ============================
+FAILED tools/sentinel-solution/test_tune_scope_r7.py::test_tune_covers_exactly_the_rules_with_a_source_address
+FAILED tools/sentinel-solution/test_tune_scope_r7.py::test_a_hand_run_on_an_incident_without_a_source_address_says_so_plainly
+2 failed, 1 passed in 0.05s

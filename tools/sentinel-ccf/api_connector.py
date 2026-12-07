@@ -37,7 +37,9 @@ DEF_ID = "AbstractSecurityApi"
 CONN_ID = "AbstractSecurityApiConnections"
 SOLUTION_NAME = "Abstract Security API connector"
 TITLE = "Abstract Security (API connector)"
-DCR_NAME = "Abstract-Api-DCR"
+# One rule per workspace (Matt's decision, round 7): a fixed name let a second workspace in the same resource group take
+# the first one's rule over (lab evidence 603). DCR names are at most 64 characters, so the workspace name is cut at 47.
+DCR_NAME = "[concat('Abstract-Api-DCR-', take(parameters('workspace'), 47))]"
 DEST = "abstractSentinelWorkspace"
 DCE_ID = "[variables('dataCollectionEndpointId1')]"
 WS_ID = "[variables('workspaceResourceId')]"

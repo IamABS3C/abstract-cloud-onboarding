@@ -544,6 +544,10 @@ def verdict_actions():
                for k, a in key_gate("ASTRO Verdict", "so no ASTRO verdict was requested for this incident.", body).items()}}
 
 
+# The analytics rules whose alerts carry SrcIpAddr. build_content.py derives the Tune automation rule's scope from the
+# rules themselves; test_tune_scope_r7.py fails when this list and that scope differ.
+SOURCE_ADDRESS_RULES = ["Abstract Security - High or Critical event",
+                        "Abstract Security - Repeated auth failures followed by success"]
 P_AVRO = "security.abs.rules.avro.state."
 # The filter list is read newest first; a page this size covers every filter a tenant is likely to hold.
 FILTER_PAGE = 1000
@@ -613,8 +617,10 @@ def tune_actions():
         "actions": {**prep, **try_catch("Abstract Security - Tune at Source", try_actions, {"Keep_unless_ipv6": ["Succeeded"]})},
         "else": {"actions": {"Comment_no_ip": sentinel_comment(
             "<p><b>Abstract Security - Tune at Source</b> ran (incident classified <b>@{outputs('Read_classification')}</b>), "
-            "but found no <code>SrcIpAddr</code> custom detail to build a precise tuning filter. Map SrcIpAddr on the "
-            "originating analytics rule, or tune in Abstract." + WAITED + "</p>")}}}}
+            "but this incident's alerts carry no source address (no <code>SrcIpAddr</code> custom detail), so no tuning "
+            "filter was created. The rules whose alerts carry one are " + " and ".join(SOURCE_ADDRESS_RULES) + "; the "
+            "automation rule runs this playbook on their incidents alone. For other incidents, tune the rule in "
+            "Abstract." + WAITED + "</p>")}}}}
     gated = key_gate("Tune at Source", "so no tuning filter was created in Abstract for this incident (classified "
                      "<b>@{outputs('Read_classification')}</b>).", has_ip)
     return {

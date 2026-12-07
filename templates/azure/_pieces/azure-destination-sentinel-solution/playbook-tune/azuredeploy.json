@@ -1407,7 +1407,7 @@
                                       "path": "/Incidents/Comment",
                                       "body": {
                                         "incidentArmId": "@triggerBody()?['object']?['id']",
-                                        "message": "<p><b>Abstract Security - Tune at Source</b> ran (incident classified <b>@{outputs('Read_classification')}</b>), but found no <code>SrcIpAddr</code> custom detail to build a precise tuning filter. Map SrcIpAddr on the originating analytics rule, or tune in Abstract. The playbook read the incident's alerts again for about two minutes when it started with none; a rule that maps nothing still has nothing to read.</p>"
+                                        "message": "<p><b>Abstract Security - Tune at Source</b> ran (incident classified <b>@{outputs('Read_classification')}</b>), but this incident's alerts carry no source address (no <code>SrcIpAddr</code> custom detail), so no tuning filter was created. The rules whose alerts carry one are Abstract Security - High or Critical event and Abstract Security - Repeated auth failures followed by success; the automation rule runs this playbook on their incidents alone. For other incidents, tune the rule in Abstract. The playbook read the incident's alerts again for about two minutes when it started with none; a rule that maps nothing still has nothing to read.</p>"
                                       },
                                       "retryPolicy": {
                                         "type": "exponential",

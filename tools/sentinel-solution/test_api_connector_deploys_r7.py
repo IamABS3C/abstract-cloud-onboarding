@@ -15,6 +15,9 @@ REPO = Path(__file__).resolve().parents[2]
 PIECE = REPO / "templates/azure/_pieces/azure-destination-sentinel-solution/api-connector/azuredeploy.json"
 SOLUTION = REPO / "templates/azure/azure-destination-sentinel-solution/azuredeploy.json"
 PULL = REPO / "tools/sentinel-ccf/pull/mainTemplate.json"
+# Matt's decision (round 7): one rule per workspace, so two workspaces in one resource group keep their own. DCR names
+# are at most 64 characters: the prefix is 17, so the workspace name is cut at 47.
+DCR = "[concat('Abstract-Api-DCR-', take(parameters('workspace'), 47))]"
 TABLES = ["AbstractInsights_CL", "AbstractRules_CL", "AbstractVolume_CL", "AbstractMttx_CL"]
 
 
@@ -44,7 +47,7 @@ def test_dcr_and_tables_deploy_at_the_top_level(path):
     names = sorted(t["name"] for t in tables)
     assert names == sorted(f"[concat(parameters('workspace'), '/{t}')]" for t in TABLES), names
     dcrs = top(tpl, "Microsoft.Insights/dataCollectionRules")
-    assert [d["name"] for d in dcrs] == ["Abstract-Api-DCR"]
+    assert [d["name"] for d in dcrs] == [DCR]
     deps = dcrs[0].get("dependsOn", [])
     for t in TABLES:
         assert any(t in d for d in deps), f"the DCR does not wait for {t}: {deps}"
@@ -67,4 +70,4 @@ def test_the_content_hub_copies_stay(path):
           if r["properties"].get("contentKind") == "DataConnector"]
     inner = ct[0]["properties"]["mainTemplate"]["resources"]
     assert sorted(r["name"] for r in inner if r["type"].endswith("/tables")) == sorted(TABLES)
-    assert [r["name"] for r in inner if r["type"] == "Microsoft.Insights/dataCollectionRules"] == ["Abstract-Api-DCR"]
+    assert [r["name"] for r in inner if r["type"] == "Microsoft.Insights/dataCollectionRules"] == [DCR]

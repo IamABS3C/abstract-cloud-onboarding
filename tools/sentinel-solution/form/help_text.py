@@ -707,7 +707,8 @@ HELP: dict[str, dict[str, str]] = {
         "watch": "On, incidents close with no analyst looking. Off, the playbook comments instead.",
     },
     "deployPlaybookAutomationRules": {
-        "does": "Installs two automation rules: one runs Verdict on new incidents, one runs Tune at source on closed ones.",
+        "does": "Installs two automation rules: one runs Verdict on new incidents, one runs Tune at source on closed "
+                "incidents from the rules that carry a source address.",
         "creates": "They deploy after the playbooks, so a problem with them never stops the playbooks or their keys.",
         "recommend": "Turn it on with the role grant below, so Verdict and Tune at source run on their own.",
         "watch": "Sentinel needs Microsoft Sentinel Automation Contributor here to run them. Without the role or the "

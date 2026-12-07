@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "15722733654711615543"
+      "templateHash": "8904461272310679933"
     }
   },
   "parameters": {
@@ -9327,7 +9327,7 @@
                 "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', 'ffb59bbb-ab7c-5964-8c86-22d7b5df331b')]"
               ],
               "properties": {
-                "description": "Logic App that tunes a noisy source in Abstract. When an incident is closed as a false positive or benign positive, it reads SrcIpAddr from the incident's alert custom details and creates a rule tuning filter in Abstract for that address, or reuses the one it made before. It comments the result and labels the incident. Attached to a rule in Abstract, the filter stops that rule alerting on the address and keeps every other alert. Other classifications do nothing. The automation rule Tune at source on closed Abstract incidents starts it. Its managed identity needs Microsoft Sentinel Responder on the workspace, and the API key goes on its connection abstractsecurity-Abstract-Tune-At-Source.",
+                "description": "Logic App that tunes a noisy source in Abstract. When an incident is closed as a false positive or benign positive, it reads SrcIpAddr from the incident's alert custom details and creates a rule tuning filter in Abstract for that address, or reuses the one it made before. It comments the result and labels the incident. Attached to a rule in Abstract, the filter stops that rule alerting on the address and keeps every other alert. Other classifications do nothing. The automation rule Tune at source on closed Abstract incidents starts it, on incidents from the rules whose alerts carry SrcIpAddr (High or Critical event, Repeated auth failures followed by success). Its managed identity needs Microsoft Sentinel Responder on the workspace, and the API key goes on its connection abstractsecurity-Abstract-Tune-At-Source.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
                   "contentVersion": "4.2.0",
@@ -10064,7 +10064,7 @@
                                               "path": "/Incidents/Comment",
                                               "body": {
                                                 "incidentArmId": "@triggerBody()?['object']?['id']",
-                                                "message": "<p><b>Abstract Security - Tune at Source</b> ran (incident classified <b>@{outputs('Read_classification')}</b>), but found no <code>SrcIpAddr</code> custom detail to build a precise tuning filter. Map SrcIpAddr on the originating analytics rule, or tune in Abstract. The playbook read the incident's alerts again for about two minutes when it started with none; a rule that maps nothing still has nothing to read.</p>"
+                                                "message": "<p><b>Abstract Security - Tune at Source</b> ran (incident classified <b>@{outputs('Read_classification')}</b>), but this incident's alerts carry no source address (no <code>SrcIpAddr</code> custom detail), so no tuning filter was created. The rules whose alerts carry one are Abstract Security - High or Critical event and Abstract Security - Repeated auth failures followed by success; the automation rule runs this playbook on their incidents alone. For other incidents, tune the rule in Abstract. The playbook read the incident's alerts again for about two minutes when it started with none; a rule that maps nothing still has nothing to read.</p>"
                                               },
                                               "retryPolicy": {
                                                 "type": "exponential",
@@ -14849,7 +14849,7 @@
                                               "path": "/Incidents/Comment",
                                               "body": {
                                                 "incidentArmId": "@triggerBody()?['object']?['id']",
-                                                "message": "<p><b>Abstract Security - Tune at Source</b> ran (incident classified <b>@{outputs('Read_classification')}</b>), but found no <code>SrcIpAddr</code> custom detail to build a precise tuning filter. Map SrcIpAddr on the originating analytics rule, or tune in Abstract. The playbook read the incident's alerts again for about two minutes when it started with none; a rule that maps nothing still has nothing to read.</p>"
+                                                "message": "<p><b>Abstract Security - Tune at Source</b> ran (incident classified <b>@{outputs('Read_classification')}</b>), but this incident's alerts carry no source address (no <code>SrcIpAddr</code> custom detail), so no tuning filter was created. The rules whose alerts carry one are Abstract Security - High or Critical event and Abstract Security - Repeated auth failures followed by success; the automation rule runs this playbook on their incidents alone. For other incidents, tune the rule in Abstract. The playbook read the incident's alerts again for about two minutes when it started with none; a rule that maps nothing still has nothing to read.</p>"
                                               },
                                               "retryPolicy": {
                                                 "type": "exponential",
@@ -15186,8 +15186,7 @@
                         "operator": "Contains",
                         "propertyValues": [
                           "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'c0543ccb-b53d-5e56-917f-9210def2c413')]",
-                          "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '7918c399-841e-5466-ade1-8dc5ac08a6c5')]",
-                          "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '39247486-937c-5d06-bb48-49211a154781')]"
+                          "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '7918c399-841e-5466-ade1-8dc5ac08a6c5')]"
                         ]
                       }
                     },
@@ -16699,7 +16698,7 @@
                               }
                             },
                             {
-                              "name": "Abstract-Api-DCR",
+                              "name": "[concat('Abstract-Api-DCR-', take(parameters('workspace'), 47))]",
                               "apiVersion": "2022-06-01",
                               "type": "Microsoft.Insights/dataCollectionRules",
                               "location": "[parameters('workspace-location')]",
@@ -16962,7 +16961,7 @@
                                     "destinations": [
                                       "abstractSentinelWorkspace"
                                     ],
-                                    "transformKql": "source\n| where todatetime(updated_at) > now() - 15m\n| extend _sev = tolower(tostring(severity))\n| project TimeGenerated = todatetime(updated_at), EventStartTime = todatetime(created_at), EventEndTime = todatetime(updated_at),\n  EventCount = toint(1), EventType = 'Alert', EventSubType = 'Threat', EventResult = 'NA', EventSchemaVersion = '0.1',\n  EventProduct = 'Abstract Security', EventVendor = 'Abstract Security', EventOriginalUid = tostring(nanoid),\n  EventOriginalType = tostring(created_by_entity_type), EventOriginalSeverity = tostring(severity),\n  EventSeverity = case(_sev in ('critical', 'high'), 'High', _sev == 'medium', 'Medium', _sev == 'low', 'Low', 'Informational'),\n  EventMessage = tostring(summary), AlertId = tostring(nanoid), AlertName = tostring(['title']), AlertDescription = tostring(summary),\n  AlertOriginalStatus = tostring(status),\n  AlertStatus = case(tolower(tostring(status)) == 'open', 'New', tolower(tostring(status)) in ('closed', 'resolved'), 'Closed', 'In Progress'),\n  AlertVerdict = tostring(verdict), AttackTechniques = tostring(mitre_attack_techniques),\n  DetectionMethod = tostring(created_by_entity_type), RuleName = tostring(created_by_entity_id),\n  AdditionalFields = bag_pack('AbstractEventId', tostring(nanoid), 'AbstractInsightId', tostring(nanoid), 'categories', categories, 'count_events', count_events, 'resolution', resolution, 'priority_score', priority_score, 'tags', tags)",
+                                    "transformKql": "source\n| where todatetime(updated_at) > now() - 20m\n| extend _sev = tolower(tostring(severity))\n| project TimeGenerated = todatetime(updated_at), EventStartTime = todatetime(created_at), EventEndTime = todatetime(updated_at),\n  EventCount = toint(1), EventType = 'Alert', EventSubType = 'Threat', EventResult = 'NA', EventSchemaVersion = '0.1',\n  EventProduct = 'Abstract Security', EventVendor = 'Abstract Security', EventOriginalUid = tostring(nanoid),\n  EventOriginalType = tostring(created_by_entity_type), EventOriginalSeverity = tostring(severity),\n  EventSeverity = case(_sev in ('critical', 'high'), 'High', _sev == 'medium', 'Medium', _sev == 'low', 'Low', 'Informational'),\n  EventMessage = tostring(summary), AlertId = tostring(nanoid), AlertName = tostring(['title']), AlertDescription = tostring(summary),\n  AlertOriginalStatus = tostring(status),\n  AlertStatus = case(tolower(tostring(status)) == 'open', 'New', tolower(tostring(status)) in ('closed', 'resolved'), 'Closed', 'In Progress'),\n  AlertVerdict = tostring(verdict), AttackTechniques = tostring(mitre_attack_techniques),\n  DetectionMethod = tostring(created_by_entity_type), RuleName = tostring(created_by_entity_id),\n  AdditionalFields = bag_pack('AbstractEventId', tostring(nanoid), 'AbstractInsightId', tostring(nanoid), 'categories', categories, 'count_events', count_events, 'resolution', resolution, 'priority_score', priority_score, 'tags', tags)",
                                     "outputStream": "Microsoft-ASimAlertEventLogs"
                                   },
                                   {
@@ -17610,7 +17609,7 @@
                       }
                     },
                     {
-                      "name": "Abstract-Api-DCR",
+                      "name": "[concat('Abstract-Api-DCR-', take(parameters('workspace'), 47))]",
                       "apiVersion": "2022-06-01",
                       "type": "Microsoft.Insights/dataCollectionRules",
                       "location": "[parameters('workspace-location')]",
@@ -17872,7 +17871,7 @@
                             "destinations": [
                               "abstractSentinelWorkspace"
                             ],
-                            "transformKql": "source\n| where todatetime(updated_at) > now() - 15m\n| extend _sev = tolower(tostring(severity))\n| project TimeGenerated = todatetime(updated_at), EventStartTime = todatetime(created_at), EventEndTime = todatetime(updated_at),\n  EventCount = toint(1), EventType = 'Alert', EventSubType = 'Threat', EventResult = 'NA', EventSchemaVersion = '0.1',\n  EventProduct = 'Abstract Security', EventVendor = 'Abstract Security', EventOriginalUid = tostring(nanoid),\n  EventOriginalType = tostring(created_by_entity_type), EventOriginalSeverity = tostring(severity),\n  EventSeverity = case(_sev in ('critical', 'high'), 'High', _sev == 'medium', 'Medium', _sev == 'low', 'Low', 'Informational'),\n  EventMessage = tostring(summary), AlertId = tostring(nanoid), AlertName = tostring(['title']), AlertDescription = tostring(summary),\n  AlertOriginalStatus = tostring(status),\n  AlertStatus = case(tolower(tostring(status)) == 'open', 'New', tolower(tostring(status)) in ('closed', 'resolved'), 'Closed', 'In Progress'),\n  AlertVerdict = tostring(verdict), AttackTechniques = tostring(mitre_attack_techniques),\n  DetectionMethod = tostring(created_by_entity_type), RuleName = tostring(created_by_entity_id),\n  AdditionalFields = bag_pack('AbstractEventId', tostring(nanoid), 'AbstractInsightId', tostring(nanoid), 'categories', categories, 'count_events', count_events, 'resolution', resolution, 'priority_score', priority_score, 'tags', tags)",
+                            "transformKql": "source\n| where todatetime(updated_at) > now() - 20m\n| extend _sev = tolower(tostring(severity))\n| project TimeGenerated = todatetime(updated_at), EventStartTime = todatetime(created_at), EventEndTime = todatetime(updated_at),\n  EventCount = toint(1), EventType = 'Alert', EventSubType = 'Threat', EventResult = 'NA', EventSchemaVersion = '0.1',\n  EventProduct = 'Abstract Security', EventVendor = 'Abstract Security', EventOriginalUid = tostring(nanoid),\n  EventOriginalType = tostring(created_by_entity_type), EventOriginalSeverity = tostring(severity),\n  EventSeverity = case(_sev in ('critical', 'high'), 'High', _sev == 'medium', 'Medium', _sev == 'low', 'Low', 'Informational'),\n  EventMessage = tostring(summary), AlertId = tostring(nanoid), AlertName = tostring(['title']), AlertDescription = tostring(summary),\n  AlertOriginalStatus = tostring(status),\n  AlertStatus = case(tolower(tostring(status)) == 'open', 'New', tolower(tostring(status)) in ('closed', 'resolved'), 'Closed', 'In Progress'),\n  AlertVerdict = tostring(verdict), AttackTechniques = tostring(mitre_attack_techniques),\n  DetectionMethod = tostring(created_by_entity_type), RuleName = tostring(created_by_entity_id),\n  AdditionalFields = bag_pack('AbstractEventId', tostring(nanoid), 'AbstractInsightId', tostring(nanoid), 'categories', categories, 'count_events', count_events, 'resolution', resolution, 'priority_score', priority_score, 'tags', tags)",
                             "outputStream": "Microsoft-ASimAlertEventLogs"
                           },
                           {
@@ -18813,8 +18812,7 @@
                         "operator": "Contains",
                         "propertyValues": [
                           "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'c0543ccb-b53d-5e56-917f-9210def2c413')]",
-                          "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '7918c399-841e-5466-ade1-8dc5ac08a6c5')]",
-                          "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '39247486-937c-5d06-bb48-49211a154781')]"
+                          "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '7918c399-841e-5466-ade1-8dc5ac08a6c5')]"
                         ]
                       }
                     },

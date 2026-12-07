@@ -83,6 +83,23 @@ RULE_VARS = {"c0543ccb-b53d-5e56-917f-9210def2c413": "ruleHighOrCritical", "7918
 RULE_KEYS = {"c0543ccb-b53d-5e56-917f-9210def2c413": "high-or-critical", "7918c399-841e-5466-ade1-8dc5ac08a6c5": "repeated-auth-failures",
              FINDING_RULE_ID: "finding"}
 PLAYBOOK_AUTOMATION = {"e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80", "f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091"}
+TUNE_AUTOMATION_ID = "f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091"
+FINDING_DETAILS = {"AbstractInsightId": "AbstractInsightId", "RuleName": "RuleName", "AttackTechniques": "AttackTechniques"}
+
+
+def rule_ids_with_source_address(res):
+    """The analytics rules whose alerts carry SrcIpAddr, the one input Tune at Source builds a filter from (round 7,
+    Round 6's evidence 585: the Finding rule maps DvcIpAddr and no SrcIpAddr, so Tune could never tune its incidents)."""
+    ids = []
+    for r in res:
+        if r["type"].endswith("alertRules"):
+            cid = r["name"].split("/")[-1].rstrip("')]")
+            details = {**r["properties"].get("customDetails", {}), **RULE_DETAILS.get(cid, {})}
+            if "SrcIpAddr" in details:
+                ids.append(cid)
+    if "SrcIpAddr" in FINDING_DETAILS:
+        ids.append(FINDING_RULE_ID)
+    return ids
 # Each automation rule's place after automationRuleOrder: label, then Verdict, then Tune at source.
 AUTOMATION_ORDER_OFFSET = {"d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f": 0, "e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80": 1,
                            "f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091": 2}
@@ -547,13 +564,18 @@ def build():
                 live["dependsOn"] = live.get("dependsOn", []) + [
                     f"[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), "
                     f"'Microsoft.SecurityInsights', '{rid}')]" for rid in RULE_QUERIES]
-            # Incidents from the finding rule are Abstract incidents too.
+            # Incidents from the finding rule are Abstract incidents too. Tune at source covers only the rules whose alerts
+            # carry a source address, read from the rules themselves so the list cannot drift.
+            def rule_ref(rid):
+                return ("[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), "
+                        f"'Microsoft.SecurityInsights', '{rid}')]")
             for cond in live["properties"].get("triggeringLogic", {}).get("conditions", []):
                 cp = cond.get("conditionProperties", {})
                 if cp.get("propertyName") == "IncidentRelatedAnalyticRuleIds":
-                    cp["propertyValues"] = cp["propertyValues"] + [
-                        "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), "
-                        f"'Microsoft.SecurityInsights', '{FINDING_RULE_ID}')]"]
+                    if cid == TUNE_AUTOMATION_ID:
+                        cp["propertyValues"] = [rule_ref(rid) for rid in rule_ids_with_source_address(res)]
+                    else:
+                        cp["propertyValues"] = cp["propertyValues"] + [rule_ref(FINDING_RULE_ID)]
             live["properties"]["triggeringLogic"]["isEnabled"] = "[parameters('enableAutomationRules')]"
             target = PLAYBOOK_AUTOMATION_RES if cid in PLAYBOOK_AUTOMATION else out_res
             target.append(live)
@@ -604,7 +626,7 @@ def build():
                "query": native_expr("ruleFinding"), "tactics": [],
                "alertDetailsOverride": {"alertDisplayNameFormat": "Abstract finding: {{AlertName}}",
                                         "alertDescriptionFormat": "{{AlertDescription}}", "alertSeverityColumnName": "EventSeverity"},
-               "customDetails": {"AbstractInsightId": "AbstractInsightId", "RuleName": "RuleName", "AttackTechniques": "AttackTechniques"},
+               "customDetails": dict(FINDING_DETAILS),
                "entityMappings": [{"entityType": "Account", "fieldMappings": [{"identifier": "Name", "columnName": "Username"}]},
                                   {"entityType": "Host", "fieldMappings": [{"identifier": "HostName", "columnName": "DvcHostname"}]},
                                   {"entityType": "IP", "fieldMappings": [{"identifier": "Address", "columnName": "DvcIpAddr"}]}]})

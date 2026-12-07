@@ -129,7 +129,9 @@ OWN = {
                       {"type": "Microsoft.SecurityInsights/dataConnectorDefinitions"}, {"type": "Microsoft.SecurityInsights/contentTemplates"},
                       # The poller's own DCR (round 7 piece 952b9293). Not the workspace DCE, which every codeless connector on the
                       # workspace shares, and not the four tables: a table goes only by the typed drop (Remove-AbsTables).
-                      {"type": "Microsoft.Insights/dataCollectionRules", "name": "Abstract-Api-DCR"}],
+                      # Named per workspace since round 7 (Abstract-Api-DCR-<first 47 characters of the workspace name>);
+                      # the prefix also matches a rule an earlier version made under the fixed name Abstract-Api-DCR.
+                      {"type": "Microsoft.Insights/dataCollectionRules", "prefix": "Abstract-Api-DCR"}],
     "playbook-connector": [{"type": "Microsoft.SecurityInsights/metadata", "prefix": "LogicAppsCustomConnector-"},
                            {"type": "Microsoft.Web/customApis"}],
     "hub": [{"type": "Microsoft.Resources/deploymentScripts"}, {"type": "Microsoft.Authorization/roleAssignments"},

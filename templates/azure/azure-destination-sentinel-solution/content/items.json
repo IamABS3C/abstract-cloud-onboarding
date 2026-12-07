@@ -888,13 +888,13 @@
   ],
   "dataCollectionRules": [
    {
-    "name": "Abstract-Api-DCR",
+    "name": "[concat('Abstract-Api-DCR-', take(parameters('workspace'), 47))]",
     "input": "the API connector's poller",
     "switch": "the api-connector piece",
     "flows": "one per Abstract API table",
     "leftover": {
      "type": "Microsoft.Insights/dataCollectionRules",
-     "name": "Abstract-Api-DCR"
+     "name": "[concat('Abstract-Api-DCR-', take(parameters('workspace'), 47))]"
     }
    },
    {
