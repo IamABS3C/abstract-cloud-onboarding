@@ -158,7 +158,7 @@ def build() -> dict:
                             "switch": "lakeTableName and lakeCategories", "leftover": "never deleted by a rerun"})
     items["tables"].append({"name": "DCRLogErrors", "plan": "Microsoft's", "createdBy": "Azure Monitor", "switch": "enableDcrErrorLogs",
                             "leftover": "the diagnostic setting abstract-dcr-errors on each rule"})
-    # The API connector is a piece of its own (not in the solution template); it is listed so every installable item is here.
+    # The API connector: the solution installs it with deployApiConnector, and it is a piece of its own.
     api = json.loads((PIECES / "api-connector" / "azuredeploy.json").read_text())
     api_piece = next(x for x in json.loads((PIECES / "catalog.json").read_text())["pieces"] if x["id"] == "api-connector")
     api_inner = []
@@ -170,18 +170,20 @@ def build() -> dict:
     _walk(api["resources"])
     api_vars = api["resources"][0]["properties"]["template"]["variables"]
     items["dataConnectors"].append({"name": "Abstract Security (API connector)", "what": first_sentences(api_piece["what"], 2),
-                                    "switch": "the api-connector piece (abstract-sentinel --items api-connector); not in the solution template",
+                                    "switch": "deployApiConnector, or the api-connector piece (abstract-sentinel --items api-connector)",
                                     "leftover": {"type": "Microsoft.SecurityInsights/dataConnectorDefinitions",
                                                  "name": api_vars["_dataConnectorContentIdConnectorDefinition1"]}})
     for r in api_inner:
-        if r["type"] == "Microsoft.OperationalInsights/workspaces/tables":
-            items["tables"].append({"name": r["name"], "plan": "Analytics", "createdBy": "the api-connector piece",
-                                    "switch": "the api-connector piece", "stream": "Custom-" + r["name"],
+        # Each table is there twice, deployed and in the Content hub copy; the copy has the plain name.
+        if r["type"] == "Microsoft.OperationalInsights/workspaces/tables" and not r["name"].startswith("["):
+            items["tables"].append({"name": r["name"], "plan": "Analytics", "createdBy": "the template or the api-connector piece",
+                                    "switch": "deployApiConnector, or the api-connector piece", "stream": "Custom-" + r["name"],
                                     "leftover": "never deleted by a rerun"})
     api_dcr = next(r["name"] for r in api_inner if r["type"] == "Microsoft.Insights/dataCollectionRules")
     items["dataCollectionRules"] = [
         {"name": "Abstract-Api-DCR-<workspace name, first 47 characters>", "input": "the API connector's poller",
-         "switch": "the api-connector piece", "flows": "one per Abstract API table",
+         "switch": "deployApiConnector, or the api-connector piece",
+         "flows": "one per Abstract API table, and one to ASimAlertEventLogs",
          "leftover": {"type": "Microsoft.Insights/dataCollectionRules", "name": api_dcr},
          # Lab evidence 605: an install over an earlier version leaves that version's rule in place.
          "earlierVersion": ("An install from before round 7 made the rule Abstract-Api-DCR, one per resource group. A new install "

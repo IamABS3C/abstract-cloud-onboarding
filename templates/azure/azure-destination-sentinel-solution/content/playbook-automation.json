@@ -26,9 +26,7 @@
       "maxValue": 998
     }
   },
-  "variables": {
-    "solutionId": "abstractsecurity.abstract-security-sentinel"
-  },
+  "variables": {},
   "resources": [
     {
       "type": "Microsoft.OperationalInsights/workspaces/providers/automationRules",

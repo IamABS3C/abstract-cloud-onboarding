@@ -780,7 +780,7 @@ def playbook_automation_template():
             "enableAutomationRules": {"type": "bool", "defaultValue": False},
             "automationRuleOrder": {"type": "int", "defaultValue": AUTOMATION_ORDER_DEFAULT, "minValue": 1, "maxValue": 998},
         },
-        "variables": {"solutionId": SOLUTION_ID},
+        "variables": {},
         "resources": copy.deepcopy(PLAYBOOK_AUTOMATION_RES),
     }
     return json.dumps(template, indent=2) + "\n"

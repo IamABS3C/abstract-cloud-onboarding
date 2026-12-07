@@ -8,7 +8,7 @@
   "automationRules": 3,
   "parser": 1,
   "dataConnectors": 2,
-  "tables": 44,
+  "tables": 40,
   "dataCollectionRules": 3,
   "helperIdentities": 3
  },
@@ -527,7 +527,7 @@
    {
     "name": "Abstract Security (API connector)",
     "what": "Installs the codeless connector that polls the Abstract API into AbstractInsights_CL, AbstractRules_CL, AbstractVolume_CL and AbstractMttx_CL. Microsoft runs the poller, so there is nothing to host.",
-    "switch": "the api-connector piece (abstract-sentinel --items api-connector); not in the solution template",
+    "switch": "deployApiConnector, or the api-connector piece (abstract-sentinel --items api-connector)",
     "leftover": {
      "type": "Microsoft.SecurityInsights/dataConnectorDefinitions",
      "name": "AbstractSecurityApi"
@@ -824,65 +824,33 @@
    {
     "name": "AbstractInsights_CL",
     "plan": "Analytics",
-    "createdBy": "the api-connector piece",
-    "switch": "the api-connector piece",
+    "createdBy": "the template or the api-connector piece",
+    "switch": "deployApiConnector, or the api-connector piece",
     "stream": "Custom-AbstractInsights_CL",
     "leftover": "never deleted by a rerun"
    },
    {
     "name": "AbstractRules_CL",
     "plan": "Analytics",
-    "createdBy": "the api-connector piece",
-    "switch": "the api-connector piece",
+    "createdBy": "the template or the api-connector piece",
+    "switch": "deployApiConnector, or the api-connector piece",
     "stream": "Custom-AbstractRules_CL",
     "leftover": "never deleted by a rerun"
    },
    {
     "name": "AbstractVolume_CL",
     "plan": "Analytics",
-    "createdBy": "the api-connector piece",
-    "switch": "the api-connector piece",
+    "createdBy": "the template or the api-connector piece",
+    "switch": "deployApiConnector, or the api-connector piece",
     "stream": "Custom-AbstractVolume_CL",
     "leftover": "never deleted by a rerun"
    },
    {
     "name": "AbstractMttx_CL",
     "plan": "Analytics",
-    "createdBy": "the api-connector piece",
-    "switch": "the api-connector piece",
+    "createdBy": "the template or the api-connector piece",
+    "switch": "deployApiConnector, or the api-connector piece",
     "stream": "Custom-AbstractMttx_CL",
-    "leftover": "never deleted by a rerun"
-   },
-   {
-    "name": "[concat(parameters('workspace'), '/AbstractInsights_CL')]",
-    "plan": "Analytics",
-    "createdBy": "the api-connector piece",
-    "switch": "the api-connector piece",
-    "stream": "Custom-[concat(parameters('workspace'), '/AbstractInsights_CL')]",
-    "leftover": "never deleted by a rerun"
-   },
-   {
-    "name": "[concat(parameters('workspace'), '/AbstractRules_CL')]",
-    "plan": "Analytics",
-    "createdBy": "the api-connector piece",
-    "switch": "the api-connector piece",
-    "stream": "Custom-[concat(parameters('workspace'), '/AbstractRules_CL')]",
-    "leftover": "never deleted by a rerun"
-   },
-   {
-    "name": "[concat(parameters('workspace'), '/AbstractVolume_CL')]",
-    "plan": "Analytics",
-    "createdBy": "the api-connector piece",
-    "switch": "the api-connector piece",
-    "stream": "Custom-[concat(parameters('workspace'), '/AbstractVolume_CL')]",
-    "leftover": "never deleted by a rerun"
-   },
-   {
-    "name": "[concat(parameters('workspace'), '/AbstractMttx_CL')]",
-    "plan": "Analytics",
-    "createdBy": "the api-connector piece",
-    "switch": "the api-connector piece",
-    "stream": "Custom-[concat(parameters('workspace'), '/AbstractMttx_CL')]",
     "leftover": "never deleted by a rerun"
    }
   ],
@@ -890,8 +858,8 @@
    {
     "name": "Abstract-Api-DCR-<workspace name, first 47 characters>",
     "input": "the API connector's poller",
-    "switch": "the api-connector piece",
-    "flows": "one per Abstract API table",
+    "switch": "deployApiConnector, or the api-connector piece",
+    "flows": "one per Abstract API table, and one to ASimAlertEventLogs",
     "leftover": {
      "type": "Microsoft.Insights/dataCollectionRules",
      "name": "[concat('Abstract-Api-DCR-', take(parameters('workspace'), 47))]"

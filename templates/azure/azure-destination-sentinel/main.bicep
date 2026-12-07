@@ -289,7 +289,7 @@ var fallbackFlows = effectiveFallback == 'off' ? [] : [
     destinations: [
       logAnalyticsDestinationName
     ]
-    transformKql: catchAllTransformKql
+    transformKql: checkedCatchAllTransformKql
     outputStream: streamName
   }
 ]

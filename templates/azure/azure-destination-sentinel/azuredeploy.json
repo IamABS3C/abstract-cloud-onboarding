@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "11995656716684269290"
+      "templateHash": "6847084397786783196"
     }
   },
   "parameters": {
@@ -1094,7 +1094,7 @@
     "lakeTransformKql": "[format('source\n{0}\n| where _lake\n| project-away {1}\n{2}', join(variables('selectionParts'), '\n'), join(variables('selectionColumns'), ', '), variables('transformBody'))]",
     "lakeStreamName": "[format('Custom-{0}', parameters('lakeTableName'))]",
     "lakeFlows": "[if(variables('lakeEnabled'), createArray(createObject('streams', createArray(variables('streamName')), 'destinations', createArray(variables('logAnalyticsDestinationName')), 'transformKql', if(greater(length(variables('lakeTransformKql')), variables('transformLimit')), fail(format('The lake table''s transformation would be {0} characters; Azure allows {1}. Use fewer lakeCategories.', length(variables('lakeTransformKql')), variables('transformLimit'))), variables('lakeTransformKql')), 'outputStream', variables('lakeStreamName'))), createArray())]",
-    "fallbackFlows": "[if(equals(variables('effectiveFallback'), 'off'), createArray(), createArray(createObject('streams', createArray(variables('streamName')), 'destinations', createArray(variables('logAnalyticsDestinationName')), 'transformKql', variables('catchAllTransformKql'), 'outputStream', variables('streamName'))))]",
+    "fallbackFlows": "[if(equals(variables('effectiveFallback'), 'off'), createArray(), createArray(createObject('streams', createArray(variables('streamName')), 'destinations', createArray(variables('logAnalyticsDestinationName')), 'transformKql', variables('checkedCatchAllTransformKql'), 'outputStream', variables('streamName'))))]",
     "allDataFlows": "[concat(variables('fallbackFlows'), variables('asimFlows'), variables('lakeFlows'), variables('extraFlows'))]",
     "checkedDataFlows": "[if(empty(variables('allDataFlows')), fail('fallbackTable off leaves this Data Collection Rule with no dataflow, so nothing would be stored. Turn on ASIM schemas, a lake table or a vendor table, or use whenNeeded.'), variables('allDataFlows'))]",
     "streamName": "[format('Custom-{0}', parameters('customTableName'))]",

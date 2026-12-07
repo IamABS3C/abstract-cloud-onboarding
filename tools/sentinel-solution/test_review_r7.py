@@ -277,3 +277,35 @@ def test_every_text_box_has_a_regex():
             elif isinstance(n, list):
                 stack.extend(n)
     assert not bad, bad
+
+
+def _scopes(node, path=""):
+    """Every template scope: the file itself and each nested deployment's own template."""
+    if isinstance(node, dict):
+        if isinstance(node.get("resources"), (list, dict)) and "$schema" in node:
+            yield path, node
+        for k, v in node.items():
+            yield from _scopes(v, f"{path}/{node.get('name', k) if k == 'properties' else k}")
+    elif isinstance(node, list):
+        for v in node:
+            yield from _scopes(v, path)
+
+
+def test_every_variable_is_referenced():
+    """arm-ttk "Variables Must Be Referenced". The main merge left the size guard checkedCatchAllTransformKql defined and
+    read by nothing, so an oversized transformation reached Azure instead of being refused with words."""
+    bad = []
+    docs = [(n, t) for n, t, _ in _forms_and_templates()]
+    docs.append(("azure-destination-sentinel", json.loads((REPO / "templates/azure/azure-destination-sentinel/azuredeploy.json").read_text())))
+    for name, doc in docs:
+        for path, t in _scopes(doc):
+            body = json.dumps(t)
+            bad += [f"{name}{path}:{v}" for v in t.get("variables", {}) if v != "copy" and f"variables('{v}')" not in body]
+    assert not bad, bad
+
+
+def test_the_fallback_dataflow_goes_through_the_size_guard():
+    t = json.loads((REPO / "templates/azure/azure-destination-sentinel/azuredeploy.json").read_text())
+    assert "transformLimit" in t["variables"]["checkedCatchAllTransformKql"] and "fail(" in t["variables"]["checkedCatchAllTransformKql"]
+    flows = json.dumps(t["variables"]["fallbackFlows"])
+    assert "variables('checkedCatchAllTransformKql')" in flows and "variables('catchAllTransformKql')" not in flows

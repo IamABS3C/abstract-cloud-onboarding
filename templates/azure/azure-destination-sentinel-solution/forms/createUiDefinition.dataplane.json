@@ -2594,7 +2594,7 @@
                 "type": "Microsoft.Common.TextBlock",
                 "visible": true,
                 "options": {
-                  "text": "Created by this deployment when selected: <lakeTableName>, for example AbstractLake_CL, AbstractEventLogs_CL, CiscoUmbrellaCloudFirewall_CL, CiscoUmbrellaDNS_CL, CiscoUmbrellaWebTraffic_CL, CrowdStrikeHostsV2_CL, OktaV2_CL."
+                  "text": "Created by this deployment when selected: <lakeTableName>, for example AbstractLake_CL, AbstractEventLogs_CL, AbstractInsights_CL, AbstractMttx_CL, AbstractRules_CL, AbstractVolume_CL, CiscoUmbrellaCloudFirewall_CL, CiscoUmbrellaDNS_CL, CiscoUmbrellaWebTraffic_CL, CrowdStrikeHostsV2_CL, OktaV2_CL."
                 }
               },
               {

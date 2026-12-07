@@ -222,6 +222,46 @@ variable "deployPlaybookAutomationRules" {
   description = "Install the automation rules Run ASTRO Verdict and Tune at source, which run two of the playbooks (on or off as enableAutomationRules says). Needs deployPlaybooks, and Microsoft Sentinel Automation Contributor on this resource group granted to Azure Security Insights (app id 98785600-1bb7-4fb9-b9fa-19afe2c8a360) about 10 minutes before the deployment; without it the deployment fails with \"Missing required permissions for Microsoft Sentinel on the playbook resource\". Find the grant: Resource groups > this group > Access control (IAM) > Role assignments. Default: false. Example: true."
 }
 
+variable "deployApiConnector" {
+  type        = bool
+  default     = true
+  description = "Installs the Abstract Security (API connector) data connector into Content hub: its connector page and its content templates. It also creates what the connector writes through: the tables AbstractInsights_CL, AbstractRules_CL, AbstractVolume_CL and AbstractMttx_CL, the Data Collection Rule Abstract-Api-DCR-<workspace> and a Data Collection Endpoint named after the workspace. It creates no poller, so the tables stay empty until someone opens the connector under Data connectors and selects Connect with an Abstract API key. Microsoft then polls Abstract for insights, rules, volume and response times. Keep it on, so the connector is ready when you want that data. Turning it off later does not remove it. The default is true."
+}
+
+variable "grantSentinelAutomationRole" {
+  type        = bool
+  default     = false
+  description = "Grants Microsoft Sentinel Automation Contributor on this resource group to Azure Security Insights, the Microsoft Sentinel service principal (app 98785600-1bb7-4fb9-b9fa-19afe2c8a360). Sentinel needs this role to run a playbook from an automation rule, ours or your own. It creates one role assignment with a fixed name, so a rerun updates it rather than adding another. It needs sentinelAutomationPrincipalId and an account with Owner or User Access Administrator on this resource group. We recommend it when you have that right, because the automation rules cannot start the playbooks without it. If the role is already assigned by another assignment, the deployment stops with RoleAssignmentExists, so leave it off then. The default is false."
+}
+
+variable "sentinelAutomationPrincipalId" {
+  type        = string
+  default     = ""
+  description = "Takes the object ID of Azure Security Insights in your tenant, for grantSentinelAutomationRole. It is the service principal of app 98785600-1bb7-4fb9-b9fa-19afe2c8a360, and its object ID differs in every tenant. The portal form looks it up for you. From a shell, run az ad sp show --id 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --query id -o tsv. A wrong ID grants the role to the wrong identity, or fails the deployment. The default is empty."
+}
+
+variable "automationRuleOrder" {
+  type        = number
+  default     = 900
+  description = "Sets the run order of this solution's automation rules, 1 to 998: the label rule takes this number, Run ASTRO Verdict the next and Tune at source the one after. Microsoft Sentinel runs lower numbers before higher ones and does not stop two rules sharing a number, which then run in random order. Keep the default, 900, so your own automation rules run before ours. Pick a number above your highest rule if you already use numbers past 900. A rerun sets the order again. The default is 900."
+  validation {
+    condition     = var.automationRuleOrder >= 1 && var.automationRuleOrder <= 998
+    error_message = "automationRuleOrder must be 1 to 998."
+  }
+}
+
+variable "keepAbstractConnections" {
+  type        = bool
+  default     = false
+  description = "Leaves each playbook's existing Abstract connection, and the API key on it, as it is. Use it on a rerun with keyVaultMode None, when the key was set on the connections by hand, so the rerun does not write the connections again without a key. To keep some of them and not others, use keepAbstractConnectionsFor, which the portal form fills in. With keyVaultMode Create or Existing it is ignored: the deployment writes the key from Key Vault. On a new install, keep it off, because the playbooks need the connections created. The default is false."
+}
+
+variable "keepAbstractConnectionsFor" {
+  type        = list(string)
+  default     = []
+  description = "Names the playbooks whose existing Abstract connection, and the API key on it, is left as it is: any of Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source. The portal form fills it with the connections it finds, one by one, so a playbook installed earlier keeps its key and one installed now gets a connection. With keyVaultMode Create or Existing it is ignored, because the deployment writes the key from Key Vault. The default is none."
+}
+
 variable "abstractBaseUrl" {
   type        = string
   default     = "https://api.abstractsecurity.app"

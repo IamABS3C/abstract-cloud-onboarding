@@ -590,8 +590,8 @@ HELP: dict[str, dict] = {
         example="2", advanced=True),
     "deployApiConnector": H(
         label="Abstract API connector",
-        help="Installs the Abstract Security (API connector) data connector page and its content templates. No table, "
-             "rule or poller is created until someone opens the connector and selects Connect with an Abstract API key. "
+        help="Installs the Abstract Security (API connector) data connector page, with its four tables, "
+             "Data Collection Rule and endpoint. No poller runs until someone opens the connector and selects Connect with an Abstract API key. "
              "Keep it on, so the connector is ready when you want Abstract insights and rule data in Sentinel.",
         find_it="Azure portal > Microsoft Sentinel > Data connectors > Abstract Security (API connector)",
         example=None, advanced=True),
