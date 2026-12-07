@@ -23,7 +23,7 @@ The test used the api-connector piece in this change, deployed over `abs-r8-conn
 - The portal created the rule `Microsoft-Sentinel-Abstract-Api-DCR-f2a90b87-468` (48 characters) and the endpoint `ASI-f2a90b87-468e-4358-8db7-e0acef0a9665`. `f2a90b87-468` is the first 12 characters of the workspace's customer id.
 - The resource group was deleted after the test.
 
-**Not confirmed:** whether the base URL box was left blank for this Connect. All four pollers call `https://api.abstractsecurity.app`, which is the result both of leaving it blank and of typing that address.
+**Confirmed:** the base URL box was left blank for this Connect (Matt, 2026-12-07), and all four pollers call `https://api.abstractsecurity.app`, so the blank default works in the portal.
 
 ## Follow-up, not done here
 
