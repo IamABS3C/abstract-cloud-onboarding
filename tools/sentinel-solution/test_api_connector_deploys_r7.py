@@ -70,4 +70,4 @@ def test_the_content_hub_copies_stay(path):
           if r["properties"].get("contentKind") == "DataConnector"]
     inner = ct[0]["properties"]["mainTemplate"]["resources"]
     assert sorted(r["name"] for r in inner if r["type"].endswith("/tables")) == sorted(TABLES)
-    assert [r["name"] for r in inner if r["type"] == "Microsoft.Insights/dataCollectionRules"] == [DCR]
+    assert [r["name"] for r in inner if r["type"] == "Microsoft.Insights/dataCollectionRules"] == ["Abstract-Api-DCR"]   # Connect reads this one: test_ccf_connect.py

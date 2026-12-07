@@ -37,9 +37,14 @@ DEF_ID = "AbstractSecurityApi"
 CONN_ID = "AbstractSecurityApiConnections"
 SOLUTION_NAME = "Abstract Security API connector"
 TITLE = "Abstract Security (API connector)"
-# One rule per workspace (Matt's decision, round 7): a fixed name let a second workspace in the same resource group take
-# the first one's rule over (lab evidence 603). DCR names are at most 64 characters, so the workspace name is cut at 47.
-DCR_NAME = "[concat('Abstract-Api-DCR-', take(parameters('workspace'), 47))]"
+# The rule in the stored contentTemplate, which is the one the portal's Connect reads. Connect writes its own rule from it,
+# Microsoft-Sentinel-<this name>-<first 12 characters of the workspace's customer id>: 32 characters more, of Azure's 64.
+# So this name is short and fixed, and Connect's rule is still one per workspace (test_ccf_connect.py).
+DCR_NAME = "Abstract-Api-DCR"
+# The rule the deployment itself makes. One per workspace: a fixed name let a second workspace in the same resource group
+# take the first one's rule over (lab evidence 603). DCR names are at most 64 characters, so the workspace is cut at 47.
+DEPLOYED_DCR_NAME = "[concat('Abstract-Api-DCR-', take(parameters('workspace'), 47))]"
+DEFAULT_BASE = "https://api.abstractsecurity.app"
 DEST = "abstractSentinelWorkspace"
 DCE_ID = "[variables('dataCollectionEndpointId1')]"
 WS_ID = "[variables('workspaceResourceId')]"
@@ -208,6 +213,7 @@ def deployable(package_resources=None):
            "name": "[parameters('workspace')]", "location": "[parameters('workspace-location')]",
            "properties": {"networkAcls": {"publicNetworkAccess": "Enabled"}}}
     dcr = copy.deepcopy(DCR)
+    dcr["name"] = DEPLOYED_DCR_NAME
     dcr.pop("kind", None)
     dcr["dependsOn"] = ([f"[resourceId('Microsoft.OperationalInsights/workspaces/tables', parameters('workspace'), '{t['name']}')]"
                          for t in TABLES] + ["[resourceId('Microsoft.Insights/dataCollectionEndpoints', parameters('workspace'))]"])
@@ -251,7 +257,8 @@ def poller(key, window=None):
             # Abstract takes the key as "Authorization: Bearer <key>" (measured: CCF sends exactly that, evidence 354).
             "auth": {"type": "APIKey", "ApiKey": "[[parameters('apiKey')]", "ApiKeyName": "Authorization", "ApiKeyIdentifier": "Bearer"},
             "request": {
-                "apiEndpoint": f"[[concat(parameters('baseUrl'), '{path}')]",
+                # Blank or missing means Abstract's own address. A codeless connector text box has no documented default value.
+                "apiEndpoint": f"[[concat(if(empty(parameters('baseUrl')), '{DEFAULT_BASE}', parameters('baseUrl')), '{path}')]",
                 "httpMethod": "GET",
                 "headers": {"Accept": "application/json", "X-AS-Vendor-Account-ID": "[[parameters('vendorAccountId')]",
                             "User-Agent": "Abstract-Sentinel-CCF"},
@@ -277,7 +284,7 @@ CONN_PARAMS = {
     "connectorDefinitionName": {"defaultValue": DEF_ID, "type": "securestring", "minLength": 1},
     "workspace": {"defaultValue": "[parameters('workspace')]", "type": "securestring"},
     "dcrConfig": {"defaultValue": {"dataCollectionEndpoint": "data collection Endpoint", "dataCollectionRuleImmutableId": "data collection rule immutableId"}, "type": "object"},
-    "baseUrl": {"defaultValue": "https://api.abstractsecurity.app", "type": "string", "minLength": 1},
+    "baseUrl": {"defaultValue": "", "type": "string"},   # optional in the form; the pollers fall back to DEFAULT_BASE
     "vendorAccountId": {"defaultValue": "vendorAccountId", "type": "securestring", "minLength": 1},
     "apiKey": {"defaultValue": "apiKey", "type": "securestring", "minLength": 1},
 }
@@ -317,7 +324,8 @@ UI = {
              {"type": "DataConnectorsGrid", "parameters": {"mapping": [{"columnName": "Endpoint", "columnValue": "properties.request.apiEndpoint"}], "menuItems": ["DeleteConnector"]}},
              {"type": "ContextPane", "parameters": {"isPrimary": True, "label": "Add Abstract account", "title": "Add Abstract account", "subtitle": "Abstract API key", "contextPaneType": "DataConnectorsContextPane",
                                                     "instructionSteps": [{"instructions": [
-                 {"type": "Textbox", "parameters": {"label": "Abstract API base URL", "placeholder": "https://api.abstractsecurity.app", "type": "text", "name": "baseUrl"}},
+                 {"type": "Textbox", "parameters": {"label": f"Abstract API base URL (optional, blank uses {DEFAULT_BASE})", "placeholder": DEFAULT_BASE, "type": "text", "name": "baseUrl",
+                                                    "validations": {"required": False}}},
                  {"type": "Textbox", "parameters": {"label": "Vendor account id (X-AS-Vendor-Account-ID)", "placeholder": "vendor account id", "type": "text", "name": "vendorAccountId"}},
                  {"type": "Textbox", "parameters": {"label": "API key", "placeholder": "API key", "type": "password", "name": "apiKey"}},
              ]}]}},

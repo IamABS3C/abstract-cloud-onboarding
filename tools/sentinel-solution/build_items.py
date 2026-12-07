@@ -179,17 +179,19 @@ def build() -> dict:
             items["tables"].append({"name": r["name"], "plan": "Analytics", "createdBy": "the template or the api-connector piece",
                                     "switch": "deployApiConnector, or the api-connector piece", "stream": "Custom-" + r["name"],
                                     "leftover": "never deleted by a rerun"})
-    api_dcr = next(r["name"] for r in api_inner if r["type"] == "Microsoft.Insights/dataCollectionRules")
+    api_dcr = next(r["name"] for r in api_inner if r["type"] == "Microsoft.Insights/dataCollectionRules" and r["name"].startswith("["))
     items["dataCollectionRules"] = [
-        {"name": "Abstract-Api-DCR-<workspace name, first 47 characters>", "input": "the API connector's poller",
+        {"name": "Abstract-Api-DCR-<workspace name, first 47 characters>", "input": "the API connector's streams; Connect does not use this rule",
          "switch": "deployApiConnector, or the api-connector piece",
          "flows": "one per Abstract API table, and one to ASimAlertEventLogs",
          "leftover": {"type": "Microsoft.Insights/dataCollectionRules", "name": api_dcr},
          # Lab evidence 605: an install over an earlier version leaves that version's rule in place.
-         "earlierVersion": ("An install from before round 7 made the rule Abstract-Api-DCR, one per resource group. A new install "
-                            "leaves it in place, still sending to its workspace, and creates the per-workspace rule beside it. "
-                            "A connection made earlier names the old rule's immutable ID in its dcrConfig, so connect again on the "
-                            "connector page, then delete Abstract-Api-DCR by hand.")},
+         "earlierVersion": "An earlier version named this rule Abstract-Api-DCR. A new install leaves that rule as it is."},
+        # Read from the activity log of the first portal Connect (abs-r8-connect-12072154, 2026-12-07); test_ccf_connect.py.
+        {"name": "Microsoft-Sentinel-Abstract-Api-DCR-<first 12 characters of the workspace ID>", "input": "the API connector's poller",
+         "switch": "Connect on the connector page; not the deployment",
+         "flows": "one per Abstract API table, and one to ASimAlertEventLogs",
+         "leftover": "made by the portal, with the endpoint ASI-<workspace ID>; the installer's remove does not delete it"},
         {"name": "<dataCollectionRuleName>, default abstract-dcr", "input": "Custom-AbstractEventLogs_CL",
          "flows": "1 to AbstractEventLogs_CL, plus one per ASIM schema, one for the lake, one per main-rule vendor (20 at most)"},
         {"name": "<dataCollectionRuleName>-<family>", "input": "Custom-AbstractEventLogs_CL", "switch": "laneFamilies",

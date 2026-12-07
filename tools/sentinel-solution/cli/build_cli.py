@@ -127,7 +127,8 @@ OWN = {
                  {"type": "Microsoft.Web/connections"}],
     "api-connector": [{"type": "Microsoft.SecurityInsights/metadata", "prefix": "DataConnector-"},
                       {"type": "Microsoft.SecurityInsights/dataConnectorDefinitions"}, {"type": "Microsoft.SecurityInsights/contentTemplates"},
-                      # The poller's own DCR (round 7 piece 952b9293). Not the workspace DCE, which every codeless connector on the
+                      # The DCR the piece deploys (round 7 piece 952b9293); Connect writes another, Microsoft-Sentinel-Abstract-Api-DCR-*,
+                      # which belongs to the connection and is not in the piece's deployment. Not the workspace DCE, which every codeless connector on the
                       # workspace shares, and not the four tables: a table goes only by the typed drop (Remove-AbsTables).
                       # Named per workspace since round 7 (Abstract-Api-DCR-<first 47 characters of the workspace name>);
                       # the prefix also matches a rule an earlier version made under the fixed name Abstract-Api-DCR.
