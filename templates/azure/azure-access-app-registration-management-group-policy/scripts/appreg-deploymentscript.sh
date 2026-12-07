@@ -221,6 +221,16 @@ fi
 # --- Azure RBAC on the TARGET subscription -------------------------------
 # This is what actually makes the app per-subscription. Graph application
 # permissions are inherently tenant-wide and cannot be scoped to a subscription.
+# The sign-in above allows an identity with no subscriptions, and az caches the list it got then. A subscription that had
+# just been created, or a role that had just been granted, is not in it, and the role and tag commands below then fail with
+# "Subscription '...' not found" however often they run. Sign in again until the list has it.
+attempt=1
+until az account set --subscription "$TARGET_SUB" 2>/tmp/account-err; do
+  [ "$attempt" -ge 20 ] && die "the managed identity still cannot see subscription $TARGET_SUB after $attempt tries: $(tr -d '\n' < /tmp/account-err | head -c 300)"
+  warn "subscription $TARGET_SUB is not in this sign-in yet (try $attempt/20), signing in again in 30s"
+  sleep 30; attempt=$((attempt + 1))
+  az login --identity --username "$MI_CLIENT_ID" --allow-no-subscriptions -o none || warn "sign-in failed, trying again"
+done
 log "Assigning Azure RBAC on subscription $TARGET_SUB"
 for role in $RBAC_ROLES; do
   if az role assignment create --assignee-object-id "$SP_ID" \
