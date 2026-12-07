@@ -508,7 +508,7 @@
    "what": "The full template with the choices in your settings: Azure resources, content and playbooks, the same as the portal form.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "ffc1dd4b6fcc7f26ee76eda7d90b464791f7a18049db06278677c9d78e99599e",
+   "sha256": "e614c24c71a2f12210a76e5f66d53b66ec12cef29eb1aa20921a65a1654ce8f6",
    "deployment": "azure-destination-sentinel-solution",
    "inputs": [],
    "own": [
@@ -1062,7 +1062,7 @@
    "what": "The Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule with its transformations, and the vendor, ASIM and lake routes in your settings.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "ffc1dd4b6fcc7f26ee76eda7d90b464791f7a18049db06278677c9d78e99599e",
+   "sha256": "e614c24c71a2f12210a76e5f66d53b66ec12cef29eb1aa20921a65a1654ce8f6",
    "deployment": "abstract-sentinel-intake",
    "inputs": [],
    "own": [
@@ -1581,7 +1581,7 @@
    "what": "The data connector page, the ASim_AbstractEvent parser, analytics rules (installed off), hunting queries, the workbook and the incident-labelling automation rule.",
    "needs": "Contributor on the resource group, and the Data collection item installed.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "ffc1dd4b6fcc7f26ee76eda7d90b464791f7a18049db06278677c9d78e99599e",
+   "sha256": "e614c24c71a2f12210a76e5f66d53b66ec12cef29eb1aa20921a65a1654ce8f6",
    "deployment": "abstract-sentinel-content",
    "inputs": [],
    "own": [
@@ -5486,7 +5486,7 @@
    "what": "Installs the Microsoft Content hub solutions whose content reads Okta data. They are Okta Single Sign-On. They add connector pages, rule templates, hunting queries, workbooks and parsers, but no rule, table or polling connector, so Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hub-okta/azuredeploy.json",
-   "sha256": "a6a1cbcc0acda228d52e13dfdf38c0d7866757eb5fffbcf30291f50d65ce3c17",
+   "sha256": "4aa7c90595f07f69a9feba2bb5123730c10ce6573a2d81a59658572e784db823",
    "deployment": "abstract-piece-hub-okta",
    "inputs": [
     "workspaceName"
@@ -5560,7 +5560,7 @@
    "what": "Installs the Microsoft Content hub solutions whose content reads CrowdStrike Falcon hosts data. They are CrowdStrike Falcon Endpoint Protection. They add connector pages, rule templates, hunting queries, workbooks and parsers, but no rule, table or polling connector, so Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hub-crowdstrike-hosts/azuredeploy.json",
-   "sha256": "ccf790037280cbc44d354021c58e3b872031d31a59e6182c560255abcd37da2a",
+   "sha256": "ed0f512c28ad12fb6d7b6c6a6092f918c56540b6a0d97bec48679c32eeb6e146",
    "deployment": "abstract-piece-hub-crowdstrike-hosts",
    "inputs": [
     "workspaceName"
@@ -5634,7 +5634,7 @@
    "what": "Installs the Microsoft Content hub solutions whose content reads CEF sources data. They are Common Event Format, Palo Alto PAN-OS, Cisco ASA, DNS Essentials, Network Session Essentials, Web Session Essentials, Threat Intelligence (NEW). They add connector pages, rule templates, hunting queries, workbooks and parsers, but no rule, table or polling connector, so Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hub-csl-cef/azuredeploy.json",
-   "sha256": "55536b763796030f492431070e3504576c214871ca0a0effb180f17a1365b473",
+   "sha256": "434a03582d81e87c1d06ac80d83b8b0208233563121b77ec55fe218ad2c0d339",
    "deployment": "abstract-piece-hub-csl-cef",
    "inputs": [
     "workspaceName"
@@ -5708,7 +5708,7 @@
    "what": "Installs the Microsoft Content hub solutions whose content reads Cisco ASA, FortiGate and F5 ASM data. They are Common Event Format, Cisco ASA, DNS Essentials, Network Session Essentials, Web Session Essentials, Threat Intelligence (NEW). They add connector pages, rule templates, hunting queries, workbooks and parsers, but no rule, table or polling connector, so Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hub-csl-acs/azuredeploy.json",
-   "sha256": "af72266fad6706d664f6e18deb68db398ce25254bb984b1ef4993ee590c4e136",
+   "sha256": "7962f8d209e67bf201ebb5249f4d656d9d76d9c23a3695ceb427736c285e5b68",
    "deployment": "abstract-piece-hub-csl-acs",
    "inputs": [
     "workspaceName"
@@ -5782,7 +5782,7 @@
    "what": "Installs the Microsoft Content hub solutions whose content reads Syslog (Linux, Nutanix, Infoblox) data. They are Syslog, Network Session Essentials, Malware Protection Essentials, DNS Essentials. They add connector pages, rule templates, hunting queries, workbooks and parsers, but no rule, table or polling connector, so Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hub-syslog/azuredeploy.json",
-   "sha256": "6e7ee0ad76da0ee56e1a294677b3b46d83b1cfacb380d01b41494d36ee3da715",
+   "sha256": "dfc6a4cfce4738442f532db0a8cb60a7b04f3a185cea13894df1c0c88924cf02",
    "deployment": "abstract-piece-hub-syslog",
    "inputs": [
     "workspaceName"
@@ -5856,7 +5856,7 @@
    "what": "Installs the Microsoft Content hub solutions whose content reads AWS CloudTrail data. They are Amazon Web Services, Multi Cloud Attack Coverage Essentials - Resource Abuse, Cloud Identity Threat Protection Essentials, Threat Intelligence (NEW). They add connector pages, rule templates, hunting queries, workbooks and parsers, but no rule, table or polling connector, so Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hub-aws-cloudtrail/azuredeploy.json",
-   "sha256": "54ec1c507685a4fa4ab612437a6b2b0f85af71b3f60dc4135758cb2920128070",
+   "sha256": "11cf12937b2832b4f818a0efee3e1b14d76f497e3af77e9ceb0fd1e229db580e",
    "deployment": "abstract-piece-hub-aws-cloudtrail",
    "inputs": [
     "workspaceName"
@@ -5930,7 +5930,7 @@
    "what": "Installs the Microsoft Content hub solutions whose content reads Windows Security events data. They are Windows Security Events, Microsoft Active Directory Tier Model, Endpoint Threat Protection Essentials, Malware Protection Essentials, Network Session Essentials, Threat Intelligence (NEW). They add connector pages, rule templates, hunting queries, workbooks and parsers, but no rule, table or polling connector, so Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hub-windows-securityevent/azuredeploy.json",
-   "sha256": "4960f08a84d66b3a7540f10a79f986cd3e597d1cc0c5b3d5603ff4d1feaa32b9",
+   "sha256": "af38b634d6f69949b174fec15066a7207fbfa5ea0c6dbc04ff160bf2a04d7708",
    "deployment": "abstract-piece-hub-windows-securityevent",
    "inputs": [
     "workspaceName"
@@ -6004,7 +6004,7 @@
    "what": "Installs the Microsoft Content hub solutions whose content reads CrowdStrike FDR (8 ASim tables) data. They are CrowdStrike Falcon Endpoint Protection, Network Session Essentials, DNS Essentials, Malware Protection Essentials, Threat Intelligence (NEW). They add connector pages, rule templates, hunting queries, workbooks and parsers, but no rule, table or polling connector, so Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hub-crowdstrike-fdr/azuredeploy.json",
-   "sha256": "27e18c2179d6d760db50f47e94e2fec277a01e34135238c65586cbdc0a5c62f6",
+   "sha256": "84506b0e40267bf5b7a973615090312cd66a222a73b64d36e216745146823251",
    "deployment": "abstract-piece-hub-crowdstrike-fdr",
    "inputs": [
     "workspaceName"
@@ -6078,7 +6078,7 @@
    "what": "Installs the Microsoft Content hub solutions whose content reads AWS VPC Flow Logs data. They are Network Session Essentials, Threat Intelligence (NEW). They add connector pages, rule templates, hunting queries, workbooks and parsers, but no rule, table or polling connector, so Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hub-aws-vpcflow/azuredeploy.json",
-   "sha256": "7ffa031d6f1a4441470464161fb3a45e97afb81144c2015b0a15f5908c353baa",
+   "sha256": "4bcd91c9c9900c9fa71aa7392e41e1de6a764bb26fb83c94f9a2a68783679081",
    "deployment": "abstract-piece-hub-aws-vpcflow",
    "inputs": [
     "workspaceName"
@@ -6152,7 +6152,7 @@
    "what": "Installs the Microsoft Content hub solutions whose content reads Zscaler NSS web logs data. They are Zscaler Internet Access, Web Session Essentials, Threat Intelligence (NEW). They add connector pages, rule templates, hunting queries, workbooks and parsers, but no rule, table or polling connector, so Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hub-zscaler-nss-web/azuredeploy.json",
-   "sha256": "83385edf368911ca639da2e4e0efab511dfd6951729bdf2882d4a3cb76bad91c",
+   "sha256": "55e9e3d5381999c3473aefcb962da0509e5a33a237e756bb5d983600f70af799",
    "deployment": "abstract-piece-hub-zscaler-nss-web",
    "inputs": [
     "workspaceName"
@@ -6226,7 +6226,7 @@
    "what": "Installs the Microsoft Content hub solutions whose content reads Syslog (ISC BIND, Sophos XG, Veeam) data. They are ISC Bind, Sophos XG Firewall, Veeam App. They add connector pages, rule templates, hunting queries, workbooks and parsers, but no rule, table or polling connector, so Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hub-syslog-appliances/azuredeploy.json",
-   "sha256": "70b196134dcc406e5ce029824776a1e4312f7b6ff039749cf2c830e9287a76c7",
+   "sha256": "02f8d27c340ec8ab9fcce21c1e637cd44387fcfc422477263fe1078f1255ea8a",
    "deployment": "abstract-piece-hub-syslog-appliances",
    "inputs": [
     "workspaceName"
@@ -6300,7 +6300,7 @@
    "what": "Installs the Microsoft Content hub solutions whose content reads Cisco Umbrella (web, DNS, firewall) data. They are CiscoUmbrella. They add connector pages, rule templates, hunting queries, workbooks and parsers, but no rule, table or polling connector, so Abstract stays the one path for that data. A solution already installed at the catalog's version is left alone.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group. Owner, or User Access Administrator, on the resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/hub-cisco-umbrella/azuredeploy.json",
-   "sha256": "dd8ce2a6d385caab6cd8b3a32310eef809bcc2366d7a897279b33e7413fa11eb",
+   "sha256": "661b184c6fc93a22e296b68d134461a2b7fbfbf815ac6c7763964dc13764c4fb",
    "deployment": "abstract-piece-hub-cisco-umbrella",
    "inputs": [
     "workspaceName"
