@@ -217,3 +217,21 @@ def test_4_1_no_unused_words_in_customer_text():
         if r["type"] in ("Microsoft.Logic/workflows", "Microsoft.Web/customApis"):
             _scan(r, f"content:{r['type']}", out, TEXT_KEYS | {"message"})
     assert not out, f"{len(out)} hits:\n" + "\n".join(out[:60])
+
+
+def test_no_piece_form_hides_a_password_confirmation():
+    """arm-ttk's "Credential Confirmation Should Not Be Hidden" failed the templates CI job on the playbook pieces' key
+    box; arm-ttk is skipped where it is not installed, so this holds the rule on every machine."""
+    pieces = REPO / "templates/azure/_pieces/azure-destination-sentinel-solution"
+    bad = []
+    for form in sorted(pieces.glob("*/createUiDefinition.json")):
+        stack = [json.loads(form.read_text())]
+        while stack:
+            n = stack.pop()
+            if isinstance(n, dict):
+                if n.get("type") == "Microsoft.Common.PasswordBox" and (n.get("options") or {}).get("hideConfirmation") is not False:
+                    bad.append(f"{form.parent.name}:{n['name']}")
+                stack.extend(n.values())
+            elif isinstance(n, list):
+                stack.extend(n)
+    assert not bad, bad

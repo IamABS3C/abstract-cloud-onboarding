@@ -1283,7 +1283,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Automation rules that run Verdict and Tune at source",
                 "defaultValue": false,
-                "toolTip": "Installs two automation rules: one runs Verdict on new incidents, one runs Tune at source on closed incidents from the rules that carry a source address. They deploy after the playbooks, so a problem with them never stops the playbooks or their keys. Turn it on with the role grant below, so Verdict and Tune at source run on their own. Sentinel needs Microsoft Sentinel Automation Contributor here to run them. Without the role or the grant, the form skips these two rules and says so.",
+                "toolTip": "Installs two automation rules: one runs Verdict on new incidents, one runs Tune at source on closed ones whose rule carries a source address. They deploy after the playbooks, so a problem with them never stops the playbooks or their keys. Turn it on with the role grant below, so Verdict and Tune at source run on their own. Sentinel needs Microsoft Sentinel Automation Contributor here to run them. Without it, the form skips these two rules and says so.",
                 "visible": "[steps('playbooks').on_playbooks.deployPlaybooks]"
               },
               {

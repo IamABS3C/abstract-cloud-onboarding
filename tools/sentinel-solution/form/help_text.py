@@ -345,8 +345,8 @@ HELP: dict[str, dict[str, str]] = {
                  "parser read the other tables too.",
     },
     "fallbackTable": {
-        "does": "Chooses which events also go to AbstractEventLogs_CL. When needed: the ones no vendor, family, ASim or "
-                "lake table takes. Always: every event, as well as its own table. Off: none.",
+        "does": "Chooses which events also go to AbstractEventLogs_CL. When needed: those no other table takes. "
+                "Always: every event. Off: none.",
         "creates": "It sets the filter on the rule's AbstractEventLogs_CL dataflow. The table is created either way.",
         "recommend": "We recommend When needed, so each event is stored and billed once. Choose Always when your own "
                      "queries read AbstractEventLogs_CL alone.",
@@ -708,11 +708,11 @@ HELP: dict[str, dict[str, str]] = {
     },
     "deployPlaybookAutomationRules": {
         "does": "Installs two automation rules: one runs Verdict on new incidents, one runs Tune at source on closed "
-                "incidents from the rules that carry a source address.",
+                "ones whose rule carries a source address.",
         "creates": "They deploy after the playbooks, so a problem with them never stops the playbooks or their keys.",
         "recommend": "Turn it on with the role grant below, so Verdict and Tune at source run on their own.",
-        "watch": "Sentinel needs Microsoft Sentinel Automation Contributor here to run them. Without the role or the "
-                 "grant, the form skips these two rules and says so.",
+        "watch": "Sentinel needs Microsoft Sentinel Automation Contributor here to run them. Without it, the form "
+                 "skips these two rules and says so.",
     },
     "deployApiConnector": {
         "does": "Installs the Abstract Security (API connector) data connector page and its content templates.",

@@ -7334,8 +7334,8 @@
         "cli": "az rest --method put --url \"$SI/automationRules/<id>?api-version=2023-02-01-preview\" --body @\"$(fill automation-tune-at-source.json)\""
       },
       "generated_from": "build_downloads()",
-      "sha256": "aceddebc40312de3eddefc1148542e91c6ac66d7c20eccd4a4f9cfe4ddead82b",
-      "bytes": 1559,
+      "sha256": "83a89b597418f76a0f11f961b98c732e9995cb6d6bc13cd43a03718e757e161e",
+      "bytes": 1431,
       "shell_placeholders": [
         "__RESOURCE_GROUP__",
         "__SUBSCRIPTION_ID__",
@@ -7354,8 +7354,8 @@
         "cli": "az deployment group create --template-file azuredeploy.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json, byte for byte (built from main.bicep)",
-      "sha256": "30e84199d0edb971b0ba4368738cbb8aa57d3265de17348c7cadb4ed8be4fa38",
-      "bytes": 1658353,
+      "sha256": "b1d6c0f1b56a1fcef257582854add85f0958771d3176c913cc584c3d8aeaa491",
+      "bytes": 1658639,
       "shell_placeholders": [],
       "used_by": [
         "get-template"
@@ -7384,8 +7384,8 @@
         "cli": "Not used by the command line."
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/createUiDefinition.json, byte for byte",
-      "sha256": "59574c245d25fa385f87416184c79724d80daccf6811d8692af4edd6042454ce",
-      "bytes": 432433,
+      "sha256": "ed9ad6e362a1e300452873a23c888d7254b2d6db56f140c991047f01f54dab1a",
+      "bytes": 432411,
       "shell_placeholders": [],
       "used_by": [
         "template-deploy"
@@ -7819,8 +7819,8 @@
         "cli": "az rest --method put --url \"$RGP/Microsoft.Logic/workflows/Abstract-Tune-At-Source?api-version=2017-07-01\" --body @\"$(fill playbook-Abstract-Tune-At-Source.workflow.json)\""
       },
       "generated_from": "build_downloads()",
-      "sha256": "6cec1ce78ce0b27df89033421ebb039be1ff9b7f89425946639958b527a1fbdc",
-      "bytes": 32251,
+      "sha256": "2d875b1502ef90213e720e6a6a9eab8ee602c04e7868e426a420f53cd8bb5e3e",
+      "bytes": 32485,
       "shell_placeholders": [
         "__ABSTRACT_VENDOR_ACCOUNT_ID__",
         "__KEY_VAULT_SECRET_URI__",

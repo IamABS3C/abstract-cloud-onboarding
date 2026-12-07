@@ -1303,7 +1303,7 @@
                   "name": "fallbackTable",
                   "type": "Microsoft.Common.DropDown",
                   "label": "Fallback table (AbstractEventLogs_CL)",
-                  "toolTip": "Chooses which events also go to AbstractEventLogs_CL. When needed: the ones no vendor, family, ASim or lake table takes. Always: every event, as well as its own table. Off: none. It sets the filter on the rule's AbstractEventLogs_CL dataflow. The table is created either way. We recommend When needed, so each event is stored and billed once. Choose Always when your own queries read AbstractEventLogs_CL alone. Always bills mapped events twice. Off drops every event no other table takes.",
+                  "toolTip": "Chooses which events also go to AbstractEventLogs_CL. When needed: those no other table takes. Always: every event. Off: none. It sets the filter on the rule's AbstractEventLogs_CL dataflow. The table is created either way. We recommend When needed, so each event is stored and billed once. Choose Always when your own queries read AbstractEventLogs_CL alone. Always bills mapped events twice. Off drops every event no other table takes.",
                   "multiLine": true,
                   "constraints": {
                     "allowedValues": [
@@ -1334,7 +1334,7 @@
                   "visible": "[equals(steps('collection').on_collection.fallbackTable, 'off')]",
                   "options": {
                     "icon": "Warning",
-                    "text": "Fallback table off: data with no vendor table, family table, ASim table or lake table will not be stored. That is every source you send that is not under Vendor tables, every event no ASim schema maps, Abstract findings unless ASIM Alert is selected, and, of the vendors you select, the events their tables leave out (listed on the Vendor tables tab). AbstractEventLogs_CL is still created, and stays empty."
+                    "text": "Fallback table off: data with no vendor table, family table, ASim table or lake table will not be stored. That covers every source not under Vendor tables and every event no ASim schema maps. It also covers Abstract findings unless ASIM Alert is selected. Of the vendors you select, the events their tables leave out are lost too; the Vendor tables tab lists them. AbstractEventLogs_CL is still created, and stays empty."
                   }
                 },
                 {
@@ -3390,7 +3390,7 @@
                   "type": "Microsoft.Common.CheckBox",
                   "label": "Automation rules that run Verdict and Tune at source",
                   "defaultValue": false,
-                  "toolTip": "Installs two automation rules: one runs Verdict on new incidents, one runs Tune at source on closed incidents from the rules that carry a source address. They deploy after the playbooks, so a problem with them never stops the playbooks or their keys. Turn it on with the role grant below, so Verdict and Tune at source run on their own. Sentinel needs Microsoft Sentinel Automation Contributor here to run them. Without the role or the grant, the form skips these two rules and says so.",
+                  "toolTip": "Installs two automation rules: one runs Verdict on new incidents, one runs Tune at source on closed ones whose rule carries a source address. They deploy after the playbooks, so a problem with them never stops the playbooks or their keys. Turn it on with the role grant below, so Verdict and Tune at source run on their own. Sentinel needs Microsoft Sentinel Automation Contributor here to run them. Without it, the form skips these two rules and says so.",
                   "visible": "[steps('playbooks').on_playbooks.deployPlaybooks]"
                 },
                 {

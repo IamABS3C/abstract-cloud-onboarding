@@ -101,7 +101,7 @@
               "required": false
             },
             "options": {
-              "hideConfirmation": true
+              "hideConfirmation": false
             }
           },
           {

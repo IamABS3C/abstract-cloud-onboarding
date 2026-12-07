@@ -510,7 +510,7 @@ def content_form(t: dict, title: str, rule_name: str | None = None, playbook: st
                                                                                     "confirmPassword": "Confirm the key"},
                  "toolTip": "Sets the key on the playbook's Abstract connection in the same write that creates it. Leave it "
                             "empty to keep the key an existing connection has, or to set it later on the connection.",
-                 "constraints": {"required": False}, "options": {"hideConfirmation": True}},
+                 "constraints": {"required": False}, "options": {"hideConfirmation": False}},
                 {"name": "pbKept", "type": "Microsoft.Common.InfoBox",
                  "visible": "[not(empty(coalesce(steps('options').pbNow.name, '')))]",
                  "options": {"icon": "Info", "text": "This playbook is installed already. Empty boxes keep its vendor account ID, "

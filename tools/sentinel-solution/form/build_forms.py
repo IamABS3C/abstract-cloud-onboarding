@@ -100,9 +100,10 @@ FALLBACK_CHOICES = [
      "AbstractEventLogs_CL stays empty. An event no other table takes is dropped and stored nowhere."),
 ]
 FALLBACK_OFF_TEXT = ("Fallback table off: data with no vendor table, family table, ASim table or lake table will not be stored. "
-                     "That is every source you send that is not under Vendor tables, every event no ASim schema maps, Abstract "
-                     "findings unless ASIM Alert is selected, and, of the vendors you select, the events their tables leave out "
-                     "(listed on the Vendor tables tab). AbstractEventLogs_CL is still created, and stays empty.")
+                     "That covers every source not under Vendor tables and every event no ASim schema maps. It also covers "
+                     "Abstract findings unless ASIM Alert is selected. Of the vendors you select, the events their tables "
+                     "leave out are lost too; the Vendor tables tab lists them. AbstractEventLogs_CL is still created, and "
+                     "stays empty.")
 CHOICES = [  # (value, label, what it deploys)
     ("dataplane", "Azure resources only",
      "Creates the Azure resources Abstract sends to: the workspace (new or yours), the Data Collection Endpoint, the "

@@ -610,7 +610,7 @@
     "matchLaneKey": false,
     "excludeNativeVendorsFromAsim": true
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "9f84d452b1b028a8": {
    "params": {
@@ -633,7 +633,7 @@
      "network"
     ]
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "2e6693cf8ed1f165": {
    "params": {
@@ -652,7 +652,7 @@
     "matchLaneKey": false,
     "excludeNativeVendorsFromAsim": false
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "2b6cccd575b37411": {
    "params": {
@@ -675,7 +675,7 @@
      "network"
     ]
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "e0f9a0aafe2b6ab5": {
    "params": {
@@ -694,7 +694,7 @@
     "matchLaneKey": true,
     "excludeNativeVendorsFromAsim": true
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "565800fa8f0dff57": {
    "params": {
@@ -717,7 +717,7 @@
      "network"
     ]
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "c92d29e5024b86f3": {
    "params": {
@@ -736,7 +736,7 @@
     "matchLaneKey": true,
     "excludeNativeVendorsFromAsim": false
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "829e0f5def3f3f31": {
    "params": {
@@ -759,7 +759,7 @@
      "network"
     ]
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "73dd037ff35d00b1": {
    "params": {
@@ -1562,7 +1562,7 @@
     "matchLaneKey": false,
     "excludeNativeVendorsFromAsim": true
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "d03591abd4eb145a": {
    "params": {
@@ -1585,7 +1585,7 @@
      "network"
     ]
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "3774bf1f984972de": {
    "params": {
@@ -1604,7 +1604,7 @@
     "matchLaneKey": false,
     "excludeNativeVendorsFromAsim": false
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "4b7da64b421be8da": {
    "params": {
@@ -1627,7 +1627,7 @@
      "network"
     ]
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "7e8bfa915c202fcb": {
    "params": {
@@ -1646,7 +1646,7 @@
     "matchLaneKey": true,
     "excludeNativeVendorsFromAsim": true
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "3480f37d8ee7ffa0": {
    "params": {
@@ -1669,7 +1669,7 @@
      "network"
     ]
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "c10aaa28ee9c6892": {
    "params": {
@@ -1688,7 +1688,7 @@
     "matchLaneKey": true,
     "excludeNativeVendorsFromAsim": false
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "648f81e42e07b7e0": {
    "params": {
@@ -1711,7 +1711,7 @@
      "network"
     ]
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "25ba28e35c835a9e": {
    "params": {
@@ -2514,7 +2514,7 @@
     "matchLaneKey": false,
     "excludeNativeVendorsFromAsim": true
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "ffa499bbbeed129b": {
    "params": {
@@ -2537,7 +2537,7 @@
      "network"
     ]
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "3675a1c4dfd9556a": {
    "params": {
@@ -2556,7 +2556,7 @@
     "matchLaneKey": false,
     "excludeNativeVendorsFromAsim": false
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "6f17c27867a5f684": {
    "params": {
@@ -2579,7 +2579,7 @@
      "network"
     ]
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "7d79e717c0bd22a1": {
    "params": {
@@ -2598,7 +2598,7 @@
     "matchLaneKey": true,
     "excludeNativeVendorsFromAsim": true
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "4655d9469175bb59": {
    "params": {
@@ -2621,7 +2621,7 @@
      "network"
     ]
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "f878b850baef69ac": {
    "params": {
@@ -2640,7 +2640,7 @@
     "matchLaneKey": true,
     "excludeNativeVendorsFromAsim": false
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "eff4d6ef6e74eb62": {
    "params": {
@@ -2663,7 +2663,7 @@
      "network"
     ]
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "95f865fd0c07fb3f": {
    "params": {
@@ -3466,7 +3466,7 @@
     "matchLaneKey": false,
     "excludeNativeVendorsFromAsim": true
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "0b110192b85d8e29": {
    "params": {
@@ -3489,7 +3489,7 @@
      "network"
     ]
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "bd9fb475c4d6e2f2": {
    "params": {
@@ -3508,7 +3508,7 @@
     "matchLaneKey": false,
     "excludeNativeVendorsFromAsim": false
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "b4129e2d53d43cc4": {
    "params": {
@@ -3531,7 +3531,7 @@
      "network"
     ]
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "5431878568a85ff3": {
    "params": {
@@ -3550,7 +3550,7 @@
     "matchLaneKey": true,
     "excludeNativeVendorsFromAsim": true
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "04aa68238ea42bce": {
    "params": {
@@ -3573,7 +3573,7 @@
      "network"
     ]
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "330de3a6bc9204b9": {
    "params": {
@@ -3592,7 +3592,7 @@
     "matchLaneKey": true,
     "excludeNativeVendorsFromAsim": false
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "7904552da041a8d1": {
    "params": {
@@ -3615,7 +3615,7 @@
      "network"
     ]
    },
-   "rules": "a815278248758760890c0dbe5cccd01c53226e4e0db02c73e71e91b31b7e4a0a"
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
   },
   "669ec44a0817a846": {
    "params": {
@@ -3809,5 +3809,8 @@
    },
    "rules": "394a4bedc7e66b02d6a5c860d95dbaf601b4b15a2c4a0f0ad6505bc06439c5e9"
   }
- }
+ },
+ "notes": [
+  "Round 7 reworded one refusal (\"run only on their family's own Data Collection Rule\" became \"run on their family's own Data Collection Rule and no other\"); the 32 cases that end in that refusal were re-hashed after checking that the round 6 template gives the old text and this one the new text, and nothing else differs."
+ ]
 }
