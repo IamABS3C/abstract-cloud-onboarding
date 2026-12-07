@@ -1,5 +1,5 @@
 {
-  "name": "[concat('Abstract-Api-DCR-', take(parameters('workspace'), 47))]",
+  "name": "Abstract-Api-DCR",
   "apiVersion": "2022-06-01",
   "type": "Microsoft.Insights/dataCollectionRules",
   "location": "[parameters('workspace-location')]",
