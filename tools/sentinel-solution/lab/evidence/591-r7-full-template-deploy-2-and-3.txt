@@ -1,0 +1,151 @@
+# Round 7 full template 41487ebc over abs-r7-deploy-12071637: deployments 2 and 3, read-back, three rows
+## deployment 2
+start 2026-12-07T17:11:34Z
+end 2026-12-07T17:15:14Z
+az exit 0, wall clock 220 s
+{
+  "duration": "PT3M4.8999052S",
+  "error": null,
+  "state": "Succeeded",
+  "timestamp": "2026-12-07T17:14:46.024075+00:00"
+}
+
+[exited with code 0]
+# read-back after r7-full-2, 2026-12-07T17:15:31Z
+  1 of   1  Microsoft.Authorization/roleAssignments
+  2 of   2  Microsoft.Insights/dataCollectionEndpoints
+  4 of   4  Microsoft.Insights/dataCollectionRules
+  3 of   3  Microsoft.Insights/dataCollectionRules/Microsoft.Authorization/roleAssignments
+  3 of   3  Microsoft.Insights/dataCollectionRules/Microsoft.Insights/diagnosticSettings
+  4 of   4  Microsoft.Insights/workbooks
+  3 of   3  Microsoft.Logic/workflows
+  1 of   1  Microsoft.ManagedIdentity/userAssignedIdentities
+  1 of   1  Microsoft.OperationalInsights/workspaces
+  6 of   6  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/alertRules
+  3 of   3  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/automationRules
+  2 of   2  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/contentPackages
+ 22 of  22  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/contentTemplates
+  2 of   2  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/dataConnectorDefinitions
+ 24 of  24  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/metadata
+  1 of   1  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/onboardingStates
+  5 of   5  Microsoft.OperationalInsights/workspaces/savedSearches
+  6 of   6  Microsoft.OperationalInsights/workspaces/tables
+  1 of   1  Microsoft.Resources/deploymentScripts
+  6 of   6  Microsoft.Web/connections
+  1 of   1  Microsoft.Web/customApis
+playbook grant Abstract-Enrich-Incident ['Microsoft Sentinel Responder']
+playbook grant Abstract-Verdict ['Microsoft Sentinel Responder']
+playbook grant Abstract-Tune-At-Source ['Microsoft Sentinel Responder']
+TOTAL 104 of 104
+DCE/DCR abs-r7-deploy-ws-12071637 Succeeded dce-2d67f40ec2c24f66a665414bcfc44e2c 0 flows
+DCE/DCR abstract-dce Succeeded dce-9ac1ad38614946a3824a716d59fb90b6 0 flows
+DCE/DCR Abstract-Api-DCR-abs-r7-deploy-ws-12071637 Succeeded dcr-4324923f730f4a1daa78cc632ef777c1 5 flows
+DCE/DCR abstract-dcr Succeeded dcr-2399f500ce5b4d3c8c6853e1f3489e33 2 flows
+DCE/DCR abstract-dcr-cloud Succeeded dcr-1b0a1326a6714e15bb0ba20aa7212d8c 2 flows
+DCE/DCR abstract-dcr-csl Succeeded dcr-1ba9f603fc5142148b7d70ac3e6c3893 2 flows
+workbook Abstract Security for Microsoft Sentinel: Cost & Value
+workbook Abstract Security for Microsoft Sentinel: Operations
+workbook Abstract Security for Microsoft Sentinel: Detection & Response
+workbook Abstract Security for Microsoft Sentinel: Discovery & Assessment
+playbook Abstract-Enrich-Incident Enabled
+playbook Abstract-Tune-At-Source Enabled
+playbook Abstract-Verdict Enabled
+analytics rule 39247486-937c-5d06-bb48-49211a154781 Abstract Security - Finding enabled False
+analytics rule 6126efee-c110-5e32-9653-e66192fc6c77 Abstract Security - New source seen enabled False
+analytics rule 7918c399-841e-5466-ade1-8dc5ac08a6c5 Abstract Security - Repeated auth failures followed by success enabled False
+analytics rule 8c0dfe7d-54e5-5356-8616-1709a3724040 Abstract Security - Ingestion errors enabled False
+analytics rule a8979ebf-506b-5961-8d6a-14d6c6d04cbb Abstract Security - Data stopped arriving enabled False
+analytics rule c0543ccb-b53d-5e56-917f-9210def2c413 Abstract Security - High or Critical event enabled False
+automation rule Abstract Security - Label Abstract incidents enabled False order 900 | rules ['c0543ccb-b53d-5e56-917f-9210def2c413', '7918c399-841e-5466-ade1-8dc5ac08a6c5', '39247486-937c-5d06-bb48-49211a154781']
+automation rule Abstract Security - Run ASTRO Verdict on Abstract incidents enabled False order 901 | rules ['c0543ccb-b53d-5e56-917f-9210def2c413', '7918c399-841e-5466-ade1-8dc5ac08a6c5', '39247486-937c-5d06-bb48-49211a154781']
+automation rule Abstract Security - Tune at source on closed Abstract incidents enabled False order 902 | rules ['c0543ccb-b53d-5e56-917f-9210def2c413', '7918c399-841e-5466-ade1-8dc5ac08a6c5']
+saved search Abstract_DailyValueSummary
+saved search Abstract_HighRiskIdentities
+saved search Abstract_RareProduct
+saved search Abstract_SourcesOnlyInAbstractTable
+saved search ASim_AbstractEvent
+table AbstractEventLogs_CL Succeeded Analytics 75 columns
+table AbstractInsights_CL Succeeded Analytics 24 columns
+table AbstractMttx_CL Succeeded Analytics 11 columns
+table AbstractRules_CL Succeeded Analytics 21 columns
+table AbstractVolume_CL Succeeded Analytics 4 columns
+table OktaV2_CL Succeeded Analytics 58 columns
+temporary secret added, keyId 5937acae-62be-4836-91a0-90ac4af050fd 2026-12-07T17:15:46+00:00
+token 401 invalid_client
+POST as the app -> 204 marker abs-r7-proof-258d2ef7 2026-12-07T17:15:57.331461+00:00
+temporary secret removed, read back absent: True
+2026-12-07T17:23:11+00:00 3 rows in AbstractEventLogs_CL
+  2026-12-07T17:15:57.331461Z abs-r7-proof-258d2ef7 row 1 of 3 ingested 2026-12-07T17:22:08.6544691Z
+  2026-12-07T17:15:57.331461Z abs-r7-proof-258d2ef7 row 2 of 3 ingested 2026-12-07T17:22:08.6544691Z
+  2026-12-07T17:15:57.331461Z abs-r7-proof-258d2ef7 row 3 of 3 ingested 2026-12-07T17:22:08.6544691Z
+## deployment 3 (over the top)
+start 2026-12-07T17:16:18Z
+end 2026-12-07T17:17:57Z
+az exit 0, wall clock 99 s
+{
+  "duration": "PT1M11.8360445S",
+  "error": null,
+  "state": "Succeeded",
+  "timestamp": "2026-12-07T17:17:37.535898+00:00"
+}
+
+[exited with code 0]
+# read-back after r7-full-3 (over the top), 2026-12-07T17:19:52Z
+  1 of   1  Microsoft.Authorization/roleAssignments
+  2 of   2  Microsoft.Insights/dataCollectionEndpoints
+  4 of   4  Microsoft.Insights/dataCollectionRules
+  3 of   3  Microsoft.Insights/dataCollectionRules/Microsoft.Authorization/roleAssignments
+  3 of   3  Microsoft.Insights/dataCollectionRules/Microsoft.Insights/diagnosticSettings
+  4 of   4  Microsoft.Insights/workbooks
+  3 of   3  Microsoft.Logic/workflows
+  1 of   1  Microsoft.ManagedIdentity/userAssignedIdentities
+  1 of   1  Microsoft.OperationalInsights/workspaces
+  6 of   6  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/alertRules
+  3 of   3  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/automationRules
+  2 of   2  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/contentPackages
+ 22 of  22  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/contentTemplates
+  2 of   2  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/dataConnectorDefinitions
+ 24 of  24  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/metadata
+  1 of   1  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/onboardingStates
+  5 of   5  Microsoft.OperationalInsights/workspaces/savedSearches
+  6 of   6  Microsoft.OperationalInsights/workspaces/tables
+  1 of   1  Microsoft.Resources/deploymentScripts
+  6 of   6  Microsoft.Web/connections
+  1 of   1  Microsoft.Web/customApis
+playbook grant Abstract-Enrich-Incident ['Microsoft Sentinel Responder']
+playbook grant Abstract-Verdict ['Microsoft Sentinel Responder']
+playbook grant Abstract-Tune-At-Source ['Microsoft Sentinel Responder']
+TOTAL 104 of 104
+DCE/DCR abs-r7-deploy-ws-12071637 Succeeded dce-2d67f40ec2c24f66a665414bcfc44e2c 0 flows
+DCE/DCR abstract-dce Succeeded dce-9ac1ad38614946a3824a716d59fb90b6 0 flows
+DCE/DCR Abstract-Api-DCR-abs-r7-deploy-ws-12071637 Succeeded dcr-4324923f730f4a1daa78cc632ef777c1 5 flows
+DCE/DCR abstract-dcr Succeeded dcr-2399f500ce5b4d3c8c6853e1f3489e33 2 flows
+DCE/DCR abstract-dcr-cloud Succeeded dcr-1b0a1326a6714e15bb0ba20aa7212d8c 2 flows
+DCE/DCR abstract-dcr-csl Succeeded dcr-1ba9f603fc5142148b7d70ac3e6c3893 2 flows
+workbook Abstract Security for Microsoft Sentinel: Cost & Value
+workbook Abstract Security for Microsoft Sentinel: Operations
+workbook Abstract Security for Microsoft Sentinel: Detection & Response
+workbook Abstract Security for Microsoft Sentinel: Discovery & Assessment
+playbook Abstract-Enrich-Incident Enabled
+playbook Abstract-Tune-At-Source Enabled
+playbook Abstract-Verdict Enabled
+analytics rule 39247486-937c-5d06-bb48-49211a154781 Abstract Security - Finding enabled False
+analytics rule 6126efee-c110-5e32-9653-e66192fc6c77 Abstract Security - New source seen enabled False
+analytics rule 7918c399-841e-5466-ade1-8dc5ac08a6c5 Abstract Security - Repeated auth failures followed by success enabled False
+analytics rule 8c0dfe7d-54e5-5356-8616-1709a3724040 Abstract Security - Ingestion errors enabled False
+analytics rule a8979ebf-506b-5961-8d6a-14d6c6d04cbb Abstract Security - Data stopped arriving enabled False
+analytics rule c0543ccb-b53d-5e56-917f-9210def2c413 Abstract Security - High or Critical event enabled False
+automation rule Abstract Security - Label Abstract incidents enabled False order 900 | rules ['c0543ccb-b53d-5e56-917f-9210def2c413', '7918c399-841e-5466-ade1-8dc5ac08a6c5', '39247486-937c-5d06-bb48-49211a154781']
+automation rule Abstract Security - Run ASTRO Verdict on Abstract incidents enabled False order 901 | rules ['c0543ccb-b53d-5e56-917f-9210def2c413', '7918c399-841e-5466-ade1-8dc5ac08a6c5', '39247486-937c-5d06-bb48-49211a154781']
+automation rule Abstract Security - Tune at source on closed Abstract incidents enabled False order 902 | rules ['c0543ccb-b53d-5e56-917f-9210def2c413', '7918c399-841e-5466-ade1-8dc5ac08a6c5']
+saved search Abstract_DailyValueSummary
+saved search Abstract_HighRiskIdentities
+saved search Abstract_RareProduct
+saved search Abstract_SourcesOnlyInAbstractTable
+saved search ASim_AbstractEvent
+table AbstractEventLogs_CL Succeeded Analytics 75 columns
+table AbstractInsights_CL Succeeded Analytics 24 columns
+table AbstractMttx_CL Succeeded Analytics 11 columns
+table AbstractRules_CL Succeeded Analytics 21 columns
+table AbstractVolume_CL Succeeded Analytics 4 columns
+table OktaV2_CL Succeeded Analytics 58 columns

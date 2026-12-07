@@ -1,0 +1,286 @@
+# Fixed template sha256 e614c24c71a2f12210a76e5f66d53b66ec12cef29eb1aa20921a65a1654ce8f6, fresh run 3: new group, workspace and app
+{
+ "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+ "contentVersion": "1.0.0.0",
+ "parameters": {
+  "createWorkspace": {
+   "value": true
+  },
+  "workspaceName": {
+   "value": "abs-r7-deploy-ws-12071719-3"
+  },
+  "appMode": {
+   "value": "Existing"
+  },
+  "principalId": {
+   "value": "3bbfd46c-350f-472a-8245-771f689d6a32"
+  },
+  "fallbackTable": {
+   "value": "whenNeeded"
+  },
+  "nativeVendors": {
+   "value": [
+    "okta",
+    "csl-cef",
+    "aws-cloudtrail"
+   ]
+  },
+  "laneFamilies": {
+   "value": [
+    "csl",
+    "cloud"
+   ]
+  },
+  "deployDataPlane": {
+   "value": true
+  },
+  "deployContent": {
+   "value": true
+  },
+  "deployDataConnectors": {
+   "value": true
+  },
+  "deployParsers": {
+   "value": true
+  },
+  "deployAnalyticsRules": {
+   "value": true
+  },
+  "deployHuntingQueries": {
+   "value": true
+  },
+  "deployWorkbooks": {
+   "value": true
+  },
+  "deployAutomationRules": {
+   "value": true
+  },
+  "deployPlaybooks": {
+   "value": true
+  },
+  "deployPlaybookAutomationRules": {
+   "value": true
+  },
+  "enableAutomationRules": {
+   "value": false
+  },
+  "deployApiConnector": {
+   "value": true
+  },
+  "keyVaultMode": {
+   "value": "None"
+  },
+  "createAbstractDestination": {
+   "value": false
+  },
+  "installContentHubSolutions": {
+   "value": true
+  }
+ }
+}
+e614c24c71a2f12210a76e5f66d53b66ec12cef29eb1aa20921a65a1654ce8f6  /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r7-fresh-3/azuredeploy.json
+Succeeded
+7852468a-1512-4c10-806b-dbf9da609837	2026-12-07T17:19:57.091512+00:00
+what-if exit 0
+Counter({'Create': 104})
+start 2026-12-07T17:30:21Z
+end 2026-12-07T17:40:04Z
+az exit 0, wall clock 583 s
+{
+  "duration": "PT9M6.0014321S",
+  "error": null,
+  "state": "Succeeded",
+  "timestamp": "2026-12-07T17:39:33.894726+00:00"
+}
+saved script-abstract-table-wait-ji7y6orxdqkxa.txt
+saved script-abstract-content-hub-install-ji7y6orxdqkxa.txt
+
+[exited with code 0]
+{
+  "name": "abstract-content-hub-install-ji7y6orxdqkxa",
+  "outputs": {
+    "alreadyInstalled": [],
+    "installed": [
+      "azuresentinel.azure-sentinel-solution-okta",
+      "azuresentinel.azure-sentinel-solution-commoneventformat",
+      "azuresentinel.azure-sentinel-solution-paloaltopanos",
+      "azuresentinel.azure-sentinel-solution-ciscoasa",
+      "azuresentinel.azure-sentinel-solution-dns-domain",
+      "azuresentinel.azure-sentinel-solution-networksession",
+      "azuresentinel.azure-sentinel-solution-websession-domain",
+      "azuresentinel.azure-sentinel-solution-threatintelligence-updated",
+      "azuresentinel.azure-sentinel-solution-amazonwebservices",
+      "azuresentinel.azure-sentinel-solution-multicloudattackcoverage",
+      "azuresentinel.azure-sentinel-solution-cloudthreatdetection"
+    ],
+    "notInCatalog": [],
+    "solutions": [
+      {
+        "contentId": "azuresentinel.azure-sentinel-solution-okta",
+        "contentProductId": "azuresentinel.azure-sentinel-solution-okta-sl-53durr6qtpome",
+        "deployment": "hub-azuresentinel-azure-sentinel-solution-okta-sl-53du",
+        "status": "installed",
+        "version": "3.2.3"
+      },
+      {
+        "contentId": "azuresentinel.azure-sentinel-solution-commoneventformat",
+        "contentProductId": "azuresentinel.azure-sentinel-solution-commoneventf-sl-azk5ya2iazdfg",
+        "deployment": "hub-azuresentinel-azure-sentinel-solution-commoneventf",
+        "status": "installed",
+        "version": "3.2.2"
+      },
+      {
+        "contentId": "azuresentinel.azure-sentinel-solution-paloaltopanos",
+        "contentProductId": "azuresentinel.azure-sentinel-solution-paloaltopano-sl-zcqw7dq4ksrak",
+        "deployment": "hub-azuresentinel-azure-sentinel-solution-paloaltopano",
+        "status": "installed",
+        "version": "3.2.2"
+      },
+      {
+        "contentId": "azuresentinel.azure-sentinel-solution-ciscoasa",
+        "contentProductId": "azuresentinel.azure-sentinel-solution-ciscoasa-sl-33f6u7mgme4wc",
+        "deployment": "hub-azuresentinel-azure-sentinel-solution-ciscoasa-sl-",
+        "status": "installed",
+        "version": "3.2.1"
+      },
+      {
+        "contentId": "azuresentinel.azure-sentinel-solution-dns-domain",
+        "contentProductId": "azuresentinel.azure-sentinel-solution-dns-domain-sl-himpi6itu7ysg",
+        "deployment": "hub-azuresentinel-azure-sentinel-solution-dns-domain-s",
+        "status": "installed",
+        "version": "3.2.2"
+      },
+      {
+        "contentId": "azuresentinel.azure-sentinel-solution-networksession",
+        "contentProductId": "azuresentinel.azure-sentinel-solution-networksessi-sl-bowk3d76eetze",
+        "deployment": "hub-azuresentinel-azure-sentinel-solution-networksessi",
+        "status": "installed",
+        "version": "3.2.4"
+      },
+      {
+        "contentId": "azuresentinel.azure-sentinel-solution-websession-domain",
+        "contentProductId": "azuresentinel.azure-sentinel-solution-websession-d-sl-p2ft2qyl7fxao",
+        "deployment": "hub-azuresentinel-azure-sentinel-solution-websession-d",
+        "status": "installed",
+        "version": "3.2.2"
+      },
+      {
+        "contentId": "azuresentinel.azure-sentinel-solution-threatintelligence-updated",
+        "contentProductId": "azuresentinel.azure-sentinel-solution-threatintell-sl-jv5r3m5qwxm4m",
+        "deployment": "hub-azuresentinel-azure-sentinel-solution-threatintell",
+        "status": "installed",
+        "version": "3.2.3"
+      },
+      {
+        "contentId": "azuresentinel.azure-sentinel-solution-amazonwebservices",
+        "contentProductId": "azuresentinel.azure-sentinel-solution-amazonwebser-sl-lv32zamume6tk",
+        "deployment": "hub-azuresentinel-azure-sentinel-solution-amazonwebser",
+        "status": "installed",
+        "version": "3.2.2"
+      },
+      {
+        "contentId": "azuresentinel.azure-sentinel-solution-multicloudattackcoverage",
+        "contentProductId": "azuresentinel.azure-sentinel-solution-multicloudat-sl-yjev4kaecubb6",
+        "deployment": "hub-azuresentinel-azure-sentinel-solution-multicloudat",
+        "status": "installed",
+        "version": "3.2.3"
+      },
+      {
+        "contentId": "azuresentinel.azure-sentinel-solution-cloudthreatdetection",
+        "contentProductId": "azuresentinel.azure-sentinel-solution-cloudthreatd-sl-kxcmc6pskcpz4",
+        "deployment": "hub-azuresentinel-azure-sentinel-solution-cloudthreatd",
+        "status": "installed",
+        "version": "3.2.2"
+      }
+    ]
+  },
+  "state": "Succeeded",
+  "status": {
+    "containerInstanceId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-deploy-12071719-3/providers/Microsoft.ContainerInstance/containerGroups/duvzq5ywfrekaazscripts",
+    "endTime": "2026-12-07T17:39:17.977558+00:00",
+    "error": null,
+    "expirationTime": "2026-12-07T18:39:17.977558+00:00",
+    "startTime": "2026-12-07T17:33:18.021876+00:00",
+    "storageAccountId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-deploy-12071719-3/providers/Microsoft.Storage/storageAccounts/duvzq5ywfrekaazscripts"
+  }
+}
+Adding certificates not required Registering and setting the cloud Cloud is already registered Registering and setting the cloud completed ==> Content hub solution azuresentinel.azure-sentinel-solution-okta ==> Installing azuresentinel.azure-sentinel-solution-okta-sl-53durr6qtpome 3.2.3 (installed: none) as deployment hub-azuresentinel-azure-sentinel-solution-okta-sl-53du + installed: Succeeded ==> Content hub solution azuresentinel.azure-sentinel-solution-commoneventformat ==> Installing azuresentinel.azure-sentinel-solution-commoneventf-sl-azk5ya2iazdfg 3.2.2 (installed: none) as deployment hub-azuresentinel-azure-sentinel-solution-commoneventf + installed: Succeeded ==> Content hub solution azuresentinel.azure-sentinel-solution-paloaltopanos ==> Installing azuresentinel.azure-sentinel-solution-paloaltopano-sl-zcqw7dq4ksrak 3.2.2 (installed: none) as deployment hub-azuresentinel-azure-sentinel-solution-paloaltopano + installed: Succeeded ==> Content hub solution azuresentinel.azure-sentinel-solution-ciscoasa ==> Installing azuresentinel.azure-sentinel-solution-ciscoasa-sl-33f6u7mgme4wc 3.2.1 (installed: none) as deployment hub-azuresentinel-azure-sentinel-solution-ciscoasa-sl- + installed: Succeeded ==> Content hub solution azuresentinel.azure-sentinel-solution-dns-domain ==> Installing azuresentinel.azure-sentinel-solution-dns-domain-sl-himpi6itu7ysg 3.2.2 (installed: none) as deployment hub-azuresentinel-azure-sentinel-solution-dns-domain-s + installed: Succeeded ==> Content hub solution azuresentinel.azure-sentinel-solution-networksession ==> Installing azuresentinel.azure-sentinel-solution-networksessi-sl-bowk3d76eetze 3.2.4 (installed: none) as deployment hub-azuresentinel-azure-sentinel-solution-networksessi + installed: Succeeded ==> Content hub solution azuresentinel.azure-sentinel-solution-websession-domain ==> Installing azuresentinel.azure-sentinel-solution-websession-d-sl-p2ft2qyl7fxao 3.2.2 (installed: none) as deployment hub-azuresentinel-azure-sentinel-solution-websession-d + installed: Succeeded ==> Content hub solution azuresentinel.azure-sentinel-solution-threatintelligence-updated ==> Installing azuresentinel.azure-sentinel-solution-threatintell-sl-jv5r3m5qwxm4m 3.2.3 (installed: none) as deployment hub-azuresentinel-azure-sentinel-solution-threatintell + installed: Succeeded ==> Content hub solution azuresentinel.azure-sentinel-solution-amazonwebservices ==> Installing azuresentinel.azure-sentinel-solution-amazonwebser-sl-lv32zamume6tk 3.2.2 (installed: none) as deployment hub-azuresentinel-azure-sentinel-solution-amazonwebser + installed: Succeeded ==> Content hub solution azuresentinel.azure-sentinel-solution-multicloudattackcoverage ==> Installing azuresentinel.azure-sentinel-solution-multicloudat-sl-yjev4kaecubb6 3.2.3 (installed: none) as deployment hub-azuresentinel-azure-sentinel-solution-multicloudat + installed: Succeeded ==> Content hub solution azuresentinel.azure-sentinel-solution-cloudthreatdetection ==> Installing azuresentinel.azure-sentinel-solution-cloudthreatd-sl-kxcmc6pskcpz4 3.2.2 (installed: none) as deployment hub-azuresentinel-azure-sentinel-solution-cloudthreatd + installed: Succeeded + done
+
+{
+  "name": "abstract-table-wait-ji7y6orxdqkxa",
+  "outputs": {
+    "attempts": 1,
+    "probeDeleted": true,
+    "ready": true,
+    "waitedSeconds": 5
+  },
+  "state": "Succeeded",
+  "status": {
+    "containerInstanceId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-deploy-12071719-3/providers/Microsoft.ContainerInstance/containerGroups/aibv7erdpemraazscripts",
+    "endTime": "2026-12-07T17:32:46.513611+00:00",
+    "error": null,
+    "expirationTime": "2026-12-07T18:32:46.513611+00:00",
+    "startTime": "2026-12-07T17:31:09.291946+00:00",
+    "storageAccountId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-deploy-12071719-3/providers/Microsoft.Storage/storageAccounts/aibv7erdpemraazscripts"
+  }
+}
+Adding certificates not required Registering and setting the cloud Cloud is already registered Registering and setting the cloud completed ==> waiting for 2 Microsoft table(s) to accept a Data Collection Rule (up to 20 min) ==> accepted after 5s (1 attempt(s))
+
+  2 of   2  Microsoft.Authorization/roleAssignments
+  2 of   2  Microsoft.Insights/dataCollectionEndpoints
+  4 of   4  Microsoft.Insights/dataCollectionRules
+  3 of   3  Microsoft.Insights/dataCollectionRules/Microsoft.Authorization/roleAssignments
+  3 of   3  Microsoft.Insights/dataCollectionRules/Microsoft.Insights/diagnosticSettings
+  4 of   4  Microsoft.Insights/workbooks
+  3 of   3  Microsoft.Logic/workflows
+  2 of   2  Microsoft.ManagedIdentity/userAssignedIdentities
+  1 of   1  Microsoft.OperationalInsights/workspaces
+  6 of   6  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/alertRules
+  3 of   3  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/automationRules
+  2 of   2  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/contentPackages
+ 22 of  22  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/contentTemplates
+  2 of   2  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/dataConnectorDefinitions
+ 24 of  24  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/metadata
+  1 of   1  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/onboardingStates
+  5 of   5  Microsoft.OperationalInsights/workspaces/savedSearches
+  6 of   6  Microsoft.OperationalInsights/workspaces/tables
+  2 of   2  Microsoft.Resources/deploymentScripts
+  6 of   6  Microsoft.Web/connections
+  1 of   1  Microsoft.Web/customApis
+playbook grant Abstract-Enrich-Incident ['Microsoft Sentinel Responder']
+playbook grant Abstract-Verdict ['Microsoft Sentinel Responder']
+playbook grant Abstract-Tune-At-Source ['Microsoft Sentinel Responder']
+TOTAL 107 of 107
+DCE/DCR abs-r7-deploy-ws-12071719-3 Succeeded dce-37c8c8157f764ef09fe400465ef55cdf 0 flows
+DCE/DCR abstract-dce Succeeded dce-a6db0af584be49948ab63799a43ddaaa 0 flows
+DCE/DCR Abstract-Api-DCR-abs-r7-deploy-ws-12071719-3 Succeeded dcr-9b4d619fdc9846c881deff9f98145986 5 flows
+DCE/DCR abstract-dcr Succeeded dcr-18c7975c29964820a3e2d63f86453bfb 2 flows
+DCE/DCR abstract-dcr-cloud Succeeded dcr-e8433a51f5df4c39b954e9c547e557b5 2 flows
+DCE/DCR abstract-dcr-csl Succeeded dcr-d189139b0beb490ba0199c4d4a9983ef 2 flows
+workbook Abstract Security for Microsoft Sentinel: Discovery & Assessment
+workbook Abstract Security for Microsoft Sentinel: Detection & Response
+workbook Abstract Security for Microsoft Sentinel: Cost & Value
+workbook Abstract Security for Microsoft Sentinel: Operations
+playbook Abstract-Enrich-Incident Enabled
+playbook Abstract-Tune-At-Source Enabled
+playbook Abstract-Verdict Enabled
+analytics rule 39247486-937c-5d06-bb48-49211a154781 Abstract Security - Finding enabled False
+analytics rule 6126efee-c110-5e32-9653-e66192fc6c77 Abstract Security - New source seen enabled False
+analytics rule 7918c399-841e-5466-ade1-8dc5ac08a6c5 Abstract Security - Repeated auth failures followed by success enabled False
+analytics rule 8c0dfe7d-54e5-5356-8616-1709a3724040 Abstract Security - Ingestion errors enabled False
+analytics rule a8979ebf-506b-5961-8d6a-14d6c6d04cbb Abstract Security - Data stopped arriving enabled False
+analytics rule c0543ccb-b53d-5e56-917f-9210def2c413 Abstract Security - High or Critical event enabled False
+automation rule Abstract Security - Label Abstract incidents enabled False order 900 | rules ['c0543ccb-b53d-5e56-917f-9210def2c413', '7918c399-841e-5466-ade1-8dc5ac08a6c5', '39247486-937c-5d06-bb48-49211a154781']
+automation rule Abstract Security - Run ASTRO Verdict on Abstract incidents enabled False order 901 | rules ['c0543ccb-b53d-5e56-917f-9210def2c413', '7918c399-841e-5466-ade1-8dc5ac08a6c5', '39247486-937c-5d06-bb48-49211a154781']
+automation rule Abstract Security - Tune at source on closed Abstract incidents enabled False order 902 | rules ['c0543ccb-b53d-5e56-917f-9210def2c413', '7918c399-841e-5466-ade1-8dc5ac08a6c5']
+saved search Abstract_DailyValueSummary
+saved search Abstract_HighRiskIdentities
+saved search Abstract_RareProduct
+saved search Abstract_SourcesOnlyInAbstractTable
+saved search ASim_AbstractEvent
+table AbstractEventLogs_CL Succeeded Analytics 75 columns
+table AbstractInsights_CL Succeeded Analytics 24 columns
+table AbstractMttx_CL Succeeded Analytics 11 columns
+table AbstractRules_CL Succeeded Analytics 21 columns
+table AbstractVolume_CL Succeeded Analytics 4 columns
+table OktaV2_CL Succeeded Analytics 58 columns
