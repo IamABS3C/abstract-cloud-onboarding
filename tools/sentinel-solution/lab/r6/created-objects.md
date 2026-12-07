@@ -164,3 +164,19 @@ The Azure side kept with them: group abs-r6-cli-acme2-12060229 (workspace, endpo
 | 2026-12-07 17:19:57 | Azure lab subscription | role assignment 7852468a-1512-4c10-806b-dbf9da609837: Microsoft Sentinel Automation Contributor for Azure Security Insights on abs-r7-deploy-12071719-3 (run 3, the control); runs 1 and 2 let the template make it | created, KEPT |
 | 2026-12-07 17:21-17:40 | Azure lab subscription | the fixed template deployed once into each of the three fresh groups, all Succeeded, with 11 Content hub solutions each (evidence 592, 593, 594); 591 holds deployments 2 and 3 of 41487ebc | created, KEPT |
 | 2026-12-07 17:41-17:49 | Azure lab subscription / Entra | abs-r7-deploy-12071719-1: fixed template redeployed over the top (Succeeded, 108 of 108); temporary client secret 380ea0eb-531b-44d7-aece-edb4fc7da278 on its app, memory only, removed and read back absent; three test rows in AbstractEventLogs_CL (evidence 595) | secret removed; rows KEPT |
+
+## Portal Connect test of the published API connector (Matt's approval, relayed 2026-12-07; the group goes when the test is done)
+
+| when (UTC) | where | object | status |
+|---|---|---|---|
+| 2026-12-07 21:54-21:56 | Azure lab subscription | scratch group abs-r8-connect-12072154, workspace abs-r8-connect-ws-12072154 with Sentinel, and the published api-connector template (absec-destinations ce40a614a2c1, sha256 35553f0d..., identical to abstract-cloud-onboarding e31e6890); no Abstract key in the deployment | created, to delete after the test |
+| 2026-12-07 | Azure lab subscription | abs-r8-connect-12072154 with its workspace and pollers, after the Connect test; read back absent by me at 23:07 UTC | deleted by the coordinator |
+
+## Fresh install of the PR #111 template (head 91ceaec3, sha256 c94c5d8f...)
+
+| when (UTC) | where | object | status |
+|---|---|---|---|
+| 2026-12-07 23:07 | Azure lab subscription / Entra | group abs-r7-deploy-12072307-4 with workspace abs-r7-deploy-ws-12072307-4, and throwaway app abs-r7-deploy-app-12072307-4 (dbebdf0e-695e-40fe-8e24-cde8205ad464, service principal 0b21e049-a281-4666-931a-0bbe40e4705c), no client secret; no Abstract key | created, deleted |
+| 2026-12-07 23:08-23:21 | Azure lab subscription | in that group, the PR #111 template deployed twice: Succeeded in 10 min 29 s, then over the top in 1 min 18 s; 108 of 108 both times; the stored API connector template names its rule Abstract-Api-DCR (evidence 609) | created, deleted with the group |
+| 2026-12-07 23:22:49-23:25:09 | Azure lab subscription | group abs-r7-deploy-12072307-4: one az group delete; az group exists false | deleted |
+| 2026-12-07 23:25:13 | Entra | app abs-r7-deploy-app-12072307-4 (dbebdf0e-...): one az ad app delete; the app and its service principal 0b21e049-... both read back "does not exist" (the app stays in Entra's deleted items for 30 days) | deleted |
