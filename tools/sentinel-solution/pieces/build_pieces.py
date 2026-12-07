@@ -320,7 +320,9 @@ def rule_form(title: str, rule_name: str, streams: list[str] | None = None, fami
                        "toolTip": "The main rule or the family rule here already routes this vendor.",
                        "placeholder": "The main rule or the family rule already routes this vendor",
                        "visible": f"[{routed}]",
-                       "constraints": {"required": True, "validations": [{"isValid": "[equals(1, 2)]", "message":
+                       # arm-ttk "Textboxes Are Well Formed" wants a regex in one validation; nothing typed can pass it.
+                       "constraints": {"required": True, "validations": [{"regex": "^.{0,0}$", "message": "Nothing to type here."},
+                                                                        {"isValid": "[equals(1, 2)]", "message":
                            (f"abstract-dcr or abstract-dcr-{family}" if family != "main" else "abstract-dcr") + " already routes this vendor. A second rule stores its "
                            "events twice when Abstract sends to both. Use that rule, or remove the vendor from it before you deploy this one."}]}})
     basics = [WS_NOTE, REGION_NOTE, WS_PICK, *checks,
@@ -617,7 +619,10 @@ def playbook_access(t: dict, key: str, pname: str) -> dict:
             # Review finding 1.4: with a Key Vault secret the key is written again, so a rotated secret reaches the
             # connection; keeping the connection applies only when no key source is given.
             r["properties"]["parameters"]["keepAbstractConnection"] = {
-                "value": "[and(parameters('keepAbstractConnections'), not(variables('playbookKeyGiven')), empty(parameters('abstractApiKey')))]"}
+                # keepAbstractConnectionsFor names playbooks the same way as in the universal template (review finding 1.2).
+                "value": (f"[and(or(parameters('keepAbstractConnections'), contains(parameters('keepAbstractConnectionsFor'), "
+                          f"'{r['properties']['parameters']['PlaybookName']['value']}')), not(variables('playbookKeyGiven')), "
+                          "empty(parameters('abstractApiKey')))]")}
     return t
 
 

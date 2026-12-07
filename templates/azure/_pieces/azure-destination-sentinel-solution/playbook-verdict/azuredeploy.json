@@ -1735,7 +1735,7 @@
           },
           "abstractApiKey": "[if(variables('playbookKeyGiven'), createObject('reference', createObject('keyVault', createObject('id', resourceId('Microsoft.KeyVault/vaults', variables('playbookKeyVaultName'))), 'secretName', variables('playbookKeySecretName'))), createObject('value', parameters('abstractApiKey')))]",
           "keepAbstractConnection": {
-            "value": "[and(parameters('keepAbstractConnections'), not(variables('playbookKeyGiven')), empty(parameters('abstractApiKey')))]"
+            "value": "[and(or(parameters('keepAbstractConnections'), contains(parameters('keepAbstractConnectionsFor'), 'Abstract-Verdict')), not(variables('playbookKeyGiven')), empty(parameters('abstractApiKey')))]"
           }
         }
       },

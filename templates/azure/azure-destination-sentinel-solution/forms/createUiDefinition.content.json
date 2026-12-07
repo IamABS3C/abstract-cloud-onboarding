@@ -177,6 +177,10 @@
           "required": true,
           "validations": [
             {
+              "regex": "^.{0,0}$",
+              "message": "Nothing to type here."
+            },
+            {
               "isValid": "[equals(1, 2)]",
               "message": "No workspace in this resource group runs Microsoft Sentinel. Choose Create new, or start again with the resource group that holds it."
             }
@@ -695,6 +699,10 @@
                   "required": true,
                   "validations": [
                     {
+                      "regex": "^.{0,0}$",
+                      "message": "Nothing to type here."
+                    },
+                    {
                       "isValid": "[equals(1, 2)]",
                       "message": "A vendor table above runs on its family rule and nowhere else, so the earlier deployment must have created that family. Tick it under Family rules it created, or clear the vendor, or the template refuses the deployment."
                     }
@@ -778,7 +786,12 @@
                 "toolTip": "Takes your Abstract tenant's vendor account ID. The playbooks send it as x-as-vendor-account-id. It sets a parameter on each playbook, under Logic app > Parameters. We recommend filling it in on a new install, so the playbooks work from the start. On a rerun, an empty box keeps the value the installed playbooks have. The Abstract API refuses calls without it, so the playbooks fail until it is set.",
                 "constraints": {
                   "required": false,
-                  "validations": []
+                  "validations": [
+                    {
+                      "regex": "^[A-Za-z0-9_-]{0,64}$",
+                      "message": "Letters, digits, - and _, as Abstract shows it."
+                    }
+                  ]
                 },
                 "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, not(and(or(or(equals('content', 'dataplane'), equals('content', 'dataplane-content'), equals('content', 'everything')), and(equals('content', 'custom'), bool('false'))), bool('false'))))]",
                 "placeholder": "Leave empty to keep the installed value, or to set it later"
@@ -928,6 +941,10 @@
                 "constraints": {
                   "required": true,
                   "validations": [
+                    {
+                      "regex": "^.{0,0}$",
+                      "message": "Nothing to type here."
+                    },
                     {
                       "isValid": "[equals(1, 2)]",
                       "message": "There is no Key Vault in this resource group. Choose 'In a new Key Vault'."
@@ -1262,6 +1279,10 @@
                 "constraints": {
                   "required": true,
                   "validations": [
+                    {
+                      "regex": "^.{0,0}$",
+                      "message": "Nothing to type here."
+                    },
                     {
                       "isValid": "[equals(1, 2)]",
                       "message": "The playbooks' Abstract connections read the key from this vault through a Key Vault reference. Azure refuses that while the vault's Azure Resource Manager for template deployment is off. Turn it on under Key vault > Settings > Access configuration and reopen this form, or choose In a new Key Vault."

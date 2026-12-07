@@ -68,6 +68,10 @@
           "required": true,
           "validations": [
             {
+              "regex": "^.{0,0}$",
+              "message": "Nothing to type here."
+            },
+            {
               "isValid": "[equals(1, 2)]",
               "message": "abstract-dcr or abstract-dcr-csl already routes this vendor. A second rule stores its events twice when Abstract sends to both. Use that rule, or remove the vendor from it before you deploy this one."
             }

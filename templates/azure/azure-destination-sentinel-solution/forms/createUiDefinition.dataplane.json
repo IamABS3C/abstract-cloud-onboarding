@@ -177,6 +177,10 @@
           "required": true,
           "validations": [
             {
+              "regex": "^.{0,0}$",
+              "message": "Nothing to type here."
+            },
+            {
               "isValid": "[equals(1, 2)]",
               "message": "No workspace in this resource group runs Microsoft Sentinel. Choose Create new, or start again with the resource group that holds it."
             }
@@ -446,6 +450,10 @@
                   "required": true,
                   "validations": [
                     {
+                      "regex": "^.{0,0}$",
+                      "message": "Nothing to type here."
+                    },
+                    {
                       "isValid": "[equals(1, 2)]",
                       "message": "The destinations need the app. Choose Pick or register, Enter the Object ID or Create it with a deployment script above. Or clear Also create the Abstract destinations."
                     }
@@ -463,6 +471,10 @@
                   "required": true,
                   "validations": [
                     {
+                      "regex": "^.{0,0}$",
+                      "message": "Nothing to type here."
+                    },
+                    {
                       "isValid": "[equals(1, 2)]",
                       "message": "The destinations need the app. Select Change selection above and pick or register it, or clear Also create the Abstract destinations."
                     }
@@ -479,6 +491,10 @@
                 "constraints": {
                   "required": true,
                   "validations": [
+                    {
+                      "regex": "^.{0,0}$",
+                      "message": "Nothing to type here."
+                    },
                     {
                       "isValid": "[equals(1, 2)]",
                       "message": "With a deployment script, the destinations read the client secret from Key Vault. Choose In a new or In an existing Key Vault above."
@@ -707,6 +723,10 @@
                   "required": true,
                   "validations": [
                     {
+                      "regex": "^.{0,0}$",
+                      "message": "Nothing to type here."
+                    },
+                    {
                       "isValid": "[equals(1, 2)]",
                       "message": "There is no Key Vault in this resource group. Choose 'In a new Key Vault'."
                     }
@@ -733,6 +753,10 @@
                   "required": true,
                   "validations": [
                     {
+                      "regex": "^.{0,0}$",
+                      "message": "Nothing to type here."
+                    },
+                    {
                       "isValid": "[equals(1, 2)]",
                       "message": "Pick a vault that uses Azure RBAC, or choose 'In a new Key Vault'."
                     }
@@ -749,6 +773,10 @@
                 "constraints": {
                   "required": true,
                   "validations": [
+                    {
+                      "regex": "^.{0,0}$",
+                      "message": "Nothing to type here."
+                    },
                     {
                       "isValid": "[equals(1, 2)]",
                       "message": "The playbooks' Abstract connections read the key from this vault through a Key Vault reference. Azure refuses that reference while template deployment access is off. Turn on Azure Resource Manager for template deployment under Key vault > Settings > Access configuration, then reopen this form. Or choose 'In a new Key Vault', or clear the playbooks."
@@ -967,6 +995,10 @@
                   "required": true,
                   "validations": [
                     {
+                      "regex": "^.{0,0}$",
+                      "message": "Nothing to type here."
+                    },
+                    {
                       "isValid": "[equals(1, 2)]",
                       "message": "There is no Data Collection Endpoint in this resource group. Choose Create new."
                     }
@@ -992,6 +1024,10 @@
                 "constraints": {
                   "required": true,
                   "validations": [
+                    {
+                      "regex": "^.{0,0}$",
+                      "message": "Nothing to type here."
+                    },
                     {
                       "isValid": "[equals(1, 2)]",
                       "message": "Pick an endpoint in the workspace's region, or choose Create new."
@@ -1064,6 +1100,10 @@
                   "required": true,
                   "validations": [
                     {
+                      "regex": "^.{0,0}$",
+                      "message": "Nothing to type here."
+                    },
+                    {
                       "isValid": "[equals(1, 2)]",
                       "message": "There is no Data Collection Rule in this resource group. Choose Create new."
                     }
@@ -1098,6 +1138,10 @@
                 "constraints": {
                   "required": true,
                   "validations": [
+                    {
+                      "regex": "^.{0,0}$",
+                      "message": "Nothing to type here."
+                    },
                     {
                       "isValid": "[equals(1, 2)]",
                       "message": "Pick a rule in the workspace's region, or choose Create new."
@@ -1221,6 +1265,10 @@
                 "constraints": {
                   "required": true,
                   "validations": [
+                    {
+                      "regex": "^.{0,0}$",
+                      "message": "Nothing to type here."
+                    },
                     {
                       "isValid": "[equals(1, 2)]",
                       "message": "Azure refuses a total retention below the table's interactive retention, which follows this workspace. Pick a total retention at least as long as the workspace retention, or Leave unchanged."
@@ -1496,6 +1544,10 @@
                   "required": true,
                   "validations": [
                     {
+                      "regex": "^.{0,0}$",
+                      "message": "Nothing to type here."
+                    },
+                    {
                       "isValid": "[equals(1, 2)]",
                       "message": "Choose another lake table name. This one is not on the Auxiliary plan."
                     }
@@ -1590,6 +1642,10 @@
                   "required": true,
                   "validations": [
                     {
+                      "regex": "^.{0,0}$",
+                      "message": "Nothing to type here."
+                    },
+                    {
                       "isValid": "[equals(1, 2)]",
                       "message": "Pick at least one category, or type one under Other categories. With none, the lake route is not created and nothing goes to the lake."
                     }
@@ -1606,6 +1662,10 @@
                 "constraints": {
                   "required": true,
                   "validations": [
+                    {
+                      "regex": "^.{0,0}$",
+                      "message": "Nothing to type here."
+                    },
                     {
                       "isValid": "[equals(1, 2)]",
                       "message": "Pick 20 categories or fewer. Each one lengthens the rule's transformation, and Azure refuses one over 15,360 characters."
@@ -2153,6 +2213,10 @@
                   "required": true,
                   "validations": [
                     {
+                      "regex": "^.{0,0}$",
+                      "message": "Nothing to type here."
+                    },
+                    {
                       "isValid": "[equals(1, 2)]",
                       "message": "Tick the family of each vendor that runs on its family rule alone, or clear that vendor."
                     }
@@ -2169,6 +2233,10 @@
                 "constraints": {
                   "required": true,
                   "validations": [
+                    {
+                      "regex": "^.{0,0}$",
+                      "message": "Nothing to type here."
+                    },
                     {
                       "isValid": "[equals(1, 2)]",
                       "message": "A vendor you ticked already has its own Data Collection Rule here (abstract-dcr-<vendor>, from a piece template). Two rules for one vendor store its events twice when Abstract sends to both. Clear the vendor here, or remove that rule with the installer, abstract-sentinel remove."
@@ -2195,6 +2263,10 @@
                 "constraints": {
                   "required": true,
                   "validations": [
+                    {
+                      "regex": "^.{0,0}$",
+                      "message": "Nothing to type here."
+                    },
                     {
                       "isValid": "[equals(1, 2)]",
                       "message": "A family rule this deployment would create has the name of a Data Collection Rule it did not make. Deploying would replace that rule's streams, destinations and dataflows, so the form stops here. You find the rule under Monitor > Data Collection Rules."

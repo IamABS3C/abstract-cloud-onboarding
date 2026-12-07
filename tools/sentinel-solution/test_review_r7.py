@@ -235,3 +235,45 @@ def test_no_piece_form_hides_a_password_confirmation():
             elif isinstance(n, list):
                 stack.extend(n)
     assert not bad, bad
+
+
+def _forms_and_templates():
+    """Every piece folder and the solution folder: (name, template, createUiDefinition or None)."""
+    roots = [REPO / "templates/azure/_pieces/azure-destination-sentinel-solution",
+             REPO / "templates/azure/_pieces"]
+    dirs = sorted({d for r in roots for d in r.glob("**/") if (d / "azuredeploy.json").is_file()})
+    dirs.append(REPO / "templates/azure/azure-destination-sentinel-solution")
+    for d in dirs:
+        form = d / "createUiDefinition.json"
+        yield d.name, json.loads((d / "azuredeploy.json").read_text()), json.loads(form.read_text()) if form.is_file() else None
+
+
+def test_every_declared_parameter_is_referenced():
+    """arm-ttk "Parameters Must Be Referenced" (CI, run 47845701493): keepAbstractConnectionsFor was declared on the
+    playbook pieces and used nowhere. arm-ttk is skipped where it is not installed, so this holds the rule everywhere."""
+    bad = []
+    for name, t, _ in _forms_and_templates():
+        body = json.dumps({k: v for k, v in t.items() if k != "parameters"})
+        bad += [f"{name}:{p}" for p in t.get("parameters", {}) if f"parameters('{p}')" not in body]
+    assert not bad, bad
+
+
+def test_every_text_box_has_a_regex():
+    """arm-ttk "Textboxes Are Well Formed": a regex with a message, or a regex in one of its validations (CI, run
+    47845701493: the vendor pieces' doubleRouteBlock had only an isValid validation)."""
+    bad = []
+    for name, _, form in _forms_and_templates():
+        stack = [form] if form else []
+        while stack:
+            n = stack.pop()
+            if isinstance(n, dict):
+                if n.get("type") == "Microsoft.Common.TextBox":
+                    c = n.get("constraints") or {}
+                    ok = (any(v.get("regex") for v in c["validations"]) if c.get("validations")
+                          else bool(c.get("regex")) and bool(c.get("validationMessage")))
+                    if not ok:
+                        bad.append(f"{name}:{n['name']}")
+                stack.extend(n.values())
+            elif isinstance(n, list):
+                stack.extend(n)
+    assert not bad, bad

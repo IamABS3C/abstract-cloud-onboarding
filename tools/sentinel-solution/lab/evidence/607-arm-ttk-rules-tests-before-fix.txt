@@ -1,0 +1,4 @@
+=========================== short test summary info ============================
+FAILED tools/sentinel-solution/test_review_r7.py::test_every_declared_parameter_is_referenced
+FAILED tools/sentinel-solution/test_review_r7.py::test_every_text_box_has_a_regex
+2 failed, 11 deselected in 0.38s

@@ -241,7 +241,10 @@ def blocker(name, label, message, visible, placeholder=None):
     empty, which a required dropdown accepts, so without this the form would pass and send an empty name to the template."""
     return {"name": name, "type": "Microsoft.Common.TextBox", "label": label, "toolTip": message,
             "placeholder": placeholder or message,
-            "constraints": {"required": True, "validations": [{"isValid": "[equals(1, 2)]", "message": message}]}, "visible": visible}
+            # arm-ttk "Textboxes Are Well Formed" wants a regex in one validation; nothing typed can pass this one.
+            "constraints": {"required": True, "validations": [{"regex": "^.{0,0}$", "message": "Nothing to type here."},
+                                                              {"isValid": "[equals(1, 2)]", "message": message}]},
+            "visible": visible}
 
 
 def kv_items_for(vaults: str) -> str:
@@ -1390,7 +1393,8 @@ def build() -> tuple[list, list, dict, str]:
                 validations=[{"regex": "^https://[A-Za-z0-9.-]+(:[0-9]+)?$", "message": "An https:// URL with no path or trailing slash."}]),
         textbox("abstractVendorAccountId", "Abstract vendor account ID",
                 TOOLTIP["abstractVendorAccountId"],
-                placeholder="Leave empty to keep the installed value, or to set it later", visible=f"[{pbk}]"),
+                placeholder="Leave empty to keep the installed value, or to set it later", visible=f"[{pbk}]",
+                validations=[{"regex": "^[A-Za-z0-9_-]{0,64}$", "message": "Letters, digits, - and _, as Abstract shows it."}]),
         info("pbUseDest", INFO("pbUseDest"), visible=f"[and({pb_on}, {dest_pb})]"),
         options("apiKeyMode", "Store my Abstract API key now",
                 TOOLTIP["apiKeyMode"],
