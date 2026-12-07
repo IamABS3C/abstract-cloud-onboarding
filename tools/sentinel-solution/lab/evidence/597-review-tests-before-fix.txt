@@ -1,0 +1,9 @@
+FAILED tools/sentinel-solution/test_review_r7.py::test_1_1_key_vault_reference_needs_the_playbooks
+FAILED tools/sentinel-solution/test_review_r7.py::test_1_1_destination_vault_without_template_deployment_is_blocked
+FAILED tools/sentinel-solution/test_review_r7.py::test_1_2_each_playbook_keeps_its_own_connection
+FAILED tools/sentinel-solution/test_review_r7.py::test_1_3_rerun_keeps_tuned_playbook_settings_and_order
+FAILED tools/sentinel-solution/test_review_r7.py::test_1_4_piece_key_from_key_vault_is_written_on_rerun
+FAILED tools/sentinel-solution/test_review_r7.py::test_1_5_piece_forms_survive_404_lookups
+FAILED tools/sentinel-solution/test_review_r7.py::test_2_1_enrich_escapes_and_skips_empty_values
+FAILED tools/sentinel-solution/test_review_r7.py::test_4_1_no_unused_words_in_customer_text
+8 failed, 2 passed in 0.29s

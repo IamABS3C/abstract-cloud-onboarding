@@ -1,0 +1,34 @@
+{
+  "entities": [
+    {
+      "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-fallback-1205/providers/Microsoft.OperationalInsights/workspaces/abs-r7-fb-ws/providers/Microsoft.SecurityInsights/Entities/627f880c-fe05-668b-4039-6779bc746285",
+      "kind": "Ip",
+      "name": "627f880c-fe05-668b-4039-6779bc746285",
+      "properties": {
+        "address": "203.0.113.7",
+        "friendlyName": "203.0.113.7"
+      },
+      "type": "Microsoft.SecurityInsights/Entities"
+    },
+    {
+      "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-fallback-1205/providers/Microsoft.OperationalInsights/workspaces/abs-r7-fb-ws/providers/Microsoft.SecurityInsights/Entities/5e378980-40b4-b17b-e263-665efc38b849",
+      "kind": "Host",
+      "name": "5e378980-40b4-b17b-e263-665efc38b849",
+      "properties": {
+        "friendlyName": "r7-fb-host",
+        "hostName": "r7-fb-host"
+      },
+      "type": "Microsoft.SecurityInsights/Entities"
+    }
+  ],
+  "metaData": [
+    {
+      "count": 1,
+      "entityKind": "Ip"
+    },
+    {
+      "count": 1,
+      "entityKind": "Host"
+    }
+  ]
+}

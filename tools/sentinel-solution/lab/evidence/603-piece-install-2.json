@@ -1,0 +1,152 @@
+{
+  "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-apiconn-1206/providers/Microsoft.Resources/deployments/r7ac-piece-2",
+  "location": null,
+  "name": "r7ac-piece-2",
+  "properties": {
+    "correlationId": "87824f03-9454-49cf-95f2-fa19a97b2ce1",
+    "debugSetting": null,
+    "dependencies": [],
+    "diagnostics": null,
+    "duration": "PT8.5460022S",
+    "error": null,
+    "extensions": [],
+    "mode": "Incremental",
+    "onErrorDeployment": null,
+    "outputResources": [
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-apiconn-1206/providers/Microsoft.Insights/dataCollectionEndpoints/abs-r7-ac-ws2",
+        "identifiers": null,
+        "resourceGroup": "abs-r7-apiconn-1206",
+        "resourceType": null
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-apiconn-1206/providers/Microsoft.Insights/dataCollectionRules/Abstract-Api-DCR",
+        "identifiers": null,
+        "resourceGroup": "abs-r7-apiconn-1206",
+        "resourceType": null
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-apiconn-1206/providers/Microsoft.OperationalInsights/workspaces/abs-r7-ac-ws2/providers/Microsoft.SecurityInsights/contentPackages/abstractsecurity.abstract-sentinel-ccf-api",
+        "identifiers": null,
+        "resourceGroup": "abs-r7-apiconn-1206",
+        "resourceType": null
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-apiconn-1206/providers/Microsoft.OperationalInsights/workspaces/abs-r7-ac-ws2/providers/Microsoft.SecurityInsights/contentTemplates/abs-r7-ac-ws2-dc-ac4cs5hk563oy1.0.0",
+        "identifiers": null,
+        "resourceGroup": "abs-r7-apiconn-1206",
+        "resourceType": null
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-apiconn-1206/providers/Microsoft.OperationalInsights/workspaces/abs-r7-ac-ws2/providers/Microsoft.SecurityInsights/contentTemplates/abs-r7-ac-ws2-dc-q2mmgnc33vbuq1.0.0",
+        "identifiers": null,
+        "resourceGroup": "abs-r7-apiconn-1206",
+        "resourceType": null
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-apiconn-1206/providers/Microsoft.OperationalInsights/workspaces/abs-r7-ac-ws2/providers/Microsoft.SecurityInsights/dataConnectorDefinitions/AbstractSecurityApi",
+        "identifiers": null,
+        "resourceGroup": "abs-r7-apiconn-1206",
+        "resourceType": null
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-apiconn-1206/providers/Microsoft.OperationalInsights/workspaces/abs-r7-ac-ws2/providers/Microsoft.SecurityInsights/metadata/DataConnector-AbstractSecurityApi",
+        "identifiers": null,
+        "resourceGroup": "abs-r7-apiconn-1206",
+        "resourceType": null
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-apiconn-1206/providers/Microsoft.OperationalInsights/workspaces/abs-r7-ac-ws2/tables/AbstractInsights_CL",
+        "identifiers": null,
+        "resourceGroup": "abs-r7-apiconn-1206",
+        "resourceType": null
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-apiconn-1206/providers/Microsoft.OperationalInsights/workspaces/abs-r7-ac-ws2/tables/AbstractMttx_CL",
+        "identifiers": null,
+        "resourceGroup": "abs-r7-apiconn-1206",
+        "resourceType": null
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-apiconn-1206/providers/Microsoft.OperationalInsights/workspaces/abs-r7-ac-ws2/tables/AbstractRules_CL",
+        "identifiers": null,
+        "resourceGroup": "abs-r7-apiconn-1206",
+        "resourceType": null
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-apiconn-1206/providers/Microsoft.OperationalInsights/workspaces/abs-r7-ac-ws2/tables/AbstractVolume_CL",
+        "identifiers": null,
+        "resourceGroup": "abs-r7-apiconn-1206",
+        "resourceType": null
+      }
+    ],
+    "outputs": null,
+    "parameters": {
+      "location": {
+        "type": "String",
+        "value": "eastus"
+      },
+      "workspace": {
+        "type": "String",
+        "value": "abs-r7-ac-ws2"
+      }
+    },
+    "parametersLink": null,
+    "providers": [
+      {
+        "id": null,
+        "namespace": "Microsoft.Resources",
+        "providerAuthorizationConsentState": null,
+        "registrationPolicy": null,
+        "registrationState": null,
+        "resourceTypes": [
+          {
+            "aliases": null,
+            "apiProfiles": null,
+            "apiVersions": null,
+            "capabilities": null,
+            "defaultApiVersion": null,
+            "locationMappings": null,
+            "locations": [
+              null
+            ],
+            "properties": null,
+            "resourceType": "deployments",
+            "zoneMappings": null
+          }
+        ]
+      }
+    ],
+    "provisioningState": "Succeeded",
+    "templateHash": "5445430857417131664",
+    "templateLink": null,
+    "timestamp": "2026-12-06T02:44:32.966273+00:00",
+    "validatedResources": null,
+    "validationLevel": null
+  },
+  "resourceGroup": "abs-r7-apiconn-1206",
+  "tags": null,
+  "type": "Microsoft.Resources/deployments"
+}

@@ -185,6 +185,17 @@
           },
           {
             "version": "KqlParameterItem/1.0",
+            "name": "Guidance",
+            "label": "Show guidance",
+            "type": 10,
+            "isRequired": true,
+            "jsonData": "[{\"value\": \"Yes\", \"label\": \"Yes\", \"selected\": true}, {\"value\": \"No\", \"label\": \"No\"}]",
+            "typeSettings": {
+              "showDefault": false
+            }
+          },
+          {
+            "version": "KqlParameterItem/1.0",
             "name": "ReductionPct",
             "label": "Reduction before ingest (%)",
             "type": 1,

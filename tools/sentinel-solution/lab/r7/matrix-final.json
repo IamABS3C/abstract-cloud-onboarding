@@ -1,0 +1,22 @@
+{
+ "steps": [
+  {
+   "do": "deploy",
+   "id": "u8-final-rerun",
+   "template": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
+   "params": "tools/sentinel-solution/lab/r7/params-after.json",
+   "set": {
+    "enabledAnalyticsRules": [
+     "high-or-critical"
+    ],
+    "enableAutomationRules": true,
+    "workspaceRetentionDays": 120,
+    "verdictCloseBenign": true
+   },
+   "secrets": {
+    "abstractApiKey": "@keychain:profile:acme:api_key"
+   },
+   "what": "final commit over the group the live proofs ran in, the u7 inputs plus what the rerun contract passes (verdictCloseBenign true as set by hand)"
+  }
+ ]
+}

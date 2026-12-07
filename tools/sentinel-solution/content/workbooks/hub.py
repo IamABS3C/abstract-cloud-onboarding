@@ -372,8 +372,8 @@ union (rows | summarize Value = todouble(count()) | extend Order = 1, Metric = '
       (rows | summarize Value = todouble(dcount(Table)) | extend Order = 2, Metric = 'Tables', Detail = 'Abstract wrote to'),
       (rows | summarize Value = todouble(dcount(Source)) | extend Order = 3, Metric = 'Sources', Detail = 'vendor and product'),
       (elsewhere | summarize Value = todouble(countif(StoredOnce)) | extend Order = 4, Metric = 'Stored once', Detail = 'rows kept out of the Abstract table'),
-      (elsewhere | summarize Value = round(sum(SavedBytes) / 1073741824.0, 3) | extend Order = 5, Metric = 'GB not stored twice', Detail = 'estimated'),
-      (elsewhere | summarize Value = round(sum(SavedBytes) / 1073741824.0 * todouble('{{PricePerGB}}'), 2) | extend Order = 6, Metric = 'USD not spent', Detail = 'estimated, at the price below'),
+      (elsewhere | summarize Value = round(sum(SavedBytes) / 1e9, 3) | extend Order = 5, Metric = 'GB not stored twice', Detail = 'estimated'),
+      (elsewhere | summarize Value = round(sum(SavedBytes) / 1e9 * todouble('{{PricePerGB}}'), 2) | extend Order = 6, Metric = 'USD not spent', Detail = 'estimated, at the price below'),
       (rows | summarize Value = round(percentile(LagMin, 50), 1) | extend Order = 7, Metric = 'Median delivery lag', Detail = 'minutes, event to stored'),
       (errors | summarize Value = todouble(count()) | extend Order = 8, Metric = 'DCR error records', Detail = 'on the Abstract stream'),
       (inc | summarize Value = todouble(count()) | extend Order = 9, Metric = 'Abstract incidents', Detail = 'in this range'),
@@ -390,7 +390,7 @@ union (rows | summarize Value = todouble(count()) | extend Order = 1, Metric = '
     kql("v-stored", "Stored by Sentinel, by table", """let rows = materialize(__ROWS__);
 let total = toscalar(rows | count);
 rows
-| summarize Rows = count(), GB = round(sum(Bytes) / 1073741824.0, 3), Sources = dcount(Source) by Table
+| summarize Rows = count(), GB = round(sum(Bytes) / 1e9, 3), Sources = dcount(Source) by Table
 | extend ['Share %'] = round(100.0 * Rows / total, 1)
 | order by Rows desc""".replace("__ROWS__", STORED_ROWS), "table", "No Abstract rows in this time range.", width=50,
         extra=grid([text_col("Table", "30%"), bar("Rows"), bar("GB", AMBER),
@@ -401,7 +401,7 @@ rows
     kql("v-store-once", "Stored once, by table (estimate of what a second copy would have cost)", f"""{STORE_ONCE}
 elsewhere
 | summarize ['Rows in table'] = count(), ['Stored once'] = countif(StoredOnce), ['Also in the Abstract table'] = countif(not(StoredOnce)),
-            ['GB not stored twice'] = round(sum(SavedBytes) / 1073741824.0, 4) by Table
+            ['GB not stored twice'] = round(sum(SavedBytes) / 1e9, 4) by Table
 | extend ['USD not spent'] = round(['GB not stored twice'] * todouble('{{PricePerGB}}'), 2)
 | order by ['Stored once'] desc""", "table",
         "No Abstract rows in an ASim table in this time range: nothing for store-once to keep out.", width=60,
@@ -409,7 +409,7 @@ elsewhere
                     bar("USD not spent", AMBER)])),
     kql("v-store-once-time", "GB not stored twice, per day (estimate)", f"""{STORE_ONCE}
 elsewhere
-| summarize GB = round(sum(SavedBytes) / 1073741824.0, 4) by bin(TimeGenerated, 1d)""", "barchart",
+| summarize GB = round(sum(SavedBytes) / 1e9, 4) by bin(TimeGenerated, 1d)""", "barchart",
         "No store-once rows in this time range.", width=40, extra=series(("GB", TEAL))),
     text("*Method.* Stored once: an ASim row whose Abstract event id is not in AbstractEventLogs_CL. Its second copy is sized "
          "as the average AbstractEventLogs_CL row and priced above. Vendor tables have no event id and are not counted.", "v-method"),
@@ -619,7 +619,7 @@ let mid = rangeStart + (rangeEnd - rangeStart) / 2;
         extra=grid([thresholds("Check", ROUTE_ICONS)])),
     kql("h-split", "Tables split by a Defender portal rule (_SPLT)", """Usage
 | where DataType endswith '_SPLT'
-| summarize GB = round(sum(Quantity) / 1024, 3), LastSeen = max(TimeGenerated) by DataType
+| summarize GB = round(sum(Quantity) / 1000.0, 3), LastSeen = max(TimeGenerated) by DataType
 | order by GB desc""", "table",
         "No split tables in this time range: no Defender portal split rule wrote to this workspace.", width=40, extra=grid()),
 ])
@@ -757,7 +757,7 @@ USAGE_ROWS = """Usage
 | where IsBillable
 | extend Plan = iff(DataType == 'AbstractLake_CL', 'Auxiliary', '{DefaultPlan}')
 | lookup prices on Plan
-| extend GB = Quantity / 1024.0, Usd = Quantity / 1024.0 * UsdPerGb
+| extend GB = Quantity / 1000.0, Usd = Quantity / 1000.0 * UsdPerGb
 | extend Abstract = DataType in ('AbstractEventLogs_CL', 'AbstractLake_CL', 'CommonSecurityLog', 'Syslog', 'AWSCloudTrail', 'OktaV2_CL', 'CrowdStrikeHostsV2_CL', 'SecurityEvent', 'AWSVPCFlow', 'CiscoUmbrellaWebTraffic_CL', 'CiscoUmbrellaDNS_CL', 'CiscoUmbrellaCloudFirewall_CL') or DataType startswith 'ASim'"""
 USAGE = PRICES_LET + "\n" + USAGE_ROWS
 COST = group("tab-cost", "cost", [
@@ -786,7 +786,7 @@ union (u | summarize Value = round(sum(GB), 2) | extend Order = 1, Metric = 'Bil
 {USAGE}
 | summarize GB = round(sum(GB), 3), ['Estimated USD'] = round(sum(Usd), 2) by DataType, Plan, ['USD per GB'] = UsdPerGb, Abstract
 | join kind=leftouter events on DataType
-| extend ['Abstract events'] = coalesce(Events, 0), ['Events per MB'] = iff(GB > 0, round(coalesce(Events, 0) / (GB * 1024.0), 0), real(null))
+| extend ['Abstract events'] = coalesce(Events, 0), ['Events per MB'] = iff(GB > 0, round(coalesce(Events, 0) / (GB * 1000.0), 0), real(null))
 | project Table = DataType, GB, ['Estimated USD'], ['Abstract events'], ['Events per MB'], Plan, ['USD per GB']
 | order by ['Estimated USD'] desc""", "table", "No billable ingestion in this time range.",
         extra=grid([bar("GB", AMBER), bar("Estimated USD", AMBER)], sort="Estimated USD")),
@@ -842,7 +842,7 @@ WORKSPACES = group("tab-workspaces", "workspaces", [
         width=60, extra=grid([bar("Events", PINK)])),
     compare("cw-billable", "Billable GB in the Abstract tables, by workspace", f"""Usage
 | where DataType in ({TABLES_IN}) or DataType endswith '_SPLT'
-| summarize GB = round(sum(Quantity) / 1024, 3) by ['Workspace ID'] = TenantId, Table = DataType
+| summarize GB = round(sum(Quantity) / 1000.0, 3) by ['Workspace ID'] = TenantId, Table = DataType
 | order by GB desc""", "table", "No billable ingestion into the Abstract tables in this time range.", width=40,
         extra=grid([bar("GB", AMBER)])),
     compare("cw-errors", "Data Collection Rule errors on the Abstract stream, by workspace", f"""{DCR_ERRORS}

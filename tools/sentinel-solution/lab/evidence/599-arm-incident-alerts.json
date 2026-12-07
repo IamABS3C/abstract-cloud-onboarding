@@ -1,0 +1,42 @@
+{
+  "value": [
+    {
+      "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-fallback-1205/providers/Microsoft.OperationalInsights/workspaces/abs-r7-fb-ws/providers/Microsoft.SecurityInsights/Entities/8b998489-2f4d-9d43-1bd9-b535705bcd82",
+      "kind": "SecurityAlert",
+      "name": "8b998489-2f4d-9d43-1bd9-b535705bcd82",
+      "properties": {
+        "additionalData": {
+          "DetectionSource": "scheduledAlerts",
+          "OriginalProductComponentName": "Scheduled Alerts",
+          "OriginalProductName": "Azure Sentinel",
+          "Search Query Results Overall Count": "1"
+        },
+        "alertDisplayName": "R7 fallback proof rule",
+        "alertLink": "https://security.microsoft.com/alerts/snf97061b5-f930-4fe5-92a0-0ef8a2aa041e?tid=35939e4f-8ad1-41ce-a965-5e49941737bb",
+        "alertType": "881c42ee-93cd-4802-a011-f284aafc3a99_f1e2d3c4-0000-4000-8000-0000000007fb",
+        "confidenceLevel": "Unknown",
+        "description": "",
+        "endTimeUtc": "2026-12-05T23:15:13Z",
+        "friendlyName": "R7 fallback proof rule",
+        "processingEndTime": "2026-12-05T23:21:14Z",
+        "productComponentName": "Scheduled Alerts",
+        "productName": "Azure Sentinel",
+        "providerAlertId": "f97061b5-f930-4fe5-92a0-0ef8a2aa041e",
+        "resourceIdentifiers": [
+          {
+            "type": "LogAnalytics",
+            "workspaceId": "881c42ee-93cd-4802-a011-f284aafc3a99"
+          }
+        ],
+        "severity": "Low",
+        "startTimeUtc": "2026-12-05T23:10:13Z",
+        "status": "New",
+        "systemAlertId": "8b998489-2f4d-9d43-1bd9-b535705bcd82",
+        "tactics": [],
+        "timeGenerated": "2026-12-05T23:21:13Z",
+        "vendorName": "Microsoft"
+      },
+      "type": "Microsoft.SecurityInsights/Entities"
+    }
+  ]
+}

@@ -1,0 +1,147 @@
+{
+ "parameters": {
+  "location": {
+   "value": "eastus"
+  },
+  "createWorkspace": {
+   "value": true
+  },
+  "workspaceName": {
+   "value": ""
+  },
+  "workspaceRetentionDays": {
+   "value": 90
+  },
+  "tags": {
+   "value": {
+    "purpose": "sentinel-round7-lab"
+   }
+  },
+  "principalId": {
+   "value": "@principal"
+  },
+  "appMode": {
+   "value": "Existing"
+  },
+  "dataCollectionEndpointName": {
+   "value": "abstract-dce"
+  },
+  "dataCollectionRuleName": {
+   "value": "abstract-dcr"
+  },
+  "customTablePlan": {
+   "value": "Keep"
+  },
+  "customTableRetentionDays": {
+   "value": 0
+  },
+  "enableDcrErrorLogs": {
+   "value": true
+  },
+  "enableAsim": {
+   "value": true
+  },
+  "asimSchemas": {
+   "value": [
+    "Authentication",
+    "NetworkSession",
+    "Dns"
+   ]
+  },
+  "excludeAsimFromAbstractTable": {
+   "value": true
+  },
+  "lakeTableName": {
+   "value": "AbstractLake_CL"
+  },
+  "lakeCategories": {
+   "value": [
+    "network"
+   ]
+  },
+  "lakeRetentionDays": {
+   "value": 365
+  },
+  "nativeVendors": {
+   "value": [
+    "okta",
+    "csl-cef",
+    "asim-alert"
+   ]
+  },
+  "laneFamilies": {
+   "value": [
+    "saas"
+   ]
+  },
+  "oktaDomain": {
+   "value": "example.okta.com"
+  },
+  "installContentHubSolutions": {
+   "value": true
+  },
+  "deployDataPlane": {
+   "value": true
+  },
+  "deployContent": {
+   "value": true
+  },
+  "deployDataConnectors": {
+   "value": true
+  },
+  "deployParsers": {
+   "value": true
+  },
+  "deployAnalyticsRules": {
+   "value": true
+  },
+  "enabledAnalyticsRules": {
+   "value": [
+    "finding",
+    "data-stopped"
+   ]
+  },
+  "deployHuntingQueries": {
+   "value": true
+  },
+  "deployWorkbooks": {
+   "value": true
+  },
+  "deployAutomationRules": {
+   "value": true
+  },
+  "enableAutomationRules": {
+   "value": false
+  },
+  "deployPlaybooks": {
+   "value": true
+  },
+  "deployPlaybookAutomationRules": {
+   "value": true
+  },
+  "verdictConfidenceThreshold": {
+   "value": 80
+  },
+  "keyVaultMode": {
+   "value": "Create"
+  },
+  "keyVaultSecretName": {
+   "value": "abstract-api-key"
+  },
+  "grantPlaybookRoles": {
+   "value": true
+  },
+  "createAbstractDestination": {
+   "value": false
+  },
+  "abstractVendorAccountId": {
+   "value": "k5ZkaL1zrx"
+  },
+  "grantSentinelAutomationRole": {
+   "value": true
+  },
+  "sentinelAutomationPrincipalId": {
+   "value": "31c38730-0e5f-46bc-9524-bb44feda62a5"
+  }
+ }
+}

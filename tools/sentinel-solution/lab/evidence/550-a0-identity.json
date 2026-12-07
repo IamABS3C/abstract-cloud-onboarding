@@ -1,0 +1,33 @@
+{
+ "what": "",
+ "matrix": "tools/sentinel-solution/lab/r7/matrix-universal.json",
+ "step": 0,
+ "id": "a0-identity",
+ "do": "identity",
+ "resource_group": "abs-r7-univ-1205",
+ "record": {
+  "identity": "abs-r7-app-standin",
+  "status": 201,
+  "principalId": "705340da-4aab-4a80-869f-35e5b194c44a"
+ },
+ "verdict": null,
+ "problems": [],
+ "inventory": {
+  "read_at": "2026-12-05T11:40:17+00:00",
+  "workspaces": [],
+  "workspace": {},
+  "workbooks": [],
+  "logicApps": [],
+  "connections": [],
+  "customApis": [],
+  "dataCollectionRules": [],
+  "dataCollectionEndpoints": [],
+  "roleAssignments": [],
+  "keyVaults": [],
+  "deletedKeyVaultsFromThisGroup": [],
+  "deploymentScripts": [],
+  "resources": [
+   "Microsoft.ManagedIdentity/userAssignedIdentities/abs-r7-app-standin"
+  ]
+ }
+}

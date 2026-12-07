@@ -1,22 +1,22 @@
 {
   "template": {
     "path": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
-    "bytes": 1495362,
-    "sha256": "c620e03d4dc3e08c159060c16479dad8b73fccf3a3a9236f44a6d78f2b6d77fa",
+    "bytes": 1658727,
+    "sha256": "ffc1dd4b6fcc7f26ee76eda7d90b464791f7a18049db06278677c9d78e99599e",
     "templateLink": 0,
     "relativePath": 0,
     "primaryScriptUri": 0,
-    "parameters": 64,
+    "parameters": 70,
     "outputs": 19,
-    "top_level_resources": 10,
-    "resources_total": 125,
+    "top_level_resources": 11,
+    "resources_total": 133,
     "nested_deployments": 15,
     "top_nested": 8,
     "inner_nested": 7,
     "types": {
-      "Microsoft.Authorization/roleAssignments": 10,
-      "Microsoft.Insights/dataCollectionEndpoints": 1,
-      "Microsoft.Insights/dataCollectionRules": 2,
+      "Microsoft.Authorization/roleAssignments": 11,
+      "Microsoft.Insights/dataCollectionEndpoints": 2,
+      "Microsoft.Insights/dataCollectionRules": 3,
       "Microsoft.Insights/diagnosticSettings": 2,
       "Microsoft.Insights/workbooks": 4,
       "Microsoft.KeyVault/vaults": 2,
@@ -25,17 +25,17 @@
       "Microsoft.ManagedIdentity/userAssignedIdentities": 3,
       "Microsoft.OperationalInsights/workspaces": 1,
       "Microsoft.OperationalInsights/workspaces/providers/alertRules": 6,
-      "Microsoft.OperationalInsights/workspaces/providers/automationRules": 3,
+      "Microsoft.OperationalInsights/workspaces/providers/automationRules": 5,
       "Microsoft.OperationalInsights/workspaces/providers/contentPackages": 2,
       "Microsoft.OperationalInsights/workspaces/providers/contentTemplates": 22,
       "Microsoft.OperationalInsights/workspaces/providers/dataConnectorDefinitions": 2,
       "Microsoft.OperationalInsights/workspaces/providers/metadata": 24,
       "Microsoft.OperationalInsights/workspaces/savedSearches": 5,
-      "Microsoft.OperationalInsights/workspaces/tables": 4,
+      "Microsoft.OperationalInsights/workspaces/tables": 8,
       "Microsoft.Resources/deploymentScripts": 4,
       "Microsoft.Resources/deployments": 15,
       "Microsoft.SecurityInsights/onboardingStates": 1,
-      "Microsoft.Web/connections": 7,
+      "Microsoft.Web/connections": 6,
       "Microsoft.Web/customApis": 1
     }
   },
@@ -46,7 +46,7 @@
     "byte_equal": false,
     "why_bytes_differ": "The committed file is the same JSON written with ASCII escapes (\\u2014 for an em dash), so compare parsed JSON, not bytes.",
     "repo_check": ".venv/bin/python -m tools.templates generate --check printed '0 file(s) stale'",
-    "checked": "2026-12-05"
+    "checked": "2026-12-07"
   },
   "mirror": {
     "url": "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
@@ -55,20 +55,31 @@
     "checked": "2026-12-02"
   },
   "whatif": {
-    "date": "2026-12-05",
+    "date": "2026-12-07",
     "status": "Succeeded",
     "command": "az deployment group what-if -g <resource-group> -n azure-destination-sentinel-solution --template-file azuredeploy.json --parameters @checkpoint.parameters.json --no-pretty-print",
     "parameters": "files/checkpoint.parameters.json with its two placeholders replaced by the lab workspace and the lab Abstract app's Object ID",
     "baseline": "A new scratch resource group holding only a Log Analytics workspace with Microsoft Sentinel on, created for this run and deleted after it. So the template's resources show as Create; the Ignore lines are resources already in the group that the template does not manage.",
     "counts": {
-      "Create": 65
+      "Create": 71,
+      "Ignore": 2
     },
-    "in_template": 65,
+    "in_template": 71,
     "changes": [
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/dataCollectionEndpoints",
+        "name": "abs-r7-wi-ws"
+      },
+      {
+        "changeType": "Create",
+        "type": "Microsoft.Insights/dataCollectionEndpoints",
         "name": "abstract-dce"
+      },
+      {
+        "changeType": "Create",
+        "type": "Microsoft.Insights/dataCollectionRules",
+        "name": "Abstract-Api-DCR-abs-r7-wi-ws"
       },
       {
         "changeType": "Create",
@@ -78,7 +89,7 @@
       {
         "changeType": "Create",
         "type": "Microsoft.Authorization/roleAssignments",
-        "name": "710af7c5-7a67-5791-84e1-fb55c1fe8bb3"
+        "name": "231453c3-223c-5cf9-91b0-eff5d43ba45f"
       },
       {
         "changeType": "Create",
@@ -88,22 +99,27 @@
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "313a6ac8-f143-506f-bc32-1787ca0858b6"
+        "name": "2bd7b5d9-2eea-56b2-9aad-4e55a2d035b2"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "39870113-8d51-5c9f-b761-63f1c912aeb7"
+        "name": "747aaee5-dd6d-5d29-b712-37cdb68dd875"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "65b4ec60-6b5b-5758-8cce-6cf1532f0ca8"
+        "name": "821c9bf6-ff19-5051-b976-123e68e93006"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "8f2024a6-e68b-5404-ba74-09057b8d0ac6"
+        "name": "f8d90971-dbae-56c2-8f73-995852e8989d"
+      },
+      {
+        "changeType": "Ignore",
+        "type": "Microsoft.OperationalInsights/workspaces",
+        "name": "abs-r7-wi-ws"
       },
       {
         "changeType": "Create",
@@ -153,12 +169,12 @@
       {
         "changeType": "Create",
         "type": "Microsoft.SecurityInsights/contentTemplates",
-        "name": "<your-sentinel-workspace>-dc-ac4cs5hk563oy1.0.0"
+        "name": "abs-r7-wi-ws-dc-ac4cs5hk563oy1.0.0"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.SecurityInsights/contentTemplates",
-        "name": "<your-sentinel-workspace>-dc-q2mmgnc33vbuq1.0.0"
+        "name": "abs-r7-wi-ws-dc-q2mmgnc33vbuq1.0.0"
       },
       {
         "changeType": "Create",
@@ -363,32 +379,57 @@
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "<your-sentinel-workspace>/Abstract_DailyValueSummary"
+        "name": "abs-r7-wi-ws/Abstract_DailyValueSummary"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "<your-sentinel-workspace>/Abstract_HighRiskIdentities"
+        "name": "abs-r7-wi-ws/Abstract_HighRiskIdentities"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "<your-sentinel-workspace>/Abstract_RareProduct"
+        "name": "abs-r7-wi-ws/Abstract_RareProduct"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "<your-sentinel-workspace>/Abstract_SourcesOnlyInAbstractTable"
+        "name": "abs-r7-wi-ws/Abstract_SourcesOnlyInAbstractTable"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "<your-sentinel-workspace>/ASim_AbstractEvent"
+        "name": "abs-r7-wi-ws/ASim_AbstractEvent"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/tables",
-        "name": "<your-sentinel-workspace>/AbstractEventLogs_CL"
+        "name": "abs-r7-wi-ws/AbstractEventLogs_CL"
+      },
+      {
+        "changeType": "Create",
+        "type": "Microsoft.OperationalInsights/workspaces/tables",
+        "name": "abs-r7-wi-ws/AbstractInsights_CL"
+      },
+      {
+        "changeType": "Create",
+        "type": "Microsoft.OperationalInsights/workspaces/tables",
+        "name": "abs-r7-wi-ws/AbstractMttx_CL"
+      },
+      {
+        "changeType": "Create",
+        "type": "Microsoft.OperationalInsights/workspaces/tables",
+        "name": "abs-r7-wi-ws/AbstractRules_CL"
+      },
+      {
+        "changeType": "Create",
+        "type": "Microsoft.OperationalInsights/workspaces/tables",
+        "name": "abs-r7-wi-ws/AbstractVolume_CL"
+      },
+      {
+        "changeType": "Ignore",
+        "type": "Microsoft.OperationsManagement/solutions",
+        "name": "SecurityInsights(abs-r7-wi-ws)"
       }
     ]
   },
@@ -398,7 +439,7 @@
     "portal: Build your own template in the editor": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/deploy-portal",
     "Bicep with Azure PowerShell: install the Bicep CLI manually; deployment name defaults to the file name": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/deploy-powershell",
     "az resource delete (removing leftovers in step 9, not run)": "https://learn.microsoft.com/en-us/cli/azure/resource#az-resource-delete",
-    "retrieved": "2026-12-05"
+    "retrieved": "2026-12-07"
   },
   "powershell": "Not run: local pwsh is broken. The PowerShell commands are written from the Microsoft Learn pages above.",
   "whatif_dcr": {
@@ -425,7 +466,7 @@
       }
     ]
   },
-  "step9_listing": "The az resource list command in step 11 was run read-only against the test resource group on 2026-12-05; the az resource delete commands were not run.",
+  "step9_listing": "The az resource list command in step 11 was run read-only against the test resource group on 2026-12-07; the az resource delete commands were not run.",
   "deployment": {
     "date": "2026-12-02",
     "command": "az deployment group create --mode Incremental -g <resource-group> -n azure-destination-sentinel-solution --template-file azuredeploy.json --parameters @checkpoint.parameters.json",

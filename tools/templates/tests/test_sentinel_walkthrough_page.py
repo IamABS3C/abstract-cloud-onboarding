@@ -715,6 +715,8 @@ def test_everything_the_chapters_and_quick_start_said_is_still_on_the_page():
     # characters; the page quotes both, so their old long sentences are gone and their facts are in the shorter text,
     # an option's description or a line beside the control. Listed, not waived: a new loss still fails.
     audit = set(json.loads((REPO / "tools/templates/tests/fixtures/sentinel_playbook_text_audit_2026_12_03.json").read_text())["fragments"])
+    # Round 7 (2026-12-05) rewrote the same tooltips and descriptions as plain sentences; the replaced fragments are listed.
+    audit |= set(json.loads((REPO / "tools/templates/tests/fixtures/sentinel_playbook_text_round7_2026_12_05.json").read_text())["fragments"])
     for f in old:
         if f in REMOVED or f in PS_REMOVED or f.startswith(REMOVED_PREFIX) or f in audit or f in ROUND3_REWORDED or f in ROUND5_FOUR_WORKBOOKS or f in ROUND6_FALLBACK:
             continue

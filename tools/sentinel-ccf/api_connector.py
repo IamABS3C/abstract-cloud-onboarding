@@ -30,12 +30,16 @@ Measured facts the design rests on (2026-12-05, evidence 350-353):
 - /v3/pipelines/metrics/ needs pipeline ids (no id returns {}), so per-pipeline in/out cannot be polled by one call;
   /v1/dashboard/metrics returns the tenant-wide hourly series as flat arrays, which a poller can take.
 """
+import copy
+
 
 DEF_ID = "AbstractSecurityApi"
 CONN_ID = "AbstractSecurityApiConnections"
 SOLUTION_NAME = "Abstract Security API connector"
 TITLE = "Abstract Security (API connector)"
-DCR_NAME = "Abstract-Api-DCR"
+# One rule per workspace (Matt's decision, round 7): a fixed name let a second workspace in the same resource group take
+# the first one's rule over (lab evidence 603). DCR names are at most 64 characters, so the workspace name is cut at 47.
+DCR_NAME = "[concat('Abstract-Api-DCR-', take(parameters('workspace'), 47))]"
 DEST = "abstractSentinelWorkspace"
 DCE_ID = "[variables('dataCollectionEndpointId1')]"
 WS_ID = "[variables('workspaceResourceId')]"
@@ -109,6 +113,8 @@ INSIGHTS_KQL = "\n".join([
 # ASIM AlertEvent (schema 0.1). Keeps insights updated in the last 20 minutes on a 15-minute poll: the 5-minute overlap
 # protects against late polls and repeats updates from the last 5 minutes before a poll. Readers that need one row per
 # insight should use `arg_max(TimeGenerated, *) by EventOriginalUid`.
+# AbstractEventId and AbstractInsightId carry the insight's nanoid, so the Finding rule sees these alerts and the Verdict
+# playbook gets an insight id it can use (round 7).
 ALERT_KQL = "\n".join([
     "source",
     "| where todatetime(updated_at) > now() - 20m",
@@ -123,7 +129,7 @@ ALERT_KQL = "\n".join([
     "  AlertStatus = case(tolower(tostring(status)) == 'open', 'New', tolower(tostring(status)) in ('closed', 'resolved'), 'Closed', 'In Progress'),",
     "  AlertVerdict = tostring(verdict), AttackTechniques = tostring(mitre_attack_techniques),",
     "  DetectionMethod = tostring(created_by_entity_type), RuleName = tostring(created_by_entity_id),",
-    "  AdditionalFields = bag_pack('categories', categories, 'count_events', count_events, 'resolution', resolution, 'priority_score', priority_score, 'tags', tags)",
+    "  AdditionalFields = bag_pack('AbstractEventId', tostring(nanoid), 'AbstractInsightId', tostring(nanoid), 'categories', categories, 'count_events', count_events, 'resolution', resolution, 'priority_score', priority_score, 'tags', tags)",
 ])
 RULES_KQL = "\n".join([
     "source",
@@ -183,6 +189,29 @@ def _table(name, cols):
 
 
 TABLES = [_table(n, c) for n, c in COLUMNS.items()]
+
+
+def deployable(package_resources=None):
+    """The DCR and the tables as top-level resources of the package (the mainTemplate copies are never deployed)."""
+    tables = []
+    for t in TABLES:
+        x = copy.deepcopy(t)
+        x["name"] = f"[concat(parameters('workspace'), '/{t['name']}')]"
+        x.pop("kind", None)
+        tables.append(x)
+    # The DCR names a data collection endpoint called after the workspace, the CCF convention ("Only one DCE is created
+    # per log analytics workspace DCR deployment. Every DCR deployed for a Microsoft Sentinel workspace uses the same
+    # DCE", learn.microsoft.com/azure/sentinel/create-codeless-connector). Nothing else creates it: measured 2026-12-06,
+    # the DCR is refused with InvalidEndpoint on a Sentinel workspace without it (lab evidence 603). So this package
+    # makes it, public, in the workspace's region; a workspace that already has one keeps it under the same name.
+    dce = {"type": "Microsoft.Insights/dataCollectionEndpoints", "apiVersion": "2022-06-01",
+           "name": "[parameters('workspace')]", "location": "[parameters('workspace-location')]",
+           "properties": {"networkAcls": {"publicNetworkAccess": "Enabled"}}}
+    dcr = copy.deepcopy(DCR)
+    dcr.pop("kind", None)
+    dcr["dependsOn"] = ([f"[resourceId('Microsoft.OperationalInsights/workspaces/tables', parameters('workspace'), '{t['name']}')]"
+                         for t in TABLES] + ["[resourceId('Microsoft.Insights/dataCollectionEndpoints', parameters('workspace'))]"])
+    return tables + [dce, dcr]
 
 # ------------------------------------------------------------------------------------------------------- pollers
 REQUESTS = {
@@ -278,8 +307,8 @@ UI = {
     "permissions": {
         "resourceProvider": [{"provider": "Microsoft.OperationalInsights/workspaces", "permissionsDisplayText": "read and write permissions are required.",
                               "providerDisplayName": "Workspace", "scope": "Workspace", "requiredPermissions": {"write": True, "read": True, "delete": True}}],
-        "customs": [{"name": "Abstract API key", "description": "An Abstract API key and the vendor account id it belongs to. The key only reads: "
-                                                               "insights, rules and metrics."}]},
+        "customs": [{"name": "Abstract API key", "description": "An Abstract API key and the vendor account id it belongs to. The connector uses it to read "
+                                                               "insights, rules and metrics, and nothing else."}]},
     "instructionSteps": [
         {"title": "Connect Abstract Security",
          "description": "Add one connection per Abstract vendor account. Each connection starts four pollers: insights every "

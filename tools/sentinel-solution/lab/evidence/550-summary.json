@@ -1,0 +1,93 @@
+[
+ {
+  "step": "a1-main",
+  "state": "Failed",
+  "verdict": "UNEXPECTED (Failed, wanted Succeeded)",
+  "problems": {
+   "duplicate": 4,
+   "connection-not-connected": 3,
+   "resources-removed": 1
+  }
+ },
+ {
+  "step": "a2-upgrade-r5",
+  "state": "Failed",
+  "verdict": "UNEXPECTED (Failed, wanted Succeeded)",
+  "problems": {
+   "duplicate": 5,
+   "connection-not-connected": 3,
+   "resources-added": 1
+  }
+ },
+ {
+  "step": "a3-admin-edits",
+  "state": null,
+  "verdict": null,
+  "problems": {
+   "duplicate": 5,
+   "setting-changed": 1,
+   "connection-not-connected": 3
+  }
+ },
+ {
+  "step": "a3b-hand-grant",
+  "state": null,
+  "verdict": null,
+  "problems": {
+   "duplicate": 5,
+   "connection-not-connected": 3
+  }
+ },
+ {
+  "step": "a4-rerun-same",
+  "state": "Failed",
+  "verdict": "UNEXPECTED (Failed, wanted Succeeded)",
+  "problems": {
+   "duplicate": 5,
+   "setting-changed": 1,
+   "connection-not-connected": 3
+  }
+ },
+ {
+  "step": "a5-changed",
+  "state": "Failed",
+  "verdict": "UNEXPECTED (Failed, wanted Succeeded)",
+  "problems": {
+   "duplicate": 5,
+   "table-changed": 22,
+   "connection-not-connected": 3,
+   "orphan-after-deselect": 6
+  }
+ },
+ {
+  "step": "a6-readd",
+  "state": "Failed",
+  "verdict": "UNEXPECTED (Failed, wanted Succeeded)",
+  "problems": {
+   "duplicate": 5,
+   "table-changed": 22,
+   "connection-not-connected": 3
+  }
+ },
+ {
+  "step": "a7-vault-deleted",
+  "state": null,
+  "verdict": null,
+  "problems": {
+   "duplicate": 5,
+   "connection-not-connected": 3,
+   "soft-deleted-key-vault": 1,
+   "resources-removed": 1
+  }
+ },
+ {
+  "step": "a8-after-vault-delete",
+  "state": "Failed",
+  "verdict": "UNEXPECTED (Failed, wanted Succeeded)",
+  "problems": {
+   "duplicate": 5,
+   "connection-not-connected": 3,
+   "resources-added": 1
+  }
+ }
+]

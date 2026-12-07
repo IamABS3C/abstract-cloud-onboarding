@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "9185835206338128018"
+      "templateHash": "6847084397786783196"
     }
   },
   "parameters": {
@@ -183,8 +183,9 @@
     "lakeCategories": {
       "type": "array",
       "defaultValue": [],
+      "maxLength": 20,
       "metadata": {
-        "description": "ACS event categories to send to the lake table instead of the Abstract table, for example ['network', 'dns']. An event matches when its event.category contains one of them. Events an ASIM dataflow takes never go to the lake. Empty (default) turns the lake route off."
+        "description": "ACS event categories to send to the lake table instead of the Abstract table, for example ['network', 'dns']. An event matches when its event.category contains one of them. Events an ASIM dataflow takes never go to the lake. Empty (default) turns the lake route off. At most 20; each adds to the rule's transformation, which Azure caps at 15,360 characters."
       }
     },
     "lakeRetentionDays": {
@@ -202,7 +203,7 @@
       "minValue": 0,
       "maxValue": 4383,
       "metadata": {
-        "description": "Retention of the Abstract table in days. 0 (default) sends no retention, so an existing table keeps its retention and a new table uses the workspace default. A value shortens or lengthens the table's total retention; shortening deletes data older than the new value."
+        "description": "Retention of the Abstract table in days. 0 (default) sends no retention, so an existing table keeps its retention and a new table uses the workspace default. A value shortens or lengthens the table's total retention; shortening deletes data older than the new value. It cannot be below the workspace retention: with a new workspace a lower value is raised to workspaceRetentionDays."
       }
     },
     "customTablePlan": {
@@ -1068,7 +1069,8 @@
     "useGeneratedSchema": "[empty(parameters('tableColumns'))]",
     "effectiveTableColumns": "[if(variables('useGeneratedSchema'), variables('generatedSchema').tableColumns, parameters('tableColumns'))]",
     "customTablePlanProperty": "[if(equals(parameters('customTablePlan'), 'Keep'), createObject(), createObject('plan', parameters('customTablePlan')))]",
-    "customTableRetentionProperty": "[if(greater(parameters('customTableRetentionDays'), 0), createObject('totalRetentionInDays', parameters('customTableRetentionDays')), createObject())]",
+    "customTableTotalRetention": "[if(parameters('createWorkspace'), max(parameters('customTableRetentionDays'), parameters('workspaceRetentionDays')), parameters('customTableRetentionDays'))]",
+    "customTableRetentionProperty": "[if(greater(parameters('customTableRetentionDays'), 0), createObject('totalRetentionInDays', variables('customTableTotalRetention')), createObject())]",
     "effectiveStreamColumns": "[if(variables('useGeneratedSchema'), variables('generatedSchema').streamColumns, parameters('tableColumns'))]",
     "effectiveTransformKql": "[if(variables('useGeneratedSchema'), variables('generatedSchema').transformKql, parameters('transformKql'))]",
     "asimRouteCatalog": "[variables('$fxv#1').routes]",
@@ -1087,10 +1089,12 @@
     "transformBody": "[substring(variables('effectiveTransformKql'), length('source\n'))]",
     "catchAllDrop": "[join(concat(if(variables('excludeAsim'), createArray(variables('asimAny')), createArray()), if(variables('lakeEnabled'), createArray('_lake'), createArray()), if(variables('excludeLane'), createArray(if(variables('fallbackOwnSelection'), '_fb', '_lane')), createArray())), ' or ')]",
     "catchAllTransformKql": "[if(variables('needsSelection'), format('source\n{0}\n| where not({1})\n| project-away {2}\n{3}', join(variables('selectionParts'), '\n'), variables('catchAllDrop'), join(variables('selectionColumns'), ', '), variables('transformBody')), variables('effectiveTransformKql'))]",
+    "transformLimit": 15360,
+    "checkedCatchAllTransformKql": "[if(greater(length(variables('catchAllTransformKql')), variables('transformLimit')), fail(format('The Abstract table''s transformation would be {0} characters; Azure allows {1}. Use fewer lakeCategories, ASIM schemas or vendor tables on this rule.', length(variables('catchAllTransformKql')), variables('transformLimit'))), variables('catchAllTransformKql'))]",
     "lakeTransformKql": "[format('source\n{0}\n| where _lake\n| project-away {1}\n{2}', join(variables('selectionParts'), '\n'), join(variables('selectionColumns'), ', '), variables('transformBody'))]",
     "lakeStreamName": "[format('Custom-{0}', parameters('lakeTableName'))]",
-    "lakeFlows": "[if(variables('lakeEnabled'), createArray(createObject('streams', createArray(variables('streamName')), 'destinations', createArray(variables('logAnalyticsDestinationName')), 'transformKql', variables('lakeTransformKql'), 'outputStream', variables('lakeStreamName'))), createArray())]",
-    "fallbackFlows": "[if(equals(variables('effectiveFallback'), 'off'), createArray(), createArray(createObject('streams', createArray(variables('streamName')), 'destinations', createArray(variables('logAnalyticsDestinationName')), 'transformKql', variables('catchAllTransformKql'), 'outputStream', variables('streamName'))))]",
+    "lakeFlows": "[if(variables('lakeEnabled'), createArray(createObject('streams', createArray(variables('streamName')), 'destinations', createArray(variables('logAnalyticsDestinationName')), 'transformKql', if(greater(length(variables('lakeTransformKql')), variables('transformLimit')), fail(format('The lake table''s transformation would be {0} characters; Azure allows {1}. Use fewer lakeCategories.', length(variables('lakeTransformKql')), variables('transformLimit'))), variables('lakeTransformKql')), 'outputStream', variables('lakeStreamName'))), createArray())]",
+    "fallbackFlows": "[if(equals(variables('effectiveFallback'), 'off'), createArray(), createArray(createObject('streams', createArray(variables('streamName')), 'destinations', createArray(variables('logAnalyticsDestinationName')), 'transformKql', variables('checkedCatchAllTransformKql'), 'outputStream', variables('streamName'))))]",
     "allDataFlows": "[concat(variables('fallbackFlows'), variables('asimFlows'), variables('lakeFlows'), variables('extraFlows'))]",
     "checkedDataFlows": "[if(empty(variables('allDataFlows')), fail('fallbackTable off leaves this Data Collection Rule with no dataflow, so nothing would be stored. Turn on ASIM schemas, a lake table or a vendor table, or use whenNeeded.'), variables('allDataFlows'))]",
     "streamName": "[format('Custom-{0}', parameters('customTableName'))]",

@@ -1,0 +1,4 @@
+E       AssertionError: ['azure-destination-sentinel-solution/resources/abstract-sentinel-data-plane/template:checkedCatchAllTransformKql', 'a...s/abstract-sentinel-playbook-automation/template:solutionId', 'azure-destination-sentinel:checkedCatchAllTransformKql']
+FAILED tools/sentinel-solution/test_review_r7.py::test_every_variable_is_referenced
+FAILED tools/sentinel-solution/test_review_r7.py::test_the_fallback_dataflow_goes_through_the_size_guard
+2 failed, 13 deselected in 0.08s

@@ -125,7 +125,8 @@ param fallbackExcludeKql string = ''
 @description('Name of a second custom table on the Auxiliary (lake-only) plan, for events nothing in Sentinel reads, for example AbstractLake_CL. Empty (default) turns the lake route off. Lake rows cost data lake ingestion and processing (about 0.15 USD per GB at eastus list price against 4.30 in the analytics tier) and are searchable with KQL in the data lake, but analytics rules, ASIM parsers and custom detections do not run on them.')
 param lakeTableName string = ''
 
-@description('ACS event categories to send to the lake table instead of the Abstract table, for example [\'network\', \'dns\']. An event matches when its event.category contains one of them. Events an ASIM dataflow takes never go to the lake. Empty (default) turns the lake route off.')
+@description('ACS event categories to send to the lake table instead of the Abstract table, for example [\'network\', \'dns\']. An event matches when its event.category contains one of them. Events an ASIM dataflow takes never go to the lake. Empty (default) turns the lake route off. At most 20; each adds to the rule\'s transformation, which Azure caps at 15,360 characters.')
+@maxLength(20)
 param lakeCategories array = []
 
 @description('Total retention of the lake table in days (30 to 4383).')
@@ -133,7 +134,7 @@ param lakeCategories array = []
 @maxValue(4383)
 param lakeRetentionDays int = 365
 
-@description('Retention of the Abstract table in days. 0 (default) sends no retention, so an existing table keeps its retention and a new table uses the workspace default. A value shortens or lengthens the table\'s total retention; shortening deletes data older than the new value.')
+@description('Retention of the Abstract table in days. 0 (default) sends no retention, so an existing table keeps its retention and a new table uses the workspace default. A value shortens or lengthens the table\'s total retention; shortening deletes data older than the new value. It cannot be below the workspace retention: with a new workspace a lower value is raised to workspaceRetentionDays.')
 @minValue(0)
 @maxValue(4383)
 param customTableRetentionDays int = 0
@@ -189,7 +190,11 @@ var customTableArmColumns = [for col in effectiveTableColumns: {
 // customTablePlan 'Keep' sends no plan, so Azure keeps an existing table's plan (Analytics for a new table).
 var customTablePlanProperty = customTablePlan == 'Keep' ? {} : { plan: customTablePlan }
 // customTableRetentionDays 0 sends no retention, so a redeploy never shortens an existing table's retention.
-var customTableRetentionProperty = customTableRetentionDays > 0 ? { totalRetentionInDays: customTableRetentionDays } : {}
+// A table's total retention may not be below its interactive retention, which follows the workspace's. With a new workspace
+// the total is raised to the workspace retention (round 7, lab evidence 550-a5: 60 days on a 120-day workspace failed with
+// "The specified total retention 60 is smaller than the retention 120"). For an existing workspace the form checks it.
+var customTableTotalRetention = createWorkspace ? max(customTableRetentionDays, workspaceRetentionDays) : customTableRetentionDays
+var customTableRetentionProperty = customTableRetentionDays > 0 ? { totalRetentionInDays: customTableTotalRetention } : {}
 var effectiveStreamColumns = useGeneratedSchema ? generatedSchema.streamColumns : tableColumns
 var effectiveTransformKql = useGeneratedSchema ? generatedSchema.transformKql : transformKql
 
@@ -243,6 +248,10 @@ var transformBody = substring(effectiveTransformKql, length('source\n'))
 // What the fallback dataflow drops: what the ASIM routes take (store-once), the lake's events, and the lane events (store-once).
 var catchAllDrop = join(concat(excludeAsim ? [asimAny] : [], lakeEnabled ? ['_lake'] : [], excludeLane ? [fallbackOwnSelection ? '_fb' : '_lane'] : []), ' or ')
 var catchAllTransformKql = needsSelection ? 'source\n${join(selectionParts, '\n')}\n| where not(${catchAllDrop})\n| project-away ${join(selectionColumns, ', ')}\n${transformBody}' : effectiveTransformKql
+// Azure refuses a dataflow whose transformation is longer than 15,360 characters (Azure Monitor service limits). Round 7:
+// the main flow and the lake flow grow with lakeCategories and the store-once selection, so check them here.
+var transformLimit = 15360
+var checkedCatchAllTransformKql = length(catchAllTransformKql) > transformLimit ? fail('The Abstract table\'s transformation would be ${length(catchAllTransformKql)} characters; Azure allows ${transformLimit}. Use fewer lakeCategories, ASIM schemas or vendor tables on this rule.') : catchAllTransformKql
 var lakeTransformKql = 'source\n${join(selectionParts, '\n')}\n| where _lake\n| project-away ${join(selectionColumns, ', ')}\n${transformBody}'
 var lakeStreamName = 'Custom-${lakeTableName}'
 var lakeFlows = lakeEnabled ? [
@@ -253,7 +262,7 @@ var lakeFlows = lakeEnabled ? [
     destinations: [
       logAnalyticsDestinationName
     ]
-    transformKql: lakeTransformKql
+    transformKql: length(lakeTransformKql) > transformLimit ? fail('The lake table\'s transformation would be ${length(lakeTransformKql)} characters; Azure allows ${transformLimit}. Use fewer lakeCategories.') : lakeTransformKql
     outputStream: lakeStreamName
   }
 ] : []
@@ -280,7 +289,7 @@ var fallbackFlows = effectiveFallback == 'off' ? [] : [
     destinations: [
       logAnalyticsDestinationName
     ]
-    transformKql: catchAllTransformKql
+    transformKql: checkedCatchAllTransformKql
     outputStream: streamName
   }
 ]

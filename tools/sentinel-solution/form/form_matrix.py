@@ -71,6 +71,12 @@ def defaults():
     vals['app.on_app.destKvListApi'] = {'value': []}
     vals['app.on_app.destKvDeletedApi'] = {'value': []}
     vals['app.on_app.destKvNameApi'] = {'nameAvailable': True}
+    # Round 7: an empty workspace has no rules or automation rules; Graph returns no service principal; no connection yet.
+    vals['content.on_content.rulesNowApi'] = {'value': []}
+    vals['content.on_content.autoNowApi'] = {'value': []}
+    vals['playbooks.on_playbooks.sentinelSpApi'] = {'value': []}
+    for k in ('enrich', 'verdict', 'tune'):
+        vals[f'playbooks.on_playbooks.abstractConnApi_{k}'] = {}
     vals['content.on_existingDataPlane.dpListApi'] = {'data': []}
     vals['content.on_existingDataPlane.dpFamilyApi'] = {'data': []}
     for k in ('collection.on_collection.tableApi', 'lake.on_lake.lakeApi', 'content.on_content.pkgApi',
@@ -98,7 +104,7 @@ DEST = {'app.on_app.createAbstractDestination': True, 'app.on_app.destKeyMode': 
 APP_SCRIPT = {'app.on_app.appMode': 'script',
               'app.on_app.appIdentityId': '/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/fake/providers/Microsoft.ManagedIdentity/userAssignedIdentities/fake-id'}
 EXISTING_POLICY_VAULT = {'value': [{'name': 'auditkvpolicy', 'location': 'eastus', 'properties': {'enableRbacAuthorization': False}},
-                                   {'name': 'auditkvrbac', 'location': 'eastus', 'properties': {'enableRbacAuthorization': True}}]}
+                                   {'name': 'auditkvrbac', 'location': 'eastus', 'properties': {'enableRbacAuthorization': True, 'enabledForTemplateDeployment': True}}]}
 
 C = {}
 def combo(name, note, **kw):

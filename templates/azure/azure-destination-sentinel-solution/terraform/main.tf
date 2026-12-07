@@ -55,6 +55,12 @@ locals {
     enableAutomationRules         = var.enableAutomationRules
     deployPlaybooks               = var.deployPlaybooks
     deployPlaybookAutomationRules = var.deployPlaybookAutomationRules
+    deployApiConnector            = var.deployApiConnector
+    grantSentinelAutomationRole   = var.grantSentinelAutomationRole
+    sentinelAutomationPrincipalId = var.sentinelAutomationPrincipalId
+    automationRuleOrder           = var.automationRuleOrder
+    keepAbstractConnections       = var.keepAbstractConnections
+    keepAbstractConnectionsFor    = var.keepAbstractConnectionsFor
     abstractBaseUrl               = var.abstractBaseUrl
     abstractVendorAccountId       = var.abstractVendorAccountId
     keyVaultSecretUri             = var.keyVaultSecretUri

@@ -35,6 +35,8 @@ OUT = REPO / "docs/public/sentinel-walkthrough"
 PUBLIC = REPO / "docs/public"
 KIT = HERE / "kit"
 LOGOS = REPO / "docs/public/brand"
+sys.path.insert(0, str(REPO / "tools/sentinel-solution/form"))
+import help_text  # noqa: E402  the Deploy to Azure form's help text, by control name
 E = html.escape
 # JetBrains Mono NL (no ligatures) is served beside the page: fonts/*.woff2, converted from the kit's OFL files.
 MONO_FILES = {400: "JetBrainsMonoNL-Regular.woff2", 500: "JetBrainsMonoNL-Medium.woff2", 700: "JetBrainsMonoNL-Bold.woff2"}
@@ -890,12 +892,17 @@ def form_tabs(ui: dict) -> list[dict]:
                 tt = e.get("toolTip")
                 if isinstance(tt, dict):
                     tt = tt.get("password") or next(iter(tt.values()), "")
-                bits = re.split(r"\s*\b(What|When|Consequence|Portal|Find yours|Find it):\s*", tt or "")
-                parts = {"What": bits[0].strip()} if bits[0].strip() else {}
-                for k, v in zip(bits[1::2], bits[2::2]):   # each piece is its own sentence: capital first letter, full stop between
-                    v = v.strip()
-                    prev = parts.get(k, "")
-                    parts[k] = (prev + ("" if not prev or prev.endswith((".", "?", "!")) else ".") + " " + v[:1].upper() + v[1:]).strip() if prev else v
+                help_entry = help_text.HELP.get(e["name"])
+                if help_entry:   # the form's help text in its parts (help_text.py): what it does and creates, the advice, the risk
+                    parts = {"What": f"{help_entry['does']} {help_entry['creates']}", "When": help_entry["recommend"],
+                             "Consequence": help_entry["watch"]}
+                else:
+                    bits = re.split(r"\s*\b(What|When|Consequence|Portal|Find yours|Find it):\s*", tt or "")
+                    parts = {"What": bits[0].strip()} if bits[0].strip() else {}
+                    for k, v in zip(bits[1::2], bits[2::2]):   # each piece is its own sentence: capital first letter, full stop between
+                        v = v.strip()
+                        prev = parts.get(k, "")
+                        parts[k] = (prev + ("" if not prev or prev.endswith((".", "?", "!")) else ".") + " " + v[:1].upper() + v[1:]).strip() if prev else v
                 dv = e.get("defaultValue")
                 opts = {o["value"]: o["label"] for o in e.get("constraints", {}).get("allowedValues", []) if isinstance(o, dict) and "label" in o} \
                     if isinstance(e.get("constraints", {}).get("allowedValues"), list) else {}
