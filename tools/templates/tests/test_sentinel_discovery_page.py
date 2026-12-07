@@ -69,7 +69,9 @@ def test_the_zip_has_one_top_level_folder_and_the_same_bytes():
 def test_every_link_is_relative_or_on_an_allowed_public_host():
     refs = re.findall(r'(?:href|src)="([^"]+)"', PAGE) + re.findall(r"url\(([^)]+)\)", PAGE)
     assert len(refs) > 20
-    mirror = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-discovery/"
+    from tools.templates import homes
+    # the Discovery template's public home (homes.json), as a folder to which a file name is appended
+    mirror = "".join(homes.raw_folder_parts("templates/azure/azure-destination-sentinel-discovery"))
     seen_button = False
     for r in refs:
         r = html.unescape(r)
@@ -83,7 +85,7 @@ def test_every_link_is_relative_or_on_an_allowed_public_host():
         assert u.scheme == "https" and u.netloc in page.ALLOWED_HOSTS, r
         if u.netloc == "portal.azure.com":   # the Deploy to Azure button loads the template and its form from the public mirror
             loaded = [unquote(x) for x in re.findall(r"https%3A%2F%2F[^/]+", r)]
-            wb = mirror.replace("azure-destination-sentinel-discovery/", "_pieces/azure-destination-sentinel-discovery/inventory-workbook/")   # the inventory workbook's own button (round 4A)
+            wb = "".join(homes.raw_folder_parts("templates/azure/_pieces/azure-destination-sentinel-discovery/inventory-workbook"))   # the inventory workbook's own button (round 4A)
             assert loaded in ([mirror + "azuredeploy.json", mirror + "createUiDefinition.json"],
                               [wb + "azuredeploy.json", wb + "createUiDefinition.json"]), r
             seen_button = True

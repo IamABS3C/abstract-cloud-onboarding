@@ -1,0 +1,27 @@
+{"posted_utc": "2026-12-06T05:41:45.915057+00:00", "rows": 3, "marker": "abs-r6-row4-dee17549", "insight_id": "7UC6Ef8Pc9", "status": 204}
+{"posted_utc": "2026-12-06T06:14:04.842245+00:00", "rows": 3, "marker": "abs-r6-row4-482e9d7d", "insight_id": "7UC6Ef8Pc9", "status": 204}
+
+# round 6 row 4, scratch workspace abs-r6-cli-acme2-ws (ACME insight 7UC6Ef8Pc9 in synthetic finding rows)
+# 05:41:36Z rule-finding enabled (frequency 1 h, lookback 1 h); 05:41:45Z first rows posted. No incident by 06:14Z: the enable
+#   ran the rule before those rows were ingested, and the next scheduled run was due at about 06:41Z.
+# 06:14:04Z 3 fresh rows posted (above); the rule's own query returned them at 06:14:14Z.
+# HOW THE INCIDENT WAS RAISED: FORCED, not waited for. rule-finding switched off at 06:14:24Z and on at 06:14:32Z (a
+#   scheduled rule runs when it is enabled). No incident was made by hand; the frequency was not changed.
+# 06:15:42Z incident 1 (3fb83a93-f631-4ce4-85c0-fc88040e770c) "Abstract finding: abs-r6 row 4 synthetic finding", related rule
+#   39247486-937c-5d06-bb48-49211a154781 (Abstract Security - Finding), label "Abstract Security" (labelType User) at creation:
+#   the Label automation rule ran.
+# 06:15:50Z Abstract-Verdict run 08584050691347274397586035992CU00, trigger Microsoft_Sentinel_incident, Succeeded 06:16:12Z.
+#   Started by the automation rule "Run ASTRO Verdict on Abstract incidents": 8 s after creation, and no runPlaybook call was
+#   made in this test. Actions that ran: Get_Abstract_insight_id, Start_verdict_workflow (Accepted), Poll_until_complete,
+#   Get_verdict, Comment_verdict, Label_verdict, Update_incident_severity. Comment: "Verdict: True-Positive Malicious,
+#   Confidence 85% (threshold 80%)". Label added: "Abstract verdict: True-Positive Malicious".
+#   On ACME it started one ASTRO verdict workflow for insight 7UC6Ef8Pc9 (Start_verdict_workflow, read-only on the insight).
+# 06:16:55Z incident closed ONCE (status Closed, classification FalsePositive, reason IncorrectAlertLogic).
+# 06:16:58Z Abstract-Tune-At-Source run 08584050690665748100468818383CU48, trigger Microsoft_Sentinel_incident, Succeeded
+#   06:17:00Z, started by the automation rule "Tune at source on closed Abstract incidents" 3 s after the close.
+#   Actions: Read_classification, Is_false_positive, Get_source_ip, Has_source_ip -> Comment_no_ip. Its comment: "ran
+#   (incident classified FalsePositive), but found no SrcIpAddr custom detail to build a precise tuning filter. Map
+#   SrcIpAddr on the originating analytics rule, or tune in Abstract."
+#   ACME tuning filters: 6 before, 6 after, none new. Tune fired once and wrote nothing on ACME.
+# FINDING: the Finding rule projects DvcIpAddr, not SrcIpAddr, so Tune at Source can never build a filter from a Finding
+#   incident. Tune was not fired again (Matt: once).

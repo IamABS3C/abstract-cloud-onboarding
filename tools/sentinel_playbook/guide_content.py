@@ -3,11 +3,16 @@ guide/build.py), so the playbook never imports that file: it reads files outside
 
 VERIFY_KQL is the guide's verify() acceptance query, run against the lab on 2026-11-10, where it returned rows per table."""
 
-# The Deploy to Azure link exactly as the solution's README generates it.
-DEPLOY_SOLUTION = ("https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2F"
-                   "abstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2Fazure-destination-sentinel-solution%2Fazuredeploy.json/"
-                   "createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2F"
-                   "templates%2Fazure%2Fazure-destination-sentinel-solution%2FcreateUiDefinition.json")
+# The Deploy to Azure link exactly as the solution's README generates it (tools/templates/links.py, at the template's public
+# home in tools/templates/homes.json).
+def _deploy_solution() -> str:
+    from pathlib import Path
+    from tools.templates import links
+    from tools.templates.model import load_template
+    return links.deploy_to_azure(load_template(Path(__file__).resolve().parents[2] / "templates/azure/azure-destination-sentinel-solution"))
+
+
+DEPLOY_SOLUTION = _deploy_solution()
 
 VERIFY_KQL = ("// Abstract rows that arrived in the last hour, in every table the routes write\n"
               "let since = ago(1h);\nunion isfuzzy=true\n"

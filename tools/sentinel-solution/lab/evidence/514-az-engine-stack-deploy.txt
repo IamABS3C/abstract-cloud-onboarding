@@ -1,0 +1,59 @@
+
+5. Data intake: install
+
+Preview (what-if)
+  Create  resource group abs-r6-final-1205 in eastus, tag abstract-created-by=abstract-sentinel-cli
+
+About to change: create the resource group abs-r6-final-1205
+  OK     Created resource group abs-r6-final-1205
+
+Where events go (fallback table: When no other table takes the event (recommended))
+  source         Okta
+  rule           abstract-dcr
+  goesTo         OktaV2_CL
+  fallback table what its tables leave out: Okta records that are not System Log events (user objects, Access Gateway)
+
+  source         Every other source you send
+  rule           abstract-dcr
+  goesTo         AbstractEventLogs_CL
+  fallback table AbstractEventLogs_CL
+
+  Volume effect: not measurable yet (no workspace, or no rows in AbstractEventLogs_CL in the last 7
+  days).
+
+Data collection (endpoint, rule, tables, routes)
+  The Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule with its
+  transformations, and the vendor, ASIM and lake routes in your settings.
+  Needs: Contributor and User Access Administrator (or Owner) on the resource group.
+  Template azure-destination-sentinel-solution/azuredeploy.json (sha256 d2c1142626fa...), deployment
+  abstract-sentinel-intake, engine Az PowerShell
+Getting the latest status of all resources...                                             
+Preview (Azure what-if): nothing has changed yet
+  Create     8
+    Create  Microsoft.Insights/dataCollectionEndpoints/abstract-dce
+    Create  Microsoft.Insights/dataCollectionRules/abstract-dcr
+    Create  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Authorization/roleAssignments/c23aefba-9a34-5dbb-a0bc-d389807ef5b9
+    Create  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors
+    Create  Microsoft.OperationalInsights/workspaces/abs-r6-final-ws
+    Create  Microsoft.OperationalInsights/workspaces/abs-r6-final-ws/providers/Microsoft.SecurityInsights/onboardingStates/default
+    Create  Microsoft.OperationalInsights/workspaces/abs-r6-final-ws/tables/AbstractEventLogs_CL
+    Create  Microsoft.OperationalInsights/workspaces/abs-r6-final-ws/tables/OktaV2_CL
+  Stack abstract-sentinel-data is new.
+  OK     Stack abstract-sentinel-data: nothing deployed is left unselected.
+
+About to change: install Data collection (endpoint, rule, tables, routes) in abs-r6-final-1205
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  Deploying stack abstract-sentinel-data: initializing, 0 of 0 resources done
+  Deploying stack abstract-sentinel-data: deploying, 0 of 1 resources done, now
+  Microsoft.Resources/deployments/abstract-sentinel-data-plane
+  Deploying stack abstract-sentinel-data: deploying, 2 of 2 resources done
+  Deploying stack abstract-sentinel-data: updatingDenyAssignments, 2 of 2 resources done
+  Deploying stack abstract-sentinel-data: succeeded, 2 of 2 resources done
+  Correlation id febc05d5-3727-4e49-830b-3c2e15b165a9 (Azure support finds the deployment by it).
+  OK     Data collection (endpoint, rule, tables, routes): deployment abstract-sentinel-intake succeeded in 106 s
+    workspaceName                  abs-r6-final-ws
+    dataCollectionEndpointUrl      https://abstract-dce-0ga0.eastus-1.ingest.monitor.azure.com
+    dataCollectionRuleImmutableId  dcr-a920827e17e541c1adbec65216e3207d
+    logStreamName                  Custom-AbstractEventLogs_CL
+Report: /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/r6-final/reports/abstract-sentinel-20261205T145524Z.html
+EXIT 0

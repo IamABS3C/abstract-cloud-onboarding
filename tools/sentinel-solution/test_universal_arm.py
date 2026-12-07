@@ -137,6 +137,8 @@ BASE = json.loads(FIXTURE.read_text()) if FIXTURE.is_file() else None
 # in lab evidence 214-215 and 218-220.
 # Round 7 changed the data plane on purpose: a new workspace raises the table's total retention to the workspace's
 # (lab evidence 550-a5). That change is checked by test_rerun_contract.py.
+# Round 6 gave the data plane the fallback table choice (fallbackTable); with it empty, every Data Collection Rule it
+# deploys is unchanged, which test_fallback_table.py proves by evaluating the template before and after over a matrix.
 REBUILT = {"abstract-sentinel-content", "abstract-sentinel-data-plane"}
 
 

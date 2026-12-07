@@ -1,0 +1,29 @@
+# 2026-12-05T20:50:35Z abstract install --items abstract-key-new --key-days 1 (Matt: shortest expiry the option allows; the API's minimum is 1 day). Settings copy settings-keynew.json stores it as Key Vault secret abstract-api-key-r6-keynew, so the playbooks' secret abstract-api-key is not replaced by a key that expires tomorrow.
+$ abstract-sentinel abstract install --items abstract-key-new --key-days 1 --yes   (settings-keynew.json)
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T205036Z.log
+
+8. Abstract: install
+[33;1mWARNING: 
+        There are currently no extension vaults registered.
+        At least one vault must be registered before SecretManagement can add or retrieve secrets.
+        You can download SecretManagement extension vault modules from PowerShellGallery.
+        https://aka.ms/SecretManagementVaults
+        [0m
+
+Preview (what-if)
+  Create  Abstract API key abstract-sentinel-20261205205040-beedf4, valid 1 day(s), on vendor account k5ZkaL1zrx
+  Store   it in Key Vault abs6cli6985d6 as secret abstract-api-key-r6-keynew; the value is never shown or written to a file
+
+About to change: create the Abstract API key abstract-sentinel-20261205205040-beedf4
+  OK     Created Abstract API key abstract-sentinel-20261205205040-beedf4 (id iwoxEcFP1-), stored in Key Vault; it signs in: HTTP 200
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme/abstract-sentinel-20261205T205036Z.html
+# exit code 0

@@ -41,8 +41,10 @@ def test_a_flag_only_the_help_names_fails(g):
     assert any("names --zz-gone" in b for b in bad)
 
 
-def test_a_waiver_that_is_no_longer_a_gap_fails(g):
-    bad = oc.check(_with(g, help_flags=g["_cli"]["help_flags"] | {"legacy-menu"}))
+def test_a_waiver_that_is_no_longer_a_gap_fails(g, monkeypatch):
+    # WAIVED is empty since the main merge (Round 6 documented every flag); a waiver for a documented flag must fail.
+    monkeypatch.setattr(oc, "WAIVED", {("flag", "legacy-menu"): "test"})
+    bad = oc.check(g)
     assert any("('flag', 'legacy-menu') is no longer a gap" in b for b in bad)
 
 

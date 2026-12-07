@@ -1,0 +1,743 @@
+{
+ "read_utc": "2026-12-05T22:36:21.994375Z",
+ "route": "GET /v1/instance-allowed-networks/",
+ "tenant": "QA1",
+ "count": 105,
+ "entries": [
+  {
+   "nanoid": "IJQnUGQmQa",
+   "network_address": "100.28.230.107/32",
+   "description": "Ubuntu-new-install-fwd-Do not stop/delete",
+   "created_at": "2026-05-06T18:13:21.081536Z",
+   "created_by": "EG4u4dFxEY"
+  },
+  {
+   "nanoid": "4n8TddOPBc",
+   "network_address": "20.204.197.192/26",
+   "description": "Azure DevOps test",
+   "created_at": "2026-09-24T10:51:56.381860Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "UpNggsTsmD",
+   "network_address": "34.63.116.54/32",
+   "description": "IOTA GCP forwarder APR 9",
+   "created_at": "2026-04-09T20:06:10.394981Z",
+   "created_by": "EG4u4dFxEY"
+  },
+  {
+   "nanoid": "L8jodrgw42",
+   "network_address": "152.59.104.231/32",
+   "description": null,
+   "created_at": "2026-10-01T07:51:13.270265Z",
+   "created_by": "9TpDMCUBkZ"
+  },
+  {
+   "nanoid": "cLx9TJV60z",
+   "network_address": "223.185.37.49/32",
+   "description": null,
+   "created_at": "2026-10-29T02:11:34.691204Z",
+   "created_by": "9TpDMCUBkZ"
+  },
+  {
+   "nanoid": "84EtaMmHz6",
+   "network_address": "136.113.223.81/32",
+   "description": "iota-wec-fwd-bench",
+   "created_at": "2026-04-10T22:44:24.512968Z",
+   "created_by": "EG4u4dFxEY"
+  },
+  {
+   "nanoid": "HB0SViq733",
+   "network_address": "152.59.59.60/32",
+   "description": null,
+   "created_at": "2026-11-13T07:02:58.010831Z",
+   "created_by": "9TpDMCUBkZ"
+  },
+  {
+   "nanoid": "hvveF3VGQo",
+   "network_address": "3.231.229.244/32",
+   "description": "Windows Forwarder IP DO NOT DELETE",
+   "created_at": "2026-04-13T07:55:42.536953Z",
+   "created_by": "9RLOcmAHt3"
+  },
+  {
+   "nanoid": "C3rdCGXHbE",
+   "network_address": "54.235.232.189/32",
+   "description": "nimalan-windows",
+   "created_at": "2026-06-09T16:41:45.517420Z",
+   "created_by": "Z_W-GDJmch"
+  },
+  {
+   "nanoid": "8QYd8J0HOa",
+   "network_address": "106.205.28.48/32",
+   "description": null,
+   "created_at": "2026-05-26T15:25:12.645299Z",
+   "created_by": "_iud8oadPu"
+  },
+  {
+   "nanoid": "Pkcrm11IqH",
+   "network_address": "217.216.126.26/32",
+   "description": "JB claude testing",
+   "created_at": "2026-04-20T12:50:34.008555Z",
+   "created_by": "JZknmL2Zgw"
+  },
+  {
+   "nanoid": "TL25OzNwd4",
+   "network_address": "75.83.98.182/32",
+   "description": "SA",
+   "created_at": "2026-06-18T18:23:26.991684Z",
+   "created_by": "cMLKnsDRED"
+  },
+  {
+   "nanoid": "L0QsnSBxrc",
+   "network_address": "49.43.169.218/32",
+   "description": null,
+   "created_at": "2026-04-21T15:59:32.235786Z",
+   "created_by": "_iud8oadPu"
+  },
+  {
+   "nanoid": "NqHBt5G13X",
+   "network_address": "32.198.59.12/32",
+   "description": null,
+   "created_at": "2026-11-20T13:15:03.779619Z",
+   "created_by": "26lhlSveeE"
+  },
+  {
+   "nanoid": "GLkZifjKsn",
+   "network_address": "106.205.28.58/32",
+   "description": null,
+   "created_at": "2026-06-02T15:35:35.008660Z",
+   "created_by": "_iud8oadPu"
+  },
+  {
+   "nanoid": "xbt5Qb0DWn",
+   "network_address": "3.88.56.106/32",
+   "description": "SK-WindowsForwarder-Test",
+   "created_at": "2026-08-11T14:32:39.994858Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "WWMi0-QYSC",
+   "network_address": "106.214.2.37/32",
+   "description": null,
+   "created_at": "2026-08-19T06:30:36.774599Z",
+   "created_by": "_iud8oadPu"
+  },
+  {
+   "nanoid": "WVz8doGxwm",
+   "network_address": "122.171.16.185/32",
+   "description": "To test the Sophos Parser ",
+   "created_at": "2026-08-17T07:04:41.703244Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "JnWnlHpmiD",
+   "network_address": "167.89.0.0/17",
+   "description": null,
+   "created_at": "2026-08-25T06:38:08.378526Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "mAxfj67mz4",
+   "network_address": "168.245.0.0/17",
+   "description": null,
+   "created_at": "2026-08-25T06:38:08.378764Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "HkrddZx0lx",
+   "network_address": "34.213.22.229/32",
+   "description": null,
+   "created_at": "2026-08-25T06:38:08.378899Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "986jl7f2Hp",
+   "network_address": "34.249.70.175/32",
+   "description": null,
+   "created_at": "2026-08-25T06:38:08.379025Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "AaUVHBJTUK",
+   "network_address": "34.251.56.38/32",
+   "description": null,
+   "created_at": "2026-08-25T06:38:08.379149Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "mwROzxDD5_",
+   "network_address": "34.252.236.245/32",
+   "description": null,
+   "created_at": "2026-08-25T06:38:08.379270Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "yCYKT7IIdx",
+   "network_address": "52.51.22.205/32",
+   "description": null,
+   "created_at": "2026-08-25T06:38:08.379390Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "duvqJO13Ok",
+   "network_address": "54.187.228.111/32",
+   "description": null,
+   "created_at": "2026-08-25T06:38:08.379515Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "5Xn7-GFgbi",
+   "network_address": "34.209.119.136/32",
+   "description": null,
+   "created_at": "2026-08-25T06:38:08.379633Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "Fd5PJbz3us",
+   "network_address": "34.212.5.76/32",
+   "description": null,
+   "created_at": "2026-08-25T06:38:08.379752Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "XPAaq_MY6A",
+   "network_address": "34.253.110.0/32",
+   "description": null,
+   "created_at": "2026-08-25T06:38:08.379870Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "mj8bL9MWNf",
+   "network_address": "34.253.57.155/32",
+   "description": null,
+   "created_at": "2026-08-25T06:38:08.379986Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "GCwpKNsas9",
+   "network_address": "35.167.157.209/32",
+   "description": null,
+   "created_at": "2026-08-25T06:38:08.380105Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "5TXPGqY_DZ",
+   "network_address": "35.167.7.36/32",
+   "description": null,
+   "created_at": "2026-08-25T06:38:08.380220Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "tMci8n7BX5",
+   "network_address": "52.19.227.102/32",
+   "description": null,
+   "created_at": "2026-08-25T06:38:08.380336Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "h5pqkwhpGR",
+   "network_address": "106.200.28.33/32",
+   "description": null,
+   "created_at": "2026-05-05T15:28:23.143731Z",
+   "created_by": "_iud8oadPu"
+  },
+  {
+   "nanoid": "lkQqISpbnk",
+   "network_address": "13.216.108.1/32",
+   "description": "Github Runner",
+   "created_at": "2026-04-03T12:11:33.293085Z",
+   "created_by": "stpDW9sTSG"
+  },
+  {
+   "nanoid": "bTfHR9eHlC",
+   "network_address": "23.21.91.65/32",
+   "description": "Github Runner",
+   "created_at": "2026-04-03T12:11:33.293386Z",
+   "created_by": "stpDW9sTSG"
+  },
+  {
+   "nanoid": "aVuZ-r1ESK",
+   "network_address": "34.234.68.213/32",
+   "description": "Github Runner",
+   "created_at": "2026-04-03T12:11:33.293540Z",
+   "created_by": "stpDW9sTSG"
+  },
+  {
+   "nanoid": "Rx8I3OKRLS",
+   "network_address": "122.171.21.210/32",
+   "description": "SK-AzureDevops Testing",
+   "created_at": "2026-09-23T05:46:19.268157Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "mz6rlmJX-c",
+   "network_address": "10.0.0.0/8",
+   "description": "internal",
+   "created_at": "2026-04-07T14:51:58.662220Z",
+   "created_by": "bEmLWQ8IbP"
+  },
+  {
+   "nanoid": "tQ5a60j8rJ",
+   "network_address": "18.219.159.148/32",
+   "description": "AG EC2",
+   "created_at": "2026-05-08T20:29:56.855856Z",
+   "created_by": "XxOo1_WP-o"
+  },
+  {
+   "nanoid": "VN9wCkeDLb",
+   "network_address": "152.59.14.181/32",
+   "description": null,
+   "created_at": "2026-04-28T15:54:30.937963Z",
+   "created_by": "M77BoJ5uSk"
+  },
+  {
+   "nanoid": "eCTRqzF5NI",
+   "network_address": "44.222.69.93/32",
+   "description": "Forwarder IP do not delete",
+   "created_at": "2026-04-13T05:12:46.866499Z",
+   "created_by": "9RLOcmAHt3"
+  },
+  {
+   "nanoid": "e0BgcGDz2d",
+   "network_address": "184.73.143.41/32",
+   "description": null,
+   "created_at": "2026-06-09T15:33:06.963767Z",
+   "created_by": "EG4u4dFxEY"
+  },
+  {
+   "nanoid": "yXcvnWNeBW",
+   "network_address": "168.62.41.126/32",
+   "description": "hpaltodelete",
+   "created_at": "2026-04-14T16:35:14.329432Z",
+   "created_by": "BiIlLoL2Bh"
+  },
+  {
+   "nanoid": "kcxR4CLHCv",
+   "network_address": "182.77.72.182/32",
+   "description": null,
+   "created_at": "2026-04-20T11:40:42.040199Z",
+   "created_by": "YxFZkiqp4W"
+  },
+  {
+   "nanoid": "HW1VGrTJwU",
+   "network_address": "223.185.36.37/32",
+   "description": null,
+   "created_at": "2026-10-12T15:57:28.071205Z",
+   "created_by": "9TpDMCUBkZ"
+  },
+  {
+   "nanoid": "orbnMhKnoB",
+   "network_address": "52.18.113.172/32",
+   "description": "Aikido webhook ip",
+   "created_at": "2026-04-21T05:47:29.042428Z",
+   "created_by": "Ws5RRkMLfH"
+  },
+  {
+   "nanoid": "OYpfr5oX5b",
+   "network_address": "223.185.43.43/32",
+   "description": null,
+   "created_at": "2026-10-14T09:30:18.031766Z",
+   "created_by": "9TpDMCUBkZ"
+  },
+  {
+   "nanoid": "IxZTMJWW-m",
+   "network_address": "49.36.246.31/32",
+   "description": "sam ip",
+   "created_at": "2026-10-23T06:59:11.773598Z",
+   "created_by": "n2jvlMIWQZ"
+  },
+  {
+   "nanoid": "KUC5VRGojv",
+   "network_address": "44.200.250.241/32",
+   "description": "pradeep windows",
+   "created_at": "2026-05-19T16:39:55.795669Z",
+   "created_by": "bzV9UxpBST"
+  },
+  {
+   "nanoid": "74njqsARul",
+   "network_address": "223.185.43.76/32",
+   "description": null,
+   "created_at": "2026-11-03T12:39:18.073558Z",
+   "created_by": "9TpDMCUBkZ"
+  },
+  {
+   "nanoid": "C6gZFlnQyH",
+   "network_address": "52.91.190.248/32",
+   "description": "observability-us-east-1",
+   "created_at": "2026-07-29T16:13:24.738209Z",
+   "created_by": "EG4u4dFxEY"
+  },
+  {
+   "nanoid": "LXG6cA8kzi",
+   "network_address": "152.58.30.156/32",
+   "description": null,
+   "created_at": "2026-10-05T04:44:51.417171Z",
+   "created_by": "9TpDMCUBkZ"
+  },
+  {
+   "nanoid": "mQOIXs_0fR",
+   "network_address": "54.145.23.104/32",
+   "description": "Linux EC2 Instance For testing",
+   "created_at": "2026-08-10T07:05:31.570824Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "rgTwzlXw38",
+   "network_address": "49.36.232.71/32",
+   "description": "samjain-bg-test",
+   "created_at": "2026-04-23T17:23:44.750729Z",
+   "created_by": "n2jvlMIWQZ"
+  },
+  {
+   "nanoid": "VeeWtnn-wO",
+   "network_address": "52.24.176.31/32",
+   "description": null,
+   "created_at": "2026-08-25T06:38:08.380468Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "IHnpU49QA0",
+   "network_address": "54.72.208.111/32",
+   "description": null,
+   "created_at": "2026-08-25T06:38:08.380612Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "4KAfv7lecs",
+   "network_address": "54.72.24.111/32",
+   "description": null,
+   "created_at": "2026-08-25T06:38:08.380765Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "W27gvDqX9w",
+   "network_address": "54.77.2.231/32",
+   "description": null,
+   "created_at": "2026-08-25T06:38:08.380915Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "2PEX-iWFiB",
+   "network_address": "76.223.176.0/20",
+   "description": null,
+   "created_at": "2026-08-25T06:38:08.381061Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "AXP2s1mtMj",
+   "network_address": "76.223.144.220/31",
+   "description": null,
+   "created_at": "2026-08-25T06:38:08.381239Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "Jd7grfa4bV",
+   "network_address": "76.223.147.128/25",
+   "description": null,
+   "created_at": "2026-08-25T06:38:08.381393Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "rODQvTH4ss",
+   "network_address": "52.82.172.0/22",
+   "description": null,
+   "created_at": "2026-08-25T06:38:08.381531Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "C9-__BYZ-q",
+   "network_address": "223.185.37.103/32",
+   "description": null,
+   "created_at": "2026-11-04T07:32:24.762721Z",
+   "created_by": "9TpDMCUBkZ"
+  },
+  {
+   "nanoid": "xObBguNVqt",
+   "network_address": "216.221.175.128/25",
+   "description": null,
+   "created_at": "2026-08-25T06:38:08.381661Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "zHfA3ncxzB",
+   "network_address": "100.58.94.194/32",
+   "description": "DM Linux",
+   "created_at": "2026-09-15T15:22:03.499135Z",
+   "created_by": "xNfuRwLKt9"
+  },
+  {
+   "nanoid": "xrS3Wq21xm",
+   "network_address": "223.185.39.124/32",
+   "description": null,
+   "created_at": "2026-11-09T04:47:14.709842Z",
+   "created_by": "9TpDMCUBkZ"
+  },
+  {
+   "nanoid": "Zm8t6cARRw",
+   "network_address": "34.138.67.116/32",
+   "description": "Integration runtime egress (QA1 collection-monitoring-sync probe, Matt Herbert, 2026-11-11)",
+   "created_at": "2026-11-11T09:31:14.289609Z",
+   "created_by": "_RRkXAdxhO"
+  },
+  {
+   "nanoid": "SgIntUoUe6",
+   "network_address": "152.59.60.33/32",
+   "description": null,
+   "created_at": "2026-11-12T11:16:31.889299Z",
+   "created_by": "9TpDMCUBkZ"
+  },
+  {
+   "nanoid": "I4HaXC5WWF",
+   "network_address": "152.59.59.134/32",
+   "description": null,
+   "created_at": "2026-11-13T07:55:45.155358Z",
+   "created_by": "9RLOcmAHt3"
+  },
+  {
+   "nanoid": "hwLg5J3D3W",
+   "network_address": "152.56.70.251/32",
+   "description": null,
+   "created_at": "2026-11-16T11:37:30.846169Z",
+   "created_by": "_hkneG3GQy"
+  },
+  {
+   "nanoid": "CoCNS6LmYu",
+   "network_address": "54.219.11.163/32",
+   "description": "seTestForwarder",
+   "created_at": "2026-11-16T20:50:24.498827Z",
+   "created_by": "cMLKnsDRED"
+  },
+  {
+   "nanoid": "acoQEP40Rv",
+   "network_address": "223.185.41.197/32",
+   "description": null,
+   "created_at": "2026-11-17T16:18:42.193446Z",
+   "created_by": "9TpDMCUBkZ"
+  },
+  {
+   "nanoid": "Z5CUyb9asO",
+   "network_address": "132.0.0.1/32",
+   "description": null,
+   "created_at": "2026-01-05T12:31:50.675831Z",
+   "created_by": "6DKBISo8am"
+  },
+  {
+   "nanoid": "2Fu_fv1zE1",
+   "network_address": "57.154.209.131/32",
+   "description": "AzureLFTest",
+   "created_at": "2026-01-12T16:51:04.650673Z",
+   "created_by": "KA1kTLXWnD"
+  },
+  {
+   "nanoid": "GJn40bQ3Hp",
+   "network_address": "223.185.38.40/32",
+   "description": null,
+   "created_at": "2026-11-23T11:44:47.908938Z",
+   "created_by": "9TpDMCUBkZ"
+  },
+  {
+   "nanoid": "kmI3T7NLv_",
+   "network_address": "223.185.37.231/32",
+   "description": null,
+   "created_at": "2026-11-26T03:32:11.956370Z",
+   "created_by": "9TpDMCUBkZ"
+  },
+  {
+   "nanoid": "pcTwtfoicU",
+   "network_address": "182.77.72.12/32",
+   "description": null,
+   "created_at": "2026-11-26T10:25:38.853471Z",
+   "created_by": "YxFZkiqp4W"
+  },
+  {
+   "nanoid": "NOVi4O4T-l",
+   "network_address": "152.59.60.82/32",
+   "description": null,
+   "created_at": "2026-12-01T11:57:34.479961Z",
+   "created_by": "9TpDMCUBkZ"
+  },
+  {
+   "nanoid": "t_8bOSH7L_",
+   "network_address": "54.87.209.203/32",
+   "description": "asm-val-b Splunk Abstractor lab appliance (abstractor-e2e-034-host) - HEC Path B validation 2026-12-05 - Matt Herbert",
+   "created_at": "2026-12-05T21:08:06.313992Z",
+   "created_by": "_RRkXAdxhO"
+  },
+  {
+   "nanoid": "_3CYDpcTe0",
+   "network_address": "13.211.205.128/32",
+   "description": null,
+   "created_at": "2026-01-20T16:30:33.882898Z",
+   "created_by": "miKa_a5PDm"
+  },
+  {
+   "nanoid": "dQ_kHuS9Xs",
+   "network_address": "100.118.223.120/32",
+   "description": null,
+   "created_at": "2026-06-09T15:45:22.422813Z",
+   "created_by": "GGWCEQUMxu"
+  },
+  {
+   "nanoid": "_AXCeR9lZe",
+   "network_address": "13.221.135.151/32",
+   "description": "nimalan-ubuntu",
+   "created_at": "2026-06-09T16:40:13.077209Z",
+   "created_by": "Z_W-GDJmch"
+  },
+  {
+   "nanoid": "_Lcf8Gyyll",
+   "network_address": "152.58.31.141/32",
+   "description": null,
+   "created_at": "2026-10-05T10:56:41.464535Z",
+   "created_by": "9TpDMCUBkZ"
+  },
+  {
+   "nanoid": "icMIc-eDg_",
+   "network_address": "152.59.41.38/32",
+   "description": null,
+   "created_at": "2026-07-07T03:21:10.488267Z",
+   "created_by": "stpDW9sTSG"
+  },
+  {
+   "nanoid": "dIKCpxo02j",
+   "network_address": "49.36.240.93/32",
+   "description": "test bg workflow",
+   "created_at": "2026-05-21T10:04:23.914059Z",
+   "created_by": "n2jvlMIWQZ"
+  },
+  {
+   "nanoid": "Kq_8Y_fzfo",
+   "network_address": "223.185.42.114/32",
+   "description": null,
+   "created_at": "2026-11-09T11:38:08.291103Z",
+   "created_by": "9TpDMCUBkZ"
+  },
+  {
+   "nanoid": "FZK7SaKzj5",
+   "network_address": "122.171.19.246/32",
+   "description": "Linux EC2 Instance For testing",
+   "created_at": "2026-08-10T07:04:03.762351Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "GvuBhhurJ0",
+   "network_address": "3.91.247.95/32",
+   "description": "Ubuntu EC2 for testing",
+   "created_at": "2026-08-10T11:58:58.741313Z",
+   "created_by": "m39o1EzhsU"
+  },
+  {
+   "nanoid": "TKRnW5Hzqm",
+   "network_address": "104.192.136.0/21",
+   "description": null,
+   "created_at": "2026-08-25T07:41:10.744474Z",
+   "created_by": "BiIlLoL2Bh"
+  },
+  {
+   "nanoid": "gS40QIpV1M",
+   "network_address": "134.16.64.33/32",
+   "description": "Bill (tmp)",
+   "created_at": "2026-04-28T15:25:56.374905Z",
+   "created_by": "2l67G6Lz-v"
+  },
+  {
+   "nanoid": "qAqVU2xreM",
+   "network_address": "54.177.166.83/32",
+   "description": "SE-Test",
+   "created_at": "2026-05-28T17:07:10.917310Z",
+   "created_by": "cMLKnsDRED"
+  },
+  {
+   "nanoid": "Hd4Mf21tyo",
+   "network_address": "13.227.180.0/24",
+   "description": null,
+   "created_at": "2026-08-25T07:41:10.744708Z",
+   "created_by": "BiIlLoL2Bh"
+  },
+  {
+   "nanoid": "ms2VhJ0_JR",
+   "network_address": "13.227.213.0/24",
+   "description": null,
+   "created_at": "2026-08-25T07:41:10.744889Z",
+   "created_by": "BiIlLoL2Bh"
+  },
+  {
+   "nanoid": "WlaU4JnqQs",
+   "network_address": "13.35.248.0/24",
+   "description": null,
+   "created_at": "2026-08-25T07:41:10.745023Z",
+   "created_by": "BiIlLoL2Bh"
+  },
+  {
+   "nanoid": "IbEiEt6OCz",
+   "network_address": "185.166.140.0/22",
+   "description": null,
+   "created_at": "2026-08-25T07:41:10.745148Z",
+   "created_by": "BiIlLoL2Bh"
+  },
+  {
+   "nanoid": "HMenuzYmXU",
+   "network_address": "34.228.68.202/32",
+   "description": null,
+   "created_at": "2026-08-25T15:18:45.381997Z",
+   "created_by": "xNfuRwLKt9"
+  },
+  {
+   "nanoid": "D-IBx2cEt4",
+   "network_address": "103.108.207.58/32",
+   "description": "crest ip",
+   "created_at": "2026-04-10T09:12:22.651083Z",
+   "created_by": "3CVHg90BcX"
+  },
+  {
+   "nanoid": "b0QPJZc2XE",
+   "network_address": "223.185.41.199/32",
+   "description": "Prathamesh",
+   "created_at": "2026-04-13T05:49:46.818135Z",
+   "created_by": "bEmLWQ8IbP"
+  },
+  {
+   "nanoid": "14MvfjkoL0",
+   "network_address": "44.219.72.182/32",
+   "description": "pritunl",
+   "created_at": "2026-04-14T15:13:57.788919Z",
+   "created_by": "cW2atoxj0v"
+  },
+  {
+   "nanoid": "0I103QTlGa",
+   "network_address": "16.170.233.20/32",
+   "description": null,
+   "created_at": "2026-04-20T12:12:33.278473Z",
+   "created_by": "YxFZkiqp4W"
+  },
+  {
+   "nanoid": "BW3ATfFXUc",
+   "network_address": "122.177.246.239/32",
+   "description": null,
+   "created_at": "2026-11-12T15:46:56.046810Z",
+   "created_by": "_iud8oadPu"
+  },
+  {
+   "nanoid": "qDmoRZJy8_",
+   "network_address": "100.53.242.56/32",
+   "description": "Windows New install forwarder- Do not stop/delete",
+   "created_at": "2026-04-21T15:38:33.933708Z",
+   "created_by": "bzV9UxpBST"
+  },
+  {
+   "nanoid": "DP_yU_TUDI",
+   "network_address": "18.234.175.51/32",
+   "description": "DM Windows",
+   "created_at": "2026-09-15T15:24:01.940023Z",
+   "created_by": "xNfuRwLKt9"
+  },
+  {
+   "nanoid": "51yWJcBKlt",
+   "network_address": "223.185.38.221/32",
+   "description": null,
+   "created_at": "2026-12-01T12:18:23.926697Z",
+   "created_by": "9TpDMCUBkZ"
+  }
+ ]
+}

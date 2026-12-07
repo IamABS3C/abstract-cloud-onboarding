@@ -1,0 +1,115 @@
+{
+ "what": "Round 4: three Deploy to Azure buttons clicked end to end from the PUBLIC walkthrough page (https://iamabs3c.github.io/abstract-cloud-templates/sentinel-walkthrough/) in the AliensFault lab Edge (CDP 9335): vendor-okta, rule-new-source and workbook. Each portal form was filled with the scratch group abs-r4-shots-1205 and its workspace and deployed with Review + create, then Create.",
+ "how": "tools/sentinel-solution/lab/r4/deploy_buttons.js (Playwright over CDP): opens the page, opens the details that hold the button, clicks the first anchor whose href names the piece's azuredeploy.json (target _blank), fills Resource group, Region and Microsoft Sentinel workspace on the portal form, leaves every other field at the form's default, then Review + create and Create.",
+ "deployments": [
+  {
+   "deployment": "CustomDeployment-20261204212716",
+   "state": "Succeeded",
+   "timestamp": "2026-12-05T03:27:22.669605+00:00",
+   "duration": "PT4.8831204S",
+   "templateLink": "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/_pieces/azure-destination-sentinel-solution/vendor-okta/azuredeploy.json",
+   "parameters": {
+    "dataCollectionEndpointName": "abstract-dce",
+    "enableDcrErrorLogs": true,
+    "location": "eastus",
+    "mainRuleName": "abstract-dcr",
+    "name": "abstract-dcr-okta",
+    "principalId": "",
+    "tags": {},
+    "workspaceName": "abstract-sentinel-z2jneaoqp2alu"
+   },
+   "resources": [
+    [
+     "Microsoft.Insights/dataCollectionRules",
+     "abstract-dcr-okta"
+    ],
+    [
+     "Microsoft.Insights/diagnosticSettings",
+     "abstract-dcr-errors"
+    ],
+    [
+     "Microsoft.OperationalInsights/workspaces/tables",
+     "abstract-sentinel-z2jneaoqp2alu/OktaV2_CL"
+    ]
+   ]
+  },
+  {
+   "deployment": "CustomDeployment-20261204213013",
+   "state": "Succeeded",
+   "timestamp": "2026-12-05T03:30:15.999119+00:00",
+   "duration": "PT1.1223503S",
+   "templateLink": "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/_pieces/azure-destination-sentinel-solution/rule-new-source/azuredeploy.json",
+   "parameters": {
+    "enableRule": false,
+    "enabledNativeVendors": [],
+    "location": "eastus",
+    "workspace": "abstract-sentinel-z2jneaoqp2alu"
+   },
+   "resources": [
+    [
+     "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+     "abstract-sentinel-z2jneaoqp2alu/Microsoft.SecurityInsights/6126efee-c110-5e32-9653-e66192fc6c77"
+    ],
+    [
+     "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "abstract-sentinel-z2jneaoqp2alu/Microsoft.SecurityInsights/AnalyticsRule-6126efee-c110-5e32-9653-e66192fc6c77"
+    ]
+   ]
+  },
+  {
+   "deployment": "CustomDeployment-20261204213303",
+   "state": "Succeeded",
+   "timestamp": "2026-12-05T03:33:06.290430+00:00",
+   "duration": "PT1.2945268S",
+   "templateLink": "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/_pieces/azure-destination-sentinel-solution/workbook/azuredeploy.json",
+   "parameters": {
+    "location": "eastus",
+    "parserNativeVendors": [],
+    "parserReadsAsim": false,
+    "workspace": "abstract-sentinel-z2jneaoqp2alu"
+   },
+   "resources": [
+    [
+     "Microsoft.Insights/workbooks",
+     "f9cc0071-0960-5dcc-8881-aa1d8dfe9bf3"
+    ],
+    [
+     "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "abstract-sentinel-z2jneaoqp2alu/Microsoft.SecurityInsights/Parser-a747a581-030c-585b-b7fe-0d56a851727b"
+    ],
+    [
+     "Microsoft.OperationalInsights/workspaces/providers/metadata",
+     "abstract-sentinel-z2jneaoqp2alu/Microsoft.SecurityInsights/Workbook-8035733e-31c0-5561-b0b0-121fafff0c54"
+    ],
+    [
+     "Microsoft.OperationalInsights/workspaces/savedSearches",
+     "abstract-sentinel-z2jneaoqp2alu/ASim_AbstractEvent"
+    ]
+   ]
+  }
+ ],
+ "items_in_sentinel_after": {
+  "alert_rule_6126efee": {
+   "enabled": false,
+   "modified": "2026-12-05T03:30:15.5179014Z",
+   "name": "Abstract Security - New source seen"
+  },
+  "dcr_abstract_dcr_okta": {
+   "flows": 1,
+   "name": "abstract-dcr-okta",
+   "state": "Succeeded"
+  },
+  "workbook_f9cc0071": {
+   "cat": "sentinel",
+   "name": "Abstract Security for Microsoft Sentinel",
+   "ts": "2026-12-05T03:33:05.643323Z"
+  }
+ },
+ "findings": [
+  "All three deployments Succeeded, each from the template URL the public button names (templateLink above, on raw.githubusercontent.com IamABS3C/abstract-cloud-templates main).",
+  "vendor-okta created the Data Collection Rule abstract-dcr-okta on abstract-dce, its error diagnostic setting and the OktaV2_CL table.",
+  "rule-new-source wrote the analytics rule 'Abstract Security - New source seen' with the same rule id the full solution uses (6126efee-...), so on a workspace that already has the solution it updates that rule in place. The form's default 'Turn the rule on now' is off, so it left the rule disabled; it was re-enabled by hand afterwards for the screenshots.",
+  "workbook wrote the workbook with the solution's workbook id and the ASim_AbstractEvent parser (with the form's defaults: no vendor tables, no ASim tables), again in place of the solution's own copies.",
+  "The form as it opens is in tools/sentinel_walkthrough/shots/deploy-piece-form.webp."
+ ]
+}

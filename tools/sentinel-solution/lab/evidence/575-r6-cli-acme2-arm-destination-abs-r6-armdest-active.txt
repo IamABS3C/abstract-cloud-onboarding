@@ -1,0 +1,91 @@
+# round 6 row 3, full template createAbstractDestination via az, 2026-12-06T03:02:56Z
+# resource group abs-r6-cli-acme2-12060229, destination abs-r6-armdest-active (and abs-r6-armdest-active-csl), active true, keyVaultMode Existing
+# parameters (the API key is a Key Vault reference, no value):
+{
+ "createWorkspace": {
+  "value": false
+ },
+ "workspaceName": {
+  "value": "abs-r6-cli-acme2-ws"
+ },
+ "appMode": {
+  "value": "Existing"
+ },
+ "abstractClientSecretUri": {
+  "value": "https://abs6cli81703f.vault.azure.net/secrets/abstract-sentinel-client-secret"
+ },
+ "deployContent": {
+  "value": false
+ },
+ "deployPlaybooks": {
+  "value": false
+ },
+ "laneFamilies": {
+  "value": [
+   "csl"
+  ]
+ },
+ "nativeVendors": {
+  "value": [
+   "asim-alert",
+   "csl-cef"
+  ]
+ },
+ "keyVaultMode": {
+  "value": "Existing"
+ },
+ "abstractVendorAccountId": {
+  "value": "k5ZkaL1zrx"
+ },
+ "abstractBaseUrl": {
+  "value": "https://api.abstractsecurity.app"
+ },
+ "createAbstractDestination": {
+  "value": true
+ },
+ "abstractDestinationName": {
+  "value": "abs-r6-armdest-active"
+ },
+ "abstractDestinationActive": {
+  "value": true
+ },
+ "keyVaultName": {
+  "value": "abs6cli81703f"
+ },
+ "abstractApiKey": {
+  "reference": {
+   "keyVault": {
+    "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.KeyVault/vaults/abs6cli81703f"
+   },
+   "secretName": "abstract-api-key"
+  }
+ }
+}
+$ az deployment group create -g abs-r6-cli-acme2-12060229 -n abs-r6-armdest-active --template-file azuredeploy.json --parameters @abs-r6-armdest-active.parameters.json
+{
+  "dcrImmutableId": "dcr-962e059727ea4da5ad95c3a73e381b82",
+  "destinations": [
+    {
+      "action": "created",
+      "active": true,
+      "configurationId": "VRHIbw203vCHEP8uGj2cB",
+      "integrationId": "default.azure_sentinel_destination.0_1_1",
+      "name": "abs-r6-armdest-active",
+      "verified": true
+    },
+    {
+      "action": "created",
+      "active": true,
+      "configurationId": "0gANruH7CT8a8Dy0nxlXR",
+      "integrationId": "default.azure_sentinel_destination.0_1_1",
+      "name": "abs-r6-armdest-active-csl",
+      "verified": true
+    }
+  ],
+  "lanes": [
+    "abstract-dcr-csl"
+  ],
+  "state": "Succeeded"
+}
+# exit code 0
+# finished 2026-12-06T03:05:37Z

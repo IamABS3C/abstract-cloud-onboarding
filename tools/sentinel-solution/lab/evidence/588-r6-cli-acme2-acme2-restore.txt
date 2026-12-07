@@ -1,0 +1,451 @@
+# abstract-sentinel round 6, engine cli, tenant acme2 (k5ZkaL1zrx), 2026-12-06T06:52:31Z
+# resource group abs-r6-cli-acme2-12060229 (scratch), workspace abs-r6-cli-acme2-ws
+
+$ abstract-sentinel playbooks install --items playbook-connector,playbook-enrich,playbook-verdict,playbook-tune --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme2-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T065233Z.log
+
+7. Playbooks: install
+
+Abstract Security API connector
+  The Logic Apps custom connector the three playbooks call the Abstract API through.
+  Needs: A resource group. No workspace needed.
+  Template _pieces/azure-destination-sentinel-solution/playbook-connector/azuredeploy.json (sha256
+  65f0be259112...), deployment abstract-piece-playbook-connector, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     2
+  Ignore     7
+    Create  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/LogicAppsCustomConnector-02d74bbc-67a2-54b0-96af-3c883a31ceb2
+    Create  Microsoft.Web/customApis/Abstract-Security-API
+
+About to change: install Abstract Security API connector in abs-r6-cli-acme2-12060229
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  Deploying abstract-piece-playbook-connector: Running, 0 of 1 resources done, now
+  Microsoft.Resources/deployments/abstract-playbook-connector
+  Deploying abstract-piece-playbook-connector: Succeeded, 2 of 2 resources done
+  Correlation id 83fab360-eb72-4ae9-8cf6-72aa49519633 (Azure support finds the deployment by it).
+  OK     Abstract Security API connector: deployment abstract-piece-playbook-connector succeeded in 25 s
+
+Playbook Abstract-Enrich-Incident
+  The Logic App Abstract-Enrich-Incident with its Microsoft Sentinel and Abstract connections, and the
+  Abstract API connector it needs. Its managed identity gets Microsoft Sentinel Responder on the
+  workspace. With the Key Vault secret URI of the Abstract API key (a vault in this resource group),
+  the deployment also sets the key on its Abstract connection,
+  abstractsecurity-Abstract-Enrich-Incident, and gives the identity Key Vault Secrets User on that
+  secret.
+  Needs: A Log Analytics workspace with Microsoft Sentinel in this resource group. Owner, or User
+  Access Administrator, on the resource group for the role grants.
+  Template _pieces/azure-destination-sentinel-solution/playbook-enrich/azuredeploy.json (sha256
+  053aa2bb64a6...), deployment abstract-piece-playbook-enrich, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     4
+  Ignore     7
+  Modify     2
+    Create  Microsoft.Logic/workflows/Abstract-Enrich-Incident
+    Modify  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/LogicAppsCustomConnector-02d74bbc-67a2-54b0-96af-3c883a31ceb2
+    Create  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/Playbook-1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6
+    Create  Microsoft.Web/connections/abstractsecurity-Abstract-Enrich-Incident
+    Create  Microsoft.Web/connections/azuresentinel-Abstract-Enrich-Incident
+    Modify  Microsoft.Web/customApis/Abstract-Security-API
+
+About to change: install Playbook Abstract-Enrich-Incident in abs-r6-cli-acme2-12060229
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  Deploying abstract-piece-playbook-enrich: Running, 0 of 0 resources done
+  Deploying abstract-piece-playbook-enrich: Running, 0 of 1 resources done, now
+  Microsoft.Resources/deployments/abstract-playbook-connector
+  Deploying abstract-piece-playbook-enrich: Running, 2 of 3 resources done, now
+  Microsoft.Resources/deployments/abstract-playbook-enrich
+  Deploying abstract-piece-playbook-enrich: Succeeded, 7 of 7 resources done
+  Correlation id df9c67db-6f59-44c3-b9ab-9676e0095257 (Azure support finds the deployment by it).
+  OK     Playbook Abstract-Enrich-Incident: deployment abstract-piece-playbook-enrich succeeded in 29 s
+
+Playbook Abstract-Verdict
+  The Logic App Abstract-Verdict with its Microsoft Sentinel and Abstract connections, and the
+  Abstract API connector it needs. Its managed identity gets Microsoft Sentinel Responder on the
+  workspace. With the Key Vault secret URI of the Abstract API key (a vault in this resource group),
+  the deployment also sets the key on its Abstract connection, abstractsecurity-Abstract-Verdict, and
+  gives the identity Key Vault Secrets User on that secret.
+  Needs: A Log Analytics workspace with Microsoft Sentinel in this resource group. Owner, or User
+  Access Administrator, on the resource group for the role grants.
+  Template _pieces/azure-destination-sentinel-solution/playbook-verdict/azuredeploy.json (sha256
+  4daac478f228...), deployment abstract-piece-playbook-verdict, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     4
+  Ignore     10
+  Modify     2
+    Create  Microsoft.Logic/workflows/Abstract-Verdict
+    Modify  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/LogicAppsCustomConnector-02d74bbc-67a2-54b0-96af-3c883a31ceb2
+    Create  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/Playbook-2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607
+    Create  Microsoft.Web/connections/abstractsecurity-Abstract-Verdict
+    Create  Microsoft.Web/connections/azuresentinel-Abstract-Verdict
+    Modify  Microsoft.Web/customApis/Abstract-Security-API
+
+About to change: install Playbook Abstract-Verdict in abs-r6-cli-acme2-12060229
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  Deploying abstract-piece-playbook-verdict: Running, 0 of 0 resources done
+  Deploying abstract-piece-playbook-verdict: Running, 0 of 1 resources done, now
+  Microsoft.Resources/deployments/abstract-playbook-connector
+  Deploying abstract-piece-playbook-verdict: Running, 4 of 4 resources done
+  Deploying abstract-piece-playbook-verdict: Succeeded, 7 of 7 resources done
+  Correlation id d71d4011-dc42-4471-8001-3c4000426a68 (Azure support finds the deployment by it).
+  OK     Playbook Abstract-Verdict: deployment abstract-piece-playbook-verdict succeeded in 30 s
+
+Playbook Abstract-Tune-At-Source
+  The Logic App Abstract-Tune-At-Source with its Microsoft Sentinel and Abstract connections, and the
+  Abstract API connector it needs. Its managed identity gets Microsoft Sentinel Responder on the
+  workspace. With the Key Vault secret URI of the Abstract API key (a vault in this resource group),
+  the deployment also sets the key on its Abstract connection,
+  abstractsecurity-Abstract-Tune-At-Source, and gives the identity Key Vault Secrets User on that
+  secret.
+  Needs: A Log Analytics workspace with Microsoft Sentinel in this resource group. Owner, or User
+  Access Administrator, on the resource group for the role grants.
+  Template _pieces/azure-destination-sentinel-solution/playbook-tune/azuredeploy.json (sha256
+  20972c10a7f7...), deployment abstract-piece-playbook-tune, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     4
+  Ignore     13
+  Modify     2
+    Create  Microsoft.Logic/workflows/Abstract-Tune-At-Source
+    Modify  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/LogicAppsCustomConnector-02d74bbc-67a2-54b0-96af-3c883a31ceb2
+    Create  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/Playbook-3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718
+    Create  Microsoft.Web/connections/abstractsecurity-Abstract-Tune-At-Source
+    Create  Microsoft.Web/connections/azuresentinel-Abstract-Tune-At-Source
+    Modify  Microsoft.Web/customApis/Abstract-Security-API
+
+About to change: install Playbook Abstract-Tune-At-Source in abs-r6-cli-acme2-12060229
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  Deploying abstract-piece-playbook-tune: Running, 0 of 0 resources done
+  Deploying abstract-piece-playbook-tune: Running, 0 of 1 resources done, now
+  Microsoft.Resources/deployments/abstract-playbook-connector
+  Deploying abstract-piece-playbook-tune: Running, 2 of 3 resources done, now
+  Microsoft.Resources/deployments/abstract-playbook-tune
+  Deploying abstract-piece-playbook-tune: Running, 6 of 7 resources done, now
+  Microsoft.Resources/deployments/abstract-playbook-tune-grants
+  Deploying abstract-piece-playbook-tune: Succeeded, 7 of 7 resources done
+  Correlation id 0332e110-cd23-4723-a461-f66a949e9ac4 (Azure support finds the deployment by it).
+  OK     Playbook Abstract-Tune-At-Source: deployment abstract-piece-playbook-tune succeeded in 36 s
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T065233Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T065233Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "playbooks install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T06:53:21.6079090Z",
+   "section": "playbooks",
+   "item": "playbook-connector",
+   "action": "install",
+   "result": "changed",
+   "detail": "template sha256 65f0be259112008c8c8c726094b369159e1c1f5bb00e28b85922ca010ae72b23; Create 2, Ignore 7; 25 s"
+  },
+  {
+   "time": "2026-12-06T06:54:13.3856480Z",
+   "section": "playbooks",
+   "item": "playbook-enrich",
+   "action": "install",
+   "result": "changed",
+   "detail": "template sha256 053aa2bb64a6af4da82ea7d8d7c62b78853751674975a6bcdc8b9be816e018bc; Create 4, Ignore 7, Modify 2; 29 s"
+  },
+  {
+   "time": "2026-12-06T06:55:05.8880600Z",
+   "section": "playbooks",
+   "item": "playbook-verdict",
+   "action": "install",
+   "result": "changed",
+   "detail": "template sha256 4daac478f2289ee9c49e8537c61cada60c3218c4fc343aedba8873ce4fe890da; Create 4, Ignore 10, Modify 2; 30 s"
+  },
+  {
+   "time": "2026-12-06T06:56:03.6631890Z",
+   "section": "playbooks",
+   "item": "playbook-tune",
+   "action": "install",
+   "result": "changed",
+   "detail": "template sha256 20972c10a7f7f8fe5e9d78ae4e33013c2907583cf69dc0563c754f13ac78b55e; Create 4, Ignore 13, Modify 2; 36 s"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-06T06:53:21.6017260Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Resources/deployments/abstract-piece-playbook-connector",
+   "name": "abstract-piece-playbook-connector"
+  },
+  {
+   "time": "2026-12-06T06:54:13.3839870Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Resources/deployments/abstract-piece-playbook-enrich",
+   "name": "abstract-piece-playbook-enrich"
+  },
+  {
+   "time": "2026-12-06T06:55:05.8813170Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Resources/deployments/abstract-piece-playbook-verdict",
+   "name": "abstract-piece-playbook-verdict"
+  },
+  {
+   "time": "2026-12-06T06:56:03.6623700Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Resources/deployments/abstract-piece-playbook-tune",
+   "name": "abstract-piece-playbook-tune"
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel playbooks install --items automation-grant --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme2-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T065605Z.log
+
+7. Playbooks: install
+
+Grant Sentinel permission to run playbooks
+  Role       Microsoft Sentinel Automation Contributor
+  Principal  Azure Security Insights (app 98785600-1bb7-4fb9-b9fa-19afe2c8a360, object 31c38730-0e5f-46bc-9524-bb44feda62a5)
+  Scope      /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229
+
+About to change: grant Microsoft Sentinel Automation Contributor to Azure Security Insights on /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229
+  OK     Granted Microsoft Sentinel Automation Contributor to Azure Security Insights on abs-r6-cli-acme2-12060229, read back
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T065605Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T065605Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "playbooks install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T06:56:12.6973320Z",
+   "section": "playbooks",
+   "item": "automation-grant",
+   "action": "install",
+   "result": "changed",
+   "detail": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Authorization/roleAssignments/b37913dc-d316-4951-9f50-5e4dedbad20b; read back True"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-06T06:56:12.6872780Z",
+   "where": "azure",
+   "kind": "role-assignment",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Authorization/roleAssignments/b37913dc-d316-4951-9f50-5e4dedbad20b",
+   "name": "Microsoft Sentinel Automation Contributor for Azure Security Insights"
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel playbooks install --items automation-rules --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme2-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T065614Z.log
+
+7. Playbooks: install
+
+Preview (what-if)
+  Create or update  automation rule Abstract Security - Run ASTRO Verdict on Abstract incidents (installed off)
+  Create or update  automation rule Abstract Security - Tune at source on closed Abstract incidents (installed off)
+
+About to change: install the playbook automation rules
+  OK     Abstract Security - Run ASTRO Verdict on Abstract incidents (off)
+  OK     Abstract Security - Tune at source on closed Abstract incidents (off)
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T065614Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T065614Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "playbooks install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T06:56:21.5553100Z",
+   "section": "playbooks",
+   "item": "automation-rules",
+   "action": "install",
+   "result": "changed",
+   "detail": "2 rules"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-06T06:56:20.3550500Z",
+   "where": "azure",
+   "kind": "automationRule",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/automationRules/e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80",
+   "name": "Abstract Security - Run ASTRO Verdict on Abstract incidents"
+  },
+  {
+   "time": "2026-12-06T06:56:21.5329090Z",
+   "where": "azure",
+   "kind": "automationRule",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/automationRules/f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091",
+   "name": "Abstract Security - Tune at source on closed Abstract incidents"
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel KEY:abstract status --items abstract-key
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme2-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T065623Z.log
+
+8. Abstract: status
+  OK     abstract-key                       installed         secret abstract-api-key in abs6cli81703f, updated 1796525979
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T065623Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T065623Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "abstract status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T06:56:26.0300900Z",
+   "section": "abstract",
+   "item": "abstract-key",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: secret abstract-api-key in abs6cli81703f, updated 1796525979"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel playbooks status
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme2-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T065627Z.log
+
+7. Playbooks: status
+  OK     playbook-connector                 installed         deployed 12/06/2026 06:53:16, same template as the catalog
+  OK     playbook-enrich                    installed         deployed 12/06/2026 06:54:12, same template as the catalog
+  OK     playbook-verdict                   installed         deployed 12/06/2026 06:55:03, same template as the catalog
+  OK     playbook-tune                      installed         deployed 12/06/2026 06:55:58, same template as the catalog
+  OK     keyvault                           installed         abs6cli81703f, secrets: abstract-api-key, abstract-sentinel-client-secret, created by this tool
+  OK     automation-rules                   installed         2 of 2: Abstract Security - Run ASTRO Verdict on Abstract incidents (off); Abstract Security - Tune at source on closed Abstract incidents (off)
+  OK     automation-grant                   installed         Microsoft Sentinel Automation Contributor for Azure Security Insights on abs-r6-cli-acme2-12060229
+  playbook-test action runs on request
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T065627Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T065627Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "playbooks status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T06:56:30.7526070Z",
+   "section": "playbooks",
+   "item": "playbook-connector",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/06/2026 06:53:16, same template as the catalog"
+  },
+  {
+   "time": "2026-12-06T06:56:31.6720010Z",
+   "section": "playbooks",
+   "item": "playbook-enrich",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/06/2026 06:54:12, same template as the catalog"
+  },
+  {
+   "time": "2026-12-06T06:56:32.8735680Z",
+   "section": "playbooks",
+   "item": "playbook-verdict",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/06/2026 06:55:03, same template as the catalog"
+  },
+  {
+   "time": "2026-12-06T06:56:33.7677280Z",
+   "section": "playbooks",
+   "item": "playbook-tune",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/06/2026 06:55:58, same template as the catalog"
+  },
+  {
+   "time": "2026-12-06T06:56:34.8576890Z",
+   "section": "playbooks",
+   "item": "keyvault",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: abs6cli81703f, secrets: abstract-api-key, abstract-sentinel-client-secret, created by this tool"
+  },
+  {
+   "time": "2026-12-06T06:56:35.6391890Z",
+   "section": "playbooks",
+   "item": "automation-rules",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 2 of 2: Abstract Security - Run ASTRO Verdict on Abstract incidents (off); Abstract Security - Tune at source on closed Abstract incidents (off)"
+  },
+  {
+   "time": "2026-12-06T06:56:37.3806470Z",
+   "section": "playbooks",
+   "item": "automation-grant",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: Microsoft Sentinel Automation Contributor for Azure Security Insights on abs-r6-cli-acme2-12060229"
+  },
+  {
+   "time": "2026-12-06T06:56:37.3945390Z",
+   "section": "playbooks",
+   "item": "playbook-test",
+   "action": "status",
+   "result": "ok",
+   "detail": "action: runs on request"
+  }
+ ],
+ "created": [],
+ "removed": []
+}

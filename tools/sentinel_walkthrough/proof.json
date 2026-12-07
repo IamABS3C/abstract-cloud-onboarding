@@ -228,6 +228,21 @@
    "status": "passed",
    "where": "Azure Cloud Shell (PowerShell 7.6.9, Az 16.4.0), scratch resource group abs-ps-proof-1203, deleted after the run (capture-1203 ps-proof.json); session 2 (resume, fixes, template, mi, cws, revoke)"
   },
+  "24cf3fbd67f1e903d8070310736319ab90d8586f38ba2206c44852005b631e76": {
+   "errors": [],
+   "id": "steps.menu-get.do.menu-cli",
+   "read_back": "abstract-sentinel installed and started; its menu showed items 1 to 9, D, R, U and Q (Quit) and wrote its report",
+   "recorded": "2026-12-05T15:40Z",
+   "replaced": [
+    [
+     "https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/",
+     "a local web server serving this checkout at the same paths (the public repository gets abstract-sentinel when the owner publishes it); ABSTRACT_SENTINEL_BASE set to the same server, so the installer reads its files there too"
+    ]
+   ],
+   "source": "tools/sentinel-solution/lab/prove_menu_launch.py",
+   "status": "passed",
+   "where": "this Mac (bash 3.2.57(1)-release, /usr/local/bin/pwsh), a fresh empty scratch (temporary) HOME per run, the menu answered Q (Quit); files from the working tree on ed08d13 (the destinations-home change before its commit)"
+  },
   "2599c8eb32c7b70230f6e51aeb6d26d94fa3c37fcbc9c65880c68ea6d85cd1c5": {
    "errors": [],
    "id": "steps.menu-get.do.menu-cli",
@@ -363,6 +378,21 @@
    "replaced": [],
    "status": "passed",
    "where": "scratch resource group abs-pb-man-1203a (manual session), deleted after the run"
+  },
+  "343f1e809e17f24264f985f7ccb11fd34905e617d321037b592661752fa91a1a": {
+   "errors": [],
+   "id": "steps.menu-get.do.menu-powershell",
+   "read_back": "abstract-sentinel installed and started; its menu showed items 1 to 9, D, R, U and Q (Quit) and wrote its report",
+   "recorded": "2026-12-05T15:40Z",
+   "replaced": [
+    [
+     "https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/",
+     "a local web server serving this checkout at the same paths (the public repository gets abstract-sentinel when the owner publishes it); ABSTRACT_SENTINEL_BASE set to the same server, so the installer reads its files there too"
+    ]
+   ],
+   "source": "tools/sentinel-solution/lab/prove_menu_launch.py",
+   "status": "passed",
+   "where": "this Mac (bash 3.2.57(1)-release, /usr/local/bin/pwsh), a fresh empty scratch (temporary) HOME per run, the menu answered Q (Quit); files from the working tree on ed08d13 (the destinations-home change before its commit)"
   },
   "34df6a9af638fdced3e822df37c9b9a466339b08437c3582f964bd935780a421": {
    "also": [],

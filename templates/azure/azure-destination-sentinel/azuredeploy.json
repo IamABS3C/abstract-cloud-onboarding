@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "18326623353403616651"
+      "templateHash": "11995656716684269290"
     }
   },
   "parameters": {
@@ -153,6 +153,26 @@
         "description": "A KQL condition over the Abstract stream selecting events that one of your additionalDataFlows stores. Those events are written by no ASIM dataflow and never go to the lake table, and with excludeAsimFromAbstractTable on they are also kept out of the Abstract table, so each is stored once, in the additionalDataFlows table. It must match exactly what that dataflow takes, or events are lost or stored twice. Empty (default) changes nothing. Set by the Abstract Security for Microsoft Sentinel solution; leave empty when deploying this template on its own."
       }
     },
+    "fallbackTable": {
+      "type": "string",
+      "defaultValue": "",
+      "allowedValues": [
+        "",
+        "whenNeeded",
+        "always",
+        "off"
+      ],
+      "metadata": {
+        "description": "Which events also go to the fallback table (the Abstract table, customTableName). whenNeeded: only events no ASIM dataflow, vendor table or lake takes. always: every event, as well as its other table. off: none; an event nothing else takes is dropped, and the table stays empty (it is still created, because content queries name it). Empty (default) keeps what excludeAsimFromAbstractTable says: on is whenNeeded, off is always, so a redeploy without this value changes nothing. Find: Logs, query the Abstract table. Default: empty. Example: whenNeeded."
+      }
+    },
+    "fallbackExcludeKql": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "A KQL condition over the Abstract stream selecting the events your additionalDataFlows store, used only to keep them out of the fallback table when fallbackTable is whenNeeded. Empty (default) uses asimExcludeKql. Set by the Abstract Security for Microsoft Sentinel solution; leave empty when deploying this template on its own."
+      }
+    },
     "lakeTableName": {
       "type": "string",
       "defaultValue": "",
@@ -210,7 +230,7 @@
       "type": "array",
       "defaultValue": [],
       "metadata": {
-        "description": "Extra DCR dataflows on the Abstract stream, each {transformKql, outputStream}. They read the same Custom-<table> stream as the catch-all and do not change what the catch-all keeps. Empty (default) adds none. Azure allows at most 20 dataflows per DCR, counting the catch-all, the ASIM routes and the lake route. Used by the Abstract Security for Microsoft Sentinel solution; leave empty when deploying this template on its own."
+        "description": "Extra DCR dataflows on the Abstract stream, each {transformKql, outputStream}. They read the same Custom-<table> stream as the fallback dataflow and do not change what the fallback dataflow keeps. Empty (default) adds none. Azure allows at most 20 dataflows per DCR, counting the fallback dataflow, the ASIM routes and the lake route. Used by the Abstract Security for Microsoft Sentinel solution; leave empty when deploying this template on its own."
       }
     },
     "waitForStreams": {
@@ -1057,20 +1077,26 @@
     "enabledAsimRoutes": "[if(and(and(parameters('enableAsim'), or(parameters('enableSentinel'), not(parameters('createWorkspace')))), variables('useGeneratedSchema')), filter(variables('asimRouteCatalog'), lambda('route', or(contains(parameters('asimSchemas'), '*'), contains(parameters('asimSchemas'), lambdaVariables('route').name)))), createArray())]",
     "lakeEnabled": "[and(and(not(empty(parameters('lakeTableName'))), not(empty(parameters('lakeCategories')))), variables('useGeneratedSchema'))]",
     "asimAny": "[if(empty(variables('enabledAsimRoutes')), 'false', format('({0})', join(map(variables('enabledAsimRoutes'), lambda('route', lambdaVariables('route').selectedFlag)), ' or ')))]",
-    "excludeAsim": "[and(parameters('excludeAsimFromAbstractTable'), not(empty(variables('enabledAsimRoutes'))))]",
+    "effectiveFallback": "[if(empty(parameters('fallbackTable')), if(parameters('excludeAsimFromAbstractTable'), 'whenNeeded', 'always'), parameters('fallbackTable'))]",
+    "storeOnce": "[equals(variables('effectiveFallback'), 'whenNeeded')]",
+    "excludeAsim": "[and(variables('storeOnce'), not(empty(variables('enabledAsimRoutes'))))]",
     "laneNotClause": "[if(empty(parameters('asimExcludeKql')), '', ' and not(_lane)')]",
-    "excludeLane": "[and(and(parameters('excludeAsimFromAbstractTable'), not(empty(parameters('asimExcludeKql')))), variables('useGeneratedSchema'))]",
+    "fallbackOwnSelection": "[and(not(empty(parameters('fallbackExcludeKql'))), not(equals(parameters('fallbackExcludeKql'), parameters('asimExcludeKql'))))]",
+    "excludeLane": "[and(and(variables('storeOnce'), or(not(empty(parameters('asimExcludeKql'))), variables('fallbackOwnSelection'))), variables('useGeneratedSchema'))]",
     "needsSelection": "[or(or(variables('excludeAsim'), variables('lakeEnabled')), variables('excludeLane'))]",
-    "selectionParts": "[concat(if(empty(parameters('asimExcludeKql')), createArray(), createArray(format('| extend _lane = ({0})', parameters('asimExcludeKql')))), if(empty(variables('enabledAsimRoutes')), createArray(), map(variables('enabledAsimRoutes'), lambda('route', lambdaVariables('route').selectionKql))), if(variables('lakeEnabled'), createArray('| extend _lake_category = tolower(tostring(event.category))', format('| extend _lake = ({0}) and not({1}){2}', join(map(parameters('lakeCategories'), lambda('c', format('_lake_category has ''{0}''', toLower(lambdaVariables('c'))))), ' or '), variables('asimAny'), variables('laneNotClause'))), createArray()))]",
-    "selectionColumns": "[concat(if(empty(parameters('asimExcludeKql')), createArray(), createArray('_lane')), if(empty(variables('enabledAsimRoutes')), createArray(), flatten(map(variables('enabledAsimRoutes'), lambda('route', concat(createArray(lambdaVariables('route').selectedFlag), lambdaVariables('route').tempColumns))))), if(variables('lakeEnabled'), createArray('_lake', '_lake_category'), createArray()))]",
+    "selectionParts": "[concat(if(empty(parameters('asimExcludeKql')), createArray(), createArray(format('| extend _lane = ({0})', parameters('asimExcludeKql')))), if(variables('fallbackOwnSelection'), createArray(format('| extend _fb = ({0})', parameters('fallbackExcludeKql'))), createArray()), if(empty(variables('enabledAsimRoutes')), createArray(), map(variables('enabledAsimRoutes'), lambda('route', lambdaVariables('route').selectionKql))), if(variables('lakeEnabled'), createArray('| extend _lake_category = tolower(tostring(event.category))', format('| extend _lake = ({0}) and not({1}){2}', join(map(parameters('lakeCategories'), lambda('c', format('_lake_category has ''{0}''', toLower(lambdaVariables('c'))))), ' or '), variables('asimAny'), variables('laneNotClause'))), createArray()))]",
+    "selectionColumns": "[concat(if(empty(parameters('asimExcludeKql')), createArray(), createArray('_lane')), if(variables('fallbackOwnSelection'), createArray('_fb'), createArray()), if(empty(variables('enabledAsimRoutes')), createArray(), flatten(map(variables('enabledAsimRoutes'), lambda('route', concat(createArray(lambdaVariables('route').selectedFlag), lambdaVariables('route').tempColumns))))), if(variables('lakeEnabled'), createArray('_lake', '_lake_category'), createArray()))]",
     "transformBody": "[substring(variables('effectiveTransformKql'), length('source\n'))]",
-    "catchAllDrop": "[join(concat(if(variables('excludeAsim'), createArray(variables('asimAny')), createArray()), if(variables('lakeEnabled'), createArray('_lake'), createArray()), if(variables('excludeLane'), createArray('_lane'), createArray())), ' or ')]",
+    "catchAllDrop": "[join(concat(if(variables('excludeAsim'), createArray(variables('asimAny')), createArray()), if(variables('lakeEnabled'), createArray('_lake'), createArray()), if(variables('excludeLane'), createArray(if(variables('fallbackOwnSelection'), '_fb', '_lane')), createArray())), ' or ')]",
     "catchAllTransformKql": "[if(variables('needsSelection'), format('source\n{0}\n| where not({1})\n| project-away {2}\n{3}', join(variables('selectionParts'), '\n'), variables('catchAllDrop'), join(variables('selectionColumns'), ', '), variables('transformBody')), variables('effectiveTransformKql'))]",
     "transformLimit": 15360,
     "checkedCatchAllTransformKql": "[if(greater(length(variables('catchAllTransformKql')), variables('transformLimit')), fail(format('The Abstract table''s transformation would be {0} characters; Azure allows {1}. Use fewer lakeCategories, ASIM schemas or vendor tables on this rule.', length(variables('catchAllTransformKql')), variables('transformLimit'))), variables('catchAllTransformKql'))]",
     "lakeTransformKql": "[format('source\n{0}\n| where _lake\n| project-away {1}\n{2}', join(variables('selectionParts'), '\n'), join(variables('selectionColumns'), ', '), variables('transformBody'))]",
     "lakeStreamName": "[format('Custom-{0}', parameters('lakeTableName'))]",
     "lakeFlows": "[if(variables('lakeEnabled'), createArray(createObject('streams', createArray(variables('streamName')), 'destinations', createArray(variables('logAnalyticsDestinationName')), 'transformKql', if(greater(length(variables('lakeTransformKql')), variables('transformLimit')), fail(format('The lake table''s transformation would be {0} characters; Azure allows {1}. Use fewer lakeCategories.', length(variables('lakeTransformKql')), variables('transformLimit'))), variables('lakeTransformKql')), 'outputStream', variables('lakeStreamName'))), createArray())]",
+    "fallbackFlows": "[if(equals(variables('effectiveFallback'), 'off'), createArray(), createArray(createObject('streams', createArray(variables('streamName')), 'destinations', createArray(variables('logAnalyticsDestinationName')), 'transformKql', variables('catchAllTransformKql'), 'outputStream', variables('streamName'))))]",
+    "allDataFlows": "[concat(variables('fallbackFlows'), variables('asimFlows'), variables('lakeFlows'), variables('extraFlows'))]",
+    "checkedDataFlows": "[if(empty(variables('allDataFlows')), fail('fallbackTable off leaves this Data Collection Rule with no dataflow, so nothing would be stored. Turn on ASIM schemas, a lake table or a vendor table, or use whenNeeded.'), variables('allDataFlows'))]",
     "streamName": "[format('Custom-{0}', parameters('customTableName'))]",
     "logAnalyticsDestinationName": "abstractSentinelWorkspace",
     "monitoringMetricsPublisherRoleId": "3913510d-42f4-4e42-8a64-420c390055eb",
@@ -1193,7 +1219,7 @@
             }
           ]
         },
-        "dataFlows": "[concat(createArray(createObject('streams', createArray(variables('streamName')), 'destinations', createArray(variables('logAnalyticsDestinationName')), 'transformKql', variables('checkedCatchAllTransformKql'), 'outputStream', variables('streamName'))), variables('asimFlows'), variables('lakeFlows'), variables('extraFlows'))]"
+        "dataFlows": "[variables('checkedDataFlows')]"
       },
       "dependsOn": [
         "additionalTable",
@@ -1472,7 +1498,11 @@
     },
     "dataFlowCount": {
       "type": "int",
-      "value": "[add(add(add(1, length(variables('asimFlows'))), length(variables('lakeFlows'))), length(variables('extraFlows')))]"
+      "value": "[add(add(add(length(variables('fallbackFlows')), length(variables('asimFlows'))), length(variables('lakeFlows'))), length(variables('extraFlows')))]"
+    },
+    "fallbackTable": {
+      "type": "string",
+      "value": "[variables('effectiveFallback')]"
     },
     "abstractSentinelOnboarding": {
       "type": "object",

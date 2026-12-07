@@ -7,7 +7,7 @@
     {
       "type": 1,
       "content": {
-        "json": "<img src=\"https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/abstract-logo-black.svg\" height=\"64\" alt=\"Abstract Security\" style=\"background:#FFFFFF;padding:10px 16px;border-radius:6px\">\n\n## Abstract Security for Microsoft Sentinel: Operations\nIs data arriving, on time and without errors, and is automation running? Every row says what to do next."
+        "json": "<img src=\"https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates/azure-destination-sentinel-solution/abstract-logo-black.svg\" height=\"64\" alt=\"Abstract Security\" style=\"background:#FFFFFF;padding:10px 16px;border-radius:6px\">\n\n## Abstract Security for Microsoft Sentinel: Operations\nIs data arriving, on time and without errors, and is automation running? Every row says what to do next."
       },
       "name": "header"
     },

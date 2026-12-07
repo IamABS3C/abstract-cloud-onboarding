@@ -32,7 +32,21 @@ import suite_gate as gate  # noqa: E402  (the same query runners the workbook ga
 CATALOG = json.loads((HERE / "assessment-catalog.json").read_text())
 FACTS = json.loads((WB / "facts" / "assessment-facts.json").read_text())
 BRAND = json.loads((REPO / "tools" / "sentinel-solution" / "brand" / "brand.json").read_text())
-LOGO = BRAND["hosting"]["rawBase"] + "azure-destination-sentinel-solution/" + BRAND["hosting"]["formLogoFile"]
+sys.path.insert(0, str(REPO))
+from tools.templates import homes  # noqa: E402  the solution's public home (tools/templates/homes.json)
+LOGO = homes.raw_file("templates/azure/azure-destination-sentinel-solution/" + BRAND["hosting"]["formLogoFile"])
+ASSETS = REPO / "tools" / "sentinel-solution" / "brand" / "assets"
+
+
+def logo_svgs() -> str:
+    """The official lockups, unchanged, inline at the run report's 40 px: black on a light page, white on a dark one."""
+    out = ""
+    for name, cls in (("abstract-logo-black.svg", "logo logo-light"), ("abstract-logo-white.svg", "logo logo-dark")):
+        svg = (ASSETS / name).read_text().strip()
+        out += svg.replace("<svg ", f'<svg class="{cls}" role="img" aria-label="Abstract Security" ', 1)
+    return out
+
+
 FAMILY_OF = [  # the same families as the workbooks (suite.FAMILY_CASE), for rule-to-table attribution
     ("Windows and endpoint", lambda t: t in ("SecurityEvent", "WindowsEvent", "Event", "WindowsFirewall", "SysmonEvent") or t.startswith(("ASimProcess", "ASimRegistry", "ASimFile"))),
     ("Defender and Microsoft 365", lambda t: t.startswith(("Device", "Email", "Identity")) or t in ("CloudAppEvents", "AlertInfo", "AlertEvidence", "UrlClickEvents", "OfficeActivity")),
@@ -182,8 +196,8 @@ def page(a):
                 "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows) + "</table>")
 
     parts = [
-        f"<header><img src='{e(LOGO)}' alt='Abstract Security' height='28'><h1>Sentinel assessment</h1>"
-        f"<p>{e(a['workspace'].split('/')[-1])} · last {a['days']} days · {e(a['generated_utc'])}</p></header>",
+        f"<header>{logo_svgs()}<div class='titles'><h1>Sentinel assessment</h1>"
+        f"<p>{e(a['workspace'].split('/')[-1])} · last {a['days']} days · {e(a['generated_utc'])}</p></div></header>",
         "<h2>The workspace in four roles</h2>",
         table(["Role", "Measured or modelled"],
               [[e(role), "<br>".join(f"{e(r['measure'])}: {v(r)}" for r in a["comparison"] if r["role"] == role)]
@@ -208,7 +222,10 @@ def page(a):
 :root[data-theme="dark"]{--bg:#060608;--fg:#ffffff;--line:#2a2a33}
 body{background:var(--bg);color:var(--fg);font-family:Barlow,system-ui,sans-serif;margin:0 auto;max-width:1100px;padding:24px 16px}
 h1,h2,h3{font-family:'Barlow Semi Condensed',Barlow,sans-serif}h2{border-bottom:2px solid var(--pink);padding-bottom:4px;margin-top:32px}
-header{display:flex;gap:16px;align-items:center;flex-wrap:wrap}header p{margin:0;opacity:.7}
+header{display:flex;gap:14px 28px;align-items:center;flex-wrap:wrap;border-bottom:4px solid #FF216B;padding-bottom:14px}
+header .logo{height:40px;width:auto;max-width:100%;flex:0 0 auto;display:block}header .logo-dark{display:none}
+header .titles{flex:1 1 320px;min-width:0}header h1{margin:0;overflow-wrap:anywhere}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) header .logo-light{display:none}:root:not([data-theme="light"]) header .logo-dark{display:block}}header p{margin:0;opacity:.7}
 table{border-collapse:collapse;width:100%;font-size:14px;display:block;overflow-x:auto}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 th{color:var(--deep)}.lab{font-family:'JetBrains Mono',monospace;font-size:11px;padding:1px 5px;border-radius:4px;border:1px solid var(--line)}
 .lab.measured{color:var(--teal);border-color:var(--teal)}.lab.modelled{color:var(--amber);border-color:var(--amber)}.small{font-size:12px;opacity:.7}a{color:var(--blue)}"""

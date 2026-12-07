@@ -1,0 +1,41 @@
+{
+ "what": "Round 4 job 3: screenshots recaptured from a scratch deployment of the current template (group abs-r4-shots-1205, evidence 245 and 246) in the AliensFault lab Edge (CDP 9335), with the capture driver's scrub (lab tenant, subscription and user names, GUIDs zeroed) and the workspace and group names replaced by abstract-sentinel-workspace and abstract-sentinel-rg. Every picture was looked at before it went in; captions were rewritten to what each shows.",
+ "source_files_vs_origin_main": [
+  "M\tdocs/public/sentinel-manual/shots/content-automation.webp",
+  "M\tdocs/public/sentinel-manual/shots/content-rules.webp",
+  "M\ttools/sentinel_discovery_page/shots/report.webp",
+  "M\ttools/sentinel_playbook/shots/ms-analytics-active.webp",
+  "M\ttools/sentinel_playbook/shots/ms-analytics.webp",
+  "M\ttools/sentinel_playbook/shots/ms-connector-abstract.webp",
+  "M\ttools/sentinel_playbook/shots/ms-hub-abstract.webp",
+  "M\ttools/sentinel_playbook/shots/ms-hunting.webp",
+  "M\ttools/sentinel_playbook/shots/wb-overview.webp",
+  "M\ttools/sentinel_playbook/shots/wb-sources.webp",
+  "M\ttools/sentinel_walkthrough/shots/analytics-active-rules.webp",
+  "M\ttools/sentinel_walkthrough/shots/analytics-rule-detail.webp",
+  "M\ttools/sentinel_walkthrough/shots/analytics-rule-templates.webp",
+  "M\ttools/sentinel_walkthrough/shots/connector-abstract-pane.webp",
+  "M\ttools/sentinel_walkthrough/shots/connector-abstract.webp",
+  "M\ttools/sentinel_walkthrough/shots/connector-list.webp",
+  "A\ttools/sentinel_walkthrough/shots/contenthub-abstract.webp",
+  "M\ttools/sentinel_walkthrough/shots/contenthub-installed.webp",
+  "A\ttools/sentinel_walkthrough/shots/deploy-piece-form.webp",
+  "A\ttools/sentinel_walkthrough/shots/hunting-queries.webp",
+  "A\ttools/sentinel_walkthrough/shots/playbook-run-history.webp",
+  "A\ttools/sentinel_walkthrough/shots/playbooks-logic-apps.webp",
+  "M\ttools/sentinel_walkthrough/shots/workbook-abstract-compare-workspaces.webp",
+  "M\ttools/sentinel_walkthrough/shots/workbook-abstract-sources-coverage.webp"
+ ],
+ "uncommitted_at_write": [
+  "M tools/sentinel_discovery_page/shots/report.webp",
+  " M tools/sentinel_walkthrough/shots/workbook-abstract-sources-coverage.webp"
+ ],
+ "why_each": {
+  "old product names": "connector-list, connector-abstract-pane, connector-abstract, analytics-active-rules, analytics-rule-detail (walkthrough); ms-connector-abstract, ms-analytics, ms-hunting (playbook guide); content-rules, content-automation (manual guide); report (discovery page)",
+  "lab or customer names": "workbook-abstract-compare-workspaces (the read-only lab workspace and group names), workbook-abstract-sources-coverage (a source named after a customer, from the lab's QA1 data)",
+  "recaptured for currency": "contenthub-installed, analytics-rule-templates, ms-hub-abstract (4.1.2, 1 workbook), ms-analytics-active, wb-overview, wb-sources",
+  "new": "contenthub-abstract, hunting-queries, playbooks-logic-apps, playbook-run-history, deploy-piece-form"
+ },
+ "ocr_check": "tools/sentinel-solution/lab/r4/ocr.swift over every .webp under docs/public, tools/sentinel_walkthrough/shots, tools/sentinel_playbook/shots, tools/sentinel_guides/shots and tools/sentinel_discovery_page/shots (319 images), then tools/sentinel-solution/lab/r4/shots_old_names.py: 0 old names, 0 lab identifiers, 0 unmasked GUIDs, 0 unreadable. Before the recapture the same check found the old names in 11 pictures (8 named in the round 4 brief, the two manual-guide pictures and the discovery report) and lab or customer names in 2.",
+ "second_gate": "The round 3 OCR leak gate (scratchpad shotleak_any.py, Vision OCR): 2 hits left, both in the discovery page's deploy-outputs.webp: 'absdiscexample', the placeholder that page's capture already put in place of the storage account name (its pattern absdisc matches the placeholder itself)."
+}

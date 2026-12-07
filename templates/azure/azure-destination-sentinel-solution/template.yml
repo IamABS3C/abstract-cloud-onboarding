@@ -136,7 +136,7 @@ prerequisites:
   deployment and select Redeploy). deploy.sh does this by itself: it waits 3 minutes and runs once more. A rerun
   changes nothing that already succeeded, and the rule keeps its immutable ID.'
 - 'Azure allows 20 dataflows per Data Collection Rule and 15,360 characters per transformation. The main rule uses 1
-  catch-all, 1 per ASIM schema (up to 8), 1 for the lake and 1 per vendor lane that stays on it; a lane whose family
+  fallback dataflow, 1 per ASIM schema (up to 8), 1 for the lake and 1 per vendor lane that stays on it; a lane whose family
   is in laneFamilies runs on that family''s own rule instead (laneDataCollectionRules). The template counts each rule
   before it changes anything and stops with "The Data Collection Rule would have N dataflows; Azure allows 20" or "A
   lane family rule would have more than 20 dataflows"; the output dataFlowCount reports the main rule''s number, and
@@ -333,6 +333,25 @@ parameters:
   default: false
   example: true
   find_it: 'Your choice. Azure portal > Microsoft Sentinel > Analytics: check that no rule of yours reads only AbstractEventLogs_CL'
+- name: fallbackTable
+  type: string
+  required: false
+  description: 'Which events also go to the fallback table, AbstractEventLogs_CL. whenNeeded: the events no vendor table,
+    family table, ASim table or lake takes, so every event is stored once. always: every event, as well as its own table
+    (billed twice where another table takes it). off: none; an event nothing else takes is dropped, and
+    AbstractEventLogs_CL stays empty (it is still created, because the content''s queries name it). Empty keeps what
+    excludeAsimFromAbstractTable says (on: whenNeeded, off: always), so a redeploy without this value changes nothing.
+    The portal form and abstract-sentinel send whenNeeded for a new deployment. On a family rule whenNeeded adds one
+    dataflow for the events none of its vendor tables takes, and always one for every event. Default: empty. Example:
+    whenNeeded.'
+  default: ''
+  allowed:
+  - ''
+  - whenNeeded
+  - always
+  - 'off'
+  example: whenNeeded
+  find_it: 'Your choice. Logs: AbstractEventLogs_CL | summarize count() by vendor, product'
 - name: lakeTableName
   type: string
   required: false

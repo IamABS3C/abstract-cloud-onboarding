@@ -1,0 +1,250 @@
+# abstract-sentinel round 6, engine cli, tenant acme2 (k5ZkaL1zrx), 2026-12-06T02:52:51Z
+# resource group abs-r6-cli-acme2-12060229 (scratch), workspace abs-r6-cli-acme2-ws
+
+$ abstract-sentinel intake install --items intake,vendor-okta,family-csl --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme2-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T025252Z.log
+
+5. Data intake: install
+
+Where events go (fallback table: When no other table takes the event (recommended))
+  source         Okta
+  rule           abstract-dcr
+  goesTo         OktaV2_CL
+  fallback table what its tables leave out: Okta records that are not System Log events (user objects, Access Gateway)
+
+  source         Every other source you send
+  rule           abstract-dcr
+  goesTo         AbstractEventLogs_CL
+  fallback table AbstractEventLogs_CL
+
+  Volume effect: not measurable yet (no workspace, or no rows in AbstractEventLogs_CL in the last 7
+  days).
+
+Data collection (endpoint, rule, tables, routes)
+  The Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule with its
+  transformations, and the vendor, ASIM and lake routes in your settings.
+  Needs: Contributor and User Access Administrator (or Owner) on the resource group.
+  Template azure-destination-sentinel-solution/azuredeploy.json (sha256 c620e03d4dc3...), deployment
+  abstract-sentinel-intake, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Ignore     7
+  Modify     4
+  NoChange   2
+    Modify  Microsoft.Insights/dataCollectionEndpoints/abstract-dce
+    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors
+    Modify  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/tables/AbstractEventLogs_CL
+    Modify  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/tables/OktaV2_CL
+  OK     Stack abstract-sentinel-data: nothing deployed is left unselected.
+
+About to change: install Data collection (endpoint, rule, tables, routes) in abs-r6-cli-acme2-12060229
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  Deploying stack abstract-sentinel-data: initializing, 0 of 0 resources done
+  Deploying stack abstract-sentinel-data: deploying, 0 of 1 resources done, now
+  Microsoft.Resources/deployments/abstract-sentinel-data-plane
+  Deploying stack abstract-sentinel-data: deploying, 2 of 2 resources done
+  Deploying stack abstract-sentinel-data: updatingDenyAssignments, 2 of 2 resources done
+  Deploying stack abstract-sentinel-data: succeeded, 2 of 2 resources done
+  Correlation id 8d2b301d-6057-4630-a8ca-6ee45a25cc35 (Azure support finds the deployment by it).
+  OK     Data collection (endpoint, rule, tables, routes): deployment abstract-sentinel-intake succeeded in 56 s
+    workspaceName                  abs-r6-cli-acme2-ws
+    dataCollectionEndpointUrl      https://abstract-dce-xqne.eastus-1.ingest.monitor.azure.com
+    dataCollectionRuleImmutableId  dcr-90f314bc3abc4616ad2f482a59b39fcb
+    logStreamName                  Custom-AbstractEventLogs_CL
+
+Where events go (fallback table: When no other table takes the event (recommended))
+  source         Okta
+  rule           abstract-dcr
+  goesTo         OktaV2_CL
+  fallback table what its tables leave out: Okta records that are not System Log events (user objects, Access Gateway)
+
+  source         Every other source you send
+  rule           abstract-dcr
+  goesTo         AbstractEventLogs_CL
+  fallback table AbstractEventLogs_CL
+
+
+Okta
+  A Data Collection Rule, abstract-dcr-okta, for Okta. It writes the matching Abstract events into
+  OktaV2_CL.
+  Needs: The Abstract Azure resources in this resource group beforehand: the workspace with Microsoft
+  Sentinel, the endpoint abstract-dce and the table AbstractEventLogs_CL (deploy the Azure resources,
+  or everything, once).
+  Template _pieces/azure-destination-sentinel-solution/vendor-okta/azuredeploy.json (sha256
+  dd7107a2d8bd...), deployment abstract-piece-vendor-okta, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     3
+  Ignore     9
+  Modify     1
+    Create  Microsoft.Insights/dataCollectionRules/abstract-dcr-okta
+    Create  Microsoft.Insights/dataCollectionRules/abstract-dcr-okta/providers/Microsoft.Authorization/roleAssignments/1b56a98d-742c-544b-9323-534972c77c32
+    Create  Microsoft.Insights/dataCollectionRules/abstract-dcr-okta/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors
+    Modify  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/tables/OktaV2_CL
+
+About to change: install Okta in abs-r6-cli-acme2-12060229
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  Deploying abstract-piece-vendor-okta: Running, 1 of 1 resources done
+  Deploying abstract-piece-vendor-okta: Succeeded, 5 of 5 resources done
+  Correlation id 7c3c8d13-b557-4f86-88cd-31b2fb832b71 (Azure support finds the deployment by it).
+  OK     Okta: deployment abstract-piece-vendor-okta succeeded in 10 s
+    dataCollectionRuleImmutableId  dcr-79748d4472864becad84ed71869c6a38
+    logStreamName                  Custom-AbstractEventLogs_CL
+    dataCollectionRuleName         abstract-dcr-okta
+
+Where events go (fallback table: When no other table takes the event (recommended))
+  source         Okta
+  rule           abstract-dcr
+  goesTo         OktaV2_CL
+  fallback table what its tables leave out: Okta records that are not System Log events (user objects, Access Gateway)
+
+  source         Every other source you send
+  rule           abstract-dcr
+  goesTo         AbstractEventLogs_CL
+  fallback table AbstractEventLogs_CL
+
+
+Family rule csl: CEF and other CommonSecurityLog sources
+  The family rule abstract-dcr-csl with every vendor of the family (CEF sources, Cisco ASA, FortiGate
+  and F5 ASM, Zscaler NSS web logs), each into its own table, the same rule the full deployment makes
+  when you choose this family.
+  Needs: The Abstract Azure resources in this resource group beforehand: the workspace with Microsoft
+  Sentinel, the endpoint abstract-dce and the table AbstractEventLogs_CL (deploy the Azure resources,
+  or everything, once).
+  Template _pieces/azure-destination-sentinel-solution/family-csl/azuredeploy.json (sha256
+  ff4ffa53e44e...), deployment abstract-piece-family-csl, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     3
+  Ignore     10
+    Create  Microsoft.Insights/dataCollectionRules/abstract-dcr-csl
+    Create  Microsoft.Insights/dataCollectionRules/abstract-dcr-csl/providers/Microsoft.Authorization/roleAssignments/0b934c2b-a8ca-5204-b428-a671325d6dda
+    Create  Microsoft.Insights/dataCollectionRules/abstract-dcr-csl/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors
+
+About to change: install Family rule csl: CEF and other CommonSecurityLog sources in abs-r6-cli-acme2-12060229
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  Deploying abstract-piece-family-csl: Running, 0 of 0 resources done
+  Deploying abstract-piece-family-csl: Succeeded, 4 of 4 resources done
+  Correlation id c978cef3-9e35-474a-b20d-ad63ae1f418c (Azure support finds the deployment by it).
+  OK     Family rule csl: CEF and other CommonSecurityLog sources: deployment abstract-piece-family-csl succeeded in 10 s
+    dataCollectionRuleImmutableId  dcr-b457f4c528bc403bacc9a27dd20935cf
+    logStreamName                  Custom-AbstractEventLogs_CL
+    dataCollectionRuleName         abstract-dcr-csl
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T025252Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T025252Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "intake install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T02:54:15.6849690Z",
+   "section": "intake",
+   "item": "intake",
+   "action": "install",
+   "result": "changed",
+   "detail": "template sha256 c620e03d4dc3e08c159060c16479dad8b73fccf3a3a9236f44a6d78f2b6d77fa; Ignore 7, Modify 4, NoChange 2; 56 s"
+  },
+  {
+   "time": "2026-12-06T02:54:47.7808040Z",
+   "section": "intake",
+   "item": "vendor-okta",
+   "action": "install",
+   "result": "changed",
+   "detail": "template sha256 dd7107a2d8bdb7e09ff293d6f19a25465c26b73211632587fb3f5e850eaba2c7; Create 3, Ignore 9, Modify 1; 10 s"
+  },
+  {
+   "time": "2026-12-06T02:55:18.9042450Z",
+   "section": "intake",
+   "item": "family-csl",
+   "action": "install",
+   "result": "changed",
+   "detail": "template sha256 ff4ffa53e44e3d73d9bf9fa44646ca4ba754734f0dfe557526d78860e8df03f7; Create 3, Ignore 10; 10 s"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-06T02:54:15.6645330Z",
+   "where": "azure",
+   "kind": "deployment-stack",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Resources/deploymentStacks/abstract-sentinel-data",
+   "name": "abstract-sentinel-data"
+  },
+  {
+   "time": "2026-12-06T02:54:47.7798060Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Resources/deployments/abstract-piece-vendor-okta",
+   "name": "abstract-piece-vendor-okta"
+  },
+  {
+   "time": "2026-12-06T02:55:18.9035260Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Resources/deployments/abstract-piece-family-csl",
+   "name": "abstract-piece-family-csl"
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel status --items intake,vendor-okta,family-csl
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme2-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T025520Z.log
+  OK     intake                             installed         deployed 12/06/2026 02:54:00 (stack abstract-sentinel-data), same template as the catalog
+  OK     vendor-okta                        installed         deployed 12/06/2026 02:54:45, same template as the catalog
+  OK     family-csl                         installed         deployed 12/06/2026 02:55:17, same template as the catalog
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T025520Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T025520Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T02:55:24.2565760Z",
+   "section": "intake",
+   "item": "intake",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/06/2026 02:54:00 (stack abstract-sentinel-data), same template as the catalog"
+  },
+  {
+   "time": "2026-12-06T02:55:25.1149190Z",
+   "section": "intake",
+   "item": "vendor-okta",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/06/2026 02:54:45, same template as the catalog"
+  },
+  {
+   "time": "2026-12-06T02:55:26.0894540Z",
+   "section": "intake",
+   "item": "family-csl",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/06/2026 02:55:17, same template as the catalog"
+  }
+ ],
+ "created": [],
+ "removed": []
+}

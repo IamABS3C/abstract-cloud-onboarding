@@ -29,35 +29,9 @@ PIECES = REPO / "templates" / "azure" / "_pieces" / "azure-destination-sentinel-
 OUT_JSON = SOL / "content" / "options.json"
 OUT_MD = HERE / "lab" / "r7" / "options-list.md"
 
-# Gaps in the abstract-sentinel source, which round 7 does not edit (tools/sentinel-solution/cli is round 6's).
-# Key: (kind, value). Each must still be a gap, or check() reports it as stale.
-WAIVED = {
-    ("flag", "action"): "round 6: accepted, not in the help (legacy menu compatibility)",
-    ("flag", "content"): "round 6: accepted, not in the help (legacy menu compatibility)",
-    ("flag", "help"): "round 6: accepted, not in the help's Options block (the help names 'help' as a command)",
-    ("flag", "legacy-menu"): "round 6: accepted, not in the help",
-    ("flag", "list"): "round 6: accepted, not in the help (legacy --list pieces)",
-    ("flag", "log"): "round 6: accepted, not in the help",
-    ("flag", "log-file"): "round 6: accepted, not in the help",
-    ("flag", "output-folder"): "round 6: accepted, not in the help",
-    ("flag", "piece"): "round 6: accepted, not in the help (legacy menu compatibility)",
-    ("flag", "piece-parameters"): "round 6: accepted, not in the help",
-    ("flag", "playbooks"): "round 6: accepted, not in the help (legacy menu compatibility)",
-    ("flag", "remove"): "round 6: accepted, not in the help (legacy menu compatibility)",
-    ("flag", "run-in"): "round 6: accepted, not in the help",
-    ("flag", "subscription-reader"): "round 6: accepted, not in the help",
-    ("flag", "template-base"): "round 6: accepted, not in the help",
-    ("flag", "what-if-only"): "round 6: accepted, not in the help",
-    ("flag", "workspace-group"): "round 6: accepted, not in the help",
-    ("list", "asim"): "round 6: 'list asim' works, the help lists items | sections | vendors | families",
-    ("list", "lake"): "round 6: 'list lake' works, the help lists items | sections | vendors | families",
-    ("action", "setup update"): "round 6: setup takes update, the help says status | install",
-    ("action", "identity update"): "round 6: every section takes update, the help leaves it out here",
-    ("action", "workspace update"): "round 6: every section takes update, the help leaves it out here",
-    ("action", "abstract update"): "round 6: every section takes update, the help leaves it out here",
-    ("action", "discovery update"): "round 6: every section takes update, the help leaves it out here",
-    ("command", "report"): "round 6: 'report' is accepted as another name for 'reports', not in the help",
-}
+# Known gaps between the CLI's code and its help, by (kind, value) with the reason. Empty since Round 6 documented every
+# accepted flag (00e69d3c); an entry that is no longer a gap is itself reported, so a waiver cannot outlive its defect.
+WAIVED: dict = {}
 
 
 def _psm() -> str:

@@ -1,20 +1,20 @@
 {
   "template": {
     "path": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
-    "bytes": 1549608,
-    "sha256": "111c67f9f2d317785bd839f5a0abe5e59f04c1bcac5e9a4acb8e0b605cb08857",
+    "bytes": 1495362,
+    "sha256": "c620e03d4dc3e08c159060c16479dad8b73fccf3a3a9236f44a6d78f2b6d77fa",
     "templateLink": 0,
     "relativePath": 0,
     "primaryScriptUri": 0,
-    "parameters": 68,
+    "parameters": 64,
     "outputs": 19,
-    "top_level_resources": 11,
-    "resources_total": 127,
+    "top_level_resources": 10,
+    "resources_total": 125,
     "nested_deployments": 15,
     "top_nested": 8,
     "inner_nested": 7,
     "types": {
-      "Microsoft.Authorization/roleAssignments": 11,
+      "Microsoft.Authorization/roleAssignments": 10,
       "Microsoft.Insights/dataCollectionEndpoints": 1,
       "Microsoft.Insights/dataCollectionRules": 2,
       "Microsoft.Insights/diagnosticSettings": 2,
@@ -25,7 +25,7 @@
       "Microsoft.ManagedIdentity/userAssignedIdentities": 3,
       "Microsoft.OperationalInsights/workspaces": 1,
       "Microsoft.OperationalInsights/workspaces/providers/alertRules": 6,
-      "Microsoft.OperationalInsights/workspaces/providers/automationRules": 5,
+      "Microsoft.OperationalInsights/workspaces/providers/automationRules": 3,
       "Microsoft.OperationalInsights/workspaces/providers/contentPackages": 2,
       "Microsoft.OperationalInsights/workspaces/providers/contentTemplates": 22,
       "Microsoft.OperationalInsights/workspaces/providers/dataConnectorDefinitions": 2,
@@ -35,7 +35,7 @@
       "Microsoft.Resources/deploymentScripts": 4,
       "Microsoft.Resources/deployments": 15,
       "Microsoft.SecurityInsights/onboardingStates": 1,
-      "Microsoft.Web/connections": 6,
+      "Microsoft.Web/connections": 7,
       "Microsoft.Web/customApis": 1
     }
   },
@@ -61,8 +61,7 @@
     "parameters": "files/checkpoint.parameters.json with its two placeholders replaced by the lab workspace and the lab Abstract app's Object ID",
     "baseline": "A new scratch resource group holding only a Log Analytics workspace with Microsoft Sentinel on, created for this run and deleted after it. So the template's resources show as Create; the Ignore lines are resources already in the group that the template does not manage.",
     "counts": {
-      "Create": 65,
-      "Ignore": 2
+      "Create": 65
     },
     "in_template": 65,
     "changes": [
@@ -79,7 +78,7 @@
       {
         "changeType": "Create",
         "type": "Microsoft.Authorization/roleAssignments",
-        "name": "04d8682c-8806-54c8-b052-d35e15019699"
+        "name": "710af7c5-7a67-5791-84e1-fb55c1fe8bb3"
       },
       {
         "changeType": "Create",
@@ -89,27 +88,22 @@
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "080ac616-4bc6-5346-a812-e856f4e50b3b"
+        "name": "313a6ac8-f143-506f-bc32-1787ca0858b6"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "9b7eb4fc-a050-57ff-9e87-6ac2d6429c42"
+        "name": "39870113-8d51-5c9f-b761-63f1c912aeb7"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "f9a98fee-92a6-51a8-bff2-bf82b7f2fd40"
+        "name": "65b4ec60-6b5b-5758-8cce-6cf1532f0ca8"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "fd7039a1-0458-5344-b1c0-d07bcefd210c"
-      },
-      {
-        "changeType": "Ignore",
-        "type": "Microsoft.OperationalInsights/workspaces",
-        "name": "abs-r7-whatif-ws"
+        "name": "8f2024a6-e68b-5404-ba74-09057b8d0ac6"
       },
       {
         "changeType": "Create",
@@ -159,12 +153,12 @@
       {
         "changeType": "Create",
         "type": "Microsoft.SecurityInsights/contentTemplates",
-        "name": "abs-r7-whatif-ws-dc-ac4cs5hk563oy1.0.0"
+        "name": "<your-sentinel-workspace>-dc-ac4cs5hk563oy1.0.0"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.SecurityInsights/contentTemplates",
-        "name": "abs-r7-whatif-ws-dc-q2mmgnc33vbuq1.0.0"
+        "name": "<your-sentinel-workspace>-dc-q2mmgnc33vbuq1.0.0"
       },
       {
         "changeType": "Create",
@@ -369,37 +363,32 @@
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "abs-r7-whatif-ws/Abstract_DailyValueSummary"
+        "name": "<your-sentinel-workspace>/Abstract_DailyValueSummary"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "abs-r7-whatif-ws/Abstract_HighRiskIdentities"
+        "name": "<your-sentinel-workspace>/Abstract_HighRiskIdentities"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "abs-r7-whatif-ws/Abstract_RareProduct"
+        "name": "<your-sentinel-workspace>/Abstract_RareProduct"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "abs-r7-whatif-ws/Abstract_SourcesOnlyInAbstractTable"
+        "name": "<your-sentinel-workspace>/Abstract_SourcesOnlyInAbstractTable"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "abs-r7-whatif-ws/ASim_AbstractEvent"
+        "name": "<your-sentinel-workspace>/ASim_AbstractEvent"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/tables",
-        "name": "abs-r7-whatif-ws/AbstractEventLogs_CL"
-      },
-      {
-        "changeType": "Ignore",
-        "type": "Microsoft.OperationsManagement/solutions",
-        "name": "SecurityInsights(abs-r7-whatif-ws)"
+        "name": "<your-sentinel-workspace>/AbstractEventLogs_CL"
       }
     ]
   },

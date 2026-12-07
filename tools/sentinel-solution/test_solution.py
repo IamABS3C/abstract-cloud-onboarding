@@ -58,7 +58,9 @@ def main():
     # 1. grep acceptance
     # The one GitHub URL allowed: the official mark published in a template folder of the public mirror (brand.json
     # hosting), which workbook headers and the forms load because a data URI does not render there.
-    hosted = re.compile(r"https://raw\.githubusercontent\.com/IamABS3C/abstract-cloud-templates/main/templates/azure/[a-z0-9-]+/abstract-logo-(?:white|black)\.svg")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from tools.templates import homes
+    hosted = re.compile(homes.hosted_logo_pattern())
     for f in (MAIN, UI):
         text = f.read_text(encoding="utf-8")
         rest = hosted.sub("", text)

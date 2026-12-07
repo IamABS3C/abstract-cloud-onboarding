@@ -1,0 +1,67 @@
+# round 6: update and update --check against a local base whose manifest says 1.1.1 (the published release does not exist yet), 2026-12-06T02:38:13Z
+# PSModulePath and ABSTRACT_SENTINEL_HOME point at a throwaway folder under $HOME/.cache, removed after the run. Not covered: the
+# release-tag path (newest GitHub release and its published checksum), which needs the release to be published.
+
+$ abstract-sentinel update --check --base ~/.cache/abs-r6-update-test/base
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | no workspace
+Log file   ~/.cache/abs-r6-update-test/runs/abstract-sentinel-20261206T023814Z.log
+U. Update
+  Running 1.1.0. Templates and updates from ~/.cache/abs-r6-update-test/base.
+  CHECK  Could not read the manifest to check for an update.
+Report: ~/.cache/abs-r6-update-test/runs/abstract-sentinel-20261206T023814Z.html
+# exit code 1
+
+$ abstract-sentinel update --base ~/.cache/abs-r6-update-test/base --yes
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | no workspace
+Log file   ~/.cache/abs-r6-update-test/runs/abstract-sentinel-20261206T023815Z.log
+U. Update
+  Running 1.1.0. Templates and updates from ~/.cache/abs-r6-update-test/base.
+  CHECK  Could not read the manifest to check for an update.
+Report: ~/.cache/abs-r6-update-test/runs/abstract-sentinel-20261206T023815Z.html
+# exit code 1
+
+# installed (find, depth 3):
+~/.cache/abs-r6-update-test/Modules
+
+# after the fix (Get-AbsLatest parses with -Depth 100), 2026-12-06T02:39:26Z, the base rebuilt from this build with version 1.1.1,
+# PSModulePath and ABSTRACT_SENTINEL_HOME under the repo's ignored runs folder
+
+$ abstract-sentinel update --check --base tools/sentinel-solution/cli/lab/runs/update-test-2/base
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | no workspace
+Log file   tools/sentinel-solution/cli/lab/runs/update-test-2/runs/abstract-sentinel-20261206T023927Z.log
+U. Update
+  Running 1.1.0. Templates and updates from
+  tools/sentinel-solution/cli/lab/runs/update-test-2/base.
+  CHECK  Version 1.1.1 is available.
+Report: tools/sentinel-solution/cli/lab/runs/update-test-2/runs/abstract-sentinel-20261206T023927Z.html
+# exit code 0
+
+$ abstract-sentinel update --base tools/sentinel-solution/cli/lab/runs/update-test-2/base --yes
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | no workspace
+Log file   tools/sentinel-solution/cli/lab/runs/update-test-2/runs/abstract-sentinel-20261206T023929Z.log
+U. Update
+  Running 1.1.0. Templates and updates from
+  tools/sentinel-solution/cli/lab/runs/update-test-2/base.
+  CHECK  Version 1.1.1 is available.
+Preview (what-if)
+  Download abstract-sentinel 1.1.1 (6 files), check every sha256 against the manifest
+  Install  it beside 1.1.0 (the running version is not overwritten)
+About to change: update abstract-sentinel to 1.1.1
+  OK     Installed 1.1.1 in ~/.local/share/powershell/Modules/AbstractSentinel/1.1.1. Start a new PowerShell, or run: Import-Module AbstractSentinel -RequiredVersion 1.1.1 -Force
+Report: tools/sentinel-solution/cli/lab/runs/update-test-2/runs/abstract-sentinel-20261206T023929Z.html
+# exit code 0
+
+# installed (find, depth 3):
+tools/sentinel-solution/cli/lab/runs/update-test-2/Modules
+
+# Result (measured): before the fix, update and update --check could never read a manifest ("MaxDepth of 5 has been
+# exceeded", in the run log), so no update was ever offered, from a folder or from a URL. After it: --check says 1.1.1 is
+# available (exit 0) and update downloads the 6 files, checks each sha256 and installs 1.1.1 beside 1.1.0 (exit 0).
+# Side effect of this test: pwsh puts the user module folder first in PSModulePath whatever it is given, so the install
+# went to ~/.local/share/powershell/Modules/AbstractSentinel/1.1.1 (a folder this test created; no AbstractSentinel
+# version was there before), not the test folder. It is a copy of this build labelled 1.1.1, to be deleted by hand
+# (a recursive delete outside the repo is refused in this session), with ~/.cache/abs-r6-update-test from the first try.

@@ -209,7 +209,9 @@ def verify_tree(mirror: Path, fetch_json=_fetch_json, sleep=time.sleep, rounds: 
 def verify_public(mirror: Path, public: dict, fetch=_fetch, sleep=time.sleep, rounds: int = 20, wait: int = 30) -> list[str]:
     """Every file a public button opens, fetched anonymously, must equal the file built from this
     commit. raw.githubusercontent.com caches for about five minutes, so mismatches are retried."""
-    pending = {u: mirror / u.split(f"/{links.BRANCH}/", 1)[1] for e in public["templates"] for u in _targets(e)}
+    # A destination kit's buttons open the destinations repository, which its own publish verifies (homes.json).
+    own = f"https://raw.githubusercontent.com/{links.MIRROR}/{links.BRANCH}/"
+    pending = {u: mirror / u.split(f"/{links.BRANCH}/", 1)[1] for e in public["templates"] for u in _targets(e) if u.startswith(own)}
     problems: dict[str, str] = {}
     for i in range(rounds):
         problems = {}

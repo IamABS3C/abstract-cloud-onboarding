@@ -8,6 +8,8 @@
    "status",
    "update"
   ],
+  "browse": [],
+  "bundle": [],
   "content": [
    "install",
    "remove",
@@ -19,10 +21,12 @@
   "discovery": [
    "assessment",
    "compare",
+   "deploy",
    "export",
    "install",
    "inventory",
    "remove",
+   "report",
    "status",
    "update"
   ],
@@ -50,6 +54,7 @@
   "remove": [],
   "report": [],
   "reports": [],
+  "routing": [],
   "settings": [
    "export-arm",
    "import-arm",
@@ -63,8 +68,10 @@
    "update"
   ],
   "status": [],
+  "uninstall": [],
   "update": [],
   "version": [],
+  "versions": [],
   "workspace": [
    "install",
    "remove",
@@ -662,6 +669,13 @@
    "aliases": []
   },
   {
+   "id": "automation-grant",
+   "section": "playbooks",
+   "kind": "rest",
+   "label": "Grant Sentinel permission to run playbooks",
+   "aliases": []
+  },
+  {
    "id": "playbook-test",
    "section": "playbooks",
    "kind": "action",
@@ -758,6 +772,7 @@
   "action",
   "app-name",
   "asim",
+  "banner",
   "base",
   "choice",
   "client-id",
@@ -765,8 +780,11 @@
   "days",
   "destination-name",
   "engine",
+  "fallback-table",
   "families",
   "file",
+  "input-file",
+  "insight",
   "items",
   "key-days",
   "key-vault",
@@ -780,6 +798,7 @@
   "out",
   "output-folder",
   "param",
+  "parameters-file",
   "piece",
   "piece-parameters",
   "playbook",
@@ -790,11 +809,14 @@
   "resource-group",
   "run-in",
   "settings",
+  "src-ip",
+  "start",
   "subscription",
   "subscription-reader",
   "template-base",
   "vendor-account",
   "vendors",
+  "width",
   "workspace",
   "workspace-group"
  ],
@@ -802,12 +824,19 @@
   "check",
   "content-hub",
   "create-workspace",
+  "debug",
+  "defender",
+  "grant-automation-role",
   "help",
   "inactive",
+  "incremental",
   "no-color",
   "no-update-check",
   "non-interactive",
   "store-once",
+  "tables",
+  "transcript",
+  "verbose",
   "what-if",
   "what-if-only",
   "yes"

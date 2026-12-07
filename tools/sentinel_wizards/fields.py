@@ -176,6 +176,21 @@ HELP: dict[str, dict] = {
              "(on by default). Queries of your own that read only the Abstract table stop seeing those events.",
         find_it="Azure portal > Log Analytics workspaces > the workspace > Logs, query the Abstract table",
         example=None, advanced=False),
+    "fallbackTable": H(
+        label="Fallback table",
+        help="Which events also go to the fallback table, the Abstract table. When needed: the events no vendor table, "
+             "family table, ASim table or lake takes, so each event is stored once. Always: every event, as well as its own "
+             "table. Off: none; an event no other table takes is dropped. Empty keeps what Store each event once says, so a "
+             "redeploy without it changes nothing.",
+        find_it="Azure portal > Log Analytics workspaces > the workspace > Logs, query the Abstract table",
+        example="whenNeeded", advanced=False),
+    "fallbackExcludeKql": H(
+        label="Events another dataflow stores (fallback table)",
+        help="A KQL condition selecting the events the extra dataflows store, used only to keep them out of the fallback "
+             "table when it is set to When needed. The one-deploy solution sets it; leave it empty when deploying this "
+             "template on its own.",
+        find_it=None,
+        example="tostring(vendor) =~ 'okta'", advanced=True),
     "asimExcludeKql": H(
         label="Events another dataflow stores",
         help="A KQL condition selecting events that one of the extra dataflows stores. Those events skip the ASIM routes "

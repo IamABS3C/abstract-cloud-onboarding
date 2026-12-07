@@ -5,6 +5,18 @@
     "description": "Abstract Security for Microsoft Sentinel: a Data Collection Rule for Zscaler NSS web logs"
   },
   "parameters": {
+    "fallbackTable": {
+      "type": "string",
+      "defaultValue": "whenNeeded",
+      "allowedValues": [
+        "whenNeeded",
+        "always",
+        "off"
+      ],
+      "metadata": {
+        "description": "Which of this rule's events also go to the fallback table, AbstractEventLogs_CL. whenNeeded (default): the events none of its vendor tables takes. always: every event, as well as its vendor table. off: none; an event no vendor table takes is dropped."
+      }
+    },
     "name": {
       "type": "string",
       "metadata": {
@@ -368,13 +380,36 @@
         "type": "string"
       }
     ],
-    "flows": [
-      {
-        "transformKql": "source\n| where tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tolower(vendor) == 'zscaler' and tolower(product) == 'cloud nss feed' and isnotempty(tostring(url.original)) and case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now()) > ago(2d)\n| where tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding'\n| extend _time = case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now())\n| where _time > ago(2d)\n| extend _l = parse_json(tostring(labels))\n| extend _action = tostring(_l.action)\n| project\n    TimeGenerated = _time,\n    DeviceVendor = 'Zscaler',\n    DeviceProduct = 'NSSWeblog',\n    DeviceAction = _action,\n    SimplifiedDeviceAction = case(_action =~ 'Blocked', 'Deny', _action =~ 'Allowed', 'Allow', _action),\n    Activity = tostring(_l.activity),\n    ApplicationProtocol = tostring(network.protocol),\n    DestinationHostName = tostring(destination.domain),\n    DestinationIP = case(isnotempty(dest_ipv4), dest_ipv4, dest_address),\n    DestinationPort = toint(dest_port),\n    SourceIP = case(isnotempty(source_ipv4), source_ipv4, source_address),\n    SourcePort = toint(source_port),\n    SourceTranslatedAddress = case(isnotempty(host_ipv4), host_ipv4, host_address),\n    SentBytes = tolong(http.request.bytes),\n    ReceivedBytes = tolong(http.response.bytes),\n    RequestURL = tostring(url.original),\n    RequestMethod = tostring(_l.http_method),\n    RequestClientApplication = tostring(user_agent),\n    SourceUserName = case(isnotempty(tostring(user.email)), tostring(user.email), user_name),\n    ExtID = tostring(ext.recordid),\n    FileType = tostring(_l.file_type),\n    FileName = tostring(_l.file_name),\n    Message = tostring(_l.message),\n    AdditionalExtensions = strcat('datacenter=', tostring(ext.datacenter), ';datacentercity=', tostring(ext.datacentercity), ';datacentercountry=', tostring(ext.datacentercountry), ';location=', tostring(ext.location), ';ssldecrypted=', tostring(ext.ssldecrypted)),\n    CollectorHostName = 'Abstract'\n",
-        "outputStream": "Microsoft-CommonSecurityLog"
-      }
-    ],
-    "tables": []
+    "flows": "[variables('flowsByMode')[parameters('fallbackTable')]]",
+    "tables": [],
+    "flowsByMode": {
+      "whenNeeded": [
+        {
+          "transformKql": "source\n| where tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tolower(vendor) == 'zscaler' and tolower(product) == 'cloud nss feed' and isnotempty(tostring(url.original)) and case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now()) > ago(2d)\n| where tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding'\n| extend _time = case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now())\n| where _time > ago(2d)\n| extend _l = parse_json(tostring(labels))\n| extend _action = tostring(_l.action)\n| project\n    TimeGenerated = _time,\n    DeviceVendor = 'Zscaler',\n    DeviceProduct = 'NSSWeblog',\n    DeviceAction = _action,\n    SimplifiedDeviceAction = case(_action =~ 'Blocked', 'Deny', _action =~ 'Allowed', 'Allow', _action),\n    Activity = tostring(_l.activity),\n    ApplicationProtocol = tostring(network.protocol),\n    DestinationHostName = tostring(destination.domain),\n    DestinationIP = case(isnotempty(dest_ipv4), dest_ipv4, dest_address),\n    DestinationPort = toint(dest_port),\n    SourceIP = case(isnotempty(source_ipv4), source_ipv4, source_address),\n    SourcePort = toint(source_port),\n    SourceTranslatedAddress = case(isnotempty(host_ipv4), host_ipv4, host_address),\n    SentBytes = tolong(http.request.bytes),\n    ReceivedBytes = tolong(http.response.bytes),\n    RequestURL = tostring(url.original),\n    RequestMethod = tostring(_l.http_method),\n    RequestClientApplication = tostring(user_agent),\n    SourceUserName = case(isnotempty(tostring(user.email)), tostring(user.email), user_name),\n    ExtID = tostring(ext.recordid),\n    FileType = tostring(_l.file_type),\n    FileName = tostring(_l.file_name),\n    Message = tostring(_l.message),\n    AdditionalExtensions = strcat('datacenter=', tostring(ext.datacenter), ';datacentercity=', tostring(ext.datacentercity), ';datacentercountry=', tostring(ext.datacentercountry), ';location=', tostring(ext.location), ';ssldecrypted=', tostring(ext.ssldecrypted)),\n    CollectorHostName = 'Abstract'\n",
+          "outputStream": "Microsoft-CommonSecurityLog"
+        },
+        {
+          "transformKql": "source\n| where not((tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tolower(vendor) == 'zscaler' and tolower(product) == 'cloud nss feed' and isnotempty(tostring(url.original)) and case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now()) > ago(2d)))\n| extend TimeGenerated = case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now())\n| extend acs_id = tostring(['id']), acs_type = iif(isnotempty(acs_type), acs_type, tostring(['type']))\n| project-away ['id'], ['type']\n",
+          "outputStream": "Custom-AbstractEventLogs_CL"
+        }
+      ],
+      "always": [
+        {
+          "transformKql": "source\n| where tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tolower(vendor) == 'zscaler' and tolower(product) == 'cloud nss feed' and isnotempty(tostring(url.original)) and case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now()) > ago(2d)\n| where tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding'\n| extend _time = case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now())\n| where _time > ago(2d)\n| extend _l = parse_json(tostring(labels))\n| extend _action = tostring(_l.action)\n| project\n    TimeGenerated = _time,\n    DeviceVendor = 'Zscaler',\n    DeviceProduct = 'NSSWeblog',\n    DeviceAction = _action,\n    SimplifiedDeviceAction = case(_action =~ 'Blocked', 'Deny', _action =~ 'Allowed', 'Allow', _action),\n    Activity = tostring(_l.activity),\n    ApplicationProtocol = tostring(network.protocol),\n    DestinationHostName = tostring(destination.domain),\n    DestinationIP = case(isnotempty(dest_ipv4), dest_ipv4, dest_address),\n    DestinationPort = toint(dest_port),\n    SourceIP = case(isnotempty(source_ipv4), source_ipv4, source_address),\n    SourcePort = toint(source_port),\n    SourceTranslatedAddress = case(isnotempty(host_ipv4), host_ipv4, host_address),\n    SentBytes = tolong(http.request.bytes),\n    ReceivedBytes = tolong(http.response.bytes),\n    RequestURL = tostring(url.original),\n    RequestMethod = tostring(_l.http_method),\n    RequestClientApplication = tostring(user_agent),\n    SourceUserName = case(isnotempty(tostring(user.email)), tostring(user.email), user_name),\n    ExtID = tostring(ext.recordid),\n    FileType = tostring(_l.file_type),\n    FileName = tostring(_l.file_name),\n    Message = tostring(_l.message),\n    AdditionalExtensions = strcat('datacenter=', tostring(ext.datacenter), ';datacentercity=', tostring(ext.datacentercity), ';datacentercountry=', tostring(ext.datacentercountry), ';location=', tostring(ext.location), ';ssldecrypted=', tostring(ext.ssldecrypted)),\n    CollectorHostName = 'Abstract'\n",
+          "outputStream": "Microsoft-CommonSecurityLog"
+        },
+        {
+          "transformKql": "source\n| extend TimeGenerated = case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now())\n| extend acs_id = tostring(['id']), acs_type = iif(isnotempty(acs_type), acs_type, tostring(['type']))\n| project-away ['id'], ['type']\n",
+          "outputStream": "Custom-AbstractEventLogs_CL"
+        }
+      ],
+      "off": [
+        {
+          "transformKql": "source\n| where tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tolower(vendor) == 'zscaler' and tolower(product) == 'cloud nss feed' and isnotempty(tostring(url.original)) and case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now()) > ago(2d)\n| where tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding'\n| extend _time = case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now())\n| where _time > ago(2d)\n| extend _l = parse_json(tostring(labels))\n| extend _action = tostring(_l.action)\n| project\n    TimeGenerated = _time,\n    DeviceVendor = 'Zscaler',\n    DeviceProduct = 'NSSWeblog',\n    DeviceAction = _action,\n    SimplifiedDeviceAction = case(_action =~ 'Blocked', 'Deny', _action =~ 'Allowed', 'Allow', _action),\n    Activity = tostring(_l.activity),\n    ApplicationProtocol = tostring(network.protocol),\n    DestinationHostName = tostring(destination.domain),\n    DestinationIP = case(isnotempty(dest_ipv4), dest_ipv4, dest_address),\n    DestinationPort = toint(dest_port),\n    SourceIP = case(isnotempty(source_ipv4), source_ipv4, source_address),\n    SourcePort = toint(source_port),\n    SourceTranslatedAddress = case(isnotempty(host_ipv4), host_ipv4, host_address),\n    SentBytes = tolong(http.request.bytes),\n    ReceivedBytes = tolong(http.response.bytes),\n    RequestURL = tostring(url.original),\n    RequestMethod = tostring(_l.http_method),\n    RequestClientApplication = tostring(user_agent),\n    SourceUserName = case(isnotempty(tostring(user.email)), tostring(user.email), user_name),\n    ExtID = tostring(ext.recordid),\n    FileType = tostring(_l.file_type),\n    FileName = tostring(_l.file_name),\n    Message = tostring(_l.message),\n    AdditionalExtensions = strcat('datacenter=', tostring(ext.datacenter), ';datacentercity=', tostring(ext.datacentercity), ';datacentercountry=', tostring(ext.datacentercountry), ';location=', tostring(ext.location), ';ssldecrypted=', tostring(ext.ssldecrypted)),\n    CollectorHostName = 'Abstract'\n",
+          "outputStream": "Microsoft-CommonSecurityLog"
+        }
+      ]
+    }
   },
   "resources": [
     {

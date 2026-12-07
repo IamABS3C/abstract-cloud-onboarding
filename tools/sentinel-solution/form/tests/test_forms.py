@@ -26,6 +26,8 @@ CUID = SOLUTION / "createUiDefinition.json"
 FORM = SOLUTION / "content" / "template-spec" / "uiFormDefinition.json"
 INSTALLER = SOLUTION / "content" / "template-spec" / "templateSpec.installer.json"
 MAIN = SOLUTION / "azuredeploy.json"
+sys.path.insert(0, str(HERE.parents[2]))
+from tools.templates import homes  # noqa: E402  the public homes (tools/templates/homes.json)
 
 # https://learn.microsoft.com/azure/azure-resource-manager/managed-applications/create-uidefinition-functions (read 2026-11-08)
 KNOWN = {"add", "and", "basics", "bool", "coalesce", "concat", "contains", "decodeBase64", "decodeUriComponent", "div", "empty",
@@ -209,8 +211,7 @@ def main() -> int:
     for path in (CUID, FORM):
         # The one allowed: the official mark the Basics description loads from the solution folder on the public mirror
         # (a data: URI there renders blank, measured 2026-11-08).
-        text = re.sub(r"https://raw\.githubusercontent\.com/IamABS3C/abstract-cloud-templates/main/templates/azure/"
-                      r"azure-destination-sentinel-solution/abstract-logo-(?:white|black)\.svg", "", path.read_text())
+        text = re.sub(homes.hosted_logo_pattern(), "", path.read_text())
         check(f"{path.name} has no repository or lab reference except the hosted mark", not re.search(r"github|iamabs3c|aliensfault", text, re.I))
 
     inst = json.loads(INSTALLER.read_text())

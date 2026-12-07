@@ -337,12 +337,20 @@ HELP: dict[str, dict[str, str]] = {
     },
     "excludeAsimFromAbstractTable": {
         "does": "Keeps an event that a vendor table or ASim table stores out of AbstractEventLogs_CL. It works with "
-                "vendor tables, ASIM, or both.",
+                "vendor tables, ASIM, or both. The portal form now asks this as the fallback table choice.",
         "creates": "It adds a filter to the rule's transformation, so each event is stored and billed once.",
         "recommend": "We recommend turning it on, because a second copy doubles the bill. Leave it off if your own "
                      "report needs that copy.",
         "watch": "Your queries that read AbstractEventLogs_CL alone stop seeing those events. This solution's rules and "
                  "parser read the other tables too.",
+    },
+    "fallbackTable": {
+        "does": "Chooses which events also go to AbstractEventLogs_CL. When needed: the ones no vendor, family, ASim or "
+                "lake table takes. Always: every event, as well as its own table. Off: none.",
+        "creates": "It sets the filter on the rule's AbstractEventLogs_CL dataflow. The table is created either way.",
+        "recommend": "We recommend When needed, so each event is stored and billed once. Choose Always when your own "
+                     "queries read AbstractEventLogs_CL alone.",
+        "watch": "Always bills mapped events twice. Off drops every event no other table takes.",
     },
     "enableDcrErrorLogs": {
         "does": "Writes the rule's transformation and ingestion errors to the DCRLogErrors table.",

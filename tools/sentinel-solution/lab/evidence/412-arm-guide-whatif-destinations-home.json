@@ -1,0 +1,17 @@
+{
+ "what": "ARM guide what-if re-record on the final round 5 template: after the merge of main (PR #103: KQL comment rewording) and the move of every Sentinel and Event Hubs public link to IamABS3C/absec-destinations; Check Point parameters file",
+ "scratch_group": "abs-r5-arm-1205-1507",
+ "template_sha256": "0eca06a76d749301485ce1541b0a1cbba291fd56a85502d4e643aef7be6b3ea6",
+ "status": "Succeeded",
+ "counts": {
+  "Create": 65,
+  "Ignore": 2
+ },
+ "ignore": [
+  "the scratch workspace",
+  "SecurityInsights(<workspace>)"
+ ],
+ "supersedes": "411-arm-guide-whatif-workbook-fixes.json (template 72f60f9a..., before the merge and the link move)",
+ "baseline": "A new scratch group holding only a Log Analytics workspace with Microsoft Sentinel on; principalId was a first-party service principal's object id (what-if only, nothing granted). az resource list on the group before deletion returned only the workspace and its SecurityInsights solution.",
+ "cleanup": "az group delete -n abs-r5-arm-1205-1507 --yes, then az group exists returned false (2026-12-05 15:10 UTC)"
+}

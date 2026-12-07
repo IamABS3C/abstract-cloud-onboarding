@@ -13,7 +13,7 @@
  "steps": 33,
  "files": 99,
  "fields": 90,
- "settings": 69,
+ "settings": 70,
  "shots": [
   "analytics-active-rules.webp",
   "analytics-rule-detail.webp",
@@ -37,6 +37,7 @@
   "connector-list.webp",
   "content-automation.webp",
   "content-rules.webp",
+  "contenthub-abstract.webp",
   "contenthub-cef-details.webp",
   "contenthub-cef-manage.webp",
   "contenthub-installed.webp",
@@ -49,6 +50,7 @@
   "dcr-json.webp",
   "dcr-overview.webp",
   "deploy-outputs.webp",
+  "deploy-piece-form.webp",
   "diag-form.webp",
   "diag-list.webp",
   "entra-app-overview.webp",
@@ -59,6 +61,7 @@
   "form-collection.webp",
   "form-playbooks.webp",
   "form-vendors-cef.webp",
+  "hunting-queries.webp",
   "iam-done.webp",
   "iam-members.webp",
   "iam-review.webp",
@@ -73,6 +76,8 @@
   "mi-overview.webp",
   "mi-permissions.webp",
   "ms-deploy-params.webp",
+  "playbook-run-history.webp",
+  "playbooks-logic-apps.webp",
   "r5-connector-api.webp",
   "r5-playbook-run-history.webp",
   "r5-wb-assessment-scorecard.webp",
@@ -103,5 +108,5 @@
   "steps.content-playbooks.do.manual-powershell"
  ],
  "gate": [],
- "bytes": 2224835
+ "bytes": 2299298
 }

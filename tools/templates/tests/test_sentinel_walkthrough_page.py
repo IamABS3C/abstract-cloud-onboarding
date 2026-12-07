@@ -413,7 +413,8 @@ def test_every_link_is_relative_or_on_an_allowed_public_host():
     css_page = re.sub(r"<pre>.*?</pre>", "", PAGE, flags=re.S)   # parse_url( in a query is KQL, not a CSS url()
     refs = re.findall(r'(?:href|src)="([^"]+)"', PAGE) + re.findall(r"url\(([^)]+)\)", css_page)
     assert len(refs) > 500
-    mirror = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/"
+    from tools.templates import homes
+    mirror = f"{homes.RAW_HOST}/{homes.DESTINATIONS}/{homes.BRANCH}/"   # the solution's public home (homes.json)
     for r in refs:
         r = html.unescape(r)
         if r.startswith("#"):
@@ -596,6 +597,9 @@ PS_REMOVED = {   # pieces of PowerShell sentences, rows and Done whens split off
     "The read-only Sentinel inventory kit's script, which the by-hand discovery step runs as you.",
 }
 REWORDED = {   # old fragment -> the new one: only the pointer changed
+    # round 4: the manual-guide picture was retaken on a lab whose rules were turned on
+    "Analytics: the six Abstract rules, installed and Disabled.":
+        "Analytics: the six Abstract rules, installed.",
     # round 4: running a playbook by hand also needs the role (Sentinel refused runPlaybook without it, lab evidence 241)
     "Only when the playbook automation rules are installed. Grant it about ten minutes before the deployment.":
         "When the playbook automation rules are installed, and to run a playbook on an incident by hand (without it Sentinel answers 'Missing required permissions for Microsoft Sentinel on the playbook resource'). Grant it about ten minutes before the deployment.",
@@ -672,6 +676,9 @@ ROUND3_REWORDED = {   # 2026-12-04 round 3: replaced on purpose (one run on a ne
     "with the list of your vendor table routes, for example",
     "workbooks, with 4 hunting queries",
 }
+ROUND6_FALLBACK = {   # 2026-12-05 round 6: the Store each event once checkbox became the Fallback table choice (whenNeeded)
+    "(keep events a vendor table or ASim table stores out of AbstractEventLogs_CL)",
+}
 ROUND5_FOUR_WORKBOOKS = {   # 2026-12-05 round 5: the one tabbed workbook became four linked workbooks, each with its own file and fixed name
     ": Abstract Security for Microsoft Sentinel",
     ":paste the filled file, then",
@@ -711,7 +718,7 @@ def test_everything_the_chapters_and_quick_start_said_is_still_on_the_page():
     # Round 7 (2026-12-05) rewrote the same tooltips and descriptions as plain sentences; the replaced fragments are listed.
     audit |= set(json.loads((REPO / "tools/templates/tests/fixtures/sentinel_playbook_text_round7_2026_12_05.json").read_text())["fragments"])
     for f in old:
-        if f in REMOVED or f in PS_REMOVED or f.startswith(REMOVED_PREFIX) or f in audit or f in ROUND3_REWORDED or f in ROUND5_FOUR_WORKBOOKS:
+        if f in REMOVED or f in PS_REMOVED or f.startswith(REMOVED_PREFIX) or f in audit or f in ROUND3_REWORDED or f in ROUND5_FOUR_WORKBOOKS or f in ROUND6_FALLBACK:
             continue
         if re.search("discover", f, re.I) or f in DISCOVERY_REMOVED:   # Discovery left the solution and the guides
             continue

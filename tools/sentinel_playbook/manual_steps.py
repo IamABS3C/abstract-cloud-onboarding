@@ -451,7 +451,7 @@ New-AzOperationalInsightsTable -ResourceGroupName $Rg -WorkspaceName $Ws -TableN
             "only that family's lanes (no catch-all, ASIM or lake), tagged abstract-lane-family=<family> and abstract-main-rule=abstract-dcr. "
             "Each family rule gets its own Monitoring Metrics Publisher grant (component 7) and DCRLogErrors setting (component 5).",
         ],
-        "settings": ["dataCollectionRuleName", "enableAsim", "asimSchemas", "excludeAsimFromAbstractTable", "lakeTableName", "lakeCategories",
+        "settings": ["dataCollectionRuleName", "enableAsim", "asimSchemas", "excludeAsimFromAbstractTable", "fallbackTable", "lakeTableName", "lakeCategories",
                      "nativeVendors", "laneFamilies", "matchLaneKey", "oktaDomain", "excludeNativeVendorsFromAsim", "location", "tags"],
         "portal": [
             "Catch-all only: the custom log wizard in component 3 already created abstract-dcr with one dataflow.",

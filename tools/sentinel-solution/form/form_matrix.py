@@ -139,13 +139,14 @@ add('c08-all-vendors-families', 'All 15 vendors with all 6 families', {'basics.c
     'vendors.on_vendors.laneFamilies': ALL_FAMILIES, 'vendors.on_vendors.oktaDomain': 'example.okta.com'})
 add('c09-main-vendors-no-families', 'All 9 main-capable vendors, no families, ASIM all 8 + lake (19 flows)',
     {'basics.choice': 'dataplane', 'vendors.on_vendors.nativeVendors': [v for v in ALL_VENDORS if v not in FAMILY_ONLY],
-     'asim.on_asim.enableAsim': True, 'lake.on_lake.enableLake': True, 'collection.on_collection.excludeAsimFromAbstractTable': True})
+     'asim.on_asim.enableAsim': True, 'lake.on_lake.enableLake': True, 'collection.on_collection.fallbackTable': 'whenNeeded'})
 # ASIM
 add('c10-asim-store-once', 'ASIM on, all schemas, store-once on', {'basics.choice': 'dataplane-content', 'asim.on_asim.enableAsim': True,
-    'collection.on_collection.excludeAsimFromAbstractTable': True})
-add('c11-asim-no-store-once', 'ASIM on, store-once off', {'basics.choice': 'dataplane-content', 'asim.on_asim.enableAsim': True})
+    'collection.on_collection.fallbackTable': 'whenNeeded'})
+add('c11-asim-no-store-once', 'ASIM on, store-once off (fallback table always)', {'basics.choice': 'dataplane-content', 'asim.on_asim.enableAsim': True,
+    'collection.on_collection.fallbackTable': 'always'})
 add('c12-store-once-no-asim', 'Store-once on, ASIM off, vendors okta + csl-cef', {'basics.choice': 'dataplane-content',
-    'collection.on_collection.excludeAsimFromAbstractTable': True, 'vendors.on_vendors.nativeVendors': ['okta', 'csl-cef']})
+    'collection.on_collection.fallbackTable': 'whenNeeded', 'vendors.on_vendors.nativeVendors': ['okta', 'csl-cef']})
 # lake
 add('c13-lake', 'Lake on, network + other categories, show every setting', {'basics.choice': 'dataplane', 'basics.depth': 'all',
     'lake.on_lake.enableLake': True, 'lake.on_lake.lakeCategoriesOther': 'dns, endpoint', 'lake.on_lake.lakeRetentionDays': 730})

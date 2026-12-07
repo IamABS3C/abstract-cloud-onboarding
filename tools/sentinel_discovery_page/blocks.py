@@ -9,11 +9,13 @@ import hashlib
 import json
 from pathlib import Path
 
+from tools.templates import homes
+
 REPO = Path(__file__).resolve().parents[2]
 PROOF = REPO / "tools/sentinel-discovery/proof.json"
 FOLDER = "sentinel-discovery"   # the one folder the zip unpacks to
 DEPLOYMENT = "azure-destination-sentinel-discovery"   # the name template.yml's verify command reads
-MENU_RAW = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-discovery/scripts/"
+MENU_RAW = "".join(homes.raw_folder_parts("templates/azure/azure-destination-sentinel-discovery/scripts"))  # tools/templates/homes.json
 
 BLOCKS: dict[str, dict] = {
     "cli-signin": {"method": "cli", "shell": "bash", "code": (

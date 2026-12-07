@@ -104,6 +104,16 @@ variable "excludeAsimFromAbstractTable" {
   description = "Store each event once. On: an event that an ASIM dataflow or a vendor table on the main rule stores is not also written to AbstractEventLogs_CL, so it is stored and billed once, in its ASim table or its vendor table. This holds with or without enableAsim: with only vendor tables on, each vendor event lands in its vendor table only (for vendor tables this needs excludeNativeVendorsFromAsim, on by default). Events nothing else takes still land in AbstractEventLogs_CL. This solution's rules and the ASim_AbstractEvent parser read the ASim and vendor tables too; content of your own that reads only AbstractEventLogs_CL stops seeing those events. Off: AbstractEventLogs_CL keeps a copy of every event. Family rules are not affected: they keep only what their vendor tables select, with no route for every other event. Default: false. Example: true."
 }
 
+variable "fallbackTable" {
+  type        = string
+  default     = ""
+  description = "Which events also go to the fallback table, AbstractEventLogs_CL. whenNeeded: the events no vendor table, family table, ASim table or lake takes, so every event is stored once. always: every event, as well as its own table (billed twice where another table takes it). off: none; an event nothing else takes is dropped, and AbstractEventLogs_CL stays empty (it is still created, because the content's queries name it). Empty keeps what excludeAsimFromAbstractTable says (on: whenNeeded, off: always), so a redeploy without this value changes nothing. Default: empty. Example: whenNeeded."
+  validation {
+    condition     = contains(["", "whenNeeded", "always", "off"], var.fallbackTable)
+    error_message = "fallbackTable is whenNeeded, always, off or empty."
+  }
+}
+
 variable "lakeTableName" {
   type        = string
   default     = ""

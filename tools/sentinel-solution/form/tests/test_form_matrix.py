@@ -92,7 +92,22 @@ def test_valid_combination_sends_the_same(name):
     """Everything but discovery is sent exactly as before; no discovery parameter is sent any more."""
     outs, why = run(NEW, name)
     assert not why, why
-    assert outs == without_discovery(GOLDEN[name]["outputs"])
+    assert outs == with_fallback(without_discovery(GOLDEN[name]["outputs"]), name)
+
+
+def with_fallback(want: dict, name: str) -> dict:
+    """The fallback table choice (2026-12-05) replaced Store each event once: with the Azure resources deployed, the form
+    sends the choice (default When needed, which is store-once on); content alone keeps excludeAsimFromAbstractTable and
+    sends an empty fallbackTable unless the earlier rule has no fallback dataflow."""
+    want = dict(want)
+    vals = dict(M.defaults(), **json.loads(json.dumps(M.C[name][1])))
+    if want.get("deployDataPlane"):
+        choice = vals["collection.on_collection.fallbackTable"]
+        want["fallbackTable"] = choice
+        want["excludeAsimFromAbstractTable"] = choice == "whenNeeded"
+    else:
+        want["fallbackTable"] = ""
+    return want
 
 
 def test_everything_equals_azure_resources_and_content():
@@ -221,6 +236,22 @@ def f11_polish(form):
     return run(form, "c29-picker-registered-new")[0]["principalId"] == "11111111-1111-1111-1111-111111111111"
 
 
+@pytest.mark.parametrize("choice", ["whenNeeded", "always", "off"])
+def test_fallback_table_choice_is_sent_and_off_warns(choice):
+    """The fallback table choice reaches the template, and Off shows the warning naming the selected vendors' gaps."""
+    vals = dict(M.defaults(), **{"basics.choice": "dataplane", "collection.on_collection.fallbackTable": choice,
+                                  "vendors.on_vendors.nativeVendors": ["okta", "aws-cloudtrail"]})
+    outs = {k: evaluate(v, vals, M.ENV) for k, v in NEW["parameters"]["outputs"].items() if k in ("fallbackTable", "excludeAsimFromAbstractTable")}
+    assert outs == {"fallbackTable": choice, "excludeAsimFromAbstractTable": choice == "whenNeeded"}
+    shown = {p.rsplit(".", 1)[-1] for p, _ in visible_controls(NEW, vals, M.ENV)}
+    assert ("fallbackOffWarn" in shown) == (choice == "off") and ("fallbackOffVendors" in shown) == (choice == "off")
+    if choice == "off":
+        text = evaluate(by_name(NEW)["fallbackOffVendors"]["options"]["text"], vals, M.ENV)
+        assert "Okta records that are not System Log events" in text and "CloudTrail" in text and "Cisco Umbrella" not in text
+        assert "will not be stored" in by_name(NEW)["fallbackOffWarn"]["options"]["text"]
+    assert by_name(NEW)["fallbackTable"]["defaultValue"].startswith("When no other table takes the event")
+
+
 FINDINGS = [f1_destination, f2_family_only, f3_responder_every_mode, f4_access_policy_vault, f5_lake_category,
             f6_providers, f7_error_boxes_block, f8_status_boxes, f9_text, f10_client_secret_in_kv, f11_polish]
 
@@ -313,3 +344,10 @@ def test_r7_existing_connection_is_kept():
     vals = M.defaults()
     vals["playbooks.on_playbooks.abstractConnApi_enrich"] = {"name": "abstractsecurity-Abstract-Enrich-Incident"}
     assert evaluate(NEW["parameters"]["outputs"]["keepAbstractConnectionsFor"], vals, M.ENV) == ["Abstract-Enrich-Incident"]
+
+
+def test_store_once_off_is_its_own_case():
+    """Review finding 12: once the fallback table defaulted to When needed, c11 (store-once off) sent what c10 sends."""
+    vals = lambda n: dict(M.defaults(), **json.loads(json.dumps(M.C[n][1])))
+    assert vals("c11-asim-no-store-once")["collection.on_collection.fallbackTable"] == "always"
+    assert vals("c10-asim-store-once") != vals("c11-asim-no-store-once")

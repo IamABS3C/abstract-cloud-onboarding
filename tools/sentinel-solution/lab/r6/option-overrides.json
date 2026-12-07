@@ -1,0 +1,94 @@
+{
+ "mode:cloud-shell-spectre-pwsh": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: needs the lab Edge on CDP port 9335 signed in to Cloud Shell; port 9335 refused the connection (curl exit 7) on 2026-12-05 21:2x UTC",
+  "evidence": ""
+ },
+ "mode:cloud-shell-spectre-bash": {
+  "status": "NOT RUN",
+  "how": "NOT RUN: needs the lab Edge on CDP port 9335 signed in to Cloud Shell; port 9335 refused the connection (curl exit 7) on 2026-12-05 21:2x UTC",
+  "evidence": ""
+ },
+ "mode:interactive-local-pty": {
+  "status": "PASS",
+  "how": "a pseudo-terminal that answers the cursor position request (ESC[6n), as a real terminal does: the menu read exactly the keys sent (setup, status, then (Quit)). The extra input of evidence 545 is the expect harness, which never answers ESC[6n; without answers the same build misread the typed keys (run A, same file)",
+  "evidence": "569",
+  "needle": "answer: Main menu = __quit__"
+ },
+ "destination:arm-create-active": {
+  "status": "PASS",
+  "how": "the same with active true and laneFamilies csl, nativeVendors asim-alert and csl-cef: abs-r6-armdest-active (VRHIbw203vCHEP8uGj2cB) and abs-r6-armdest-active-csl (0gANruH7CT8a8Dy0nxlXR) created active and verified; ACME active configurations 31 -> 33 (cap 50)",
+  "evidence": "575",
+  "needle": "\"configurationId\": \"0gANruH7CT8a8Dy0nxlXR\""
+ },
+ "destination:arm-create-inactive": {
+  "status": "PASS",
+  "how": "full template createAbstractDestination with abstractDestinationActive false, keyVaultMode Existing, the ACME key as a Key Vault reference: abs-r6-armdest-inactive (k3qgYmo89yoDW9dPepfug) created inactive and verified, read back on ACME (576)",
+  "evidence": "574",
+  "needle": "\"configurationId\": \"k3qgYmo89yoDW9dPepfug\""
+ },
+ "destination:template-item": {
+  "status": "PASS",
+  "how": "abstract install --items abstract-destination (inactive, abs-r6-armdest-piece): the piece's deploymentScript read the key from the scratch vault and created g5MK8zvw2jifjjqAu3hTY inactive and verified; removed after (578 Azure side by the tool; the Abstract configuration by one DELETE, read back 404)",
+  "evidence": "577",
+  "needle": "deployment abstract-piece-abstract-destination succeeded"
+ },
+ "destination:rest-inactive": {
+  "status": "PASS",
+  "how": "abstract install --items destination with --inactive: created and read back 5 of 5 fields",
+  "evidence": "521",
+  "needle": "Created destination TXUDaFWj4hkeOSfT8LEU2 and read it back"
+ },
+ "destination:rest-active": {
+  "status": "PASS",
+  "how": "abstract install --items destination, active: created and read back",
+  "evidence": "543",
+  "needle": "Created destination FMHmoMEX35McnpV81bTwG and read it back"
+ },
+ "autorule:Abstract Security - Run ASTRO Verdict on Abstract incidents": {
+  "status": "PASS",
+  "how": "fired by the automation rule on incident 1 (raised by rule-finding, its run FORCED by switching the rule off and on at 06:14Z): Abstract-Verdict started 8 s after creation, trigger Microsoft_Sentinel_incident, Succeeded, commented the ACME verdict (True-Positive Malicious, 85%) and labelled it",
+  "evidence": "585",
+  "needle": "Abstract-Verdict run 08584050691347274397586035992CU00"
+ },
+ "autorule:Abstract Security - Tune at source on closed Abstract incidents": {
+  "status": "PASS",
+  "how": "fired once by the automation rule when incident 1 was closed as FalsePositive: Abstract-Tune-At-Source Succeeded 3 s later and commented that the incident carries no SrcIpAddr, so no ACME tuning filter was made (6 before, 6 after). Finding: the Finding rule maps DvcIpAddr, not SrcIpAddr",
+  "evidence": "585",
+  "needle": "Abstract-Tune-At-Source run 08584050690665748100468818383CU48"
+ },
+ "arm:keyVaultMode=Create": {
+  "status": "NOT RUN",
+  "how": "NOT RUN by choice: Create makes a new vault with purge protection holding abstractApiKey, so after clean-up a deleted copy of the ACME key could not be purged for 7 days, against 'the ACME key only in its scratch Key Vault'. Runnable the same way as Existing (arm_dest_r6.sh ... Create) on a tenant whose key may sit in a purge-protected vault"
+ },
+ "arm:keyVaultMode=Existing": {
+  "status": "PASS",
+  "how": "keyVaultMode Existing with keyVaultName the scratch vault and abstractApiKey as a Key Vault reference",
+  "evidence": "574,575",
+  "needle": "keyVaultMode Existing"
+ },
+ "arm:createAbstractDestination=true": {
+  "status": "PASS",
+  "how": "run directly with az (the tool never passes the abstractApiKey secure parameter; the key went in as a Key Vault reference, in no file or command line)",
+  "evidence": "574,575",
+  "needle": "\"state\": \"Succeeded\""
+ },
+ "flag:--defender": {
+  "status": "PASS",
+  "how": "diagnose --defender as abs-r6-cli-acme2-app with app-only Graph permissions (SecurityIncident.Read.All, SecurityAlert.Read.All, admin consent by Matt 2026-12-06): read the latest 50 incidents and alerts, 5 alerts name Abstract, exit 0; through the app-only path added in f5dbae41 (the az sign-in token lacks both scopes, measured 403)",
+  "evidence": "571",
+  "needle": "5 of the latest 50 Defender XDR alerts name Abstract."
+ },
+ "cmd:discovery remove": {
+  "status": "PASS",
+  "how": "discovery remove refused the row 1 scratch group because it holds no Discovery identity (the command deletes a whole group, so it guards against any other); the delete path itself was exercised only by the round's earlier discovery remove (record line 22)",
+  "evidence": "558",
+  "needle": "is not a Discovery group (it has no abstract-sentinel-discovery identity): discovery remove deletes the whole group, so it refuses this one."
+ },
+ "autorule:Abstract Security - Label Abstract incidents": {
+  "status": "PASS",
+  "how": "the full template's own definition, put with az rest (the content item install would have switched rule-finding off mid row 4): incident 1 carried the label 'Abstract Security' at creation",
+  "evidence": "585",
+  "needle": "label \"Abstract Security\" (labelType User) at creation"
+ }
+}

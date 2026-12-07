@@ -36,6 +36,7 @@ locals {
     enableAsim                    = var.enableAsim
     asimSchemas                   = var.asimSchemas
     excludeAsimFromAbstractTable  = var.excludeAsimFromAbstractTable
+    fallbackTable                 = var.fallbackTable
     lakeTableName                 = var.lakeTableName
     lakeCategories                = var.lakeCategories
     lakeRetentionDays             = var.lakeRetentionDays

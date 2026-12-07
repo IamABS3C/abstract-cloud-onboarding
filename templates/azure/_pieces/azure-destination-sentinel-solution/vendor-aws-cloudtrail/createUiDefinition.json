@@ -119,6 +119,38 @@
         "label": "Send this rule's ingestion errors to DCRLogErrors",
         "toolTip": "Adds a diagnostic setting that writes the rule's refused events to DCRLogErrors. Keep it ticked, because Azure accepts events before it checks them and the health rule Ingestion errors reads that table. You pay for the error rows alone.",
         "defaultValue": true
+      },
+      {
+        "name": "fallback",
+        "type": "Microsoft.Common.DropDown",
+        "label": "Fallback table (AbstractEventLogs_CL)",
+        "toolTip": "Which of this rule's events also go to the fallback table, AbstractEventLogs_CL. whenNeeded (default): the events none of its vendor tables takes. always: every event, as well as its vendor table. off: none; an event no vendor table takes is dropped.",
+        "defaultValue": "When no vendor table takes the event (recommended)",
+        "constraints": {
+          "allowedValues": [
+            {
+              "label": "When no vendor table takes the event (recommended)",
+              "value": "whenNeeded"
+            },
+            {
+              "label": "Always, as well as the vendor table",
+              "value": "always"
+            },
+            {
+              "label": "Off: events no vendor table takes are not stored",
+              "value": "off"
+            }
+          ]
+        }
+      },
+      {
+        "name": "fallbackOff",
+        "type": "Microsoft.Common.InfoBox",
+        "visible": "[equals(basics('fallback'), 'off')]",
+        "options": {
+          "icon": "Warning",
+          "text": "Off: an event of this rule that no vendor table takes is dropped and stored nowhere. Use When no vendor table takes the event to keep it in AbstractEventLogs_CL."
+        }
       }
     ],
     "steps": [],
@@ -128,7 +160,8 @@
       "dataCollectionEndpointName": "[basics('dce')]",
       "name": "[basics('ruleName')]",
       "principalId": "[basics('principalId')]",
-      "enableDcrErrorLogs": "[basics('errors')]"
+      "enableDcrErrorLogs": "[basics('errors')]",
+      "fallbackTable": "[basics('fallback')]"
     }
   }
 }
