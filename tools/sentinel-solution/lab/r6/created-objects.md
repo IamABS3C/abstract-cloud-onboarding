@@ -150,3 +150,17 @@ Rollback copy of the list before any change: [evidence 566](../evidence/566-r6-a
 Also kept in abs-r6-cli-acme2-ws, on and working (restored 06:5x, evidence 588, proven by one Enrich run, 589): playbooks Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source with their connector, connections and role grants; the automation grant; automation rules Run ASTRO Verdict, Tune at source and Label Abstract incidents (all on); analytics rule Abstract Security - Finding (on); the ACME key abstract-api-key in abs6cli81703f (never removed); incidents 1 (closed), 2 (open) and 3 (closed test).
 
 The Azure side kept with them: group abs-r6-cli-acme2-12060229 (workspace, endpoint, both rules, tables, the app abs-r6-cli-acme2-app and its client secret in abs6cli81703f, which the ACME destinations sign in with) and group abs-r6-az-qa1-12051751 with abs-r6-az-qa1-app. Removing either app or its secret breaks its destinations.
+
+## Round 7 template deployment proof (pushed commit 41487ebc), kept until the coordinator says
+
+| when (UTC) | where | object | status |
+|---|---|---|---|
+| 2026-12-07 16:37 | Azure lab subscription | scratch group abs-r7-deploy-12071637 (eastus) | created, KEPT |
+| 2026-12-07 16:37 | Entra | throwaway app abs-r7-deploy-app-12071637 (0176b580-e324-45ac-937e-5c4689a1277c) and its service principal 1b198592-2e3a-41c9-a14c-3c84f421ad6b, no client secret at creation | created, KEPT |
+| 2026-12-07 16:38:08 | Azure lab subscription | role assignment d7c15d4e-7f1f-4a7f-bd6c-a11f0fec9c3f: Microsoft Sentinel Automation Contributor for Azure Security Insights on that group (the template's documented step before deployPlaybookAutomationRules) | created, KEPT |
+| 2026-12-07 16:48-17:17 | Azure lab subscription | in abs-r7-deploy-12071637: workspace abs-r7-deploy-ws-12071637 and the full template 41487ebc, deployed three times (1 failed in the table wait, evidence 590; 2 and 3 succeeded; 104 of 104 resources) | created, KEPT |
+| 2026-12-07 17:15:46 | Entra | temporary client secret 5937acae-62be-4836-91a0-90ac4af050fd on abs-r7-deploy-app-12071637 (1 hour, memory only, for the three test rows) | created, removed in the same run, read back absent |
+| 2026-12-07 17:19 | Azure lab subscription / Entra | fresh runs of the fixed template e614c24c: groups abs-r7-deploy-12071719-1, -2, -3, each with its own workspace abs-r7-deploy-ws-12071719-N and app abs-r7-deploy-app-12071719-N (4d6cc7bb-..., 06417681-..., af416fa1-...) | created, KEPT |
+| 2026-12-07 17:19:57 | Azure lab subscription | role assignment 7852468a-1512-4c10-806b-dbf9da609837: Microsoft Sentinel Automation Contributor for Azure Security Insights on abs-r7-deploy-12071719-3 (run 3, the control); runs 1 and 2 let the template make it | created, KEPT |
+| 2026-12-07 17:21-17:40 | Azure lab subscription | the fixed template deployed once into each of the three fresh groups, all Succeeded, with 11 Content hub solutions each (evidence 592, 593, 594); 591 holds deployments 2 and 3 of 41487ebc | created, KEPT |
+| 2026-12-07 17:41-17:49 | Azure lab subscription / Entra | abs-r7-deploy-12071719-1: fixed template redeployed over the top (Succeeded, 108 of 108); temporary client secret 380ea0eb-531b-44d7-aece-edb4fc7da278 on its app, memory only, removed and read back absent; three test rows in AbstractEventLogs_CL (evidence 595) | secret removed; rows KEPT |
