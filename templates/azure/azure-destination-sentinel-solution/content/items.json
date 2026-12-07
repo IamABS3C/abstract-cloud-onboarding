@@ -888,14 +888,15 @@
   ],
   "dataCollectionRules": [
    {
-    "name": "[concat('Abstract-Api-DCR-', take(parameters('workspace'), 47))]",
+    "name": "Abstract-Api-DCR-<workspace name, first 47 characters>",
     "input": "the API connector's poller",
     "switch": "the api-connector piece",
     "flows": "one per Abstract API table",
     "leftover": {
      "type": "Microsoft.Insights/dataCollectionRules",
      "name": "[concat('Abstract-Api-DCR-', take(parameters('workspace'), 47))]"
-    }
+    },
+    "earlierVersion": "An install from before round 7 made the rule Abstract-Api-DCR, one per resource group. A new install leaves it in place, still sending to its workspace, and creates the per-workspace rule beside it. A connection made earlier names the old rule's immutable ID in its dcrConfig, so connect again on the connector page, then delete Abstract-Api-DCR by hand."
    },
    {
     "name": "<dataCollectionRuleName>, default abstract-dcr",

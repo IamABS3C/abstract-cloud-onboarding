@@ -1,0 +1,43 @@
+Succeeded
+## after step 1: old piece (fixed name) on ws1
+ERROR: Invalid jmespath query supplied for `--query`: Unknown function: split()
+To learn more about --query, please visit: 'https://learn.microsoft.com/cli/azure/query-azure-cli'
+Succeeded
+## after step 2: new piece over it on ws1
+ERROR: Invalid jmespath query supplied for `--query`: Unknown function: split()
+To learn more about --query, please visit: 'https://learn.microsoft.com/cli/azure/query-azure-cli'
+Succeeded
+## after step 3: new piece on ws2, same group
+ERROR: Invalid jmespath query supplied for `--query`: Unknown function: split()
+To learn more about --query, please visit: 'https://learn.microsoft.com/cli/azure/query-azure-cli'
+Succeeded
+## after step 4: new piece again on ws1
+ERROR: Invalid jmespath query supplied for `--query`: Unknown function: split()
+To learn more about --query, please visit: 'https://learn.microsoft.com/cli/azure/query-azure-cli'
+## step 4 operations
+Microsoft.Insights/dataCollectionRules	Abstract-Api-DCR-abs-r7-dn-ws1	Succeeded	OK
+Microsoft.OperationalInsights/workspaces/tables	abs-r7-dn-ws1/AbstractMttx_CL	Succeeded	OK
+Microsoft.OperationalInsights/workspaces/tables	abs-r7-dn-ws1/AbstractVolume_CL	Succeeded	OK
+Microsoft.OperationalInsights/workspaces/providers/metadata	abs-r7-dn-ws1/Microsoft.SecurityInsights/DataConnector-AbstractSecurityApi	Succeeded	OK
+Microsoft.OperationalInsights/workspaces/providers/contentTemplates	abs-r7-dn-ws1/Microsoft.SecurityInsights/abs-r7-dn-ws1-dc-ac4cs5hk563oy1.0.0	Succeeded	OK
+Microsoft.OperationalInsights/workspaces/tables	abs-r7-dn-ws1/AbstractInsights_CL	Succeeded	OK
+Microsoft.OperationalInsights/workspaces/providers/contentTemplates	abs-r7-dn-ws1/Microsoft.SecurityInsights/abs-r7-dn-ws1-dc-q2mmgnc33vbuq1.0.0	Succeeded	OK
+Microsoft.Insights/dataCollectionEndpoints	abs-r7-dn-ws1	Succeeded	OK
+Microsoft.OperationalInsights/workspaces/tables	abs-r7-dn-ws1/AbstractRules_CL	Succeeded	OK
+Microsoft.OperationalInsights/workspaces/providers/dataConnectorDefinitions	abs-r7-dn-ws1/Microsoft.SecurityInsights/AbstractSecurityApi	Succeeded	OK
+Microsoft.OperationalInsights/workspaces/providers/contentPackages	abs-r7-dn-ws1/Microsoft.SecurityInsights/abstractsecurity.abstract-sentinel-ccf-api	Succeeded	OK
+None	None	Succeeded	OK
+## final state after steps 1-4 (1 old piece on ws1, 2 new on ws1, 3 new on ws2, 4 new on ws1 again)
+Abstract-Api-DCR | dce abs-r7-dn-ws1 | workspace abs-r7-dn-ws1 | dcr-96b05334e95b4008990d0fe4d78c48a8 | flows 5
+Abstract-Api-DCR-abs-r7-dn-ws1 | dce abs-r7-dn-ws1 | workspace abs-r7-dn-ws1 | dcr-60e82405cb7b4ab5887d27b833a04787 | flows 5
+Abstract-Api-DCR-abs-r7-dn-ws2 | dce abs-r7-dn-ws2 | workspace abs-r7-dn-ws2 | dcr-b748c048cd744f61acff5ef79d94b8c2 | flows 5
+Succeeded
+## after step 5: new piece again on ws2
+Abstract-Api-DCR | dce abs-r7-dn-ws1 | workspace abs-r7-dn-ws1 | dcr-96b05334e95b4008990d0fe4d78c48a8 | flows 5
+Abstract-Api-DCR-abs-r7-dn-ws1 | dce abs-r7-dn-ws1 | workspace abs-r7-dn-ws1 | dcr-60e82405cb7b4ab5887d27b833a04787 | flows 5
+Abstract-Api-DCR-abs-r7-dn-ws2 | dce abs-r7-dn-ws2 | workspace abs-r7-dn-ws2 | dcr-b748c048cd744f61acff5ef79d94b8c2 | flows 5
+s1-old-ws1: Succeeded
+s2-new-ws1: Succeeded
+s3-new-ws2: Succeeded
+s4-new-ws1-again: Succeeded
+s5-new-ws2-again: Succeeded

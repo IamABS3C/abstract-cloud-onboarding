@@ -40,3 +40,4 @@ Subscription 507fb9e4-adf6-4813-aee4-793198e23390 (AliensFault). Scratch groups 
 | 2026-12-05 20:39 | lab subscription | scratch group abs-r7-apiconn-1206 (workspace abs-r7-ac-ws with Microsoft Sentinel, the API connector package and piece, for the DCR and tables proof) | created |
 | 2026-12-05 20:43 | lab subscription | in abs-r7-apiconn-1206: second workspace abs-r7-ac-ws2 with Microsoft Sentinel, for a clean item install of the api-connector piece | created |
 | 2026-12-05 20:47 | lab subscription | scratch group abs-r7-apiconn-1206 and everything in it, after the proof was recorded (lab/r7/api-connector-deploy-proof.md) | deleted (az group exists: false) |
+| 2026-12-07 08:16 | lab subscription | scratch group abs-r7-dcrname-1207 (workspaces abs-r7-dn-ws1 and abs-r7-dn-ws2 with Microsoft Sentinel, the api-connector piece old and new, for the per-workspace DCR proof) | created |
