@@ -34,7 +34,7 @@ REWORDED = [
     ("what in this workspace depends on features only Microsoft's platform provides, each counted from the tenant.", "What in this workspace depends on features of Microsoft's own platform, each counted from the tenant."),
     ("Abstract capabilities each scenario relies on are cited in the facts file; none is priced here, because Abstract's price is not public in this repository.", "Abstract's own price is not part of these figures; ask Abstract for it."),
     ("The comparison report that the Abstract installer writes (compare.py, run from a repository checkout) adds the analytics rules and hunting queries that read each source and the content each Content hub solution ships.",
-     "The rules and hunting queries that read each source are in the installer's comparison report. See the Sentinel Discovery guide for what that report needs."),
+     "The rules and hunting queries that read each source are in the installer's comparison report; the Reference links the guide that says what it needs."),
     # the Discovery template (templates/azure/azure-destination-sentinel-discovery/template.yml)
     ("It is only read.", "The run reads it and changes nothing in it."),
     ("Only with sendToAbstract: the HTTPS SAS URL of the container Abstract gave you. It needs write permission on that container only.", "With sendToAbstract: the HTTPS SAS URL of the container Abstract gave you. It needs write permission on that container and nothing else."),

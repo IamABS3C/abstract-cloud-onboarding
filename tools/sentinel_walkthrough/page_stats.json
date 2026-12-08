@@ -60,11 +60,13 @@
   "iam-members.webp",
   "iam-review.webp",
   "iam-role.webp",
+  "installer-abstract.webp",
   "installer-app.webp",
   "installer-diagnose.webp",
   "installer-report.webp",
   "installer-settings.webp",
   "installer-start.webp",
+  "installer-versions.webp",
   "installer-what-if.webp",
   "logs-abstracteventlogs.webp",
   "logs-commonsecuritylog.webp",
@@ -98,5 +100,5 @@
  ],
  "removed": [],
  "gate": [],
- "bytes": 2370378
+ "bytes": 2372527
 }

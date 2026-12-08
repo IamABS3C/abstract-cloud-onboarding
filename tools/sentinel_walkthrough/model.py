@@ -69,7 +69,7 @@ CLI_SECTIONS = [("1", "Setup checks", "the PowerShell modules, az extensions and
                 ("6", "Content", "the parser, the workbooks, the analytics rules, the hunting queries and the Content hub solutions"),
                 ("7", "Playbooks", "the Key Vault, the playbooks, their automation rules, and a run on a sample incident"),
                 ("8", "Abstract", "the Abstract API key in Key Vault and the Microsoft Sentinel destination in Abstract"),
-                ("9", "Discovery", "the inventory and assessment of an existing Sentinel"),
+                ("9", "", "the inventory and assessment of an existing Sentinel workspace, in a guide of its own that the Reference links"),
                 ("A", "Azure resources", "pick lists of what exists, with create, view, update and delete"),
                 ("F", "Where events go", "the table each event lands in, and the effect on volume"),
                 ("V", "Installed versus the latest", "the version of each item, and an update for the ones behind"),
@@ -1024,7 +1024,7 @@ def steps() -> list[dict]:
                 why_new="Written for the installer abstract-sentinel.") for k in MENU}},
         advanced=m["before"]["intro"])
 
-    sec_rows = "".join(f"<li><b>{k}</b> {html.escape(t)}: {html.escape(w)}.</li>" for k, t, w in CLI_SECTIONS)
+    sec_rows = "".join(f"<li><b>{k}</b> {html.escape(t) + ': ' if t else ''}{html.escape(w)}.</li>" for k, t, w in CLI_SECTIONS)
     add(id="menu-get", title="Start abstract-sentinel", phase="Prepare", applies_when=M(*MENU), needs=["before"],
         why="One command installs abstract-sentinel for you and opens its main menu. "
             "The same tool runs from PowerShell 7 and from Bash; the Bash start installs PowerShell 7 for you when it is missing.",
@@ -1464,7 +1464,7 @@ def steps() -> list[dict]:
             "template-cli": arm_variant("cli", "s6", 0, "the script ends with Wrote ./abstract-sentinel-settings.csv and ./abstract-sentinel-settings.json; with lane families it reports one destination per rule.", LAB),
             "bicep": arm_variant("cli", "s6", 0, "the script ends with Wrote ./abstract-sentinel-settings.csv and ./abstract-sentinel-settings.json; with lane families it reports one destination per rule.", LAB),
             "template-powershell": arm_variant("powershell", "s7", 1, "the cmdlet prints tenant_id, data_collection_endpoint, data_collection_rule_id and log_stream_name.", LEARN),
-            **{k: new_variant("portal", clicks=["Leave the menu with <b>Q</b>, then run <code>abstract-sentinel abstract fields</code>.",
+            **{k: new_variant("portal", clicks=["On the main menu choose <b>8</b>, Abstract, then <b>5</b>, <b>Destination values sheet (CSV and JSON)</b>, then <b>Run</b>. From a command line, run <code>abstract-sentinel abstract fields</code>.",
                                                  "The tool prints the values for each Data Collection Rule and writes them to <code>abstract-sentinel-destination-fields.csv</code> and <code>.json</code> in the report folder. The client secret is never printed: the sheet names the Key Vault secret that holds it."],
                               source=CLI_SOURCE + " (Export-AbsDestinationSheet)", done="the tool prints Wrote, with the file names and how many destinations you need.",
                               why_new="Written for the installer abstract-sentinel.") for k in MENU}},
@@ -1706,6 +1706,7 @@ EXTRA_SHOTS = {
     "api-connector": [("api-connector-page.webp", "The Abstract Security (API connector) page before you connect: Disconnected, no endpoints, and the button Add Abstract account."),
                       ("api-connector-pane.webp", "The Add Abstract account pane: the base URL, which can stay empty, the vendor account id and the API key, with Connect at the bottom."),
                       ("r5-connector-api.webp", "The same page once connected: the four Abstract addresses it reads, and the rows received.")],
+    "abstract-settings": [("installer-abstract.webp", "Installer, 8, Abstract: the key, the destination, and the Destination values sheet.")],
     "use-playbooks": [("playbook-comment.webp", "An incident's activity log after ASTRO Verdict ran: the playbook's comment with the verdict and its confidence, and the labels it added.")],
     "content-rules": [("analytics-rules.webp", "Analytics, Active rules: the Abstract rules, two of them turned on."),
                       ("analytics-rule-detail.webp", "An Abstract rule's detail: severity, source Content hub, description, MITRE tactic and the rule query.")],

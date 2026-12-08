@@ -71,3 +71,4 @@ Subscription 507fb9e4-adf6-4813-aee4-793198e23390 (AliensFault). Scratch groups 
 | 2026-12-08 01:57 | lab subscription | scratch group abs-r9-cov-12080156 and everything in it, after the what-if was recorded (nothing was deployed) | delete requested (read back below) |
 | 2026-12-08 02:07 | lab subscription | scratch group abs-r9-cov-12080156 | deleted (az group exists: false) |
 | 2026-12-08 03:18 | lab subscription | scratch group abs-r10-guides-12080318 (eastus) for the guides' portal pictures; the solution template creates workspace sentinel-ws in it (no Abstract key, no app, no destination) | created |
+| 2026-12-08 | lab subscription | scratch group abs-r10-guides-12080318 and its 20 resources deleted; az group exists reads false | deleted |

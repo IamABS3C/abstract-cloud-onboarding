@@ -36,7 +36,7 @@ ROLES = [
     ("Microsoft Graph Application.ReadWrite.All, granted once", "The Entra tenant", "When the template registers the app: the managed identity its script runs as. Remove the permission after onboarding."),
     ("Microsoft Sentinel Contributor", "The resource group", "When the template installs Content hub solutions: an identity the deployment creates. The deployment grants it."),
     ("Key Vault Secrets User", "The API key secret and the client secret", "When the template creates the Abstract destinations: an identity the deployment creates. The deployment grants it on those two secrets and nothing else."),
-    ("Microsoft Sentinel Automation Contributor", "The resource group, for Azure Security Insights", "Microsoft Sentinel, so it can start a playbook from an automation rule or when you run one on an incident. The form can grant it (Playbooks tab). Without it, the form leaves out the two playbook automation rules and says so, and running a playbook by hand stops with 'Missing required permissions for Microsoft Sentinel on the playbook resource'. A new grant takes about ten minutes to apply."),
+    ("Microsoft Sentinel Automation Contributor", "The resource group, for Azure Security Insights", "Microsoft Sentinel, so it can start a playbook from an automation rule or when you run one on an incident. The form can grant it (Playbooks tab). Without it, the form leaves out the two playbook automation rules and says so. From a command line or the installer, the deployment ends Failed: the one part that fails is abstract-sentinel-playbook-automation, and everything else, the playbooks included, is created. Grant the role and deploy again, or deploy again with deployPlaybookAutomationRules set to false. Without it, running a playbook by hand stops with 'Missing required permissions for Microsoft Sentinel on the playbook resource'. A new grant takes about ten minutes to apply."),
     ("Key Vault Secrets User and Microsoft Sentinel Responder", "The API key secret and the workspace", "Each playbook's managed identity, when the playbooks are installed. The deployment grants Microsoft Sentinel Responder with the playbooks, and Key Vault Secrets User when it stores the key."),
     ("Azure Resource Manager for template deployment (a vault setting)", "The Key Vault that holds the Abstract API key", "When the deployment stores the key: the playbooks' Abstract connections take it through a Key Vault reference. A vault the deployment creates has it on; turn it on for an existing vault: Key vault › Settings › Access configuration."),
 ]
@@ -327,6 +327,8 @@ TROUBLESHOOT = [
      "The Abstract Security (API connector) data connector is not connected, or connected a few minutes ago. Connect it with your vendor account id and API key; the tables AbstractInsights_CL, AbstractRules_CL, AbstractVolume_CL and AbstractMttx_CL then fill."),
     ("Tune at Source comments that the incident carries no source address",
      "Its alerts have no source address to build a filter from. Tune at Source works on incidents from the rules High or Critical event and Repeated auth failures followed by success. For another incident, tune the rule in Abstract."),
+    ("A command-line deployment ends Failed, and the failed part is abstract-sentinel-playbook-automation",
+     "Microsoft Sentinel has no right to run playbooks in this resource group, so the two playbook automation rules could not be created. Everything else, the playbooks included, is in place. Grant Azure Security Insights the role Microsoft Sentinel Automation Contributor on the resource group and deploy again, or deploy again with deployPlaybookAutomationRules set to false."),
     ("A playbook stops with 'Missing required permissions for Microsoft Sentinel on the playbook resource'",
      "Microsoft Sentinel has no right to run playbooks in this resource group. Grant Azure Security Insights the role Microsoft Sentinel Automation Contributor there: Microsoft Sentinel › Settings › Playbook permissions › Configure permissions. Wait about ten minutes, then run it again."),
     ("The workbook's Received by the rules tiles are empty",
@@ -347,6 +349,7 @@ FACE = {
     "use-workbooks": [("r5-wb-operations-data-arriving.webp", True)],
     "api-connector": [("api-connector-page.webp", True), ("api-connector-pane.webp", True)],
     "use-playbooks": [("playbook-comment.webp", True)],
+    "abstract-settings": [("installer-abstract.webp", _INST)],
     "menu-diagnose": [("installer-diagnose.webp", True)],
     "menu-report": [("installer-report.webp", True)],
 }

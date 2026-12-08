@@ -175,9 +175,10 @@ def test_browser_print_follows_the_method_on_screen():
 
 
 def test_the_guides_say_what_the_installer_needs_for_the_report_and_a_new_group():
-    """The comparison report needs Python 3 and a repository checkout (the one-line install skips it), and a resource group that
-    does not exist yet stops a --what-if preview before the template's changes."""
+    """The comparison report (1.2.0) needs Python 3.9 or later and runs from the one-line install, writing assessment.html and
+    assessment.json; a resource group that does not exist yet stops a --what-if preview before the template's changes."""
     steps = DPAGE.split('id="s-inst-assessment"', 1)[1].split('class="fstep"', 1)[0]
-    assert "copy of this repository" in steps and "skips the report" in steps
+    assert "Python 3.9 or later" in steps and "assessment.html" in steps and "discovery compare" in steps
+    assert "copy of this repository" not in steps
     deploy = WPAGE.split('id="s-menu-deploy"', 1)[1].split('class="fstep"', 1)[0]
     assert "az group create" in deploy and "does not exist yet" in deploy

@@ -164,8 +164,8 @@ def steps() -> list[dict]:
             + "<p>The flow: Check Point sends CEF to Abstract; Abstract sends each event to the endpoint as the app; the rule "
               "stores a Check Point CEF event in <code>CommonSecurityLog</code>, with the vendor and product strings Microsoft's "
               "Check Point content reads, and does not store it again in <code>AbstractEventLogs_CL</code>.</p>"
-            + "<p>The screenshots come from a test subscription, so they show test names such as <code>abstract-manual-guide-app</code> "
-              "and <code>abstract-manual-ws</code> where this guide says <code>abstract-sentinel-destination</code> and your workspace.</p>"
+            + "<p>The screenshots come from a test subscription, so they show the test workspace <code>abstract-manual-ws</code> "
+              "where this guide says your workspace.</p>"
             + kv(("Who", "Needs"), [
                 ("Azure administrator", "Owner, or Contributor plus User Access Administrator, on the workspace's resource group"),
                 ("Entra administrator", "Rights to register an application (Application Developer or higher)"),

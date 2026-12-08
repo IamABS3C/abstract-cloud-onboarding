@@ -1353,6 +1353,7 @@ def routes_html(ctx: Ctx) -> str:
 
 def upkeep_parts(ctx: Ctx) -> dict[str, Part]:
     body = "".join(f"<h4>{E(t)}</h4>" + '<ul class="qlist">' + "".join(f"<li>{et(x)}</li>" for x in xs) + "</ul>" for t, xs in T.UPKEEP)
+    body += '<div class="figs">' + _shot_fig(ctx, "installer-versions.webp", "Installer, V, Installed versus the latest: each item, the version installed, the latest, and the command that updates the ones behind.") + "</div>"
     return {"q-upkeep": ("What to do", "", body)}
 
 
