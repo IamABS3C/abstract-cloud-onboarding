@@ -111,6 +111,30 @@ def test_phased_plan_move_first_reads_as_words():
     page = compare.page(a)
     plan = page.split("<h3>Phased plan</h3>", 1)[1].split("</table>", 1)[0]
     assert "6 custom rules, 4 hunting queries and 3 automation rules <span class='lab measured'>Measured</span>" in plan
-    assert "1 Microsoft-only rule stays" in plan and "no playbooks" in plan
+    assert "No playbooks and 1 Microsoft-only rule stays <span class='lab measured'>Measured</span>" in plan
+    assert "Nothing: every table and rule stays where it is." in plan
     # The JSON keeps its structure: the installer and anything reading assessment.json see the same keys.
     assert a["phased"][1]["move_first"] == {"custom_rules": 6, "hunting_queries": 4, "automation_rules": 3, "label": "Measured"}
+
+
+def test_empty_and_missing_values_read_as_words():
+    """Values a run can leave empty print words, not None: a control that could not run, a classic table with no plan or
+    retention, a source whose unparsed share has no data, and a step count with no data."""
+    a = json.loads(INSTALLER_120.read_text())
+    c = a["source_coverage"]
+    c["empty_controls"]["a-cov-data"] = {"control": "x", "result": None, "error": "failed"}
+    c["classic_tables"]["tables"] = [{"table": "Old_CL", "plan": None, "retention_days": None}]
+    a["phased"][2]["move_first"]["playbooks"] = None
+    page = compare.page(a)
+    assert "a-cov-data: the control could not run" in page and "<td>Old_CL</td><td>not stated</td><td>not stated</td>" in page
+    assert "Playbooks: no data and 1 Microsoft-only rule stays" in page
+    bad = [(t, x[:120]) for t, x in _texts(page) if RAW.search(x)]
+    assert not bad, bad
+    # The recommended next steps' "why" line, built in source_coverage.assess: an empty unparsed share was "None% unparsed".
+    import source_coverage as sc
+    rows = json.loads((HERE.parents[0] / "sentinel-solution" / "lab" / "evidence" / "456-installer-assessment-lab-workspace"
+                       / "a-cov-data.json").read_text())
+    for r in rows:
+        r["Unparsed %"] = "None"
+    why = [r["why"] for r in sc.assess(rows, [], [], [], [], [], [], [])["recommended_next_steps"]]
+    assert why and all("unparsed share: no data" in w and "None" not in w for w in why), why
