@@ -9,12 +9,18 @@ An empty result is classified by the entry's control query: 0 means the source i
 means the source holds rows and the tile's filter matched none (read with expect_empty). No control, or a failing one, fails.
 Fails (exit 1) on any query error. Reads only.
 """
-import argparse, json, re, subprocess, sys, time
+import argparse, json, re, shutil, subprocess, sys, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REPO = HERE.parents[3]
-CAT = json.loads((REPO / "tools" / "sentinel-discovery" / "assessment-catalog.json").read_text())
+# Installed with abstract-sentinel, the catalog sits beside this file as assessment.json; in the source tree it is built
+# into the Discovery kit's folder.
+CAT_FILE = HERE / "assessment.json"
+if not CAT_FILE.is_file():
+    CAT_FILE = HERE.parents[3] / "tools" / "sentinel-discovery" / "assessment-catalog.json"
+CAT = json.loads(CAT_FILE.read_text())
+# The Azure CLI by its full path: on Windows it is az.cmd, which subprocess does not find by the bare name.
+AZ = shutil.which("az") or "az"
 
 
 def fill(q, days, ws_rid, sub):
@@ -28,7 +34,7 @@ def fill(q, days, ws_rid, sub):
 
 def la(ws, q, days):
     t = time.time()
-    r = subprocess.run(["az", "monitor", "log-analytics", "query", "-w", ws, "--timespan", f"P{days}D", "--analytics-query", q, "-o", "json"],
+    r = subprocess.run([AZ, "monitor", "log-analytics", "query", "-w", ws, "--timespan", f"P{days}D", "--analytics-query", q, "-o", "json"],
                        capture_output=True, text=True)
     ms = int((time.time() - t) * 1000)
     if r.returncode:
@@ -38,7 +44,7 @@ def la(ws, q, days):
 
 
 def arg(sub, q):
-    r = subprocess.run(["az", "graph", "query", "-q", q, "--subscriptions", sub, "--first", "1000", "-o", "json"], capture_output=True, text=True)
+    r = subprocess.run([AZ, "graph", "query", "-q", q, "--subscriptions", sub, "--first", "1000", "-o", "json"], capture_output=True, text=True)
     if r.returncode:
         return None, r.stderr.strip()[-400:]
     return json.loads(r.stdout)["data"], None
@@ -66,7 +72,7 @@ def jp_get(obj, path):
 
 def arm(rid, spec):
     url = "https://management.azure.com" + spec["path"] + "?" + "&".join(f"{u['key']}={u['value']}" for u in spec["urlParams"])
-    r = subprocess.run(["az", "rest", "--method", "get", "--url", url, "-o", "json"], capture_output=True, text=True)
+    r = subprocess.run([AZ, "rest", "--method", "get", "--url", url, "-o", "json"], capture_output=True, text=True)
     if r.returncode:
         return None, r.stderr.strip()[-400:]
     body = json.loads(r.stdout)

@@ -136,6 +136,24 @@ function Get-AbsTemplateFile {
     param([object]$Item)
     return (Get-AbsRemoteFile -Base $script:S.ManifestSource -RelativePath $Item.template -Sha256 $Item.sha256)
 }
+function Get-AbsNestedTemplateHash {
+    # Azure's hash of the nested template of the same name as this item's deployment inside its template file, or ''.
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([object]$Item)
+    $key = "nested:$($Item.sha256):$($Item.deployment)"
+    if ($script:S.HashCache.ContainsKey($key)) { return $script:S.HashCache[$key] }
+    $t = Get-Content -LiteralPath (Get-AbsTemplateFile $Item) -Raw | ConvertFrom-Json -Depth 100 -AsHashtable
+    $res = if ($t.resources -is [System.Collections.IDictionary]) { @($t.resources.Values) } else { @($t.resources) }
+    $n = $res | Where-Object { $_.type -eq 'Microsoft.Resources/deployments' -and $_.name -eq $Item.deployment -and $_.properties.template } | Select-Object -First 1
+    $h = ''
+    if ($n) {
+        $r = Invoke-AbsRest -Method POST -Path '/providers/Microsoft.Resources/calculateTemplateHash?api-version=2021-04-01' -Body ($n.properties.template | ConvertTo-Json -Depth 100 -Compress)
+        if ($r.Status -eq 200) { $h = [string]$r.Json.templateHash }
+    }
+    $script:S.HashCache[$key] = $h
+    return $h
+}
 function Get-AbsTemplateHash {
     # Azure's own hash of a template, to compare with what a deployment ran (deployment properties.templateHash).
     [CmdletBinding()]

@@ -67,6 +67,33 @@ Every check that covers a list of items also requires at least one item, so an e
 cannot pass. A test (`app/infra/test/e2e-floor.test.ts`) keeps the release's pass count equal to the
 number of checks in e2e.
 
+## 3. Release the installer (abstract-sentinel)
+
+The public one-line start reads `install.sh` from the destinations repository's `main`. That file names one version and
+installs the files of the tag `abstract-sentinel-v<version>`, after checking the tag's manifest against
+`manifest.json.sha256`, an asset of that tag's GitHub release. If `main` names a version whose tag or release is missing,
+every customer's install fails (1.1.0 returned 404 until its tag and release were made by hand). A released version never
+changes: any change to the installer's files needs a new version in `tools/sentinel-solution/cli/src/VERSION` and its
+section in `tools/sentinel-solution/cli/CHANGELOG.md`.
+
+`bash scripts/publish-destinations.sh --push` does this in order, and stops at the first step that fails:
+
+1. `python tools/sentinel-solution/cli/release_check.py state` compares this build with the tag of its version:
+   `released` (nothing to do), `tagged` (tag pushed, no release yet), `new`, or `changed`. `changed` stops the publish:
+   the tag already serves other files, so bump the version.
+2. A new version: the tag `abstract-sentinel-v<version>` is pushed alone, on the publish commit. `main` is not moved, so
+   customers still install the released version.
+3. `python tools/sentinel-solution/cli/release_cli.py --publish` creates the GitHub release with the asset, after you type
+   the tag. This stays a deliberate act. Decline and nothing else moves: run the publish again to finish.
+4. `python tools/sentinel-solution/cli/release_check.py check <version>` reads the tag's manifest and the release asset and
+   fails unless they match.
+5. Only then is `main` pushed, with its `release-*` tag.
+6. After the push, `python tools/sentinel-solution/cli/release_check.py published --wait 600` reads the version that
+   `main`'s `install.sh` names (waiting out GitHub's raw cache) and checks its tag, asset and manifest. A failure names
+   the next command.
+
+Run `release_check.py published` on its own at any time to check what customers get now.
+
 ## What each step changes
 
 | Step | Changes |

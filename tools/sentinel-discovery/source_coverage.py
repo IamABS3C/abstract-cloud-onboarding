@@ -2,26 +2,20 @@
 """Source coverage: sources that arrive through generic ingestion, what leaving them generic costs, and the collection gaps.
 
 One definition, three readers:
-  - the Discovery & Assessment workbook's Source coverage tab (suite.py builds its tiles from the KQL here),
-  - the installer, through the assessment catalog those tiles are registered in,
+  - the Discovery & Assessment workbook's Source coverage tab, whose tiles are built from the KQL here,
+  - the installer's assessment queries, the same tiles,
   - compare.py, which adds what Log Analytics cannot read (installed solutions, parsers, the rules and hunting queries that
     read each source, the content each Content Hub solution ships) and writes the per-source cards.
 
 The recognition table is source-coverage.json. A source is "recognised" when a row there names its vendor and product;
 every other source is still listed, under the vendor and product its own rows carry. "Abstract has an integration for this
-source" is shown only when the row's `abstract` value is a name in the committed snapshot of INTEGRATION-INDEX.md and is not
-a generic collector; every other source reads "Abstract builds this integration on request."
-
-    python3 source_coverage.py --refresh-index "<path>/INTEGRATION-INDEX.md"   # rewrite the snapshot of integration names
-    python3 source_coverage.py --check-index "<path>/INTEGRATION-INDEX.md"     # exit 1 when the snapshot is stale
+source" is shown only when the row's `abstract` value is a name in the snapshot of Abstract's integration list in that file
+and is not a generic collector; every other source reads "Abstract builds this integration on request."
 """
 from __future__ import annotations
 
-import argparse
-import datetime as dt
 import json
 import re
-import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -39,21 +33,13 @@ ADMIN_AUTH = r"(?i)(log ?in|log ?on|logout|log ?off|authenticat|admin|configur|c
 TRAFFIC = ["firewall", "web", "dns"]
 
 
-# ------------------------------------------------------------------------------------------------ the integration index
-def parse_index(md: str) -> list[str]:
-    """The integration names in the 'source integrations' table of INTEGRATION-INDEX.md."""
-    m = re.search(r"^## source integrations.*?$(.*?)(?=^## |\Z)", md, re.S | re.M)
-    if not m:
-        raise ValueError("INTEGRATION-INDEX.md has no 'source integrations' section")
-    return [n.strip() for n in re.findall(r"^\|\s*\*\*(.+?)\*\*\s*\|", m.group(1), re.M)]
-
-
+# ------------------------------------------------------------------------------------------------ the integration list
 def index_names() -> set[str]:
     return set(DATA["abstract_index"]["names"])
 
 
 def abstract_integration(row: dict | None) -> str | None:
-    """The INTEGRATION-INDEX.md name Abstract lists for this source, or None. Generic collectors never count."""
+    """The name of the Abstract integration listed for this source, or None. Generic collectors never count."""
     if not row or not row.get("abstract"):
         return None
     name = row["abstract"]
@@ -159,7 +145,7 @@ DAYS = "let days = max_of(1.0, ({TimeRange:end} - {TimeRange:start}) / 1d);"
 
 # Identity and asset data in the workspace, normalised the same way as the entities above (user name before @ and after \,
 # host name before the first dot). Watchlist SearchKey values count for both, except from a watchlist whose keys are mostly digits
-# and separators: a port or number list is configuration, not identities (the lab's network-session watchlist is one).
+# and separators: a port or number list is configuration, not identities (a network-session watchlist, for one).
 REFERENCE = """let idWatch = union isfuzzy=true
     (Watchlist | where TimeGenerated > ago(30d) | summarize Keys = make_set(SearchKey, 100000), NumShare = avg(iff(SearchKey matches regex @'^[0-9,;\\s-]*$', 1.0, 0.0)) by WatchlistAlias
         | where NumShare < 0.5 | mv-expand N = Keys to typeof(string) | project N, From = 'Watchlist'),
@@ -367,7 +353,7 @@ union (s | summarize Value = todouble(count()) | extend Order = 1, Metric = 'Sou
 # ------------------------------------------------------------------------------------------------ classic custom tables
 # A classic custom table (Tables API: tableType CustomLog, tableSubType Classic) is fed by the HTTP Data Collector API or the
 # legacy agent, not through a data collection rule. Microsoft's own pages disagree on what happens to them after 2026-09-14;
-# both are quoted as the pages read on 2026-12-05, fetched and checked word for word (finding D1 of the vendor-practices research).
+# both are quoted as the pages read on 2026-12-05, fetched and checked word for word.
 CLASSIC_PATH = "$.value[?(@.properties.schema.tableSubType == 'Classic')]"
 CLASSIC_SOURCES = [
     {"who": "Microsoft Learn", "page_date": "2026-11-03", "retrieved": "2026-12-05",
@@ -501,24 +487,3 @@ def _source_def(r: dict) -> dict:
     if r["Table"] == "Syslog":
         d["tags"] = tags
     return d
-
-
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--refresh-index", type=Path)
-    ap.add_argument("--check-index", type=Path)
-    a = ap.parse_args()
-    if a.refresh_index:
-        DATA["abstract_index"]["names"] = sorted(parse_index(a.refresh_index.read_text()))
-        DATA["abstract_index"]["retrieved"] = dt.date.today().isoformat()
-        DATA_FILE.write_text(json.dumps(DATA, indent=1) + "\n")
-        print(f"{len(DATA['abstract_index']['names'])} source integrations")
-    if a.check_index:
-        now = sorted(parse_index(a.check_index.read_text()))
-        if now != sorted(DATA["abstract_index"]["names"]):
-            sys.exit(f"stale: {len(set(now) ^ set(DATA['abstract_index']['names']))} names differ; run --refresh-index")
-        print("index snapshot current")
-
-
-if __name__ == "__main__":
-    main()

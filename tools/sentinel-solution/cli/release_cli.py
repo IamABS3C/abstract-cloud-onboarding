@@ -19,6 +19,16 @@ sys.path.insert(0, str(HERE))
 import build_cli as bc  # noqa: E402
 
 
+def notes(version: str) -> str:
+    """The release notes: the version's section of CHANGELOG.md, under one line that says what the asset is for."""
+    text = (HERE / "CHANGELOG.md").read_text()
+    head = f"## {version}\n"
+    if head not in text:
+        raise SystemExit(f"CHANGELOG.md has no section for {version}; write it before releasing")
+    body = text.split(head, 1)[1].split("\n## ", 1)[0].strip()
+    return (f"abstract-sentinel {version}. The installer checks its manifest against manifest.json.sha256.\n\n{body}\n")
+
+
 def main(argv):
     asset = bc.RELEASE_DIR / "manifest.json.sha256"
     want = asset.read_text().split()[0]
@@ -33,7 +43,7 @@ def main(argv):
         print(f"the manifest served at the tag ({served}) is not this build's ({want}); nothing published")
         return 1
     cmd = ["gh", "release", "create", bc.RELEASE_TAG, str(asset), "--repo", bc.MIRROR, "--title", bc.RELEASE_TAG,
-           "--notes", f"abstract-sentinel {bc.VERSION}. The installer checks its manifest against manifest.json.sha256."]
+           "--notes", notes(bc.VERSION)]
     if "--publish" not in argv:
         print("would run: " + " ".join(cmd))
         return 0

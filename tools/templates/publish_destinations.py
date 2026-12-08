@@ -56,7 +56,7 @@ _INTERNAL_HOSTS = [
     (re.compile(r"(?i)\b[a-z0-9-]+\.[a-z0-9-]+\.ts\.net\b"), "a tailnet host (*.ts.net)"),
     (re.compile(r"(?i)https?://(?:localhost|127\.0\.0\.1|0\.0\.0\.0)(?::\d+)?/"), "a link to a local server"),
 ]
-_TEXT_SUFFIXES = {".md", ".json", ".yml", ".yaml", ".bicep", ".sh", ".ps1", ".psm1", ".psd1", ".kql", ".tf", ".html",
+_TEXT_SUFFIXES = {".md", ".json", ".yml", ".yaml", ".bicep", ".sh", ".ps1", ".psm1", ".psd1", ".kql", ".tf", ".html", ".py",
                   ".txt", ".js", ".mjs", ".ts", ".astro", ".css", ".svg", ".hcl", ".drawio", ".mdx", ".toml"}
 
 

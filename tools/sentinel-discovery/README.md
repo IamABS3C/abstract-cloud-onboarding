@@ -183,7 +183,7 @@ not parsed is reported as "event types unknown", never as "allow only"). Every n
   solution and parser for each, and the Abstract integration from `INTEGRATION-INDEX.md`. A card says "Abstract has an
   integration for this source" only when that name is in the committed snapshot of the index and is not a generic collector;
   every other source says "Abstract builds this integration on request." Refresh the snapshot with
-  `python3 source_coverage.py --refresh-index <path>/INTEGRATION-INDEX.md`, then run suite.py.
+  `python3 index_snapshot.py --refresh-index <path>/INTEGRATION-INDEX.md`, then run suite.py.
 - The value score ranks sources: 35 for volume, 35 for the unparsed share, 30 for users and hosts touched. Rule coverage is
   listed beside it in the report and is not in the score, because Log Analytics cannot read rule queries and the workbook and
   the report must rank the same way.

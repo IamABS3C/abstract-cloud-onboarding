@@ -920,7 +920,7 @@
           {
             "type": 1,
             "content": {
-              "json": "**Abstract storage only.** Abstract keeps a search index and archives (source: `abstract-storage` in the assessment facts file); data kept only there is not searchable from Sentinel, so any rule, hunting query or workbook over it must move with it. Its price is Abstract's and is not in this workbook.",
+              "json": "**Abstract storage only.** Abstract keeps a search index and archives; data kept only there is not searchable from Sentinel, so any rule, hunting query or workbook over it must move with it. Its price is Abstract's and is not in this workbook.",
               "style": "info"
             },
             "name": "c-route-abstract"
@@ -943,7 +943,7 @@
           {
             "type": 1,
             "content": {
-              "json": "**Scenarios.** Volume is Measured from `Usage`; the reduction and keep rates are Modelled from the parameters above, which you set. Abstract capabilities each scenario relies on are cited in the facts file; none is priced here, because Abstract's price is not public in this repository. Detections to move first are counted on the Discovery & Assessment workbook's Portability tab.",
+              "json": "**Scenarios.** Volume is Measured from `Usage`; the reduction and keep rates are Modelled from the parameters above, which you set. Abstract's price is not modelled in this workbook. Detections to move first are counted on the Discovery & Assessment workbook's Portability tab.",
               "style": "info"
             },
             "name": "g-scen",

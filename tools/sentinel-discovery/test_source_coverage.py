@@ -68,7 +68,8 @@ def test_every_named_integration_is_in_the_index_snapshot():
 
 @pytest.mark.skipif(not INDEX.is_file(), reason="INTEGRATION-INDEX.md is not on this machine (CI): the committed snapshot is used")
 def test_snapshot_is_the_current_index():
-    assert sorted(sc.parse_index(INDEX.read_text())) == sorted(sc.index_names())
+    import index_snapshot
+    assert sorted(index_snapshot.parse_index(INDEX.read_text())) == sorted(sc.index_names())
 
 
 def test_kql_map_carries_the_match_and_nothing_else():

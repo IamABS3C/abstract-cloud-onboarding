@@ -39,7 +39,9 @@ PACKAGE_ID = "ffb59bbb-ab7c-5964-8c86-22d7b5df331b"        # same package id as 
 SOLUTION_ID = "abstractsecurity.abstract-security-sentinel"
 # Round 7: 4.2.0. Every item's text changed (help text rewrite), Verdict and Enrich changed, High or Critical is deduplicated
 # and the playbook automation rules moved. The version is checked against content/ReleaseNotes.md (test_rerun_contract.py).
-VERSION = "4.2.0"
+# Round 10: 4.2.1. Customer text only: the API connector's help, the Source coverage and Scenarios texts, the automation
+# rule list, the High or Critical rule's comment, and the Verdict comment without an empty Recommended actions line.
+VERSION = "4.2.1"
 NAME = "Abstract Security for Microsoft Sentinel"
 NS = uuid.UUID("6f0b6b8e-5d2a-4c1e-9a55-2f0c5e1b7a10")      # namespace for the new content ids
 # One tabbed workbook (content/workbooks/hub.py) replaces Pipeline Overview, Value & ROI, Data Health and Cost by Table.
