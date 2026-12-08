@@ -211,7 +211,7 @@ function Invoke-AbsCompare {
         return $false
     }
     foreach ($x in 'log-analytics', 'resource-graph') {
-        if ((Invoke-AbsAzCli @('extension', 'show', '--name', $x, '--query', 'version', '-o', 'tsv')).ExitCode -ne 0) { Write-AbsCheck "The Azure CLI extension $x is not installed; the queries that need it are recorded as errors in the report. Add it: az extension add --name $x" }
+        if ((Invoke-AbsAzCli @('extension', 'show', '--name', $x, '--query', 'version', '-o', 'tsv')).ExitCode -ne 0) { Write-AbsCheck "The Azure CLI extension $x is not installed. The Azure CLI may add it on its own when the report needs it; to add it now: az extension add --name $x" }
     }
     $dir = Get-AbsCompareFolder
     $out = Join-Path (Get-AbsDiscoveryFolder) ('compare-' + (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ'))

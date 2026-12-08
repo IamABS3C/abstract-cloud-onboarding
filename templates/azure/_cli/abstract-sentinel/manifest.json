@@ -20,7 +20,7 @@
  "files": [
   {
    "path": "AbstractSentinel.psm1",
-   "sha256": "5a23f854124b52733c20cb0a84775457954ae592384434517942f991c5f016cc"
+   "sha256": "fa44c0bda9a995fcab6770a5b8265b62aed9f2a4ac692deba576ff96a9358ac6"
   },
   {
    "path": "AbstractSentinel.psd1",
@@ -44,11 +44,11 @@
   },
   {
    "path": "compare.py",
-   "sha256": "ba122fc8341f5c689ec3faebc7586f87adfa17485254194b98b1bef6192e8b6d"
+   "sha256": "a356dd0689b81b9a3f4624f3a1096e211015f298b98d215c15d4b3e6fe17fc2d"
   },
   {
    "path": "suite_gate.py",
-   "sha256": "2787eb547ac19530a09bc068f2e5697ef67add8d45be347497299de93b933669"
+   "sha256": "c8a6a3e4009b9889e9eea3dbcf645cb56512fcd060071bd20228d11f9fd67934"
   },
   {
    "path": "source_coverage.py",

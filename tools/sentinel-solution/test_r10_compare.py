@@ -103,3 +103,11 @@ def test_the_destinations_gate_reads_python_files(tmp_path):
     (tmp_path / "x.py").write_text('SUB = "/subscriptions/12345678-1234-1234-1234-123456789abc"\n')
     problems = pd.extra_problems(tmp_path, "zzzz")
     assert any("x.py" in p and "subscription" in p for p in problems), problems
+
+
+def test_az_is_found_by_path_so_windows_runs_az_cmd():
+    """On Windows the Azure CLI is az.cmd, which subprocess does not find by the bare name: every call goes through the
+    path shutil.which resolves."""
+    for f in (REPO / "tools/sentinel-discovery/compare.py", HERE / "content/workbooks/suite_gate.py"):
+        text = f.read_text()
+        assert '["az"' not in text and "shutil.which(\"az\")" in text, f.name

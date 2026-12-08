@@ -16,6 +16,9 @@ Each version is published as the tag `abstract-sentinel-v<version>` of the desti
   update command it suggests runs.
 - Installed versus the latest reads a full-template deployment's content correctly: a plain deployment of the current
   solution template no longer shows its content as an older version.
+- Installed versus the latest (menu V) and Remove items (menu Z) list the items by name: 1.1.0's menu V stopped with
+  "Error formatting a string" after naming the array's indexer instead of the items.
+- The report finds the Azure CLI by its path, so it runs where the CLI is az.cmd (Windows).
 - 8. Abstract has the destination values sheet as a menu item (Destination values sheet), as well as the command
   `abstract-sentinel abstract fields`.
 - The item texts say what the comparison report needs; nothing asks for a copy of a repository.

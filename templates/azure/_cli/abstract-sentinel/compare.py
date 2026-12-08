@@ -23,6 +23,7 @@ import datetime as dt
 import html
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -41,6 +42,8 @@ sys.path.insert(0, str(HERE))
 import suite_gate as gate  # noqa: E402  (the same query runners the workbook gate uses)
 import source_coverage as sc  # noqa: E402  (the Source coverage tab's recognition table and per-source cards)
 
+# The Azure CLI by its full path: on Windows it is az.cmd, which subprocess does not find by the bare name.
+AZ = shutil.which("az") or "az"
 CATALOG = json.loads(CATALOG_FILE.read_text())
 FACTS = json.loads(FACTS_FILE.read_text())
 PARAMETER_SOURCES = ["Azure Retail Prices API, eastus", "entered by you", "entered by you", "time range"]
@@ -78,7 +81,7 @@ def family(table):
 
 
 def arm_list(rid, path, api):
-    r = subprocess.run(["az", "rest", "--method", "get", "--url", f"https://management.azure.com{rid}{path}?api-version={api}", "-o", "json"],
+    r = subprocess.run([AZ, "rest", "--method", "get", "--url", f"https://management.azure.com{rid}{path}?api-version={api}", "-o", "json"],
                        capture_output=True, text=True)
     return (json.loads(r.stdout).get("value", []), None) if r.returncode == 0 else ([], r.stderr.strip()[-300:])
 
@@ -108,7 +111,7 @@ def num(v):
 
 
 def assess(rid, days, overrides):
-    ws = subprocess.run(["az", "monitor", "log-analytics", "workspace", "show", "--ids", rid, "--query", "customerId", "-o", "tsv"],
+    ws = subprocess.run([AZ, "monitor", "log-analytics", "workspace", "show", "--ids", rid, "--query", "customerId", "-o", "tsv"],
                         capture_output=True, text=True).stdout.strip()
     res = run_catalog(ws, rid, days, overrides)
     rules, rules_err = arm_list(rid, "/providers/Microsoft.SecurityInsights/alertRules", "2024-03-01")
