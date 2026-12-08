@@ -646,9 +646,22 @@
           {
             "type": 1,
             "content": {
-              "json": "**Source coverage.** What this tab adds to SOC optimization: sources that reach this workspace through generic ingestion with no vendor connector (CEF in `CommonSecurityLog`, `Syslog`, forwarded Windows events in `WindowsEvent` and custom `_CL` tables), collection gaps (hosts that send no logs, sources missing whole classes of events), whether each source's users and hosts join your identity and asset data, and custom tables still on the retired HTTP Data Collector API. For unused tables and MITRE gaps, see SOC optimization in the Defender portal. Data stored twice is on the Cost & Value workbook's Duplicate data tab.\n\nEach source is named by the vendor and product its own rows carry. Unparsed means user, action and outcome are all empty (for Syslog, every field is in the message text). The value score ranks the sources: 35 for volume, 35 for the unparsed share, 30 for users and hosts touched. Every number is Measured from this workspace. The comparison report that the Abstract installer writes (compare.py, run from a repository checkout) adds the analytics rules and hunting queries that read each source and the content each Content hub solution ships."
+              "json": "**Source coverage.** What this tab adds to SOC optimization: sources that reach this workspace through generic ingestion with no vendor connector (CEF in `CommonSecurityLog`, `Syslog`, forwarded Windows events in `WindowsEvent` and custom `_CL` tables), collection gaps (hosts that send no logs, sources missing whole classes of events), whether each source's users and hosts join your identity and asset data, and custom tables still on the retired HTTP Data Collector API. For unused tables and MITRE gaps, see SOC optimization in the Defender portal. Data stored twice is on the Cost & Value workbook's Duplicate data tab.\n\nEach source is named by the vendor and product its own rows carry. Unparsed means user, action and outcome are all empty (for Syslog, every field is in the message text). The value score ranks the sources: 35 for volume, 35 for the unparsed share, 30 for users and hosts touched. Every number is Measured from this workspace. The assessment and comparison report that the Abstract installer, abstract-sentinel, writes (it needs Python 3.9 or later) adds the analytics rules and hunting queries that read each source and the content each Content hub solution ships.",
+              "style": "info"
             },
-            "name": "g-coverage"
+            "name": "g-coverage",
+            "conditionalVisibilities": [
+              {
+                "parameterName": "Tab",
+                "comparison": "isEqualTo",
+                "value": "coverage"
+              },
+              {
+                "parameterName": "Guidance",
+                "comparison": "isEqualTo",
+                "value": "Yes"
+              }
+            ]
           },
           {
             "type": 3,

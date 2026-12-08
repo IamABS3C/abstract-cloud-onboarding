@@ -7,10 +7,14 @@
 It runs the entries of assessment-catalog.json (the same queries the four workbooks show), then reads the analytics rules,
 hunting queries and automation rules from Azure Resource Manager to count what depends on Microsoft-only features and which
 rules read each source family. Every number in the output carries a label: Measured (read from the tenant) or Modelled
-(a list price or a rate you set, with its source). The Microsoft facts it quotes come from
-tools/sentinel-solution/content/workbooks/facts/assessment-facts.json, each with its source line; it lists no Abstract claims.
+(a list price or a rate you set, with its source). The Microsoft facts it quotes each carry their Microsoft Learn source; it
+lists no Abstract claims.
 
-Needs `az login` with Microsoft Sentinel Reader, Log Analytics Reader and Reader on the subscription. Reads only.
+Needs Python 3.9 or later (standard library only) and the Azure CLI signed in (`az login`) with Microsoft Sentinel Reader,
+Log Analytics Reader and Reader on the subscription, and its log-analytics and resource-graph extensions. Reads only.
+
+It runs from the folder the installer puts it in, beside the files it reads (assessment.json, source-coverage.json,
+microsoft-facts.json and the two logo files), or from the source tree it is built from.
 """
 from __future__ import annotations
 
@@ -19,25 +23,36 @@ import datetime as dt
 import html
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REPO = HERE.parents[1]
-WB = REPO / "tools" / "sentinel-solution" / "content" / "workbooks"
-sys.path.insert(0, str(WB))
-import suite_gate as gate  # noqa: E402  (the same query runners the workbook gate uses)
+# Installed: every file sits beside this one (the installer's folder). In the source tree they sit where they are built from.
+INSTALLED = (HERE / "microsoft-facts.json").is_file()
+if INSTALLED:
+    CATALOG_FILE, FACTS_FILE, ASSETS = HERE / "assessment.json", HERE / "microsoft-facts.json", HERE
+else:
+    _SRC = HERE.parents[1] / "tools" / "sentinel-solution"
+    sys.path.insert(0, str(_SRC / "content" / "workbooks"))
+    CATALOG_FILE, FACTS_FILE, ASSETS = (HERE / "assessment-catalog.json", _SRC / "content" / "workbooks" / "facts" / "assessment-facts.json",
+                                        _SRC / "brand" / "assets")
 sys.path.insert(0, str(HERE))
+import suite_gate as gate  # noqa: E402  (the same query runners the workbook gate uses)
 import source_coverage as sc  # noqa: E402  (the Source coverage tab's recognition table and per-source cards)
 
-CATALOG = json.loads((HERE / "assessment-catalog.json").read_text())
-FACTS = json.loads((WB / "facts" / "assessment-facts.json").read_text())
-BRAND = json.loads((REPO / "tools" / "sentinel-solution" / "brand" / "brand.json").read_text())
-sys.path.insert(0, str(REPO))
-from tools.templates import homes  # noqa: E402  the solution's public home (tools/templates/homes.json)
-LOGO = homes.raw_file("templates/azure/azure-destination-sentinel-solution/" + BRAND["hosting"]["formLogoFile"])
-ASSETS = REPO / "tools" / "sentinel-solution" / "brand" / "assets"
+# The Azure CLI by its full path: on Windows it is az.cmd, which subprocess does not find by the bare name.
+AZ = shutil.which("az") or "az"
+CATALOG = json.loads(CATALOG_FILE.read_text())
+FACTS = json.loads(FACTS_FILE.read_text())
+PARAMETER_SOURCES = ["Azure Retail Prices API, eastus", "entered by you", "entered by you", "time range"]
+METHOD = {"unparsed": "CEF: user, action and outcome all empty. Syslog: every field is in the message text. Custom tables: "
+                      "rows with a RawData value. Forwarded Windows events: parsed by the agent.",
+          "value_score": "35 for volume (against the largest source), 35 for the unparsed share, 30 for users and hosts touched "
+                         "(against the source touching most). Rules are listed beside the score, not in it.",
+          "abstract_line": "Only when the recognition table (source-coverage.json) names an Abstract integration that the snapshot "
+                           "of Abstract's integration list shipped with it lists (generic collectors excluded)."}
 
 
 def logo_svgs() -> str:
@@ -66,7 +81,7 @@ def family(table):
 
 
 def arm_list(rid, path, api):
-    r = subprocess.run(["az", "rest", "--method", "get", "--url", f"https://management.azure.com{rid}{path}?api-version={api}", "-o", "json"],
+    r = subprocess.run([AZ, "rest", "--method", "get", "--url", f"https://management.azure.com{rid}{path}?api-version={api}", "-o", "json"],
                        capture_output=True, text=True)
     return (json.loads(r.stdout).get("value", []), None) if r.returncode == 0 else ([], r.stderr.strip()[-300:])
 
@@ -96,7 +111,7 @@ def num(v):
 
 
 def assess(rid, days, overrides):
-    ws = subprocess.run(["az", "monitor", "log-analytics", "workspace", "show", "--ids", rid, "--query", "customerId", "-o", "tsv"],
+    ws = subprocess.run([AZ, "monitor", "log-analytics", "workspace", "show", "--ids", rid, "--query", "customerId", "-o", "tsv"],
                         capture_output=True, text=True).stdout.strip()
     res = run_catalog(ws, rid, days, overrides)
     rules, rules_err = arm_list(rid, "/providers/Microsoft.SecurityInsights/alertRules", "2024-03-01")
@@ -178,7 +193,7 @@ def assess(rid, days, overrides):
     return {
         "workspace": rid, "days": days, "generated_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "parameters": {k: {"value": v, "label": "Modelled", "source": src} for (k, v), src in zip(CATALOG["defaults"].items(),
-                       ["Azure Retail Prices API, eastus (tools/sentinel_playbook/prices.json)", "entered by you", "entered by you", "time range"])},
+                       PARAMETER_SOURCES)},
         "comparison": roles, "scenarios": scen, "phased": phased, "routing": routing, "portability": port, "scorecard": score,
         "duplication": dup, "source_coverage": coverage,
         "microsoft_facts": FACTS["microsoft_facts"],
@@ -217,12 +232,7 @@ def source_coverage(ws, rid, days, res, rules, searches, installed, hub_catalog,
                                                      "label": "Measured"},
                            "label": "Measured (Tables API)", "microsoft_sources": sc.CLASSIC_SOURCES},
         "see_also": sc.SOC_OPTIMIZATION,
-        "method": {"unparsed": "CEF: user, action and outcome all empty. Syslog: every field is in the message text. Custom tables: "
-                               "rows with a RawData value. Forwarded Windows events: parsed by the agent.",
-                   "value_score": "35 for volume (against the largest source), 35 for the unparsed share, 30 for users and hosts touched "
-                                  "(against the source touching most). Rules are listed beside the score, not in it.",
-                   "abstract_line": "Only when tools/sentinel-discovery/source-coverage.json names an integration that the committed "
-                                    "snapshot of INTEGRATION-INDEX.md lists (generic collectors excluded)."},
+        "method": dict(METHOD),
     })
     return cov
 

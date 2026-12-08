@@ -79,9 +79,11 @@ SHARED_GLOBS = {"_modules": ["*.bicep", "*.tf", "*.md", "*.sh", "*.kql", "*.json
                 # and createUiDefinition.json, and <template>/catalog.json. Outside the template folders, which arm-ttk tests whole.
                 "_pieces": ["azuredeploy.json", "createUiDefinition.json", "catalog.json"],
                 # abstract-sentinel, the Sentinel solution's installer (tools/sentinel-solution/cli/build_cli.py): the module, its two
-                # one-line starts, the version manifest with every file's sha256, and the Discovery script and queries it runs.
+                # one-line starts, the version manifest with every file's sha256, and the Discovery script and queries it runs;
+                # since 1.2.0 also the assessment and comparison report (compare.py and the files it reads), by exact name.
                 "_cli": ["AbstractSentinel.psm1", "AbstractSentinel.psd1", "install.ps1", "install.sh", "manifest.json", "assessment.kql",
-                         "assessment.json", "Get-SentinelInventory.ps1"]}               # aws CloudFormation fragments
+                         "assessment.json", "Get-SentinelInventory.ps1", "compare.py", "suite_gate.py", "source_coverage.py",
+                         "source-coverage.json", "microsoft-facts.json", "abstract-logo-black.svg", "abstract-logo-white.svg"]}               # aws CloudFormation fragments
 DOCS_GLOBS = ["*.md", "*.png", "*.svg", "*.drawio"]
 # The customer guides built as static pages (served by GitHub Pages from the mirror's docs/), by exact folder: the page,
 # its WebP screenshots, and the released files it offers for download (tools/templates/tests/test_sentinel_guide.py

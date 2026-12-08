@@ -332,7 +332,7 @@ function Read-AbsYesNo {
     if ($script:S.NonInteractive) { return $Default }
     if ($script:S.Spectre -and -not $script:S.Input.Count) { $r = Read-SpectreConfirm -Message (Get-SpectreEscapedText $Question) -DefaultAnswer $(if ($Default) { 'y' } else { 'n' }); Write-AbsLog "answer: $Question = $r"; return [bool]$r }
     while ($true) {
-        $q = "$Question [{0}]" -f $(if ($Default) { 'Y/n' } else { 'y/N' })
+        $q = '{0} [{1}]' -f $Question, $(if ($Default) { 'Y/n' } else { 'y/N' })
         $a = $(if ($script:S.Input.Count) { $x = $script:S.Input.Dequeue(); [Console]::Out.WriteLine("${q}: $x"); $x } else { Assert-AbsCanPrompt $Question; Read-Host -Prompt $q }).Trim().ToLowerInvariant()
         if (-not $a) { $a = if ($Default) { 'y' } else { 'n' } }
         if ($a -in 'y', 'yes') { Write-AbsLog "answer: $Question = yes"; return $true }

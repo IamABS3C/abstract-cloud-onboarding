@@ -25,7 +25,9 @@ prep)
 grant)
   # R7_GRANT=template: as the portal form does, the template makes the Sentinel automation grant itself, in the same
   # deployment as the automation rules. Anything else: the grant is made here, ahead of the deployment (the control).
-  if [ "${R7_GRANT:-pre}" != template ]; then
+  # R7_GRANT=none: no grant at all, with the playbook automation rules still asked for (round 10: what a command-line
+  # deployment does without the role).
+  if [ "${R7_GRANT:-pre}" = pre ]; then
     az role assignment create --assignee-object-id 31c38730-0e5f-46bc-9524-bb44feda62a5 --assignee-principal-type ServicePrincipal \
       --role "Microsoft Sentinel Automation Contributor" --scope "/subscriptions/$(az account show --query id -o tsv)/resourceGroups/$RG" --query "{grant:name,at:createdOn}" -o tsv || exit 1
   fi

@@ -1,8 +1,8 @@
 {
   "template": {
     "path": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
-    "bytes": 1713997,
-    "sha256": "a45d50832513be1c74086d37e42212a7c710e19dffc118e955bdb9745194b281",
+    "bytes": 1714397,
+    "sha256": "3c76cdfd6e95c66b5fc9c43aa6c16e62c96f6a062440d07b08d9212a070af530",
     "templateLink": 0,
     "relativePath": 0,
     "primaryScriptUri": 0,
@@ -79,7 +79,7 @@
       {
         "changeType": "Create",
         "type": "Microsoft.Authorization/roleAssignments",
-        "name": "c0b86e61-773f-5596-9a3c-ccad83adc7c0"
+        "name": "86aa4719-d519-5129-862d-ffb50ba266d9"
       },
       {
         "changeType": "Create",
@@ -89,27 +89,27 @@
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "4094ba5b-da94-5506-b27b-c9a7aacf028c"
+        "name": "08b6f2d5-5744-5b3e-84bb-ad1c1106307d"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "925536f3-d64b-5e41-bfe0-39c4e372b117"
+        "name": "0bd32ee9-9611-5e3a-a72c-228d06b45a47"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "ae5786b3-f73b-5a56-81c3-0af25edf0a3e"
+        "name": "2116cbb0-ef28-565d-8110-310e5e0d5091"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "d1fb2ddb-dab4-5429-a01d-70259f268cbe"
+        "name": "524a9d2a-9097-58e8-af14-9f9d9bdac275"
       },
       {
         "changeType": "Ignore",
         "type": "Microsoft.OperationalInsights/workspaces",
-        "name": "abs-r9-cov-ws"
+        "name": "abs-r10-wi-ws"
       },
       {
         "changeType": "Create",
@@ -159,12 +159,12 @@
       {
         "changeType": "Create",
         "type": "Microsoft.SecurityInsights/contentTemplates",
-        "name": "abs-r9-cov-ws-dc-ac4cs5hk563oy1.0.0"
+        "name": "abs-r10-wi-ws-dc-ac4cs5hk563oy1.0.0"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.SecurityInsights/contentTemplates",
-        "name": "abs-r9-cov-ws-dc-q2mmgnc33vbuq1.0.0"
+        "name": "abs-r10-wi-ws-dc-q2mmgnc33vbuq1.0.0"
       },
       {
         "changeType": "Create",
@@ -369,57 +369,57 @@
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "abs-r9-cov-ws/Abstract_DailyValueSummary"
+        "name": "abs-r10-wi-ws/Abstract_DailyValueSummary"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "abs-r9-cov-ws/Abstract_HighRiskIdentities"
+        "name": "abs-r10-wi-ws/Abstract_HighRiskIdentities"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "abs-r9-cov-ws/Abstract_RareProduct"
+        "name": "abs-r10-wi-ws/Abstract_RareProduct"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "abs-r9-cov-ws/Abstract_SourcesOnlyInAbstractTable"
+        "name": "abs-r10-wi-ws/Abstract_SourcesOnlyInAbstractTable"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "abs-r9-cov-ws/ASim_AbstractEvent"
+        "name": "abs-r10-wi-ws/ASim_AbstractEvent"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/tables",
-        "name": "abs-r9-cov-ws/AbstractEventLogs_CL"
+        "name": "abs-r10-wi-ws/AbstractEventLogs_CL"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/tables",
-        "name": "abs-r9-cov-ws/AbstractInsights_CL"
+        "name": "abs-r10-wi-ws/AbstractInsights_CL"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/tables",
-        "name": "abs-r9-cov-ws/AbstractMttx_CL"
+        "name": "abs-r10-wi-ws/AbstractMttx_CL"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/tables",
-        "name": "abs-r9-cov-ws/AbstractRules_CL"
+        "name": "abs-r10-wi-ws/AbstractRules_CL"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/tables",
-        "name": "abs-r9-cov-ws/AbstractVolume_CL"
+        "name": "abs-r10-wi-ws/AbstractVolume_CL"
       },
       {
         "changeType": "Ignore",
         "type": "Microsoft.OperationsManagement/solutions",
-        "name": "SecurityInsights(abs-r9-cov-ws)"
+        "name": "SecurityInsights(abs-r10-wi-ws)"
       }
     ]
   },

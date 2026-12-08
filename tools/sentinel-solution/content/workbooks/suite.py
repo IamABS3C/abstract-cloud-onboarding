@@ -739,8 +739,7 @@ Usage
 | order by ['GB a day'] desc""", "table", "No billable data in this range.",
       "Move the families whose rules you can rewrite or retire; keep Defender and identity data in Analytics.",
       extra=grid([bar("GB a day", AMBER), text_col("Gives up when moved off Analytics", "25%")]), control="Usage | take 1 | count"),
-    text("**Abstract storage only.** Abstract keeps a search index and archives (source: `abstract-storage` in the assessment facts "
-         "file); data kept only there is not searchable from Sentinel, so any rule, hunting query or workbook over it must move "
+    text("**Abstract storage only.** Abstract keeps a search index and archives; data kept only there is not searchable from Sentinel, so any rule, hunting query or workbook over it must move "
          "with it. Its price is Abstract's and is not in this workbook.", "c-route-abstract", "info"),
 ])
 VOLUME_MEASURED = ABS("AbstractVolume_CL") + """
@@ -749,8 +748,8 @@ VOLUME_MEASURED = ABS("AbstractVolume_CL") + """
 | summarize Total = sum(Value_d) by Metric_s"""
 COST_SCENARIOS = group("tab-scenarios", "scenarios", [
     hub.guide("**Scenarios.** Volume is Measured from `Usage`; the reduction and keep rates are Modelled from the parameters above, "
-              "which you set. Abstract capabilities each scenario relies on are cited in the facts file; none is priced here, because "
-              "Abstract's price is not public in this repository. Detections to move first are counted on the Discovery & Assessment "
+              "which you set. Abstract's price is not modelled in "
+              "this workbook. Detections to move first are counted on the Discovery & Assessment "
               "workbook's Portability tab.", "g-scen", "scenarios"),
     T(COST, "scenarios", "c-abs-reduction", "Reduction Abstract measured on its own pipelines (Measured by Abstract, from the API connector)",
       VOLUME_MEASURED + """
@@ -953,16 +952,16 @@ CARD_TILES = {"tileSettings": {"titleContent": {"columnMatch": "Source", "format
                                "secondaryContent": {"columnMatch": "Card", "formatter": 1},
                                "showBorder": True, "size": "auto"}}
 DISC_COVERAGE = group("tab-coverage", "coverage", [
-    text("**Source coverage.** What this tab adds to SOC optimization: sources that reach this workspace through generic "
+    hub.guide("**Source coverage.** What this tab adds to SOC optimization: sources that reach this workspace through generic "
          "ingestion with no vendor connector (CEF in `CommonSecurityLog`, `Syslog`, forwarded Windows events in `WindowsEvent` and "
          "custom `_CL` tables), collection gaps (hosts that send no logs, sources missing whole classes of events), whether each "
          "source's users and hosts join your identity and asset data, and custom tables still on the retired HTTP Data Collector "
          "API. " + sc.SOC_OPTIMIZATION + " Data stored twice is on the Cost & Value workbook's Duplicate data tab.\n\n"
          "Each source is named by the vendor and product its own rows carry. Unparsed means user, action and outcome are all "
          "empty (for Syslog, every field is in the message text). The value score ranks the sources: 35 for volume, 35 for the "
-         "unparsed share, 30 for users and hosts touched. Every number is Measured from this workspace. The comparison report that "
-         "the Abstract installer writes (compare.py, run from a repository checkout) adds the analytics rules and hunting queries "
-         "that read each source and the content each Content hub solution ships.", "g-coverage"),
+         "unparsed share, 30 for users and hosts touched. Every number is Measured from this workspace. The assessment and comparison report "
+         "that the Abstract installer, abstract-sentinel, writes (it needs Python 3.9 or later) adds the analytics rules and hunting queries that read each source and the content each Content hub solution ships.",
+         "g-coverage", "coverage"),
     T(DISC, "coverage", "a-cov-kpi", "", sc.kpi(), "tiles", "No CEF, Syslog, forwarded Windows events or custom table rows in this range.",
       "Read the cards and the ranked list below.", size=3, control=sc.SOURCE_CONTROL,
       extra={"tileSettings": {**tiles(palette=BLUE)["tileSettings"], "leftContent": {**num("Value", BLUE), "numberFormat": {
