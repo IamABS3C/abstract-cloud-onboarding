@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "5112935762047764029"
+      "templateHash": "4869435059497744471"
     }
   },
   "parameters": {
@@ -337,7 +337,7 @@
       "type": "bool",
       "defaultValue": false,
       "metadata": {
-        "description": "Installs the automation rules Run ASTRO Verdict and Tune at source, on or off as enableAutomationRules says. It needs deployPlaybooks. Azure Security Insights (app 98785600-1bb7-4fb9-b9fa-19afe2c8a360) must also hold Microsoft Sentinel Automation Contributor on this resource group, granted about 10 minutes earlier. Leave it off until that role is granted, because without it the deployment fails with Missing required permissions for Microsoft Sentinel on the playbook resource. You check the grant under this group > Access control (IAM). The default is false."
+        "description": "Installs the automation rules Run ASTRO Verdict and Tune at source, on or off as enableAutomationRules says. It needs deployPlaybooks. Azure Security Insights (app 98785600-1bb7-4fb9-b9fa-19afe2c8a360) must also hold Microsoft Sentinel Automation Contributor on this resource group, granted about 10 minutes earlier. Leave it off until that role is granted, or grant it here with grantSentinelAutomationRole. The portal form leaves these two rules out when the role is missing. From the command line, without the role these two rules fail with Missing required permissions for Microsoft Sentinel on the playbook resource and the deployment ends Failed, while everything else it deploys is created. You check the grant under this group > Access control (IAM). The default is false."
       }
     },
     "deployApiConnector": {

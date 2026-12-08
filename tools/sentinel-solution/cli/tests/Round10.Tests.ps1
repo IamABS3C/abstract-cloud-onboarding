@@ -81,3 +81,34 @@ Describe 'the comparison report runs from the installed files, never from a chec
         }
     }
 }
+
+Describe 'versions reads a full deployment''s content record as the content it is (1.1.0 said "older, update available")' {
+    BeforeEach { New-TestState }
+    It 'is installed when the record is the content module of a full deployment of the current template' {
+        # Measured on the lab (round 10, group abs-r10-v120n): a plain az deployment group create of the solution template
+        # leaves a nested record named abstract-sentinel-content whose templateHash is the inner content template's hash,
+        # 7482368297661629945, not the full template's, 5112935762047764029.
+        InModuleScope AbstractSentinel {
+            $item = Get-AbsItem -Id 'content'
+            $script:S.Settings.resourceGroup = 'rg'
+            Mock Get-AbsStack { $null }
+            Mock Get-AbsArm { [pscustomobject]@{ name = 'abstract-sentinel-content'; properties = [pscustomobject]@{ provisioningState = 'Succeeded'; timestamp = '2026-12-08T05:00:00Z'; templateHash = 'INNER' } } }
+            Mock Get-AbsTemplateHash { 'FULL' }
+            Mock Invoke-AbsRest { [pscustomobject]@{ Status = 200; Json = [pscustomobject]@{ templateHash = $(if ($Body -is [string] -and $Body.Contains('"$schema"') -and -not $Body.Contains('abstract-sentinel-content')) { 'INNER' } else { 'OTHER' }) } } }
+            $st = Get-AbsTemplateStatus $item
+            $st.State | Should -Be 'installed'
+            $st.Detail | Should -Match 'full deployment'
+        }
+    }
+    It 'still says update available when neither the full nor the nested template matches' {
+        InModuleScope AbstractSentinel {
+            $item = Get-AbsItem -Id 'content'
+            $script:S.Settings.resourceGroup = 'rg'
+            Mock Get-AbsStack { $null }
+            Mock Get-AbsArm { [pscustomobject]@{ name = 'abstract-sentinel-content'; properties = [pscustomobject]@{ provisioningState = 'Succeeded'; timestamp = '2026-12-08T05:00:00Z'; templateHash = 'OLD' } } }
+            Mock Get-AbsTemplateHash { 'FULL' }
+            Mock Invoke-AbsRest { [pscustomobject]@{ Status = 200; Json = [pscustomobject]@{ templateHash = 'INNER' } } }
+            (Get-AbsTemplateStatus $item).State | Should -Be 'update available'
+        }
+    }
+}

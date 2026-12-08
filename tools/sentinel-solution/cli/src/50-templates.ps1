@@ -25,8 +25,13 @@ function Get-AbsTemplateStatus {
     if ($p.provisioningState -ne 'Succeeded') { return [pscustomobject]@{ State = 'failed'; Detail = "last deployment $($p.provisioningState) at $($p.timestamp)"; Deployment = $d } }
     $want = Get-AbsTemplateHash $Item
     $same = $want -and $p.PSObject.Properties['templateHash'] -and $p.templateHash -eq $want
-    $state = if (-not $want) { 'installed' } elseif ($same) { 'installed' } else { 'update available' }
-    $detail = "deployed $($p.timestamp)$how" + $(if ($state -eq 'update available') { ', a newer template is in the catalog' } elseif ($want) { ', same template as the catalog' } else { '' })
+    # A full deployment of the solution template (the portal, az deployment group create) leaves a nested record under the
+    # same name as this item's own deployment (abstract-sentinel-content): its hash is the nested template's, not the full
+    # template's, so it is compared with that (round 10: 1.1.0 called the current template's content older).
+    $nested = $false
+    if ($want -and -not $same -and $p.PSObject.Properties['templateHash']) { $nested = $p.templateHash -eq (Get-AbsNestedTemplateHash $Item) }
+    $state = if (-not $want) { 'installed' } elseif ($same -or $nested) { 'installed' } else { 'update available' }
+    $detail = "deployed $($p.timestamp)$how" + $(if ($state -eq 'update available') { ', a newer template is in the catalog' } elseif ($nested) { ' inside a full deployment of the solution template, same template as the catalog' } elseif ($want) { ', same template as the catalog' } else { '' })
     return [pscustomobject]@{ State = $state; Detail = $detail; Deployment = $d }
 }
 

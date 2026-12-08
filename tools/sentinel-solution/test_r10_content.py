@@ -98,3 +98,15 @@ def test_verdict_comment_leaves_out_recommended_actions_when_there_are_none():
     s = json.dumps(CONTENT)
     assert "<p><b>Recommended actions:</b></p><pre>@{string(" not in s
     assert "empty(coalesce(body('Get_verdict')?['recommended_actions']" in s
+
+
+def test_the_automation_role_text_says_what_the_form_and_a_command_line_each_do():
+    """Measured on the lab (round 10, abs-r10-v120n): with deployPlaybookAutomationRules on and no role, the nested
+    deployment abstract-sentinel-playbook-automation failed with Missing required permissions and everything else was
+    created; the form leaves the two rules out (build_forms.py). 1.1.0's text said the template does not grant the role."""
+    yml = (SOL / "template.yml").read_text()
+    arm = json.loads((SOL / "azuredeploy.json").read_text())
+    assert "the template does not grant it" not in yml
+    desc = arm["parameters"]["deployPlaybookAutomationRules"]["metadata"]["description"]
+    for text in (desc, re.sub(r"\s+", " ", yml)):
+        assert "portal form leaves" in text and "ends Failed" in text and "grantSentinelAutomationRole" in text
