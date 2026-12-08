@@ -107,11 +107,6 @@ AUTOMATION_ORDER_DEFAULT = 900
 PLAYBOOK_AUTOMATION_RES: list = []   # filled by build(): the two playbook automation rules and their metadata
 PLAYBOOK_AUTOMATION_OUT = HERE / "content" / "playbook-automation.json"
 
-# Round 7: each rule may later carry a second output, a Microsoft Defender XDR custom detection (research M1, V2, M9; the
-# next round). The model is ready for it: a variant per rule id, off (None) for every rule until it is built. A variant will
-# hold {"query", "frequency", "entityMapping", "impactedAssets"}. Nothing reads a variant yet.
-DEFENDER_VARIANTS: dict[str, dict | None] = {}
-
 # Health rules (new content, built from the High or Critical rule like the finding rule). They watch the pipeline, not
 # threats, so they stay out of RULE_QUERIES: the tag, Verdict and Tune-at-source automation rules never act on them.
 # "prefix" puts the shared AbstractRows function (content/rules/_abstract-rows.kql) in front of the rule's KQL.

@@ -93,7 +93,7 @@ PINS = {
          "why": "The rich menu: searchable pick lists, tables, trees, panels and spinners. Without it the menu is plain numbered lists."},
         {"name": "Microsoft.Graph.Authentication", "version": "2.41.2", "published": "2026-10-14", "for": "defender",
          "usedBy": "Show-AbsDefenderIncidents",
-         "why": "Signs in to Microsoft Graph for Diagnose --defender. Installed when Diagnose --defender needs it."},
+         "why": "Signs in to Microsoft Graph for Diagnose --defender and for the custom detections (PREVIEW). Installed when one of them needs it."},
         {"name": "Microsoft.Graph.Security", "version": "2.41.2", "published": "2026-10-14", "for": "defender",
          "usedBy": "Show-AbsDefenderIncidents",
          "why": "Reads the Defender XDR incidents and alerts that name Abstract, for Diagnose --defender."},
@@ -140,6 +140,8 @@ OWN = {
     "discovery": [{"type": "Microsoft.Resources/deploymentScripts"}, {"type": "Microsoft.Authorization/roleAssignments"},
                   {"type": "Microsoft.ManagedIdentity/userAssignedIdentities"}, {"type": "Microsoft.Storage/storageAccounts"}],
     "inventory-workbook": [{"type": "Microsoft.Insights/workbooks"}],
+    # Custom detections are not Azure resources: 57-defender.ps1 reads and deletes them through Microsoft Graph.
+    "preview": [],
     # The whole solution: everything it made except the workspace, its tables and a Key Vault (removed by their own items).
     "solution": [{"type": "Microsoft.SecurityInsights/metadata"}, {"type": "Microsoft.SecurityInsights/alertRules"},
                  {"type": "Microsoft.SecurityInsights/automationRules"}, {"type": "Microsoft.SecurityInsights/dataConnectorDefinitions"},
@@ -254,7 +256,7 @@ def section_of(piece: dict) -> str:
     g, pid = piece["group"], piece["id"]
     if g in ("vendor", "family") or pid in ("data-connector", "api-connector"):
         return "intake"
-    if g in ("rule", "hunting", "hub", "content"):
+    if g in ("rule", "hunting", "hub", "content", "preview"):
         return "content"
     if g == "playbook":
         return "playbooks"
@@ -327,6 +329,10 @@ def items() -> list[dict]:
         sec = section_of(p)
         out.append(template_item(p["id"], sec, p["label"], p["template"], p["deployment"], p["what"], p["needs"], own_kind(p),
                                  p["inputs"], p["group"], ALIASES.get(p["group"], [])))
+    # PREVIEW items: installed by their own id and nothing else. No alias, so no group name, default or full choice has them.
+    for p in cat["preview"]:
+        out.append({**template_item(p["id"], section_of(p), p["label"], p["template"], p["deployment"], p["what"], p["needs"], own_kind(p),
+                                    p["inputs"], p["group"], []), "preview": True, "detections": p["detections"]})
     # 7. Playbooks: the Key Vault and the automation rules (REST), and the test run
     out += [
         {"id": "keyvault", "section": "playbooks", "kind": "rest", "label": "Key Vault for the Abstract API key",

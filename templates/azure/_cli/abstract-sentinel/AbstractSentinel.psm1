@@ -2150,6 +2150,7 @@ function Get-AbsTemplateStatus {
     $same = $want -and $p.PSObject.Properties['templateHash'] -and $p.templateHash -eq $want
     $state = if (-not $want) { 'installed' } elseif ($same) { 'installed' } else { 'update available' }
     $detail = "deployed $($p.timestamp)$how" + $(if ($state -eq 'update available') { ', a newer template is in the catalog' } elseif ($want) { ', same template as the catalog' } else { '' })
+    if (Test-AbsDetectionItem $Item) { $x = Get-AbsDetectionSummary $Item; $detail += "; $($x.Text)"; if ($x.Missing) { $state = 'partly installed' } }
     return [pscustomobject]@{ State = $state; Detail = $detail; Deployment = $d }
 }
 
@@ -2290,6 +2291,7 @@ function Install-AbsTemplateItem {
     try { $changes = Invoke-AbsTemplatePreview -ResourceGroup $s.resourceGroup -Name $Item.deployment -TemplateFile $file -Parameters $P }
     catch { Write-AbsFail "Azure refused the preview: $($_.Exception.Message)"; Add-AbsStep $Item.section $Item.id $Action 'failed' "what-if: $($_.Exception.Message)"; return $false }
     Show-AbsWhatIf $changes
+    $wereOn = @(if (Test-AbsDetectionItem $Item) { Show-AbsDetectionPlan $Item })
     if ($stack) { Show-AbsStackDiff -Stack $stack -Changes $changes }
     if ($script:S.WhatIf) { Add-AbsStep $Item.section $Item.id $Action 'preview' (($changes | Group-Object ChangeType | ForEach-Object { "$($_.Name) $($_.Count)" }) -join ', '); Write-AbsCheck 'Preview (--what-if): nothing changed.'; return $true }
     if (-not (Confirm-AbsChange "$Action $($Item.label) in $($s.resourceGroup)")) { Add-AbsStep $Item.section $Item.id $Action 'skipped' 'not confirmed'; return $false }
@@ -2306,6 +2308,8 @@ function Install-AbsTemplateItem {
         break
     }
     $secs = [int]((Get-Date) - $started).TotalSeconds
+    # Also after a failed run: it may have replaced some of the detections before it stopped.
+    $onAgain = if ($wereOn.Count) { Restore-AbsDetections $Item $wereOn } else { $true }
     if ($r.State -ne 'Succeeded') {
         Write-AbsFail "The deployment failed after $secs s: $($r.Error)"
         $hint = Get-AbsDeployFailureHint "$(Get-AbsRgPath)/providers/Microsoft.Resources/deployments/$($Item.deployment)"
@@ -2319,6 +2323,7 @@ function Install-AbsTemplateItem {
         if ($r.Outputs.ContainsKey($k) -and $r.Outputs[$k]) { Write-AbsOut ('    {0,-30} {1}' -f $k, $r.Outputs[$k]) }
     }
     $script:S.InMemory["outputs:$($Item.id)"] = $r.Outputs
+    if (-not $onAgain) { Add-AbsStep $Item.section $Item.id $Action 'failed' 'deployed, but a detection that was on is now off'; return $false }
     if ($stack) {
         Add-AbsCreated 'deployment-stack' "$(Get-AbsRgPath)/providers/Microsoft.Resources/deploymentStacks/$($stack.Name)" $stack.Name
         if ($script:S.InMemory.ContainsKey("kept-pending:$($stack.Name)")) { Set-AbsKept $stack.Name $script:S.InMemory["kept-pending:$($stack.Name)"] }
@@ -2379,6 +2384,7 @@ function Remove-AbsTemplateItem {
     [CmdletBinding()]
     param([object]$Item)
     Connect-AbsAzure | Out-Null
+    if (Test-AbsDetectionItem $Item) { return (Remove-AbsDetections $Item) }
     $st = Get-AbsTemplateStatus $Item
     # Get-AbsOutputResource returns its list as one object; unroll it, or a deployment with two or more resources becomes a
     # single nested entry that a [string] parameter refuses (round 6, evidence 558).
@@ -2861,6 +2867,133 @@ function Read-AbsFallbackChoice {
         $s.intake.fallbackTable = 'whenNeeded'; $s.intake.storeOnce = $true
         Write-AbsOk 'Kept When no other table takes the event.'
     }
+}
+
+# =====================================================================================================================
+# PREVIEW: the Microsoft Defender XDR custom detections (item defender-detections). The template creates them; they are
+# objects of the tenant, not Azure resources, so status, keeping one on over an update, and remove go through Microsoft
+# Graph (/security/rules/detectionRules, v1.0). That needs CustomDetection.ReadWrite.All: the signed-in engine's token is
+# tried, then, at a terminal and when asked for a change, a Microsoft Graph sign-in with that permission.
+# =====================================================================================================================
+function Test-AbsDetectionItem([object]$Item) { return [bool]($Item.PSObject.Properties['detections'] -and @($Item.detections).Count) }
+$script:DetectionScope = 'CustomDetection.ReadWrite.All'
+function Invoke-AbsDetectionRest {
+    # One call for one detection: {Status, Json}. 401 and 403 mean the permission is missing. With -SignIn and a terminal it then offers
+    # the Microsoft Graph sign-in, once a run.
+    [CmdletBinding()]
+    param([ValidateSet('GET', 'PATCH', 'DELETE')][string]$Method = 'GET', [string]$Id, [AllowNull()][object]$Body = $null, [switch]$SignIn)
+    $path = "/v1.0/security/rules/detectionRules/$Id"
+    if (-not $script:S.InMemory['defender-signin']) {
+        $r = Invoke-AbsRest -Method $Method -Path $path -Body $Body -Resource graph
+        if ($r.Status -notin 401, 403 -or -not $SignIn -or $script:S.NonInteractive -or $script:S.WhatIf) { return [pscustomobject]@{ Status = $r.Status; Json = $r.Json } }
+        if (-not (Connect-AbsDetectionGraph)) { return [pscustomobject]@{ Status = $r.Status; Json = $null } }
+    }
+    $a = @{ Method = $Method; Uri = "https://graph.microsoft.com$path"; OutputType = 'PSObject'; SkipHttpErrorCheck = $true; StatusCodeVariable = 'code' }
+    if ($null -ne $Body) { $a.Body = ($Body | ConvertTo-Json -Depth 10 -Compress); $a.ContentType = 'application/json' }
+    $code = 0
+    $j = Invoke-MgGraphRequest @a -ErrorAction Stop
+    return [pscustomobject]@{ Status = [int]$code; Json = $j }
+}
+function Connect-AbsDetectionGraph {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param()
+    if ($script:S.InMemory['defender-signin-refused']) { return $false }
+    Write-AbsInfo "Microsoft Graph needs $script:DetectionScope for this. An administrator of the tenant consents to it once."
+    if (-not (Read-AbsYesNo "Sign in to Microsoft Graph and ask for $script:DetectionScope" $false)) { $script:S.InMemory['defender-signin-refused'] = $true; return $false }
+    if (-not (Import-AbsModuleOnDemand 'Microsoft.Graph.Authentication')) { $script:S.InMemory['defender-signin-refused'] = $true; return $false }
+    try { Connect-MgGraph -TenantId $script:S.Account.TenantId -Scopes $script:DetectionScope -NoWelcome -ErrorAction Stop | Out-Null; $script:S.InMemory['defender-signin'] = $true; return $true }
+    catch { Write-AbsCheck "The Microsoft Graph sign-in did not complete: $($_.Exception.Message)"; $script:S.InMemory['defender-signin-refused'] = $true; return $false }
+}
+function Get-AbsDetections {
+    # Each detection of the item as Defender has it: state enabled, disabled, autoDisabled, missing, or unknown (not readable).
+    [CmdletBinding()]
+    param([object]$Item, [switch]$SignIn)
+    $blocked = $false
+    $rows = foreach ($d in @($Item.detections)) {
+        $state = 'unknown'
+        if (-not $blocked) {
+            try {
+                $r = Invoke-AbsDetectionRest -Id $d.id -SignIn:$SignIn
+                if ($r.Status -eq 200 -and $r.Json -and $r.Json.PSObject.Properties['status']) { $state = [string]$r.Json.status } elseif ($r.Status -eq 404) { $state = 'missing' } else { $blocked = $true; Write-AbsLog "detection $($d.id): HTTP $($r.Status)" }
+            } catch { $blocked = $true; Write-AbsLog "detection $($d.id): $($_.Exception.Message)" }
+        }
+        [pscustomobject]@{ id = $d.id; name = $d.name; state = $state }
+    }
+    return , @($rows)
+}
+function Get-AbsDetectionSummary([object]$Item) {
+    $rows = Get-AbsDetections $Item
+    if (@($rows | Where-Object state -EQ 'unknown').Count) { return [pscustomobject]@{ Text = "what Defender holds now was not read (needs $script:DetectionScope, or look in the Defender portal: Custom detection rules)"; Missing = $false } }
+    $miss = @($rows | Where-Object state -EQ 'missing').Count
+    return [pscustomobject]@{ Text = "in Defender: $(@($rows | Where-Object state -EQ 'enabled').Count) on, $(@($rows | Where-Object state -Like '*isabled').Count) off, $miss missing"; Missing = [bool]$miss }
+}
+function Show-AbsDetectionPlan {
+    # Before the question: what Defender holds and what the deployment does to it. Returns the ids that are on now.
+    [CmdletBinding()]
+    param([object]$Item)
+    $rows = Get-AbsDetections $Item -SignIn
+    $lines = @(foreach ($d in $rows) {
+            switch ($d.state) {
+                'missing' { "Create  $($d.name): off" }
+                'unknown' { "Create or replace  $($d.name): off" }
+                'enabled' { "Replace $($d.name): on now; turned off by the deployment, then back on by this tool" }
+                default { "Replace $($d.name): stays off" }
+            } })
+    Show-AbsPlan $lines 'PREVIEW item: custom detections in Microsoft Defender XDR (objects of the tenant, not of this resource group)'
+    Write-AbsCheck 'PREVIEW: not tested in a live Defender tenant. Edits made to these detections in Defender are replaced.'
+    if (@($rows | Where-Object state -EQ 'unknown').Count) { Write-AbsCheck "Defender could not be read (needs $script:DetectionScope). If one of these detections is on, this turns it off: turn it on again in the Defender portal afterwards." }
+    return @($rows | Where-Object state -EQ 'enabled' | ForEach-Object id)
+}
+function Restore-AbsDetections {
+    # The template always writes off. A detection that was on before the run is turned on again and read back.
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([object]$Item, [string[]]$Ids)
+    $ok = $true
+    foreach ($id in $Ids) {
+        $name = (@($Item.detections) | Where-Object id -EQ $id).name
+        $r = Invoke-AbsDetectionRest -Method PATCH -Id $id -Body @{ status = 'enabled' } -SignIn
+        $now = Invoke-AbsDetectionRest -Id $id
+        if ($r.Status -lt 300 -and $now.Status -eq 200 -and [string]$now.Json.status -eq 'enabled') { Write-AbsOk "$name`: on again, as before" }
+        else { $ok = $false; Write-AbsFail "$name was on and is now off (HTTP $($r.Status)). Turn it on in the Defender portal: Custom detection rules." }
+    }
+    return $ok
+}
+function Remove-AbsDetections {
+    # Deletes the detections by their ids, whatever the deployment record says: deleting the resource group leaves them.
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([object]$Item)
+    $rows = Get-AbsDetections $Item -SignIn
+    if (@($rows | Where-Object state -EQ 'unknown').Count) {
+        Write-AbsFail "Defender could not be read, so nothing was removed. It needs $script:DetectionScope and a Defender role such as Security Administrator."
+        Write-AbsInfo "By hand, in the Defender portal (Investigation & response > Detection > Custom detection rules), delete: $(@($rows | ForEach-Object name) -join '; ')"
+        Add-AbsStep $Item.section $Item.id 'remove' 'failed' 'Defender not readable'
+        return $false
+    }
+    $here = @($rows | Where-Object state -NE 'missing')
+    $rec = Get-AbsArm (Get-AbsDeploymentPath $Item)
+    if (-not $here.Count -and -not $rec) { Write-AbsOk "$($Item.label): not in Defender and no deployment record, nothing to remove."; Add-AbsStep $Item.section $Item.id 'remove' 'ok' 'not installed'; return $true }
+    $lines = @($here | ForEach-Object { "Delete  $($_.name) ($($_.state)) from Defender" })
+    if ($rec) { $lines += "Delete  the deployment record $($Item.deployment) (the history entry, not a resource)" }
+    Show-AbsPlan $lines "Preview: removing $($Item.label)"
+    if ($here.Count) { Write-AbsCheck 'Any change made to these detections in Defender is lost with them. Alerts they raised stay.' }
+    if (-not (Confirm-AbsChange "delete $($here.Count) custom detection(s) from Microsoft Defender XDR")) { Add-AbsStep $Item.section $Item.id 'remove' 'skipped' 'not confirmed'; return $false }
+    $failed = 0
+    foreach ($d in $here) {
+        $r = Invoke-AbsDetectionRest -Method DELETE -Id $d.id -SignIn
+        $now = Invoke-AbsDetectionRest -Id $d.id
+        if (($r.Status -lt 300 -or $r.Status -eq 404) -and $now.Status -eq 404) { Add-AbsRemoved 'customDetection' $d.id 'defender'; Write-AbsOk "Deleted $($d.name)" }
+        else { $failed++; Write-AbsFail "Could not delete $($d.name) (HTTP $($r.Status), read back $($now.Status))" }
+    }
+    # The record stays while a detection does: it is how status finds the item.
+    if (-not $failed -and $rec) {
+        $x = Invoke-AbsRest -Method DELETE -Path (Get-AbsDeploymentPath $Item) -Wait
+        if ($x.Status -lt 300) { Add-AbsRemoved 'deployment' $Item.deployment }
+    }
+    Add-AbsStep $Item.section $Item.id 'remove' $(if ($failed) { 'failed' } else { 'changed' }) "$($here.Count - $failed) of $($here.Count) deleted"
+    return (-not $failed)
 }
 
 
@@ -4493,6 +4626,12 @@ Sections and actions
   workspace  status | install | update | remove [--items resource-group,workspace,sentinel]
   intake     status | install | update | remove [--items intake,vendor-okta,family-csl,data-connector,solution,...]
   content    status | install | update | remove [--items content,parser,workbook,rules,hunting,hub,...]
+             --items defender-detections (PREVIEW, never part of another choice): four of the rules as Microsoft Defender
+             XDR custom detections, created off, which have not been tested in a live Defender tenant. Needs Microsoft 365 E5 or
+             another licence with Defender XDR, the workspace connected to the Defender portal, Microsoft Sentinel
+             Contributor, Security Administrator and, for status and remove, the Graph permission
+             CustomDetection.ReadWrite.All. Unlike the analytics rules: at most 150 alerts a run, findings always Medium,
+             and the automation rules do not start. A rule on in both forms gives duplicate alerts
   playbooks  status | install | update | remove | test [--items keyvault,playbook-connector,playbooks,automation-rules,automation-grant] [--playbook NAME]
              test [--insight ID] [--src-ip IP]: a real Abstract insight id and address on the test incident
   abstract   status | install | update | remove | fields [--items abstract-key,abstract-key-new,destination]

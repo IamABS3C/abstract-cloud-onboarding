@@ -218,6 +218,16 @@ secret and the API key set on its Abstract connection through a Key Vault refere
 first Abstract call and could not write its failure comment (evidence 307, 329); with them, deployed alone, Enrich-Incident
 and Verdict ran Succeeded on a lab incident (evidence 400 to 402).
 
+### PREVIEW: Defender XDR custom detections (`defender-detections`, round 10)
+
+Not proven live. `defender_detections.py` makes four of the six analytics rules into Defender custom detections, from the rules'
+own resources in `content/content.json`, and says in `NOT_EXPRESSIBLE` why the other two have none. `build_pieces.py` writes it as
+one piece and lists it under the catalog's `preview`, not `pieces`, so no guide, group name, default or full choice offers it.
+The solution's own template, form, Terraform and content do not read it (`test_defender_detections_r10.py`). The detections are
+tenant objects, so the installer's status, update and remove reach them through Microsoft Graph (`cli/src/57-defender.ps1`).
+The customer text is `lab/r7/defender-detections-guide-text.md`; what has to pass before it ships is
+`lab/r7/defender-detections-live-test.md`.
+
 ## abstract-sentinel, the installer (`cli/`)
 
 One PowerShell 7 tool for everything above, from a menu or one command. It replaced the four menu scripts
@@ -238,7 +248,7 @@ option over to it.
   the Discovery script and assessment queries, and `manifest.json`, which lists every file and every template with its sha256.
   New piece templates appear in the menu from the manifest, with no new tool version. Run it after any template change;
   `--check` fails when a written file is stale.
-- Tests: `test_cli.py` (pytest), `cli/tests/AbstractSentinel.Tests.ps1` and `cli/tests/Round6.Tests.ps1` (Pester 5.7.1);
+- Tests: `test_cli.py` (pytest), `cli/tests/AbstractSentinel.Tests.ps1`, `cli/tests/Round6.Tests.ps1` and `cli/tests/Round10.Tests.ps1` (Pester 5.7.1);
   PSScriptAnalyzer 1.25.0 and shellcheck at 0 findings. Lab runs: `cli/lab/run_lab.sh`, evidence 300 to 349; round 6, 500 to 549.
 
 ### The fallback table (`fallbackTable`, round 6)

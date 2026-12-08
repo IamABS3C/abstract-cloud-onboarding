@@ -129,7 +129,8 @@ def gather() -> dict:
     cli = cli_facts()
     man = json.loads((CLI / "manifest.json").read_text(encoding="utf-8"))
     items = json.loads((SOL / "content" / "items.json").read_text(encoding="utf-8"))["items"]
-    cat = json.loads((PIECES / "catalog.json").read_text(encoding="utf-8"))["pieces"]
+    catalog = json.loads((PIECES / "catalog.json").read_text(encoding="utf-8"))
+    cat = catalog["pieces"]
     tpl = json.loads((SOL / "azuredeploy.json").read_text(encoding="utf-8"))
     by_id = {i["id"]: i for i in man["items"]}
     aliases = sorted({a for i in man["items"] for a in i.get("aliases", [])})
@@ -159,7 +160,7 @@ def gather() -> dict:
                          "perRule": dests, "switches": ["createAbstractDestination", "abstractDestinationActive"],
                          "integrationId": p.get("abstractIntegrationId", {}).get("defaultValue"),
                          "cli": [i for i in ("abstract-destination", "destination") if i in by_id]},
-        "_cli": cli, "_man": man, "_items": items, "_cat": cat,
+        "_cli": cli, "_man": man, "_items": items, "_cat": cat, "_preview": catalog["preview"],
     }
 
 
@@ -199,6 +200,15 @@ def check(g: dict | None = None) -> list[str]:
             for n in grp.split(","):
                 if n and n not in names and n not in ("a", "b", "name"):
                     bad.append(f"the help's --items example names '{n}', which is not an item")
+    # A PREVIEW item is installed by its own id: the help names it, and no group name brings it.
+    for p in g["_preview"]:
+        item = next((i for i in man["items"] if i["id"] == p["id"]), None)
+        if not item:
+            bad.append(f"the preview item {p['id']} is not in the installer"); continue
+        if item.get("aliases"):
+            bad.append(f"the preview item {p['id']} is in the group(s) {item['aliases']}")
+        if p["id"] not in cli["help"]:
+            bad.append(f"the help does not name the preview item {p['id']}")
     # The manifest's items against the solution's own item list.
     def ids_with(prefix):
         return sorted(i[len(prefix):] for i in ids if i.startswith(prefix))
