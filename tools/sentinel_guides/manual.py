@@ -496,7 +496,7 @@ az monitor log-analytics query -w "$WSG" -o table --analytics-query \
         intro=kv(("Rule", "File"), [(e(t), f"<code>rule-{s}.json</code>") for s, _, t in RULES]),
         portal=clicks(["Run the Azure CLI or PowerShell tab: the portal has no form that takes a rule's full definition.",
                        "Microsoft Sentinel › Configuration › <b>Analytics</b> › Active rules: the six rules are listed as Disabled.",
-                       "Select a rule › <b>Enable</b> for each one you want."]) + shot("content-rules", "Analytics: the six Abstract rules, installed and Disabled."),
+                       "Select a rule › <b>Enable</b> for each one you want."]) + shot("content-rules", "Analytics: the six Abstract rules, installed. This lab turned them on; a rule created by hand starts Disabled."),
         portal_done="Analytics lists the six Abstract rules, and the ones you chose show Enabled.",
         az=AZ_WS + "\n" + r'''for r in ''' + rule_lines_az + r'''; do
   az rest --method put --url "$ARM$WS_ID/providers/Microsoft.SecurityInsights/alertRules/${r#*:}?api-version=2023-02-01-preview" \
@@ -512,22 +512,29 @@ foreach ($k in $rules.Keys) {
     ))
 
     S.append(dict(
-        id="content-workbook", n="12.3", title="Optional: the Abstract workbook",
-        why="A Sentinel workbook that charts what Abstract sends: volume by source, severity and findings. It reads the tables from steps 5 and 6.",
-        portal=clicks(["Run the Azure CLI or PowerShell tab, which writes your workspace's ID into the workbook.",
-                       "Microsoft Sentinel › Threat management › <b>Workbooks</b> › My workbooks: open <b>Abstract Security for Microsoft Sentinel</b>."])
-               + shot("workbook-checkpoint", "The workbook's Sources & coverage tab filtered to Vendor Check Point and Table CommonSecurityLog, on a test workspace with seeded data."),
-        portal_done="My workbooks lists the workbook and it opens on your workspace.",
+        id="content-workbook", n="12.3", title="Optional: the four Abstract workbooks",
+        why="Four Sentinel workbooks, linked to each other: Operations (data arriving, connectors, the Abstract destination), Detection & Response, "
+            "Cost & Value, and Discovery & Assessment. They read the tables from steps 5 and 6.",
+        portal=clicks(["Run the Azure CLI or PowerShell tab: it writes your workspace's ID into each workbook and names each one so the links between them open.",
+                       "Microsoft Sentinel › Threat management › <b>Workbooks</b> › My workbooks: open <b>Abstract Security for Microsoft Sentinel: Operations</b>; "
+                       "the row of links at the top opens the other three."])
+               + shot("workbook-checkpoint", "The Sources & coverage tab of the earlier tabbed workbook (now Abstract sources in Operations), filtered to Vendor Check Point and Table CommonSecurityLog, on a test workspace with seeded data."),
+        portal_done="My workbooks lists the four workbooks and each opens on your workspace.",
         az=AZ_WS + r'''
-az monitor app-insights workbook create -g "$RG" -n "$(uuidgen | tr A-Z a-z)" -l "$LOCATION" --kind shared --category sentinel \
-  --display-name "Abstract Security for Microsoft Sentinel" --version 1.0 --source-id "$WS_ID" \
-  --serialized-data @"$(fill workbook-abstract.json)" -o none''',
-        az_done=r'''<code>az resource list -g "$RG" --resource-type Microsoft.Insights/workbooks --query "[?kind=='shared'] | length(@)"</code> prints <code>1</code> or more.''',
+for w in workbook-operations workbook-detection-response workbook-cost-value workbook-assessment; do
+  az monitor app-insights workbook create -g "$RG" -n "$(jq -r .name "$DL/$w.meta.json")" -l "$LOCATION" --kind shared --category sentinel \
+    --display-name "$(jq -r .displayName "$DL/$w.meta.json")" --version 1.0 --source-id "$WS_ID" \
+    --serialized-data @"$(fill $w.json)" -o none
+done''',
+        az_done=r'''<code>az resource list -g "$RG" --resource-type Microsoft.Insights/workbooks --query "[?kind=='shared'] | length(@)"</code> prints <code>4</code> or more.''',
         ps=PS_WS + r'''
-$body = @{ location = $Location; kind = 'shared'; properties = @{ displayName = 'Abstract Security for Microsoft Sentinel'; category = 'sentinel'
-           version = '1.0'; sourceId = $WsId; serializedData = (Get-Content -Raw (Fill 'workbook-abstract.json')) } } | ConvertTo-Json -Depth 5
-Put "/subscriptions/$Sub/resourceGroups/$Rg/providers/Microsoft.Insights/workbooks/$([guid]::NewGuid())?api-version=2022-04-01" $body''',
-        ps_done="<code>(Get-AzResource -ResourceGroupName $Rg -ResourceType Microsoft.Insights/workbooks).Count</code> prints <code>1</code> or more.",
+foreach ($w in 'workbook-operations','workbook-detection-response','workbook-cost-value','workbook-assessment') {
+  $m = Get-Content -Raw "$Dl/$w.meta.json" | ConvertFrom-Json
+  $body = @{ location = $Location; kind = 'shared'; properties = @{ displayName = $m.displayName; category = 'sentinel'
+             version = '1.0'; sourceId = $WsId; serializedData = (Get-Content -Raw (Fill "$w.json")) } } | ConvertTo-Json -Depth 5
+  Put "/subscriptions/$Sub/resourceGroups/$Rg/providers/Microsoft.Insights/workbooks/$($m.name)?api-version=2022-04-01" $body
+}''',
+        ps_done="<code>(Get-AzResource -ResourceGroupName $Rg -ResourceType Microsoft.Insights/workbooks).Count</code> prints <code>4</code> or more.",
     ))
 
     S.append(dict(
@@ -537,7 +544,7 @@ Put "/subscriptions/$Sub/resourceGroups/$Rg/providers/Microsoft.Insights/workboo
         portal=clicks(["Microsoft Sentinel › Configuration › <b>Automation</b> › <b>Create</b> › <b>Automation rule</b>.",
                        "Name <i>Abstract Security - Label Abstract incidents</i>; Trigger <b>When incident is created</b>.",
                        "Condition: Analytic rule name contains <i>Abstract Security - Finding</i>, <i>Abstract Security - High or Critical event</i> and <i>Abstract Security - Repeated auth failures followed by success</i>.",
-                       "Action <b>Add tags</b> › <code>Abstract Security</code>; Order 1 › <b>Apply</b>."]) + shot("content-automation", "Automation: the tag rule at order 1, from the Azure CLI or PowerShell tab."),
+                       "Action <b>Add tags</b> › <code>Abstract Security</code>; Order 1 › <b>Apply</b>."]) + shot("content-automation", "Automation: the label rule Abstract Security - Label Abstract incidents at order 1, enabled."),
         portal_done="Automation lists the rule with order 1.",
         az=AZ_WS + r'''
 az rest --method put --url "$ARM$WS_ID/providers/Microsoft.SecurityInsights/automationRules/''' + AUTOMATION_ID + r'''?api-version=2023-02-01-preview" \

@@ -5,29 +5,46 @@ field here was read from the merged spec (Abstracts APIPhany/openapi/openapi.com
 real tenant before it was written down (lab/evidence 350-353):
 
   poller     endpoint                                   table                 what it is for
-  insights   GET /v1/insights/?sort=-updated_at         AbstractInsights_CL   every insight's latest state, with its
+  insights   GET /v1/insights/?sort=-created_at         AbstractInsights_CL   every insight's latest state, with its
                                                         ASimAlertEventLogs    detected / investigated / closed times
-  rules      GET /v3/rules/                             AbstractRules_CL      the rule list: enabled, state, severity, MITRE
+  rules      GET /v3/rules/ (paged, 500 a page)         AbstractRules_CL      the rule list: enabled, state, severity, MITRE
   volume     GET /v1/dashboard/metrics?timeframe=1D     AbstractVolume_CL     hourly data volume, reduction and findings
   mttx       GET /v1/insights/dashboard/mttx            AbstractMttx_CL       Abstract's own MTTD / MTTA / MTTI / MTTR
 
 Measured facts the design rests on (2026-12-05, evidence 350-353):
-- /v1/insights/ has no time filter except day-granular created_date, but sort=-updated_at works (descending order
-  checked against sort=updated_at). Polling the newest page by update time picks up status changes, which a
-  created_date window never does. Each poll re-sends that page, so the workbooks read the latest row per insight
-  (arg_max). The ASIM alert flow keeps only insights updated in the last 20 minutes, so it does not repeat a page.
+- /v1/insights/ has no time filter except day-granular created_date, so it is not paged (a walk would read the whole
+  insight history every poll). One call takes the newest 1000 by created_at (1000 is the API's maximum page size).
+  It sorts by -created_at, not -updated_at: insights never updated have a null updated_at, which sorts first with no
+  tie-breaker and reshuffles between calls (API-RESEARCH.md, measured on QA1 2026-12-05). Each poll re-sends that
+  page, so the workbooks read the latest row per insight (arg_max). The ASIM alert flow keeps insights updated in the
+  last 20 minutes on a 15-minute poll; the 5-minute overlap protects against late polls, so insights updated in the
+  5 minutes before a poll land twice. Readers that need one row per insight should use
+  `arg_max(TimeGenerated, *) by EventOriginalUid`.
+- /v3/rules/ is walked with CountBasedPaging, 500 a page, page numbers from 1 (zeroBasedIndexing false; the API answers
+  page_number=0 with 422) and sorted by created_at ascending. Never by name: names repeat and the sort has no
+  tie-breaker, so a page boundary repeats one rule and misses another (API-RESEARCH.md). No totalResultsJsonPath or
+  hasNextFlagJsonPath: the API has neither a page count nor a has-next flag, and CCF stops on a short page.
 - /v3/rules/ returns no hit count per rule (sort_by=finding_count is accepted, no count field comes back), and
   /v2/rules/metrics needs rule ids, which one poller cannot supply. Hits per rule are counted in Sentinel instead,
   from insights whose created_by_entity_type is 'rule' (created_by_entity_id is the rule's nanoid).
 - /v3/pipelines/metrics/ needs pipeline ids (no id returns {}), so per-pipeline in/out cannot be polled by one call;
   /v1/dashboard/metrics returns the tenant-wide hourly series as flat arrays, which a poller can take.
 """
+import copy
+
 
 DEF_ID = "AbstractSecurityApi"
 CONN_ID = "AbstractSecurityApiConnections"
 SOLUTION_NAME = "Abstract Security API connector"
 TITLE = "Abstract Security (API connector)"
+# The rule in the stored contentTemplate, which is the one the portal's Connect reads. Connect writes its own rule from it,
+# Microsoft-Sentinel-<this name>-<first 12 characters of the workspace's customer id>: 32 characters more, of Azure's 64.
+# So this name is short and fixed, and Connect's rule is still one per workspace (test_ccf_connect.py).
 DCR_NAME = "Abstract-Api-DCR"
+# The rule the deployment itself makes. One per workspace: a fixed name let a second workspace in the same resource group
+# take the first one's rule over (lab evidence 603). DCR names are at most 64 characters, so the workspace is cut at 47.
+DEPLOYED_DCR_NAME = "[concat('Abstract-Api-DCR-', take(parameters('workspace'), 47))]"
+DEFAULT_BASE = "https://api.abstractsecurity.app"
 DEST = "abstractSentinelWorkspace"
 DCE_ID = "[variables('dataCollectionEndpointId1')]"
 WS_ID = "[variables('workspaceResourceId')]"
@@ -37,8 +54,8 @@ INSIGHTS, RULES, VOLUME, MTTX = "AbstractInsights_CL", "AbstractRules_CL", "Abst
 # Poll intervals (minutes) and page sizes as shipped. The lab proof ran the same pollers with a 5-minute window so two
 # cycles fit in the test (lab/prove_api_connector.py --window).
 WINDOWS = {"insights": 15, "rules": 60, "volume": 60, "mttx": 60}
-INSIGHTS_PAGE = 200
-RULES_PAGE = 1000
+INSIGHTS_PAGE = 1000
+RULES_PAGE = 500
 
 # ------------------------------------------------------------------------------------------------ stream declarations
 STREAMS = {
@@ -98,7 +115,11 @@ INSIGHTS_KQL = "\n".join([
     "  Tags_s = strcat_array(tags, ','),",
     "  Raw = bag_pack('id', ['id'], 'nanoid', nanoid, 'status', status, 'severity', severity, 'resolution', resolution, 'verdict', verdict, 'tags', tags)",
 ])
-# ASIM AlertEvent (schema 0.1). Only insights updated in the last 20 minutes, so a page polled again does not repeat.
+# ASIM AlertEvent (schema 0.1). Keeps insights updated in the last 20 minutes on a 15-minute poll: the 5-minute overlap
+# protects against late polls and repeats updates from the last 5 minutes before a poll. Readers that need one row per
+# insight should use `arg_max(TimeGenerated, *) by EventOriginalUid`.
+# AbstractEventId and AbstractInsightId carry the insight's nanoid, so the Finding rule sees these alerts and the Verdict
+# playbook gets an insight id it can use (round 7).
 ALERT_KQL = "\n".join([
     "source",
     "| where todatetime(updated_at) > now() - 20m",
@@ -113,7 +134,7 @@ ALERT_KQL = "\n".join([
     "  AlertStatus = case(tolower(tostring(status)) == 'open', 'New', tolower(tostring(status)) in ('closed', 'resolved'), 'Closed', 'In Progress'),",
     "  AlertVerdict = tostring(verdict), AttackTechniques = tostring(mitre_attack_techniques),",
     "  DetectionMethod = tostring(created_by_entity_type), RuleName = tostring(created_by_entity_id),",
-    "  AdditionalFields = bag_pack('categories', categories, 'count_events', count_events, 'resolution', resolution, 'priority_score', priority_score, 'tags', tags)",
+    "  AdditionalFields = bag_pack('AbstractEventId', tostring(nanoid), 'AbstractInsightId', tostring(nanoid), 'categories', categories, 'count_events', count_events, 'resolution', resolution, 'priority_score', priority_score, 'tags', tags)",
 ])
 RULES_KQL = "\n".join([
     "source",
@@ -174,15 +195,47 @@ def _table(name, cols):
 
 TABLES = [_table(n, c) for n, c in COLUMNS.items()]
 
+
+def deployable(package_resources=None):
+    """The DCR and the tables as top-level resources of the package (the mainTemplate copies are never deployed)."""
+    tables = []
+    for t in TABLES:
+        x = copy.deepcopy(t)
+        x["name"] = f"[concat(parameters('workspace'), '/{t['name']}')]"
+        x.pop("kind", None)
+        tables.append(x)
+    # The DCR names a data collection endpoint called after the workspace, the CCF convention ("Only one DCE is created
+    # per log analytics workspace DCR deployment. Every DCR deployed for a Microsoft Sentinel workspace uses the same
+    # DCE", learn.microsoft.com/azure/sentinel/create-codeless-connector). Nothing else creates it: measured 2026-12-06,
+    # the DCR is refused with InvalidEndpoint on a Sentinel workspace without it (lab evidence 603). So this package
+    # makes it, public, in the workspace's region; a workspace that already has one keeps it under the same name.
+    dce = {"type": "Microsoft.Insights/dataCollectionEndpoints", "apiVersion": "2022-06-01",
+           "name": "[parameters('workspace')]", "location": "[parameters('workspace-location')]",
+           "properties": {"networkAcls": {"publicNetworkAccess": "Enabled"}}}
+    dcr = copy.deepcopy(DCR)
+    dcr["name"] = DEPLOYED_DCR_NAME
+    dcr.pop("kind", None)
+    dcr["dependsOn"] = ([f"[resourceId('Microsoft.OperationalInsights/workspaces/tables', parameters('workspace'), '{t['name']}')]"
+                         for t in TABLES] + ["[resourceId('Microsoft.Insights/dataCollectionEndpoints', parameters('workspace'))]"])
+    return tables + [dce, dcr]
+
 # ------------------------------------------------------------------------------------------------------- pollers
 REQUESTS = {
     # key: (path, query parameters, events JSON paths, data type)
-    "insights": ("/v1/insights/", {"sort": "-updated_at", "page_size": str(INSIGHTS_PAGE)}, ["$.insights"], INSIGHTS),
-    "rules": ("/v3/rules/", {"page_size": str(RULES_PAGE), "page_number": "1", "sort_by": "name", "sort_order": "ASC"}, ["$.items"], RULES),
+    "insights": ("/v1/insights/", {"sort": "-created_at", "page_size": str(INSIGHTS_PAGE)}, ["$.insights"], INSIGHTS),
+    "rules": ("/v3/rules/", {"page_number": "1", "page_size": str(RULES_PAGE), "sort_by": "created_at", "sort_order": "ASC"}, ["$.items"], RULES),
     "volume": ("/v1/dashboard/metrics", {"timeframe": "1D"},
                ["$.dashboard_metrics.data_volume.value", "$.dashboard_metrics.data_reduction.value",
                 "$.dashboard_metrics.total_findings.value"], VOLUME),
     "mttx": ("/v1/insights/dashboard/mttx", {"timeframe": "30d"}, ["$"], MTTX),
+}
+
+# Paging, rules only. The earlier "first page twice" (ASSESSMENT.md, 2026-11-08; evidence 363) left zeroBasedIndexing
+# unset, so CCF counted from 0 (no page number, then 1) against an API that counts from 1. The other pollers make one
+# call per window.
+PAGING = {
+    "rules": {"pagingType": "CountBasedPaging", "pageNumberParaName": "page_number", "pageSize": RULES_PAGE,
+              "pageSizeParameterName": "page_size", "zeroBasedIndexing": False},
 }
 
 
@@ -204,7 +257,8 @@ def poller(key, window=None):
             # Abstract takes the key as "Authorization: Bearer <key>" (measured: CCF sends exactly that, evidence 354).
             "auth": {"type": "APIKey", "ApiKey": "[[parameters('apiKey')]", "ApiKeyName": "Authorization", "ApiKeyIdentifier": "Bearer"},
             "request": {
-                "apiEndpoint": f"[[concat(parameters('baseUrl'), '{path}')]",
+                # Blank or missing means Abstract's own address. A codeless connector text box has no documented default value.
+                "apiEndpoint": f"[[concat(if(empty(parameters('baseUrl')), '{DEFAULT_BASE}', parameters('baseUrl')), '{path}')]",
                 "httpMethod": "GET",
                 "headers": {"Accept": "application/json", "X-AS-Vendor-Account-ID": "[[parameters('vendorAccountId')]",
                             "User-Agent": "Abstract-Sentinel-CCF"},
@@ -216,9 +270,8 @@ def poller(key, window=None):
                 "retryCount": 3,
                 "timeoutInSeconds": 120,
             },
-            # No paging: each poller makes one call per window. CountBasedPaging against /v1/insights/ requested page 1
-            # twice (no page number, then 1) and stored every record twice (ASSESSMENT.md, measured 2026-11-08).
             "response": {"eventsJsonPaths": paths, "format": "json"},
+            **({"paging": PAGING[key]} if key in PAGING else {}),
         },
     }
 
@@ -231,7 +284,7 @@ CONN_PARAMS = {
     "connectorDefinitionName": {"defaultValue": DEF_ID, "type": "securestring", "minLength": 1},
     "workspace": {"defaultValue": "[parameters('workspace')]", "type": "securestring"},
     "dcrConfig": {"defaultValue": {"dataCollectionEndpoint": "data collection Endpoint", "dataCollectionRuleImmutableId": "data collection rule immutableId"}, "type": "object"},
-    "baseUrl": {"defaultValue": "https://api.abstractsecurity.app", "type": "string", "minLength": 1},
+    "baseUrl": {"defaultValue": "", "type": "string"},   # optional in the form; the pollers fall back to DEFAULT_BASE
     "vendorAccountId": {"defaultValue": "vendorAccountId", "type": "securestring", "minLength": 1},
     "apiKey": {"defaultValue": "apiKey", "type": "securestring", "minLength": 1},
 }
@@ -261,8 +314,8 @@ UI = {
     "permissions": {
         "resourceProvider": [{"provider": "Microsoft.OperationalInsights/workspaces", "permissionsDisplayText": "read and write permissions are required.",
                               "providerDisplayName": "Workspace", "scope": "Workspace", "requiredPermissions": {"write": True, "read": True, "delete": True}}],
-        "customs": [{"name": "Abstract API key", "description": "An Abstract API key and the vendor account id it belongs to. The key only reads: "
-                                                               "insights, rules and metrics."}]},
+        "customs": [{"name": "Abstract API key", "description": "An Abstract API key and the vendor account id it belongs to. The connector uses it to read "
+                                                               "insights, rules and metrics, and nothing else."}]},
     "instructionSteps": [
         {"title": "Connect Abstract Security",
          "description": "Add one connection per Abstract vendor account. Each connection starts four pollers: insights every "
@@ -271,7 +324,8 @@ UI = {
              {"type": "DataConnectorsGrid", "parameters": {"mapping": [{"columnName": "Endpoint", "columnValue": "properties.request.apiEndpoint"}], "menuItems": ["DeleteConnector"]}},
              {"type": "ContextPane", "parameters": {"isPrimary": True, "label": "Add Abstract account", "title": "Add Abstract account", "subtitle": "Abstract API key", "contextPaneType": "DataConnectorsContextPane",
                                                     "instructionSteps": [{"instructions": [
-                 {"type": "Textbox", "parameters": {"label": "Abstract API base URL", "placeholder": "https://api.abstractsecurity.app", "type": "text", "name": "baseUrl"}},
+                 {"type": "Textbox", "parameters": {"label": f"Abstract API base URL (optional, blank uses {DEFAULT_BASE})", "placeholder": DEFAULT_BASE, "type": "text", "name": "baseUrl",
+                                                    "validations": {"required": False}}},
                  {"type": "Textbox", "parameters": {"label": "Vendor account id (X-AS-Vendor-Account-ID)", "placeholder": "vendor account id", "type": "text", "name": "vendorAccountId"}},
                  {"type": "Textbox", "parameters": {"label": "API key", "placeholder": "API key", "type": "password", "name": "apiKey"}},
              ]}]}},

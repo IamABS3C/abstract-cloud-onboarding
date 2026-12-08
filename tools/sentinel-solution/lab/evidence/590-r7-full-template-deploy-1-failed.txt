@@ -1,0 +1,231 @@
+# Round 7 full template (commit 41487ebc, azuredeploy.json sha256 ffc1dd4b6fcc7f26ee76eda7d90b464791f7a18049db06278677c9d78e99599e), first real deployment, group abs-r7-deploy-12071637, new workspace
+# Parameters (no secret):
+{
+ "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+ "contentVersion": "1.0.0.0",
+ "parameters": {
+  "createWorkspace": {
+   "value": true
+  },
+  "workspaceName": {
+   "value": "abs-r7-deploy-ws-12071637"
+  },
+  "appMode": {
+   "value": "Existing"
+  },
+  "principalId": {
+   "value": "1b198592-2e3a-41c9-a14c-3c84f421ad6b"
+  },
+  "fallbackTable": {
+   "value": "whenNeeded"
+  },
+  "nativeVendors": {
+   "value": [
+    "okta",
+    "csl-cef",
+    "aws-cloudtrail"
+   ]
+  },
+  "laneFamilies": {
+   "value": [
+    "csl",
+    "cloud"
+   ]
+  },
+  "deployDataPlane": {
+   "value": true
+  },
+  "deployContent": {
+   "value": true
+  },
+  "deployDataConnectors": {
+   "value": true
+  },
+  "deployParsers": {
+   "value": true
+  },
+  "deployAnalyticsRules": {
+   "value": true
+  },
+  "deployHuntingQueries": {
+   "value": true
+  },
+  "deployWorkbooks": {
+   "value": true
+  },
+  "deployAutomationRules": {
+   "value": true
+  },
+  "deployPlaybooks": {
+   "value": true
+  },
+  "deployPlaybookAutomationRules": {
+   "value": true
+  },
+  "enableAutomationRules": {
+   "value": false
+  },
+  "deployApiConnector": {
+   "value": true
+  },
+  "keyVaultMode": {
+   "value": "None"
+  },
+  "createAbstractDestination": {
+   "value": false
+  }
+ }
+}
+# az deployment group create: output
+start 2026-12-07T16:48:19Z
+end 2026-12-07T17:11:11Z
+az exit 1, wall clock 1372 s
+{
+  "duration": "PT22M37.3972502S",
+  "error": {
+    "additionalInfo": null,
+    "code": "DeploymentFailed",
+    "details": [
+      {
+        "additionalInfo": null,
+        "code": "ResourceDeploymentFailure",
+        "details": null,
+        "message": "The resource write operation failed to complete successfully, because it reached terminal provisioning state 'Failed'.",
+        "target": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-deploy-12071637/providers/Microsoft.Resources/deployments/abstract-sentinel-data-plane"
+      }
+    ],
+    "message": "At least one resource deployment operation failed. Please list deployment operations for details. Please see https://aka.ms/arm-deployment-operations for usage details. Correlation ID: a8215db9-4edf-45d0-bc29-1d53309ddbee",
+    "target": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-deploy-12071637/providers/Microsoft.Resources/deployments/r7-full-1"
+  },
+  "state": "Failed",
+  "timestamp": "2026-12-07T17:11:04.975722+00:00"
+}
+ERROR: {"status":"Failed","error":{"code":"DeploymentFailed","target":"/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-deploy-12071637/providers/Microsoft.Resources/deployments/r7-full-1","message":"At least one resource deployment operation failed. Please list deployment operations for details. Please see https://aka.ms/arm-deployment-operations for usage details. Correlation ID: a8215db9-4edf-45d0-bc29-1d53309ddbee","details":[{"code":"ResourceDeploymentFailure","target":"/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-deploy-12071637/providers/Microsoft.Resources/deployments/abstract-sentinel-data-plane","message":"The resource write operation failed to complete successfully, because it reached terminal provisioning state 'Failed'.","details":[{"code":"DeploymentFailed","target":"/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-deploy-12071637/providers/Microsoft.Resources/deployments/abstract-sentinel-data-plane","message":"At least one resource deployment operation failed. Please list deployment operations for details. Please see https://aka.ms/arm-deployment-operations for usage details. Correlation ID: a8215db9-4edf-45d0-bc29-1d53309ddbee","details":[{"code":"ResourceDeploymentFailure","target":"/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-deploy-12071637/providers/Microsoft.Resources/deployments/abstract-table-wait-fcr7gyfrimsdw","message":"The resource write operation failed to complete successfully, because it reached terminal provisioning state 'Failed'.","details":[{"code":"DeploymentFailed","target":"/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-deploy-12071637/providers/Microsoft.Resources/deployments/abstract-table-wait-fcr7gyfrimsdw","message":"At least one resource deployment operation failed. Please list deployment operations for details. Please see https://aka.ms/arm-deployment-operations for usage details. Correlation ID: a8215db9-4edf-45d0-bc29-1d53309ddbee","details":[{"code":"ResourceDeploymentFailure","target":"/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-deploy-12071637/providers/Microsoft.Resources/deploymentScripts/abstract-table-wait-fcr7gyfrimsdw","message":"The resource write operation failed to complete successfully, because it reached terminal provisioning state 'failed'.","details":[{"code":"DeploymentScriptError","message":"The provided script failed with the following error:\r\nX the tables were still not accepted after 20 min (attempt 23): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again.. Please refer to https://aka.ms/DeploymentScriptsTroubleshoot for more deployment script information."}]}]}]}]}]}]}}
+== failed deployment abstract-table-wait-fcr7gyfrimsdw
+[
+  {
+    "m": {
+      "error": {
+        "additionalInfo": null,
+        "code": "DeploymentScriptError",
+        "details": null,
+        "message": "The provided script failed with the following error:\r\nX the tables were still not accepted after 20 min (attempt 23): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again.. Please refer to https://aka.ms/DeploymentScriptsTroubleshoot for more deployment script information.",
+        "target": null
+      },
+      "status": "failed"
+    },
+    "r": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-deploy-12071637/providers/Microsoft.Resources/deploymentScripts/abstract-table-wait-fcr7gyfrimsdw"
+  }
+]
+== failed deployment abstract-sentinel-data-plane
+[
+  {
+    "m": {
+      "error": {
+        "additionalInfo": null,
+        "code": "DeploymentFailed",
+        "details": [
+          {
+            "additionalInfo": null,
+            "code": "ResourceDeploymentFailure",
+            "details": [
+              {
+                "additionalInfo": null,
+                "code": "DeploymentScriptError",
+                "details": null,
+                "message": "The provided script failed with the following error:\r\nX the tables were still not accepted after 20 min (attempt 23): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again.. Please refer to https://aka.ms/DeploymentScriptsTroubleshoot for more deployment script information.",
+                "target": null
+              }
+            ],
+            "message": "The resource write operation failed to complete successfully, because it reached terminal provisioning state 'failed'.",
+            "target": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-deploy-12071637/providers/Microsoft.Resources/deploymentScripts/abstract-table-wait-fcr7gyfrimsdw"
+          }
+        ],
+        "message": "At least one resource deployment operation failed. Please list deployment operations for details. Please see https://aka.ms/arm-deployment-operations for usage details. Correlation ID: a8215db9-4edf-45d0-bc29-1d53309ddbee",
+        "target": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-deploy-12071637/providers/Microsoft.Resources/deployments/abstract-table-wait-fcr7gyfrimsdw"
+      },
+      "status": "Failed"
+    },
+    "r": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-deploy-12071637/providers/Microsoft.Resources/deployments/abstract-table-wait-fcr7gyfrimsdw"
+  }
+]
+== failed deployment r7-full-1
+[
+  {
+    "m": {
+      "error": {
+        "additionalInfo": null,
+        "code": "DeploymentFailed",
+        "details": [
+          {
+            "additionalInfo": null,
+            "code": "ResourceDeploymentFailure",
+            "details": [
+              {
+                "additionalInfo": null,
+                "code": "DeploymentFailed",
+                "details": [
+                  {
+                    "additionalInfo": null,
+                    "code": "ResourceDeploymentFailure",
+                    "details": [
+                      {
+                        "additionalInfo": null,
+                        "code": "DeploymentScriptError",
+                        "details": null,
+                        "message": "The provided script failed with the following error:\r\nX the tables were still not accepted after 20 min (attempt 23): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again.. Please refer to https://aka.ms/DeploymentScriptsTroubleshoot for more deployment script information.",
+                        "target": null
+                      }
+                    ],
+                    "message": "The resource write operation failed to complete successfully, because it reached terminal provisioning state 'failed'.",
+                    "target": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-deploy-12071637/providers/Microsoft.Resources/deploymentScripts/abstract-table-wait-fcr7gyfrimsdw"
+                  }
+                ],
+                "message": "At least one resource deployment operation failed. Please list deployment operations for details. Please see https://aka.ms/arm-deployment-operations for usage details. Correlation ID: a8215db9-4edf-45d0-bc29-1d53309ddbee",
+                "target": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-deploy-12071637/providers/Microsoft.Resources/deployments/abstract-table-wait-fcr7gyfrimsdw"
+              }
+            ],
+            "message": "The resource write operation failed to complete successfully, because it reached terminal provisioning state 'Failed'.",
+            "target": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-deploy-12071637/providers/Microsoft.Resources/deployments/abstract-table-wait-fcr7gyfrimsdw"
+          }
+        ],
+        "message": "At least one resource deployment operation failed. Please list deployment operations for details. Please see https://aka.ms/arm-deployment-operations for usage details. Correlation ID: a8215db9-4edf-45d0-bc29-1d53309ddbee",
+        "target": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-deploy-12071637/providers/Microsoft.Resources/deployments/abstract-sentinel-data-plane"
+      },
+      "status": "Failed"
+    },
+    "r": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-deploy-12071637/providers/Microsoft.Resources/deployments/abstract-sentinel-data-plane"
+  }
+]
+
+[exited with code 1]
+# deployment script abstract-table-wait-fcr7gyfrimsdw: status
+{
+  "state": "Failed",
+  "status": {
+    "containerInstanceId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-deploy-12071637/providers/Microsoft.ContainerInstance/containerGroups/z5tvel2vu67hiazscripts",
+    "endTime": "2026-12-07T17:10:54.579618+00:00",
+    "error": {
+      "additionalInfo": null,
+      "code": "DeploymentScriptError",
+      "details": null,
+      "message": "The provided script failed with the following error:\r\nX the tables were still not accepted after 20 min (attempt 23): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again.. Please refer to https://aka.ms/DeploymentScriptsTroubleshoot for more deployment script information.",
+      "target": null
+    },
+    "expirationTime": "2026-12-07T18:10:54.579618+00:00",
+    "startTime": "2026-12-07T16:49:05.178204+00:00",
+    "storageAccountId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-deploy-12071637/providers/Microsoft.Storage/storageAccounts/z5tvel2vu67hiazscripts"
+  }
+}
+# deployment script abstract-table-wait-fcr7gyfrimsdw: full log
+{
+  "value": [
+    {
+      "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-deploy-12071637/providers/Microsoft.Resources/deploymentScripts/abstract-table-wait-fcr7gyfrimsdw/logs/default",
+      "log": "Adding certificates not required Registering and setting the cloud Cloud is already registered Registering and setting the cloud completed ==> waiting for 2 Microsoft table(s) to accept a Data Collection Rule (up to 20 min) ! unexpected error (retrying): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ! attempt 1: ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ; retrying in 10s ! unexpected error (retrying): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ! attempt 2: ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ; retrying in 20s ! unexpected error (retrying): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ! attempt 3: ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ; retrying in 40s ! unexpected error (retrying): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ! attempt 4: ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ; retrying in 60s ! unexpected error (retrying): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ! attempt 5: ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ; retrying in 60s ! unexpected error (retrying): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ! attempt 6: ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ; retrying in 60s ! unexpected error (retrying): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ! attempt 7: ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ; retrying in 60s ! unexpected error (retrying): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ! attempt 8: ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ; retrying in 60s ! unexpected error (retrying): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ! attempt 9: ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ; retrying in 60s ! unexpected error (retrying): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ! attempt 10: ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ; retrying in 60s ! unexpected error (retrying): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ! attempt 11: ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ; retrying in 60s ! unexpected error (retrying): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ! attempt 12: ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ; retrying in 60s ! unexpected error (retrying): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ! attempt 13: ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ; retrying in 60s ! unexpected error (retrying): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ! attempt 14: ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ; retrying in 60s ! unexpected error (retrying): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ! attempt 15: ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ; retrying in 60s ! unexpected error (retrying): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ! attempt 16: ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ; retrying in 60s ! unexpected error (retrying): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ! attempt 17: ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ; retrying in 60s ! unexpected error (retrying): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ! attempt 18: ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ; retrying in 60s ! unexpected error (retrying): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ! attempt 19: ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ; retrying in 60s ! unexpected error (retrying): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ! attempt 20: ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ; retrying in 60s ! unexpected error (retrying): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ! attempt 21: ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ; retrying in 60s ! unexpected error (retrying): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ! attempt 22: ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again. ; retrying in 60s X the tables were still not accepted after 20 min (attempt 23): ERROR: Subscription '507fb9e4-adf6-4813-aee4-793198e23390' not found. Check the spelling and casing and try again.\n",
+      "name": "default",
+      "resourceGroup": "abs-r7-deploy-12071637",
+      "type": "Microsoft.Resources/deploymentScripts/logs"
+    }
+  ]
+}

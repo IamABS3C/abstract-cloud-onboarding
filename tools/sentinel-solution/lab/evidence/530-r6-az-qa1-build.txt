@@ -1,0 +1,709 @@
+# abstract-sentinel round 6, engine az, tenant qa1 (IXu3wzoGTW), 2026-12-05T19:56:49Z
+# resource group abs-r6-az-qa1-12051751 (scratch), workspace abs-r6-az-qa1-ws
+
+$ abstract-sentinel settings new --resource-group abs-r6-az-qa1-12051751 --workspace abs-r6-az-qa1-ws --location eastus --key-vault abs6azf3511c --vendors okta --vendor-account IXu3wzoGTW --destination-name abstract-sentinel-r6-az-abs-r6-az-qa1-12051751 --app-name abs-r6-az-qa1-app --inactive --grant-automation-role --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-az-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T195706Z.log
+  OK     Wrote /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/settings.json (no secrets)
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T195706Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T195706Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "settings new",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T19:57:21.6418070Z",
+   "section": "settings",
+   "item": "file",
+   "action": "new",
+   "result": "changed",
+   "detail": "/Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/settings.json"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+# abstract-sentinel round 6, engine az, tenant qa1 (IXu3wzoGTW), 2026-12-05T19:57:23Z
+# resource group abs-r6-az-qa1-12051751 (scratch), workspace abs-r6-az-qa1-ws
+
+$ abstract-sentinel workspace install --items resource-group,workspace,sentinel --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-az-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T195743Z.log
+
+4. Workspace: install
+  OK     Resource group abs-r6-az-qa1-12051751 is there; it is used as it is.
+  OK     Workspace abs-r6-az-qa1-ws (eastus) is there; it is used as it is.
+  OK     Microsoft Sentinel is on for abs-r6-az-qa1-ws
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T195743Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T195743Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "workspace install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T19:57:52.9696160Z",
+   "section": "workspace",
+   "item": "resource-group",
+   "action": "install",
+   "result": "ok",
+   "detail": "existing"
+  },
+  {
+   "time": "2026-12-05T19:57:53.9039420Z",
+   "section": "workspace",
+   "item": "workspace",
+   "action": "install",
+   "result": "ok",
+   "detail": "existing"
+  },
+  {
+   "time": "2026-12-05T19:57:54.9246860Z",
+   "section": "workspace",
+   "item": "sentinel",
+   "action": "install",
+   "result": "ok",
+   "detail": "already on"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel playbooks install --items keyvault --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-az-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T195812Z.log
+
+7. Playbooks: install
+  OK     Key Vault abs6azf3511c is there; it is used as it is.
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T195812Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T195812Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "playbooks install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T19:58:23.3982470Z",
+   "section": "playbooks",
+   "item": "keyvault",
+   "action": "install",
+   "result": "ok",
+   "detail": "existing"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel identity install --items app --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-az-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T195842Z.log
+
+3. Identity: install
+  ERROR  abstract-sentinel needs an answer to 'Display name of the new app', and its input is not a terminal. Run it in a terminal, or give the answer as a flag or setting and add --non-interactive.
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T195842Z.html
+# exit code 2
+# run record abstract-sentinel-20261205T195842Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "identity install",
+ "exitCode": 2,
+ "steps": [],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel intake install --items intake --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-az-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T195903Z.log
+
+5. Data intake: install
+
+Where events go (fallback table: When no other table takes the event (recommended))
+  source         Okta
+  rule           abstract-dcr
+  goesTo         OktaV2_CL
+  fallback table what its tables leave out: Okta records that are not System Log events (user objects, Access Gateway)
+
+  source         Every other source you send
+  rule           abstract-dcr
+  goesTo         AbstractEventLogs_CL
+  fallback table AbstractEventLogs_CL
+
+  ... Measuring AbstractEventLogs_CL over the last 7 days
+  Volume effect: not measurable yet (no workspace, or no rows in AbstractEventLogs_CL in the last 7
+  days).
+
+Data collection (endpoint, rule, tables, routes)
+  The Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule with its
+  transformations, and the vendor, ASIM and lake routes in your settings.
+  Needs: Contributor and User Access Administrator (or Owner) on the resource group.
+  Template azure-destination-sentinel-solution/azuredeploy.json (sha256 8d9f21675d67...), deployment
+  abstract-sentinel-intake, engine Az PowerShell
+Getting the latest status of all resources...                                             
+Preview (Azure what-if): nothing has changed yet
+  Ignore     3
+  Modify     4
+  NoChange   1
+    Modify  Microsoft.Insights/dataCollectionEndpoints/abstract-dce
+    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors
+    Modify  Microsoft.OperationalInsights/workspaces/abs-r6-az-qa1-ws/tables/AbstractEventLogs_CL
+    Modify  Microsoft.OperationalInsights/workspaces/abs-r6-az-qa1-ws/tables/OktaV2_CL
+  OK     Stack abstract-sentinel-data: nothing deployed is left unselected.
+
+About to change: install Data collection (endpoint, rule, tables, routes) in abs-r6-az-qa1-12051751
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  Deploying stack abstract-sentinel-data: succeeded, 2 of 2 resources done
+  Deploying stack abstract-sentinel-data: deploying, 0 of 1 resources done, now
+  Microsoft.Resources/deployments/abstract-sentinel-data-plane
+  Deploying stack abstract-sentinel-data: deploying, 2 of 2 resources done
+  Deploying stack abstract-sentinel-data: updatingDenyAssignments, 2 of 2 resources done
+  Deploying stack abstract-sentinel-data: succeeded, 2 of 2 resources done
+  Correlation id 14d30f42-de81-48fb-9791-dfabad831817 (Azure support finds the deployment by it).
+  OK     Data collection (endpoint, rule, tables, routes): deployment abstract-sentinel-intake succeeded in 50 s
+    workspaceName                  abs-r6-az-qa1-ws
+    dataCollectionEndpointUrl      https://abstract-dce-5u4i.eastus-1.ingest.monitor.azure.com
+    dataCollectionRuleImmutableId  dcr-78a2dd7237d7483aba1f6d714f8b5602
+    logStreamName                  Custom-AbstractEventLogs_CL
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T195903Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T195903Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "intake install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:00:31.8156650Z",
+   "section": "intake",
+   "item": "intake",
+   "action": "install",
+   "result": "changed",
+   "detail": "template sha256 8d9f21675d67d53112e871a494d04a85f088681360eeea30cd97887f40ab4b17; Ignore 3, Modify 4, NoChange 1; 50 s"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T20:00:31.6722520Z",
+   "where": "azure",
+   "kind": "deployment-stack",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-az-qa1-12051751/providers/Microsoft.Resources/deploymentStacks/abstract-sentinel-data",
+   "name": "abstract-sentinel-data"
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel deploy --items parser,rule-finding --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-az-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T200050Z.log
+
+Parser ASim_AbstractEvent
+  A workspace function that reads Abstract's events in the ASIM shape. The hunting queries and the
+  workbook that call it install it with them.
+  Needs: A Log Analytics workspace with Microsoft Sentinel in this resource group.
+  Template _pieces/azure-destination-sentinel-solution/parser/azuredeploy.json (sha256
+  f23f5f6001c5...), deployment abstract-piece-parser, engine Az PowerShell
+Getting the latest status of all resources...                                             
+Preview (Azure what-if): nothing has changed yet
+  Ignore     5
+  Modify     2
+    Modify  Microsoft.OperationalInsights/workspaces/abs-r6-az-qa1-ws/providers/Microsoft.SecurityInsights/metadata/Parser-a747a581-030c-585b-b7fe-0d56a851727b
+    Modify  Microsoft.OperationalInsights/workspaces/abs-r6-az-qa1-ws/savedSearches/ASim_AbstractEvent
+
+About to change: install Parser ASim_AbstractEvent in abs-r6-az-qa1-12051751
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  Deploying abstract-piece-parser: Succeeded, 2 of 2 resources done
+  Correlation id 25a61121-ac6a-44c0-8f72-c82c42745fd1 (Azure support finds the deployment by it).
+  OK     Parser ASim_AbstractEvent: deployment abstract-piece-parser succeeded in 8 s
+
+Abstract Security - Finding
+  Identifies Abstract Security findings delivered to ASimAlertEventLogs. One alert per finding, with
+  the finding's own name and severity and AbstractInsightId as a custom detail for the Verdict
+  playbook.
+  Needs: A Log Analytics workspace with Microsoft Sentinel in this resource group.
+  Template _pieces/azure-destination-sentinel-solution/rule-finding/azuredeploy.json (sha256
+  f12bd4e27c7f...), deployment abstract-piece-rule-finding, engine Az PowerShell
+Getting the latest status of all resources...                                             
+Preview (Azure what-if): nothing has changed yet
+  Ignore     5
+  Modify     2
+    Modify  Microsoft.OperationalInsights/workspaces/abs-r6-az-qa1-ws/providers/Microsoft.SecurityInsights/alertRules/39247486-937c-5d06-bb48-49211a154781
+    Modify  Microsoft.OperationalInsights/workspaces/abs-r6-az-qa1-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-39247486-937c-5d06-bb48-49211a154781
+
+About to change: install Abstract Security - Finding in abs-r6-az-qa1-12051751
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  Deploying abstract-piece-rule-finding: Succeeded, 2 of 2 resources done
+  Correlation id 93c34bcc-b1ef-4b36-b721-1421c4555c71 (Azure support finds the deployment by it).
+  OK     Abstract Security - Finding: deployment abstract-piece-rule-finding succeeded in 8 s
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T200050Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T200050Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "deploy",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:01:31.8851560Z",
+   "section": "content",
+   "item": "parser",
+   "action": "install",
+   "result": "changed",
+   "detail": "template sha256 f23f5f6001c5114e6752ae3dac39ecc59ab1686ec5fb7b3ef3342bec0f9b127c; Ignore 5, Modify 2; 8 s"
+  },
+  {
+   "time": "2026-12-05T20:01:59.0096320Z",
+   "section": "content",
+   "item": "rule-finding",
+   "action": "install",
+   "result": "changed",
+   "detail": "template sha256 f12bd4e27c7f6c6def4c15cfa0d593f7feb43faa9fcb1cd6543953f7c5509a25; Ignore 5, Modify 2; 8 s"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T20:01:31.8632680Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-az-qa1-12051751/providers/Microsoft.Resources/deployments/abstract-piece-parser",
+   "name": "abstract-piece-parser"
+  },
+  {
+   "time": "2026-12-05T20:01:59.0073300Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-az-qa1-12051751/providers/Microsoft.Resources/deployments/abstract-piece-rule-finding",
+   "name": "abstract-piece-rule-finding"
+  }
+ ],
+ "removed": []
+}
+# Rerun with --non-interactive added to the harness: the app step above stopped with exit 2 because the harness gave no --non-interactive and stdin is not a terminal (Assert-AbsCanPrompt, working as designed).
+# abstract-sentinel round 6, engine az, tenant qa1 (IXu3wzoGTW), 2026-12-05T20:03:08Z
+# resource group abs-r6-az-qa1-12051751 (scratch), workspace abs-r6-az-qa1-ws
+
+$ abstract-sentinel settings new --resource-group abs-r6-az-qa1-12051751 --workspace abs-r6-az-qa1-ws --location eastus --key-vault abs6azf3511c --vendors okta --vendor-account IXu3wzoGTW --destination-name abstract-sentinel-r6-az-abs-r6-az-qa1-12051751 --app-name abs-r6-az-qa1-app --inactive --grant-automation-role --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-az-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T200328Z.log
+  OK     Wrote /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/settings.json (no secrets)
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T200328Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T200328Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "settings new",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:03:39.8992050Z",
+   "section": "settings",
+   "item": "file",
+   "action": "new",
+   "result": "changed",
+   "detail": "/Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/settings.json"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+# abstract-sentinel round 6, engine az, tenant qa1 (IXu3wzoGTW), 2026-12-05T20:03:41Z
+# resource group abs-r6-az-qa1-12051751 (scratch), workspace abs-r6-az-qa1-ws
+
+$ abstract-sentinel workspace install --items resource-group,workspace,sentinel --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-az-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T200406Z.log
+
+4. Workspace: install
+  OK     Resource group abs-r6-az-qa1-12051751 is there; it is used as it is.
+  OK     Workspace abs-r6-az-qa1-ws (eastus) is there; it is used as it is.
+  OK     Microsoft Sentinel is on for abs-r6-az-qa1-ws
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T200406Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T200406Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "workspace install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:04:19.4506810Z",
+   "section": "workspace",
+   "item": "resource-group",
+   "action": "install",
+   "result": "ok",
+   "detail": "existing"
+  },
+  {
+   "time": "2026-12-05T20:04:20.2349310Z",
+   "section": "workspace",
+   "item": "workspace",
+   "action": "install",
+   "result": "ok",
+   "detail": "existing"
+  },
+  {
+   "time": "2026-12-05T20:04:21.0536160Z",
+   "section": "workspace",
+   "item": "sentinel",
+   "action": "install",
+   "result": "ok",
+   "detail": "already on"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel playbooks install --items keyvault --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-az-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T200445Z.log
+
+7. Playbooks: install
+  OK     Key Vault abs6azf3511c is there; it is used as it is.
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T200445Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T200445Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "playbooks install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:04:59.9848610Z",
+   "section": "playbooks",
+   "item": "keyvault",
+   "action": "install",
+   "result": "ok",
+   "detail": "existing"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel identity install --items app --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-az-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T200528Z.log
+
+3. Identity: install
+
+Preview (what-if)
+  Create  Entra app registration abs-r6-az-qa1-app, tagged abstract-sentinel-cli
+  Create  its service principal
+  Create  a client secret valid 1 year, stored in Key Vault abs6azf3511c secret abstract-sentinel-client-secret; never shown or written to a file
+
+About to change: register the app abs-r6-az-qa1-app
+  OK     Client secret stored in Key Vault (https://abs6azf3511c.vault.azure.net/secrets/abstract-sentinel-client-secret)
+  OK     Registered abs-r6-az-qa1-app (client ID cc9186cf-9386-4d8b-875b-f3bf2c4caa83, service principal 4718e285-de00-44cb-a092-39d9811aa045)
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T200528Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T200528Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "identity install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:05:43.2764980Z",
+   "section": "identity",
+   "item": "app",
+   "action": "install",
+   "result": "changed",
+   "detail": "created abs-r6-az-qa1-app client ID cc9186cf-9386-4d8b-875b-f3bf2c4caa83"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T20:05:40.3768760Z",
+   "where": "azure",
+   "kind": "entraApp",
+   "id": "39f0d5bf-06fd-4826-a24e-a310455638ca",
+   "name": "abs-r6-az-qa1-app (client ID cc9186cf-9386-4d8b-875b-f3bf2c4caa83)"
+  },
+  {
+   "time": "2026-12-05T20:05:41.0877590Z",
+   "where": "azure",
+   "kind": "servicePrincipal",
+   "id": "4718e285-de00-44cb-a092-39d9811aa045",
+   "name": "abs-r6-az-qa1-app"
+  },
+  {
+   "time": "2026-12-05T20:05:43.2628570Z",
+   "where": "azure",
+   "kind": "keyVaultSecret",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-az-qa1-12051751/providers/Microsoft.KeyVault/vaults/abs6azf3511c/secrets/abstract-sentinel-client-secret",
+   "name": "client secret"
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel intake install --items intake --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-az-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T200615Z.log
+
+5. Data intake: install
+
+Where events go (fallback table: When no other table takes the event (recommended))
+  source         Okta
+  rule           abstract-dcr
+  goesTo         OktaV2_CL
+  fallback table what its tables leave out: Okta records that are not System Log events (user objects, Access Gateway)
+
+  source         Every other source you send
+  rule           abstract-dcr
+  goesTo         AbstractEventLogs_CL
+  fallback table AbstractEventLogs_CL
+
+  Volume effect: not measurable yet (no workspace, or no rows in AbstractEventLogs_CL in the last 7
+  days).
+
+Data collection (endpoint, rule, tables, routes)
+  The Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule with its
+  transformations, and the vendor, ASIM and lake routes in your settings.
+  Needs: Contributor and User Access Administrator (or Owner) on the resource group.
+  Template azure-destination-sentinel-solution/azuredeploy.json (sha256 8d9f21675d67...), deployment
+  abstract-sentinel-intake, engine Az PowerShell
+Getting the latest status of all resources...                                             
+Preview (Azure what-if): nothing has changed yet
+  Create     1
+  Ignore     3
+  Modify     4
+  NoChange   1
+    Modify  Microsoft.Insights/dataCollectionEndpoints/abstract-dce
+    Create  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Authorization/roleAssignments/6f230b31-548f-582a-af89-c6af7786b51e
+    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors
+    Modify  Microsoft.OperationalInsights/workspaces/abs-r6-az-qa1-ws/tables/AbstractEventLogs_CL
+    Modify  Microsoft.OperationalInsights/workspaces/abs-r6-az-qa1-ws/tables/OktaV2_CL
+  OK     Stack abstract-sentinel-data: nothing deployed is left unselected.
+
+About to change: install Data collection (endpoint, rule, tables, routes) in abs-r6-az-qa1-12051751
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  Deploying stack abstract-sentinel-data: succeeded, 2 of 2 resources done
+  Deploying stack abstract-sentinel-data: deploying, 0 of 1 resources done, now
+  Microsoft.Resources/deployments/abstract-sentinel-data-plane
+  Deploying stack abstract-sentinel-data: deploying, 2 of 2 resources done
+  Deploying stack abstract-sentinel-data: updatingDenyAssignments, 2 of 2 resources done
+  Deploying stack abstract-sentinel-data: succeeded, 2 of 2 resources done
+  Correlation id 408dad15-7bd8-4449-a3b7-4f552664f2cf (Azure support finds the deployment by it).
+  OK     Data collection (endpoint, rule, tables, routes): deployment abstract-sentinel-intake succeeded in 68 s
+    workspaceName                  abs-r6-az-qa1-ws
+    dataCollectionEndpointUrl      https://abstract-dce-5u4i.eastus-1.ingest.monitor.azure.com
+    dataCollectionRuleImmutableId  dcr-78a2dd7237d7483aba1f6d714f8b5602
+    logStreamName                  Custom-AbstractEventLogs_CL
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T200615Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T200615Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "intake install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:07:58.5556970Z",
+   "section": "intake",
+   "item": "intake",
+   "action": "install",
+   "result": "changed",
+   "detail": "template sha256 8d9f21675d67d53112e871a494d04a85f088681360eeea30cd97887f40ab4b17; Create 1, Ignore 3, Modify 4, NoChange 1; 68 s"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T20:07:58.5221380Z",
+   "where": "azure",
+   "kind": "deployment-stack",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-az-qa1-12051751/providers/Microsoft.Resources/deploymentStacks/abstract-sentinel-data",
+   "name": "abstract-sentinel-data"
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel deploy --items parser,rule-finding --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-az-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T200811Z.log
+
+Parser ASim_AbstractEvent
+  A workspace function that reads Abstract's events in the ASIM shape. The hunting queries and the
+  workbook that call it install it with them.
+  Needs: A Log Analytics workspace with Microsoft Sentinel in this resource group.
+  Template _pieces/azure-destination-sentinel-solution/parser/azuredeploy.json (sha256
+  f23f5f6001c5...), deployment abstract-piece-parser, engine Az PowerShell
+Getting the latest status of all resources...                                             
+Preview (Azure what-if): nothing has changed yet
+  Ignore     5
+  Modify     2
+    Modify  Microsoft.OperationalInsights/workspaces/abs-r6-az-qa1-ws/providers/Microsoft.SecurityInsights/metadata/Parser-a747a581-030c-585b-b7fe-0d56a851727b
+    Modify  Microsoft.OperationalInsights/workspaces/abs-r6-az-qa1-ws/savedSearches/ASim_AbstractEvent
+
+About to change: install Parser ASim_AbstractEvent in abs-r6-az-qa1-12051751
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  Deploying abstract-piece-parser: Succeeded, 2 of 2 resources done
+  Correlation id 69f98292-e222-499a-b7a7-40aaa94b9d46 (Azure support finds the deployment by it).
+  OK     Parser ASim_AbstractEvent: deployment abstract-piece-parser succeeded in 8 s
+
+Abstract Security - Finding
+  Identifies Abstract Security findings delivered to ASimAlertEventLogs. One alert per finding, with
+  the finding's own name and severity and AbstractInsightId as a custom detail for the Verdict
+  playbook.
+  Needs: A Log Analytics workspace with Microsoft Sentinel in this resource group.
+  Template _pieces/azure-destination-sentinel-solution/rule-finding/azuredeploy.json (sha256
+  f12bd4e27c7f...), deployment abstract-piece-rule-finding, engine Az PowerShell
+Getting the latest status of all resources...                                             
+Preview (Azure what-if): nothing has changed yet
+  Ignore     5
+  Modify     2
+    Modify  Microsoft.OperationalInsights/workspaces/abs-r6-az-qa1-ws/providers/Microsoft.SecurityInsights/alertRules/39247486-937c-5d06-bb48-49211a154781
+    Modify  Microsoft.OperationalInsights/workspaces/abs-r6-az-qa1-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-39247486-937c-5d06-bb48-49211a154781
+
+About to change: install Abstract Security - Finding in abs-r6-az-qa1-12051751
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  Deploying abstract-piece-rule-finding: Succeeded, 2 of 2 resources done
+  Correlation id dad1f225-e13b-4980-9498-c2e5d2b826a9 (Azure support finds the deployment by it).
+  OK     Abstract Security - Finding: deployment abstract-piece-rule-finding succeeded in 8 s
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T200811Z.html
+# exit code 0
+# run record abstract-sentinel-20261205T200811Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "deploy",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-05T20:08:51.4501960Z",
+   "section": "content",
+   "item": "parser",
+   "action": "install",
+   "result": "changed",
+   "detail": "template sha256 f23f5f6001c5114e6752ae3dac39ecc59ab1686ec5fb7b3ef3342bec0f9b127c; Ignore 5, Modify 2; 8 s"
+  },
+  {
+   "time": "2026-12-05T20:09:19.8762530Z",
+   "section": "content",
+   "item": "rule-finding",
+   "action": "install",
+   "result": "changed",
+   "detail": "template sha256 f12bd4e27c7f6c6def4c15cfa0d593f7feb43faa9fcb1cd6543953f7c5509a25; Ignore 5, Modify 2; 8 s"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T20:08:51.4341990Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-az-qa1-12051751/providers/Microsoft.Resources/deployments/abstract-piece-parser",
+   "name": "abstract-piece-parser"
+  },
+  {
+   "time": "2026-12-05T20:09:19.8746880Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-az-qa1-12051751/providers/Microsoft.Resources/deployments/abstract-piece-rule-finding",
+   "name": "abstract-piece-rule-finding"
+  }
+ ],
+ "removed": []
+}

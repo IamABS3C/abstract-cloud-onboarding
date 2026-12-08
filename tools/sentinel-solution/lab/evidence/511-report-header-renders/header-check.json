@@ -1,0 +1,194 @@
+[
+ {
+  "file": "run-report-diagnose.html",
+  "width": 1024,
+  "scheme": "light",
+  "shot": "run-report-diagnose-1024-light.png",
+  "logoHeight": 40,
+  "problems": []
+ },
+ {
+  "file": "run-report-diagnose.html",
+  "width": 1024,
+  "scheme": "dark",
+  "shot": "run-report-diagnose-1024-dark.png",
+  "logoHeight": 40,
+  "problems": []
+ },
+ {
+  "file": "run-report-diagnose.html",
+  "width": 1280,
+  "scheme": "light",
+  "shot": "run-report-diagnose-1280-light.png",
+  "logoHeight": 40,
+  "problems": []
+ },
+ {
+  "file": "run-report-diagnose.html",
+  "width": 1280,
+  "scheme": "dark",
+  "shot": "run-report-diagnose-1280-dark.png",
+  "logoHeight": 40,
+  "problems": []
+ },
+ {
+  "file": "run-report-diagnose.html",
+  "width": 1440,
+  "scheme": "light",
+  "shot": "run-report-diagnose-1440-light.png",
+  "logoHeight": 40,
+  "problems": []
+ },
+ {
+  "file": "run-report-diagnose.html",
+  "width": 1440,
+  "scheme": "dark",
+  "shot": "run-report-diagnose-1440-dark.png",
+  "logoHeight": 40,
+  "problems": []
+ },
+ {
+  "file": "run-report-inventory.html",
+  "width": 1024,
+  "scheme": "light",
+  "shot": "run-report-inventory-1024-light.png",
+  "logoHeight": 40,
+  "problems": []
+ },
+ {
+  "file": "run-report-inventory.html",
+  "width": 1024,
+  "scheme": "dark",
+  "shot": "run-report-inventory-1024-dark.png",
+  "logoHeight": 40,
+  "problems": []
+ },
+ {
+  "file": "run-report-inventory.html",
+  "width": 1280,
+  "scheme": "light",
+  "shot": "run-report-inventory-1280-light.png",
+  "logoHeight": 40,
+  "problems": []
+ },
+ {
+  "file": "run-report-inventory.html",
+  "width": 1280,
+  "scheme": "dark",
+  "shot": "run-report-inventory-1280-dark.png",
+  "logoHeight": 40,
+  "problems": []
+ },
+ {
+  "file": "run-report-inventory.html",
+  "width": 1440,
+  "scheme": "light",
+  "shot": "run-report-inventory-1440-light.png",
+  "logoHeight": 40,
+  "problems": []
+ },
+ {
+  "file": "run-report-inventory.html",
+  "width": 1440,
+  "scheme": "dark",
+  "shot": "run-report-inventory-1440-dark.png",
+  "logoHeight": 40,
+  "problems": []
+ },
+ {
+  "file": "assessment.html",
+  "width": 1024,
+  "scheme": "light",
+  "shot": "assessment-1024-light.png",
+  "logoHeight": 40,
+  "problems": []
+ },
+ {
+  "file": "assessment.html",
+  "width": 1024,
+  "scheme": "dark",
+  "shot": "assessment-1024-dark.png",
+  "logoHeight": 40,
+  "problems": []
+ },
+ {
+  "file": "assessment.html",
+  "width": 1280,
+  "scheme": "light",
+  "shot": "assessment-1280-light.png",
+  "logoHeight": 40,
+  "problems": []
+ },
+ {
+  "file": "assessment.html",
+  "width": 1280,
+  "scheme": "dark",
+  "shot": "assessment-1280-dark.png",
+  "logoHeight": 40,
+  "problems": []
+ },
+ {
+  "file": "assessment.html",
+  "width": 1440,
+  "scheme": "light",
+  "shot": "assessment-1440-light.png",
+  "logoHeight": 40,
+  "problems": []
+ },
+ {
+  "file": "assessment.html",
+  "width": 1440,
+  "scheme": "dark",
+  "shot": "assessment-1440-dark.png",
+  "logoHeight": 40,
+  "problems": []
+ },
+ {
+  "file": "inventory-report.html",
+  "width": 1024,
+  "scheme": "light",
+  "shot": "inventory-report-1024-light.png",
+  "logoHeight": 30,
+  "problems": []
+ },
+ {
+  "file": "inventory-report.html",
+  "width": 1024,
+  "scheme": "dark",
+  "shot": "inventory-report-1024-dark.png",
+  "logoHeight": 30,
+  "problems": []
+ },
+ {
+  "file": "inventory-report.html",
+  "width": 1280,
+  "scheme": "light",
+  "shot": "inventory-report-1280-light.png",
+  "logoHeight": 30,
+  "problems": []
+ },
+ {
+  "file": "inventory-report.html",
+  "width": 1280,
+  "scheme": "dark",
+  "shot": "inventory-report-1280-dark.png",
+  "logoHeight": 30,
+  "problems": []
+ },
+ {
+  "file": "inventory-report.html",
+  "width": 1440,
+  "scheme": "light",
+  "shot": "inventory-report-1440-light.png",
+  "logoHeight": 30,
+  "problems": []
+ },
+ {
+  "file": "inventory-report.html",
+  "width": 1440,
+  "scheme": "dark",
+  "shot": "inventory-report-1440-dark.png",
+  "logoHeight": 30,
+  "problems": []
+ }
+]

@@ -5,6 +5,8 @@
 # ABSTRACT_SENTINEL_BASE, when set, is the folder of templates the tool reads (a frozen copy of templates/azure).
 # shellcheck disable=SC1090,SC2086,SC2012  # the state file is written by run_lab.sh; commands are split on purpose
 set -uo pipefail
+# The lab's read-only group: the tool refuses to change it (the name stays out of the shipped module).
+export ABSTRACT_SENTINEL_PROTECTED_GROUPS="${ABSTRACT_SENTINEL_PROTECTED_GROUPS:-abstract-sentinel-solution-lab}"
 ENGINE="$1"; NAME="$2"; shift 2
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../../../.." && pwd)"
 . "$HERE/state-$ENGINE.env"

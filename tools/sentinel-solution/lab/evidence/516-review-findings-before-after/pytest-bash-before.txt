@@ -1,0 +1,10 @@
+=================================== FAILURES ===================================
+FAILED tools/sentinel-solution/test_cli.py::test_plain_http_reaches_this_machine_only_in_both_scripts[http://localhost:80@evil.example/x]
+FAILED tools/sentinel-solution/test_cli.py::test_plain_http_reaches_this_machine_only_in_both_scripts[http://127.0.0.1:80@evil.example/x]
+FAILED tools/sentinel-solution/test_cli.py::test_plain_http_reaches_this_machine_only_in_both_scripts[http://localhost.evil.example/x]
+FAILED tools/sentinel-solution/test_cli.py::test_plain_http_reaches_this_machine_only_in_both_scripts[http://example.com/x]
+FAILED tools/sentinel-solution/test_cli.py::test_plain_http_reaches_this_machine_only_in_both_scripts[http://localhost:80 x]
+FAILED tools/sentinel-solution/test_cli.py::test_a_local_test_server_is_still_accepted[http://127.0.0.1:8765/t]
+FAILED tools/sentinel-solution/test_cli.py::test_a_local_test_server_is_still_accepted[http://localhost/t]
+FAILED tools/sentinel-solution/test_cli.py::test_a_local_test_server_is_still_accepted[http://localhost]
+8 failed, 27 deselected in 12.03s

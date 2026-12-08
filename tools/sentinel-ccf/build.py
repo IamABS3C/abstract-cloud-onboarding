@@ -392,6 +392,10 @@ if __name__ == "__main__":
     pull["variables"]["_solutionName"] = api.SOLUTION_NAME
     pull["resources"][-1]["properties"]["displayName"] = api.SOLUTION_NAME
     pull["resources"][-1]["properties"]["source"]["name"] = api.SOLUTION_NAME
+    # Round 7 (Round 6's measured finding): ARM stores a contentTemplate's mainTemplate as data and never deploys it, so
+    # an item install had the connector page with no DCR and no tables. Deploy them at the top level too, the DCR after
+    # every table; the mainTemplate copies stay for a Content hub install.
+    pull["resources"][1:1] = api.deployable(pull["resources"])
     out = HERE / "pull"
     out.mkdir(exist_ok=True)
     (out / "mainTemplate.json").write_text(json.dumps(_brand(pull), indent=2) + "\n")

@@ -26,6 +26,11 @@ WT = json.loads((OUT / "walkthrough.json").read_text())
 TEXT = page.visible_text(PAGE)
 
 
+
+def _seen(x, quote=True):
+    """Text as the page shows it: escaped, then the house wording (page.customer_words) applied, as the build does."""
+    return page._words(html.escape(x, quote=quote))
+
 def test_the_page_is_a_fresh_build_of_the_model():
     ctx = page.Ctx(WT)
     assert page.final(ctx) == PAGE, "run: python -m tools.sentinel_walkthrough.page"
@@ -271,8 +276,9 @@ def test_headlines_name_their_section():
     assert re.search(r'<h2>Abstract Security for <span class="bar">Microsoft Sentinel</span></h2>', PAGE)
     assert 'Choose how you <span class="bar">set it up</span>' in PAGE
     assert 'Check it <span class="bar">worked</span>' in PAGE and '<span class="sh">Reference</span>' in PAGE
-    assert PAGE.count(html.escape(T.WHAT)) == 1                        # the one sentence under the title is not repeated
-    assert PAGE.count("<h2") == 2                                       # the title, then Check it worked
+    assert PAGE.count(_seen(T.WHAT)) == 1                        # the one sentence under the title is not repeated
+    shown = re.sub(r"<script\b.*?</script>|<dialog id=\"pbpanel\".*?</dialog>", "", PAGE, flags=re.S)
+    assert shown.count("<h2") == 2                                      # the title, then Check it worked (not the Export PDF panel)
     n = len(page.flow_ids(WT, page.page_default(WT)))                   # Check it worked is the last numbered step
     assert f'<span class="fnum" id="checknum" aria-hidden="true">{n + 1}</span>' in PAGE and f'<b id="railcheck">{n + 1}</b>' in PAGE
 
@@ -413,7 +419,8 @@ def test_every_link_is_relative_or_on_an_allowed_public_host():
     css_page = re.sub(r"<pre>.*?</pre>", "", PAGE, flags=re.S)   # parse_url( in a query is KQL, not a CSS url()
     refs = re.findall(r'(?:href|src)="([^"]+)"', PAGE) + re.findall(r"url\(([^)]+)\)", css_page)
     assert len(refs) > 500
-    mirror = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/"
+    from tools.templates import homes
+    mirror = f"{homes.RAW_HOST}/{homes.DESTINATIONS}/{homes.BRANCH}/"   # the solution's public home (homes.json)
     for r in refs:
         r = html.unescape(r)
         if r.startswith("#"):
@@ -551,7 +558,11 @@ def test_a_link_can_open_a_method_and_old_anchors_still_land():
     js = (REPO / "tools/sentinel_walkthrough/page.js").read_text()
     assert "replaceState" in js and "byHash[h]" in js
     data = json.loads(re.search(r'<script type="application/json" id="wt-data">(.*?)</script>', PAGE, re.S).group(1))
-    assert data["cards"] == {x[0]: x[1] for x in T.CARDS} and data["old"] == {}
+    assert data["cards"] == {x[0]: x[1] for x in T.CARDS}
+    # 2026-12-05 guides v2: the methods that lost their cards open the card that replaced them, by saved choice and by link
+    assert data["old"] == T.OLD_METHODS and set(data["old"].values()) <= set(data["cards"])
+    assert data["oldHash"] == T.OLD_HASHES and set(data["oldHash"].values()) <= set(data["cards"])
+    assert "D.oldHash" in js
     for old, new in data["moved"].items():
         assert f'id="{new}"' in PAGE, (old, new)
         assert f'id="{old}"' not in PAGE, old
@@ -596,6 +607,9 @@ PS_REMOVED = {   # pieces of PowerShell sentences, rows and Done whens split off
     "The read-only Sentinel inventory kit's script, which the by-hand discovery step runs as you.",
 }
 REWORDED = {   # old fragment -> the new one: only the pointer changed
+    # round 4: the manual-guide picture was retaken on a lab whose rules were turned on
+    "Analytics: the six Abstract rules, installed and Disabled.":
+        "Analytics: the six Abstract rules, installed.",
     # round 4: running a playbook by hand also needs the role (Sentinel refused runPlaybook without it, lab evidence 241)
     "Only when the playbook automation rules are installed. Grant it about ten minutes before the deployment.":
         "When the playbook automation rules are installed, and to run a playbook on an incident by hand (without it Sentinel answers 'Missing required permissions for Microsoft Sentinel on the playbook resource'). Grant it about ten minutes before the deployment.",
@@ -634,7 +648,7 @@ RENAMES = [
     ("the two workbooks", "the workbook"), ("the tag automation rule", "the label automation rule"), ("The tag automation rule", "The label automation rule"),
     ("ISC Bind: the template, when you choose it; Sophos XG Firewall, Veeam App: you, from Content hub", "The template, when you choose it"),
     ("Also install each selected vendor's Microsoft solution from Content hub", "Also install each selected vendor's Microsoft solutions from Content hub"),
-    ("workbooks, with 4 hunting queries", "workbook with 8 tabs, and 4 hunting queries"),
+    ("workbooks, with 4 hunting queries", "workbooks, linked to each other, and 4 hunting queries"),
     ("Vendors with no recorded Content hub solution (AWS VPC Flow Logs; Sophos XG and Veeam of the Syslog appliances; the three ASIM routes) are listed in the output contentHubSkippedLanes.",
      "Vendors with a solution that is not in the Content hub catalog (AWS VPC Flow Logs) and the three ASIM routes are listed in the output contentHubSkippedLanes; their other solutions still install."),
     ("The deployment installs, from Content hub, the Microsoft solution of every vendor you selected, after the tables exist: its connector page, analytics rule templates, hunting queries, workbooks and parsers. It creates no Data Collection Rule, table or polling connector, so Abstract stays the one path for that data.",
@@ -672,6 +686,22 @@ ROUND3_REWORDED = {   # 2026-12-04 round 3: replaced on purpose (one run on a ne
     "with the list of your vendor table routes, for example",
     "workbooks, with 4 hunting queries",
 }
+ROUND6_FALLBACK = {   # 2026-12-05 round 6: the Store each event once checkbox became the Fallback table choice (whenNeeded)
+    "(keep events a vendor table or ASim table stores out of AbstractEventLogs_CL)",
+}
+ROUND5_FOUR_WORKBOOKS = {   # 2026-12-05 round 5: the one tabbed workbook became four linked workbooks, each with its own file and fixed name
+    ": Abstract Security for Microsoft Sentinel",
+    ":paste the filled file, then",
+    "A Sentinel workbook that charts what Abstract sends: volume by source, severity and findings.",
+    "Display name, category and version of the Abstract workbook.",
+    "My workbooks lists the workbook and it opens on your workspace.",
+    "The Abstract workbook",
+    "The display name to save the workbook as.",
+    "The workbook Abstract Security for Microsoft Sentinel (serialized data). Holds __WORKSPACE_RESOURCE_ID__, which the guide's fill helper replaces.",
+    'WS_ID=$(az monitor log-analytics workspace show -g "$RG" -n "$WS" --query id -o tsv) az monitor app-insights workbook create -g "$RG" -n "$(uuidgen | tr A-Z a-z)" -l "$LOCATION" --kind shared --category sentinel \\ --display-name "Abstract Security for Microsoft Sentinel" --version 1.0 --source-id "$WS_ID" \\ --serialized-data @"$(fill workbook-abstract.json)" -o none',
+    "workbook-abstract.json",
+    "workbook-abstract.meta.json",
+}
 
 
 def test_everything_the_chapters_and_quick_start_said_is_still_on_the_page():
@@ -695,8 +725,12 @@ def test_everything_the_chapters_and_quick_start_said_is_still_on_the_page():
     # characters; the page quotes both, so their old long sentences are gone and their facts are in the shorter text,
     # an option's description or a line beside the control. Listed, not waived: a new loss still fails.
     audit = set(json.loads((REPO / "tools/templates/tests/fixtures/sentinel_playbook_text_audit_2026_12_03.json").read_text())["fragments"])
+    # 2026-12-05 guides v2: four method cards; the folded-away methods' own text is listed in this fixture.
+    audit |= set(json.loads((REPO / "tools/templates/tests/fixtures/sentinel_playbook_text_guides_v2.json").read_text())["fragments"])
+    # Round 7 (2026-12-05) rewrote the same tooltips and descriptions as plain sentences; the replaced fragments are listed.
+    audit |= set(json.loads((REPO / "tools/templates/tests/fixtures/sentinel_playbook_text_round7_2026_12_05.json").read_text())["fragments"])
     for f in old:
-        if f in REMOVED or f in PS_REMOVED or f.startswith(REMOVED_PREFIX) or f in audit or f in ROUND3_REWORDED:
+        if f in REMOVED or f in PS_REMOVED or f.startswith(REMOVED_PREFIX) or f in audit or f in ROUND3_REWORDED or f in ROUND5_FOUR_WORKBOOKS or f in ROUND6_FALLBACK:
             continue
         if re.search("discover", f, re.I) or f in DISCOVERY_REMOVED:   # Discovery left the solution and the guides
             continue
@@ -729,28 +763,28 @@ def test_the_quick_start_is_merged_into_the_flow():
     def step(sid):
         return PAGE.split(f'<li class="fstep" id="s-{sid}"', 1)[1].split('<p class="fnav">', 1)[0]
     hero = PAGE.split('class="hero onehero"', 1)[1].split("</section>", 1)[0]
-    assert html.escape(T.WHAT) in hero                                                     # What this does: the sentence under the title
-    assert html.escape(T.WHAT_SHORT) in step("before")                                     # and its flow and diagram, in Before you start
+    assert _seen(T.WHAT) in hero                                                     # What this does: the sentence under the title
+    assert _seen(T.WHAT_SHORT) in step("before")                                     # and its flow and diagram, in Before you start
     before = step("before").split('<details class="more">', 1)[0]
     for party, needs, who in T.NEED:                                                       # What you need: the first numbered step
-        assert html.escape(needs) in before, party
+        assert _seen(needs) in before, party
     assert re.search(r'<li class="fstep" id="s-before"[^>]*><div class="fhead"><span class="fnum" aria-hidden="true">1<', PAGE)
     deploy_more = step("template-deploy").split('<details class="more">', 1)[1]           # What changes: the deploy step, and the Reference
     ref = PAGE.split('id="reference"', 1)[1]
     for x in T.ADDED + T.KEPT:
-        assert html.escape(x) in deploy_more and html.escape(x) in ref, x
+        assert _seen(x) in deploy_more and _seen(x) in ref, x
     for meth, _h, title, line in T.CARDS:                                                  # How to deploy: the cards, each with its best for
-        assert f'<span class="cl">{html.escape(line)}</span>' in PAGE.split('id="chooser"', 1)[1].split('id="options"', 1)[0], meth
+        assert f'<span class="cl">{_seen(line)}</span>' in PAGE.split('id="chooser"', 1)[1].split('id="options"', 1)[0], meth
     route_more = step("abstract-route").split('<details class="more">', 1)[1]              # Routes and Microsoft's way: the Connect Abstract step
     assert ctx_phase("abstract-route") == "Connect Abstract"
-    assert html.escape(T.ONE_PATH) in route_more and "Microsoft's key pages" in route_more
+    assert _seen(T.ONE_PATH) in route_more and "Microsoft's key pages" in route_more
     for _t, u in T.MS_PAGES:
-        assert html.escape(u) in route_more, u
+        assert _seen(u) in route_more, u
     for c in WT["questions"][1]["choices"]:
-        assert f"<span>{html.escape(c['label'])}</span>" in route_more, c["value"]
+        assert f"<span>{_seen(c['label'])}</span>" in route_more, c["value"]
     check = PAGE.split('id="check"', 1)[1].split('id="reference"', 1)[0]                  # Check and keep current, Done when: the last step
     for x in T.KEEP_CURRENT + T.DONE_WHEN:
-        assert html.escape(x) in check, x
+        assert _seen(x) in check, x
 
 
 def ctx_phase(sid):
@@ -775,10 +809,10 @@ def test_every_powershell_block_shown_has_a_proof_entry():
     printed = {html.unescape(x) for x in re.findall(r"<pre><code>(.*?)</code></pre>", re.sub(r'<div class="codewrap kqlref">.*?</pre></div>', "", PAGE, flags=re.S), re.S)}
     ps = [b for b in blocks.code_blocks(WT) if b["kind"] == "powershell"]
     shown = [b for b in ps if b["code"] in printed]
-    assert len(shown) >= 20, len(shown)
+    assert len(shown) >= 12, len(shown)   # four cards since 2026-12-05: the Azure PowerShell tab of Infrastructure as code
     for b in shown:
         rec = proof["blocks"].get(b["key"], {})
         assert rec.get("status") == "passed", b["id"]
-    assert {"template-powershell", "manual-powershell"} <= {c[0] for c in T.CARDS}
+    assert "template-powershell" in page.GROUP["template-cli"] and "menu-powershell" in page.GROUP["menu-cli"]   # tabs, not cards
     assert '<span class="lang">PowerShell</span>' in PAGE
     assert not re.search(r'href="files/Install-AbstractSentinel\.ps1"', PAGE)

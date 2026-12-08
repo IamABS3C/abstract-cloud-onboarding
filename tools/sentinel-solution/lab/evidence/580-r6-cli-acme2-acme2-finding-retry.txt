@@ -1,0 +1,104 @@
+# abstract-sentinel round 6, engine cli, tenant acme2 (k5ZkaL1zrx), 2026-12-06T03:19:58Z
+# resource group abs-r6-cli-acme2-12060229 (scratch), workspace abs-r6-cli-acme2-ws
+
+$ abstract-sentinel deploy --items rule-finding --what-if
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme2-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T031959Z.log
+
+Abstract Security - Finding
+  Identifies Abstract Security findings delivered to ASimAlertEventLogs. One alert per finding, with
+  the finding's own name and severity and AbstractInsightId as a custom detail for the Verdict
+  playbook.
+  Needs: A Log Analytics workspace with Microsoft Sentinel in this resource group.
+  Template _pieces/azure-destination-sentinel-solution/rule-finding/azuredeploy.json (sha256
+  29c54f73a0ae...), deployment abstract-piece-rule-finding, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     2
+  Ignore     18
+    Create  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/alertRules/39247486-937c-5d06-bb48-49211a154781
+    Create  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-39247486-937c-5d06-bb48-49211a154781
+  CHECK  Preview (--what-if): nothing changed.
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T031959Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T031959Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "deploy",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T03:20:23.4974620Z",
+   "section": "content",
+   "item": "rule-finding",
+   "action": "install",
+   "result": "preview",
+   "detail": "Create 2, Ignore 18"
+  }
+ ],
+ "created": [],
+ "removed": []
+}
+
+$ abstract-sentinel deploy --items rule-finding --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme2-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T032025Z.log
+
+Abstract Security - Finding
+  Identifies Abstract Security findings delivered to ASimAlertEventLogs. One alert per finding, with
+  the finding's own name and severity and AbstractInsightId as a custom detail for the Verdict
+  playbook.
+  Needs: A Log Analytics workspace with Microsoft Sentinel in this resource group.
+  Template _pieces/azure-destination-sentinel-solution/rule-finding/azuredeploy.json (sha256
+  29c54f73a0ae...), deployment abstract-piece-rule-finding, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     2
+  Ignore     18
+    Create  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/alertRules/39247486-937c-5d06-bb48-49211a154781
+    Create  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-39247486-937c-5d06-bb48-49211a154781
+
+About to change: install Abstract Security - Finding in abs-r6-cli-acme2-12060229
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  Deploying abstract-piece-rule-finding: Failed, 1 of 1 resources done
+  Correlation id 747377cd-dbe4-40ae-9d04-363bbb66b332 (Azure support finds the deployment by it).
+  ERROR  The deployment failed after 7 s: {"code":"DeploymentFailed","target":"/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Resources/deployments/abstract-piece-rule-finding","message":"At least one resource deployment operation failed. Please list deployment operations for details. Please see https://aka.ms/arm-deployment-operations for usage details. Correlation ID: 747377cd-dbe4-40ae-9d04-363bbb66b332","details":[{"code":"Conflict","message":"The rule with id '39247486-937c-5d06-bb48-49211a154781' was recently deleted. You need to allow some time before re-using the same id. Please try again later."}]}
+  In the portal: abs-r6-cli-acme2-12060229, Deployments, abstract-piece-rule-finding. Fix what it
+  names and run update.
+  CHECK  Stopped after rule-finding.
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T032025Z.html
+# exit code 1
+# run record abstract-sentinel-20261206T032025Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "deploy",
+ "exitCode": 1,
+ "steps": [
+  {
+   "time": "2026-12-06T03:20:54.9466440Z",
+   "section": "content",
+   "item": "rule-finding",
+   "action": "install",
+   "result": "failed",
+   "detail": "{\"code\":\"DeploymentFailed\",\"target\":\"/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Resources/deployments/abstract-piece-rule-finding\",\"message\":\"At least one resource deployment operation failed. Please list deployment operations for details. Please see https://aka.ms/arm-deployment-operations for usage details. Correlation ID: 747377cd-dbe4-40ae-9d04-363bbb66b332\",\"details\":[{\"code\":\"Conflict\",\"message\":\"The rule with id '39247486-937c-5d06-bb48-49211a154781' was recently deleted. You need to allow some time before re-using the same id. Please try again later.\"}]}"
+  }
+ ],
+ "created": [],
+ "removed": []
+}

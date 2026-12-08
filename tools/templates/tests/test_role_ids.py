@@ -31,6 +31,7 @@ ROLE_IDS = {
     "2a2b9908-6ea1-4ae2-8e65-a410df84e7d1": "Storage Blob Data Reader",
     "b7e6dc6d-f1e8-4753-8033-0f276bb0955b": "Storage Blob Data Owner",
     "056cd41c-7e88-42e1-933e-88ba6a50c9c3": "SQL Security Manager",
+    "f4c81013-99ee-4d62-a7ee-b3f1f648599a": "Microsoft Sentinel Automation Contributor",
 }
 
 # GUIDs that are not role definitions. Named so a new one has to be classified, not waved through.

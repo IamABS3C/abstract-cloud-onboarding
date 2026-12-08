@@ -1,0 +1,429 @@
+{
+ "what": "Round 7 re-run matrix before (round 5 template, 550 and 570) and after (round 7 template with a real ACME key, 560, 580, 585, 565). Classes come from lab/r7/rerun_matrix.py problems(). 'Microsoft package duplicates' in the before rows are Microsoft's DataConnector and ResourcesDataConnector of one package, not ours (harness fixed after the before run).",
+ "before": [
+  {
+   "evidence": "550-a0-identity.json",
+   "what": "",
+   "state": null,
+   "template_commit": null,
+   "problems": {}
+  },
+  {
+   "evidence": "550-a1-main.json",
+   "what": "origin/main released template, fresh group",
+   "state": "Failed",
+   "template_commit": "6ef9860",
+   "problems": {
+    "duplicate": 4,
+    "connection-not-connected": 3,
+    "resources-removed": 1
+   }
+  },
+  {
+   "evidence": "550-a2-upgrade-r5.json",
+   "what": "round 5 template over main, same inputs (upgrade)",
+   "state": "Failed",
+   "template_commit": "d8423ba",
+   "problems": {
+    "duplicate": 5,
+    "connection-not-connected": 3,
+    "resources-added": 1
+   }
+  },
+  {
+   "evidence": "550-a3-admin-edits.json",
+   "what": "admin enables a rule, lowers its severity, turns on the label automation rule",
+   "state": null,
+   "template_commit": null,
+   "problems": {
+    "duplicate": 5,
+    "setting-changed": 1,
+    "connection-not-connected": 3
+   }
+  },
+  {
+   "evidence": "550-a3b-hand-grant.json",
+   "what": "admin grants the app Monitoring Metrics Publisher on the rule by hand",
+   "state": null,
+   "template_commit": null,
+   "problems": {
+    "duplicate": 5,
+    "connection-not-connected": 3
+   }
+  },
+  {
+   "evidence": "550-a4-rerun-same.json",
+   "what": "round 5 again, identical inputs",
+   "state": "Failed",
+   "template_commit": "d8423ba",
+   "problems": {
+    "duplicate": 5,
+    "setting-changed": 1,
+    "connection-not-connected": 3
+   }
+  },
+  {
+   "evidence": "550-a5-changed.json",
+   "what": "items removed, items added, settings changed",
+   "state": "Failed",
+   "template_commit": "d8423ba",
+   "problems": {
+    "duplicate": 5,
+    "table-changed": 22,
+    "connection-not-connected": 3,
+    "orphan-after-deselect": 6
+   }
+  },
+  {
+   "evidence": "550-a6-readd.json",
+   "what": "back to the first selections",
+   "state": "Failed",
+   "template_commit": "d8423ba",
+   "problems": {
+    "duplicate": 5,
+    "table-changed": 22,
+    "connection-not-connected": 3
+   }
+  },
+  {
+   "evidence": "550-a7-vault-deleted.json",
+   "what": "the API key vault is deleted (soft-delete keeps its name)",
+   "state": null,
+   "template_commit": null,
+   "problems": {
+    "duplicate": 5,
+    "connection-not-connected": 3,
+    "soft-deleted-key-vault": 1,
+    "resources-removed": 1
+   }
+  },
+  {
+   "evidence": "550-a8-after-vault-delete.json",
+   "what": "rerun after the vault was deleted",
+   "state": "Failed",
+   "template_commit": "d8423ba",
+   "problems": {
+    "duplicate": 5,
+    "connection-not-connected": 3,
+    "resources-added": 1
+   }
+  },
+  {
+   "evidence": "570-b0-identity.json",
+   "what": "",
+   "state": null,
+   "template_commit": null,
+   "problems": {}
+  },
+  {
+   "evidence": "570-b1-dataplane-only.json",
+   "what": "round 5 Azure resources only",
+   "state": "Succeeded",
+   "template_commit": "0b06604",
+   "problems": {
+    "resources-added": 1
+   }
+  },
+  {
+   "evidence": "570-b10-piece-workbook-over-universal.json",
+   "what": "piece workbooks over the universal ones",
+   "state": "Succeeded",
+   "template_commit": "d8423ba",
+   "problems": {
+    "duplicate": 5,
+    "connection-not-connected": 3
+   }
+  },
+  {
+   "evidence": "570-b11-piece-playbook-over-universal.json",
+   "what": "piece Verdict playbook over the universal one",
+   "state": "Succeeded",
+   "template_commit": "d8423ba",
+   "problems": {
+    "duplicate": 5,
+    "connection-not-connected": 3,
+    "playbook-parameters-changed": 1
+   }
+  },
+  {
+   "evidence": "570-b2-piece-parser.json",
+   "what": "piece: parser",
+   "state": "Succeeded",
+   "template_commit": "d8423ba",
+   "problems": {}
+  },
+  {
+   "evidence": "570-b3-piece-rule-finding.json",
+   "what": "piece: Finding rule",
+   "state": "Succeeded",
+   "template_commit": "d8423ba",
+   "problems": {}
+  },
+  {
+   "evidence": "570-b4-piece-workbook.json",
+   "what": "piece: workbooks",
+   "state": "Succeeded",
+   "template_commit": "d8423ba",
+   "problems": {
+    "resources-added": 1
+   }
+  },
+  {
+   "evidence": "570-b5-piece-playbook-verdict.json",
+   "what": "piece: Verdict playbook",
+   "state": "Succeeded",
+   "template_commit": "d8423ba",
+   "problems": {
+    "connection-not-connected": 1,
+    "resources-added": 1
+   }
+  },
+  {
+   "evidence": "570-b6-piece-hunt.json",
+   "what": "piece: hunting query",
+   "state": "Succeeded",
+   "template_commit": "d8423ba",
+   "problems": {
+    "connection-not-connected": 1
+   }
+  },
+  {
+   "evidence": "570-b7-piece-vendor-okta.json",
+   "what": "piece: Okta vendor rule",
+   "state": "Succeeded",
+   "template_commit": "d8423ba",
+   "problems": {
+    "connection-not-connected": 1,
+    "resources-added": 1
+   }
+  },
+  {
+   "evidence": "570-b8-universal-over-pieces.json",
+   "what": "universal (everything) over the pieces",
+   "state": "Failed",
+   "template_commit": "d8423ba",
+   "problems": {
+    "duplicate": 5,
+    "setting-changed": 1,
+    "connection-not-connected": 3,
+    "playbook-parameters-changed": 1,
+    "resources-added": 1,
+    "orphan-after-deselect": 1
+   }
+  },
+  {
+   "evidence": "570-b9-piece-rule-over-universal.json",
+   "what": "piece Finding rule over the universal one",
+   "state": "Succeeded",
+   "template_commit": "d8423ba",
+   "problems": {
+    "duplicate": 5,
+    "setting-changed": 1,
+    "connection-not-connected": 3
+   }
+  }
+ ],
+ "after": [
+  {
+   "evidence": "560-u0-identity.json",
+   "what": "",
+   "state": null,
+   "template_commit": null,
+   "problems": {}
+  },
+  {
+   "evidence": "560-u1-main.json",
+   "what": "origin/main released template, fresh group, real ACME key",
+   "state": "Succeeded",
+   "template_commit": "6ef9860",
+   "problems": {
+    "resources-added": 1
+   }
+  },
+  {
+   "evidence": "560-u2-upgrade-r7.json",
+   "what": "round 7 over main, same inputs plus the Sentinel automation grant and the playbook automation rules",
+   "state": "Succeeded",
+   "template_commit": "92e7581",
+   "problems": {}
+  },
+  {
+   "evidence": "560-u3-rerun-same.json",
+   "what": "round 7 again, identical inputs",
+   "state": "Succeeded",
+   "template_commit": "b7fae92",
+   "problems": {}
+  },
+  {
+   "evidence": "560-u4-admin-edits.json",
+   "what": "admin turns a rule and the label automation rule on",
+   "state": null,
+   "template_commit": null,
+   "problems": {
+    "setting-changed": 2
+   }
+  },
+  {
+   "evidence": "560-u5-rerun-contract.json",
+   "what": "rerun with the values the rerun contract passes (what the form and installer send)",
+   "state": "Succeeded",
+   "template_commit": "b7fae92",
+   "problems": {
+    "setting-changed": 2
+   }
+  },
+  {
+   "evidence": "560-u6-changed.json",
+   "what": "items removed, items added, settings changed, keyVaultMode None keeping the connections",
+   "state": "Succeeded",
+   "template_commit": "b7fae92",
+   "problems": {
+    "setting-changed": 2,
+    "table-changed": 22,
+    "playbook-parameters-changed": 3,
+    "orphan-after-deselect": 7
+   }
+  },
+  {
+   "evidence": "560-u7-readd.json",
+   "what": "back to the first selections",
+   "state": "Succeeded",
+   "template_commit": "b7fae92",
+   "problems": {
+    "playbook-parameters-changed": 3
+   }
+  },
+  {
+   "evidence": "580-p0-identity.json",
+   "what": "",
+   "state": null,
+   "template_commit": null,
+   "problems": {}
+  },
+  {
+   "evidence": "580-p1-dataplane-only.json",
+   "what": "round 7 Azure resources only",
+   "state": "Succeeded",
+   "template_commit": "dcbe143",
+   "problems": {
+    "resources-added": 1
+   }
+  },
+  {
+   "evidence": "580-p2-piece-rule-finding.json",
+   "what": "piece: Finding rule",
+   "state": "Succeeded",
+   "template_commit": "5c392a9",
+   "problems": {}
+  },
+  {
+   "evidence": "580-p3-piece-workbook.json",
+   "what": "piece: workbooks",
+   "state": "Succeeded",
+   "template_commit": "5c392a9+dirty",
+   "problems": {
+    "resources-added": 1
+   }
+  },
+  {
+   "evidence": "580-p4-piece-playbook-verdict.json",
+   "what": "piece: Verdict playbook with the key",
+   "state": "Succeeded",
+   "template_commit": "c6f0073",
+   "problems": {
+    "resources-added": 1
+   }
+  },
+  {
+   "evidence": "580-p5-universal-over-pieces.json",
+   "what": "universal over the pieces",
+   "state": "Succeeded",
+   "template_commit": "92e7581",
+   "problems": {
+    "setting-changed": 1
+   }
+  },
+  {
+   "evidence": "580-p6-piece-rule-over-universal.json",
+   "what": "piece Finding rule over the universal one, with what its form sends for a rule that is on",
+   "state": "Succeeded",
+   "template_commit": "b7fae92",
+   "problems": {}
+  },
+  {
+   "evidence": "580-p7-piece-workbook-over-universal.json",
+   "what": "piece workbooks over the universal ones",
+   "state": "Succeeded",
+   "template_commit": "b7fae92",
+   "problems": {}
+  },
+  {
+   "evidence": "580-p8-piece-playbook-over-universal.json",
+   "what": "piece Verdict playbook over the universal one, with what its form sends (installed values kept)",
+   "state": "Succeeded",
+   "template_commit": "b7fae92",
+   "problems": {}
+  },
+  {
+   "evidence": "585-d1-abstract-destination.json",
+   "what": "the Abstract destinations created through the ACME API, inactive, with a placeholder client secret",
+   "state": "Succeeded",
+   "template_commit": "b7fae92",
+   "problems": {}
+  },
+  {
+   "evidence": "585-d2-abstract-destination-rerun.json",
+   "what": "the same again: the destinations are updated in place, none added",
+   "state": "Succeeded",
+   "template_commit": "b7fae92",
+   "problems": {
+    "deployment-script-ran-again": 1
+   }
+  },
+  {
+   "evidence": "565-u8-final-rerun.json",
+   "what": "final commit over the group the live proofs ran in, the u7 inputs plus what the rerun contract passes (verdictCloseBenign true as set by hand)",
+   "state": "Succeeded",
+   "template_commit": "e9dd540",
+   "problems": {
+    "playbook-parameters-changed": 1
+   }
+  }
+ ],
+ "notes": {
+  "before_failure_cause": "Every Failed before row except a5 is the playbook automation rule refused without Microsoft Sentinel Automation Contributor for Azure Security Insights; inside the content module it also stopped the playbooks' grants and key (connections Error, api_key ConfigurationNeeded).",
+  "a5": "total retention 60 below the workspace retention 120: InvalidParameter (fixed: raised to the workspace retention for a new workspace, refused by the form for an existing one; after u6 Succeeded).",
+  "u2_first_attempt": "Failed on two upgrade defects found here and fixed in 92e7581: saved-search tag values over 256 characters, and alertRuleTemplateName refused on rules an earlier version created.",
+  "u5": "the contract rerun kept the admin's edits (High or Critical on, Label on); enableAutomationRules is one switch for all three automation rules, so Verdict and Tune were turned on with Label.",
+  "u6": "requested changes only; keyVaultSecretUri became empty because this step did not pass the current value as the contract says (the form's Later option and the installer do); the Abstract connections stayed Connected with keepAbstractConnections; orphans are what incremental mode leaves (items.json leftover).",
+  "u8": "final commit e9dd540 over the group after the live proofs: Succeeded; against u7 only verdictCloseBenign differs, which the proof had set to true by hand and the rerun passed as true (pass current).",
+  "postmerge": "575 (m1-m4) ran at f2e5f738 (rewritten d8588df4), after the merge with the latest round 5: universal with the real key, the Verdict piece over it with the vault's secret URI (Key Vault reference) and with the key given directly (plain value), and the universal again: all Succeeded, the Abstract connection Connected throughout; the one change each, keyVaultSecretUri, was asked for."
+ },
+ "commit_map": {
+  "what": "The branch's commit messages were rewritten on 2026-12-05 to drop a trailer; trees are unchanged. Evidence files name the commit hashes from before the rewrite; this maps each to the rewritten commit with the identical tree.",
+  "map": {
+   "86f3a4cd": "2ba1f7e5",
+   "f2e5f738": "d8588df4",
+   "562cb90b": "e6cfcd63",
+   "7f0a73ab": "503b3ee8",
+   "e9dd5409": "ed923699",
+   "b7fae92d": "56900787",
+   "92e75819": "fa17ebb0",
+   "b1127971": "27246168",
+   "bca8cf4a": "017f2414",
+   "8f91415c": "f0366b9f",
+   "c6f00732": "1ca75083",
+   "5c392a9d": "ebd33d08",
+   "dcbe143a": "fb815ec1",
+   "d87fd454": "3a9e38db",
+   "1ce4df17": "521b2fe3",
+   "801778c0": "a1e1acd0",
+   "273286f3": "8e73ead1",
+   "8019cbea": "31347661",
+   "a7f08ffe": "242cc639",
+   "bf560e14": "37d4199c",
+   "fe61734a": "1867b4f5",
+   "d8423ba1": "cc22d390"
+  }
+ }
+}

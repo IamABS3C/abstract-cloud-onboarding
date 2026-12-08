@@ -1,0 +1,167 @@
+FFFFFFFFFF...                                                            [100%]
+=================================== FAILURES ===================================
+_ test_alerts_are_kept_in_a_variable_seeded_from_the_trigger[Abstract-Enrich-Incident] _
+
+name = 'Abstract-Enrich-Incident'
+
+    @pytest.mark.parametrize("name", list(bp.PLAYBOOKS))
+    def test_alerts_are_kept_in_a_variable_seeded_from_the_trigger(name):
+        acts = workflow(name)
+        init = [a for a in acts.values() if a.get("type") == "InitializeVariable"
+                and a["inputs"]["variables"][0]["name"] == "Alerts"]
+>       assert init, f"{name}: no Alerts variable"
+E       AssertionError: Abstract-Enrich-Incident: no Alerts variable
+E       assert []
+
+tools/sentinel-solution/test_alert_fallback_r7.py:62: AssertionError
+_ test_alerts_are_kept_in_a_variable_seeded_from_the_trigger[Abstract-Verdict] _
+
+name = 'Abstract-Verdict'
+
+    @pytest.mark.parametrize("name", list(bp.PLAYBOOKS))
+    def test_alerts_are_kept_in_a_variable_seeded_from_the_trigger(name):
+        acts = workflow(name)
+        init = [a for a in acts.values() if a.get("type") == "InitializeVariable"
+                and a["inputs"]["variables"][0]["name"] == "Alerts"]
+>       assert init, f"{name}: no Alerts variable"
+E       AssertionError: Abstract-Verdict: no Alerts variable
+E       assert []
+
+tools/sentinel-solution/test_alert_fallback_r7.py:62: AssertionError
+_ test_alerts_are_kept_in_a_variable_seeded_from_the_trigger[Abstract-Tune-At-Source] _
+
+name = 'Abstract-Tune-At-Source'
+
+    @pytest.mark.parametrize("name", list(bp.PLAYBOOKS))
+    def test_alerts_are_kept_in_a_variable_seeded_from_the_trigger(name):
+        acts = workflow(name)
+        init = [a for a in acts.values() if a.get("type") == "InitializeVariable"
+                and a["inputs"]["variables"][0]["name"] == "Alerts"]
+>       assert init, f"{name}: no Alerts variable"
+E       AssertionError: Abstract-Tune-At-Source: no Alerts variable
+E       assert []
+
+tools/sentinel-solution/test_alert_fallback_r7.py:62: AssertionError
+_ test_empty_alerts_are_read_again_with_a_delay_and_bounded_tries[Abstract-Enrich-Incident] _
+
+name = 'Abstract-Enrich-Incident'
+
+    @pytest.mark.parametrize("name", list(bp.PLAYBOOKS))
+    def test_empty_alerts_are_read_again_with_a_delay_and_bounded_tries(name):
+        acts = workflow(name)
+        loops = fallback_loops(acts, "alerts")
+>       assert loops, f"{name}: no bounded re-read of the incident's alerts"
+E       AssertionError: Abstract-Enrich-Incident: no bounded re-read of the incident's alerts
+E       assert []
+
+tools/sentinel-solution/test_alert_fallback_r7.py:70: AssertionError
+_ test_empty_alerts_are_read_again_with_a_delay_and_bounded_tries[Abstract-Verdict] _
+
+name = 'Abstract-Verdict'
+
+    @pytest.mark.parametrize("name", list(bp.PLAYBOOKS))
+    def test_empty_alerts_are_read_again_with_a_delay_and_bounded_tries(name):
+        acts = workflow(name)
+        loops = fallback_loops(acts, "alerts")
+>       assert loops, f"{name}: no bounded re-read of the incident's alerts"
+E       AssertionError: Abstract-Verdict: no bounded re-read of the incident's alerts
+E       assert []
+
+tools/sentinel-solution/test_alert_fallback_r7.py:70: AssertionError
+_ test_empty_alerts_are_read_again_with_a_delay_and_bounded_tries[Abstract-Tune-At-Source] _
+
+name = 'Abstract-Tune-At-Source'
+
+    @pytest.mark.parametrize("name", list(bp.PLAYBOOKS))
+    def test_empty_alerts_are_read_again_with_a_delay_and_bounded_tries(name):
+        acts = workflow(name)
+        loops = fallback_loops(acts, "alerts")
+>       assert loops, f"{name}: no bounded re-read of the incident's alerts"
+E       AssertionError: Abstract-Tune-At-Source: no bounded re-read of the incident's alerts
+E       assert []
+
+tools/sentinel-solution/test_alert_fallback_r7.py:70: AssertionError
+_ test_alerts_and_entities_are_read_only_through_the_variables[Abstract-Enrich-Incident] _
+
+name = 'Abstract-Enrich-Incident'
+
+    @pytest.mark.parametrize("name", list(bp.PLAYBOOKS))
+    def test_alerts_and_entities_are_read_only_through_the_variables(name):
+        acts = workflow(name)
+        for p, a in walk(acts):
+            if a.get("type") == "InitializeVariable":
+                continue
+            body = json.dumps({k: v for k, v in a.items() if k not in ("actions", "else")})
+            assert TRIGGER_ALERTS not in body, f"{name}: {'/'.join(p)} reads the trigger's alerts directly"
+>           assert TRIGGER_ENTITIES not in body, f"{name}: {'/'.join(p)} reads the trigger's entities directly"
+E           AssertionError: Abstract-Enrich-Incident: Abstract_key_configured/Filter_IPs reads the trigger's entities directly
+E           assert "triggerBody...edEntities']" not in '{"type": "Q... \':\')))"}}'
+E             
+E             "triggerBody()?['ob...['relatedEntities']" is contained here:
+E             ?           ^
+E               @coalesce(triggerBody()?['object']?['properties']?['relatedEntities'], createArray())", "where": "@and(equals(toLower(coalesce(item()?['kind'], '')), 'ip'), not(empty(coalesce(item()?['properties']?['address'], ''))), not(contains(coalesce(item()?['properties']?['address'], ''), ':')))"}}
+E             ?           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tools/sentinel-solution/test_alert_fallback_r7.py:88: AssertionError
+_ test_alerts_and_entities_are_read_only_through_the_variables[Abstract-Verdict] _
+
+name = 'Abstract-Verdict'
+
+    @pytest.mark.parametrize("name", list(bp.PLAYBOOKS))
+    def test_alerts_and_entities_are_read_only_through_the_variables(name):
+        acts = workflow(name)
+        for p, a in walk(acts):
+            if a.get("type") == "InitializeVariable":
+                continue
+            body = json.dumps({k: v for k, v in a.items() if k not in ("actions", "else")})
+>           assert TRIGGER_ALERTS not in body, f"{name}: {'/'.join(p)} reads the trigger's alerts directly"
+E           AssertionError: Abstract-Verdict: Get_Abstract_insight_id reads the trigger's alerts directly
+E           assert "triggerBody...]?['Alerts']" not in '{"type": "C...ay(\'\')))"}'
+E             
+E             "triggerBody()?['ob...erties']?['Alerts']" is contained here:
+E               (coalesce(triggerBody()?['object']?['properties']?['Alerts'], createArray()))?['properties']?['additionalData']?['Custom Details'], '{}')))?['AbstractInsightId'], createArray('')))"}
+E             ?           ++++++++++++++++++++++++++++++++++++++++++++++++++
+
+tools/sentinel-solution/test_alert_fallback_r7.py:87: AssertionError
+_ test_alerts_and_entities_are_read_only_through_the_variables[Abstract-Tune-At-Source] _
+
+name = 'Abstract-Tune-At-Source'
+
+    @pytest.mark.parametrize("name", list(bp.PLAYBOOKS))
+    def test_alerts_and_entities_are_read_only_through_the_variables(name):
+        acts = workflow(name)
+        for p, a in walk(acts):
+            if a.get("type") == "InitializeVariable":
+                continue
+            body = json.dumps({k: v for k, v in a.items() if k not in ("actions", "else")})
+>           assert TRIGGER_ALERTS not in body, f"{name}: {'/'.join(p)} reads the trigger's alerts directly"
+E           AssertionError: Abstract-Tune-At-Source: Is_false_positive/Get_source_ip reads the trigger's alerts directly
+E           assert "triggerBody...]?['Alerts']" not in '{"type": "C...ay(\'\')))"}'
+E             
+E             "triggerBody()?['ob...erties']?['Alerts']" is contained here:
+E               (coalesce(triggerBody()?['object']?['properties']?['Alerts'], createArray()))?['properties']?['additionalData']?['Custom Details'], '{}')))?['SrcIpAddr'], createArray('')))"}
+E             ?           ++++++++++++++++++++++++++++++++++++++++++++++++++
+
+tools/sentinel-solution/test_alert_fallback_r7.py:87: AssertionError
+________ test_enrich_reads_the_entities_again_when_the_trigger_has_none ________
+
+    def test_enrich_reads_the_entities_again_when_the_trigger_has_none():
+        acts = workflow("Abstract-Enrich-Incident")
+        init = [a for a in acts.values() if a.get("type") == "InitializeVariable"
+                and a["inputs"]["variables"][0]["name"] == "Entities"]
+>       assert init and TRIGGER_ENTITIES in json.dumps(init[0])
+E       assert ([])
+
+tools/sentinel-solution/test_alert_fallback_r7.py:95: AssertionError
+=========================== short test summary info ============================
+FAILED tools/sentinel-solution/test_alert_fallback_r7.py::test_alerts_are_kept_in_a_variable_seeded_from_the_trigger[Abstract-Enrich-Incident]
+FAILED tools/sentinel-solution/test_alert_fallback_r7.py::test_alerts_are_kept_in_a_variable_seeded_from_the_trigger[Abstract-Verdict]
+FAILED tools/sentinel-solution/test_alert_fallback_r7.py::test_alerts_are_kept_in_a_variable_seeded_from_the_trigger[Abstract-Tune-At-Source]
+FAILED tools/sentinel-solution/test_alert_fallback_r7.py::test_empty_alerts_are_read_again_with_a_delay_and_bounded_tries[Abstract-Enrich-Incident]
+FAILED tools/sentinel-solution/test_alert_fallback_r7.py::test_empty_alerts_are_read_again_with_a_delay_and_bounded_tries[Abstract-Verdict]
+FAILED tools/sentinel-solution/test_alert_fallback_r7.py::test_empty_alerts_are_read_again_with_a_delay_and_bounded_tries[Abstract-Tune-At-Source]
+FAILED tools/sentinel-solution/test_alert_fallback_r7.py::test_alerts_and_entities_are_read_only_through_the_variables[Abstract-Enrich-Incident]
+FAILED tools/sentinel-solution/test_alert_fallback_r7.py::test_alerts_and_entities_are_read_only_through_the_variables[Abstract-Verdict]
+FAILED tools/sentinel-solution/test_alert_fallback_r7.py::test_alerts_and_entities_are_read_only_through_the_variables[Abstract-Tune-At-Source]
+FAILED tools/sentinel-solution/test_alert_fallback_r7.py::test_enrich_reads_the_entities_again_when_the_trigger_has_none
+10 failed, 3 passed in 0.04s

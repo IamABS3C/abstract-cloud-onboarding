@@ -1,0 +1,162 @@
+# abstract-sentinel round 6, engine cli, tenant acme2 (k5ZkaL1zrx), 2026-12-06T03:48:11Z
+# resource group abs-r6-cli-acme2-12060229 (scratch), workspace abs-r6-cli-acme2-ws
+
+$ abstract-sentinel abstract install --items abstract-destination --param abstract-destination.destinationName=abs-r6-armdest-piece2 --param abstract-destination.abstractDestinationActive=false --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme2-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T034813Z.log
+
+8. Abstract: install
+
+Abstract destination (Azure Sentinel Destination)
+  Creates the Azure Sentinel Destination in Abstract for one Data Collection Rule, through the
+  Abstract API, with no routes. Run it once for each rule Abstract sends to.
+  Needs: The Data Collection Rule and endpoint, with Monitoring Metrics Publisher on the rule for the
+  app Abstract signs in as (Abstract checks the connection before it saves, so allow the grant time to
+  take effect), the Abstract API key in a Key Vault in this resource group (Azure RBAC), and Owner or
+  User Access Administrator on the resource group.
+  Template _pieces/azure-destination-sentinel-solution/abstract-destination/azuredeploy.json (sha256
+  5d32248e530c...), deployment abstract-piece-abstract-destination, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Create     4
+  Ignore     18
+    Create  Microsoft.KeyVault/vaults/abs6cli81703f/secrets/abstract-api-key/providers/Microsoft.Authorization/roleAssignments/bb15b591-f0b1-5754-a24a-5a49063e62c1
+    Create  Microsoft.KeyVault/vaults/abs6cli81703f/secrets/abstract-sentinel-client-secret/providers/Microsoft.Authorization/roleAssignments/d05e70c4-f68d-5ec8-9a37-bbe43a24b881
+    Create  Microsoft.ManagedIdentity/userAssignedIdentities/abstract-destination-amhbznh75sqys
+    Create  Microsoft.Resources/deploymentScripts/abstract-destination-amhbznh75sqys
+
+About to change: install Abstract destination (Azure Sentinel Destination) in abs-r6-cli-acme2-12060229
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  Deploying abstract-piece-abstract-destination: Running, 2 of 2 resources done
+  Deploying abstract-piece-abstract-destination: Running, 2 of 3 resources done, now
+  Microsoft.Resources/deployments/abstract-sentinel-destination
+  Deploying abstract-piece-abstract-destination: Running, 3 of 3 resources done
+  Deploying abstract-piece-abstract-destination: Succeeded, 3 of 3 resources done
+  Correlation id c3741c96-d3cc-4c35-86a6-626e3c371f80 (Azure support finds the deployment by it).
+  OK     Abstract destination (Azure Sentinel Destination): deployment abstract-piece-abstract-destination succeeded in 116 s
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T034813Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T034813Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "abstract install",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T03:50:33.8264480Z",
+   "section": "abstract",
+   "item": "abstract-destination",
+   "action": "install",
+   "result": "changed",
+   "detail": "template sha256 5d32248e530c58a30fc6fd7119f6926a5363072c7e8d5263786d0b483790dc8d; Create 4, Ignore 18; 116 s"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-06T03:50:33.8209130Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Resources/deployments/abstract-piece-abstract-destination",
+   "name": "abstract-piece-abstract-destination"
+  }
+ ],
+ "removed": []
+}
+
+$ abstract-sentinel KEY:abstract remove --items abstract-destination --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme2-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T035035Z.log
+
+8. Abstract: remove
+  CHECK  Key Vault would not give this account the secret abstract-api-key (HTTP 403). Reading it needs Key Vault Secrets User on the vault; this tool never grants it.
+[33;1mWARNING: 
+        There are currently no extension vaults registered.
+        At least one vault must be registered before SecretManagement can add or retrieve secrets.
+        You can download SecretManagement extension vault modules from PowerShellGallery.
+        https://aka.ms/SecretManagementVaults
+        [0m
+
+Preview: removing Abstract destination (Azure Sentinel Destination)
+  Delete  Microsoft.Resources/deploymentScripts/abstract-destination-amhbznh75sqys
+  Delete  Microsoft.KeyVault/vaults/abs6cli81703f/secrets/abstract-api-key/providers/Microsoft.Authorization/roleAssignments/bb15b591-f0b1-5754-a24a-5a49063e62c1
+  Delete  Microsoft.KeyVault/vaults/abs6cli81703f/secrets/abstract-sentinel-client-secret/providers/Microsoft.Authorization/roleAssignments/d05e70c4-f68d-5ec8-9a37-bbe43a24b881
+  Delete  Microsoft.ManagedIdentity/userAssignedIdentities/abstract-destination-amhbznh75sqys
+  Delete  the deployment record abstract-piece-abstract-destination (the history entry, not a resource)
+  Delete  Abstract destination 'abs-r6-armdest-piece2' (n97SuyOZMl0P8GV9JLYBc), which this deployment created
+  CHECK  Any change made to these items in Azure (an edited query, tuning, a renamed workbook) is lost with them.
+
+About to change: delete 4 resource(s) of Abstract destination (Azure Sentinel Destination)
+  OK     Removed Abstract destination (Azure Sentinel Destination): 4 resource(s)
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T035035Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T035035Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "abstract remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T03:51:06.5044990Z",
+   "section": "abstract",
+   "item": "abstract-destination",
+   "action": "remove",
+   "result": "changed",
+   "detail": "4 of 4 deleted"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-06T03:50:49.4161300Z",
+   "where": "azure",
+   "kind": "Microsoft.Resources/deploymentScripts",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Resources/deploymentScripts/abstract-destination-amhbznh75sqys"
+  },
+  {
+   "time": "2026-12-06T03:50:52.0306380Z",
+   "where": "azure",
+   "kind": "Microsoft.Authorization/roleAssignments",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.KeyVault/vaults/abs6cli81703f/secrets/abstract-api-key/providers/Microsoft.Authorization/roleAssignments/bb15b591-f0b1-5754-a24a-5a49063e62c1"
+  },
+  {
+   "time": "2026-12-06T03:50:53.4931760Z",
+   "where": "azure",
+   "kind": "Microsoft.Authorization/roleAssignments",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.KeyVault/vaults/abs6cli81703f/secrets/abstract-sentinel-client-secret/providers/Microsoft.Authorization/roleAssignments/d05e70c4-f68d-5ec8-9a37-bbe43a24b881"
+  },
+  {
+   "time": "2026-12-06T03:50:58.7339130Z",
+   "where": "azure",
+   "kind": "Microsoft.ManagedIdentity/userAssignedIdentities",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-destination-amhbznh75sqys"
+  },
+  {
+   "time": "2026-12-06T03:51:00.3004040Z",
+   "where": "abstract",
+   "kind": "abstractDestination",
+   "id": "n97SuyOZMl0P8GV9JLYBc"
+  },
+  {
+   "time": "2026-12-06T03:51:06.4963870Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-piece-abstract-destination"
+  }
+ ]
+}

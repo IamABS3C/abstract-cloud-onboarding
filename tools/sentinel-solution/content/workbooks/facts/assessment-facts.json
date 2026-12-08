@@ -14,8 +14,8 @@
    "roles": [
     "Data pipeline"
    ],
-   "shipped_text": "Any source, built for you. Abstract collects from any source that can grant access or ship logs. When a source is new, Abstract builds the integration, the parser and the content (pipeline rules, analytics rules, reports) with a rapid turnaround, and customers can build their own custom integrations, models and parsers. A source does not need a Content hub solution or a Sentinel data connector, and the customer does not maintain custom tables, parsers and queries for it.",
-   "source": "Abstract positioning, Matt Herbert, 2026-12-05, item 1 ('rapid turnaround' is his word; no turnaround time is stated because none is sourced)."
+   "shipped_text": "Abstract collects from any source that can grant access or ship logs. For a new source, Abstract builds the integration, parser and content on request, and customers can also build their own integrations, parsers and models (Integration Builder, custom parsers, custom models).",
+   "source": "Abstract positioning, Matt Herbert, 2026-12-05, as ruled by Matt Herbert on 2026-12-05 after the internal research in tools/sentinel-ccf/API-RESEARCH-2.md §6. No price, turnaround, 'included' or 'no-cost' is stated: the Notion 'Service Catalog: Standard vs Premier vs PS' lists 'Build a net-new custom integration' under a PS SOW, and the Notion 'Integration Request Process' gives lead time as internal guidance only. Customer-built: docs.abstractsecurity.app 'Upload an Integration' (Integration Builder), 'How to build a parser/mapper', 'Upgrade Integration' (Keep custom parser), and the Models API guide ('You can also build custom Models')."
   },
   {
    "id": "pos-co-managed-monitoring",
@@ -25,8 +25,8 @@
     "Detections",
     "Data pipeline"
    ],
-   "shipped_text": "Co-managed monitoring and recommendations, included whether Abstract is customer-hosted and co-managed or Abstract SaaS. Abstract monitors platform health and performance; parsing problems, failed integrations (for example expired credentials) and backlogs; misconfigured or problematic rules, filters, functions, parsers, alerts and detections, including ones that raise false positives, and managed rules that are missing; and insights and findings that do not appear to be acknowledged or worked.",
-   "source": "Abstract positioning, Matt Herbert, 2026-12-05, item 2. Model names and the rule 'no response SLA or number' from ~/.claude/skills/abstract-knowledge/references/customer-hosted-co-managed.md §3 and §5 (CORRECTIONS in FACTS.md read first): no response time or SLA is stated."
+   "shipped_text": "Whether Abstract is customer-hosted and co-managed or Abstract SaaS, every customer gets break-fix: when a source stops sending or a parser breaks after a vendor log change. Integration health monitoring is a product feature: a silent source or abnormal volume creates a collection insight. Rule health monitoring shows rules that have stopped triggering (stale rules). With Premier, Abstract also tunes detections.",
+   "source": "Abstract positioning, Matt Herbert, 2026-12-05, as ruled by Matt Herbert on 2026-12-05 after the internal research in tools/sentinel-ccf/API-RESEARCH-2.md §5. Break-fix for every customer and detection tuning with Premier: Notion 'Service Catalog: Standard vs Premier vs PS' (request table: 'Source stopped sending / pipeline broke' and 'Parser broke after a vendor log change' under Standard; 'Tune detections, reduce noise' under Premier). Product features: Notion 'Integration Health Monitoring' (Event Source Silent, Event Volume Below/Above Normal; 'the platform automatically creates an Insight — categorized as collection') and 'Rule Health Monitoring and Stale Rule Visibility'. Removed as service claims (no source): unworked insights, expired credentials, false positives, missing managed rules. No SLA or response time is stated (customer-hosted-co-managed.md §3 and §5)."
   },
   {
    "id": "pos-ai-soc-automation",
@@ -40,13 +40,13 @@
   },
   {
    "id": "pos-federated-search",
-   "status": "made, positioning not yet verified",
+   "status": "made",
    "where": "breadth",
    "roles": [
     "SIEM storage"
    ],
-   "shipped_text": "Federated search across registered sources.",
-   "source": "Abstract positioning, Matt Herbert, 2026-12-05, item 4. Partly checked 2026-12-05: GET /v1/federated/source-registries on the lab tenant answered 200 with 2 registered sources, one 'healthy' (live+documented in the merged spec); POST /v1/federated/search is 'linear-in-development' in the spec, and running a federated search was not tested. Memory project-abstract-api-2026-08-26-refresh notes FederatedQueryCreate."
+   "shipped_text": "Federated search is available as an add-on.",
+   "source": "Abstract positioning, Matt Herbert, 2026-12-05, as ruled by Matt Herbert on 2026-12-05 after the internal research in tools/sentinel-ccf/API-RESEARCH-2.md §3: Linear AE-18944 ('Federated Search is sold as an add-on on top of any base license'). No connector list and no general-availability claim: the Notion release page 'Federated search improvements' says 'POV first'."
   },
   {
    "id": "pos-no-partner-program",
@@ -66,7 +66,7 @@
     "SOC automation"
    ],
    "shipped_text": "Microsoft Copilot Studio agents can use Abstract's MCP server for further triage, analysis and reporting: Copilot Studio connects to existing MCP servers and uses the tools they publish.",
-   "source": "Abstract positioning, Matt Herbert, 2026-12-05, item 6, and https://learn.microsoft.com/microsoft-copilot-studio/agent-extend-action-mcp (ms.date 2026-11-19, retrieved 2026-12-05): 'Use the MCP onboarding wizard to connect your agent to an existing MCP server'; 'Each tool or resource that a connected MCP server publishes is automatically available for use in Copilot Studio.'"
+   "source": "Abstract positioning, Matt Herbert, 2026-12-05, as ruled by Matt Herbert on 2026-12-05 after the internal research in tools/sentinel-ccf/API-RESEARCH-2.md §4: Abstract docs 'Abstract MCP Server', section 'Microsoft Copilot Studio' (https://docs.abstractsecurity.app/docs/getting-started/abstract-mcp-server/: 'You can connect the Abstract MCP Server to a Microsoft Copilot Studio agent by adding it as an MCP tool'), and https://learn.microsoft.com/microsoft-copilot-studio/agent-extend-action-mcp (ms.date 2026-11-19, retrieved 2026-12-05): 'Use the MCP onboarding wizard to connect your agent to an existing MCP server'. Security Copilot stays out (no source)."
   },
   {
    "id": "abstract-detections",
@@ -138,11 +138,11 @@
   },
   {
    "asked": "Federated search as a working search",
-   "why": "Positioning; the source registry is live on the lab tenant, but a federated search was not run and the search endpoint is marked in development in the spec."
+   "why": "Shipped only as 'available as an add-on' (Linear AE-18944). A federated search was not run here, and its release status is 'POV first' (Notion 'Federated search improvements'), so no general-availability or connector claim."
   },
   {
    "asked": "Abstract's MCP server connected to Copilot Studio",
-   "why": "Copilot Studio's MCP support is cited; connecting Abstract's MCP server to a Copilot Studio agent was not tested."
+   "why": "Documented by Abstract (docs 'Abstract MCP Server', Copilot Studio section) and by Microsoft Learn; not tested in this lab."
   },
   {
    "asked": "CMDB lookup integrations",
@@ -175,6 +175,14 @@
   {
    "asked": "Inline detection latency figures",
    "why": "A tenant MTTD read from /v1/insights/dashboard/mttx is a Measured tenant figure, not a product claim, and is shown only as data."
+  },
+  {
+   "asked": "Abstract monitors unworked insights, expired integration credentials, false positives or missing managed rules as a service",
+   "why": "No source treats these as a service Abstract provides (API-RESEARCH-2.md §5); removed by Matt Herbert's ruling of 2026-12-05."
+  },
+  {
+   "asked": "A price or turnaround for an integration Abstract builds",
+   "why": "None is published; the Service Catalog lists a net-new integration as a PS SOW (API-RESEARCH-2.md §6)."
   }
  ],
  "microsoft_facts": [

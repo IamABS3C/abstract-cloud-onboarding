@@ -31,3 +31,29 @@ jobs:
             python -m tools.templates lint
             python -m tools.templates publish --out /tmp/mirror
             python -m tools.templates.check_links /tmp/mirror
+  report-headers:
+    # Every HTML report the installer writes keeps its header and logo whole at 1024, 1280 and 1440 px, light and dark,
+    # and the check fails a report with no logo (tools/sentinel-solution/test_report_header.py). The dev container has no
+    # browser, so this runs on the runner, which has pwsh and Chrome; REQUIRE_BROWSER=1 makes a missing tool a failure.
+    name: report headers (browser)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python -m pip install --quiet -r requirements.txt
+      - name: playwright-core and Pester, pinned
+        run: |
+          npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/pw" playwright-core@1.65.0
+          pwsh -NoProfile -c "Install-Module Pester -RequiredVersion 5.7.1 -Force -Scope CurrentUser -SkipPublisherCheck"
+      - name: report header check
+        env:
+          REQUIRE_BROWSER: "1"
+        run: |
+          export PWC="$RUNNER_TEMP/pw/node_modules/playwright-core"
+          export CHROME="$(command -v google-chrome || command -v chromium)"
+          python -m pytest -q tools/sentinel-solution/test_report_header.py

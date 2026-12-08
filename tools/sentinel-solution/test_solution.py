@@ -58,7 +58,9 @@ def main():
     # 1. grep acceptance
     # The one GitHub URL allowed: the official mark published in a template folder of the public mirror (brand.json
     # hosting), which workbook headers and the forms load because a data URI does not render there.
-    hosted = re.compile(r"https://raw\.githubusercontent\.com/IamABS3C/abstract-cloud-templates/main/templates/azure/[a-z0-9-]+/abstract-logo-(?:white|black)\.svg")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from tools.templates import homes
+    hosted = re.compile(homes.hosted_logo_pattern())
     for f in (MAIN, UI):
         text = f.read_text(encoding="utf-8")
         rest = hosted.sub("", text)
@@ -188,7 +190,7 @@ def main():
     check("createUiDefinition outputs are all template parameters", outputs <= params, f"unknown={sorted(outputs - params)}")
     check("createUiDefinition covers routing, vendor and content switches", must <= outputs, f"missing={sorted(must - outputs)}")
     steps = [s["label"] for s in ui["parameters"]["steps"]]
-    check("createUiDefinition step order", steps == ["Abstract app", "Data collection", "ASIM", "Data lake", "Vendor tables", "Content", "Playbooks"],
+    check("createUiDefinition step order", steps == ["Abstract app", "Data collection", "ASIM", "Data lake", "Vendor tables", "Content", "Playbooks", "What gets installed"],
           f"steps={steps}")
 
     # 6. TCO excluded

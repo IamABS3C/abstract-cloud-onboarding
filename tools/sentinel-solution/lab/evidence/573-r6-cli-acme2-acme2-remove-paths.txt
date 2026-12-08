@@ -1,0 +1,459 @@
+# abstract-sentinel round 6, engine cli, tenant acme2 (k5ZkaL1zrx), 2026-12-06T02:56:16Z
+# resource group abs-r6-cli-acme2-12060229 (scratch), workspace abs-r6-cli-acme2-ws
+
+$ abstract-sentinel content remove --items parser,rule-finding --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme2-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T025617Z.log
+
+6. Content: remove
+
+Preview: removing Abstract Security - Finding
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-39247486-937c-5d06-bb48-49211a154781
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/alertRules/39247486-937c-5d06-bb48-49211a154781
+  Delete  the deployment record abstract-piece-rule-finding (the history entry, not a resource)
+  CHECK  Any change made to these items in Azure (an edited query, tuning, a renamed workbook) is lost with them.
+
+About to change: delete 2 resource(s) of Abstract Security - Finding
+  OK     Removed Abstract Security - Finding: 2 resource(s)
+
+Preview: removing Parser ASim_AbstractEvent
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/Parser-a747a581-030c-585b-b7fe-0d56a851727b
+  Delete  the deployment record abstract-piece-parser (the history entry, not a resource)
+  Keep    Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/savedSearches/ASim_AbstractEvent  (shared, or data)
+  CHECK  Any change made to these items in Azure (an edited query, tuning, a renamed workbook) is lost with them.
+
+About to change: delete 1 resource(s) of Parser ASim_AbstractEvent
+  OK     Removed Parser ASim_AbstractEvent: 1 resource(s)
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T025617Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T025617Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "content remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T02:56:27.7677920Z",
+   "section": "content",
+   "item": "rule-finding",
+   "action": "remove",
+   "result": "changed",
+   "detail": "2 of 2 deleted"
+  },
+  {
+   "time": "2026-12-06T02:56:35.5145850Z",
+   "section": "content",
+   "item": "parser",
+   "action": "remove",
+   "result": "changed",
+   "detail": "1 of 1 deleted"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-06T02:56:21.1344300Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/metadata",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-39247486-937c-5d06-bb48-49211a154781"
+  },
+  {
+   "time": "2026-12-06T02:56:21.6075380Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/alertRules",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/alertRules/39247486-937c-5d06-bb48-49211a154781"
+  },
+  {
+   "time": "2026-12-06T02:56:27.7225770Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-piece-rule-finding"
+  },
+  {
+   "time": "2026-12-06T02:56:29.3137310Z",
+   "where": "azure",
+   "kind": "Microsoft.SecurityInsights/metadata",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/Parser-a747a581-030c-585b-b7fe-0d56a851727b"
+  },
+  {
+   "time": "2026-12-06T02:56:35.5140640Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-piece-parser"
+  }
+ ]
+}
+
+$ abstract-sentinel uninstall --tables --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme2-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T025636Z.log
+
+Preview: uninstall (content stack)
+  Delete  Microsoft.Insights/workbooks/25cd5f87-ef58-52f8-8e97-bb8b1cf3cf98
+  Delete  Microsoft.Insights/workbooks/5bc84364-5d0f-5bb8-ad3b-f147e024971c
+  Delete  Microsoft.Insights/workbooks/79b30367-4fa3-5829-935f-0f3bc574e898
+  Delete  Microsoft.Insights/workbooks/984954fa-8014-5d01-bf65-e67302755a87
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/alertRules/39247486-937c-5d06-bb48-49211a154781
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/alertRules/6126efee-c110-5e32-9653-e66192fc6c77
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/alertRules/7918c399-841e-5466-ade1-8dc5ac08a6c5
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/alertRules/8c0dfe7d-54e5-5356-8616-1709a3724040
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/alertRules/a8979ebf-506b-5961-8d6a-14d6c6d04cbb
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/alertRules/c0543ccb-b53d-5e56-917f-9210def2c413
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/automationRules/d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/contentPackages/abstractsecurity.abstract-sentinel-ccf-api
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/contentPackages/ffb59bbb-ab7c-5964-8c86-22d7b5df331b
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/contentTemplates/abs-r6-cli-acme2-ws-dc-ac4cs5hk563oy1.0.0
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/contentTemplates/abs-r6-cli-acme2-ws-dc-q2mmgnc33vbuq1.0.0
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/contentTemplates/ar-39247486-937c-5d06-bb48-49211a154781
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/contentTemplates/ar-6126efee-c110-5e32-9653-e66192fc6c77
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/contentTemplates/ar-7918c399-841e-5466-ade1-8dc5ac08a6c5
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/contentTemplates/ar-8c0dfe7d-54e5-5356-8616-1709a3724040
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/contentTemplates/ar-a8979ebf-506b-5961-8d6a-14d6c6d04cbb
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/contentTemplates/ar-c0543ccb-b53d-5e56-917f-9210def2c413
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/contentTemplates/dc-a05f654e-4beb-537f-bc76-a086be9a1df8
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/contentTemplates/hq-880d9fb9-9f9a-532c-b9a2-78ebb936f374
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/contentTemplates/hq-b0622120-583b-52dd-ad91-584ac3d09df4
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/contentTemplates/hq-c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/contentTemplates/hq-c787d922-ea2c-587f-9fb4-faa4c898a4fd
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/contentTemplates/lc-02d74bbc-67a2-54b0-96af-3c883a31ceb2
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/contentTemplates/pl-1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/contentTemplates/pl-2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/contentTemplates/pl-3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/contentTemplates/pr-a747a581-030c-585b-b7fe-0d56a851727b
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/contentTemplates/wb-59e94ace-6acd-5732-a851-b59b4736b6f0
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/contentTemplates/wb-8035733e-31c0-5561-b0b0-121fafff0c54
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/contentTemplates/wb-92def374-f80c-5711-8a69-b6f73b6e486e
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/contentTemplates/wb-e6ac7df5-deb4-5021-bcfa-4407638d801c
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/dataConnectorDefinitions/AbstractSecurityApi
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/dataConnectorDefinitions/AbstractSecurityConnector
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-39247486-937c-5d06-bb48-49211a154781
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-6126efee-c110-5e32-9653-e66192fc6c77
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-7918c399-841e-5466-ade1-8dc5ac08a6c5
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-8c0dfe7d-54e5-5356-8616-1709a3724040
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-a8979ebf-506b-5961-8d6a-14d6c6d04cbb
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-c0543ccb-b53d-5e56-917f-9210def2c413
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/AutomationRule-d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/DataConnector-a05f654e-4beb-537f-bc76-a086be9a1df8
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/DataConnector-AbstractSecurityApi
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/HuntingQuery-880d9fb9-9f9a-532c-b9a2-78ebb936f374
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/HuntingQuery-b0622120-583b-52dd-ad91-584ac3d09df4
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/HuntingQuery-c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/HuntingQuery-c787d922-ea2c-587f-9fb4-faa4c898a4fd
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/Parser-a747a581-030c-585b-b7fe-0d56a851727b
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/Workbook-59e94ace-6acd-5732-a851-b59b4736b6f0
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/Workbook-8035733e-31c0-5561-b0b0-121fafff0c54
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/Workbook-92def374-f80c-5711-8a69-b6f73b6e486e
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/providers/Microsoft.SecurityInsights/metadata/Workbook-e6ac7df5-deb4-5021-bcfa-4407638d801c
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/savedSearches/Abstract_DailyValueSummary
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/savedSearches/Abstract_HighRiskIdentities
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/savedSearches/Abstract_RareProduct
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/savedSearches/Abstract_SourcesOnlyInAbstractTable
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/savedSearches/ASim_AbstractEvent
+  Keep    stack abstract-sentinel-data and everything it holds (workspace tables, endpoint, rules); intake remove deletes the endpoint and rules
+  CHECK  Any change made to these items in Azure (an edited query, tuning, a renamed workbook) is lost with them.
+
+About to change: delete the content stack and its resources
+  OK     Stack abstract-sentinel-content-stack removed (deleteResources)
+  CHECK  Table AbstractEventLogs_CL: dropping it deletes every row in it, including rows another connector wrote.
+  Kept AbstractEventLogs_CL (a table is dropped when its name is typed in the menu).
+  CHECK  Table OktaV2_CL: dropping it deletes every row in it, including rows another connector wrote.
+  Kept OktaV2_CL (a table is dropped when its name is typed in the menu).
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T025636Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T025636Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "uninstall",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T02:56:47.1142860Z",
+   "section": "intake",
+   "item": "stacks",
+   "action": "remove",
+   "result": "changed",
+   "detail": "content stack deleted, data stack kept"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-06T02:56:47.0967330Z",
+   "where": "azure",
+   "kind": "deployment-stack",
+   "id": "abstract-sentinel-content-stack"
+  }
+ ]
+}
+
+$ abstract-sentinel intake remove --items intake --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme2-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T025652Z.log
+
+5. Data intake: remove
+
+Preview: removing Data collection (endpoint, rule, tables, routes)
+  Delete  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Authorization/roleAssignments/931dd276-bc66-5d31-b1fb-8c86bcd68179
+  Delete  Microsoft.Insights/dataCollectionRules/abstract-dcr
+  Delete  Microsoft.Insights/dataCollectionEndpoints/abstract-dce
+  Delete  the deployment record abstract-sentinel-intake (the history entry, not a resource)
+  Keep    Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors  (shared, or data)
+  Keep    Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/tables/AbstractEventLogs_CL  (shared, or data)
+  Keep    Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/tables/OktaV2_CL  (shared, or data)
+  CHECK  Any change made to these items in Azure (an edited query, tuning, a renamed workbook) is lost with them.
+
+About to change: delete 3 resource(s) of Data collection (endpoint, rule, tables, routes)
+  ERROR  Could not delete /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Insights/dataCollectionEndpoints/abstract-dce (400)
+  CHECK  Stopped after intake.
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T025652Z.html
+# exit code 1
+# run record abstract-sentinel-20261206T025652Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "intake remove",
+ "exitCode": 1,
+ "steps": [
+  {
+   "time": "2026-12-06T02:57:02.1762980Z",
+   "section": "intake",
+   "item": "intake",
+   "action": "remove",
+   "result": "failed",
+   "detail": "2 of 3 deleted"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-06T02:57:00.1799420Z",
+   "where": "azure",
+   "kind": "Microsoft.Authorization/roleAssignments",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Authorization/roleAssignments/931dd276-bc66-5d31-b1fb-8c86bcd68179"
+  },
+  {
+   "time": "2026-12-06T02:57:01.0232520Z",
+   "where": "azure",
+   "kind": "Microsoft.Insights/dataCollectionRules",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr"
+  },
+  {
+   "time": "2026-12-06T02:57:02.1708370Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-sentinel-intake"
+  }
+ ]
+}
+
+$ abstract-sentinel --action remove --remove rules --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme2-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T025703Z.log
+
+Preview: removing Okta
+  Delete  Microsoft.Insights/dataCollectionRules/abstract-dcr-okta/providers/Microsoft.Authorization/roleAssignments/1b56a98d-742c-544b-9323-534972c77c32
+  Delete  Microsoft.Insights/dataCollectionRules/abstract-dcr-okta
+  Delete  the deployment record abstract-piece-vendor-okta (the history entry, not a resource)
+  Keep    Microsoft.Insights/dataCollectionRules/abstract-dcr-okta/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors  (shared, or data)
+  Keep    Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/tables/OktaV2_CL  (shared, or data)
+  CHECK  Any change made to these items in Azure (an edited query, tuning, a renamed workbook) is lost with them.
+
+About to change: delete 2 resource(s) of Okta
+  OK     Removed Okta: 2 resource(s)
+
+Preview: removing Family rule csl: CEF and other CommonSecurityLog sources
+  Delete  Microsoft.Insights/dataCollectionRules/abstract-dcr-csl/providers/Microsoft.Authorization/roleAssignments/0b934c2b-a8ca-5204-b428-a671325d6dda
+  Delete  Microsoft.Insights/dataCollectionRules/abstract-dcr-csl
+  Delete  the deployment record abstract-piece-family-csl (the history entry, not a resource)
+  Keep    Microsoft.Insights/dataCollectionRules/abstract-dcr-csl/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors  (shared, or data)
+  CHECK  Any change made to these items in Azure (an edited query, tuning, a renamed workbook) is lost with them.
+
+About to change: delete 2 resource(s) of Family rule csl: CEF and other CommonSecurityLog sources
+  OK     Removed Family rule csl: CEF and other CommonSecurityLog sources: 2 resource(s)
+
+Preview: removing Data collection (endpoint, rule, tables, routes)
+  Delete  Microsoft.Insights/dataCollectionEndpoints/abstract-dce
+  Delete  the deployment record abstract-sentinel-intake (the history entry, not a resource)
+  Keep    Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors  (shared, or data)
+  Keep    Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/tables/AbstractEventLogs_CL  (shared, or data)
+  Keep    Microsoft.OperationalInsights/workspaces/abs-r6-cli-acme2-ws/tables/OktaV2_CL  (shared, or data)
+  CHECK  Any change made to these items in Azure (an edited query, tuning, a renamed workbook) is lost with them.
+
+About to change: delete 1 resource(s) of Data collection (endpoint, rule, tables, routes)
+  OK     Removed Data collection (endpoint, rule, tables, routes): 1 resource(s)
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T025703Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T025703Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "remove",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T02:57:17.2333660Z",
+   "section": "intake",
+   "item": "vendor-okta",
+   "action": "remove",
+   "result": "changed",
+   "detail": "2 of 2 deleted"
+  },
+  {
+   "time": "2026-12-06T02:57:27.6276990Z",
+   "section": "intake",
+   "item": "family-csl",
+   "action": "remove",
+   "result": "changed",
+   "detail": "2 of 2 deleted"
+  },
+  {
+   "time": "2026-12-06T02:57:33.5902840Z",
+   "section": "intake",
+   "item": "intake",
+   "action": "remove",
+   "result": "changed",
+   "detail": "1 of 1 deleted"
+  }
+ ],
+ "created": [],
+ "removed": [
+  {
+   "time": "2026-12-06T02:57:09.5749200Z",
+   "where": "azure",
+   "kind": "Microsoft.Authorization/roleAssignments",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr-okta/providers/Microsoft.Authorization/roleAssignments/1b56a98d-742c-544b-9323-534972c77c32"
+  },
+  {
+   "time": "2026-12-06T02:57:10.3793610Z",
+   "where": "azure",
+   "kind": "Microsoft.Insights/dataCollectionRules",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr-okta"
+  },
+  {
+   "time": "2026-12-06T02:57:17.2259290Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-piece-vendor-okta"
+  },
+  {
+   "time": "2026-12-06T02:57:20.5445120Z",
+   "where": "azure",
+   "kind": "Microsoft.Authorization/roleAssignments",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr-csl/providers/Microsoft.Authorization/roleAssignments/0b934c2b-a8ca-5204-b428-a671325d6dda"
+  },
+  {
+   "time": "2026-12-06T02:57:21.5265510Z",
+   "where": "azure",
+   "kind": "Microsoft.Insights/dataCollectionRules",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr-csl"
+  },
+  {
+   "time": "2026-12-06T02:57:27.6272520Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-piece-family-csl"
+  },
+  {
+   "time": "2026-12-06T02:57:33.2056720Z",
+   "where": "azure",
+   "kind": "Microsoft.Insights/dataCollectionEndpoints",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-cli-acme2-12060229/providers/Microsoft.Insights/dataCollectionEndpoints/abstract-dce"
+  },
+  {
+   "time": "2026-12-06T02:57:33.5852300Z",
+   "where": "azure",
+   "kind": "deployment",
+   "id": "abstract-sentinel-intake"
+  }
+ ]
+}
+
+$ abstract-sentinel status --items intake,content,vendor-okta,family-csl
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-cli-acme2-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T025735Z.log
+  OK     intake                             installed         deployed 12/06/2026 02:54:00 (stack abstract-sentinel-data), same template as the catalog
+  OK     content                            installed         deployed 12/06/2026 02:48:34 (stack abstract-sentinel-content-stack), same template as the catalog
+  OK     vendor-okta                        installed         4 resource(s) in a deployment stack
+  OK     family-csl                         installed         3 resource(s) in a deployment stack
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-cli-acme2/abstract-sentinel-20261206T025735Z.html
+# exit code 0
+# run record abstract-sentinel-20261206T025735Z.json:
+{
+ "engine": "Azure CLI",
+ "command": "status",
+ "exitCode": 0,
+ "steps": [
+  {
+   "time": "2026-12-06T02:57:39.4805880Z",
+   "section": "intake",
+   "item": "intake",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/06/2026 02:54:00 (stack abstract-sentinel-data), same template as the catalog"
+  },
+  {
+   "time": "2026-12-06T02:57:41.1059730Z",
+   "section": "content",
+   "item": "content",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: deployed 12/06/2026 02:48:34 (stack abstract-sentinel-content-stack), same template as the catalog"
+  },
+  {
+   "time": "2026-12-06T02:57:42.7396060Z",
+   "section": "intake",
+   "item": "vendor-okta",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 4 resource(s) in a deployment stack"
+  },
+  {
+   "time": "2026-12-06T02:57:43.2217440Z",
+   "section": "intake",
+   "item": "family-csl",
+   "action": "status",
+   "result": "ok",
+   "detail": "installed: 3 resource(s) in a deployment stack"
+  }
+ ],
+ "created": [],
+ "removed": []
+}

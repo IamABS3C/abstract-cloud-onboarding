@@ -1,0 +1,61 @@
+FFF...                                                                   [100%]
+=================================== FAILURES ===================================
+______________ test_dcr_and_tables_deploy_at_the_top_level[piece] ______________
+
+path = PosixPath('/Users/mherbert/Documents/GitHub/aco-round7/templates/azure/_pieces/azure-destination-sentinel-solution/api-connector/azuredeploy.json')
+
+    @pytest.mark.parametrize("path", [PIECE, SOLUTION, PULL], ids=["piece", "solution", "pull-package"])
+    def test_dcr_and_tables_deploy_at_the_top_level(path):
+        doc = json.loads(path.read_text())
+        tpl = doc if path == PULL else nested(doc)
+        tables = top(tpl, "Microsoft.OperationalInsights/workspaces/tables")
+        names = sorted(t["name"] for t in tables)
+>       assert names == sorted(f"[concat(parameters('workspace'), '/{t}')]" for t in TABLES), names
+E       AssertionError: []
+E       assert [] == ["[concat(par...Volume_CL')]"]
+E         
+E         Right contains 4 more items, first extra item: "[concat(parameters('workspace'), '/AbstractInsights_CL')]"
+E         Use -v to get more diff
+
+tools/sentinel-solution/test_api_connector_deploys_r7.py:45: AssertionError
+____________ test_dcr_and_tables_deploy_at_the_top_level[solution] _____________
+
+path = PosixPath('/Users/mherbert/Documents/GitHub/aco-round7/templates/azure/azure-destination-sentinel-solution/azuredeploy.json')
+
+    @pytest.mark.parametrize("path", [PIECE, SOLUTION, PULL], ids=["piece", "solution", "pull-package"])
+    def test_dcr_and_tables_deploy_at_the_top_level(path):
+        doc = json.loads(path.read_text())
+        tpl = doc if path == PULL else nested(doc)
+        tables = top(tpl, "Microsoft.OperationalInsights/workspaces/tables")
+        names = sorted(t["name"] for t in tables)
+>       assert names == sorted(f"[concat(parameters('workspace'), '/{t}')]" for t in TABLES), names
+E       AssertionError: []
+E       assert [] == ["[concat(par...Volume_CL')]"]
+E         
+E         Right contains 4 more items, first extra item: "[concat(parameters('workspace'), '/AbstractInsights_CL')]"
+E         Use -v to get more diff
+
+tools/sentinel-solution/test_api_connector_deploys_r7.py:45: AssertionError
+__________ test_dcr_and_tables_deploy_at_the_top_level[pull-package] ___________
+
+path = PosixPath('/Users/mherbert/Documents/GitHub/aco-round7/tools/sentinel-ccf/pull/mainTemplate.json')
+
+    @pytest.mark.parametrize("path", [PIECE, SOLUTION, PULL], ids=["piece", "solution", "pull-package"])
+    def test_dcr_and_tables_deploy_at_the_top_level(path):
+        doc = json.loads(path.read_text())
+        tpl = doc if path == PULL else nested(doc)
+        tables = top(tpl, "Microsoft.OperationalInsights/workspaces/tables")
+        names = sorted(t["name"] for t in tables)
+>       assert names == sorted(f"[concat(parameters('workspace'), '/{t}')]" for t in TABLES), names
+E       AssertionError: []
+E       assert [] == ["[concat(par...Volume_CL')]"]
+E         
+E         Right contains 4 more items, first extra item: "[concat(parameters('workspace'), '/AbstractInsights_CL')]"
+E         Use -v to get more diff
+
+tools/sentinel-solution/test_api_connector_deploys_r7.py:45: AssertionError
+=========================== short test summary info ============================
+FAILED tools/sentinel-solution/test_api_connector_deploys_r7.py::test_dcr_and_tables_deploy_at_the_top_level[piece]
+FAILED tools/sentinel-solution/test_api_connector_deploys_r7.py::test_dcr_and_tables_deploy_at_the_top_level[solution]
+FAILED tools/sentinel-solution/test_api_connector_deploys_r7.py::test_dcr_and_tables_deploy_at_the_top_level[pull-package]
+3 failed, 3 passed in 0.03s

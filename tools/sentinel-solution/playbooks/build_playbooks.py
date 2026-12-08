@@ -39,6 +39,16 @@ How the playbooks are built:
 """
 import copy
 import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from tools.templates import homes  # noqa: E402  the public homes (tools/templates/homes.json)
+
+
+def _icon_uri():
+    """The custom connector's icon: the lockup published in the solution's folder, in its public home."""
+    return homes.raw_file("templates/azure/azure-destination-sentinel-solution/abstract-logo-black.svg")
 
 # --------------------------------------------------------------------------------------------- constants
 CONNECTOR_NAME = "Abstract-Security-API"
@@ -58,7 +68,7 @@ KNOWN_VERDICTS = MALICIOUS + FALSE_POSITIVE + BENIGN + SUSPICIOUS
 
 def alert_detail(key):
     """The first alert's first value of a custom detail (incidents carry none; alerts do, as a JSON string)."""
-    return ("first(coalesce(json(string(coalesce(first(coalesce(triggerBody()?['object']?['properties']?['Alerts'], createArray()))"
+    return ("first(coalesce(json(string(coalesce(first(coalesce(variables('Alerts'), createArray()))"
             f"?['properties']?['additionalData']?['Custom Details'], '{{}}')))?['{key}'], createArray('')))")
 
 
@@ -117,7 +127,7 @@ SWAGGER_PATHS = {
         {"200": {"description": "Completed", "schema": VERDICT}, "202": {"description": "Still running", "schema": VERDICT_TASK},
          "404": {"description": "Unknown task"}})},
     "/v2/rule-tuning-filters/": {"get": _op(
-        "ListTuningFilters", "List tuning filters", "Returns the tenant's tuning filters, newest first. Tune at Source reads "
+        "ListTuningFilters", "List tuning filters", "Returns the tenant's tuning filters, newest at the top. Tune at Source reads "
         "it to reuse a filter it made before instead of creating a duplicate.",
         [{"name": "page_number", "in": "query", "required": False, "type": "integer", "default": 1},
          {"name": "page_size", "in": "query", "required": False, "type": "integer", "default": 1000}],
@@ -125,8 +135,8 @@ SWAGGER_PATHS = {
             "nanoid": {"type": "string"}, "title": {"type": "string"}, "tuning_filter_combination": {"type": "object"},
             "applied_rule_count": {"type": "integer"}})}, "total_count": {"type": "integer"}}, ["items"])}}),
                                   "post": _op(
-        "CreateTuningFilter", "Create a tuning filter", "Defines a tuning filter combination. It suppresses findings only on "
-        "rules it is attached to; creating it changes no rule.",
+        "CreateTuningFilter", "Create a tuning filter", "Defines a tuning filter combination. It suppresses findings on the "
+        "rules it is attached to and no others; creating it changes no rule.",
         [{"name": "body", "in": "body", "required": True,
           "schema": _obj({"title": {"type": "string"}, "tuning_filter_combination": {"type": "object"}},
                          ["title", "tuning_filter_combination"])}],
@@ -165,7 +175,7 @@ def connector_template():
             "properties": {
                 "displayName": "Abstract Security",
                 "description": "Abstract Security API: search events, ASTRO verdicts and tuning filters, for the Abstract Security playbooks.",
-                "iconUri": "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/abstract-logo-black.svg",
+                "iconUri": _icon_uri(),
                 "brandColor": "#FF216B",
                 "apiType": "Rest",
                 "backendService": {"serviceUrl": "[parameters('abstractBaseUrl')]"},
@@ -250,9 +260,10 @@ def try_catch(title, try_actions, run_after=None):
     }
 
 
-KEY_HOWTO = ("To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key, or set "
-             "keyVaultSecretUri to the Key Vault secret that holds the key (with keyVaultMode None, or in this playbook: Logic "
-             "app &gt; Parameters); the playbook's managed identity needs Key Vault Secrets User on that secret.")
+KEY_HOWTO = ("To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key: the "
+             "deployment sets the key on this playbook's Abstract connection. Or set it yourself on the API connection "
+             "abstractsecurity-&lt;playbook&gt; (Edit API connection, API key: Bearer and the key) and set keyVaultSecretUri "
+             "under Logic app &gt; Parameters to the secret that holds it.")
 
 
 def key_gate(title, skipped, actions):
@@ -265,24 +276,179 @@ def key_gate(title, skipped, actions):
             f"keyVaultSecretUri is empty), {skipped}</p><p>{KEY_HOWTO}</p>")}}}}
 
 
+# --------------------------------------------------------------------------------------------- alerts that arrive late
+# Round 6 measured it: Sentinel's runPlaybook and automation rules can start a playbook with no alerts on the incident
+# (3 of 5 first runs); a retry 60 s later always carried the alert. So each playbook keeps the alerts (and Enrich the
+# entities, which come from the alerts) in a variable seeded from the trigger, and when the trigger carried none it reads
+# them from the incident through Azure Resource Manager, as its managed identity (Microsoft Sentinel Responder on the
+# workspace), every 20 seconds for at most 6 tries. A failed or empty read leaves the playbook to its own "nothing mapped"
+# comment, never a failed run.
+TRIGGER_ALERTS = "triggerBody()?['object']?['properties']?['Alerts']"
+TRIGGER_ENTITIES = "triggerBody()?['object']?['properties']?['relatedEntities']"
+INCIDENT_API = "2024-03-01"
+ALERT_ENTITY_API = "2024-01-01-preview"   # lab evidence 599: 2024-03-01 answers Forbidden for entities/{systemAlertId}
+LISTED = "coalesce(body('List_incident_alerts')?['value'], createArray())"
+ALERT_ENTITY_URI = ("@{concat('https://management.azure.com', first(split(toLower(" + INCIDENT[1:] + "), "
+                    "'/providers/microsoft.securityinsights/')), '/providers/Microsoft.SecurityInsights/entities/', "
+                    "first(" + LISTED + ")?['properties']?['systemAlertId'], '?api-version=" + ALERT_ENTITY_API + "')}")
+ALERT_TRIES, ALERT_DELAY_S = 6, 20
+
+
+def incident_post(what):
+    """POST <incident>/alerts or /entities through ARM with the playbook's managed identity."""
+    return {"type": "Http", "runAfter": {},
+            "inputs": {"method": "POST",
+                       "uri": f"@{{concat('https://management.azure.com', {INCIDENT[1:]}, '/{what}?api-version={INCIDENT_API}')}}",
+                       "authentication": {"type": "ManagedServiceIdentity", "audience": "https://management.azure.com/"},
+                       "retryPolicy": copy.deepcopy(RETRY)}}
+
+
+def context_variables(entities=False):
+    """Top-level variables (Logic Apps declares variables at the top level only)."""
+    v = {"Init_alerts": {"type": "InitializeVariable", "runAfter": {},
+                         "inputs": {"variables": [{"name": "Alerts", "type": "array",
+                                                   "value": f"@coalesce({TRIGGER_ALERTS}, createArray())"}]}}}
+    if entities:
+        v["Init_entities"] = {"type": "InitializeVariable", "runAfter": {"Init_alerts": ["Succeeded"]},
+                              "inputs": {"variables": [{"name": "Entities", "type": "array",
+                                                        "value": f"@coalesce({TRIGGER_ENTITIES}, createArray())"}]}}
+    return v
+
+
+def wait_for_alerts(entities=False):
+    """One If: when the trigger carried no alerts, read them again (bounded), and Enrich its entities after them.
+    Whatever follows runs after it on Succeeded or Failed."""
+    loop = {
+        "Delay_before_read": {"type": "Wait", "runAfter": {}, "inputs": {"interval": {"count": ALERT_DELAY_S, "unit": "Second"}}},
+        "List_incident_alerts": dict(incident_post("alerts"), runAfter={"Delay_before_read": ["Succeeded"]}),
+        # The incident's alert list carries no custom details (lab evidence 599: additionalData holds DetectionSource and
+        # the product names only). The alert read as a SecurityAlert entity does, under properties.additionalData
+        # ['Custom Details'], the same place as the trigger's alerts; that read needs api-version ALERT_ENTITY_API.
+        "Has_alert_now": {
+            "type": "If", "runAfter": {"List_incident_alerts": ["Succeeded", "Failed", "TimedOut"]},
+            "expression": {"greater": [f"@length({LISTED})", 0]},
+            "actions": {
+                "Get_alert_entity": {
+                    "type": "Http", "runAfter": {},
+                    "inputs": {"method": "GET", "uri": ALERT_ENTITY_URI,
+                               "authentication": {"type": "ManagedServiceIdentity", "audience": "https://management.azure.com/"},
+                               "retryPolicy": copy.deepcopy(RETRY)}},
+                "Set_alerts": {"type": "SetVariable", "runAfter": {"Get_alert_entity": ["Succeeded"]},
+                               "inputs": {"name": "Alerts", "value": "@createArray(body('Get_alert_entity'))"}}},
+            "else": {"actions": {}}},
+    }
+    then = {"Read_alerts_again": {"type": "Until", "runAfter": {},
+                                  "expression": "@greater(length(variables('Alerts')), 0)",
+                                  "limit": {"count": ALERT_TRIES, "timeout": "PT6M"}, "actions": loop}}
+    if entities:
+        # Read only when the trigger had none, so a failed read never wipes entities the trigger carried (a variable's
+        # new value cannot name the variable itself; the deployment refuses that).
+        then["No_entities"] = {
+            "type": "If", "runAfter": {"Read_alerts_again": ["Succeeded", "Failed", "TimedOut"]},
+            "expression": {"equals": ["@length(variables('Entities'))", 0]},
+            "actions": {
+                "List_incident_entities": incident_post("entities"),
+                "Set_entities": {"type": "SetVariable", "runAfter": {"List_incident_entities": ["Succeeded", "Failed", "TimedOut"]},
+                                 "inputs": {"name": "Entities", "value": "@coalesce(body('List_incident_entities')?['entities'], createArray())"}}},
+            "else": {"actions": {}}}
+        # The alerts loop runs only when the trigger had no alerts.
+        then = {"Alerts_missing": {"type": "If", "runAfter": {}, "expression": {"equals": ["@length(variables('Alerts'))", 0]},
+                                   "actions": {"Read_alerts_again": then.pop("Read_alerts_again")}, "else": {"actions": {}}},
+                **{k: dict(v, runAfter={"Alerts_missing": ["Succeeded", "Failed", "TimedOut"]}) for k, v in then.items()}}
+    cond = {"equals": ["@length(variables('Alerts'))", 0]}
+    if entities:
+        cond = {"or": [cond, {"equals": ["@length(variables('Entities'))", 0]}]}
+    return {"Wait_for_alerts": {"type": "If", "runAfter": {}, "expression": cond, "actions": then, "else": {"actions": {}}}}
+
+
+AFTER_WAIT = {"Wait_for_alerts": ["Succeeded", "Failed", "TimedOut"]}
+WAITED = (" The playbook read the incident's alerts again for about two minutes when it started with none; a rule "
+          "that maps nothing still has nothing to read.")
+
+
+def _after(actions, dep):
+    """Chains a dict of actions so that every root action (runAfter {}) runs after dep."""
+    return {k: (dict(a, runAfter=dict(dep)) if not a.get("runAfter") else a) for k, a in actions.items()}
+
+
 # --------------------------------------------------------------------------------------------- the three playbooks
+ENTITIES = "coalesce(variables('Entities'), createArray())"
+
+
+def entity_values(name, kind, prop):
+    """A Filter and a Select: the incident's entities of one kind, as a list of one property. An account is sent as
+    name@suffix when Sentinel split its UPN (lab evidence 595: quinn.lee alone matched no Abstract user_name)."""
+    sel = f"@coalesce(item()?['properties']?['{prop}'], '')"
+    if kind == "account":
+        sel = ("@if(empty(coalesce(item()?['properties']?['upnSuffix'], '')), coalesce(item()?['properties']?['accountName'], ''), "
+               "concat(item()?['properties']?['accountName'], '@', item()?['properties']?['upnSuffix']))")
+    return {
+        # Review finding 2.1: an entity without the property (an account mapped by SID, a host with no name) is left out,
+        # and an IPv6 address never goes to the Ipv4 fields.
+        f"Filter_{name}": {"type": "Query", "runAfter": {},
+                           "inputs": {"from": f"@{ENTITIES}", "where": (
+                               f"@and(equals(toLower(coalesce(item()?['kind'], '')), '{kind}'), "
+                               f"not(empty(coalesce(item()?['properties']?['{prop}'], '')))"
+                               + (", not(contains(coalesce(item()?['properties']?['address'], ''), ':'))" if kind == "ip" else "")
+                               + ")")}},
+        f"Select_{name}": {"type": "Select", "runAfter": {f"Filter_{name}": ["Succeeded"]},
+                           "inputs": {"from": f"@body('Filter_{name}')", "select": sel}},
+    }
+
+
+def in_list(field, ftype, name):
+    """One IS_IN_LIST condition over a Select's values, or none when the incident has no entity of that kind. IS_IN_LIST
+    takes a comma-separated value; it is the operator that filters reliably on every field (EQUALS and CONTAINS on
+    user_name can return the whole corpus)."""
+    vals = f"join(body('Select_{name}'), ',')"
+    return (f"if(empty(body('Select_{name}')), json('[]'), createArray(json(concat('{{\"field\":\"{field}\",\"field_type\":"
+            f"\"{ftype}\",\"field_operation\":\"IS_IN_LIST\",\"value\":\"', replace(replace({vals}, '\\', '\\\\'), '\"', ''), '\"}}'))))")
+
+
 def enrich_actions():
+    """Round 7 (review finding 5): the search is scoped to the incident's entities: its IP addresses (source or
+    destination), accounts and hosts. An incident with none of them is not searched, and the comment says so."""
     events = "coalesce(body('Search_Abstract_events')?['events'], json('[]'))"
-    return key_gate("Enrich Incident", "so this incident was not enriched with Abstract events.", try_catch("Abstract Security - Enrich Incident", {
+    conds = (f"union({in_list('source_ipv4', 'Ipv4', 'IPs')}, {in_list('dest_ipv4', 'Ipv4', 'IPs')}, "
+             f"{in_list('user_name', 'String', 'Accounts')}, {in_list('host_name', 'String', 'Hosts')})")
+    gather = {**entity_values("IPs", "ip", "address"), **entity_values("Accounts", "account", "accountName"),
+              **entity_values("Hosts", "host", "hostName")}
+    search = {
         "Compute_window": {"type": "Compose", "runAfter": {},
                            "inputs": {"start_time": "@{addHours(utcNow(), mul(parameters('lookbackHours'), -1))}",
                                       "end_time": "@{utcNow()}"}},
         "Search_Abstract_events": abstract_call("post", "/v1/streamviewer/search", {
             "page_size": 25,
-            "selected_fields": ["id", "@@timestamp", "severity", "product", "vendor", "message", "source_ipv4", "dest_ipv4", "user_name"],
+            "selected_fields": ["id", "@@timestamp", "severity", "product", "vendor", "message", "source_ipv4", "dest_ipv4",
+                                "user_name", "host_name"],
+            "condition": {"operator": "OR", "conditions": "@outputs('Entity_conditions')", "groups": []},
             "start_time": "@{outputs('Compute_window')['start_time']}", "end_time": "@{outputs('Compute_window')['end_time']}"},
             {"Compute_window": ["Succeeded"]}),
         "Add_comment_to_incident": sentinel_comment(
             "<h3>Abstract Security - Enrich Incident</h3><p>Abstract events from the last @{parameters('lookbackHours')} "
-            f"hours: <b>@{{length({events})}}</b> returned (at most 25). First matches:</p>"
+            "hours that share an entity with this incident (IP addresses: @{join(body('Select_IPs'), ', ')}; accounts: "
+            "@{join(body('Select_Accounts'), ', ')}; hosts: @{join(body('Select_Hosts'), ', ')}): "
+            f"<b>@{{length({events})}}</b> returned (at most 25). The matches:</p>"
             f"<pre>@{{substring(string({events}), 0, min(2800, length(string({events}))))}}</pre>",
             {"Search_Abstract_events": ["Succeeded"]}),
-    }))
+    }
+    scoped = {
+        **gather,
+        "Entity_conditions": {"type": "Compose", "runAfter": {"Select_IPs": ["Succeeded"], "Select_Accounts": ["Succeeded"],
+                                                              "Select_Hosts": ["Succeeded"]},
+                              "inputs": f"@{conds}"},
+        "Has_entities": {
+            "type": "If", "runAfter": {"Entity_conditions": ["Succeeded"]},
+            "expression": {"greater": ["@length(outputs('Entity_conditions'))", 0]},
+            "actions": try_catch("Abstract Security - Enrich Incident", search),
+            "else": {"actions": {"Comment_no_entities": sentinel_comment(
+                "<p><b>Abstract Security - Enrich Incident</b>: this incident has no IP address, account or host entity, "
+                "so there was nothing to search Abstract for. Map entities on the analytics rule to use this playbook." + WAITED + "</p>")}}},
+    }
+    gated = key_gate("Enrich Incident", "so this incident was not enriched with Abstract events.", scoped)
+    return {**context_variables(entities=True),
+            **_after(wait_for_alerts(entities=True), {"Init_entities": ["Succeeded"]}),
+            **_after(gated, AFTER_WAIT)}
 
 
 def verdict_actions():
@@ -351,19 +517,37 @@ def verdict_actions():
                     None, {"Delay_15s": ["Succeeded"]}, async_off=True)}},
         **guard,
     }
+    # Round 7 (review finding 2): ASTRO verdicts are for Abstract insights, whose ids are 10-character nanoids. A finding
+    # or event id (26 characters, as the High or Critical rule and the destination's findings carry; measured on QA1:
+    # finding events have rule, matched_rules and related_events but no insight id) is not sent.
+    is_insight = {"Is_insight_id": {
+        "type": "If", "runAfter": {},
+        "expression": {"equals": ["@length(string(outputs('Get_Abstract_insight_id')))", 10]},
+        "actions": try_catch("Abstract Security - ASTRO Verdict", try_actions),
+        "else": {"actions": {"Comment_not_an_insight": sentinel_comment(
+            "<p><b>Abstract Security - ASTRO Verdict</b> ran, but <code>AbstractInsightId</code> on this incident is "
+            "<code>@{outputs('Get_Abstract_insight_id')}</code>, an Abstract event or finding id, not an insight id "
+            "(10 characters). ASTRO verdicts are for insights, so no verdict was requested. Open the matching insight in "
+            "Abstract for its verdict.</p>")}}}}
     body = {"Has_insight_id": {
         "type": "If", "runAfter": {},
         "expression": {"not": {"equals": ["@outputs('Get_Abstract_insight_id')", ""]}},
-        "actions": try_catch("Abstract Security - ASTRO Verdict", try_actions),
+        "actions": is_insight,
         "else": {"actions": {"Comment_no_mapping": sentinel_comment(
             "<p><b>Abstract Security - ASTRO Verdict</b> ran, but no <code>AbstractInsightId</code> custom detail was found "
             "on this incident's alerts, so no verdict was requested. The Abstract Security - Finding rule maps it; map it on "
-            "other rules to use this playbook with them.</p>")}}}}
-    return {"Get_Abstract_insight_id": {"type": "Compose", "runAfter": {}, "inputs": f"@{alert_detail('AbstractInsightId')}"},
+            "other rules to use this playbook with them." + WAITED + "</p>")}}}}
+    return {**context_variables(),
+            **_after(wait_for_alerts(), {"Init_alerts": ["Succeeded"]}),
+            "Get_Abstract_insight_id": {"type": "Compose", "runAfter": dict(AFTER_WAIT), "inputs": f"@{alert_detail('AbstractInsightId')}"},
             **{k: dict(a, runAfter={"Get_Abstract_insight_id": ["Succeeded"]})
                for k, a in key_gate("ASTRO Verdict", "so no ASTRO verdict was requested for this incident.", body).items()}}
 
 
+# The analytics rules whose alerts carry SrcIpAddr. build_content.py derives the Tune automation rule's scope from the
+# rules themselves; test_tune_scope_r7.py fails when this list and that scope differ.
+SOURCE_ADDRESS_RULES = ["Abstract Security - High or Critical event",
+                        "Abstract Security - Repeated auth failures followed by success"]
 P_AVRO = "security.abs.rules.avro.state."
 # The filter list is read newest first; a page this size covers every filter a tenant is likely to hold.
 FILTER_PAGE = 1000
@@ -433,18 +617,22 @@ def tune_actions():
         "actions": {**prep, **try_catch("Abstract Security - Tune at Source", try_actions, {"Keep_unless_ipv6": ["Succeeded"]})},
         "else": {"actions": {"Comment_no_ip": sentinel_comment(
             "<p><b>Abstract Security - Tune at Source</b> ran (incident classified <b>@{outputs('Read_classification')}</b>), "
-            "but found no <code>SrcIpAddr</code> custom detail to build a precise tuning filter. Map SrcIpAddr on the "
-            "originating analytics rule, or tune in Abstract.</p>")}}}}
+            "but this incident's alerts carry no source address (no <code>SrcIpAddr</code> custom detail), so no tuning "
+            "filter was created. The rules whose alerts carry one are " + " and ".join(SOURCE_ADDRESS_RULES) + "; the "
+            "automation rule runs this playbook on their incidents alone. For other incidents, tune the rule in "
+            "Abstract." + WAITED + "</p>")}}}}
     gated = key_gate("Tune at Source", "so no tuning filter was created in Abstract for this incident (classified "
                      "<b>@{outputs('Read_classification')}</b>).", has_ip)
     return {
-        "Read_classification": {"type": "Compose", "runAfter": {},
+        **context_variables(),
+        "Read_classification": {"type": "Compose", "runAfter": {"Init_alerts": ["Succeeded"]},
                                 "inputs": "@coalesce(triggerBody()?['object']?['properties']?['classification'], '')"},
         "Is_false_positive": {
             "type": "If", "runAfter": {"Read_classification": ["Succeeded"]},
             "expression": {"or": [{"equals": ["@outputs('Read_classification')", "FalsePositive"]},
                                   {"equals": ["@outputs('Read_classification')", "BenignPositive"]}]},
-            "actions": {"Get_source_ip": {"type": "Compose", "runAfter": {}, "inputs": f"@{alert_detail('SrcIpAddr')}"},
+            "actions": {**wait_for_alerts(),
+                        "Get_source_ip": {"type": "Compose", "runAfter": dict(AFTER_WAIT), "inputs": f"@{alert_detail('SrcIpAddr')}"},
                         **{k: dict(a, runAfter={"Get_source_ip": ["Succeeded"]}) for k, a in gated.items()}},
             "else": {"actions": {}}},
     }
@@ -467,10 +655,18 @@ def playbook_template(name):
     params = {
         "PlaybookName": {"type": "string", "defaultValue": name},
         "abstractVendorAccountId": {"type": "string"},
-        "keyVaultSecretUri": {"type": "string", "metadata": {"description": "Key Vault secret URI of the Abstract API key (with ?api-version). Read at run time with the playbook's managed identity."}},
+        "keyVaultSecretUri": {"type": "string", "metadata": {"description": "Key Vault secret URI of the Abstract API key (with ?api-version). The playbook calls Abstract when it is set; it does not read the secret. The key is on the playbook's Abstract connection, written from Key Vault at deployment, so after rotating the secret run the deployment again."}},
         **extra,
         "connectorName": {"type": "string", "defaultValue": CONNECTOR_NAME},
         "location": {"type": "string", "metadata": {"description": "Region of the playbook's Logic App and API connections."}},
+        # Round 7 (lab evidence 550): the connection used to be written with no key on every deployment, which blanked a key
+        # set earlier. The key now goes on in the same write, and keepAbstractConnection leaves an existing connection alone.
+        "abstractApiKey": {"type": "securestring", "defaultValue": "", "metadata": {"description": (
+            "The Abstract API key, set on the playbook's Abstract connection as Bearer <key> in the same write that creates it. "
+            "Empty writes the connection with no key, unless keepAbstractConnection is true.")}},
+        "keepAbstractConnection": {"type": "bool", "defaultValue": False, "metadata": {"description": (
+            "True leaves the playbook's existing Abstract connection, and the key on it, as it is. Use it on a rerun that "
+            "gives no key, so the key set earlier is not wiped. False writes the connection, with abstractApiKey when given.")}},
     }
     wf_params = {"$connections": {"type": "Object"}, "abstractVendorAccountId": {"type": "string"},
                  "keyVaultSecretUri": {"type": "string"}}
@@ -492,8 +688,9 @@ def playbook_template(name):
                             "parameterValueType": "Alternative",
                             "api": {"id": "[concat('/subscriptions/', subscription().subscriptionId, '/providers/Microsoft.Web/locations/', parameters('location'), '/managedApis/azuresentinel')]"}}},
             {"type": "Microsoft.Web/connections", "apiVersion": "2016-06-01", "name": "[variables('AbstractConnectionName')]",
-             "location": "[parameters('location')]",
-             "properties": {"displayName": "[variables('AbstractConnectionName')]", "parameterValues": {},
+             "location": "[parameters('location')]", "condition": "[not(parameters('keepAbstractConnection'))]",
+             "properties": {"displayName": "[variables('AbstractConnectionName')]",
+                            "parameterValues": "[if(empty(parameters('abstractApiKey')), json('{}'), createObject('api_key', concat('Bearer ', parameters('abstractApiKey'))))]",
                             "api": {"id": "[resourceId('Microsoft.Web/customApis', parameters('connectorName'))]"}}},
             {"type": "Microsoft.Logic/workflows", "apiVersion": "2019-05-01", "name": "[parameters('PlaybookName')]",
              "location": "[parameters('location')]", "identity": {"type": "SystemAssigned"},

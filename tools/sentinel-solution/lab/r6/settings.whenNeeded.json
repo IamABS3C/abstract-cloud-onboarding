@@ -1,0 +1,9 @@
+{
+  "subscriptionId": "507fb9e4-adf6-4813-aee4-793198e23390",
+  "resourceGroup": "abs-r6-fb-1205",
+  "location": "eastus",
+  "workspace": { "name": "abs-r6-fb-ws", "create": true, "retentionDays": 30 },
+  "identity": { "objectId": "bf987b07-10c4-4614-a7d7-f8e2d5a968f8" },
+  "intake": { "vendors": ["okta"], "families": [], "fallbackTable": "whenNeeded", "storeOnce": true, "asim": [] },
+  "content": { "choice": "dataplane" }
+}

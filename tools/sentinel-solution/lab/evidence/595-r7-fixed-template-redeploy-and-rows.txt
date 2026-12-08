@@ -1,0 +1,100 @@
+# Fixed template e614c24c over the top of abs-r7-deploy-12071719-1, then three rows as that group's app
+e614c24c71a2f12210a76e5f66d53b66ec12cef29eb1aa20921a65a1654ce8f6  tools/sentinel-solution/cli/lab/runs/r7-fresh-1/azuredeploy.json
+RG=abs-r7-deploy-12071719-1
+start 2026-12-07T17:41:50Z
+end 2026-12-07T17:43:28Z
+az exit 0, wall clock 98 s
+{
+  "duration": "PT1M14.8061426S",
+  "error": null,
+  "state": "Succeeded",
+  "timestamp": "2026-12-07T17:43:11.300814+00:00"
+}
+
+[exited with code 0]
+# read-back after the redeploy, 2026-12-07T17:44:11Z
+  3 of   3  Microsoft.Authorization/roleAssignments
+  2 of   2  Microsoft.Insights/dataCollectionEndpoints
+  4 of   4  Microsoft.Insights/dataCollectionRules
+  3 of   3  Microsoft.Insights/dataCollectionRules/Microsoft.Authorization/roleAssignments
+  3 of   3  Microsoft.Insights/dataCollectionRules/Microsoft.Insights/diagnosticSettings
+  4 of   4  Microsoft.Insights/workbooks
+  3 of   3  Microsoft.Logic/workflows
+  2 of   2  Microsoft.ManagedIdentity/userAssignedIdentities
+  1 of   1  Microsoft.OperationalInsights/workspaces
+  6 of   6  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/alertRules
+  3 of   3  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/automationRules
+  2 of   2  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/contentPackages
+ 22 of  22  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/contentTemplates
+  2 of   2  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/dataConnectorDefinitions
+ 24 of  24  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/metadata
+  1 of   1  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/onboardingStates
+  5 of   5  Microsoft.OperationalInsights/workspaces/savedSearches
+  6 of   6  Microsoft.OperationalInsights/workspaces/tables
+  2 of   2  Microsoft.Resources/deploymentScripts
+  6 of   6  Microsoft.Web/connections
+  1 of   1  Microsoft.Web/customApis
+playbook grant Abstract-Enrich-Incident ['Microsoft Sentinel Responder']
+playbook grant Abstract-Verdict ['Microsoft Sentinel Responder']
+playbook grant Abstract-Tune-At-Source ['Microsoft Sentinel Responder']
+TOTAL 108 of 108
+DCE/DCR abs-r7-deploy-ws-12071719-1 Succeeded dce-f31b25dff97b4c3b83d40e248d7f0217 0 flows
+DCE/DCR abstract-dce Succeeded dce-2e4b5e2df0aa475b8b89a6f2e86cfe20 0 flows
+DCE/DCR Abstract-Api-DCR-abs-r7-deploy-ws-12071719-1 Succeeded dcr-6f50060244504289a0af4ced558e0814 5 flows
+DCE/DCR abstract-dcr Succeeded dcr-94b5ea271e7e444cb7e5138e86801d33 2 flows
+DCE/DCR abstract-dcr-cloud Succeeded dcr-0c8b2bfff5db40cc9dd0742a03e29956 2 flows
+DCE/DCR abstract-dcr-csl Succeeded dcr-3b7bdd7278054d658b88f3802a9aacf0 2 flows
+workbook Abstract Security for Microsoft Sentinel: Operations
+workbook Abstract Security for Microsoft Sentinel: Cost & Value
+workbook Abstract Security for Microsoft Sentinel: Detection & Response
+workbook Abstract Security for Microsoft Sentinel: Discovery & Assessment
+playbook Abstract-Enrich-Incident Enabled
+playbook Abstract-Tune-At-Source Enabled
+playbook Abstract-Verdict Enabled
+analytics rule 39247486-937c-5d06-bb48-49211a154781 Abstract Security - Finding enabled False
+analytics rule 6126efee-c110-5e32-9653-e66192fc6c77 Abstract Security - New source seen enabled False
+analytics rule 7918c399-841e-5466-ade1-8dc5ac08a6c5 Abstract Security - Repeated auth failures followed by success enabled False
+analytics rule 8c0dfe7d-54e5-5356-8616-1709a3724040 Abstract Security - Ingestion errors enabled False
+analytics rule a8979ebf-506b-5961-8d6a-14d6c6d04cbb Abstract Security - Data stopped arriving enabled False
+analytics rule c0543ccb-b53d-5e56-917f-9210def2c413 Abstract Security - High or Critical event enabled False
+automation rule Abstract Security - Label Abstract incidents enabled False order 900 | rules ['c0543ccb-b53d-5e56-917f-9210def2c413', '7918c399-841e-5466-ade1-8dc5ac08a6c5', '39247486-937c-5d06-bb48-49211a154781']
+automation rule Abstract Security - Run ASTRO Verdict on Abstract incidents enabled False order 901 | rules ['c0543ccb-b53d-5e56-917f-9210def2c413', '7918c399-841e-5466-ade1-8dc5ac08a6c5', '39247486-937c-5d06-bb48-49211a154781']
+automation rule Abstract Security - Tune at source on closed Abstract incidents enabled False order 902 | rules ['c0543ccb-b53d-5e56-917f-9210def2c413', '7918c399-841e-5466-ade1-8dc5ac08a6c5']
+saved search Abstract_DailyValueSummary
+saved search Abstract_HighRiskIdentities
+saved search Abstract_RareProduct
+saved search Abstract_SourcesOnlyInAbstractTable
+saved search ASim_AbstractEvent
+table AbstractEventLogs_CL Succeeded Analytics 75 columns
+table AbstractInsights_CL Succeeded Analytics 24 columns
+table AbstractMttx_CL Succeeded Analytics 11 columns
+table AbstractRules_CL Succeeded Analytics 21 columns
+table AbstractVolume_CL Succeeded Analytics 4 columns
+table OktaV2_CL Succeeded Analytics 58 columns
+# deployment scripts: start times are the first install's, so Azure did not run them again
+{
+  "already": 0,
+  "attempts": 1,
+  "installed": 0,
+  "name": "abstract-table-wait-fjkwytff6jngk",
+  "start": "2026-12-07T17:22:05.248811+00:00",
+  "state": "Succeeded",
+  "waited": 5
+}
+{
+  "already": 0,
+  "attempts": null,
+  "installed": 11,
+  "name": "abstract-content-hub-install-fjkwytff6jngk",
+  "start": "2026-12-07T17:24:15.718395+00:00",
+  "state": "Succeeded",
+  "waited": null
+}
+temporary secret added, keyId 380ea0eb-531b-44d7-aece-edb4fc7da278 2026-12-07T17:43:44+00:00
+token 401 invalid_client
+POST as the app -> 204 marker abs-r7-proof-a82de73c 2026-12-07T17:43:55.611365+00:00
+temporary secret removed, read back absent: True
+2026-12-07T17:49:09+00:00 3 rows in AbstractEventLogs_CL
+  2026-12-07T17:43:55.611365Z abs-r7-proof-a82de73c row 1 of 3 ingested 2026-12-07T17:47:38.1324521Z
+  2026-12-07T17:43:55.611365Z abs-r7-proof-a82de73c row 2 of 3 ingested 2026-12-07T17:47:38.1324521Z
+  2026-12-07T17:43:55.611365Z abs-r7-proof-a82de73c row 3 of 3 ingested 2026-12-07T17:47:38.1324521Z

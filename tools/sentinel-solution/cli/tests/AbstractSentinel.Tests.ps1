@@ -222,6 +222,22 @@ Describe 'parameters for each item come from the settings' {
             @($p.parserNativeVendors) | Should -Be @('okta')
         }
     }
+    It 'gives a playbook piece the key URI only when its vault allows template deployment and holds the secret' {
+        InModuleScope AbstractSentinel {
+            $script:S.Settings.keyVault.name = 'kv1'
+            $uri = 'https://kv1.vault.azure.net/secrets/abstract-api-key'
+            Mock Get-AbsArm { if ($Path -like '*/secrets/*') { [pscustomobject]@{ name = 'abstract-api-key' } } else { [pscustomobject]@{ name = 'kv1'; properties = [pscustomobject]@{ enabledForTemplateDeployment = $true } } } }
+            (Get-AbsItemParameters (Get-AbsItem -Id 'playbook-enrich')).keyVaultSecretUri | Should -Be $uri
+            Mock Get-AbsArm { if ($Path -like '*/secrets/*') { $null } else { [pscustomobject]@{ name = 'kv1'; properties = [pscustomobject]@{ enabledForTemplateDeployment = $true } } } }
+            (Get-AbsItemParameters (Get-AbsItem -Id 'playbook-enrich')).ContainsKey('keyVaultSecretUri') | Should -BeFalse
+            Mock Get-AbsArm { if ($Path -like '*/secrets/*') { [pscustomobject]@{ name = 'abstract-api-key' } } else { [pscustomobject]@{ name = 'kv1'; properties = [pscustomobject]@{ enabledForTemplateDeployment = $false } } } }
+            (Get-AbsItemParameters (Get-AbsItem -Id 'playbook-enrich')).ContainsKey('keyVaultSecretUri') | Should -BeFalse
+            Mock Get-AbsArm { $null }
+            $p = Get-AbsItemParameters (Get-AbsItem -Id 'playbook-enrich')
+            $p.ContainsKey('keyVaultSecretUri') | Should -BeFalse
+            $p.ContainsKey('grantPlaybookRoles') | Should -BeFalse   # the piece's default (true) applies; nothing is asked
+        }
+    }
     It 'maps the three full-template items to their choice' {
         InModuleScope AbstractSentinel {
             $i = Get-AbsItemParameters (Get-AbsItem -Id 'intake'); $i.deployDataPlane | Should -BeTrue; $i.deployContent | Should -BeFalse; @($i.nativeVendors) | Should -Be @('okta')
@@ -282,7 +298,7 @@ Describe 'engines deploy the same template file' {
                 $script:seen += , $Arguments
                 $pf = ($Arguments | Where-Object { $_ -like '@*' }).Substring(1)
                 $script:fileText = Get-Content -LiteralPath $pf -Raw
-                if (-not $IsWindows) { $script:mode = (& stat -f '%Lp' $pf 2>$null); if (-not $script:mode) { $script:mode = (& stat -c '%a' $pf) } }
+                if ($IsLinux) { $script:mode = (& stat -c '%a' $pf) } elseif ($IsMacOS) { $script:mode = (& stat -f '%Lp' $pf) }
                 $script:pf = $pf
                 [pscustomobject]@{ ExitCode = 0; Out = '{"status":"Succeeded","changes":[{"changeType":"Create","resourceId":"/x/y"}]}'; Err = '' }
             }
@@ -301,7 +317,7 @@ Describe 'engines deploy the same template file' {
         InModuleScope AbstractSentinel {
             $script:S.Engine = 'az'
             Mock Import-AbsAzModule {}
-            function Get-AzResourceGroupDeploymentWhatIfResult { param($ResourceGroupName, $Name, $TemplateFile, $TemplateParameterObject) $script:azArgs = @{ File = $TemplateFile; P = $TemplateParameterObject }; [pscustomobject]@{ Error = $null; Changes = @([pscustomobject]@{ ChangeType = 'Modify'; FullyQualifiedResourceId = '/a/b' }) } }
+            function Get-AzResourceGroupDeploymentWhatIfResult { param($ResourceGroupName, $Name, $TemplateFile, $TemplateParameterObject) $script:azArgs = @{ Group = $ResourceGroupName; Deployment = $Name; File = $TemplateFile; P = $TemplateParameterObject }; [pscustomobject]@{ Error = $null; Changes = @([pscustomobject]@{ ChangeType = 'Modify'; FullyQualifiedResourceId = '/a/b' }) } }
             $tpl = Get-AbsTemplateFile (Get-AbsItem -Id 'rule-finding')
             $c = Invoke-AbsTemplatePreview -ResourceGroup 'rg' -Name 'n' -TemplateFile $tpl -Parameters @{ workspace = 'ws'; abstractApiKey = (ConvertTo-AbsSecure 'TOPSECRET-123456') }
             $c[0].ChangeType | Should -Be 'Modify'
@@ -378,19 +394,18 @@ Describe 'update' {
 }
 
 Describe 'banner and header' {
-    It 'spells ABSTRACT and shows account, subscription, workspace and an available update' {
+    It 'draws the logo and shows account, subscription, workspace and an available update' {
         InModuleScope AbstractSentinel {
-            $script:S = New-AbsState
+            $script:S = New-AbsState; $script:S.Banner = 'default'
             $script:S.Settings = New-AbsSettings; $script:S.Settings.resourceGroup = 'rg1'; $script:S.Settings.workspace.name = 'ws1'
             $script:S.Account = [pscustomobject]@{ User = 'me@example.com'; SubscriptionId = 'sid'; SubscriptionName = 'Sub'; TenantId = 't' }
             $script:S.UpdateAvailable = '9.9.9'
             $sw = [IO.StringWriter]::new(); $old = [Console]::Out; [Console]::SetOut($sw)
             try { Show-AbsHeader } finally { [Console]::SetOut($old) }
             $t = $sw.ToString()
-            $t | Should -Match 'me@example.com'; $t | Should -Match 'Sub \(sid\)'; $t | Should -Match 'ws1'; $t | Should -Match 'Update available\s+9\.9\.9'
-            (Get-AbsBanner -Plain)[0] | Should -Match '_'
-            $script:BannerRows.Count | Should -Be 6
-            $script:BannerRows | ForEach-Object { $_.Length } | Sort-Object -Unique | Should -HaveCount 1
+            $t | Should -Match 'me@example.com'; $t | Should -Match 'Subscription\s+Sub'; $t | Should -Match 'ws1'; $t | Should -Match 'update available 9\.9\.9'
+            $t | Should -Match '######'
+            $script:BannerData.layouts.mark36.text.Count | Should -BeGreaterThan 10
         }
     }
 }

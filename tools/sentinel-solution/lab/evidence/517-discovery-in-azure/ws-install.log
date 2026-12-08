@@ -1,0 +1,31 @@
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-disc-ws
+Log file   <run>/reports/abstract-sentinel-20261205T165851Z.log
+
+4. Workspace: install
+
+Preview (what-if)
+  Create  resource group abs-r6-ws-1205 in eastus, tag abstract-created-by=abstract-sentinel-cli
+
+About to change: create the resource group abs-r6-ws-1205
+  OK     Created resource group abs-r6-ws-1205
+
+Preview (what-if)
+  Create  Log Analytics workspace abs-r6-disc-ws in eastus, pay-as-you-go, retention 90 days, tag abstract-created-by
+
+About to change: create the workspace abs-r6-disc-ws
+  OK     Created workspace abs-r6-disc-ws
+
+Preview (what-if)
+  Turn on  Microsoft Sentinel for workspace abs-r6-disc-ws
+
+About to change: turn on Microsoft Sentinel
+  OK     Microsoft Sentinel is on. It creates its tables over the next few minutes.
+Report: <run>/reports/abstract-sentinel-20261205T165851Z.html

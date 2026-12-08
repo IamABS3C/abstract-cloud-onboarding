@@ -433,7 +433,7 @@ $md = Get-SummaryText -Settings $s -Checks @([pscustomobject]@{{ Check = 'DCRLog
                              "streamName": "Custom-AbstractEventLogs_CL", "dataFlowCount": 13}
     assert [r["family"] for r in s["laneFamilyRules"]] == ["csl", "syslog", "windows", "cloud", "endpoint", "saas"]
     assert all(r["immutableId"].startswith("dcr-") and r["name"] == "abstract-dcr-" + r["family"] for r in s["laneFamilyRules"])
-    assert s["template"]["contentVersion"] == "4.1.2" and s["template"]["templateHash"] == ARM["metadata"]["_generator"]["templateHash"]
+    assert s["template"]["contentVersion"] == "4.2.0" and s["template"]["templateHash"] == ARM["metadata"]["_generator"]["templateHash"]
     assert s["workspace"]["resourceId"].endswith("/abstract-sentinel-lab-ws")
     assert not {"clientSecret", "client_secret", "abstractApiKey"} & set(s)
     assert "abstract-dcr-endpoint" in got["md"] and "DCRLogErrors: pass" in got["md"]
@@ -517,7 +517,9 @@ def test_readme_and_setup_guide_carry_the_guided_installer_section():
     guide = (ROOT / "docs" / "public" / "azure" / "GUIDE.md").read_text()
     for page in (readme, guide):
         section = page[page.index("## Guided installer"):]
-        assert "cd abstract-cloud-templates/templates/azure/azure-destination-sentinel-solution/scripts" in section
+        from tools.templates import links, model as tmodel
+        t = tmodel.load_template(TEMPLATE)
+        assert f"cd {links.home_repo(t).split('/')[1]}/{links.home_path(t, 'scripts')}" in section
         assert "./Install-AbstractSentinel.ps1 -AnswersFile <output-folder>/abstract-sentinel-answers.json -NonInteractive -Yes" in section
     assert "For [Abstract Security for Microsoft Sentinel: one-deploy solution]" in guide
 

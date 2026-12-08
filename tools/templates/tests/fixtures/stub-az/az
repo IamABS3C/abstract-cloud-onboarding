@@ -5,6 +5,7 @@ args="$*"
 DEFAULT_SP='{"id":"graph-sp","appRoles":[]}'; DEFAULT_ASSIGN='{"value":[]}'
 case "$args" in
   "account show"*) echo tenant-1 ;;
+  "account set"*) : ;;
   "ad app list"*) echo "${APPS_JSON:-[]}" ;;
   "ad app create"*) echo app-new ;;
   "rest --method PATCH"*) : ;;

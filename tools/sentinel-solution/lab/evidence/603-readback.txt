@@ -1,0 +1,58 @@
+## DCE
+[
+  {
+    "ingest": "https://abs-r7-ac-ws-r5eu.eastus-1.ingest.monitor.azure.com",
+    "loc": "eastus",
+    "name": "abs-r7-ac-ws",
+    "public": "Enabled"
+  },
+  {
+    "ingest": "https://abs-r7-ac-ws2-ss7r.eastus-1.ingest.monitor.azure.com",
+    "loc": "eastus",
+    "name": "abs-r7-ac-ws2",
+    "public": "Enabled"
+  }
+]
+## DCRs
+[
+  {
+    "dce": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-apiconn-1206/providers/Microsoft.Insights/dataCollectionEndpoints/abs-r7-ac-ws2",
+    "dest": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r7-apiconn-1206/providers/microsoft.OperationalInsights/Workspaces/abs-r7-ac-ws2",
+    "immutableId": "dcr-a4de7ac885b24f89bc88f41f30502564",
+    "name": "Abstract-Api-DCR",
+    "outputs": [
+      "Custom-AbstractInsights_CL",
+      "Microsoft-ASimAlertEventLogs",
+      "Custom-AbstractRules_CL",
+      "Custom-AbstractVolume_CL",
+      "Custom-AbstractMttx_CL"
+    ]
+  }
+]
+## tables in abs-r7-ac-ws
+{"columns":24,"name":"AbstractInsights_CL","plan":"Analytics","state":"Succeeded"}
+{"columns":21,"name":"AbstractRules_CL","plan":"Analytics","state":"Succeeded"}
+{"columns":4,"name":"AbstractVolume_CL","plan":"Analytics","state":"Succeeded"}
+{"columns":11,"name":"AbstractMttx_CL","plan":"Analytics","state":"Succeeded"}
+## tables in abs-r7-ac-ws2
+{"columns":24,"name":"AbstractInsights_CL","plan":"Analytics","state":"Succeeded"}
+{"columns":21,"name":"AbstractRules_CL","plan":"Analytics","state":"Succeeded"}
+{"columns":4,"name":"AbstractVolume_CL","plan":"Analytics","state":"Succeeded"}
+{"columns":11,"name":"AbstractMttx_CL","plan":"Analytics","state":"Succeeded"}
+## piece install 2 operations
+Microsoft.Resources/deployments	Succeeded	OK
+None	Succeeded	OK
+## nested abstract-api-connector operations after install 2
+Microsoft.Insights/dataCollectionRules	Abstract-Api-DCR	Succeeded	OK	2026-12-06T02:44:27.361148+00:00
+Microsoft.OperationalInsights/workspaces/providers/contentTemplates	abs-r7-ac-ws2/Microsoft.SecurityInsights/abs-r7-ac-ws2-dc-ac4cs5hk563oy1.0.0	Succeeded	OK	2026-12-06T02:44:26.653637+00:00
+Microsoft.OperationalInsights/workspaces/providers/contentTemplates	abs-r7-ac-ws2/Microsoft.SecurityInsights/abs-r7-ac-ws2-dc-q2mmgnc33vbuq1.0.0	Succeeded	OK	2026-12-06T02:44:27.177558+00:00
+Microsoft.Insights/dataCollectionEndpoints	abs-r7-ac-ws2	Succeeded	OK	2026-12-06T02:44:26.653637+00:00
+Microsoft.OperationalInsights/workspaces/tables	abs-r7-ac-ws2/AbstractVolume_CL	Succeeded	OK	2026-12-06T02:44:26.653637+00:00
+Microsoft.OperationalInsights/workspaces/tables	abs-r7-ac-ws2/AbstractMttx_CL	Succeeded	OK	2026-12-06T02:44:26.653637+00:00
+Microsoft.OperationalInsights/workspaces/tables	abs-r7-ac-ws2/AbstractRules_CL	Succeeded	OK	2026-12-06T02:44:26.653637+00:00
+Microsoft.OperationalInsights/workspaces/tables	abs-r7-ac-ws2/AbstractInsights_CL	Succeeded	OK	2026-12-06T02:44:26.653637+00:00
+Microsoft.OperationalInsights/workspaces/providers/contentPackages	abs-r7-ac-ws2/Microsoft.SecurityInsights/abstractsecurity.abstract-sentinel-ccf-api	Succeeded	OK	2026-12-06T02:44:26.653637+00:00
+Microsoft.OperationalInsights/workspaces/providers/metadata	abs-r7-ac-ws2/Microsoft.SecurityInsights/DataConnector-AbstractSecurityApi	Succeeded	OK	2026-12-06T02:44:26.653637+00:00
+Microsoft.OperationalInsights/workspaces/providers/dataConnectorDefinitions	abs-r7-ac-ws2/Microsoft.SecurityInsights/AbstractSecurityApi	Succeeded	OK	2026-12-06T02:44:26.653637+00:00
+None	None	Succeeded	OK	2026-12-06T02:44:31.816077+00:00
+Succeeded	2026-12-06T02:44:31.984389+00:00

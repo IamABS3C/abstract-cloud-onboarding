@@ -1,0 +1,126 @@
+{
+ "what": "The guides' one-line starts of abstract-sentinel (the walkthrough's two and the Discovery page's two menu handovers), run as printed",
+ "recorded": "2026-12-05T15:41Z",
+ "commit": "ed08d13",
+ "where": "this Mac (bash 3.2.57(1)-release, /usr/local/bin/pwsh), a fresh empty scratch (temporary) HOME per run, the menu answered Q (Quit); files from the working tree on ed08d13 (the destinations-home change before its commit)",
+ "replaced": [
+  [
+   "https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/",
+   "a local web server serving this checkout at the same paths (the public repository gets abstract-sentinel when the owner publishes it); ABSTRACT_SENTINEL_BASE set to the same server, so the installer reads its files there too"
+  ]
+ ],
+ "results": {
+  "menu-cli": {
+   "status": "passed",
+   "exit": 0,
+   "missing": [],
+   "downloaded": [],
+   "installed": true,
+   "stderr": "Using PowerShell: /usr/local/bin/pwsh",
+   "tail": [
+    "  Log file         /private<temporary HOME>/abstract-sentinel-reports/abstract-sentinel-20261205T153958Z.log",
+    "    1. Setup checks",
+    "    2. Settings",
+    "    3. Identity",
+    "    4. Workspace",
+    "    5. Data intake",
+    "    6. Content",
+    "    7. Playbooks",
+    "    8. Abstract",
+    "    9. Discovery",
+    "    D. Diagnose (read-only)",
+    "    R. Reports",
+    "    U. Update",
+    "    Q. Quit",
+    "Choose (1-Q) [Q]: ",
+    "Report: /private<temporary HOME>/abstract-sentinel-reports/abstract-sentinel-20261205T153958Z.html"
+   ],
+   "key": "24cf3fbd67f1e903d8070310736319ab90d8586f38ba2206c44852005b631e76"
+  },
+  "menu-powershell": {
+   "status": "passed",
+   "exit": 0,
+   "missing": [],
+   "downloaded": [],
+   "installed": true,
+   "stderr": "",
+   "tail": [
+    "  Log file         /private<temporary HOME>/abstract-sentinel-reports/abstract-sentinel-20261205T154014Z.log",
+    "    1. Setup checks",
+    "    2. Settings",
+    "    3. Identity",
+    "    4. Workspace",
+    "    5. Data intake",
+    "    6. Content",
+    "    7. Playbooks",
+    "    8. Abstract",
+    "    9. Discovery",
+    "    D. Diagnose (read-only)",
+    "    R. Reports",
+    "    U. Update",
+    "    Q. Quit",
+    "Choose (1-Q) [Q]: Q",
+    "Report: /private<temporary HOME>/abstract-sentinel-reports/abstract-sentinel-20261205T154014Z.html"
+   ],
+   "key": "343f1e809e17f24264f985f7ccb11fd34905e617d321037b592661752fa91a1a"
+  },
+  "menu-cli-launch": {
+   "status": "passed",
+   "exit": 0,
+   "missing": [],
+   "downloaded": [
+    "abstract-discovery-menu.sh"
+   ],
+   "installed": true,
+   "stderr": "Using PowerShell: /usr/local/bin/pwsh\nabstract-sentinel 1.0.0: downloading 6 files from http://127.0.0.1:52384/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates\nInstalled abstract-sentinel 1.0.0 in <temporary HOME>/.local/share/powershell/Modules/AbstractSentinel/1.0.0 (every file matched its sha256)\nStart it any time: abstract-sentinel   (or abstract-sentinel help)",
+   "tail": [
+    "  Log file         /private<temporary HOME>/abstract-sentinel-reports/abstract-sentinel-20261205T154042Z.log",
+    "    1. Setup checks",
+    "    2. Settings",
+    "    3. Identity",
+    "    4. Workspace",
+    "    5. Data intake",
+    "    6. Content",
+    "    7. Playbooks",
+    "    8. Abstract",
+    "    9. Discovery",
+    "    D. Diagnose (read-only)",
+    "    R. Reports",
+    "    U. Update",
+    "    Q. Quit",
+    "Choose (1-Q) [Q]: Q",
+    "Report: /private<temporary HOME>/abstract-sentinel-reports/abstract-sentinel-20261205T154042Z.html"
+   ],
+   "key": "b77110f7842d9373811073e9b11bb7acc90cf6f4235ba050798ae11836dca3a7"
+  },
+  "menu-ps-launch": {
+   "status": "passed",
+   "exit": 0,
+   "missing": [],
+   "downloaded": [
+    "abstract-discovery-menu.ps1"
+   ],
+   "installed": true,
+   "stderr": "",
+   "tail": [
+    "  Log file         /private<temporary HOME>/abstract-sentinel-reports/abstract-sentinel-20261205T154057Z.log",
+    "    1. Setup checks",
+    "    2. Settings",
+    "    3. Identity",
+    "    4. Workspace",
+    "    5. Data intake",
+    "    6. Content",
+    "    7. Playbooks",
+    "    8. Abstract",
+    "    9. Discovery",
+    "    D. Diagnose (read-only)",
+    "    R. Reports",
+    "    U. Update",
+    "    Q. Quit",
+    "Choose (1-Q) [Q]: Q",
+    "Report: /private<temporary HOME>/abstract-sentinel-reports/abstract-sentinel-20261205T154057Z.html"
+   ],
+   "key": "c8e80fba742232fb65a4081e2d90ec47c841d16fd23e4248f29e78e80aeb252a"
+  }
+ }
+}

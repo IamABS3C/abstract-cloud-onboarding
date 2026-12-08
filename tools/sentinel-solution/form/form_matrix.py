@@ -71,6 +71,12 @@ def defaults():
     vals['app.on_app.destKvListApi'] = {'value': []}
     vals['app.on_app.destKvDeletedApi'] = {'value': []}
     vals['app.on_app.destKvNameApi'] = {'nameAvailable': True}
+    # Round 7: an empty workspace has no rules or automation rules; Graph returns no service principal; no connection yet.
+    vals['content.on_content.rulesNowApi'] = {'value': []}
+    vals['content.on_content.autoNowApi'] = {'value': []}
+    vals['playbooks.on_playbooks.sentinelSpApi'] = {'value': []}
+    for k in ('enrich', 'verdict', 'tune'):
+        vals[f'playbooks.on_playbooks.abstractConnApi_{k}'] = {}
     vals['content.on_existingDataPlane.dpListApi'] = {'data': []}
     vals['content.on_existingDataPlane.dpFamilyApi'] = {'data': []}
     for k in ('collection.on_collection.tableApi', 'lake.on_lake.lakeApi', 'content.on_content.pkgApi',
@@ -98,7 +104,7 @@ DEST = {'app.on_app.createAbstractDestination': True, 'app.on_app.destKeyMode': 
 APP_SCRIPT = {'app.on_app.appMode': 'script',
               'app.on_app.appIdentityId': '/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/fake/providers/Microsoft.ManagedIdentity/userAssignedIdentities/fake-id'}
 EXISTING_POLICY_VAULT = {'value': [{'name': 'auditkvpolicy', 'location': 'eastus', 'properties': {'enableRbacAuthorization': False}},
-                                   {'name': 'auditkvrbac', 'location': 'eastus', 'properties': {'enableRbacAuthorization': True}}]}
+                                   {'name': 'auditkvrbac', 'location': 'eastus', 'properties': {'enableRbacAuthorization': True, 'enabledForTemplateDeployment': True}}]}
 
 C = {}
 def combo(name, note, **kw):
@@ -133,13 +139,14 @@ add('c08-all-vendors-families', 'All 15 vendors with all 6 families', {'basics.c
     'vendors.on_vendors.laneFamilies': ALL_FAMILIES, 'vendors.on_vendors.oktaDomain': 'example.okta.com'})
 add('c09-main-vendors-no-families', 'All 9 main-capable vendors, no families, ASIM all 8 + lake (19 flows)',
     {'basics.choice': 'dataplane', 'vendors.on_vendors.nativeVendors': [v for v in ALL_VENDORS if v not in FAMILY_ONLY],
-     'asim.on_asim.enableAsim': True, 'lake.on_lake.enableLake': True, 'collection.on_collection.excludeAsimFromAbstractTable': True})
+     'asim.on_asim.enableAsim': True, 'lake.on_lake.enableLake': True, 'collection.on_collection.fallbackTable': 'whenNeeded'})
 # ASIM
 add('c10-asim-store-once', 'ASIM on, all schemas, store-once on', {'basics.choice': 'dataplane-content', 'asim.on_asim.enableAsim': True,
-    'collection.on_collection.excludeAsimFromAbstractTable': True})
-add('c11-asim-no-store-once', 'ASIM on, store-once off', {'basics.choice': 'dataplane-content', 'asim.on_asim.enableAsim': True})
+    'collection.on_collection.fallbackTable': 'whenNeeded'})
+add('c11-asim-no-store-once', 'ASIM on, store-once off (fallback table always)', {'basics.choice': 'dataplane-content', 'asim.on_asim.enableAsim': True,
+    'collection.on_collection.fallbackTable': 'always'})
 add('c12-store-once-no-asim', 'Store-once on, ASIM off, vendors okta + csl-cef', {'basics.choice': 'dataplane-content',
-    'collection.on_collection.excludeAsimFromAbstractTable': True, 'vendors.on_vendors.nativeVendors': ['okta', 'csl-cef']})
+    'collection.on_collection.fallbackTable': 'whenNeeded', 'vendors.on_vendors.nativeVendors': ['okta', 'csl-cef']})
 # lake
 add('c13-lake', 'Lake on, network + other categories, show every setting', {'basics.choice': 'dataplane', 'basics.depth': 'all',
     'lake.on_lake.enableLake': True, 'lake.on_lake.lakeCategoriesOther': 'dns, endpoint', 'lake.on_lake.lakeRetentionDays': 730})

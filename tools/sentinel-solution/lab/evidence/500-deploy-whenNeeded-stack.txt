@@ -1,0 +1,80 @@
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-fb-ws
+Log file   /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/r6-lab/reports/abstract-sentinel-20261205T121116Z.log
+
+5. Data intake: install
+
+Where events go (fallback table: When no other table takes the event (recommended))
+  source         Okta
+  rule           abstract-dcr
+  goesTo         OktaV2_CL
+  fallback table what its tables leave out: Okta records that are not System Log events (user objects, Access Gateway)
+
+  source         Every other source you send
+  rule           abstract-dcr
+  goesTo         AbstractEventLogs_CL
+  fallback table AbstractEventLogs_CL
+
+[verbose] busy: Measuring AbstractEventLogs_CL over the last 7 days
+  Volume effect: not measurable yet (no workspace, or no rows in AbstractEventLogs_CL in the last 7
+  days).
+[verbose] provider Microsoft.SecurityInsights registered
+[verbose] provider Microsoft.OperationalInsights registered
+[verbose] provider Microsoft.Insights registered
+[verbose] can create role assignments
+
+Data collection (endpoint, rule, tables, routes)
+  The Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule with its
+  transformations, and the vendor, ASIM and lake routes in your settings.
+  Needs: Contributor and User Access Administrator (or Owner) on the resource group.
+  Template azure-destination-sentinel-solution/azuredeploy.json (sha256 660bcee150cf...), deployment
+  abstract-sentinel-intake, engine Azure CLI
+
+Preview (Azure what-if): nothing has changed yet
+  Ignore     2
+  Modify     4
+  NoChange   2
+    Modify  Microsoft.Insights/dataCollectionEndpoints/abstract-dce
+    Modify  Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors
+    Modify  Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/tables/AbstractEventLogs_CL
+    Modify  Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/tables/OktaV2_CL
+  OK     Stack abstract-sentinel-data: nothing it holds is removed.
+
+About to change: install Data collection (endpoint, rule, tables, routes) in abs-r6-fb-1205
+  Deploying. A piece takes a few minutes; the full template up to about 25 on a new workspace.
+  Deploying stack abstract-sentinel-data: initializing, 0 of 0 resources done
+[31;1mWhere-Object: [31;1mThe input name "state" cannot be resolved to a property.[0m
+[31;1mWhere-Object: [31;1mThe input name "state" cannot be resolved to a property.[0m
+  Deploying stack abstract-sentinel-data: deploying, 0 of 1 resources done
+[31;1mWhere-Object: [31;1mThe input name "state" cannot be resolved to a property.[0m
+[31;1mWhere-Object: [31;1mThe input name "state" cannot be resolved to a property.[0m
+[31;1mWhere-Object: [31;1mThe input name "state" cannot be resolved to a property.[0m
+[31;1mWhere-Object: [31;1mThe input name "state" cannot be resolved to a property.[0m
+[31;1mWhere-Object: [31;1mThe input name "state" cannot be resolved to a property.[0m
+[31;1mWhere-Object: [31;1mThe input name "state" cannot be resolved to a property.[0m
+  Deploying stack abstract-sentinel-data: updatingDenyAssignments, 0 of 1 resources done
+[31;1mWhere-Object: [31;1mThe input name "state" cannot be resolved to a property.[0m
+[31;1mWhere-Object: [31;1mThe input name "state" cannot be resolved to a property.[0m
+  Deploying stack abstract-sentinel-data: succeeded, 0 of 1 resources done
+  Correlation id c3c92d8c-5a37-452f-814f-5ba312c26dd6 (Azure support finds the deployment by it).
+  OK     Data collection (endpoint, rule, tables, routes): deployment abstract-sentinel-intake succeeded in 51 s
+    workspaceName                  abs-r6-fb-ws
+    dataCollectionEndpointUrl      https://abstract-dce-nc46.eastus-1.ingest.monitor.azure.com
+    dataCollectionRuleImmutableId  dcr-75ac41ca47c64077a2ded2d455270970
+    logStreamName                  Custom-AbstractEventLogs_CL
+[31;1mInvalidArgument: [31;1mCannot convert the "System.Object[]" value of type "System.Object[]" to type[0m
+[31;1m[31;1m"System.Double".[0m
+[31;1mInvalidArgument: [31;1mCannot convert the "System.Object[]" value of type "System.Object[]" to type[0m
+[31;1m[31;1m"System.Double".[0m
+[31;1mInvalidOperation: [31;1mThe variable '$w' cannot be retrieved because it has not been set.[0m
+[31;1mInvalidArgument: [31;1mCannot convert the "System.Object[]" value of type "System.Object[]" to type[0m
+[31;1m[31;1m"System.Double".[0m
+Report: /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/r6-lab/reports/abstract-sentinel-20261205T121116Z.html
+EXIT 0

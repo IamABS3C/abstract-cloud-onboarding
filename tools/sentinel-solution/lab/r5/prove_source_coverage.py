@@ -28,7 +28,7 @@ SUB = "507fb9e4-adf6-4813-aee4-793198e23390"
 LOC = "eastus"
 LAB_WS = f"/subscriptions/{SUB}/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2"
 LOG = Path(__file__).resolve().parent / "created-objects.md"
-PIECE = REPO / "templates/azure/_pieces/azure-destination-sentinel-solution/workbook-discovery-assessment/azuredeploy.json"
+PIECE = REPO / "templates/azure/_pieces/azure-destination-sentinel-solution/workbook-assessment/azuredeploy.json"
 SOLUTION = REPO / "templates/azure/azure-destination-sentinel-solution/azuredeploy.json"
 sys.path.insert(0, str(REPO / "tools/sentinel-solution/content/workbooks"))
 

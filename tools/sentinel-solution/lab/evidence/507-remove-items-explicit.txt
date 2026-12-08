@@ -1,0 +1,12 @@
+
+Preview: removing Abstract Security - Finding
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-39247486-937c-5d06-bb48-49211a154781
+  Delete  Microsoft.OperationalInsights/workspaces/abs-r6-fb-ws/providers/Microsoft.SecurityInsights/alertRules/39247486-937c-5d06-bb48-49211a154781
+  Delete  the deployment record abstract-piece-rule-finding (the history entry, not a resource)
+  CHECK  Any change made to these items in Azure (an edited query, tuning, a renamed workbook) is lost with them.
+
+About to change: delete 2 resource(s) of Abstract Security - Finding
+  OK     Removed Abstract Security - Finding: 2 resource(s)
+Report: /private/tmp/claude-501/-Users-mherbert--claude/0f35a728-55c3-471c-b7d6-e71028adc4d9/scratchpad/r6-lab/reports/abstract-sentinel-20261205T132710Z.html
+EXIT 0
+# read back: GET alertRules/39247486-937c-5d06-bb48-49211a154781 -> 404 NotFound

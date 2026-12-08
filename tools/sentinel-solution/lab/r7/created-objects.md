@@ -1,0 +1,53 @@
+# Round 7 (re-run safety): objects created in the lab (delete each; record the deletion here)
+
+Subscription 507fb9e4-adf6-4813-aee4-793198e23390 (AliensFault). Scratch groups only. abstract-sentinel-solution-lab is never touched.
+
+| when (UTC) | where | object | status |
+|---|---|---|---|
+| 2026-12-05 11:39 | lab subscription | scratch group abs-r7-univ-1205 (matrix-universal.json: workspace, Sentinel, DCE, DCRs, tables, content, playbooks, Key Vault, user-assigned identity abs-r7-app-standin as the stand-in Abstract app) | created |
+| 2026-12-05 11:39 | lab subscription | scratch group abs-r7-piece-1205 (matrix-pieces.json: same kinds of objects, through the piece templates) | created |
+| 2026-12-05 14:24 | lab subscription | scratch group abs-r7-univ2-1205 (matrix-universal-after.json, real ACME key in its scratch Key Vault, role Microsoft Sentinel Automation Contributor for Azure Security Insights on this group) | created |
+| 2026-12-05 14:24 | lab subscription | scratch group abs-r7-piece2-1205 (matrix-pieces-after.json, real ACME key on the Verdict playbook's connection) | created |
+| 2026-12-05 14:48 | Azure lab subscription | scratch group abs-r7-ccf-1205 | created |
+| 2026-12-05 14:50 | ACME k5ZkaL1zrx | inactive Azure Sentinel destinations abs-r7-proof-dest (main rule and the saas family rule), from abs-r7-piece2-1205 (evidence 585) | created |
+| 2026-12-05 14:55 | Entra (lab tenant) | app registration abs-r7-dest-proof-app (6643055d-fd41-48d7-b497-60f90a39dc2c), its service principal and one client secret, for the destination proof | created |
+| 2026-12-05 15:06 | ACME k5ZkaL1zrx | the 2 destinations of evidence 585 (h4RxK7mVimS7tHDNasl0l, Woty5lBCha4FxZgi2KW33) | deleted (first DELETE without vendor_account_id: 422, nothing removed; then h4RxK7mVimS7tHDNasl0l DELETE 200, GET after 404; Woty5lBCha4FxZgi2KW33 DELETE 200, GET after 404;) |
+| 2026-12-05 15:11 | ACME k5ZkaL1zrx | tuning filter FQUJB8Gjiq, created by the Tune at Source playbook from the automation rule on a closed lab incident (evidence 595), attached to no rule | created |
+| 2026-12-05 15:11 | ACME k5ZkaL1zrx | tuning filter FQUJB8Gjiq | deleted (DELETE /v2/rule-tuning-filters/FQUJB8Gjiq 204, GET after 405, no single-filter GET; the list of all filters no longer holds it) |
+| 2026-12-05 15:03-15:10 | ACME k5ZkaL1zrx | ASTRO verdict workflow runs requested by the Verdict playbook for insights 7UC6Ef8Pc9, T608WA59Nz and xbeBOuj6S5 (evidence 595); no insight, rule or filter changed; T608WA59Nz kept as requested | created (workflow runs, not deletable) |
+| 2026-12-05 15:13 | lab subscription | scratch group abs-r7-ccf-1205 | delete requested (read back below) |
+| 2026-12-05 15:13 | lab subscription | scratch group abs-r7-univ-1205 | delete requested (read back below) |
+| 2026-12-05 15:13 | lab subscription | scratch group abs-r7-piece-1205 | delete requested (read back below) |
+| 2026-12-05 15:13 | lab subscription | scratch group abs-r7-piece2-1205 | delete requested (read back below) |
+| 2026-12-05 15:22 | lab subscription | scratch group abs-r7-univ2-1205 | delete requested (read back below) |
+| 2026-12-05 15:22 | Entra (lab tenant) | app registration abs-r7-dest-proof-app (6643055d-fd41-48d7-b497-60f90a39dc2c) and its service principal and secret | deleted (az ad app delete; az ad app show then fails: gone) |
+| 2026-12-05 15:25 | lab subscription | scratch groups abs-r7-univ-1205, abs-r7-piece-1205, abs-r7-piece2-1205, abs-r7-ccf-1205, abs-r7-univ2-1205 | deleted (az group exists: false for each, read back) |
+| 2026-12-05 15:37 | lab subscription | scratch group abs-r7-merge-1205 (matrix-postmerge.json, real ACME key in its scratch Key Vault) | created |
+| 2026-12-05 15:46 | lab subscription | scratch group abs-r7-whatif-1205 (a workspace with Sentinel, for the ARM guide's what-if) | created |
+| 2026-12-05 15:47 | lab subscription | scratch group abs-r7-whatif-1205 | delete requested (read back below) |
+| 2026-12-05 15:56 | lab subscription | scratch group abs-r7-merge-1205 | delete requested (read back below) |
+| 2026-12-05 16:00 | lab subscription | scratch groups abs-r7-merge-1205 and abs-r7-whatif-1205 | deleted (az group exists: false for each, read back) |
+| 2026-12-05 16:00 | lab subscription | residue: five soft-deleted, purge-protected Key Vaults. abskvs-hq2c64gpxqrwa (univ2), abskvs-6ciygosdaumty (piece2) and abskvs-25aul4mqf7h5i (merge) hold the ACME API key; abskvs-ssokxstgglnvk and abskvs-x3ivc2ygltfkg hold the lab placeholder | cannot be purged (purge protection); Azure purges them on 2026-12-12 (az keyvault list-deleted) |
+| 2026-12-05 | all | Matt's instruction, relayed by the coordinator: from here on this round deletes nothing on Azure, ACME or QA1 (no DELETE calls; no resource group, connector, playbook, table, rule or tuning-filter removal). Every object created after this line is kept and logged as kept. `prove_api_connector.py teardown` now logs and keeps instead of deleting. A rerun-safety step that would tear down and reinstall is skipped; idempotency is tested by installing again over the existing items. The deletes above were made before this instruction. | instruction recorded |
+| 2026-12-05 17:14 | lab subscription | scratch group abs-r7-fallback-1205 (Log Analytics workspace abs-r7-fb-ws with Microsoft Sentinel, the playbook connector and the Enrich and Verdict playbooks, one test analytics rule and its incidents, for the alert-fallback proof) | created |
+| 2026-12-05 17:15 | lab subscription | Key Vault absr7fbdcc7a3 in abs-r7-fallback-1205 (access policies, template deployment on, 7-day soft delete, no purge protection), secret abstract-api-key holding a placeholder string, not a key | created |
+| 2026-12-05 17:20 | lab subscription | in abs-r7-fallback-1205: analytics rule 'R7 fallback proof rule' (f1e2d3c4-0000-4000-8000-0000000007fb, print query, custom details AbstractInsightId and SrcIpAddr), and Microsoft Sentinel Automation Contributor for Azure Security Insights on the group | created |
+| 2026-12-05 17:28 | lab subscription | in abs-r7-fallback-1205: automation rule 'R7 fallback proof: run playbooks on new incidents' (a1b2c3d4-0000-4000-8000-0000000007fb) | created |
+| 2026-12-05 20:25 | lab subscription | in abs-r7-fallback-1205: incidents r7fb-manual-0001 and r7fb-late-0002 (manual, for the empty-alert runs) and a relation r7fb-late-alert linking the rule's alert to r7fb-late-0002 | created |
+| 2026-12-05 20:29 | lab subscription | in abs-r7-fallback-1205: the Tune at source playbook piece (r7fb-tune), closed incident r7fb-late-0003 and its relation r7fb-late-alert | created |
+| 2026-12-05 20:32 | lab subscription | in abs-r7-fallback-1205: incident r7fb-late-0004 and its relation r7fb-late-alert | created |
+| 2026-12-05 20:36 | lab subscription | scratch group abs-r7-fallback-1205 and everything in it, after the proof was recorded (lab/r7/alert-fallback-proof.md); removal allowed by the coordinator. Key Vault absr7fbdcc7a3 stays soft-deleted for 7 days (placeholder secret, no purge protection) | deleted (az group exists: false) |
+| 2026-12-05 20:39 | lab subscription | scratch group abs-r7-apiconn-1206 (workspace abs-r7-ac-ws with Microsoft Sentinel, the API connector package and piece, for the DCR and tables proof) | created |
+| 2026-12-05 20:43 | lab subscription | in abs-r7-apiconn-1206: second workspace abs-r7-ac-ws2 with Microsoft Sentinel, for a clean item install of the api-connector piece | created |
+| 2026-12-05 20:47 | lab subscription | scratch group abs-r7-apiconn-1206 and everything in it, after the proof was recorded (lab/r7/api-connector-deploy-proof.md) | deleted (az group exists: false) |
+| 2026-12-07 08:16 | lab subscription | scratch group abs-r7-dcrname-1207 (workspaces abs-r7-dn-ws1 and abs-r7-dn-ws2 with Microsoft Sentinel, the api-connector piece old and new, for the per-workspace DCR proof) | created |
+| 2026-12-07 08:23 | lab subscription | scratch group abs-r7-whatif-1207 (workspace abs-r7-wi-ws with Microsoft Sentinel, for the ARM guide's what-if) | created |
+| 2026-12-07 08:27 | lab subscription | scratch group abs-r7-whatif-1207 and everything in it, after its proof was recorded | deleted (az group exists: false) |
+| 2026-12-07 08:29 | lab subscription | scratch group abs-r7-dcrname-1207 and everything in it, after its proof was recorded | deleted (az group exists: false) |
+| 2026-12-07 10:05 | lab subscription | scratch group abs-r7-whatif2-1207 (workspace abs-r7-wi-ws with Microsoft Sentinel, for the ARM guide's what-if on the final template) | created |
+| 2026-12-07 10:08 | lab subscription | scratch group abs-r7-whatif2-1207 and everything in it, after the what-if was recorded | deleted (az group exists: false) |
+| 2026-12-07 13:52 | lab subscription | scratch group abs-r7-shots-12071352 (eastus): workspace with Microsoft Sentinel, endpoints abstract-dce (eastus) and westus-dce (westus), rule abstract-dcr, for the guide's portal form screenshots; nothing deployed from the form | created |
+| 2026-12-07 14:00 | lab subscription | scratch group abs-r7-shots-12071352 and everything in it, after the portal form shots were taken (nothing was deployed from the form) | deleted (az group exists: false) |
+| 2026-12-08 00:40 | lab subscription | scratch group abs-r9-cov-12080040 (eastus, for the ARM guide's read-only what-if on the PR 104 merge's template) | created |
+| 2026-12-08 00:41 | lab subscription | in abs-r9-cov-12080040: workspace abs-r9-cov-ws with Microsoft Sentinel on it | created (goes with the group) |
+| 2026-12-08 00:43 | lab subscription | scratch group abs-r9-cov-12080040 and everything in it, after the what-if was recorded in tools/sentinel_guides/arm_proof.json (nothing was deployed) | deleted (az group exists: false) |

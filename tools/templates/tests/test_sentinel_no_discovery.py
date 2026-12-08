@@ -29,7 +29,7 @@ TACTIC = re.compile(r'\{\s*"name":\s*"tactics",\s*"value":\s*"Discovery"\s*\}|\{
 DISCOVERY_LINK = ('<p class="muted">Inventory an existing workspace: see the <a href="../sentinel-discovery/">Sentinel Discovery package</a>.</p>')
 
 
-ASSESSMENT_TITLE = re.compile(r"Discovery (?:&|&amp;) Assessment")
+ASSESSMENT_TITLE = re.compile(r"Discovery\s+(?:&|&amp;)\s+Assessment")   # \s+: the PDF text wraps the title
 
 
 def _hits(text: str) -> list[str]:
@@ -62,7 +62,7 @@ def test_walkthrough_page_has_no_discovery():
 def test_walkthrough_pdf_has_no_discovery():
     from pypdf import PdfReader
 
-    reader = PdfReader(str(WALKTHROUGH / "abstract-sentinel-playbook.pdf"))
+    reader = PdfReader(str(WALKTHROUGH / "pdf/abstract-sentinel-all-methods.pdf"))   # the ready-made PDF with every method
     text = "\n".join(page.extract_text() or "" for page in reader.pages)
     assert len(text) > 10000, "the PDF text could not be read"
     assert _hits(text) == []

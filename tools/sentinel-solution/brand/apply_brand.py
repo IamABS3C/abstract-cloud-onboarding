@@ -22,8 +22,12 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 SKIP_DIRS = {"lab", "internal", "tests", "evidence", "fixtures", "dist", "__pycache__", ".git", "node_modules", "brand", ".work"}
-IMG_RE = re.compile(r'<img\s[^>]*src="(?:data:image/svg\+xml;base64,[^"]*|https://raw\.githubusercontent\.com/(?:Azure/Azure-Sentinel|IamABS3C/abstract-cloud-templates)/[^"]*)"[^>]*>\s*')
-MIRROR_IMG_RE = re.compile(r'<img src="https://raw\.githubusercontent\.com/IamABS3C/abstract-cloud-templates/main/templates/azure/(?P<folder>[a-z0-9-]+)/abstract-logo-(?:white|black)\.svg"[^>]*>\n+')
+sys.path.insert(0, str(HERE.parents[2]))
+from tools.templates import homes  # noqa: E402  the public homes (tools/templates/homes.json)
+
+IMG_RE = re.compile(r'<img\s[^>]*src="(?:data:image/svg\+xml;base64,[^"]*|https://raw\.githubusercontent\.com/Azure/Azure-Sentinel/[^"]*|'
+                    + homes.any_home_raw_pattern() + r'[^"]*)"[^>]*>\s*')
+MIRROR_IMG_RE = re.compile(r'<img src="' + homes.hosted_logo_pattern("folder") + r'"[^>]*>\n+')
 CLAIM_LINE = re.compile(r"(?i)cost|reduc|\broi\b|dollars")
 
 S = collections.namedtuple("S", "id label requirement source fix mode")
@@ -120,7 +124,8 @@ class Ctx:
 
 
 def hosted_logo_url(brand, template, file=None):
-    return brand["hosting"]["rawBase"] + template + "/" + (file or brand["hosting"]["logoFile"])
+    """The lockup published in the template's folder, in the template's public home (tools/templates/homes.json)."""
+    return homes.raw_file(f"templates/azure/{template}/{file or brand['hosting']['logoFile']}")
 
 
 def wordmark_img(brand, url):
@@ -245,8 +250,10 @@ def apply_arm(ctx, doc, file, root=False):
             apply_content_package(ctx, p, file)
         elif t.endswith("/contentTemplates"):
             kind = p.get("contentKind")
-            if kind in b["byAsset"]:
-                p["description"] = b["byAsset"][kind]     # the item's name is shown beside it; never repeat it
+            # A generator's own per-item description is kept; the generic "<name> (<kind>) from <solution> <version>" one is
+            # replaced by the kind's text. The item's name is shown beside it; never repeat it.
+            if kind in b["byAsset"] and (not p.get("description") or f"({kind}) from " in p["description"]):
+                p["description"] = b["byAsset"][kind]
                 ctx.hit("content.description", file)
             mt = p.get("mainTemplate")
             if isinstance(mt, dict):

@@ -1,0 +1,47 @@
+{
+  "_about": "Where each published file lives in public. Read by tools/templates/homes.py; nothing else hardcodes a public base. The raw host and each repository path are kept apart: a raw URL is built only for a FILE (the publish gate refuses a bare raw folder URL, since a raw folder cannot be fetched). Onboarding (sources, access, foundation, monitoring) publishes to the onboarding repository; destination kits publish to the destinations repository, at the paths below.",
+  "raw_host": "https://raw.githubusercontent.com",
+  "pages_host_suffix": ".github.io",
+  "branch": "main",
+  "homes": {
+    "onboarding": {
+      "repo": "IamABS3C/abstract-cloud-templates"
+    },
+    "destinations": {
+      "repo": "IamABS3C/absec-destinations",
+      "templates": {
+        "azure-destination-sentinel": "destinations/microsoft-sentinel/templates",
+        "azure-destination-sentinel-solution": "destinations/microsoft-sentinel/templates",
+        "azure-destination-sentinel-discovery": "destinations/microsoft-sentinel/templates",
+        "azure-destination-sentinel-content-pack": "destinations/microsoft-sentinel/templates",
+        "azure-destination-sentinel-app-by-graph": "destinations/microsoft-sentinel/templates",
+        "azure-destination-sentinel-app-by-script": "destinations/microsoft-sentinel/templates",
+        "azure-destination-event-hub": "destinations/azure-event-hubs/templates"
+      },
+      "shared": {
+        "templates/azure/_pieces/azure-destination-sentinel-solution": "destinations/microsoft-sentinel/templates/_pieces/azure-destination-sentinel-solution",
+        "templates/azure/_pieces/azure-destination-sentinel-discovery": "destinations/microsoft-sentinel/templates/_pieces/azure-destination-sentinel-discovery",
+        "templates/azure/_modules": "destinations/microsoft-sentinel/templates/_modules",
+        "templates/azure/_cli/abstract-sentinel": "destinations/microsoft-sentinel/templates/_cli/abstract-sentinel"
+      },
+      "shared_modules": ["sentinel-*", "sentinel/**"],
+      "guides": {
+        "docs/public/sentinel-walkthrough": "destinations/microsoft-sentinel/guides/sentinel-walkthrough",
+        "docs/public/sentinel-discovery": "destinations/microsoft-sentinel/guides/sentinel-discovery"
+      },
+      "docs": {
+        "docs/public/azure/sentinel-asim.md": "destinations/microsoft-sentinel/guides/sentinel-asim.md",
+        "docs/public/azure/sentinel-destination-assurance.md": "destinations/microsoft-sentinel/guides/sentinel-destination-assurance.md",
+        "docs/public/sentinel-guide/files/abstract-sentinel-push-connector.json": "destinations/microsoft-sentinel/templates/sentinel-ccf-push/abstract-sentinel-push-connector.json",
+        "docs/public/sentinel-guide/files/abstract-sentinel-push-connector.form.json": "destinations/microsoft-sentinel/templates/sentinel-ccf-push/abstract-sentinel-push-connector.form.json"
+      },
+      "brand": {
+        "docs/public/brand": "shared/brand"
+      },
+      "site_pages": {
+        "sentinel-walkthrough": "sentinel-walkthrough/",
+        "sentinel-discovery": "sentinel-discovery/"
+      }
+    }
+  }
+}

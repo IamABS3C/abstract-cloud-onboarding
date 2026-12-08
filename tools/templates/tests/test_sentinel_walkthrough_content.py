@@ -61,12 +61,24 @@ def test_what_lights_up_is_on_the_page_for_every_vendor_with_a_solution():
         assert not re.search(r"\blanes?\b|catch-all|data plane", page.visible_text(part), re.I), pid
 
 
-def test_the_workbook_has_eight_tabs_and_each_is_described():
+def test_the_four_workbooks_have_their_tabs_and_each_is_described():
     tabs = page.workbook_tabs()
-    assert [t["label"] for t in tabs] == ["The case", "Sources & coverage", "Data health", "Security activity", "Detections & response",
-                                          "Cost & volume", "Compare workspaces", "How to use"]
-    assert "with 8 tabs" in PAGE
+    by_wb: dict[str, list[str]] = {}
+    for t in tabs:
+        by_wb.setdefault(t["workbook"], []).append(t["label"])
+    assert by_wb == {
+        "Operations": ["Data arriving", "Connectors & automation", "Abstract destination", "Abstract sources", "What Abstract delivered", "Compare workspaces"],
+        "Detection & Response": ["Rules & MITRE", "Firing, silent, noisy", "MTTD & MTTR", "Automation & ASIM", "Abstract side", "Security activity",
+                                 "Abstract detections"],
+        "Cost & Value": ["Billable volume", "Plans & retention", "Duplicate data", "Automation cost", "Commitment tier", "Routing options", "Scenarios",
+                         "Abstract and Sentinel"],
+        "Discovery & Assessment": ["Inventory", "SOC scorecard", "Portability", "Source coverage"]}
+    assert "Four workbooks, linked to each other" in PAGE and f"with {len(tabs)} tabs between them" in PAGE
     for t in tabs:
         assert t["what"], t["label"]
+    # 2026-12-05 guides v2: the pictures of the earlier single, tabbed workbook are retired; the four workbooks' own (r5) stay
     for k in page.WB_SHOT.values():
-        assert f"shots/workbook-abstract-{k}.webp" in PAGE and (OUT / "shots" / f"workbook-abstract-{k}.webp").is_file()
+        assert f"shots/workbook-abstract-{k}.webp" not in PAGE and not (OUT / "shots" / f"workbook-abstract-{k}.webp").exists()
+    assert "workbook-checkpoint.webp" not in PAGE and "workbooks-azure-list.webp" not in PAGE
+    for k in page.WB_SHOT_R5.values():
+        assert f"shots/r5-{k}.webp" in PAGE

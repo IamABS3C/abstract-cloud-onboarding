@@ -1,0 +1,16 @@
+[
+ {
+  "step": "d1-abstract-destination",
+  "state": "Succeeded",
+  "verdict": "as-expected",
+  "problems": {}
+ },
+ {
+  "step": "d2-abstract-destination-rerun",
+  "state": "Succeeded",
+  "verdict": "as-expected",
+  "problems": {
+   "deployment-script-ran-again": 1
+  }
+ }
+]

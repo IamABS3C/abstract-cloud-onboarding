@@ -87,7 +87,7 @@
         "customs": [
           {
             "name": "Abstract API key",
-            "description": "An Abstract API key and the vendor account id it belongs to. The key only reads: insights, rules and metrics."
+            "description": "An Abstract API key and the vendor account id it belongs to. The connector uses it to read insights, rules and metrics, and nothing else."
           }
         ]
       },
@@ -124,10 +124,13 @@
                       {
                         "type": "Textbox",
                         "parameters": {
-                          "label": "Abstract API base URL",
+                          "label": "Abstract API base URL (optional, blank uses https://api.abstractsecurity.app)",
                           "placeholder": "https://api.abstractsecurity.app",
                           "type": "text",
-                          "name": "baseUrl"
+                          "name": "baseUrl",
+                          "validations": {
+                            "required": false
+                          }
                         }
                       },
                       {

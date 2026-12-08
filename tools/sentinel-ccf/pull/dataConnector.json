@@ -21,7 +21,7 @@
         "ApiKeyIdentifier": "Bearer"
       },
       "request": {
-        "apiEndpoint": "[[concat(parameters('baseUrl'), '/v1/insights/')]",
+        "apiEndpoint": "[[concat(if(empty(parameters('baseUrl')), 'https://api.abstractsecurity.app', parameters('baseUrl')), '/v1/insights/')]",
         "httpMethod": "GET",
         "headers": {
           "Accept": "application/json",
@@ -30,8 +30,8 @@
         },
         "queryWindowInMin": 15,
         "queryParameters": {
-          "sort": "-updated_at",
-          "page_size": "200"
+          "sort": "-created_at",
+          "page_size": "1000"
         },
         "rateLimitQPS": 1,
         "rateLimitConfig": {
@@ -78,7 +78,7 @@
         "ApiKeyIdentifier": "Bearer"
       },
       "request": {
-        "apiEndpoint": "[[concat(parameters('baseUrl'), '/v3/rules/')]",
+        "apiEndpoint": "[[concat(if(empty(parameters('baseUrl')), 'https://api.abstractsecurity.app', parameters('baseUrl')), '/v3/rules/')]",
         "httpMethod": "GET",
         "headers": {
           "Accept": "application/json",
@@ -87,9 +87,9 @@
         },
         "queryWindowInMin": 60,
         "queryParameters": {
-          "page_size": "1000",
           "page_number": "1",
-          "sort_by": "name",
+          "page_size": "500",
+          "sort_by": "created_at",
           "sort_order": "ASC"
         },
         "rateLimitQPS": 1,
@@ -112,6 +112,13 @@
           "$.items"
         ],
         "format": "json"
+      },
+      "paging": {
+        "pagingType": "CountBasedPaging",
+        "pageNumberParaName": "page_number",
+        "pageSize": 500,
+        "pageSizeParameterName": "page_size",
+        "zeroBasedIndexing": false
       }
     }
   },
@@ -137,7 +144,7 @@
         "ApiKeyIdentifier": "Bearer"
       },
       "request": {
-        "apiEndpoint": "[[concat(parameters('baseUrl'), '/v1/dashboard/metrics')]",
+        "apiEndpoint": "[[concat(if(empty(parameters('baseUrl')), 'https://api.abstractsecurity.app', parameters('baseUrl')), '/v1/dashboard/metrics')]",
         "httpMethod": "GET",
         "headers": {
           "Accept": "application/json",
@@ -195,7 +202,7 @@
         "ApiKeyIdentifier": "Bearer"
       },
       "request": {
-        "apiEndpoint": "[[concat(parameters('baseUrl'), '/v1/insights/dashboard/mttx')]",
+        "apiEndpoint": "[[concat(if(empty(parameters('baseUrl')), 'https://api.abstractsecurity.app', parameters('baseUrl')), '/v1/insights/dashboard/mttx')]",
         "httpMethod": "GET",
         "headers": {
           "Accept": "application/json",

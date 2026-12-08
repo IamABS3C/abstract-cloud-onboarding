@@ -83,14 +83,18 @@ def test_form_sets_every_parameter_without_a_default(piece):
 def test_rule_piece_deploys_what_the_universal_template_would(piece):
     """Evaluate the piece itself and compare its rule with the family rule azuredeploy.json makes for the same choice."""
     t = json.loads((AZURE / piece["template"]).read_text())
-    got = armeval.data_collection_rules(t, {"workspaceName": "ws"})
-    rule = got[piece["rule"]]
-    want, _tables = bp.evaluated_rule(piece.get("vendors") or [piece["option"]], piece["family"])
-    assert [(f["outputStream"], f["transformKql"]) for f in rule["dataFlows"]] == \
-        [(f["outputStream"], f["transformKql"]) for f in want["dataFlows"]]
-    assert len(rule["dataFlows"]) <= 20
-    assert all(len(f["transformKql"]) <= 15360 for f in rule["dataFlows"])
-    assert rule["streamDeclarations"]["Custom-AbstractEventLogs_CL"]["columns"] == want["streamDeclarations"]["Custom-AbstractEventLogs_CL"]["columns"]
+    assert t["parameters"]["fallbackTable"]["defaultValue"] == "whenNeeded"
+    for mode in bp.FALLBACK_MODES:   # each fallback table choice deploys what the universal template would with it
+        got = armeval.data_collection_rules(t, {"workspaceName": "ws", "fallbackTable": mode})
+        rule = got[piece["rule"]]
+        want, _tables = bp.evaluated_rule(piece.get("vendors") or [piece["option"]], piece["family"], mode)
+        assert [(f["outputStream"], f["transformKql"]) for f in rule["dataFlows"]] == \
+            [(f["outputStream"], f["transformKql"]) for f in want["dataFlows"]], mode
+        assert len(rule["dataFlows"]) <= 20
+        assert all(len(f["transformKql"]) <= 15360 for f in rule["dataFlows"])
+        assert rule["streamDeclarations"]["Custom-AbstractEventLogs_CL"]["columns"] == want["streamDeclarations"]["Custom-AbstractEventLogs_CL"]["columns"]
+        fallback = [f for f in rule["dataFlows"] if f["outputStream"] == "Custom-AbstractEventLogs_CL"]
+        assert len(fallback) == (0 if mode == "off" else 1), (mode, len(fallback))
 
 
 def test_every_item_of_the_universal_content_has_a_piece():

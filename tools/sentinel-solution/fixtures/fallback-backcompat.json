@@ -1,0 +1,3816 @@
+{
+ "what": "Data Collection Rules of the round 5 azuredeploy.json (before fallbackTable), per parameter set; recorded by test_fallback_table.py --record",
+ "cases": {
+  "f5b6ba2ca01a840d": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "bf8e82350f5743871935f4be45a4741e54a1c27e56af6ac18f4288f9951dc7ef"
+  },
+  "e0f102a49a04594a": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "2444407451d173050b5d0b2579e7c824ad9ea352dfe6f21935ed9105922c63d1"
+  },
+  "cd6a3b86416b13fc": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "bf8e82350f5743871935f4be45a4741e54a1c27e56af6ac18f4288f9951dc7ef"
+  },
+  "e5d63a54a5a78aef": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "2444407451d173050b5d0b2579e7c824ad9ea352dfe6f21935ed9105922c63d1"
+  },
+  "43914397c01a7c0b": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "bf8e82350f5743871935f4be45a4741e54a1c27e56af6ac18f4288f9951dc7ef"
+  },
+  "48952744833066ed": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "2444407451d173050b5d0b2579e7c824ad9ea352dfe6f21935ed9105922c63d1"
+  },
+  "30507e4bc55b70dc": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "bf8e82350f5743871935f4be45a4741e54a1c27e56af6ac18f4288f9951dc7ef"
+  },
+  "a05173a55492b7cc": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "2444407451d173050b5d0b2579e7c824ad9ea352dfe6f21935ed9105922c63d1"
+  },
+  "5eb4fb0f7d1fdb53": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "bf8e82350f5743871935f4be45a4741e54a1c27e56af6ac18f4288f9951dc7ef"
+  },
+  "01d113b4b53a09ac": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "2444407451d173050b5d0b2579e7c824ad9ea352dfe6f21935ed9105922c63d1"
+  },
+  "4fd8e20a0d6f71dc": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "bf8e82350f5743871935f4be45a4741e54a1c27e56af6ac18f4288f9951dc7ef"
+  },
+  "6071afb958adf4bc": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "2444407451d173050b5d0b2579e7c824ad9ea352dfe6f21935ed9105922c63d1"
+  },
+  "3118d0b658782a2e": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "bf8e82350f5743871935f4be45a4741e54a1c27e56af6ac18f4288f9951dc7ef"
+  },
+  "0d948d5698b39349": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "2444407451d173050b5d0b2579e7c824ad9ea352dfe6f21935ed9105922c63d1"
+  },
+  "812defde29da70c5": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "bf8e82350f5743871935f4be45a4741e54a1c27e56af6ac18f4288f9951dc7ef"
+  },
+  "d3be23bbf5c1a09b": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "2444407451d173050b5d0b2579e7c824ad9ea352dfe6f21935ed9105922c63d1"
+  },
+  "528051018b9147e7": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "4ae4de7f62c169180d38480eef1d55459d41a6cc97aae660a0d2990d13923dcf"
+  },
+  "47dd750b6a6bea59": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "63244bb09c3cbeb6d9f80c62f33a671bd6fabb79fbf940a376b504564021d1f8"
+  },
+  "e7a4c6b881511d47": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "4ae4de7f62c169180d38480eef1d55459d41a6cc97aae660a0d2990d13923dcf"
+  },
+  "15911a9666146ba6": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "81eeec8a76384822be6e682417a7aa94a28c655d17351b72ef42368cee5018b2"
+  },
+  "d821aff22a24d200": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "498119dd5e9d71d0bb814a3d023081c3204894a5ac4f50c3d5af287c5320f150"
+  },
+  "a0faa0d73d31d130": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "471d53a955a9ff123b174dd22f3a83ef50a12fa9bb1a1775386d0eb4080191e5"
+  },
+  "2c9136f1e0163127": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "498119dd5e9d71d0bb814a3d023081c3204894a5ac4f50c3d5af287c5320f150"
+  },
+  "7460c617c100ab65": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "f5ab61b127482570e8596b37356deab11c822d6d35315b9fc2916b57c22a4405"
+  },
+  "c1ea8dcc174221d7": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "4ae4de7f62c169180d38480eef1d55459d41a6cc97aae660a0d2990d13923dcf"
+  },
+  "b0b3043f53994552": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "63244bb09c3cbeb6d9f80c62f33a671bd6fabb79fbf940a376b504564021d1f8"
+  },
+  "675718293dd1ecd1": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "4ae4de7f62c169180d38480eef1d55459d41a6cc97aae660a0d2990d13923dcf"
+  },
+  "1f14eaf969610107": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "81eeec8a76384822be6e682417a7aa94a28c655d17351b72ef42368cee5018b2"
+  },
+  "2e4d5a78dbdb2d82": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "498119dd5e9d71d0bb814a3d023081c3204894a5ac4f50c3d5af287c5320f150"
+  },
+  "1546b1a50e4b8f25": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "471d53a955a9ff123b174dd22f3a83ef50a12fa9bb1a1775386d0eb4080191e5"
+  },
+  "2280714d6ebdb032": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "498119dd5e9d71d0bb814a3d023081c3204894a5ac4f50c3d5af287c5320f150"
+  },
+  "9d96d43509fe3e7c": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "f5ab61b127482570e8596b37356deab11c822d6d35315b9fc2916b57c22a4405"
+  },
+  "2c741ac20bec2a19": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "9f84d452b1b028a8": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "2e6693cf8ed1f165": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "2b6cccd575b37411": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "e0f9a0aafe2b6ab5": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "565800fa8f0dff57": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "c92d29e5024b86f3": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "829e0f5def3f3f31": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "73dd037ff35d00b1": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "cdffab7936c0eeb260afa6766b4dc64a21a4847ff3fb0deae3de17d6513c1ccd"
+  },
+  "a8d465c6cb6ec0ce": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "dac188b1760f9f3f5e205688bf09c496cb5fe24788bb21f5c59c79d12987835e"
+  },
+  "9e613e7e75ecd3a8": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "cdffab7936c0eeb260afa6766b4dc64a21a4847ff3fb0deae3de17d6513c1ccd"
+  },
+  "a955eb9dfd030a88": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "f3d0bbee573bd117707d02aa1db2a26ba62cec1d1d66dc74f09e623dcbb6e7b8"
+  },
+  "1d1474dc5f271b4a": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "138e1bf7fc17892d3901ea107e3d4f5d6df69d944eb51c10dcd66d3ccf6c37ad"
+  },
+  "f1a53d5171fca952": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "cee45b6baede228ad785c740ac652a6685fe3c80525d60d44500f804480b6664"
+  },
+  "98848954d7153625": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "138e1bf7fc17892d3901ea107e3d4f5d6df69d944eb51c10dcd66d3ccf6c37ad"
+  },
+  "2e4c11bfc44bf553": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "8bc04e0d06b4d347e0ca4f699804432fb028d3fecb555ff03b5ed4d18254ddb6"
+  },
+  "e24cd361d0559d82": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "677febb812f86750b0a033a7d0ff314e5caa8cbba9a4019d1ffea4859fa8f864"
+  },
+  "890338ba10cfbcdd": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "37855382c4c37a1f36fe8aaff9c1eb41cc3518b053901ef9d7aed2119de8a371"
+  },
+  "05ee058d4db78ff5": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "677febb812f86750b0a033a7d0ff314e5caa8cbba9a4019d1ffea4859fa8f864"
+  },
+  "8c00198079a77e42": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "37855382c4c37a1f36fe8aaff9c1eb41cc3518b053901ef9d7aed2119de8a371"
+  },
+  "0174a8e289d2c9e8": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "677febb812f86750b0a033a7d0ff314e5caa8cbba9a4019d1ffea4859fa8f864"
+  },
+  "0d4de6ddd3366f76": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "37855382c4c37a1f36fe8aaff9c1eb41cc3518b053901ef9d7aed2119de8a371"
+  },
+  "4071b25e78c020e2": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "677febb812f86750b0a033a7d0ff314e5caa8cbba9a4019d1ffea4859fa8f864"
+  },
+  "72321401942a5a22": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "37855382c4c37a1f36fe8aaff9c1eb41cc3518b053901ef9d7aed2119de8a371"
+  },
+  "a4ad056d5eca1065": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "677febb812f86750b0a033a7d0ff314e5caa8cbba9a4019d1ffea4859fa8f864"
+  },
+  "96df92bd5df19980": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "37855382c4c37a1f36fe8aaff9c1eb41cc3518b053901ef9d7aed2119de8a371"
+  },
+  "3b5f9b04e4fe3405": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "677febb812f86750b0a033a7d0ff314e5caa8cbba9a4019d1ffea4859fa8f864"
+  },
+  "ad2a2767345c9edc": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "37855382c4c37a1f36fe8aaff9c1eb41cc3518b053901ef9d7aed2119de8a371"
+  },
+  "2d85e3e903e661bd": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "677febb812f86750b0a033a7d0ff314e5caa8cbba9a4019d1ffea4859fa8f864"
+  },
+  "5de6b712c9144828": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "37855382c4c37a1f36fe8aaff9c1eb41cc3518b053901ef9d7aed2119de8a371"
+  },
+  "4156ee0b0833190d": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "677febb812f86750b0a033a7d0ff314e5caa8cbba9a4019d1ffea4859fa8f864"
+  },
+  "ff59a47f716df071": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "37855382c4c37a1f36fe8aaff9c1eb41cc3518b053901ef9d7aed2119de8a371"
+  },
+  "1cba2f9bf65f2ae6": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "8742c096fc0acd533fcb6cdd4bd468be9543f1e812a43a8d5fb26dedb46db5b7"
+  },
+  "bac61c482b26cad4": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "c652e813b7b03d2d7186e7fa98ca7449f3dd3ec5c2170666f15c3e7fed4928e3"
+  },
+  "721172c1d5a5406f": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "b0e323d72294fdb30c087a3056ae5c5be9101ce9ba896f38a339e8802d58526d"
+  },
+  "158c442f8d715d70": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "ad3c4ffc417a82e824415465c1abe9210e5564e210f010550dccb25be1514cac"
+  },
+  "8cb2ed0641161569": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "602ba8b3a35097e9e40f25ac17cf8da5f1dab9c2f2598066b10a8fd4e69512ce"
+  },
+  "7faecb2cb843b139": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "f5fc2478d24c04227fa05aded7ff25f4c233a0e07724303b2c7d9e84d122861c"
+  },
+  "e3d5442fa039b254": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "647b8135b2e079e960f413ed1ce99de202f73213b2a89c7eb07480bd5ecf2640"
+  },
+  "b3019fa5ab2ec249": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "5387d4780b4fa919e6cad173b1d45c14b4bfd1f5367e19d46c7c621d64bf198a"
+  },
+  "5f75292958cfaddd": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "8742c096fc0acd533fcb6cdd4bd468be9543f1e812a43a8d5fb26dedb46db5b7"
+  },
+  "c4e30c4886d1eaab": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "c652e813b7b03d2d7186e7fa98ca7449f3dd3ec5c2170666f15c3e7fed4928e3"
+  },
+  "1643b1999fd72337": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "b0e323d72294fdb30c087a3056ae5c5be9101ce9ba896f38a339e8802d58526d"
+  },
+  "5c597f2b583f763a": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "ad3c4ffc417a82e824415465c1abe9210e5564e210f010550dccb25be1514cac"
+  },
+  "b3f5d20c4b3341dd": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "602ba8b3a35097e9e40f25ac17cf8da5f1dab9c2f2598066b10a8fd4e69512ce"
+  },
+  "d4d525ff5ba48e6c": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "f5fc2478d24c04227fa05aded7ff25f4c233a0e07724303b2c7d9e84d122861c"
+  },
+  "20d1a94207eda75a": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "647b8135b2e079e960f413ed1ce99de202f73213b2a89c7eb07480bd5ecf2640"
+  },
+  "5628c1af9e8a41a2": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "5387d4780b4fa919e6cad173b1d45c14b4bfd1f5367e19d46c7c621d64bf198a"
+  },
+  "427f2794f653dbf0": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "d03591abd4eb145a": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "3774bf1f984972de": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "4b7da64b421be8da": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "7e8bfa915c202fcb": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "3480f37d8ee7ffa0": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "c10aaa28ee9c6892": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "648f81e42e07b7e0": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "25ba28e35c835a9e": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "7e3f6857d12fdee48ee9034593fb0b289d8dadf171f79a8743f9dc486bb4bdb4"
+  },
+  "ceecc8d021e5570b": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "3924ee8e1f3cf9c13248e35dcd05ff70953da760ce90feddc1e95787a300ba18"
+  },
+  "b07a3403ff3fdd79": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "7e47f9ea5ac84ebb23da5ea57014efd499a6861f7a713ad86a42c9060cbfc5a3"
+  },
+  "9286c78f426c2dce": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "b56cb3621a89a27c4c3e175387b41596df3def1d8703f6d296e6e9b27ab29fe3"
+  },
+  "84203ee665ac9c06": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "4177bdef866b6cff9d28b53a664f515ff8c27972a7f099e68d19a251cbd8fc87"
+  },
+  "9429b6674eb2ceec": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "7d1c3b1351cb9839457ee85bf4a09aff7c2035d37b135c4ea03a41ca26e2ad45"
+  },
+  "4879c52d0e50ce0e": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "9d1b617b11da6c368d37fe7a1fbc2c9511e3af1010a1818dbb1ef05610a68e82"
+  },
+  "7f89adba625b9d36": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": false,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "a60358ad4d9094eebbf43202365de2889b49819a7422f856fcc001a7cd5e5518"
+  },
+  "dfa6c4c1b4af6418": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "bf8e82350f5743871935f4be45a4741e54a1c27e56af6ac18f4288f9951dc7ef"
+  },
+  "d7e043a19afce015": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "2444407451d173050b5d0b2579e7c824ad9ea352dfe6f21935ed9105922c63d1"
+  },
+  "1840cc2050b45412": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "bf8e82350f5743871935f4be45a4741e54a1c27e56af6ac18f4288f9951dc7ef"
+  },
+  "542e4f427d756c9e": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "2444407451d173050b5d0b2579e7c824ad9ea352dfe6f21935ed9105922c63d1"
+  },
+  "ba107b21f125b1a2": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "bf8e82350f5743871935f4be45a4741e54a1c27e56af6ac18f4288f9951dc7ef"
+  },
+  "50cddd1f79bd0942": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "2444407451d173050b5d0b2579e7c824ad9ea352dfe6f21935ed9105922c63d1"
+  },
+  "4588be46e02b427e": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "bf8e82350f5743871935f4be45a4741e54a1c27e56af6ac18f4288f9951dc7ef"
+  },
+  "06fd05a529e4ba4a": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "2444407451d173050b5d0b2579e7c824ad9ea352dfe6f21935ed9105922c63d1"
+  },
+  "ec6243ccb45d0605": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "bf8e82350f5743871935f4be45a4741e54a1c27e56af6ac18f4288f9951dc7ef"
+  },
+  "c47f831afdcf5077": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "2444407451d173050b5d0b2579e7c824ad9ea352dfe6f21935ed9105922c63d1"
+  },
+  "1c71154b16b24209": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "bf8e82350f5743871935f4be45a4741e54a1c27e56af6ac18f4288f9951dc7ef"
+  },
+  "a30e58aec325f9f3": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "2444407451d173050b5d0b2579e7c824ad9ea352dfe6f21935ed9105922c63d1"
+  },
+  "6d29924328ab908b": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "bf8e82350f5743871935f4be45a4741e54a1c27e56af6ac18f4288f9951dc7ef"
+  },
+  "10b09cd113926753": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "2444407451d173050b5d0b2579e7c824ad9ea352dfe6f21935ed9105922c63d1"
+  },
+  "f6d048f8f196044b": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "bf8e82350f5743871935f4be45a4741e54a1c27e56af6ac18f4288f9951dc7ef"
+  },
+  "d8d9ff23252231c1": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "2444407451d173050b5d0b2579e7c824ad9ea352dfe6f21935ed9105922c63d1"
+  },
+  "3404beb5181f1c0c": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "ca2783f69cee90eab2e378801d226fa51dead1eca7e181455aa1da0feb03004c"
+  },
+  "f534448d34e2936c": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "bb5eb7cbdd12345b62c9b5d9a2a87ccf087fd68e98e13bb478802ef22ea2e756"
+  },
+  "e546d40d7ec0b0ec": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "4ae4de7f62c169180d38480eef1d55459d41a6cc97aae660a0d2990d13923dcf"
+  },
+  "9d964b66ee1ced03": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "81eeec8a76384822be6e682417a7aa94a28c655d17351b72ef42368cee5018b2"
+  },
+  "7282b8cf7da9aaee": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "e34eca7decb33db0e26fd163dc1f06512ba36b0f695ff0a7eee243db3ddadd95"
+  },
+  "e245c7e16a8b0af6": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "0cc3fa7480a9aed895a61ac5ca172573adf083831653a59af79c2f9288da880b"
+  },
+  "213b6fd89eae0d41": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "498119dd5e9d71d0bb814a3d023081c3204894a5ac4f50c3d5af287c5320f150"
+  },
+  "dd75651713fa70de": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "f5ab61b127482570e8596b37356deab11c822d6d35315b9fc2916b57c22a4405"
+  },
+  "e4cfbb20b067b7b3": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "ca2783f69cee90eab2e378801d226fa51dead1eca7e181455aa1da0feb03004c"
+  },
+  "e8de2f47bfec3546": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "bb5eb7cbdd12345b62c9b5d9a2a87ccf087fd68e98e13bb478802ef22ea2e756"
+  },
+  "c65ab263543c90b9": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "4ae4de7f62c169180d38480eef1d55459d41a6cc97aae660a0d2990d13923dcf"
+  },
+  "bb023ec4103428f3": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "81eeec8a76384822be6e682417a7aa94a28c655d17351b72ef42368cee5018b2"
+  },
+  "1f2a717e1465cafd": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "e34eca7decb33db0e26fd163dc1f06512ba36b0f695ff0a7eee243db3ddadd95"
+  },
+  "c410317e6fa6b9b4": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "0cc3fa7480a9aed895a61ac5ca172573adf083831653a59af79c2f9288da880b"
+  },
+  "65f52400628d3f81": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "498119dd5e9d71d0bb814a3d023081c3204894a5ac4f50c3d5af287c5320f150"
+  },
+  "d0c894ccb1da7df8": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "f5ab61b127482570e8596b37356deab11c822d6d35315b9fc2916b57c22a4405"
+  },
+  "1aaa24e5328064c8": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "ffa499bbbeed129b": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "3675a1c4dfd9556a": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "6f17c27867a5f684": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "7d79e717c0bd22a1": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "4655d9469175bb59": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "f878b850baef69ac": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "eff4d6ef6e74eb62": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "95f865fd0c07fb3f": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "2ef4199ed092dabb048b9753de1df2c8cbd612e2f65e1c32d4c39c99140f59ec"
+  },
+  "f2d88ff7da753a9b": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "af9cdb9a4565fbba9d395a56a5e35c92dbe702332c673dfbc2d6f92327076ab1"
+  },
+  "c92723769705a926": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "cdffab7936c0eeb260afa6766b4dc64a21a4847ff3fb0deae3de17d6513c1ccd"
+  },
+  "ac02c66a016cbee0": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "f3d0bbee573bd117707d02aa1db2a26ba62cec1d1d66dc74f09e623dcbb6e7b8"
+  },
+  "9b2257d5209de63c": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "47ba9b7ab6bd578d2502a79917449b840735cd73fdbfdeed463a48b337fde60b"
+  },
+  "2f3dd2cb96088438": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "896b1c2527235048bd0d555db8249975d3501eecf040ea2c3afef209484d0d11"
+  },
+  "46b5e5dd435ed03e": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "138e1bf7fc17892d3901ea107e3d4f5d6df69d944eb51c10dcd66d3ccf6c37ad"
+  },
+  "2e14612b0097dab6": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": false,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "8bc04e0d06b4d347e0ca4f699804432fb028d3fecb555ff03b5ed4d18254ddb6"
+  },
+  "a4aa8fab386f1145": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "0c341c334126d01a6913fba27a53c04d5f95fda68d5e60107c57d74dba9a1218"
+  },
+  "d4e66f8c9804f904": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "c92a50648674d677d6ab344f7b39afcd566ef239c14513717d4c95039b1919da"
+  },
+  "369c298da88d2def": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "0c341c334126d01a6913fba27a53c04d5f95fda68d5e60107c57d74dba9a1218"
+  },
+  "22a1fd025fb87a7d": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "c92a50648674d677d6ab344f7b39afcd566ef239c14513717d4c95039b1919da"
+  },
+  "7bb57a573913d48d": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "0c341c334126d01a6913fba27a53c04d5f95fda68d5e60107c57d74dba9a1218"
+  },
+  "e7638ad819474a2d": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "c92a50648674d677d6ab344f7b39afcd566ef239c14513717d4c95039b1919da"
+  },
+  "fb78b63eef9b8b78": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "0c341c334126d01a6913fba27a53c04d5f95fda68d5e60107c57d74dba9a1218"
+  },
+  "295d2646f34a4c7d": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "c92a50648674d677d6ab344f7b39afcd566ef239c14513717d4c95039b1919da"
+  },
+  "f2e20a87e382d784": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "0c341c334126d01a6913fba27a53c04d5f95fda68d5e60107c57d74dba9a1218"
+  },
+  "942ce2f0f067541e": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "c92a50648674d677d6ab344f7b39afcd566ef239c14513717d4c95039b1919da"
+  },
+  "ac85b607e81cd436": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "0c341c334126d01a6913fba27a53c04d5f95fda68d5e60107c57d74dba9a1218"
+  },
+  "bf007d8a8fc62374": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "c92a50648674d677d6ab344f7b39afcd566ef239c14513717d4c95039b1919da"
+  },
+  "1d21c77d2248c331": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "0c341c334126d01a6913fba27a53c04d5f95fda68d5e60107c57d74dba9a1218"
+  },
+  "98f3dad9d60ec97c": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "c92a50648674d677d6ab344f7b39afcd566ef239c14513717d4c95039b1919da"
+  },
+  "50ff31548e668928": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "0c341c334126d01a6913fba27a53c04d5f95fda68d5e60107c57d74dba9a1218"
+  },
+  "f8d01d5c48a24c8c": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "c92a50648674d677d6ab344f7b39afcd566ef239c14513717d4c95039b1919da"
+  },
+  "f63e610098b699a3": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "c736ddec55dc2822af7d104c9b0f1de667829a3778a433e4e2aefa2047279bef"
+  },
+  "78d0722f14fcc33a": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "b5a774352aa576d534c6c621d9d225c95f61053e8c8e6d00a073cdbff2c1f220"
+  },
+  "68e843483314bb6e": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "5ff6af1e0968524b4cf396ebf79b8632848f14b49f1709735f7586f818573a17"
+  },
+  "c832882cb26075cd": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "dda083dcae8a3fbad06a91ca309f6bae6881099d3894758f4a0d3e5c2f243bba"
+  },
+  "38b215d8d9981d35": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "11ca0c13ffadcda7b4719915afdbbae3e6ec2da19c971e9cc6561d4d53ee1a6f"
+  },
+  "8a7ffdd54542344b": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "9348ed78375a971a16431f68731b12162ceeb39d9e18fff5d6c6a0eadea62f4f"
+  },
+  "e459adc114bcaff2": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "2e719caec122a465212ec28b7929710e59a96705f09efa088f4caba684bfa448"
+  },
+  "9c545f502b1835ef": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "1ebc5b5fca13c0fe5343aa92d4c1cf532c530815f44a18aa87c9372f2a51bd87"
+  },
+  "399362b0fd7af411": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "c736ddec55dc2822af7d104c9b0f1de667829a3778a433e4e2aefa2047279bef"
+  },
+  "67ac66bac5f8cb9e": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "b5a774352aa576d534c6c621d9d225c95f61053e8c8e6d00a073cdbff2c1f220"
+  },
+  "69f4dd96999015b6": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "5ff6af1e0968524b4cf396ebf79b8632848f14b49f1709735f7586f818573a17"
+  },
+  "d6354b994906ea5b": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "dda083dcae8a3fbad06a91ca309f6bae6881099d3894758f4a0d3e5c2f243bba"
+  },
+  "10c1ad998b2aad44": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "11ca0c13ffadcda7b4719915afdbbae3e6ec2da19c971e9cc6561d4d53ee1a6f"
+  },
+  "00888863edfa3223": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "9348ed78375a971a16431f68731b12162ceeb39d9e18fff5d6c6a0eadea62f4f"
+  },
+  "f1ca694101dd65bf": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "2e719caec122a465212ec28b7929710e59a96705f09efa088f4caba684bfa448"
+  },
+  "30150348d49d3e5b": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "1ebc5b5fca13c0fe5343aa92d4c1cf532c530815f44a18aa87c9372f2a51bd87"
+  },
+  "28a2a0dd7f6719fd": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "0b110192b85d8e29": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "bd9fb475c4d6e2f2": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "b4129e2d53d43cc4": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "5431878568a85ff3": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "04aa68238ea42bce": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "330de3a6bc9204b9": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "7904552da041a8d1": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "17c7e549b2e48dc46e01f531ae199608011efa71926601053b501ca0be647a66"
+  },
+  "669ec44a0817a846": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "79acc425bf151728063057c0f2770e36b079d5b8ca8ddf09e379e4ecc65daf1d"
+  },
+  "cc3ab6b513610c29": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "db4eba5524cc4ec9012b1d5d82e69552742069afe0b63257719211704b14cf9b"
+  },
+  "f52de63583d8e6b1": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "3301aa0f816320aa5152796419cf6573eaa6eea38fb5549caf7ae2442a21bba3"
+  },
+  "80f8853d12f3467e": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": false,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "ff1621b0590e956ff2e80debb9c5a97ea75732319c2613e4340db364a104797c"
+  },
+  "597ee0bec257e474": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true
+   },
+   "rules": "f1680c09a61c990126365566a3c06deadb61aa4fff79830f5491b251014f6fdc"
+  },
+  "6810d8b900908d80": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "9f607aa1d133fe5bdbd2aa33d6b7788405b8d835bda9883f6fc699f6997d56db"
+  },
+  "8136adaf4fead7d6": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false
+   },
+   "rules": "a9c34d3d3183003b12901653c5f37ea6e09e80dda9146b7b89cac421f473f102"
+  },
+  "8fe2e44ada66a0ee": {
+   "params": {
+    "deployContent": false,
+    "createWorkspace": false,
+    "workspaceName": "ws",
+    "excludeAsimFromAbstractTable": true,
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-fdr",
+     "aws-cloudtrail",
+     "asim-alert"
+    ],
+    "laneFamilies": [
+     "endpoint",
+     "cloud"
+    ],
+    "matchLaneKey": true,
+    "excludeNativeVendorsFromAsim": false,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ]
+   },
+   "rules": "394a4bedc7e66b02d6a5c860d95dbaf601b4b15a2c4a0f0ad6505bc06439c5e9"
+  }
+ },
+ "notes": [
+  "Round 7 reworded one refusal (\"run only on their family's own Data Collection Rule\" became \"run on their family's own Data Collection Rule and no other\"); the 32 cases that end in that refusal were re-hashed after checking that the round 6 template gives the old text and this one the new text, and nothing else differs."
+ ]
+}

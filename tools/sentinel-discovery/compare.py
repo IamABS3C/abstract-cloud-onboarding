@@ -7,8 +7,8 @@
 It runs the entries of assessment-catalog.json (the same queries the four workbooks show), then reads the analytics rules,
 hunting queries and automation rules from Azure Resource Manager to count what depends on Microsoft-only features and which
 rules read each source family. Every number in the output carries a label: Measured (read from the tenant) or Modelled
-(a list price or a rate you set, with its source). Abstract capability statements come only from
-tools/sentinel-solution/content/workbooks/facts/assessment-facts.json, where each has its source line.
+(a list price or a rate you set, with its source). The Microsoft facts it quotes come from
+tools/sentinel-solution/content/workbooks/facts/assessment-facts.json, each with its source line; it lists no Abstract claims.
 
 Needs `az login` with Microsoft Sentinel Reader, Log Analytics Reader and Reader on the subscription. Reads only.
 """
@@ -34,7 +34,21 @@ import source_coverage as sc  # noqa: E402  (the Source coverage tab's recogniti
 CATALOG = json.loads((HERE / "assessment-catalog.json").read_text())
 FACTS = json.loads((WB / "facts" / "assessment-facts.json").read_text())
 BRAND = json.loads((REPO / "tools" / "sentinel-solution" / "brand" / "brand.json").read_text())
-LOGO = BRAND["hosting"]["rawBase"] + "azure-destination-sentinel-solution/" + BRAND["hosting"]["formLogoFile"]
+sys.path.insert(0, str(REPO))
+from tools.templates import homes  # noqa: E402  the solution's public home (tools/templates/homes.json)
+LOGO = homes.raw_file("templates/azure/azure-destination-sentinel-solution/" + BRAND["hosting"]["formLogoFile"])
+ASSETS = REPO / "tools" / "sentinel-solution" / "brand" / "assets"
+
+
+def logo_svgs() -> str:
+    """The official lockups, unchanged, inline at the run report's 40 px: black on a light page, white on a dark one."""
+    out = ""
+    for name, cls in (("abstract-logo-black.svg", "logo logo-light"), ("abstract-logo-white.svg", "logo logo-dark")):
+        svg = (ASSETS / name).read_text().strip()
+        out += svg.replace("<svg ", f'<svg class="{cls}" role="img" aria-label="Abstract Security" ', 1)
+    return out
+
+
 FAMILY_OF = [  # the same families as the workbooks (suite.FAMILY_CASE), for rule-to-table attribution
     ("Windows and endpoint", lambda t: t in ("SecurityEvent", "WindowsEvent", "Event", "WindowsFirewall", "SysmonEvent") or t.startswith(("ASimProcess", "ASimRegistry", "ASimFile"))),
     ("Defender and Microsoft 365", lambda t: t.startswith(("Device", "Email", "Identity")) or t in ("CloudAppEvents", "AlertInfo", "AlertEvidence", "UrlClickEvents", "OfficeActivity")),
@@ -166,9 +180,7 @@ def assess(rid, days, overrides):
         "parameters": {k: {"value": v, "label": "Modelled", "source": src} for (k, v), src in zip(CATALOG["defaults"].items(),
                        ["Azure Retail Prices API, eastus (tools/sentinel_playbook/prices.json)", "entered by you", "entered by you", "time range"])},
         "comparison": roles, "scenarios": scen, "phased": phased, "routing": routing, "portability": port, "scorecard": score,
-        "duplication": dup, "source_coverage": coverage, "abstract_breadth": [{"text": c["shipped_text"], "claim_id": c["id"], "roles": c["roles"],
-                              "label": "Abstract positioning, not yet verified" if "not yet verified" in c["status"] else "Claim, cited in the facts file"}
-                             for c in FACTS["abstract_claims"] if c["status"].startswith("made") and c.get("where") == "breadth"],
+        "duplication": dup, "source_coverage": coverage,
         "microsoft_facts": FACTS["microsoft_facts"],
         "errors": {k: v["error"] for k, v in res.items() if v["error"]} | ({"alertRules": rules_err} if rules_err else {})
                   | ({"savedSearches": s_err} if s_err else {}) | ({"automationRules": a_err} if a_err else {})
@@ -303,13 +315,11 @@ def page(a):
                 "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows) + "</table>")
 
     parts = [
-        f"<header><img src='{e(LOGO)}' alt='Abstract Security' height='28'><h1>Sentinel assessment</h1>"
-        f"<p>{e(a['workspace'].split('/')[-1])} · last {a['days']} days · {e(a['generated_utc'])}</p></header>",
-        "<h2>Abstract and Sentinel in four roles</h2>",
-        table(["Role", "Measured or modelled", "What Abstract adds (claims)"],
-              [[e(role), "<br>".join(f"{e(r['measure'])}: {v(r)}" for r in a["comparison"] if r["role"] == role),
-                "<ul>" + "".join(f"<li>{e(b['text'])}" + (" <span class='lab'>not yet verified</span>" if "not yet" in b["label"] else "") + "</li>"
-                                 for b in a["abstract_breadth"] if b["roles"][0] == role) + "</ul>"]
+        f"<header>{logo_svgs()}<div class='titles'><h1>Sentinel assessment</h1>"
+        f"<p>{e(a['workspace'].split('/')[-1])} · last {a['days']} days · {e(a['generated_utc'])}</p></div></header>",
+        "<h2>The workspace in four roles</h2>",
+        table(["Role", "Measured or modelled"],
+              [[e(role), "<br>".join(f"{e(r['measure'])}: {v(r)}" for r in a["comparison"] if r["role"] == role)]
                for role in ("Data pipeline", "Detections", "SIEM storage", "SOC automation")]),
         "<h2>Scenarios</h2>", table(["Scenario", "GB a day, Analytics", "GB a day, Auxiliary", "USD a month", "Change", "What changes"],
                                     [[e(s["scenario"]), v(s["gb_a_day_analytics"]), v(s["gb_a_day_auxiliary"]), v(s["usd_a_month"]), v(s["change_vs_today"]), e(s["changes"])] for s in a["scenarios"]]),
@@ -332,7 +342,10 @@ def page(a):
 :root[data-theme="dark"]{--bg:#060608;--fg:#ffffff;--line:#2a2a33}
 body{background:var(--bg);color:var(--fg);font-family:Barlow,system-ui,sans-serif;margin:0 auto;max-width:1100px;padding:24px 16px}
 h1,h2,h3{font-family:'Barlow Semi Condensed',Barlow,sans-serif}h2{border-bottom:2px solid var(--pink);padding-bottom:4px;margin-top:32px}
-header{display:flex;gap:16px;align-items:center;flex-wrap:wrap}header p{margin:0;opacity:.7}
+header{display:flex;gap:14px 28px;align-items:center;flex-wrap:wrap;border-bottom:4px solid #FF216B;padding-bottom:14px}
+header .logo{height:40px;width:auto;max-width:100%;flex:0 0 auto;display:block}header .logo-dark{display:none}
+header .titles{flex:1 1 320px;min-width:0}header h1{margin:0;overflow-wrap:anywhere}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) header .logo-light{display:none}:root:not([data-theme="light"]) header .logo-dark{display:block}}header p{margin:0;opacity:.7}
 table{border-collapse:collapse;width:100%;font-size:14px;display:block;overflow-x:auto}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 th{color:var(--deep)}.lab{font-family:'JetBrains Mono',monospace;font-size:11px;padding:1px 5px;border-radius:4px;border:1px solid var(--line)}
 .lab.measured{color:var(--teal);border-color:var(--teal)}

@@ -1,0 +1,79 @@
+# abstract-sentinel round 6, engine az, tenant qa1 (IXu3wzoGTW), 2026-12-05T22:53:46Z
+# resource group abs-r6-az-qa1-12051751 (scratch), workspace abs-r6-az-qa1-ws
+
+$ abstract-sentinel playbooks test --playbook Abstract-Enrich-Incident --yes
+     _%##%_
+    /^^%###
+   o##^  ^/oo
+ _###"   _o##\
+ ##/  _o%###%%\
+o^%oo###^"   \#o
+^###%^"       %^
+abstract SECURITY FOR MICROSOFT SENTINEL 1.1.0
+iammrherb@aliensfault.com | abs-r6-az-qa1-ws
+Log file   /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T225351Z.log
+
+Preview (what-if)
+  Create  analytics rule 'abstract-sentinel test 20261205225355' (every 5 minutes, a print query, no data needed) that raises one incident
+  Run     Abstract-Enrich-Incident on that incident (Sentinel runPlaybook)
+  Close   the incident (Undetermined), then delete the test rule
+
+About to change: test Abstract-Enrich-Incident on a test incident
+  Waiting for the incident (the rule runs every 5 minutes; up to 20 minutes).
+  OK     Incident 6: abstract-sentinel test 20261205225355
+  Run 08584050955835966805468608014CU32 got the incident without its alert (a Sentinel timing);
+  running the playbook again in 60 s.
+  Run 08584050955036404215563721810CU37 got the incident without its alert (a Sentinel timing);
+  running the playbook again in 60 s.
+
+Run history: Abstract-Enrich-Incident run 08584050954220560537742515150CU73
+  status Failed, started 12/5/2026 10:57:43 PM, ended 12/5/2026 10:57:45 PM
+    Abstract_key_configured                            Cancelled
+    Add_comment_to_incident                            Skipped
+    Catch                                              Cancelled
+    Comment_failure                                    Succeeded
+    Comment_key_not_configured                         Skipped
+    Compute_window                                     Succeeded
+    Fail_the_run                                       Succeeded
+    Failed_steps                                       Succeeded
+    Failure_lines                                      Succeeded
+    Search_Abstract_events                             Failed
+    Try                                                Failed
+  incident comments after the run: 3
+  OK     Closed incident 6
+  OK     Deleted the test rule
+Report: /Users/mherbert/Documents/GitHub/aco-round6/tools/sentinel-solution/cli/lab/runs/r6-az-qa1/abstract-sentinel-20261205T225351Z.html
+# exit code 1
+# run record abstract-sentinel-20261205T225351Z.json:
+{
+ "engine": "Az PowerShell",
+ "command": "playbooks test",
+ "exitCode": 1,
+ "steps": [
+  {
+   "time": "2026-12-05T22:58:00.7398700Z",
+   "section": "playbooks",
+   "item": "playbook-test",
+   "action": "run",
+   "result": "warning",
+   "detail": "Abstract-Enrich-Incident run 08584050954220560537742515150CU73: Failed; 11 actions; incident 6"
+  }
+ ],
+ "created": [
+  {
+   "time": "2026-12-05T22:53:56.9185900Z",
+   "where": "azure",
+   "kind": "alertRule",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-az-qa1-12051751/providers/Microsoft.OperationalInsights/workspaces/abs-r6-az-qa1-ws/providers/Microsoft.SecurityInsights/alertRules/8fe4e3ee-f328-41d7-ad82-0c46e93a849c",
+   "name": "abstract-sentinel test 20261205225355"
+  }
+ ],
+ "removed": [
+  {
+   "time": "2026-12-05T22:58:02.4618800Z",
+   "where": "azure",
+   "kind": "alertRule",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-r6-az-qa1-12051751/providers/Microsoft.OperationalInsights/workspaces/abs-r6-az-qa1-ws/providers/Microsoft.SecurityInsights/alertRules/8fe4e3ee-f328-41d7-ad82-0c46e93a849c"
+  }
+ ]
+}

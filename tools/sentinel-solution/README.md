@@ -211,15 +211,22 @@ destination are the compiled modules. `test_pieces.py` checks each button's temp
 publish allowlist, that a rule piece deploys what the universal template would, and runs arm-ttk on every piece.
 `lab/validate_pieces.py` runs `az deployment group validate` on all of them in a scratch group.
 
+A playbook piece also carries what the universal template gives a playbook (the compiled `playbook-grants.bicep` and
+`playbook-connections.bicep` modules): Microsoft Sentinel Responder on the workspace for its managed identity and, with
+`keyVaultSecretUri` naming a vault in this resource group (template deployment access on), Key Vault Secrets User on that
+secret and the API key set on its Abstract connection through a Key Vault reference. Without them a test run failed at its
+first Abstract call and could not write its failure comment (evidence 307, 329); with them, deployed alone, Enrich-Incident
+and Verdict ran Succeeded on a lab incident (evidence 400 to 402).
+
 ## abstract-sentinel, the installer (`cli/`)
 
 One PowerShell 7 tool for everything above, from a menu or one command. It replaced the four menu scripts
 (`abstract-sentinel-menu.sh` / `.ps1`, `abstract-discovery-menu.sh` / `.ps1`); those file names still exist and hand every old
 option over to it.
 
-- Start: `irm <base>/_cli/abstract-sentinel/install.ps1 | iex`, or `curl -sL <base>/_cli/abstract-sentinel/install.sh | bash`
-  (the Bash start installs PowerShell 7 for the user first when it is missing). `<base>` is the public templates address, built
-  from `tools/templates/links.py`.
+- Start: `irm <base>/_cli/abstract-sentinel/install.ps1 | iex`, or `curl -fsSL <base>/_cli/abstract-sentinel/install.sh | bash`
+  (the Bash start installs PowerShell 7 for the user first when it is missing). `<base>` is the public templates address of the release tag, built
+  from `tools/templates/homes.json` (the destinations repository).
 - Commands: `abstract-sentinel help`. Every menu choice has a command, for example
   `abstract-sentinel deploy --items rules,workbook --settings ./x.json --yes`, `--what-if`, `--non-interactive`, `--no-color`,
   `--no-update-check`. Engines: Azure CLI (default) or Az PowerShell (`--engine az`); both deploy the same template files.
@@ -231,5 +238,97 @@ option over to it.
   the Discovery script and assessment queries, and `manifest.json`, which lists every file and every template with its sha256.
   New piece templates appear in the menu from the manifest, with no new tool version. Run it after any template change;
   `--check` fails when a written file is stale.
-- Tests: `test_cli.py` (pytest) and `cli/tests/AbstractSentinel.Tests.ps1` (Pester 5.7.1); PSScriptAnalyzer 1.25.0 and
-  shellcheck at 0 findings. Lab runs: `cli/lab/run_lab.sh`, evidence 300 to 349.
+- Tests: `test_cli.py` (pytest), `cli/tests/AbstractSentinel.Tests.ps1` and `cli/tests/Round6.Tests.ps1` (Pester 5.7.1);
+  PSScriptAnalyzer 1.25.0 and shellcheck at 0 findings. Lab runs: `cli/lab/run_lab.sh`, evidence 300 to 349; round 6, 500 to 549.
+
+### The fallback table (`fallbackTable`, round 6)
+
+`AbstractEventLogs_CL` is the fallback table. One choice, the same in the universal template, the portal form, every vendor and
+family piece, the installer's menu, its `--fallback-table` flag and the settings file (`intake.fallbackTable`):
+
+| Value | The fallback table gets | Billed |
+|---|---|---|
+| `whenNeeded` (new default) | the events no vendor table, family table, ASim table or lake takes | each event once |
+| `always` | every event, as well as its own table | a mapped event twice |
+| `off` | nothing; an event no other table takes is dropped | each stored event once, unmapped data never |
+
+- In the rules: `whenNeeded` is store-once on the main rule, with the main-rule vendor tables kept out whatever
+  `excludeNativeVendorsFromAsim` says; a family rule gets one more dataflow for the events none of its vendor tables takes.
+  `always` keeps the main rule's full copy and gives a family rule a full copy too. `off` leaves the fallback dataflow out of
+  every rule, including `crowdstrike-fdr-other`.
+- The table is created in every mode, `off` too: the connector page, the rules and the parser name it, and Sentinel refuses a
+  rule whose query names a missing table. In `off` it stays empty.
+- `off` with nothing else on the main rule (no ASIM schema, no main-rule vendor table, no lake) is refused by the template
+  with words, and by the form and the installer before that.
+- Backward compatible on purpose: the template's default is empty, which keeps what `excludeAsimFromAbstractTable` says
+  (on: `whenNeeded`, off: `always`). A redeploy with an old parameters file or an old settings file changes nothing: silently
+  emptying the fallback table would break any query of the customer's that reads it alone. The form and the installer send
+  `whenNeeded` for a new setup. `test_fallback_table.py` proves it: 192 old parameter sets give byte-identical dataflows.
+- Before a deploy the installer shows where each event goes, warns plainly for `off` and names the selected vendors' events it
+  drops, and measures the volume effect from the last 7 days of `AbstractEventLogs_CL` when the workspace has rows.
+
+### Navigation, pick lists and debugging (round 6)
+
+- Every screen shows the status bar (account, subscription, workspace) and the breadcrumb, and takes the same keys:
+  `B` Back, `M` Main menu, `S` Settings, `W` save the settings, `?` Help, `Q` Quit, `/text` filter. With PwshSpectreConsole the
+  choices are a searchable selection with the same entries at the bottom.
+- Every Azure value has a pick list of what exists, with Create new: tenant, subscription, region (only the regions the
+  resource type allows; a Data Collection Endpoint or Rule takes the workspace's), resource group, workspace, Sentinel,
+  Data Collection Endpoint and Rule, Key Vault, app registration, service principal, managed identity, Logic App, API
+  connection, Event Hubs namespace. Lists come from Azure Resource Graph through its REST API. Each item has View, Use this,
+  Update or modify, and Delete, which first lists what depends on it and asks for the name to be typed back.
+- `abstract-sentinel browse KIND` is the same from the command line.
+- `--verbose`, `--debug` (every Azure call with its correlation id, on stderr and in the log), `--transcript` (a redacted
+  transcript beside the log), `abstract-sentinel bundle` (a zip for support), and the HTML report has a deployment timeline
+  and the correlation ids. A deployment's live status (resources done, the one running now) is shown while it runs.
+- The banner is drawn at build time from the official logo SVGs (`cli/brand/`, copied unchanged) by `cli/banner.py`, in the
+  logo's exact colours: 16 columns under 90, 36 with the details beside it, the full lockup from 110 (`--banner` overrides).
+  No colour (`NO_COLOR`, `--no-color`, `TERM=dumb`): the same art without escape codes; without 24-bit colour, 256 colours.
+
+### Deployment stacks (round 6)
+
+The full template installs as two Azure deployment stacks unless `--incremental` (settings `install.mode`):
+`abstract-sentinel-data` (Data collection: workspace tables, endpoint and rules) and `abstract-sentinel-content-stack` (Content:
+rules, workbooks, playbooks, automation rules). Both use `detachAll`: a re-run never undoes what the customer changed. A part
+turned off in the settings stays in Azure, with its edits and tuning, is no longer tracked, and every re-run lists it as
+"kept; use Remove to delete them".
+
+- Removal is explicit: the menu's Remove items, or `abstract-sentinel remove --items rule-finding,workbook-...`. It shows
+  exactly what will be deleted, warns that edits to those items are lost, asks, then deletes each resource directly (an item
+  installed through the content stack is found among the stack's resources by the names in its own template).
+- `abstract-sentinel uninstall` deletes the content stack's resources after the same preview and confirmation, and lets the
+  data stack go; `--tables` then offers to drop each table by typing its name, because a vendor table such as `OktaV2_CL` may
+  also be written by Microsoft's own connector.
+- The Data Collection Rules sit in the data stack, because the template creates them with the tables; a deselected vendor's
+  dataflow goes when the rule is redeployed, and its table stays. The per-item pieces and the portal form stay additive.
+
+### What an install verifies (round 6)
+
+- **Pinned to a release.** The starts install, and the update installs, the files of one release tag of the destinations
+  repository named in `tools/templates/homes.json` (`abstract-sentinel-v<VERSION>`), never its branch. The start script itself is read from the address you pipe, so pin that
+  address to the tag too when you can.
+- **The manifest against a checksum published apart from it.** Each release carries one asset, `manifest.json.sha256`, written
+  by `cli/build_cli.py` into `cli/release/` and published by `cli/release_cli.py` (it refuses unless the tag already serves the
+  same manifest). The starts and the update download it from the GitHub release, not from the files, and refuse a manifest that
+  does not match, or a release that publishes no checksum (`ABSTRACT_SENTINEL_ALLOW_UNVERIFIED=1` overrides, and says so).
+- **Each file against the manifest** (sha256), as before.
+- **Not verified:** it is not a code signature. Anyone who can publish releases in the repository can publish a matching
+  manifest and checksum. A folder base, or another address (`ABSTRACT_SENTINEL_BASE`), has no published checksum: the start says
+  that the manifest was not checked, and only the per-file check applies. The update check reads the newest release tag through
+  the GitHub API, unauthenticated.
+
+### PowerShell modules (installed when a feature needs them, pinned)
+
+| Module | Version | For |
+|---|---|---|
+| Az.Accounts, Az.Resources | 5.5.5, 10.2.3 | the Az PowerShell engine (`--engine az`): sign-in, what-if, deployments, deployment stacks |
+| PwshSpectreConsole | 2.6.3 | the rich menu: searchable pick lists, tables, trees, panels, spinners (PowerShell 7.4 and later) |
+| Microsoft.Graph.Authentication, Microsoft.Graph.Security | 2.41.2 | `diagnose --defender`: Defender XDR incidents and alerts that name Abstract |
+| Microsoft.PowerShell.SecretManagement, SecretStore | 1.1.2, 1.0.6 | reading the Abstract API key from a local secret vault |
+| az extension log-analytics | 1.0.0b3 | Diagnose and assessment queries with the Azure CLI engine |
+
+Each version was the newest stable release at least 14 days old on 2026-12-05 (Microsoft.Graph 2.42.0, out 2026-12-02, was
+too new). Everything else (Resource Graph, Sentinel, Log Analytics, Monitor, Key Vault, Logic Apps, Event Hubs) is called over
+REST with the engine's own token, one code path for both engines, so Az.ResourceGraph, Az.OperationalInsights,
+Az.SecurityInsights, Az.Monitor, Az.KeyVault, Az.LogicApp, Az.EventHub and Microsoft.Graph.Applications are not added;
+`test_cli.py` fails when a pinned module has no caller.

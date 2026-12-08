@@ -56,7 +56,7 @@ Measured through the real Deploy to Azure deep link (files served from a lab sto
 - Native vendors: multi-select, with live status of the vendor's table and its Microsoft solution in the workspace.
 - A running count of DCR dataflows against Azure's limit of 20.
 - The automation-rule option checks for the role assignment it needs on the resource group.
-- Every control a customer fills in has a tooltip stating what it does, when to change it, the consequence and the portal path (`tests/test_forms.py` enforces this; the selector's per-field tips are the exception).
+- The help text lives in `help_text.py`, apart from the form's code. Every control a customer fills in has an entry in four parts: what it does, what it creates or changes in Azure, the recommended choice with its reason, and what to watch for. `render(name)` joins them into the tooltip as plain sentences, and `INFO` holds the fixed info-box texts. `tests/test_forms.py` checks every entry, and checks every tooltip and info box for field labels, unused words, other pipeline vendors and sentence length.
 - All 61 template parameters are set (`tests/test_forms.py` checks the form's outputs equal the template's parameters).
 - Every combination that would make the template refuse the deployment is blocked in the form (Create stays disabled):
   a vendor that runs only on its family rule without that family, the Abstract destinations without an app, a vendor
