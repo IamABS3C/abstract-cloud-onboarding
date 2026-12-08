@@ -1,8 +1,8 @@
 {
   "template": {
     "path": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
-    "bytes": 1714421,
-    "sha256": "bbf87c4063e2108d02530a2364f5fdd07c8e4960b8ec7d7c1edae3329d49e489",
+    "bytes": 1714397,
+    "sha256": "3c76cdfd6e95c66b5fc9c43aa6c16e62c96f6a062440d07b08d9212a070af530",
     "templateLink": 0,
     "relativePath": 0,
     "primaryScriptUri": 0,
@@ -79,7 +79,7 @@
       {
         "changeType": "Create",
         "type": "Microsoft.Authorization/roleAssignments",
-        "name": "4fe245e7-f76d-5120-955f-6df737065e71"
+        "name": "86aa4719-d519-5129-862d-ffb50ba266d9"
       },
       {
         "changeType": "Create",
