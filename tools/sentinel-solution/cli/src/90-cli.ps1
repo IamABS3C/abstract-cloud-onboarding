@@ -306,6 +306,7 @@ function Invoke-AbsItem {
         'assessment' { return (Invoke-AbsAssessment) }
         'export' { return (Export-AbsDiscovery) }
         'compare' { return (Invoke-AbsCompare) }
+        'destination-fields' { return (Export-AbsDestinationSheet) }
     }
     if ($Action -eq 'remove') { Write-AbsInfo "$($Item.label) makes nothing to remove."; return $true }
     throw "No handler for $($Item.id)."
@@ -637,7 +638,7 @@ function Show-AbsMenu {
                 'versions' {
                     Connect-AbsAzure | Out-Null
                     $old = @(Show-AbsVersions)
-                    if ($old.Count -and (Read-AbsYesNo "Update these items now ($(@($old.item) -join ', '))" $false)) { [void](Invoke-AbsItems -Items @($old | ForEach-Object { Get-AbsItem -Id $_.item }) -Action 'update') }
+                    if ($old.Count -and (Read-AbsYesNo "Update these items now ($(@($old | ForEach-Object item) -join ', '))" $false)) { [void](Invoke-AbsItems -Items @($old | ForEach-Object { Get-AbsItem -Id $_.item }) -Action 'update') }
                 }
                 'browse' { Show-AbsBrowseMenu }
                 'remove-items' {

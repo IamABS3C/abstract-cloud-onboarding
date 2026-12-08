@@ -354,7 +354,7 @@ function Show-AbsVersions {
     if (-not $rows.Count) { Write-AbsInfo 'Nothing of this solution is installed in this resource group yet.'; return , @() }
     Write-AbsTable -Rows $rows -Columns 'item', 'installed', 'latest', 'state'
     $old = @($rows | Where-Object { $_.state -eq 'update available' -and $_.item -ne 'content package' })
-    if ($old.Count) { Write-AbsCheck "$($old.Count) item(s) have an update: $(@($old.item) -join ', '). Update them: abstract-sentinel deploy --items $(@($old.item) -join ',')" } else { Write-AbsOk 'Every installed item is the latest.' }
+    if ($old.Count) { Write-AbsCheck "$($old.Count) item(s) have an update: $(@($old | ForEach-Object item) -join ', '). Update them: abstract-sentinel deploy --items $(@($old | ForEach-Object item) -join ',')" } else { Write-AbsOk 'Every installed item is the latest.' }
     Add-AbsStep 'diagnose' 'versions' 'status' $(if ($old.Count) { 'warning' } else { 'ok' }) "$($rows.Count) installed, $($old.Count) with an update"
     return , $old
 }

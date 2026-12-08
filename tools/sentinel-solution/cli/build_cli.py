@@ -358,6 +358,11 @@ def items() -> list[dict]:
          "what": "Creates, checks or deletes the Azure Sentinel Destination in Abstract through the Abstract API, with the "
                  "endpoint, rule and stream of your deployment.", "needs": "The Abstract API key, the app's client ID and secret.",
          "aliases": ["abstract"]},
+        {"id": "destination-fields", "section": "abstract", "kind": "action", "label": "Destination values sheet (CSV and JSON)",
+         "what": "Reads, from Azure, the values each Abstract Sentinel destination needs (tenant, app, endpoint, rule and stream), "
+                 "one set per Data Collection Rule, and writes them as abstract-sentinel-destination-fields.csv and .json beside "
+                 "the run's report. The client secret is never written. The same as the command abstract-sentinel abstract fields.",
+         "needs": "Reader on the resource group.", "aliases": []},
         # 9. Discovery
         {"id": "inventory", "section": "discovery", "kind": "action", "label": "Run the inventory here",
          "what": "Runs the Sentinel inventory (Get-SentinelInventory.ps1) from this shell. It reads the workspace and changes nothing.",

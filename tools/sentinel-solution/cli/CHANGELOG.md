@@ -1,0 +1,26 @@
+# abstract-sentinel release notes
+
+Each version is published as the tag `abstract-sentinel-v<version>` of the destinations repository, with the asset
+`manifest.json.sha256`. A published version never changes: any change to the installer's files is a new version.
+`release_cli.py` reads the section of the version it releases as the release notes.
+
+## 1.2.0
+
+- The assessment and comparison report (9. Discovery, or `abstract-sentinel discovery compare`) works from a published
+  install. The report's files (compare.py, the query runner, the source coverage table, the Microsoft facts and the logos)
+  ship in the manifest and are checked by sha256 like every other file. It needs Python 3.9 or later, standard library
+  only, and the Azure CLI with its log-analytics and resource-graph extensions. Without Python it says how to get it and
+  still runs and saves the assessment queries. It writes assessment.html and assessment.json in a compare-<time> folder
+  beside the other Discovery results.
+- Installed versus the latest names the items that have an update (1.1.0 printed the array indexer instead), and the
+  update command it suggests runs.
+- Installed versus the latest reads a full-template deployment's content correctly: a plain deployment of the current
+  solution template no longer shows its content as an older version.
+- 8. Abstract has the destination values sheet as a menu item (Destination values sheet), as well as the command
+  `abstract-sentinel abstract fields`.
+- The item texts say what the comparison report needs; nothing asks for a copy of a repository.
+- Solution content 4.2.1 (see the solution's ReleaseNotes.md).
+
+## 1.1.0
+
+- Installs are pinned to a release tag and the manifest is checked against the release's manifest.json.sha256.
