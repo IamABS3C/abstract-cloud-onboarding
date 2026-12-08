@@ -25,7 +25,9 @@ The test used the api-connector piece in this change, deployed over `abs-r8-conn
 
 **Confirmed:** the base URL box was left blank for this Connect (Matt, 2026-12-07), and all four pollers call `https://api.abstractsecurity.app`, so the blank default works in the portal.
 
-## Follow-up, not done here
+## Follow-up
+
+Done in round 9: `api-connector-trim-proof.md`.
 
 Stop deploying the two resources Connect does not use:
 

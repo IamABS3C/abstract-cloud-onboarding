@@ -179,19 +179,17 @@ def build() -> dict:
             items["tables"].append({"name": r["name"], "plan": "Analytics", "createdBy": "the template or the api-connector piece",
                                     "switch": "deployApiConnector, or the api-connector piece", "stream": "Custom-" + r["name"],
                                     "leftover": "never deleted by a rerun"})
-    api_dcr = next(r["name"] for r in api_inner if r["type"] == "Microsoft.Insights/dataCollectionRules" and r["name"].startswith("["))
+    # Round 9: the deployment makes no rule and no endpoint for the API connector; Connect makes its own (measured
+    # 2026-12-07, lab/r7/api-connector-connect-followup.md; test_api_connector_trim_r9.py holds it).
     items["dataCollectionRules"] = [
-        {"name": "Abstract-Api-DCR-<workspace name, first 47 characters>", "input": "the API connector's streams; Connect does not use this rule",
-         "switch": "deployApiConnector, or the api-connector piece",
-         "flows": "one per Abstract API table, and one to ASimAlertEventLogs",
-         "leftover": {"type": "Microsoft.Insights/dataCollectionRules", "name": api_dcr},
-         # Lab evidence 605: an install over an earlier version leaves that version's rule in place.
-         "earlierVersion": "An earlier version named this rule Abstract-Api-DCR. A new install leaves that rule as it is."},
         # Read from the activity log of the first portal Connect (abs-r8-connect-12072154, 2026-12-07); test_ccf_connect.py.
         {"name": "Microsoft-Sentinel-Abstract-Api-DCR-<first 12 characters of the workspace ID>", "input": "the API connector's poller",
          "switch": "Connect on the connector page; not the deployment",
          "flows": "one per Abstract API table, and one to ASimAlertEventLogs",
-         "leftover": "made by the portal, with the endpoint ASI-<workspace ID>; the installer's remove does not delete it"},
+         "leftover": "made by the portal, with the endpoint ASI-<workspace ID>; the installer's remove does not delete it",
+         # Lab evidence 605 and round 9: a new install leaves what an earlier version made in place.
+         "earlierVersion": ("An install made before this version also has the rule Abstract-Api-DCR-<workspace> (or Abstract-Api-DCR) "
+                            "and an endpoint named after the workspace. Connect never used them; they are harmless and can stay.")},
         {"name": "<dataCollectionRuleName>, default abstract-dcr", "input": "Custom-AbstractEventLogs_CL",
          "flows": "1 to AbstractEventLogs_CL, plus one per ASIM schema, one for the lake, one per main-rule vendor (20 at most)"},
         {"name": "<dataCollectionRuleName>-<family>", "input": "Custom-AbstractEventLogs_CL", "switch": "laneFamilies",

@@ -1,0 +1,59 @@
+# Round 9: published template (absec-destinations main, sha256 c94c5d8f...) then the trimmed one over it, in abs-r9-upg-12080041, r9_trim.sh upgrade
+Succeeded
+c94c5d8fbdda194580bd24d46a693a545b628a7528b4814351bb0a623212f585  /Users/mherbert/Documents/GitHub/aco-r9-dcr/tools/sentinel-solution/cli/lab/runs/r9-upgrade/azuredeploy.json
+what-if exit 0
+Counter({'Create': 105})
+start 2026-12-08T00:43:06Z
+end 2026-12-08T00:52:48Z
+az exit 0, wall clock 582 s
+{
+  "duration": "PT9M19.706646S",
+  "error": null,
+  "state": "Succeeded",
+  "timestamp": "2026-12-08T00:52:33.555198+00:00"
+}
+rules:
+  abstract-dcr
+  abstract-dcr-csl
+  abstract-dcr-cloud
+  Abstract-Api-DCR-abs-r9-upg-ws-12080041
+endpoints:
+  abstract-dce
+  abs-r9-upg-ws-12080041
+GET dataCollectionRules/Abstract-Api-DCR-abs-r9-upg-ws-12080041 -> 200 (exists)
+GET dataCollectionEndpoints/abs-r9-upg-ws-12080041 -> 200 (exists)
+4002ad28d4cdb3dfbe52a6ba80f8a424e6f50cf65e1e9136c1d7e3734aa011b0  /Users/mherbert/Documents/GitHub/aco-r9-dcr/tools/sentinel-solution/cli/lab/runs/r9-upgrade/azuredeploy.json
+what-if 2 exit 0
+Counter({'Modify': 86, 'NoChange': 17, 'Ignore': 3})
+  Ignore Microsoft.Insights/dataCollectionEndpoints/abs-r9-upg-ws-12080041
+  Modify Microsoft.Insights/dataCollectionEndpoints/abstract-dce
+  Ignore Microsoft.Insights/dataCollectionRules/Abstract-Api-DCR-abs-r9-upg-ws-12080041
+  NoChange Microsoft.Insights/dataCollectionRules/abstract-dcr
+  NoChange Microsoft.Insights/dataCollectionRules/abstract-dcr-cloud
+  NoChange Microsoft.Insights/dataCollectionRules/abstract-dcr-cloud/providers/Microsoft.Authorization/roleAssignments/c0b498a8-ec91-5153-b0b8-79ee97687c62
+  Modify Microsoft.Insights/dataCollectionRules/abstract-dcr-cloud/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors
+  NoChange Microsoft.Insights/dataCollectionRules/abstract-dcr-csl
+  NoChange Microsoft.Insights/dataCollectionRules/abstract-dcr-csl/providers/Microsoft.Authorization/roleAssignments/26a51aed-a437-50a4-8e43-fb7ed4b56e48
+  Modify Microsoft.Insights/dataCollectionRules/abstract-dcr-csl/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors
+  NoChange Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Authorization/roleAssignments/0ca86bc1-765b-59b4-95de-b86c28c1684e
+  Modify Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors
+start 2026-12-08T00:53:13Z
+end 2026-12-08T00:54:52Z
+az exit 0, wall clock 100 s
+{
+  "duration": "PT1M21.5392648S",
+  "error": null,
+  "state": "Succeeded",
+  "timestamp": "2026-12-08T00:54:41.394145+00:00"
+}
+rules:
+  abstract-dcr
+  abstract-dcr-csl
+  abstract-dcr-cloud
+  Abstract-Api-DCR-abs-r9-upg-ws-12080041
+endpoints:
+  abstract-dce
+  abs-r9-upg-ws-12080041
+GET dataCollectionRules/Abstract-Api-DCR-abs-r9-upg-ws-12080041 -> 200 (exists)
+GET dataCollectionEndpoints/abs-r9-upg-ws-12080041 -> 200 (exists)
+exit 0
