@@ -64,18 +64,23 @@ MENU_LAUNCH = {
 }
 CLI_SOURCE = "tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands)"
 CLI_SECTIONS = [("1", "Setup checks", "the PowerShell modules, az extensions and resource providers it needs, and your roles; it offers to install what is missing"),
-                ("2", "Settings", "your answers (resource group, workspace, vendors, ASIM, lake, content, Abstract), saved as a JSON file with no secrets; it also exports and imports an ARM parameters file"),
-                ("3", "Identity", "the Abstract app in Entra ID"), ("4", "Workspace", "the resource group, the workspace and Microsoft Sentinel"),
-                ("5", "Data intake", "the full deployment, the data collection rules, one vendor or family rule, the data connector pages"),
-                ("6", "Content", "the parser, the four workbooks, the analytics rules, the hunting queries and the Content hub solutions"),
-                ("7", "Playbooks", "the Key Vault, the three playbooks, their automation rules, and a test run on a test incident"),
+                ("3", "Identity", "the Abstract app in Entra ID and its client secret"), ("4", "Workspace", "the resource group, the workspace and Microsoft Sentinel"),
+                ("5", "Data intake", "everything in one deployment, the Data Collection Rules, one vendor or family rule, and the two data connector pages"),
+                ("6", "Content", "the parser, the workbooks, the analytics rules, the hunting queries and the Content hub solutions"),
+                ("7", "Playbooks", "the Key Vault, the playbooks, their automation rules, and a run on a sample incident"),
                 ("8", "Abstract", "the Abstract API key in Key Vault and the Microsoft Sentinel destination in Abstract"),
                 ("9", "Discovery", "the inventory and assessment of an existing Sentinel"),
-                ("D", "Diagnose", "reads every part and reports what is installed, data arriving, errors, rule health and playbook runs; changes nothing"),
-                ("R", "Reports", "the log, JSON record and HTML summary each run writes"), ("U", "Update", "checks for a new version")]
+                ("A", "Azure resources", "pick lists of what exists, with create, view, update and delete"),
+                ("F", "Where events go", "the table each event lands in, and the effect on volume"),
+                ("V", "Installed versus the latest", "the version of each item, and an update for the ones behind"),
+                ("Z", "Remove items", "deletes the items you pick, after a preview"),
+                ("D", "Diagnose", "what is installed, data arriving, errors, rule health and playbook runs; changes nothing"),
+                ("X", "Copy a diagnostic bundle", "one zip for support, with secrets removed"),
+                ("R", "Reports", "the log, JSON record and HTML summary each run writes"), ("U", "Update this tool", "checks for a new version"),
+                ("S", "Settings", "your choices, saved as a JSON file with no secrets; W saves them from any screen")]
 MANUAL = ["manual-portal", "manual-cli", "manual-powershell"]
 TEMPLATED = ["template-portal", "template-cli", "template-powershell", "bicep"]
-PHASES = ["Prepare", "Azure resources", "Tables and mappings", "Data collection rules", "Content", "Connect Abstract", "Verify"]
+PHASES = ["Prepare", "Azure resources", "Tables and mappings", "Data collection rules", "Content", "Connect Abstract", "Use it", "Verify"]
 CATCH_ALL = "anything-else"
 STREAM = "Custom-AbstractEventLogs_CL"
 FAMILY_FILE = "rules/family/abstract-dcr-<family>.template.json"   # assembled: one per family rule
@@ -1021,15 +1026,14 @@ def steps() -> list[dict]:
 
     sec_rows = "".join(f"<li><b>{k}</b> {html.escape(t)}: {html.escape(w)}.</li>" for k, t, w in CLI_SECTIONS)
     add(id="menu-get", title="Start abstract-sentinel", phase="Prepare", applies_when=M(*MENU), needs=["before"],
-        why="One command installs the installer abstract-sentinel for you and starts its menu: the Abstract Security banner and the sections 1 to 9, the A, F, V, Z, D, X, R and U screens, and S for Settings. "
+        why="One command installs abstract-sentinel for you and opens its main menu. "
             "The same tool runs from PowerShell 7 and from Bash; the Bash start installs PowerShell 7 for you when it is missing.",
         do={k: {"kind": "cli" if k == "menu-cli" else "powershell", "shell": "bash" if k == "menu-cli" else "pwsh", "code": MENU_LAUNCH[k],
                 "provenance": NOT_RUN, "verified": False, "source": "tools/sentinel-solution/cli/build_cli.py (the two starts) and " + CLI_SOURCE,
                 "why_unverified": "Run in the lab through cli/lab/run_lab.sh (evidence 300 to 349), not from this page.",
-                "done_when": "the menu shows the Abstract Security banner and the sections 1 to 9, the A, F, V, Z, D, X, R and U screens and Q Quit."} for k in MENU},
-        screenshots=[{"path": W_SHOT + "installer-ps-start.webp", "caption": "Azure Cloud Shell (PowerShell) after the one-line start: the Abstract Security banner and the main menu."},
-                     {"path": W_SHOT + "installer-main-menu.webp", "caption": "The main menu: the sections 1 to 9 in the order a setup goes, then Azure resources, the fallback table, versions, Remove, Diagnose, the diagnostic bundle, Reports and Update."}],
-        advanced=("<p>The sections of the menu:</p><ul>" + sec_rows + "</ul>"
+                "done_when": "the Abstract Security banner shows, and under it the main menu, from 1. Setup checks to U. Update this tool."} for k in MENU},
+        screenshots=[{"path": W_SHOT + "installer-ps-start.webp", "caption": "After the one-line start: the Abstract Security banner, the account, subscription and workspace in use, and the main menu."}],
+        advanced=("<p>What each line of the menu holds:</p><ul>" + sec_rows + "</ul>"
                   "<p>Every menu choice is also a command, for a pipeline or a second run: <code>abstract-sentinel help</code> lists them. Options: "
                   "<code>--what-if</code> previews and stops before any change; <code>--non-interactive</code> never asks (a change without "
                   "<code>--yes</code> stops); <code>--no-color</code>; <code>--no-update-check</code>; <code>--engine az</code> uses Az PowerShell "
@@ -1037,20 +1041,22 @@ def steps() -> list[dict]:
                   "<p>Once installed, start it again any time with <code>abstract-sentinel</code>, from Bash or PowerShell.</p>"))
 
     menu_settings = [
-        "Open <b>Settings</b> from the main menu, then answer the questions: the subscription, the resource group (created if new), the region, "
-        "the workspace (one that already runs Microsoft Sentinel, or a new one), the vendor tables, the families with their own rule, the ASIM tables, "
-        "the data lake, what the full deployment sets up, and your Abstract account. Each question offers a default; press Enter to keep it.",
-        "Save the settings. The file is <code>./abstract-sentinel.settings.json</code> unless you name another; it holds your choices and names, never a secret.",
-        "A second run reads the file back as its defaults. Pass it to any command with <code>--settings ./abstract-sentinel.settings.json</code>. "
-        "Settings also exports the same choices as an ARM parameters file, and imports one, so the form, the template and the installer stay in step."]
-    add(id="menu-settings", title="Answer the questions and save the settings file", phase="Prepare", applies_when=M(*MENU), needs=["menu-get"],
-        why="The settings file holds every choice the full deployment needs, so a later run, or a command in a pipeline, deploys exactly the same thing.",
+        "Press <b>S</b>. Settings lists every choice on its own line, with its current value.",
+        "Pick <b>Subscription</b>, then <b>Resource group</b>, <b>Region</b> and <b>Workspace</b>. Each opens a list of what you have in Azure, with <b>Create new</b>.",
+        "Pick <b>Vendor tables</b> and tick the vendors Abstract will send. A vendor that needs its own rule ticks its family for you.",
+        "Leave <b>Fallback table</b> at <b>When no other table takes the event (recommended)</b>, so each event is stored once.",
+        "Pick <b>Key Vault</b> and choose or name the vault that will hold the app's client secret and your Abstract API key.",
+        "Pick <b>Abstract account</b> and enter your Abstract vendor account ID and a name for the destination.",
+        "Press <b>W</b> to save. The file is <code>./abstract-sentinel.settings.json</code>. It holds your choices and names, never a secret."]
+    add(id="menu-settings", title="Choose your settings and save them", phase="Prepare", applies_when=M(*MENU), needs=["menu-get"],
+        why="The settings file holds every choice the deployment needs, so a later run, or a command in a pipeline, deploys the same thing.",
         do={k: new_variant("portal", clicks=menu_settings, source=CLI_SOURCE + " (Settings: answer, save, export and import ARM parameters)",
-                           done="the tool says it saved the settings file.", why_new="Written for the installer abstract-sentinel.") for k in MENU},
-        screenshots=[{"path": W_SHOT + "installer-settings.webp", "caption": "Settings: every choice of the full deployment, one line each, with its current value."},
-                     {"path": W_SHOT + "installer-settings-saved.webp", "caption": "Settings saved to the settings file, which holds no secret."}],
-        advanced="<p>The questions are the same as the Deploy to Azure form's, with the same defaults. The settings file is plain JSON: keep it with your "
-                 "change records, or check it in next to your other deployment files.</p>")
+                           done="the tool prints Saved, with the name of the settings file.", why_new="Written for the installer abstract-sentinel.") for k in MENU},
+        screenshots=[{"path": W_SHOT + "installer-settings.webp", "caption": "Settings: one line for each choice, with its current value. S opens it from any screen, and W saves it."}],
+        advanced="<p>The choices are the same as the Deploy to Azure form's, with the same defaults. The settings file is plain JSON: keep it with your "
+                 "change records, or check it in next to your other deployment files. Pass it to any command with <code>--settings ./abstract-sentinel.settings.json</code>.</p>"
+                 "<p><b>X</b> in Settings exports the same choices as an ARM parameters file and <b>I</b> imports one, so the form, the template and the installer stay in step. "
+                 "From a command: <code>abstract-sentinel settings export-arm --out abstract-sentinel.parameters.json</code>.</p>")
 
     s2 = arm_h["s2"]
     add(id="get-template", title="Get the template", phase="Prepare", applies_when=M(*FILE_METHODS),
@@ -1073,47 +1079,49 @@ def steps() -> list[dict]:
         sets=["createWorkspace", "workspaceName", "workspaceRetentionDays"])
     kv_cond = {"all": [{"options.playbooks": [True]}, {"any": [
         {"all": [IS_MANUAL, {"options.keyVaultMode": ["Create", "Existing"]}]},
-        {"all": [IS_TEMPLATE, {"options.keyVaultMode": ["Existing"]}]}]}]}
+        {"all": [M(*FILE_METHODS), {"options.keyVaultMode": ["Existing"]}]}]}]}
     add(id="keyvault", title="Key Vault and the Abstract API key", phase="Prepare", applies_when=kv_cond, needs=["before"],
-        why="The playbooks read the Abstract API key from a Key Vault secret at run time; the key is never written to a file or a command line.",
-        do={"manual-portal": component_variant("keyvault", "portal"), "template-portal": component_variant("keyvault", "portal"),
+        why="The vault keeps the Abstract API key. Each playbook's Abstract connection is given the key from it, and the key is never written to a file or a command line.",
+        do={"manual-portal": component_variant("keyvault", "portal"),
             "manual-cli": component_variant("keyvault", "az"), "template-cli": component_variant("keyvault", "az"), "bicep": component_variant("keyvault", "az"),
             "manual-powershell": component_variant("keyvault", "ps"), "template-powershell": component_variant("keyvault", "ps")},
         sets=["keyVaultMode", "keyVaultSecretUri", "keyVaultName"],
         advanced="".join(f"<p>{html.escape(n)}</p>" for n in _components()["keyvault"]["notes"]) + f"<p>{html.escape(_desc('keyVaultMode'))}</p>")
 
     app = manual_trio("app")
-    obj_id = ("For the template routes you also need the service principal's Object ID (principalId): Entra ID › Enterprise applications › "
+    obj_id = ("The deployment also asks for the Object ID of the app's service principal (principalId). Find it here: Entra ID › Enterprise applications › "
               "the app › Overview › Object ID. It is not the Application (client) ID.")
     add(id="app", title="Register the Abstract app in Entra and create its secret", phase="Prepare", applies_when=True, needs=["before"],
         why=m["app"]["why"],
         do={**app, "template-portal": app["manual-portal"], "template-cli": app["manual-cli"], "bicep": app["manual-cli"],
-            "template-powershell": app["manual-powershell"], "menu-cli": app["manual-cli"], "menu-powershell": app["manual-powershell"]},
+            "template-powershell": app["manual-powershell"],
+            **{k: new_variant("portal", clicks=[
+                "On the main menu choose <b>7</b>, Playbooks, then <b>Key Vault for the Abstract API key</b>, then <b>Create</b>. The app's client secret is stored in this vault. Skip this when the vault exists.",
+                "Go back to the main menu with <b>M</b>. Choose <b>3</b>, Identity, then <b>Entra app registration for Abstract</b>, then <b>Create</b>.",
+                "Read the preview: the app, its service principal and a client secret valid for one year. Confirm it."],
+                source=CLI_SOURCE + " (Install-AbsVault, Install-AbsApp)", done="the tool prints Registered, with the app's client ID, and that the client secret is stored in Key Vault.",
+                why_new="Written for the installer abstract-sentinel.") for k in MENU}},
         screenshots=_shots(m["app"]["portal"], "sentinel-manual"), sets=["principalId"],
         advanced="".join(f"<p>{n}</p>" for n in m["app"].get("notes", [])) + f"<p>{obj_id}</p>",
-        done_extra={"methods": TEMPLATED + MENU, "text": obj_id})
+        done_extra={"methods": TEMPLATED, "text": obj_id})
 
     menu_items = [
-        "From the menu: open <b>Data intake</b>, choose the full deployment and <b>Install</b>. From a command instead: "
-        "<code>abstract-sentinel deploy --items solution --settings ./abstract-sentinel.settings.json --what-if</code>.",
-        "Read the preview. The tool runs Azure what-if and lists what it would create, modify or leave alone, then asks. With <code>--what-if</code> "
-        "it stops after the preview. Nothing has changed yet.",
-        "A resource group that does not exist yet stops the preview at creating the group. Create it before the preview "
-        "(<code>az group create --name &lt;group&gt; --location &lt;region&gt;</code>), or use the menu, which asks to create the group and then "
-        "shows the deployment preview before it asks again.",
-        "Confirm in the menu, or run the same command without <code>--what-if</code> and answer yes after the preview. <code>--yes</code> answers "
-        "for you, so use it after a preview has listed the deployment's changes. The tool deploys the same template as the "
-        "Deploy to Azure form and prints the endpoint, the rule ID and the stream.",
-        "Later, the other sections add one piece at a time (a vendor or family rule, an analytics rule, a hunting query, a workbook, a playbook, "
-        "Content hub solutions). A rerun changes only what the preview lists, and removes nothing: Remove items does that, after its own preview."]
+        "On the main menu choose <b>5</b>, Data intake, then <b>Everything in one deployment</b>, then <b>Create (install, after a preview)</b>. "
+        "When the resource group does not exist yet, the tool asks to create it.",
+        "Read the preview. It lists what Azure would create, change or leave alone. Nothing has changed yet.",
+        "Confirm. The tool deploys the same template as the Deploy to Azure form. A new workspace takes up to about 25 minutes.",
+        "To do the same from a command, preview it: <code>abstract-sentinel deploy --items solution --settings ./abstract-sentinel.settings.json --what-if</code>. "
+        "The preview stops when the resource group does not exist yet: create it with <code>az group create --name &lt;group&gt; --location &lt;region&gt;</code>. "
+        "Then run the command again without <code>--what-if</code>."]
     add(id="menu-deploy", title="Preview the changes, then deploy", phase="Azure resources", applies_when=M(*MENU), needs=["menu-settings", "app"],
         why="abstract-sentinel shows Azure's what-if preview before every change and deploys the same template as the Deploy to Azure form.",
-        do={k: new_variant("portal", clicks=menu_items, source=CLI_SOURCE, done="the tool prints that the deployment succeeded, with the endpoint, the rule ID and the stream.",
+        do={k: new_variant("portal", clicks=menu_items, source=CLI_SOURCE, done="the tool prints OK for the deployment, and <code>abstract-sentinel versions</code> lists each installed item as the latest.",
                            why_new="Written for the installer abstract-sentinel.") for k in MENU},
         sets=[e["parameter"] for e in param_map()],
-        screenshots=[{"path": W_SHOT + "installer-what-if.webp", "caption": "The preview: Azure what-if lists what the deployment would modify or leave alone. Nothing has changed yet."},
-                     {"path": W_SHOT + "installer-deploy.webp", "caption": "The deployment running after you confirm: each resource as Azure creates or updates it."}],
-        advanced=("<p>The deployment is named <code>azure-destination-sentinel-solution</code>, as with the form. Every change is previewed and asks; "
+        screenshots=[{"path": W_SHOT + "installer-what-if.webp", "caption": "The preview lists what the deployment would create, change or leave alone. Nothing has changed yet."},
+                     {"path": W_SHOT + "installer-versions.webp", "caption": "Installed versus the latest, after the deployment: each item with its version."}],
+        advanced=("<p>The other lines of Data intake, Content and Playbooks add one item at a time: a vendor or family rule, an analytics rule, a hunting query, a workbook, a playbook. "
+                  "A rerun changes what its preview lists and removes nothing.</p><p>Every change is previewed and asks; "
                   "<code>--non-interactive</code> with <code>--yes</code> runs it unattended in a pipeline.</p>"))
 
     # appMode CreateWithScript: the identity the deployment script registers the app as. Shown only with that option.

@@ -1,6 +1,6 @@
 # Guide completeness
 
-The setup walkthrough (docs/public/sentinel-walkthrough) and the Discovery guide (docs/public/sentinel-discovery), read step by step as a customer against the code at 6d6ee008, on 2026-12-08. Every picture (90 and 15) was looked at, both pages at 1280 and 1440 wide, the Export PDF panel, and the ready-made PDFs.
+The setup walkthrough (docs/public/sentinel-walkthrough) and the Discovery guide (docs/public/sentinel-discovery), read step by step as a customer against the code at 6d6ee008, on 2026-12-08. Every picture (90 and 15) was looked at, both pages at 1280 and 1440 wide, the Export PDF panel, and the opening pages of three ready-made PDFs; every page of every PDF is looked at after the reprint.
 
 | Severity | Items |
 |---|---|
