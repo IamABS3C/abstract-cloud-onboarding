@@ -129,7 +129,7 @@ let ev = union isfuzzy=true
             Kind = strcat(Activity, ' ', DeviceEventClassID, ' ', Message), Measured = true,
             K1 = strcat('commonsecuritylog|', tolower(DeviceVendor), '|', tolower(DeviceProduct)), K2 = strcat('commonsecuritylog|', tolower(DeviceVendor), '|*')),
     (Syslog | where TimeGenerated {{TimeRange}}
-        | extend Tag = iff(isnotempty(ProcessName), ProcessName, extract(@'^(\\w+)\\s*\\[', 1, SyslogMessage))
+        | extend Tag = iff(isnotempty(ProcessName), ProcessName, extract(@'^(\\w+)\\s*\\x5b', 1, SyslogMessage))
         | project Table = 'Syslog', Vendor = '', Product = iff(isempty(Tag), strcat('no process name, facility ', Facility), Tag), Size = _BilledSize, Via = CollectorHostName,
             User = '', Host = HostName, IP = HostIP, Action = '', Outcome = '',
             TextUser = extract(@'(?i)\\b(?:for user|from user|user)[= ]+(?:invalid user )?([A-Za-z0-9._@\\\\-]+)', 1, SyslogMessage),

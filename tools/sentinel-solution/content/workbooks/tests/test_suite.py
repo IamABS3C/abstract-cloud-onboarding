@@ -234,3 +234,23 @@ def test_no_old_product_name_anywhere_in_a_workbook(key):
         assert not re.search(pat, text), (key, pat)
     imgs = set(re.findall(r'<img src="([^"]+)"', json.dumps(BUILT[key]).replace('\\"', '"')))
     assert imgs <= {LOGO_URL}, imgs
+
+
+def _strings(o):
+    if isinstance(o, dict):
+        for v in o.values():
+            yield from _strings(v)
+    elif isinstance(o, list):
+        for v in o:
+            yield from _strings(v)
+    elif isinstance(o, str):
+        yield o
+
+
+@pytest.mark.parametrize("key", list(suite.WORKBOOKS))
+def test_every_string_balances_its_brackets_and_braces(key):
+    # ARM-TTK finds the solution's inner templates by counting [ ] and { } in the raw text, strings included; one unbalanced
+    # bracket in a workbook query (a regex \[) made it fail with "Could not extract inner templates" and skip its tests.
+    # Write a lone bracket in KQL as \x5b or \x5d instead.
+    for s in _strings(BUILT[key]):
+        assert s.count("[") == s.count("]") and s.count("{") == s.count("}"), s[:200]
