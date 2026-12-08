@@ -24,6 +24,32 @@ import release_check as rc  # noqa: E402
 SCRIPT = (REPO / "scripts" / "publish-destinations.sh").read_text()
 RELEASING = (REPO / "docs" / "RELEASING.md").read_text()
 V110 = "6b86c4cb"   # main at 1.1.0's release: the installer files of abstract-sentinel-v1.1.0
+# The release asset manifest.json.sha256 of abstract-sentinel-v1.1.0 (gh release view, 2026-12-08).
+V110_MANIFEST_SHA256 = "3e3c872f08652543c55422eae4ca9ad20095232518bb0d8d37152f9ae1531e44"
+
+
+def _fetch_1_1_0(dest: Path):
+    """1.1.0's installer files: from this repository's history when the clone has it, else from the published tag (CI
+    checks out one commit). Either way the manifest must be the released one."""
+    import urllib.request
+    have = subprocess.run(["git", "cat-file", "-e", f"{V110}^{{commit}}"], cwd=REPO, capture_output=True).returncode == 0
+    if have:
+        names = subprocess.run(["git", "ls-tree", "--name-only", f"{V110}:templates/azure/_cli/abstract-sentinel"], cwd=REPO,
+                               capture_output=True, text=True, check=True).stdout.split()
+        for f in names:
+            (dest / f).write_bytes(subprocess.run(["git", "show", f"{V110}:templates/azure/_cli/abstract-sentinel/{f}"], cwd=REPO,
+                                                  capture_output=True, check=True).stdout)
+        return
+    base = f"{bc.RAW_HOST}/{bc.MIRROR}/abstract-sentinel-v1.1.0/{bc.RAW_SUBPATH}/_cli/abstract-sentinel/"
+    try:
+        man = urllib.request.urlopen(base + "manifest.json", timeout=60).read()
+    except OSError as e:
+        if os.environ.get("REQUIRE_TOOLS") == "1":
+            pytest.fail(f"1.1.0 is neither in this clone nor reachable at its tag: {e}")
+        pytest.skip(f"1.1.0 not reachable: {e}")
+    (dest / "manifest.json").write_bytes(man)
+    for f in json.loads(man)["files"]:
+        (dest / f["path"]).write_bytes(urllib.request.urlopen(base + f["path"], timeout=60).read())
 
 
 class _Quiet(http.server.SimpleHTTPRequestHandler):
@@ -159,12 +185,8 @@ def test_update_from_1_1_0_finds_and_installs_this_version(tmp_path):
     p = _pwsh()
     old = tmp_path / "base-110" / "_cli" / "abstract-sentinel"
     old.mkdir(parents=True)
-    files = subprocess.run(["git", "ls-tree", "--name-only", f"{V110}:templates/azure/_cli/abstract-sentinel"], cwd=REPO,
-                           capture_output=True, text=True, check=True).stdout.split()
-    for f in files:
-        (old / f).write_bytes(subprocess.run(["git", "show", f"{V110}:templates/azure/_cli/abstract-sentinel/{f}"], cwd=REPO,
-                                             capture_output=True, check=True).stdout)
-    assert json.loads((old / "manifest.json").read_text())["version"] == "1.1.0"
+    _fetch_1_1_0(old)
+    assert hashlib.sha256((old / "manifest.json").read_bytes()).hexdigest() == V110_MANIFEST_SHA256
     new = tmp_path / "base-new"
     shutil.copytree(bc.OUT, new / "_cli" / "abstract-sentinel")
     home = tmp_path / "home"
