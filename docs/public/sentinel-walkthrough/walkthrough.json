@@ -37,6 +37,7 @@
     "Data collection rules",
     "Content",
     "Connect Abstract",
+    "Use it",
     "Verify"
   ],
   "questions": [
@@ -175,7 +176,7 @@
           "value": "crowdstrike-fdr",
           "label": "CrowdStrike FDR (8 ASim tables)",
           "what": "Writes ASimAuditEventLogs, ASimFileEventLogs, ASimNetworkSessionLogs, ASimProcessEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs, ASimRegistryEventLogs, ASimUserManagementActivityLogs, AbstractEventLogs_CL so Microsoft's content for it works.",
-          "detail": "Writes ASimAuditEventLogs, ASimFileEventLogs, ASimNetworkSessionLogs, ASimProcessEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs, ASimRegistryEventLogs, ASimUserManagementActivityLogs, AbstractEventLogs_CL. Lane family endpoint (only on its own family rule). Microsoft Content hub solution: CrowdStrike Falcon Endpoint Protection. Its dataflow rebuilds each row from the event's original record, so Store Raw Events must be On for its sources in Abstract.",
+          "detail": "Writes ASimAuditEventLogs, ASimFileEventLogs, ASimNetworkSessionLogs, ASimProcessEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs, ASimRegistryEventLogs, ASimUserManagementActivityLogs, AbstractEventLogs_CL. Lane family endpoint (always on its own family rule). Microsoft Content hub solution: CrowdStrike Falcon Endpoint Protection. Its dataflow rebuilds each row from the event's original record, so Store Raw Events must be On for its sources in Abstract.",
           "tables": [
             "ASimAuditEventLogs",
             "ASimFileEventLogs",
@@ -229,7 +230,7 @@
           "value": "aws-vpcflow",
           "label": "AWS VPC Flow Logs",
           "what": "Writes AWSVPCFlow so Microsoft's content for it works.",
-          "detail": "Writes AWSVPCFlow. Lane family cloud (only on its own family rule). Microsoft Content hub solution: AWS VPC Flow Logs. Its dataflow rebuilds each row from the event's original record, so Store Raw Events must be On for its sources in Abstract.",
+          "detail": "Writes AWSVPCFlow. Lane family cloud (always on its own family rule). Microsoft Content hub solution: AWS VPC Flow Logs. Its dataflow rebuilds each row from the event's original record, so Store Raw Events must be On for its sources in Abstract.",
           "tables": [
             "AWSVPCFlow"
           ],
@@ -248,7 +249,7 @@
           "value": "windows-securityevent",
           "label": "Windows Security events",
           "what": "Writes SecurityEvent so Microsoft's content for it works.",
-          "detail": "Writes SecurityEvent. Lane family windows (only on its own family rule). Microsoft Content hub solution: Windows Security Events. Opt-in: SecurityEvent rows are billed as Analytics data and feed the Windows Security Events rules, which can raise new incidents; the Defender for Servers Plan 2 allowance of 500 MB a day per server is documented for data the Azure Monitor Agent collects, so Abstract-delivered rows should be assumed to count in full. Its dataflow rebuilds each row from the event's original record, so Store Raw Events must be On for its sources in Abstract.",
+          "detail": "Writes SecurityEvent. Lane family windows (always on its own family rule). Microsoft Content hub solution: Windows Security Events. Opt-in: SecurityEvent rows are billed as Analytics data and feed the Windows Security Events rules, which can raise new incidents; the Defender for Servers Plan 2 allowance of 500 MB a day per server is documented for data the Azure Monitor Agent collects, so Abstract-delivered rows should be assumed to count in full. Its dataflow rebuilds each row from the event's original record, so Store Raw Events must be On for its sources in Abstract.",
           "tables": [
             "SecurityEvent"
           ],
@@ -305,7 +306,7 @@
           "value": "zscaler-nss-web",
           "label": "Zscaler NSS web logs",
           "what": "Writes CommonSecurityLog so Microsoft's content for it works.",
-          "detail": "Writes CommonSecurityLog. Lane family csl (only on its own family rule). Microsoft Content hub solution: Zscaler Internet Access.",
+          "detail": "Writes CommonSecurityLog. Lane family csl (always on its own family rule). Microsoft Content hub solution: Zscaler Internet Access.",
           "tables": [
             "CommonSecurityLog"
           ],
@@ -343,7 +344,7 @@
           "value": "syslog-appliances",
           "label": "Syslog (ISC BIND, Sophos XG, Veeam)",
           "what": "Writes Syslog so Microsoft's content for it works.",
-          "detail": "Writes Syslog. Lane family syslog (only on its own family rule). Microsoft Content hub solution: ISC Bind, Sophos XG Firewall, Veeam App. Its dataflow rebuilds each row from the event's original record, so Store Raw Events must be On for its sources in Abstract.",
+          "detail": "Writes Syslog. Lane family syslog (always on its own family rule). Microsoft Content hub solution: ISC Bind, Sophos XG Firewall, Veeam App. Its dataflow rebuilds each row from the event's original record, so Store Raw Events must be On for its sources in Abstract.",
           "tables": [
             "Syslog"
           ],
@@ -362,7 +363,7 @@
           "value": "cisco-umbrella",
           "label": "Cisco Umbrella (web, DNS, firewall)",
           "what": "Writes CiscoUmbrellaWebTraffic_CL, CiscoUmbrellaDNS_CL, CiscoUmbrellaCloudFirewall_CL so Microsoft's content for it works.",
-          "detail": "Writes CiscoUmbrellaWebTraffic_CL, CiscoUmbrellaDNS_CL, CiscoUmbrellaCloudFirewall_CL. Lane family saas (only on its own family rule). Microsoft Content hub solution: Cisco Cloud Security. Its dataflow rebuilds each row from the event's original record, so Store Raw Events must be On for its sources in Abstract.",
+          "detail": "Writes CiscoUmbrellaWebTraffic_CL, CiscoUmbrellaDNS_CL, CiscoUmbrellaCloudFirewall_CL. Lane family saas (always on its own family rule). Microsoft Content hub solution: Cisco Cloud Security. Its dataflow rebuilds each row from the event's original record, so Store Raw Events must be On for its sources in Abstract.",
           "tables": [
             "CiscoUmbrellaWebTraffic_CL",
             "CiscoUmbrellaDNS_CL",
@@ -618,7 +619,7 @@
     },
     {
       "id": "excludeNativeVendorsFromAsim",
-      "label": "Keep each vendor event in its vendor table only",
+      "label": "Store each vendor event once",
       "type": "bool",
       "default": true,
       "default_source": "template default",
@@ -1623,7 +1624,7 @@
           "done_when": "Cloud Shell is open and signed in.",
           "clicks": [
             "Open the Azure portal and select <b>Cloud Shell</b> in the top bar. Choose <b>Bash</b>.",
-            "Cloud Shell is signed in as you. On your own machine instead, sign in first with <code>az login</code>.",
+            "Cloud Shell is signed in as you. On your own machine instead, sign in before you start with <code>az login</code>.",
             "Check you hold Owner, or Contributor and User Access Administrator, on the resource group: section <b>1</b>, Setup checks, checks it for you."
           ],
           "paths": [
@@ -1641,7 +1642,7 @@
           "done_when": "Cloud Shell is open and signed in.",
           "clicks": [
             "Open the Azure portal and select <b>Cloud Shell</b> in the top bar. Choose <b>PowerShell</b>.",
-            "Cloud Shell is signed in as you. On your own machine instead, sign in first with <code>Connect-AzAccount</code>.",
+            "Cloud Shell is signed in as you. On your own machine instead, sign in before you start with <code>Connect-AzAccount</code>.",
             "Check you hold Owner, or Contributor and User Access Administrator, on the resource group: section <b>1</b>, Setup checks, checks it for you."
           ],
           "paths": [
@@ -1684,7 +1685,7 @@
       "needs": [
         "before"
       ],
-      "why": "One command installs the installer abstract-sentinel for you and starts its menu: the Abstract Security banner and the sections 1 to 9, the A, F, V, Z, D, X, R and U screens, and S for Settings. The same tool runs from PowerShell 7 and from Bash; the Bash start installs PowerShell 7 for you when it is missing.",
+      "why": "One command installs abstract-sentinel for you and opens its main menu. The same tool runs from PowerShell 7 and from Bash; the Bash start installs PowerShell 7 for you when it is missing.",
       "do": {
         "menu-cli": {
           "kind": "cli",
@@ -1694,7 +1695,7 @@
           "verified": false,
           "source": "tools/sentinel-solution/cli/build_cli.py (the two starts) and tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands)",
           "why_unverified": "Run in the lab through cli/lab/run_lab.sh (evidence 300 to 349), not from this page.",
-          "done_when": "the menu shows the Abstract Security banner and the sections 1 to 9, the A, F, V, Z, D, X, R and U screens and Q Quit."
+          "done_when": "the Abstract Security banner shows, and under it the main menu, from 1. Setup checks to U. Update this tool."
         },
         "menu-powershell": {
           "kind": "powershell",
@@ -1704,36 +1705,32 @@
           "verified": false,
           "source": "tools/sentinel-solution/cli/build_cli.py (the two starts) and tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands)",
           "why_unverified": "Run in the lab through cli/lab/run_lab.sh (evidence 300 to 349), not from this page.",
-          "done_when": "the menu shows the Abstract Security banner and the sections 1 to 9, the A, F, V, Z, D, X, R and U screens and Q Quit."
+          "done_when": "the Abstract Security banner shows, and under it the main menu, from 1. Setup checks to U. Update this tool."
         }
       },
       "screenshots": [
         {
           "path": "sentinel-walkthrough-src/installer-ps-start.webp",
-          "caption": "Azure Cloud Shell (PowerShell) after the one-line start: the Abstract Security banner and the main menu."
-        },
-        {
-          "path": "sentinel-walkthrough-src/installer-main-menu.webp",
-          "caption": "The main menu: the sections 1 to 9 in the order a setup goes, then Azure resources, the fallback table, versions, Remove, Diagnose, the diagnostic bundle, Reports and Update."
+          "caption": "After the one-line start: the Abstract Security banner, the account, subscription and workspace in use, and the main menu."
         }
       ],
-      "advanced": "<p>The sections of the menu:</p><ul><li><b>1</b> Setup checks: the PowerShell modules, az extensions and resource providers it needs, and your roles; it offers to install what is missing.</li><li><b>2</b> Settings: your answers (resource group, workspace, vendors, ASIM, lake, content, Abstract), saved as a JSON file with no secrets; it also exports and imports an ARM parameters file.</li><li><b>3</b> Identity: the Abstract app in Entra ID.</li><li><b>4</b> Workspace: the resource group, the workspace and Microsoft Sentinel.</li><li><b>5</b> Data intake: the full deployment, the data collection rules, one vendor or family rule, the data connector pages.</li><li><b>6</b> Content: the parser, the four workbooks, the analytics rules, the hunting queries and the Content hub solutions.</li><li><b>7</b> Playbooks: the Key Vault, the three playbooks, their automation rules, and a test run on a test incident.</li><li><b>8</b> Abstract: the Abstract API key in Key Vault and the Microsoft Sentinel destination in Abstract.</li><li><b>9</b> Discovery: the inventory and assessment of an existing Sentinel.</li><li><b>D</b> Diagnose: reads every part and reports what is installed, data arriving, errors, rule health and playbook runs; changes nothing.</li><li><b>R</b> Reports: the log, JSON record and HTML summary each run writes.</li><li><b>U</b> Update: checks for a new version.</li></ul><p>Every menu choice is also a command, for a pipeline or a second run: <code>abstract-sentinel help</code> lists them. Options: <code>--what-if</code> previews and stops before any change; <code>--non-interactive</code> never asks (a change without <code>--yes</code> stops); <code>--no-color</code>; <code>--no-update-check</code>; <code>--engine az</code> uses Az PowerShell instead of the Azure CLI, with the same template files.</p><p>Once installed, start it again any time with <code>abstract-sentinel</code>, from Bash or PowerShell.</p>",
+      "advanced": "<p>What each line of the menu holds:</p><ul><li><b>1</b> Setup checks: the PowerShell modules, az extensions and resource providers it needs, and your roles; it offers to install what is missing.</li><li><b>3</b> Identity: the Abstract app in Entra ID and its client secret.</li><li><b>4</b> Workspace: the resource group, the workspace and Microsoft Sentinel.</li><li><b>5</b> Data intake: everything in one deployment, the Data Collection Rules, one vendor or family rule, and the two data connector pages.</li><li><b>6</b> Content: the parser, the workbooks, the analytics rules, the hunting queries and the Content hub solutions.</li><li><b>7</b> Playbooks: the Key Vault, the playbooks, their automation rules, and a run on a sample incident.</li><li><b>8</b> Abstract: the Abstract API key in Key Vault and the Microsoft Sentinel destination in Abstract.</li><li><b>9</b> Discovery: the inventory and assessment of an existing Sentinel.</li><li><b>A</b> Azure resources: pick lists of what exists, with create, view, update and delete.</li><li><b>F</b> Where events go: the table each event lands in, and the effect on volume.</li><li><b>V</b> Installed versus the latest: the version of each item, and an update for the ones behind.</li><li><b>Z</b> Remove items: deletes the items you pick, after a preview.</li><li><b>D</b> Diagnose: what is installed, data arriving, errors, rule health and playbook runs; changes nothing.</li><li><b>X</b> Copy a diagnostic bundle: one zip for support, with secrets removed.</li><li><b>R</b> Reports: the log, JSON record and HTML summary each run writes.</li><li><b>U</b> Update this tool: checks for a new version.</li><li><b>S</b> Settings: your choices, saved as a JSON file with no secrets; W saves them from any screen.</li></ul><p>Every menu choice is also a command, for a pipeline or a second run: <code>abstract-sentinel help</code> lists them. Options: <code>--what-if</code> previews and stops before any change; <code>--non-interactive</code> never asks (a change without <code>--yes</code> stops); <code>--no-color</code>; <code>--no-update-check</code>; <code>--engine az</code> uses Az PowerShell instead of the Azure CLI, with the same template files.</p><p>Once installed, start it again any time with <code>abstract-sentinel</code>, from Bash or PowerShell.</p>",
       "downloads": [],
       "sets": [],
       "screenshot": {
         "path": "sentinel-walkthrough-src/installer-ps-start.webp",
-        "caption": "Azure Cloud Shell (PowerShell) after the one-line start: the Abstract Security banner and the main menu."
+        "caption": "After the one-line start: the Abstract Security banner, the account, subscription and workspace in use, and the main menu."
       },
       "needs_by_method": {},
       "template_does": null,
       "done_when": {
-        "menu-cli": "the menu shows the Abstract Security banner and the sections 1 to 9, the A, F, V, Z, D, X, R and U screens and Q Quit.",
-        "menu-powershell": "the menu shows the Abstract Security banner and the sections 1 to 9, the A, F, V, Z, D, X, R and U screens and Q Quit."
+        "menu-cli": "the Abstract Security banner shows, and under it the main menu, from 1. Setup checks to U. Update this tool.",
+        "menu-powershell": "the Abstract Security banner shows, and under it the main menu, from 1. Setup checks to U. Update this tool."
       }
     },
     {
       "id": "menu-settings",
-      "title": "Answer the questions and save the settings file",
+      "title": "Choose your settings and save them",
       "phase": "Prepare",
       "applies_when": {
         "method": [
@@ -1744,7 +1741,7 @@
       "needs": [
         "menu-get"
       ],
-      "why": "The settings file holds every choice the full deployment needs, so a later run, or a command in a pipeline, deploys exactly the same thing.",
+      "why": "The settings file holds every choice the deployment needs, so a later run, or a command in a pipeline, deploys the same thing.",
       "do": {
         "menu-cli": {
           "kind": "portal",
@@ -1752,13 +1749,21 @@
           "source": "tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands) (Settings: answer, save, export and import ARM parameters)",
           "verified": false,
           "why_unverified": "Written for the installer abstract-sentinel.",
-          "done_when": "the tool says it saved the settings file.",
+          "done_when": "the tool prints Saved, with the name of the settings file.",
           "clicks": [
-            "Open <b>Settings</b> from the main menu, then answer the questions: the subscription, the resource group (created if new), the region, the workspace (one that already runs Microsoft Sentinel, or a new one), the vendor tables, the families with their own rule, the ASIM tables, the data lake, what the full deployment sets up, and your Abstract account. Each question offers a default; press Enter to keep it.",
-            "Save the settings. The file is <code>./abstract-sentinel.settings.json</code> unless you name another; it holds your choices and names, never a secret.",
-            "A second run reads the file back as its defaults. Pass it to any command with <code>--settings ./abstract-sentinel.settings.json</code>. Settings also exports the same choices as an ARM parameters file, and imports one, so the form, the template and the installer stay in step."
+            "Press <b>S</b>. Settings lists every choice on its own line, with its current value.",
+            "Pick <b>Subscription</b>, then <b>Resource group</b>, <b>Region</b> and <b>Workspace</b>. Each opens a list of what you have in Azure, with <b>Create new</b>.",
+            "Pick <b>Vendor tables</b> and tick the vendors Abstract will send. A vendor that needs its own rule ticks its family for you.",
+            "Leave <b>Fallback table</b> at <b>When no other table takes the event (recommended)</b>, so each event is stored once.",
+            "Pick <b>Key Vault</b> and choose or name the vault that will hold the app's client secret and your Abstract API key.",
+            "Pick <b>Abstract account</b> and enter your Abstract vendor account ID and a name for the destination.",
+            "Press <b>W</b> to save. The file is <code>./abstract-sentinel.settings.json</code>. It holds your choices and names, never a secret."
           ],
           "paths": [
+            [],
+            [],
+            [],
+            [],
             [],
             [],
             []
@@ -1770,13 +1775,21 @@
           "source": "tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands) (Settings: answer, save, export and import ARM parameters)",
           "verified": false,
           "why_unverified": "Written for the installer abstract-sentinel.",
-          "done_when": "the tool says it saved the settings file.",
+          "done_when": "the tool prints Saved, with the name of the settings file.",
           "clicks": [
-            "Open <b>Settings</b> from the main menu, then answer the questions: the subscription, the resource group (created if new), the region, the workspace (one that already runs Microsoft Sentinel, or a new one), the vendor tables, the families with their own rule, the ASIM tables, the data lake, what the full deployment sets up, and your Abstract account. Each question offers a default; press Enter to keep it.",
-            "Save the settings. The file is <code>./abstract-sentinel.settings.json</code> unless you name another; it holds your choices and names, never a secret.",
-            "A second run reads the file back as its defaults. Pass it to any command with <code>--settings ./abstract-sentinel.settings.json</code>. Settings also exports the same choices as an ARM parameters file, and imports one, so the form, the template and the installer stay in step."
+            "Press <b>S</b>. Settings lists every choice on its own line, with its current value.",
+            "Pick <b>Subscription</b>, then <b>Resource group</b>, <b>Region</b> and <b>Workspace</b>. Each opens a list of what you have in Azure, with <b>Create new</b>.",
+            "Pick <b>Vendor tables</b> and tick the vendors Abstract will send. A vendor that needs its own rule ticks its family for you.",
+            "Leave <b>Fallback table</b> at <b>When no other table takes the event (recommended)</b>, so each event is stored once.",
+            "Pick <b>Key Vault</b> and choose or name the vault that will hold the app's client secret and your Abstract API key.",
+            "Pick <b>Abstract account</b> and enter your Abstract vendor account ID and a name for the destination.",
+            "Press <b>W</b> to save. The file is <code>./abstract-sentinel.settings.json</code>. It holds your choices and names, never a secret."
           ],
           "paths": [
+            [],
+            [],
+            [],
+            [],
             [],
             [],
             []
@@ -1786,25 +1799,21 @@
       "screenshots": [
         {
           "path": "sentinel-walkthrough-src/installer-settings.webp",
-          "caption": "Settings: every choice of the full deployment, one line each, with its current value."
-        },
-        {
-          "path": "sentinel-walkthrough-src/installer-settings-saved.webp",
-          "caption": "Settings saved to the settings file, which holds no secret."
+          "caption": "Settings: one line for each choice, with its current value. S opens it from any screen, and W saves it."
         }
       ],
-      "advanced": "<p>The questions are the same as the Deploy to Azure form's, with the same defaults. The settings file is plain JSON: keep it with your change records, or check it in next to your other deployment files.</p>",
+      "advanced": "<p>The choices are the same as the Deploy to Azure form's, with the same defaults. The settings file is plain JSON: keep it with your change records, or check it in next to your other deployment files. Pass it to any command with <code>--settings ./abstract-sentinel.settings.json</code>.</p><p><b>X</b> in Settings exports the same choices as an ARM parameters file and <b>I</b> imports one, so the form, the template and the installer stay in step. From a command: <code>abstract-sentinel settings export-arm --out abstract-sentinel.parameters.json</code>.</p>",
       "downloads": [],
       "sets": [],
       "screenshot": {
         "path": "sentinel-walkthrough-src/installer-settings.webp",
-        "caption": "Settings: every choice of the full deployment, one line each, with its current value."
+        "caption": "Settings: one line for each choice, with its current value. S opens it from any screen, and W saves it."
       },
       "needs_by_method": {},
       "template_does": null,
       "done_when": {
-        "menu-cli": "the tool says it saved the settings file.",
-        "menu-powershell": "the tool says it saved the settings file."
+        "menu-cli": "the tool prints Saved, with the name of the settings file.",
+        "menu-powershell": "the tool prints Saved, with the name of the settings file."
       }
     },
     {
@@ -2043,7 +2052,6 @@
                 "all": [
                   {
                     "method": [
-                      "template-portal",
                       "template-cli",
                       "template-powershell",
                       "bicep"
@@ -2063,7 +2071,7 @@
       "needs": [
         "before"
       ],
-      "why": "The playbooks read the Abstract API key from a Key Vault secret at run time; the key is never written to a file or a command line.",
+      "why": "The vault keeps the Abstract API key. Each playbook's Abstract connection is given the key from it, and the key is never written to a file or a command line.",
       "do": {
         "manual-portal": {
           "kind": "portal",
@@ -2124,88 +2132,8 @@
             [
               [
                 "The vault",
-                "Access control"
-              ]
-            ],
-            [
-              [
-                "The vault",
-                "Objects",
-                "Secrets",
-                "Generate/Import"
-              ],
-              [
-                "Create"
-              ]
-            ],
-            [
-              [
-                "The secret",
-                "Secret Identifier"
-              ]
-            ]
-          ]
-        },
-        "template-portal": {
-          "kind": "portal",
-          "clicks": [
-            "Create a resource › Key Vault › Create: resource group, a unique name, region, pricing tier Standard, Days to retain deleted vaults 7, Purge protection Enable; Access configuration: Azure role-based access control › Review + create › Create.",
-            "The vault › Access control (IAM) › Add role assignment: Key Vault Secrets Officer for yourself (to add the secret).",
-            "The vault › Objects › Secrets › Generate/Import: name abstract-api-key, value the Abstract API key, content type Abstract API key › Create.",
-            "The secret › Secret Identifier: copy it without the version and add ?api-version=7.4 (keyVaultSecretUri)."
-          ],
-          "provenance": "From Microsoft Learn",
-          "proof_status": "portal steps not run",
-          "source": "tools/sentinel_playbook/manual_steps.py component keyvault, portal",
-          "learn": {
-            "sentinel_onboard": "https://learn.microsoft.com/en-us/azure/sentinel/quickstart-onboard",
-            "dce": "https://learn.microsoft.com/en-us/azure/azure-monitor/data-collection/data-collection-endpoint-overview",
-            "custom_table_wizard": "https://learn.microsoft.com/en-us/azure/azure-monitor/logs/tutorial-logs-ingestion-portal",
-            "custom_template": "https://learn.microsoft.com/en-us/azure/azure-monitor/logs/tutorial-logs-ingestion-api",
-            "dcr_edit_export": "https://learn.microsoft.com/en-us/azure/azure-monitor/data-collection/data-collection-rule-create-edit",
-            "dcr_error_logs": "https://learn.microsoft.com/en-us/azure/azure-monitor/data-collection/data-collection-monitor",
-            "app_registration": "https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app",
-            "client_secret": "https://learn.microsoft.com/en-us/entra/identity-platform/how-to-add-credentials",
-            "auxiliary_table": "https://learn.microsoft.com/en-us/azure/azure-monitor/logs/create-custom-table#create-a-custom-table",
-            "table_plan": "https://learn.microsoft.com/en-us/azure/azure-monitor/logs/logs-table-plans",
-            "retention": "https://learn.microsoft.com/en-us/azure/azure-monitor/logs/data-retention-configure",
-            "key_vault": "https://learn.microsoft.com/en-us/azure/key-vault/general/quick-create-portal",
-            "key_vault_rbac": "https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide",
-            "key_vault_secret": "https://learn.microsoft.com/en-us/azure/key-vault/secrets/quick-create-portal",
-            "functions": "https://learn.microsoft.com/en-us/azure/azure-monitor/logs/functions",
-            "import_rules": "https://learn.microsoft.com/en-us/azure/sentinel/import-export-analytics-rules",
-            "hunting": "https://learn.microsoft.com/en-us/azure/sentinel/hunts-custom-queries",
-            "workbooks": "https://learn.microsoft.com/en-us/azure/sentinel/monitor-your-data",
-            "workbook_json": "https://learn.microsoft.com/en-us/azure/azure-monitor/visualize/workbooks-automate",
-            "automation_rules": "https://learn.microsoft.com/en-us/azure/sentinel/create-manage-use-automation-rules",
-            "playbook_permissions": "https://learn.microsoft.com/en-us/azure/sentinel/automation/run-playbooks",
-            "logic_app_identity": "https://learn.microsoft.com/en-us/azure/logic-apps/authenticate-with-managed-identity",
-            "playbook_auth": "https://learn.microsoft.com/en-us/azure/sentinel/automation/authenticate-playbooks-to-sentinel",
-            "unconfirmed": [
-              "DCR Export template › Deploy edit flow (Learn names Export template and Deploy only)",
-              "Pasting JSON into the workbook Advanced Editor (Learn describes copying out)",
-              "Whether the custom log wizard adds a second dataflow to an existing rule (no Learn statement)"
-            ]
-          },
-          "verified": true,
-          "done_when": "The vault › Objects › Secrets lists abstract-api-key, Enabled. The key is stored.",
-          "paths": [
-            [
-              [
-                "Create a resource",
-                "Key Vault",
-                "Create"
-              ],
-              [
-                "Azure role-based access control",
-                "Review + create",
-                "Create"
-              ]
-            ],
-            [
-              [
-                "The vault",
-                "Access control"
+                "Access control (IAM)",
+                "Add role assignment"
               ]
             ],
             [
@@ -2296,7 +2224,6 @@
       "template_does": null,
       "done_when": {
         "manual-portal": "The vault › Objects › Secrets lists abstract-api-key, Enabled. The key is stored.",
-        "template-portal": "The vault › Objects › Secrets lists abstract-api-key, Enabled. The key is stored.",
         "manual-cli": "<code>az keyvault show -n &quot;$KV&quot; --query &quot;{rbac:properties.enableRbacAuthorization,purge:properties.enablePurgeProtection,days:properties.softDeleteRetentionInDays}&quot;; az rest --method get --url &quot;$ARM$KV_ID/secrets/abstract-api-key?api-version=2026-02-01&quot; --query properties.secretUri -o tsv</code>: rbac true, purge true, days 7; the second prints https://&lt;vault&gt;.vault.azure.net/secrets/abstract-api-key (no value is returned).",
         "template-cli": "<code>az keyvault show -n &quot;$KV&quot; --query &quot;{rbac:properties.enableRbacAuthorization,purge:properties.enablePurgeProtection,days:properties.softDeleteRetentionInDays}&quot;; az rest --method get --url &quot;$ARM$KV_ID/secrets/abstract-api-key?api-version=2026-02-01&quot; --query properties.secretUri -o tsv</code>: rbac true, purge true, days 7; the second prints https://&lt;vault&gt;.vault.azure.net/secrets/abstract-api-key (no value is returned).",
         "bicep": "<code>az keyvault show -n &quot;$KV&quot; --query &quot;{rbac:properties.enableRbacAuthorization,purge:properties.enablePurgeProtection,days:properties.softDeleteRetentionInDays}&quot;; az rest --method get --url &quot;$ARM$KV_ID/secrets/abstract-api-key?api-version=2026-02-01&quot; --query properties.secretUri -o tsv</code>: rbac true, purge true, days 7; the second prints https://&lt;vault&gt;.vault.azure.net/secrets/abstract-api-key (no value is returned).",
@@ -2443,24 +2370,40 @@
           "done_when": "<code>(Get-AzADAppCredential -ApplicationId $App.AppId).EndDateTime</code> prints a date one year from today, and\n<code>(Get-AzKeyVaultSecret -VaultName $Kv -Name abstract-sentinel-client-secret).Updated</code> prints today's date."
         },
         "menu-cli": {
-          "kind": "cli",
-          "shell": "bash",
-          "code": "APP_ID=$(az ad app create --display-name \"$APP_NAME\" --sign-in-audience AzureADMyOrg --query appId -o tsv)\naz ad sp create --id \"$APP_ID\" -o none\n# The secret goes straight into Key Vault through a private temporary file; it is never shown.\nSECRET_FILE=$(mktemp); chmod 600 \"$SECRET_FILE\"\naz ad app credential reset --id \"$APP_ID\" --append --display-name abstract-sentinel-secret --years 1 \\\n  --query password -o tsv | tr -d '\\n' > \"$SECRET_FILE\"\naz keyvault secret set --vault-name \"$KV\" --name abstract-sentinel-client-secret --file \"$SECRET_FILE\" -o none\nrm -f \"$SECRET_FILE\"",
-          "provenance": "Run in the lab",
-          "proof_status": "pass",
-          "source": "tools/sentinel_guides/manual.py step app, Azure CLI tab",
-          "verified": true,
-          "done_when": "<code>az ad app credential list --id \"$APP_ID\" --query \"[].displayName\" -o tsv</code> prints <code>abstract-sentinel-secret</code>, and\n<code>az keyvault secret show --vault-name \"$KV\" -n abstract-sentinel-client-secret --query attributes.enabled</code> prints <code>true</code>."
+          "kind": "portal",
+          "provenance": "Not run",
+          "source": "tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands) (Install-AbsVault, Install-AbsApp)",
+          "verified": false,
+          "why_unverified": "Written for the installer abstract-sentinel.",
+          "done_when": "the tool prints Registered, with the app's client ID, and that the client secret is stored in Key Vault.",
+          "clicks": [
+            "On the main menu choose <b>7</b>, Playbooks, then <b>Key Vault for the Abstract API key</b>, then <b>Create</b>. The app's client secret is stored in this vault. Skip this when the vault exists.",
+            "Go back to the main menu with <b>M</b>. Choose <b>3</b>, Identity, then <b>Entra app registration for Abstract</b>, then <b>Create</b>.",
+            "Read the preview: the app, its service principal and a client secret valid for one year. Confirm it."
+          ],
+          "paths": [
+            [],
+            [],
+            []
+          ]
         },
         "menu-powershell": {
-          "kind": "powershell",
-          "shell": "pwsh",
-          "code": "$App = New-AzADApplication -DisplayName $AppName -SignInAudience AzureADMyOrg\nNew-AzADServicePrincipal -ApplicationId $App.AppId | Out-Null\n# The secret goes straight into Key Vault; it is never shown.\n$Cred = New-AzADAppCredential -ApplicationId $App.AppId -StartDate (Get-Date) -EndDate (Get-Date).AddYears(1)\nSet-AzKeyVaultSecret -VaultName $Kv -Name abstract-sentinel-client-secret `\n  -SecretValue (ConvertTo-SecureString $Cred.SecretText -AsPlainText -Force) | Out-Null\nRemove-Variable Cred",
-          "provenance": "Run in the lab",
-          "proof_status": "pass",
-          "source": "tools/sentinel_guides/manual.py step app, PowerShell tab",
-          "verified": true,
-          "done_when": "<code>(Get-AzADAppCredential -ApplicationId $App.AppId).EndDateTime</code> prints a date one year from today, and\n<code>(Get-AzKeyVaultSecret -VaultName $Kv -Name abstract-sentinel-client-secret).Updated</code> prints today's date."
+          "kind": "portal",
+          "provenance": "Not run",
+          "source": "tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands) (Install-AbsVault, Install-AbsApp)",
+          "verified": false,
+          "why_unverified": "Written for the installer abstract-sentinel.",
+          "done_when": "the tool prints Registered, with the app's client ID, and that the client secret is stored in Key Vault.",
+          "clicks": [
+            "On the main menu choose <b>7</b>, Playbooks, then <b>Key Vault for the Abstract API key</b>, then <b>Create</b>. The app's client secret is stored in this vault. Skip this when the vault exists.",
+            "Go back to the main menu with <b>M</b>. Choose <b>3</b>, Identity, then <b>Entra app registration for Abstract</b>, then <b>Create</b>.",
+            "Read the preview: the app, its service principal and a client secret valid for one year. Confirm it."
+          ],
+          "paths": [
+            [],
+            [],
+            []
+          ]
         }
       },
       "screenshots": [
@@ -2486,7 +2429,7 @@
         },
         {
           "path": "sentinel-walkthrough-src/entra-app-secrets.webp",
-          "caption": "Certificates & secrets › Client secrets: the secret's name and expiry; the value is shown only once."
+          "caption": "Certificates & secrets › Client secrets: the secret's name and expiry; the portal shows the value once."
         },
         {
           "path": "sentinel-walkthrough-src/entra-enterprise-app-overview.webp",
@@ -2496,17 +2439,15 @@
       "sets": [
         "principalId"
       ],
-      "advanced": "<p>Writing to Key Vault needs the Key Vault Secrets Officer role on the vault. Without a vault, use the Portal tab, which shows the value once for you to copy.</p><p>For the template routes you also need the service principal's Object ID (principalId): Entra ID › Enterprise applications › the app › Overview › Object ID. It is not the Application (client) ID.</p>",
+      "advanced": "<p>Writing to Key Vault needs the Key Vault Secrets Officer role on the vault. Without a vault, use the Portal tab, which shows the value once for you to copy.</p><p>The deployment also asks for the Object ID of the app's service principal (principalId). Find it here: Entra ID › Enterprise applications › the app › Overview › Object ID. It is not the Application (client) ID.</p>",
       "done_extra": {
         "methods": [
           "template-portal",
           "template-cli",
           "template-powershell",
-          "bicep",
-          "menu-cli",
-          "menu-powershell"
+          "bicep"
         ],
-        "text": "For the template routes you also need the service principal's Object ID (principalId): Entra ID › Enterprise applications › the app › Overview › Object ID. It is not the Application (client) ID."
+        "text": "The deployment also asks for the Object ID of the app's service principal (principalId). Find it here: Entra ID › Enterprise applications › the app › Overview › Object ID. It is not the Application (client) ID."
       },
       "downloads": [],
       "screenshot": {
@@ -2579,7 +2520,7 @@
             "form_shown_when": [
               "Abstract app › How to identify the Abstract app"
             ],
-            "note": "Keeps the client secret in a new Key Vault; the deployment outputs only its address."
+            "note": "Keeps the client secret in a new Key Vault; the deployment outputs its address, never its value."
           }
         ],
         "outputs": [
@@ -2600,8 +2541,8 @@
         "template-cli": "<code>az ad app credential list --id \"$APP_ID\" --query \"[].displayName\" -o tsv</code> prints <code>abstract-sentinel-secret</code>, and\n<code>az keyvault secret show --vault-name \"$KV\" -n abstract-sentinel-client-secret --query attributes.enabled</code> prints <code>true</code>.",
         "bicep": "<code>az ad app credential list --id \"$APP_ID\" --query \"[].displayName\" -o tsv</code> prints <code>abstract-sentinel-secret</code>, and\n<code>az keyvault secret show --vault-name \"$KV\" -n abstract-sentinel-client-secret --query attributes.enabled</code> prints <code>true</code>.",
         "template-powershell": "<code>(Get-AzADAppCredential -ApplicationId $App.AppId).EndDateTime</code> prints a date one year from today, and\n<code>(Get-AzKeyVaultSecret -VaultName $Kv -Name abstract-sentinel-client-secret).Updated</code> prints today's date.",
-        "menu-cli": "<code>az ad app credential list --id \"$APP_ID\" --query \"[].displayName\" -o tsv</code> prints <code>abstract-sentinel-secret</code>, and\n<code>az keyvault secret show --vault-name \"$KV\" -n abstract-sentinel-client-secret --query attributes.enabled</code> prints <code>true</code>.",
-        "menu-powershell": "<code>(Get-AzADAppCredential -ApplicationId $App.AppId).EndDateTime</code> prints a date one year from today, and\n<code>(Get-AzKeyVaultSecret -VaultName $Kv -Name abstract-sentinel-client-secret).Updated</code> prints today's date."
+        "menu-cli": "the tool prints Registered, with the app's client ID, and that the client secret is stored in Key Vault.",
+        "menu-powershell": "the tool prints Registered, with the app's client ID, and that the client secret is stored in Key Vault."
       }
     },
     {
@@ -2626,16 +2567,14 @@
           "source": "tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands)",
           "verified": false,
           "why_unverified": "Written for the installer abstract-sentinel.",
-          "done_when": "the tool prints that the deployment succeeded, with the endpoint, the rule ID and the stream.",
+          "done_when": "the tool prints OK for the deployment, and <code>abstract-sentinel versions</code> lists each installed item as the latest.",
           "clicks": [
-            "From the menu: open <b>Data intake</b>, choose the full deployment and <b>Install</b>. From a command instead: <code>abstract-sentinel deploy --items solution --settings ./abstract-sentinel.settings.json --what-if</code>.",
-            "Read the preview. The tool runs Azure what-if and lists what it would create, modify or leave alone, then asks. With <code>--what-if</code> it stops after the preview. Nothing has changed yet.",
-            "A resource group that does not exist yet stops the preview at creating the group. Create it before the preview (<code>az group create --name &lt;group&gt; --location &lt;region&gt;</code>), or use the menu, which asks to create the group and then shows the deployment preview before it asks again.",
-            "Confirm in the menu, or run the same command without <code>--what-if</code> and answer yes after the preview. <code>--yes</code> answers for you, so use it after a preview has listed the deployment's changes. The tool deploys the same template as the Deploy to Azure form and prints the endpoint, the rule ID and the stream.",
-            "Later, the other sections add one piece at a time (a vendor or family rule, an analytics rule, a hunting query, a workbook, a playbook, Content hub solutions). A rerun changes only what the preview lists, and removes nothing: Remove items does that, after its own preview."
+            "On the main menu choose <b>5</b>, Data intake, then <b>Everything in one deployment</b>, then <b>Create (install, after a preview)</b>. When the resource group does not exist yet, the tool asks to create it.",
+            "Read the preview. It lists what Azure would create, change or leave alone. Nothing has changed yet.",
+            "Confirm. The tool deploys the same template as the Deploy to Azure form. A new workspace takes up to about 25 minutes.",
+            "To do the same from a command, preview it: <code>abstract-sentinel deploy --items solution --settings ./abstract-sentinel.settings.json --what-if</code>. The preview stops when the resource group does not exist yet: create it with <code>az group create --name &lt;group&gt; --location &lt;region&gt;</code>. Then run the command again without <code>--what-if</code>."
           ],
           "paths": [
-            [],
             [],
             [],
             [],
@@ -2648,16 +2587,14 @@
           "source": "tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands)",
           "verified": false,
           "why_unverified": "Written for the installer abstract-sentinel.",
-          "done_when": "the tool prints that the deployment succeeded, with the endpoint, the rule ID and the stream.",
+          "done_when": "the tool prints OK for the deployment, and <code>abstract-sentinel versions</code> lists each installed item as the latest.",
           "clicks": [
-            "From the menu: open <b>Data intake</b>, choose the full deployment and <b>Install</b>. From a command instead: <code>abstract-sentinel deploy --items solution --settings ./abstract-sentinel.settings.json --what-if</code>.",
-            "Read the preview. The tool runs Azure what-if and lists what it would create, modify or leave alone, then asks. With <code>--what-if</code> it stops after the preview. Nothing has changed yet.",
-            "A resource group that does not exist yet stops the preview at creating the group. Create it before the preview (<code>az group create --name &lt;group&gt; --location &lt;region&gt;</code>), or use the menu, which asks to create the group and then shows the deployment preview before it asks again.",
-            "Confirm in the menu, or run the same command without <code>--what-if</code> and answer yes after the preview. <code>--yes</code> answers for you, so use it after a preview has listed the deployment's changes. The tool deploys the same template as the Deploy to Azure form and prints the endpoint, the rule ID and the stream.",
-            "Later, the other sections add one piece at a time (a vendor or family rule, an analytics rule, a hunting query, a workbook, a playbook, Content hub solutions). A rerun changes only what the preview lists, and removes nothing: Remove items does that, after its own preview."
+            "On the main menu choose <b>5</b>, Data intake, then <b>Everything in one deployment</b>, then <b>Create (install, after a preview)</b>. When the resource group does not exist yet, the tool asks to create it.",
+            "Read the preview. It lists what Azure would create, change or leave alone. Nothing has changed yet.",
+            "Confirm. The tool deploys the same template as the Deploy to Azure form. A new workspace takes up to about 25 minutes.",
+            "To do the same from a command, preview it: <code>abstract-sentinel deploy --items solution --settings ./abstract-sentinel.settings.json --what-if</code>. The preview stops when the resource group does not exist yet: create it with <code>az group create --name &lt;group&gt; --location &lt;region&gt;</code>. Then run the command again without <code>--what-if</code>."
           ],
           "paths": [
-            [],
             [],
             [],
             [],
@@ -2695,24 +2632,24 @@
       "screenshots": [
         {
           "path": "sentinel-walkthrough-src/installer-what-if.webp",
-          "caption": "The preview: Azure what-if lists what the deployment would modify or leave alone. Nothing has changed yet."
+          "caption": "The preview lists what the deployment would create, change or leave alone. Nothing has changed yet."
         },
         {
-          "path": "sentinel-walkthrough-src/installer-deploy.webp",
-          "caption": "The deployment running after you confirm: each resource as Azure creates or updates it."
+          "path": "sentinel-walkthrough-src/installer-versions.webp",
+          "caption": "Installed versus the latest, after the deployment: each item with its version."
         }
       ],
-      "advanced": "<p>The deployment is named <code>azure-destination-sentinel-solution</code>, as with the form. Every change is previewed and asks; <code>--non-interactive</code> with <code>--yes</code> runs it unattended in a pipeline.</p>",
+      "advanced": "<p>The other lines of Data intake, Content and Playbooks add one item at a time: a vendor or family rule, an analytics rule, a hunting query, a workbook, a playbook. A rerun changes what its preview lists and removes nothing.</p><p>Every change is previewed and asks; <code>--non-interactive</code> with <code>--yes</code> runs it unattended in a pipeline.</p>",
       "downloads": [],
       "screenshot": {
         "path": "sentinel-walkthrough-src/installer-what-if.webp",
-        "caption": "The preview: Azure what-if lists what the deployment would modify or leave alone. Nothing has changed yet."
+        "caption": "The preview lists what the deployment would create, change or leave alone. Nothing has changed yet."
       },
       "needs_by_method": {},
       "template_does": null,
       "done_when": {
-        "menu-cli": "the tool prints that the deployment succeeded, with the endpoint, the rule ID and the stream.",
-        "menu-powershell": "the tool prints that the deployment succeeded, with the endpoint, the rule ID and the stream."
+        "menu-cli": "the tool prints OK for the deployment, and <code>abstract-sentinel versions</code> lists each installed item as the latest.",
+        "menu-powershell": "the tool prints OK for the deployment, and <code>abstract-sentinel versions</code> lists each installed item as the latest."
       }
     },
     {
@@ -2739,7 +2676,7 @@
       "needs": [
         "before"
       ],
-      "why": "With Register the Abstract app (appMode CreateWithScript), a deployment script registers the app. It runs as a user-assigned managed identity you create first, and that identity needs the Microsoft Graph application permission Application.ReadWrite.All with admin consent.",
+      "why": "With Register the Abstract app (appMode CreateWithScript), a deployment script registers the app. It runs as a user-assigned managed identity you create yourself, and that identity needs the Microsoft Graph application permission Application.ReadWrite.All with admin consent.",
       "do": {
         "template-portal": {
           "kind": "portal",
@@ -2791,7 +2728,7 @@
                 "Managed Identities",
                 "abstract-app-creator",
                 "Security",
-                "Permissions lists Microsoft Graph"
+                "Permissions"
               ]
             ]
           ]
@@ -2848,7 +2785,7 @@
       "sets": [
         "appManagedIdentityResourceId"
       ],
-      "advanced": "<p><b>Who grants it.</b> Giving a Microsoft Graph application permission to a service principal is an app role assignment. A Global Administrator can make it, and Privileged Role Administrator is the least privileged Microsoft Entra role Microsoft lists for Microsoft Graph app roles (<a href=\"https://learn.microsoft.com/en-us/graph/api/serviceprincipal-post-approleassignments\">Grant an appRoleAssignment to a service principal</a>). The portal has no page for it, so it is a Graph call (<a href=\"https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/assign-app-role-managed-identity-azure-cli\">Assign a managed identity to an application role</a>).</p><p><b>Why it is tier-0.</b> Application.ReadWrite.All lets the identity create and change any application and service principal in the tenant, including adding a credential to it (<a href=\"https://learn.microsoft.com/en-us/graph/permissions-reference#applicationreadwriteall\">Microsoft Graph permissions reference</a>). Whoever can run code as this identity can act as any app, so keep it in a resource group only administrators can change, and remove the permission once the deployment has registered the app.</p><p><b>Where the Resource ID comes from.</b> Managed Identities › the identity › Settings › Properties › Resource ID, or the last line of the command block. It has the form /subscriptions/…/resourceGroups/…/providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-app-creator.</p><p><b>Afterwards.</b> The step Remove the identity's Graph permission, after the deployment, takes the permission away. Keep the identity itself if you may redeploy with Register the Abstract app; grant the permission again before that run.</p>",
+      "advanced": "<p><b>Who grants it.</b> Giving a Microsoft Graph application permission to a service principal is an app role assignment. A Global Administrator can make it, and Privileged Role Administrator is the least privileged Microsoft Entra role Microsoft lists for Microsoft Graph app roles (<a href=\"https://learn.microsoft.com/en-us/graph/api/serviceprincipal-post-approleassignments\">Grant an appRoleAssignment to a service principal</a>). The portal has no page for it, so it is a Graph call (<a href=\"https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/assign-app-role-managed-identity-azure-cli\">Assign a managed identity to an application role</a>).</p><p><b>Why it is tier-0.</b> Application.ReadWrite.All lets the identity create and change any application and service principal in the tenant, including adding a credential to it (<a href=\"https://learn.microsoft.com/en-us/graph/permissions-reference#applicationreadwriteall\">Microsoft Graph permissions reference</a>). Whoever can run code as this identity can act as any app, so keep it in a resource group that administrators alone can change, and remove the permission once the deployment has registered the app.</p><p><b>Where the Resource ID comes from.</b> Managed Identities › the identity › Settings › Properties › Resource ID, or the last line of the command block. It has the form /subscriptions/…/resourceGroups/…/providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-app-creator.</p><p><b>Afterwards.</b> The step Remove the identity's Graph permission, after the deployment, takes the permission away. Keep the identity itself if you may redeploy with Register the Abstract app; grant the permission again before that run.</p>",
       "downloads": [],
       "screenshot": {
         "path": "sentinel-walkthrough-src/mi-create.webp",
@@ -3453,7 +3390,7 @@
                 "Managed Identities",
                 "abstract-app-creator",
                 "Security",
-                "Permissions lists no Microsoft Graph permission"
+                "Permissions"
               ]
             ]
           ]
@@ -5764,7 +5701,7 @@
         },
         {
           "path": "sentinel-walkthrough-src/connector-list.webp",
-          "caption": "Data connectors: the Abstract Security tile first, connected."
+          "caption": "Data connectors: the Abstract Security tile at the top, connected."
         },
         {
           "path": "sentinel-walkthrough-src/connector-abstract-pane.webp",
@@ -5960,7 +5897,8 @@
             [
               [
                 "Workspace",
-                "Access control"
+                "Access control (IAM)",
+                "Add role assignment"
               ],
               [
                 "Microsoft Sentinel Responder",
@@ -5981,7 +5919,7 @@
           "source": "tools/sentinel_guides/manual.py step content-playbooks, Azure CLI tab",
           "verified": true,
           "done_when": "<code>az logic workflow list -g \"$RG\" --query \"[?starts_with(name,'Abstract-')].name\" -o tsv</code> prints the three names.",
-          "note": "Set KV_SECRET_URI (PowerShell: $KvSecretUri) to the value the Key Vault step set, or leave it empty; the block's first assignment line holds placeholders."
+          "note": "Set KV_SECRET_URI (PowerShell: $KvSecretUri) to the value the Key Vault step set, or leave it empty; the block sets it, as a placeholder, near the top."
         },
         "manual-powershell": {
           "kind": "powershell",
@@ -5992,7 +5930,7 @@
           "source": "tools/sentinel_guides/manual.py step content-playbooks, PowerShell tab",
           "verified": true,
           "done_when": "<code>(Get-AzResource -ResourceGroupName $Rg -ResourceType Microsoft.Logic/workflows | Where-Object Name -like 'Abstract-*').Count</code> prints <code>3</code>.",
-          "note": "Set KV_SECRET_URI (PowerShell: $KvSecretUri) to the value the Key Vault step set, or leave it empty; the block's first assignment line holds placeholders."
+          "note": "Set KV_SECRET_URI (PowerShell: $KvSecretUri) to the value the Key Vault step set, or leave it empty; the block sets it, as a placeholder, near the top."
         }
       },
       "downloads": [
@@ -6063,7 +6001,7 @@
       "needs": [
         "rule-role"
       ],
-      "why": "Abstract needs six values from Azure to send to each rule. The settings script writes them, with where each one is in the portal, to abstract-sentinel-settings.csv and .json; it reads Azure only and never reads or writes the client secret.",
+      "why": "Abstract needs six values from Azure to send to each rule. The settings script writes them, with where each one is in the portal, to abstract-sentinel-settings.csv and .json; it changes nothing in Azure, and never reads or writes the client secret.",
       "do": {
         "manual-portal": {
           "kind": "portal",
@@ -6319,7 +6257,7 @@
       "needs": [
         "abstract-settings"
       ],
-      "why": "Abstract sends to a rule only through a destination that holds its values. Each Data Collection Rule is one destination: abstract-dcr, and one per lane family rule.",
+      "why": "A destination in Abstract holds the values of one rule, and Abstract sends to that rule through it. Each Data Collection Rule is one destination: abstract-dcr, and one per lane family rule.",
       "do": {
         "*": {
           "kind": "abstract-console",
@@ -6436,7 +6374,7 @@
               "Abstract app › Also create the Abstract destinations",
               "Abstract app › How to identify the Abstract app"
             ],
-            "note": "Only when you registered the app yourself: Microsoft Entra ID, App registrations, the app, Overview, Application (client) ID."
+            "note": "When you registered the app yourself: Microsoft Entra ID, App registrations, the app, Overview, Application (client) ID."
           },
           {
             "parameter": "abstractDestinationName",
@@ -6518,7 +6456,7 @@
         "syslog-appliances",
         "cisco-umbrella"
       ],
-      "advanced": "<p>Send each source to one rule only. Deploy in Incremental mode only. Complete mode would delete everything else in the resource group.</p><p>Also routes by ext.abstract_lane, a key that a SET_FIELD function sets on the Abstract route. A record whose key names a vendor table dataflow on its rule, such as okta or crowdstrike-fdr-auth, goes to that table whatever its conditions say. Unstamped records route as they do with this off. It makes each transformation longer. We recommend it once your Abstract routes stamp the key, so that routing follows what Abstract decided. The table&#x27;s own later checks still apply, and a stamped record it refuses is stored nowhere. Off keeps the rules unchanged. To see which records carry the key, query AbstractEventLogs_CL | where isnotempty(ext.abstract_lane). The default is false.</p>",
+      "advanced": "<p>Send each source to one rule, not to two.</p><p>Also routes by ext.abstract_lane, a key that a SET_FIELD function sets on the Abstract route. A record whose key names a vendor table dataflow on its rule, such as okta or crowdstrike-fdr-auth, goes to that table whatever its conditions say. Unstamped records route as they do with this off. It makes each transformation longer. We recommend it once your Abstract routes stamp the key, so that routing follows what Abstract decided. The table&#x27;s own later checks still apply, and a stamped record it refuses is stored nowhere. Off keeps the rules unchanged. To see which records carry the key, query AbstractEventLogs_CL | where isnotempty(ext.abstract_lane). The default is false.</p>",
       "downloads": [],
       "sets": [],
       "screenshots": [],
@@ -6776,7 +6714,7 @@
           "page_fills": {
             "__ABSTRACT_NATIVE_VENDORS__": "enabledNativeVendors"
           },
-          "note": "This table has no column that marks Abstract's rows; the tile's query checks only that the lane is deployed. Rows from Microsoft's own connector for this vendor are counted too."
+          "note": "This table has no column that marks Abstract's rows; the tile's query checks that the lane is deployed. Rows from Microsoft's own connector for this vendor are counted too."
         },
         {
           "tables": [
@@ -6833,7 +6771,7 @@
           "page_fills": {
             "__ABSTRACT_NATIVE_VENDORS__": "enabledNativeVendors"
           },
-          "note": "This table has no column that marks Abstract's rows; the tile's query checks only that the lane is deployed. Rows from Microsoft's own connector for this vendor are counted too."
+          "note": "This table has no column that marks Abstract's rows; the tile's query checks that the lane is deployed. Rows from Microsoft's own connector for this vendor are counted too."
         },
         {
           "tables": [
@@ -6852,7 +6790,7 @@
           "page_fills": {
             "__ABSTRACT_NATIVE_VENDORS__": "enabledNativeVendors"
           },
-          "note": "This table has no column that marks Abstract's rows; the tile's query checks only that the lane is deployed. Rows from Microsoft's own connector for this vendor are counted too."
+          "note": "This table has no column that marks Abstract's rows; the tile's query checks that the lane is deployed. Rows from Microsoft's own connector for this vendor are counted too."
         },
         {
           "tables": [
@@ -6871,7 +6809,7 @@
           "page_fills": {
             "__ABSTRACT_NATIVE_VENDORS__": "enabledNativeVendors"
           },
-          "note": "This table has no column that marks Abstract's rows; the tile's query checks only that the lane is deployed. Rows from Microsoft's own connector for this vendor are counted too."
+          "note": "This table has no column that marks Abstract's rows; the tile's query checks that the lane is deployed. Rows from Microsoft's own connector for this vendor are counted too."
         },
         {
           "tables": [
@@ -6892,7 +6830,7 @@
           "page_fills": {
             "__ABSTRACT_NATIVE_VENDORS__": "enabledNativeVendors"
           },
-          "note": "This table has no column that marks Abstract's rows; the tile's query checks only that the lane is deployed. Rows from Microsoft's own connector for this vendor are counted too."
+          "note": "This table has no column that marks Abstract's rows; the tile's query checks that the lane is deployed. Rows from Microsoft's own connector for this vendor are counted too."
         }
       ],
       "screenshots": [
@@ -7243,7 +7181,7 @@
     },
     "abstract-table.transform.kql": {
       "category": "transform",
-      "what": "The catch-all transformation: every Abstract event into AbstractEventLogs_CL with the template's 75 columns. The portal wizard's transformation, and the first dataflow of the main rule when store-once, ASIM routes and the lake are off.",
+      "what": "The catch-all transformation: every Abstract event into AbstractEventLogs_CL with the template's 75 columns. The portal wizard's transformation, and the default dataflow of the main rule when store-once, ASIM routes and the lake are off.",
       "where": {
         "portal": "Custom-log wizard › Transformation editor: replace the text with this file › Run › Apply",
         "cli": "Inside the main rule's first dataflow (transformKql); the assembled rule carries it."
@@ -10096,6 +10034,8 @@
     "steps.keyvault.do.bicep",
     "steps.keyvault.do.manual-powershell",
     "steps.keyvault.do.template-powershell",
+    "steps.app.do.menu-cli",
+    "steps.app.do.menu-powershell",
     "steps.menu-deploy.do.menu-cli",
     "steps.menu-deploy.do.menu-powershell",
     "steps.app-identity.do.template-portal",

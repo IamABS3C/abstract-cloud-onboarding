@@ -1,7 +1,7 @@
 {
  "_comment": "Plain words for each query the guide shows in full (tools/sentinel_walkthrough/kql_ref.py). Each entry is read against the query itself: the thresholds and windows named here are the ones in the KQL. what: what it detects or shows. hit: what a result means and what to do. tuning: what to change, and where. Tables and fields are not written here: kql_ref.py reads them from the query.",
  "rule-high-or-critical": {
-  "what": "Every Abstract event of High or Critical severity in the last hour, one alert per event. It reads AbstractEventLogs_CL, the ASim tables Abstract writes to, and, when you chose them, the vendor tables OktaV2_CL, CommonSecurityLog and Syslog (only the rows Abstract wrote, CollectorHostName Abstract). Each alert carries the source address, the user, the product and AbstractInsightId, which the ASTRO Verdict playbook reads.",
+  "what": "Every Abstract event of High or Critical severity in the last hour, one alert per event. It reads AbstractEventLogs_CL, the ASim tables Abstract writes to, and, when you chose them, the vendor tables OktaV2_CL, CommonSecurityLog and Syslog (the rows Abstract wrote, CollectorHostName Abstract). Each alert carries the source address, the user, the product and AbstractInsightId, which the ASTRO Verdict playbook reads.",
   "hit": "A source reported something it rates High or Critical. Open the incident, look at the product and the user or address, and pivot on AbstractInsightId in Abstract for the full event and any finding built from it.",
   "tuning": "The rule runs every hour over the last hour (lookback = 1h). To alert on fewer events, add a filter on EventProduct or SrcIpAddr before the last project line. It groups alerts into incidents by IP and Account over 5 hours; change the incident settings in Analytics, not the query. Abstract findings are left to the Finding rule: turn on one of the two for findings, not both."
  },
@@ -13,7 +13,7 @@
  "rule-finding": {
   "what": "Each Abstract finding written to ASimAlertEventLogs in the last hour, one alert per finding, with the finding's own name, description, severity, MITRE tactics and techniques, user and device.",
   "hit": "Abstract raised a finding on your data. The alert carries AbstractInsightId: open it in Abstract for the details, or let the ASTRO Verdict playbook add Abstract's verdict to the incident.",
-  "tuning": "Filter on EventSeverity or RuleName to raise incidents for some findings only. Turn on either this rule or High or Critical event for findings, not both, or a high finding opens two incidents."
+  "tuning": "Filter on EventSeverity or RuleName to raise incidents for the findings you care about. Turn on either this rule or High or Critical event for findings, not both, or a high finding opens two incidents."
  },
  "rule-data-stopped": {
   "what": "A source (vendor and product) that sent at least 20 events to a table in the last two days and has been quiet there for 3 to 4 hours, judged by ingestion time. A source that still arrives in another table is not reported: it moved.",
@@ -21,7 +21,7 @@
   "tuning": "Change quiet (3h) for sources that send in bursts, and minEvents (20) to ignore small sources. The rule reads every Abstract table through AbstractRows, the shared table list in front of the query."
  },
  "rule-new-source": {
-  "what": "A source (vendor and product) whose first row in 14 days reached the workspace in the last hour: a new integration, a route that changed, or a product someone turned on.",
+  "what": "A source (vendor and product) that sent its earliest row of the last 14 days within the last hour: a new integration, a route that changed, or a product someone turned on.",
   "hit": "Something new is sending. Confirm it was planned. If it was not, find who added the route in Abstract. On a brand-new workspace every source is new once.",
   "tuning": "Change the 14-day history (_now - 14d) or the one-hour window (recent = 1h). The rule is Informational: raise its severity in Analytics if new sources should open incidents."
  },
@@ -31,8 +31,8 @@
   "tuning": "The rule needs the rule's error logs in this workspace (DCRLogErrors), which the deployment turns on. Raise the rule's threshold in Analytics if a known, harmless error repeats."
  },
  "hunt-rare-product": {
-  "what": "Products and vendors seen fewer than 50 times in the last 14 days and first seen in the last 3 days, rarest first, through the ASim_AbstractEvent parser.",
-  "hit": "A product that only just started sending, or sends very little. Worth a look when it was not planned: a test integration, a misrouted source, or a tool someone installed.",
+  "what": "Products and vendors seen fewer than 50 times in the last 14 days and new in the last 3 days, through the ASim_AbstractEvent parser.",
+  "hit": "A product that has just started sending, or sends very little. Worth a look when it was not planned: a test integration, a misrouted source, or a tool someone installed.",
   "tuning": "Change Events < 50 and FirstSeen > ago(3d) to widen or narrow it. The rule New source seen raises the same as it happens."
  },
  "hunt-high-risk-identities": {
@@ -46,9 +46,9 @@
   "tuning": "Change the time range in the hunting query view. Findings and HighFindings are 0 unless the ASIM Alert vendor-table route is on."
  },
  "hunt-sources-only-in-abstract-table": {
-  "what": "Sources whose Abstract rows in the last day reached only AbstractEventLogs_CL, with the ASIM table their event category points to.",
+  "what": "Sources whose Abstract rows in the last day reached AbstractEventLogs_CL and no other table, with the ASIM table their event category points to.",
   "hit": "Microsoft's ASIM content does not see these sources. Turn on the ASIM schema it names, or a vendor table for the source, and the events also reach the content that reads that table.",
-  "tuning": "Change the one-day window (_now - 1d). A source that is meant to stay in AbstractEventLogs_CL only can be ignored here."
+  "tuning": "Change the one-day window (_now - 1d). A source that is meant to stay in AbstractEventLogs_CL can be ignored here."
  },
  "parser": {
   "what": "The workspace function ASim_AbstractEvent: Abstract's events in the ASIM shape, from AbstractEventLogs_CL and, when the events are stored there instead, from the ASim tables (ASIM and Store each event once on) and the vendor tables, one row per Abstract event. Three hunting queries and the workbook call it.",

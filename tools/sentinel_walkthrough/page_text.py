@@ -31,14 +31,14 @@ NEED = [
 
 ROLES = [
     ("Owner, or Contributor with User Access Administrator", "The resource group", "You, to deploy: create the resources and grant the Abstract app its role on the Data Collection Rule."),
-    ("Monitoring Metrics Publisher", "The Data Collection Rule only", "The Abstract app. Monitoring Metrics Publisher on this rule is the only role this deployment gives the app. Its only data actions are Metrics/Write and Telemetry/Write; it has no action to read log data or change the rule. The deployment grants it."),
+    ("Monitoring Metrics Publisher", "The Data Collection Rule", "The Abstract app. The deployment gives the app this one role, on the rule and nowhere else. It lets the app send data (Metrics/Write and Telemetry/Write). It has no action to read log data or change the rule."),
     ("Rights to register an app", "The Entra tenant", "You, when you register the Abstract app yourself."),
-    ("Microsoft Graph Application.ReadWrite.All, granted once", "The Entra tenant", "Only when the template registers the app: the managed identity its script runs as. Remove the permission after onboarding."),
-    ("Microsoft Sentinel Contributor", "The resource group", "Only when the template installs Content hub solutions: an identity the deployment creates. The deployment grants it."),
-    ("Key Vault Secrets User", "The API key secret and the client secret", "Only when the template creates the Abstract destinations: an identity the deployment creates. The deployment grants it on those two secrets only."),
-    ("Microsoft Sentinel Automation Contributor", "The resource group, for Azure Security Insights", "When the playbook automation rules are installed, and to run a playbook on an incident by hand (without it Sentinel answers 'Missing required permissions for Microsoft Sentinel on the playbook resource'). Grant it about ten minutes before the deployment."),
-    ("Key Vault Secrets User and Microsoft Sentinel Responder", "The API key secret and the workspace", "Each playbook's managed identity, only when the playbooks are installed. The deployment grants Microsoft Sentinel Responder whenever it installs the playbooks, and Key Vault Secrets User only when it stores the key."),
-    ("Azure Resource Manager for template deployment (a vault setting)", "The Key Vault that holds the Abstract API key", "Only when the deployment stores the key: the playbooks' Abstract connections take it through a Key Vault reference. A vault the deployment creates has it on; turn it on for an existing vault: Key vault › Settings › Access configuration."),
+    ("Microsoft Graph Application.ReadWrite.All, granted once", "The Entra tenant", "When the template registers the app: the managed identity its script runs as. Remove the permission after onboarding."),
+    ("Microsoft Sentinel Contributor", "The resource group", "When the template installs Content hub solutions: an identity the deployment creates. The deployment grants it."),
+    ("Key Vault Secrets User", "The API key secret and the client secret", "When the template creates the Abstract destinations: an identity the deployment creates. The deployment grants it on those two secrets and nothing else."),
+    ("Microsoft Sentinel Automation Contributor", "The resource group, for Azure Security Insights", "Microsoft Sentinel, so it can start a playbook from an automation rule or when you run one on an incident. The form can grant it (Playbooks tab). Without it, the form leaves out the two playbook automation rules and says so, and running a playbook by hand stops with 'Missing required permissions for Microsoft Sentinel on the playbook resource'. A new grant takes about ten minutes to apply."),
+    ("Key Vault Secrets User and Microsoft Sentinel Responder", "The API key secret and the workspace", "Each playbook's managed identity, when the playbooks are installed. The deployment grants Microsoft Sentinel Responder with the playbooks, and Key Vault Secrets User when it stores the key."),
+    ("Azure Resource Manager for template deployment (a vault setting)", "The Key Vault that holds the Abstract API key", "When the deployment stores the key: the playbooks' Abstract connections take it through a Key Vault reference. A vault the deployment creates has it on; turn it on for an existing vault: Key vault › Settings › Access configuration."),
 ]
 
 COUNTS = [("1", "deployment, run again to change a choice"), ("1", "Data Collection Endpoint"), ("1", "Data Collection Rule, plus one per lane family you split off"),
@@ -47,16 +47,16 @@ COUNTS = [("1", "deployment, run again to change a choice"), ("1", "Data Collect
 ADDED = [
     "A Data Collection Endpoint (abstract-dce) and a Data Collection Rule (abstract-dcr) that Abstract sends to.",
     "The custom table AbstractEventLogs_CL, and the vendor tables your choices write (OktaV2_CL, CrowdStrikeHostsV2_CL, the three Cisco Umbrella tables): created if missing. Every run also sets those tables' columns to the template's schema.",
-    "Monitoring Metrics Publisher for the Abstract app, on the rule only.",
+    "Monitoring Metrics Publisher for the Abstract app, on the rule and nowhere else.",
     "A diagnostic setting that sends the rule's ingestion errors to DCRLogErrors.",
     "The content package Abstract Security for Microsoft Sentinel: a data connector tile, the ASim_AbstractEvent parser, six analytics rules (off), four hunting queries and four workbooks, linked to each other: Operations, Detection & Response, Cost & Value, and Discovery & Assessment.",
     "Installed by default unless you clear it: the three playbooks, Abstract Security - Enrich Incident (Logic App Abstract-Enrich-Incident), Abstract Security - ASTRO Verdict (Logic App Abstract-Verdict) and Abstract Security - Tune at Source (Logic App Abstract-Tune-At-Source), each with a Sentinel connection, and the automation rule Abstract Security - Label Abstract incidents (off).",
-    "Only if you choose them: a Key Vault for the Abstract API key, the app registration, the Content hub solutions, and the Abstract destinations.",
+    "If you choose them: a Key Vault for the Abstract API key, the app registration, the Content hub solutions, and the Abstract destinations.",
 ]
 KEPT = [
     "Your analytics rules, automation rules, hunting queries, workbooks, playbooks and parsers. With Install the Content hub solutions on, a selected vendor's solution installed at an older version is reinstalled at Content hub's current version.",
     "The pricing tier, retention, daily cap, access mode and network settings of an existing workspace.",
-    "Every other table. Microsoft's ASIM tables, AWSCloudTrail, CommonSecurityLog and Syslog only gain rows when you choose those routes.",
+    "Every other table. Microsoft's ASIM tables, AWSCloudTrail, CommonSecurityLog and Syslog gain rows when you choose those routes, and their columns stay as they are.",
     "Every other Data Collection Rule, Data Collection Endpoint and diagnostic setting.",
     "Microsoft's own data connectors: none is connected, so Microsoft's collection for a vendor stays off.",
     "Your routes in Abstract. The template can create destinations; you connect the sources.",
@@ -136,19 +136,19 @@ EXTRAS = [("appMode", "CreateWithScript", "Register the Abstract app"), ("instal
           ("createDestination", True, "Create the Abstract destinations")]
 
 FIRST_DEPLOY = ("A route into one of Microsoft Sentinel's own tables (CommonSecurityLog, SecurityEvent, Syslog, the ASIM tables) needs that table to exist, and "
-                "Microsoft Sentinel creates them shortly after it is switched on. On a workspace the deployment creates, it waits for them first: a "
+                "Microsoft Sentinel creates them shortly after it is switched on. On a workspace the deployment creates, it waits for them: a "
                 "deployment script asks Azure to accept a temporary Data Collection Rule that writes to exactly those tables, retries until Azure does (up to 20 "
-                "minutes), deletes it, and only then creates the rules. One run is enough. A rerun with the same inputs succeeds: the rule keeps its ID and the app "
+                "minutes), deletes it, and then creates the rules. One run is enough. If it still stops with InvalidOutputTable, deploy again with the same values. A rerun with the same inputs succeeds: the rule keeps its ID and the app "
                 "script reuses its own app. With keyVaultMode Create or Existing it writes a new version of the key.")
 
 OPTINS_NOTE = ("With all three on, one deployment registers the app, installs the solutions "
-               "and creates the destinations, one for each rule. The identity that registers the app must exist first.")
+               "and creates the destinations, one for each rule. Create the identity that registers the app before you deploy.")
 
-PARSER = ("A workspace function that reads Abstract's events in the ASIM shape. Three of the four hunting queries and the Abstract workbook use it; the analytics rules "
-          "and the query Sources stored only in the Abstract table read the tables directly. Install it before the hunting queries and the workbook.")
+PARSER = ("A workspace function that reads Abstract's events in the ASIM shape. Three of the four hunting queries and two of the workbooks, Operations and Detection & Response, use it; the analytics rules "
+          "and the query Sources stored only in the Abstract table read the tables directly. Install it before the hunting queries and the workbooks.")
 
 RAW_NOT_NEEDED = {
-    "asim-dhcp": "Maps from the parsed Abstract fields. Store Raw Events is not needed (DHCP uses the raw line only when message is empty).",
+    "asim-dhcp": "Maps from the parsed Abstract fields. Store Raw Events is not needed (DHCP uses the raw line when message is empty).",
     "asim-user-management": "Maps from the parsed Abstract fields. Store Raw Events is not needed, except for Oracle events, whose additional details it reads from the original record.",
 }
 RERUN = [
@@ -174,15 +174,15 @@ OUTPUT_EXTRA = {
 }
 
 INGESTION_INTRO = {
-    "store-once": ("Store each event once", "With Store each event once on and Keep each vendor event in its vendor table only on (the default), AbstractEventLogs_CL keeps only "
-                   "what no other route on the main rule took. A family rule keeps only what its vendor routes select."),
+    "store-once": ("Store each event once", "With the fallback table at When no other table takes the event, AbstractEventLogs_CL keeps "
+                   "what no other route on the main rule took, so each event is stored once. A family rule keeps what its vendor routes select and drops the rest."),
     "asim": ("Microsoft's ASIM tables", "With ASIM on, each event that maps to a schema is written to that schema's ASim table, where Microsoft's normalised content reads it. "
              "Choose all schemas or the ones you use."),
     "families": ("Lane families and the 20-dataflow limit", "Azure allows 20 dataflows in one Data Collection Rule. The main rule uses one for the catch-all, one for each ASIM schema, "
                  "one for the lake and one for each vendor lane that stays on it. A lane family moved to its own rule frees that room: the rule is named abstract-dcr-<family>. "
                  "The template counts each rule before it changes anything and stops when a rule would pass 20."),
     "destinations": ("One destination per rule", "Abstract sends to a rule through one Azure Sentinel Destination. The main rule is one destination; each lane family rule is one more, "
-                     "with the same app, endpoint and stream and its own rule ID. Send each source to one rule only."),
+                     "with the same app, endpoint and stream and its own rule ID. Send each source to one rule, not to two."),
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -196,29 +196,29 @@ SCENARIOS = [
      ["New: leave createWorkspace on. The template creates the workspace, switches Microsoft Sentinel on and names the workspace itself unless you set workspaceName.",
       "Existing: set createWorkspace to false and workspaceName to the workspace. It must be in the resource group you deploy to and already run Microsoft Sentinel. When it is in another region than the resource group, set existingWorkspaceLocation to its region: the endpoint and the rule are created there.",
       "An existing workspace keeps its pricing tier, retention, daily cap, access mode, network settings and workspace transformation rule. The template does not set them.",
-      "On a new workspace, deploy, then redeploy once Microsoft Sentinel has created its own tables."]),
+      "One deployment is enough on a new workspace: it waits until Microsoft Sentinel has created its own tables."]),
     ("own-content", "You already have your own rules, workbooks, hunting queries or playbooks",
-     "The template installs and updates only its own content, under its own fixed names. Yours is not changed.",
-     ["Its own content: the package Abstract Security for Microsoft Sentinel, the six Abstract analytics rules, the four Abstract hunting queries, the workbook, the three Abstract playbooks and the Abstract automation rules.",
+     "The template installs and updates its own content, under its own fixed names. Yours is not changed.",
+     ["Its own content: the package Abstract Security for Microsoft Sentinel, the six Abstract analytics rules, the four Abstract hunting queries, the four Abstract workbooks, the three Abstract playbooks and the Abstract automation rules.",
       "Every deployment sets each of the six Abstract analytics rules on or off from enabledAnalyticsRules, and the Abstract automation rules from enableAutomationRules. An Abstract rule you switched on in Microsoft Sentinel and left out of the parameter is switched off again by the next deployment.",
       "To keep your choice, put it in the parameters file: list the rule in enabledAnalyticsRules, and set enableAutomationRules. On the form, tick the same rules on the Content tab each time.",
       "With Install the Content hub solutions on, a selected vendor's solution installed at an older version is reinstalled."]),
     ("edited", "You edited one of the template's own rules or workbooks",
      "A redeploy writes the template's definition of that item again, so the edit is replaced.",
      ["The template deploys each of its rules and workbooks under a fixed name, so the next deployment sets the item back to the template's definition.",
-      "To keep a change, save your version under another name (duplicate the rule, or Save as for the workbook) and leave the template's item off, or clear that kind of content on the Content tab (Analytics rules, Hunting queries, or the workbook's switch). The analytics-rules switch covers all six rules."]),
+      "To keep a change, save your version under another name (duplicate the rule, or Save as for the workbook) and leave the template's item off, or clear that kind of content on the Content tab (Analytics rules, Hunting queries or Workbooks). The analytics-rules switch covers all six rules."]),
     ("same-names", "You already have a rule, endpoint or table with the same name",
      "The template takes over a resource that has the name it uses. Give its resources other names to avoid that.",
      ["A Data Collection Rule named abstract-dcr: its stream declarations, destinations and dataflows are replaced with the template's. A Data Collection Endpoint named abstract-dce is updated in place, with public network access set to Enabled. Set dataCollectionRuleName and dataCollectionEndpointName to other names when those names are yours.",
       "A table named AbstractEventLogs_CL, or one of the vendor tables the template creates: every run sets its columns to the template's schema.",
-      "A family rule, abstract-dcr-<family>: the form (on the Vendor tables tab) and deploy.sh stop when a rule of that name exists without the two tags the template gives its own family rules. A deployment run another way has no such check, so look in Monitor, Data Collection Rules first."]),
+      "A family rule, abstract-dcr-<family>: the form (on the Vendor tables tab) and deploy.sh stop when a rule of that name exists without the two tags the template gives its own family rules. A deployment run another way has no such check, so look in Monitor, Data Collection Rules before you deploy."]),
     ("vendors", "You add, remove or move a vendor later",
      "Redeploy with the new choice. The main rule keeps its ID, so its destination in Abstract stays as it is.",
-     ["Add a vendor: add it to nativeVendors and redeploy with the same rule name. Its route is added to the rule. In Abstract, set Store Raw Events to On for that source when its vendor table needs it; no destination changes, unless the vendor runs only on a family rule.",
+     ["Add a vendor: add it to nativeVendors and redeploy with the same rule name. Its route is added to the rule. In Abstract, set Store Raw Events to On for that source when its vendor table needs it; no destination changes, unless the vendor needs a family rule of its own.",
       "Remove a vendor on the main rule: take it out of nativeVendors and redeploy. Its route leaves the rule, and its events land in AbstractEventLogs_CL, or in the table of the next vendor or ASIM route that selects them. A table the template created for it stays, with its data.",
-      "Remove a vendor on a family rule: first route its sources to the main destination, because the family rule drops what its routes no longer select. If it was the family's last vendor, the family rule stays as it was, with its old routes, until you delete it.",
+      "Remove a vendor on a family rule: route its sources to the main destination before you redeploy, because the family rule drops what its routes no longer select. If it was the family's last vendor, the family rule stays as it was, with its old routes, until you delete it.",
       "Move a family to its own rule: add the family to laneFamilies and redeploy. Its vendors' routes leave the main rule and a new rule, abstract-dcr-<family>, holds them. In Abstract, create a destination for the new rule and move those vendors' routes to it.",
-      "Take a family back: remove it from laneFamilies and redeploy. Its routes return to the main rule. The family rule and its role assignment stay until you delete them; in Abstract, move the routes back to the main destination first, then delete the family destination and the rule."]),
+      "Take a family back: remove it from laneFamilies and redeploy. Its routes return to the main rule. The family rule and its role assignment stay until you delete them; in Abstract, move the routes back to the main destination, then delete the family destination and the rule."]),
     ("ms-connector", "A Microsoft connector already collects the same vendor",
      "One path per data set, never both.",
      ["Abstract and Microsoft's connector would both write the vendor's table, and every event would arrive twice. Choose one path for each vendor: disconnect Microsoft's connector for a vendor Abstract sends, or leave that vendor out of nativeVendors.",
@@ -251,7 +251,7 @@ DEST_WHEN = [
     "Azure allows 20 dataflows in one rule. The template counts each rule before it changes anything and stops when a rule would pass 20, so move a family to its own rule when the main rule is near 20.",
     "Azure allows 15,360 characters in one transformation. That limit is checked when the template is built, with every vendor on; it is not counted at deployment.",
     "Microsoft's limits for the Logs Ingestion API apply to each rule: 2 GB a minute and 12,000 requests a minute for one Data Collection Rule, and 1 MB for one call. A family with heavy volume on its own rule has those limits to itself.",
-    "Some vendors run only on a family rule ({family_only}). Choose their family under Lane families as well, or the deployment stops.",
+    "Some vendors always need a family rule ({family_only}). Choose their family under Lane families as well, or the deployment stops.",
 ]
 MS_LIMITS = ("Azure Monitor service limits", "https://learn.microsoft.com/en-us/azure/azure-monitor/fundamentals/service-limits")
 
@@ -288,19 +288,19 @@ BEST_PRACTICE = {
 # playbook-grants.bicep, app-script.bicep and main.bicep / family-dcr.bicep. Identity, created when, granted, why.
 IDENTITIES = [
     ("abstract-content-hub-<hash>, a user-assigned managed identity", "Install the Content hub solutions is on (installContentHubSolutions)",
-     "Microsoft Sentinel Contributor on the resource group only",
+     "Microsoft Sentinel Contributor on the resource group",
      "The deployment script that installs the Content hub solutions runs as it. Microsoft Sentinel Contributor is the role Microsoft documents for installing Content hub solutions."),
     ("abstract-destination-<hash>, a user-assigned managed identity", "Create the Abstract destinations is on (createAbstractDestination)",
-     "Key Vault Secrets User on two secrets only: the Abstract API key, and the app's client secret when it is in Key Vault",
+     "Key Vault Secrets User on two secrets: the Abstract API key, and the app's client secret when it is in Key Vault",
      "The deployment script that creates the destinations through the Abstract API runs as it and reads those two secrets, nothing else in the vault."),
     ("The system-assigned identity of each playbook: Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source", "The playbooks are installed (deployPlaybooks)",
-     "Microsoft Sentinel Responder on the workspace; Key Vault Secrets User on the Abstract API key secret only, when the deployment stores the key",
+     "Microsoft Sentinel Responder on the workspace; Key Vault Secrets User on the Abstract API key secret, when the deployment stores the key",
      "The Microsoft Sentinel connection needs Responder to update incidents, add comments and labels. The Abstract API key is on each playbook's Abstract connection, set from Key Vault by the deployment."),
     ("abstract-app-creator, the user-assigned managed identity you create", "Register the Abstract app (appMode CreateWithScript)",
      "Microsoft Graph Application.ReadWrite.All, which you grant; the deployment adds Key Vault Secrets Officer on the vault that receives the client secret",
      "The deployment script registers the Abstract app as this identity and writes the client secret into Key Vault. Remove the Graph permission after onboarding."),
     ("The Abstract app's service principal", "Always: the app you register, or the one the deployment registers",
-     "Monitoring Metrics Publisher on each Data Collection Rule only",
+     "Monitoring Metrics Publisher on each Data Collection Rule",
      "Abstract signs in as it to send events through the Logs Ingestion API; the role has no action that reads log data or changes the rule."),
 ]
 
@@ -314,11 +314,73 @@ TROUBLESHOOT = [
     ("A playbook adds a comment that it failed, and its run shows Failed",
      "The comment names the step and the HTTP status. 401: the key on the playbook's Abstract connection is missing or wrong (redeploy with the key in Key Vault, or edit the API connection abstractsecurity-<playbook>). 403 or 404: a wrong vendor account ID in the Logic App's parameters. 429: the Abstract API was busy; calls that time out or get 408, 429 or a server error are retried four times."),
     ("ASTRO Verdict comments that no verdict was recorded",
-     "ASTRO's confidence was below verdictConfidenceThreshold (default 80), or 0. The playbook only records a verdict, raises severity or closes at or above the threshold, and never at 0."),
+     "ASTRO's confidence was below verdictConfidenceThreshold (default 80), or 0. The playbook records a verdict, raises severity or closes the incident at or above the threshold, and never at 0."),
     ("The deployment stops at abstract-sentinel-content with a Key Vault reference refused",
      "The vault that holds the key does not allow template deployment. Turn on Azure Resource Manager for template deployment (Key vault › Access configuration) and deploy again. The portal form checks this before it lets you deploy."),
     ("A reinstall of a rule you removed fails with \"was recently deleted\"",
-     "Microsoft Sentinel holds the id of a removed analytics rule for about an hour (55 to 60 minutes when we checked) and will not create it again until then. Nothing is wrong with the setup: wait, then run the same deployment or installer command again. A rerun changes nothing that already succeeded."),
+     "Microsoft Sentinel holds the id of a removed analytics rule for about an hour and will not create it again until then. Nothing is wrong with the setup: wait, then run the same deployment or installer command again. A rerun changes nothing that already succeeded."),
+    ("A deployment fails part way, or stops with InvalidOutputTable",
+     "Deploy again with the same values. In the portal: Resource group › Deployments › the failed deployment › Redeploy. From the installer or a command, run the same command again. What already succeeded stays as it is, and the rule keeps its ID, so Abstract keeps sending."),
+    ("The form is a plain list of parameters, with no tabs",
+     "The portal asked whether you trust the authors' code and the answer was No. Close the page, select Deploy to Azure again, and choose Yes, I trust the authors."),
+    ("The Detection & Response workbook's tab Abstract side is empty",
+     "The Abstract Security (API connector) data connector is not connected, or connected a few minutes ago. Connect it with your vendor account id and API key; the tables AbstractInsights_CL, AbstractRules_CL, AbstractVolume_CL and AbstractMttx_CL then fill."),
+    ("Tune at Source comments that the incident carries no source address",
+     "Its alerts have no source address to build a filter from. Tune at Source works on incidents from the rules High or Critical event and Repeated auth failures followed by success. For another incident, tune the rule in Abstract."),
+    ("A playbook stops with 'Missing required permissions for Microsoft Sentinel on the playbook resource'",
+     "Microsoft Sentinel has no right to run playbooks in this resource group. Grant Azure Security Insights the role Microsoft Sentinel Automation Contributor there: Microsoft Sentinel › Settings › Playbook permissions › Configure permissions. Wait about ten minutes, then run it again."),
     ("The workbook's Received by the rules tiles are empty",
      "They read Azure Monitor metrics of the Data Collection Rules picked above them. Pick the Abstract rules, and check you can read metrics on them (Monitoring Reader)."),
 ]
+
+
+# The pictures shown on a step itself, in order, and when. Every other picture of the step is under More detail.
+_INST, _FORM, _HAND = {"method": ["menu-cli"]}, {"method": ["template-portal"]}, {"method": ["manual-portal"]}
+FACE = {
+    "menu-get": [("installer-start.webp", True)],
+    "menu-settings": [("installer-settings.webp", True)],
+    "menu-deploy": [("installer-what-if.webp", True), ("installer-versions.webp", True)],
+    "app": [("app-register.webp", {"not": {"method": ["menu-cli"]}}), ("app-secret-new.webp", {"not": {"method": ["menu-cli"]}}), ("installer-app.webp", _INST)],
+    "template-deploy": [(f"form-{x}.webp", _FORM) for x in ("trust-authors", "basics", "app", "collection", "vendors-cef", "content", "playbooks", "installed")],
+    "template-outputs": [("deploy-outputs.webp", _FORM)],
+    "use-rules": [("analytics-rules.webp", True)],
+    "use-workbooks": [("wb-operations.webp", True)],
+    "api-connector": [("api-connector-page.webp", True), ("api-connector-pane.webp", True)],
+    "use-playbooks": [("playbook-comment.webp", True)],
+    "menu-diagnose": [("installer-diagnose.webp", True)],
+    "menu-report": [("installer-report.webp", True)],
+}
+# A step whose title differs for one method.
+TITLES = {
+    "abstract-settings": {"template-portal": "Collect the six destination values", "menu-cli": "Print the destination values", "manual-portal": "Collect the six destination values"},
+    "rule-family": {"manual-portal": "Family rules abstract-dcr-<family>"},
+}
+LIST_TAB = ("This tab lists every analytics rule, hunting query, workbook, playbook and automation rule the solution can install, with the tables it creates and the "
+            "identities that stay after the deployment. What you turned off on another tab is not installed. Read it, then go on.")
+# What a resource is for, where the ARM guide has no text of its own: by (part of the deployment, type), then by type.
+RESOURCE_TEXT = {
+    ("Top level", "Authorization/roleAssignments"): "Microsoft Sentinel Automation Contributor on the resource group for Azure Security Insights, so automation rules can start the playbooks.",
+    ("abstract-sentinel-app", "KeyVault/vaults"): "Holds the client secret of the app the script registers.",
+    ("abstract-sentinel-app", "Resources/deploymentScripts"): "Registers the Abstract app and stores its client secret.",
+    ("abstract-sentinel-app", "Resources/deployments"): "Gives the script's identity its role on that vault.",
+    ("abstract-sentinel-app", "Authorization/roleAssignments"): "Key Vault Secrets Officer on that vault, for the identity the script runs as.",
+    ("abstract-sentinel-data-plane", "Authorization/roleAssignments"): "Monitoring Contributor for the identity that waits for Microsoft Sentinel's tables on a new workspace.",
+    ("abstract-sentinel-data-plane", "ManagedIdentity/userAssignedIdentities"): "The identity that waits for Microsoft Sentinel's tables on a new workspace.",
+    ("abstract-sentinel-data-plane", "Resources/deploymentScripts"): "Waits until Microsoft Sentinel's tables accept a rule, on a new workspace.",
+    ("abstract-sentinel-data-plane", "Resources/deployments"): "Groups the wait for Microsoft Sentinel's tables.",
+    ("abstract-sentinel-content", "Resources/deployments"): "Groups one playbook, the connector the playbooks use, or the API connector.",
+    ("abstract-sentinel-content", "Web/customApis"): "The Abstract Security API connector the playbooks call.",
+    ("abstract-sentinel-content", "OperationalInsights/workspaces/tables"): "A table the Abstract API connector fills once you connect it.",
+    ("abstract-sentinel-content", "OperationalInsights/workspaces/providers/dataConnectorDefinitions"): "The page of the Abstract Security (API connector) data connector.",
+    ("abstract-sentinel-playbook-automation", "OperationalInsights/workspaces/providers/automationRules"): "Starts the playbook on incidents from the Abstract rules. Installed off.",
+    ("abstract-sentinel-content-hub", "ManagedIdentity/userAssignedIdentities"): "The identity that installs the Content hub solutions.",
+    ("abstract-sentinel-content-hub", "Authorization/roleAssignments"): "Microsoft Sentinel Contributor on the resource group for that identity.",
+    ("abstract-sentinel-content-hub", "Resources/deploymentScripts"): "Installs the Content hub solutions.",
+    ("abstract-sentinel-destination", "ManagedIdentity/userAssignedIdentities"): "The identity that creates the Abstract destinations.",
+    ("abstract-sentinel-destination", "Authorization/roleAssignments"): "Key Vault Secrets User for that identity, on one secret.",
+    ("abstract-sentinel-destination", "Resources/deploymentScripts"): "Creates or updates the Abstract destinations through the Abstract API.",
+    ("", "OperationalInsights/workspaces/providers/contentTemplates"): "One installable item of the package, as Content hub shows it.",
+    ("", "OperationalInsights/workspaces/providers/contentPackages"): "Registers the package in the workspace.",
+    ("", "OperationalInsights/workspaces/providers/metadata"): "Links the installed item to the package.",
+    ("", "Resources/deployments"): "Groups resources that deploy together.",
+}
