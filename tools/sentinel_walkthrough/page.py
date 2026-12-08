@@ -122,11 +122,14 @@ def clean(text: str) -> str:
 def chips(marked: str) -> str:
     """Click paths drawn as the kit's .where chips, never typed with a separator character."""
     def one(mt):
+        pad = mt.group(0)[:len(mt.group(0)) - len(mt.group(0).lstrip())]   # the space before the path stays
+        trail = mt.group(0)[len(mt.group(0).rstrip()):]
         lead, segs = m.split_path(mt.group(0))
+        lead = pad + lead
         head, segs, tail = m.trim_path(segs)
         if len(segs) < 2 and not head:
-            return lead + segs[0] + tail
-        return lead + head + '<span class="where inl">' + '<span class="sep" aria-hidden="true"></span>'.join(f"<span>{x}</span>" for x in segs if x) + "</span>" + tail
+            return lead + segs[0] + tail + trail
+        return lead + head + '<span class="where inl">' + '<span class="sep" aria-hidden="true"></span>'.join(f"<span>{x}</span>" for x in segs if x) + "</span>" + tail + trail
     return m.PATH_RX.sub(one, marked).replace(m._SEP, ", ")
 
 
