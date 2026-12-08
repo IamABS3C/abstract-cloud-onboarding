@@ -48,9 +48,25 @@ Subscription 507fb9e4-adf6-4813-aee4-793198e23390 (AliensFault). Scratch groups 
 | 2026-12-07 10:08 | lab subscription | scratch group abs-r7-whatif2-1207 and everything in it, after the what-if was recorded | deleted (az group exists: false) |
 | 2026-12-07 13:52 | lab subscription | scratch group abs-r7-shots-12071352 (eastus): workspace with Microsoft Sentinel, endpoints abstract-dce (eastus) and westus-dce (westus), rule abstract-dcr, for the guide's portal form screenshots; nothing deployed from the form | created |
 | 2026-12-07 14:00 | lab subscription | scratch group abs-r7-shots-12071352 and everything in it, after the portal form shots were taken (nothing was deployed from the form) | deleted (az group exists: false) |
+| 2026-12-07 18:41 | lab subscription | scratch group abs-r9-trim-12080041 (eastus) for the round 9 API connector trim proof (r9-fresh); the template creates workspace abs-r9-trim-ws-12080041 in it | created |
+| 2026-12-07 18:41 | lab subscription | Entra (lab tenant): app registration abs-r9-trim-app-12080041 (040b0f9e-0ee2-4f85-958f-f06a43836c8f) and its service principal, no secret, the template's principalId for r9-fresh | created |
+| 2026-12-07 18:41 | lab subscription | scratch group abs-r9-upg-12080041 (eastus) for the round 9 API connector trim proof (r9-upgrade); the template creates workspace abs-r9-upg-ws-12080041 in it | created |
+| 2026-12-07 18:41 | lab subscription | Entra (lab tenant): app registration abs-r9-upg-app-12080041 (e1c8905b-f661-4644-8c2c-77bb8a99958e) and its service principal, no secret, the template's principalId for r9-upgrade | created |
+| 2026-12-07 18:41 | lab subscription | scratch group abs-r9-whatif-12080041 (workspace abs-r9-wi-ws with Microsoft Sentinel, for the ARM guide's what-if on the round 9 template) | created |
+| 2026-12-07 18:44 | lab subscription | scratch group abs-r9-whatif-12080041 and everything in it, after the what-if was recorded | deleted (az group exists: false) |
+| 2026-12-07 18:55 | lab subscription | scratch group abs-r9-trim-12080041 and everything in it, after the round 9 proof (r9-fresh) | delete requested (read back below) |
+| 2026-12-07 18:56 | lab subscription | scratch group abs-r9-trim-12080041 | deleted (az group exists: false) |
+| 2026-12-07 18:56 | lab subscription | Entra (lab tenant): app registration abs-r9-trim-app-12080041 (040b0f9e-0ee2-4f85-958f-f06a43836c8f) and its service principal | deleted (az ad app show then finds nothing: gone) |
+| 2026-12-07 18:56 | lab subscription | scratch group abs-r9-upg-12080041 and everything in it, after the round 9 proof (r9-upgrade) | delete requested (read back below) |
+| 2026-12-07 18:59 | lab subscription | scratch group abs-r9-upg-12080041 | deleted (az group exists: false) |
+| 2026-12-07 18:59 | lab subscription | Entra (lab tenant): app registration abs-r9-upg-app-12080041 (e1c8905b-f661-4644-8c2c-77bb8a99958e) and its service principal | deleted (az ad app show then finds nothing: gone) |
 | 2026-12-08 00:40 | lab subscription | scratch group abs-r9-cov-12080040 (eastus, for the ARM guide's read-only what-if on the PR 104 merge's template) | created |
 | 2026-12-08 00:41 | lab subscription | in abs-r9-cov-12080040: workspace abs-r9-cov-ws with Microsoft Sentinel on it | created (goes with the group) |
 | 2026-12-08 00:43 | lab subscription | scratch group abs-r9-cov-12080040 and everything in it, after the what-if was recorded in tools/sentinel_guides/arm_proof.json (nothing was deployed) | deleted (az group exists: false) |
 | 2026-12-08 01:30 | lab subscription | scratch group abs-r9-cov-12080130 (eastus, for the ARM guide's read-only what-if after the bracket fix changed the template) | created |
 | 2026-12-08 01:31 | lab subscription | in abs-r9-cov-12080130: workspace abs-r9-cov-ws with Microsoft Sentinel on it | created (goes with the group) |
 | 2026-12-08 01:33 | lab subscription | scratch group abs-r9-cov-12080130 and everything in it, after the what-if was recorded (nothing was deployed) | deleted (az group exists: false) |
+| 2026-12-08 01:56 | lab subscription | scratch group abs-r9-cov-12080156 (eastus, for the ARM guide's read-only what-if after merging main 12fa6def into PR 104) | created |
+| 2026-12-08 01:57 | lab subscription | in abs-r9-cov-12080156: workspace abs-r9-cov-ws with Microsoft Sentinel on it | created (goes with the group) |
+| 2026-12-08 01:57 | lab subscription | scratch group abs-r9-cov-12080156 and everything in it, after the what-if was recorded (nothing was deployed) | delete requested (read back below) |
+| 2026-12-08 02:07 | lab subscription | scratch group abs-r9-cov-12080156 | deleted (az group exists: false) |

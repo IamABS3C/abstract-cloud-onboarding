@@ -1,0 +1,50 @@
+# Round 9 trim test on the untouched tree (origin/main ad120b1f), before the change
+FFF...                                                                   [100%]
+=================================== FAILURES ===================================
+__________________ test_no_top_level_rule_or_endpoint[piece] ___________________
+
+path = PosixPath('/Users/mherbert/Documents/GitHub/aco-r9-dcr/templates/azure/_pieces/azure-destination-sentinel-solution/api-connector/azuredeploy.json')
+
+    @pytest.mark.parametrize("path", [PIECE, SOLUTION, PULL], ids=["piece", "solution", "pull-package"])
+    def test_no_top_level_rule_or_endpoint(path):
+        doc = json.loads(path.read_text())
+        tpl = doc if path == PULL else nested(doc)
+        types = [r["type"] for r in tpl["resources"]]
+>       assert "Microsoft.Insights/dataCollectionRules" not in types, "the API connector deploys a rule Connect never uses"
+E       AssertionError: the API connector deploys a rule Connect never uses
+E       assert 'Microsoft.Insights/dataCollectionRules' not in ['Microsoft.OperationalInsights/workspaces/providers/contentTemplates', 'Microsoft.OperationalInsights/workspaces/tabl...rkspaces/tables', 'Microsoft.OperationalInsights/workspaces/tables', 'Microsoft.Insights/dataCollectionEndpoints', ...]
+
+tools/sentinel-solution/test_api_connector_trim_r9.py:42: AssertionError
+_________________ test_no_top_level_rule_or_endpoint[solution] _________________
+
+path = PosixPath('/Users/mherbert/Documents/GitHub/aco-r9-dcr/templates/azure/azure-destination-sentinel-solution/azuredeploy.json')
+
+    @pytest.mark.parametrize("path", [PIECE, SOLUTION, PULL], ids=["piece", "solution", "pull-package"])
+    def test_no_top_level_rule_or_endpoint(path):
+        doc = json.loads(path.read_text())
+        tpl = doc if path == PULL else nested(doc)
+        types = [r["type"] for r in tpl["resources"]]
+>       assert "Microsoft.Insights/dataCollectionRules" not in types, "the API connector deploys a rule Connect never uses"
+E       AssertionError: the API connector deploys a rule Connect never uses
+E       assert 'Microsoft.Insights/dataCollectionRules' not in ['Microsoft.OperationalInsights/workspaces/providers/contentTemplates', 'Microsoft.OperationalInsights/workspaces/tabl...rkspaces/tables', 'Microsoft.OperationalInsights/workspaces/tables', 'Microsoft.Insights/dataCollectionEndpoints', ...]
+
+tools/sentinel-solution/test_api_connector_trim_r9.py:42: AssertionError
+_______________ test_no_top_level_rule_or_endpoint[pull-package] _______________
+
+path = PosixPath('/Users/mherbert/Documents/GitHub/aco-r9-dcr/tools/sentinel-ccf/pull/mainTemplate.json')
+
+    @pytest.mark.parametrize("path", [PIECE, SOLUTION, PULL], ids=["piece", "solution", "pull-package"])
+    def test_no_top_level_rule_or_endpoint(path):
+        doc = json.loads(path.read_text())
+        tpl = doc if path == PULL else nested(doc)
+        types = [r["type"] for r in tpl["resources"]]
+>       assert "Microsoft.Insights/dataCollectionRules" not in types, "the API connector deploys a rule Connect never uses"
+E       AssertionError: the API connector deploys a rule Connect never uses
+E       assert 'Microsoft.Insights/dataCollectionRules' not in ['Microsoft.OperationalInsights/workspaces/providers/contentTemplates', 'Microsoft.OperationalInsights/workspaces/tabl...rkspaces/tables', 'Microsoft.OperationalInsights/workspaces/tables', 'Microsoft.Insights/dataCollectionEndpoints', ...]
+
+tools/sentinel-solution/test_api_connector_trim_r9.py:42: AssertionError
+=========================== short test summary info ============================
+FAILED tools/sentinel-solution/test_api_connector_trim_r9.py::test_no_top_level_rule_or_endpoint[piece]
+FAILED tools/sentinel-solution/test_api_connector_trim_r9.py::test_no_top_level_rule_or_endpoint[solution]
+FAILED tools/sentinel-solution/test_api_connector_trim_r9.py::test_no_top_level_rule_or_endpoint[pull-package]
+3 failed, 3 passed in 0.06s

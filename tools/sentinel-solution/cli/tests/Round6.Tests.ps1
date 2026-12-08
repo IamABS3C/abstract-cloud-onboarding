@@ -862,16 +862,16 @@ Describe 'diagnose --defender signs in as the Abstract app when its client secre
     }
 }
 
-Describe 'api-connector owns its DCR; the shared DCE and the tables stay with remove (round 7 piece 952b9293)' {
+Describe 'api-connector owns no rule or endpoint; the tables stay with remove (round 9; round 7 piece 952b9293 owned its DCR)' {
     BeforeEach { New-TestState }
-    It 'selects its per-workspace rule, and an old fixed-name one, but not the workspace DCE, the API tables or the main rule' {
+    It 'selects none of the per-workspace rule, an old fixed-name one, the workspace DCE, the API tables or the main rule' {
         InModuleScope AbstractSentinel {
             $rg = '/subscriptions/0/resourceGroups/rg/providers'
             $ids = @("$rg/Microsoft.Insights/dataCollectionRules/Abstract-Api-DCR-ws", "$rg/Microsoft.Insights/dataCollectionRules/Abstract-Api-DCR",
                 "$rg/Microsoft.Insights/dataCollectionEndpoints/ws",
                 "$rg/Microsoft.OperationalInsights/workspaces/ws/tables/AbstractInsights_CL", "$rg/Microsoft.Insights/dataCollectionRules/abstract-dcr")
             $own = Select-AbsOwned (Get-AbsItem -Id 'api-connector') $ids
-            $own | Should -Be @("$rg/Microsoft.Insights/dataCollectionRules/Abstract-Api-DCR-ws", "$rg/Microsoft.Insights/dataCollectionRules/Abstract-Api-DCR")
+            @($own).Count | Should -Be 0
         }
     }
     It 'offers the four API tables in the typed table drop' {

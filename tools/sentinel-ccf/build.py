@@ -393,8 +393,9 @@ if __name__ == "__main__":
     pull["resources"][-1]["properties"]["displayName"] = api.SOLUTION_NAME
     pull["resources"][-1]["properties"]["source"]["name"] = api.SOLUTION_NAME
     # Round 7 (Round 6's measured finding): ARM stores a contentTemplate's mainTemplate as data and never deploys it, so
-    # an item install had the connector page with no DCR and no tables. Deploy them at the top level too, the DCR after
-    # every table; the mainTemplate copies stay for a Content hub install.
+    # an item install had the connector page with no tables. Deploy the tables at the top level too; the mainTemplate
+    # copies stay for a Content hub install and for Connect. Round 9: no top-level rule or endpoint, since Connect makes
+    # its own (api_connector.deployable).
     pull["resources"][1:1] = api.deployable(pull["resources"])
     out = HERE / "pull"
     out.mkdir(exist_ok=True)

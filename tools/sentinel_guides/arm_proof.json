@@ -1,22 +1,22 @@
 {
   "template": {
     "path": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
-    "bytes": 1731871,
-    "sha256": "df2b5f6f6193cf81833afc5d42e4d9e10fbca7d34f4bc184ca281d23397257be",
+    "bytes": 1713997,
+    "sha256": "a45d50832513be1c74086d37e42212a7c710e19dffc118e955bdb9745194b281",
     "templateLink": 0,
     "relativePath": 0,
     "primaryScriptUri": 0,
     "parameters": 70,
     "outputs": 19,
     "top_level_resources": 11,
-    "resources_total": 133,
+    "resources_total": 131,
     "nested_deployments": 15,
     "top_nested": 8,
     "inner_nested": 7,
     "types": {
       "Microsoft.Authorization/roleAssignments": 11,
-      "Microsoft.Insights/dataCollectionEndpoints": 2,
-      "Microsoft.Insights/dataCollectionRules": 3,
+      "Microsoft.Insights/dataCollectionEndpoints": 1,
+      "Microsoft.Insights/dataCollectionRules": 2,
       "Microsoft.Insights/diagnosticSettings": 2,
       "Microsoft.Insights/workbooks": 4,
       "Microsoft.KeyVault/vaults": 2,
@@ -61,25 +61,15 @@
     "parameters": "files/checkpoint.parameters.json with its two placeholders replaced by the lab workspace and the lab Abstract app's Object ID",
     "baseline": "A new scratch resource group holding only a Log Analytics workspace with Microsoft Sentinel on, created for this run and deleted after it. So the template's resources show as Create; the Ignore lines are resources already in the group that the template does not manage.",
     "counts": {
-      "Create": 71,
+      "Create": 69,
       "Ignore": 2
     },
-    "in_template": 71,
+    "in_template": 69,
     "changes": [
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/dataCollectionEndpoints",
-        "name": "abs-r9-cov-ws"
-      },
-      {
-        "changeType": "Create",
-        "type": "Microsoft.Insights/dataCollectionEndpoints",
         "name": "abstract-dce"
-      },
-      {
-        "changeType": "Create",
-        "type": "Microsoft.Insights/dataCollectionRules",
-        "name": "Abstract-Api-DCR-abs-r9-cov-ws"
       },
       {
         "changeType": "Create",
@@ -89,7 +79,7 @@
       {
         "changeType": "Create",
         "type": "Microsoft.Authorization/roleAssignments",
-        "name": "84e91773-5eb7-506e-a888-05d7787e686c"
+        "name": "c0b86e61-773f-5596-9a3c-ccad83adc7c0"
       },
       {
         "changeType": "Create",

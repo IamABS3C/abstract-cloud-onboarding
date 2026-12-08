@@ -7577,8 +7577,8 @@
         "cli": "az deployment group create --template-file azuredeploy.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json, byte for byte (built from main.bicep)",
-      "sha256": "df2b5f6f6193cf81833afc5d42e4d9e10fbca7d34f4bc184ca281d23397257be",
-      "bytes": 1731871,
+      "sha256": "a45d50832513be1c74086d37e42212a7c710e19dffc118e955bdb9745194b281",
+      "bytes": 1713997,
       "shell_placeholders": [],
       "used_by": [
         "get-template"
