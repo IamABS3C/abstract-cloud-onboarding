@@ -1710,7 +1710,7 @@
       },
       "screenshots": [
         {
-          "path": "sentinel-walkthrough-src/installer-ps-start.webp",
+          "path": "sentinel-walkthrough-src/installer-start.webp",
           "caption": "After the one-line start: the Abstract Security banner, the account, subscription and workspace in use, and the main menu."
         }
       ],
@@ -1718,7 +1718,7 @@
       "downloads": [],
       "sets": [],
       "screenshot": {
-        "path": "sentinel-walkthrough-src/installer-ps-start.webp",
+        "path": "sentinel-walkthrough-src/installer-start.webp",
         "caption": "After the one-line start: the Abstract Security banner, the account, subscription and workspace in use, and the main menu."
       },
       "needs_by_method": {},
@@ -2424,16 +2424,12 @@
           "caption": "After Add: the new secret with its Value, hidden in this picture. Copy the Value before you leave the page."
         },
         {
-          "path": "sentinel-walkthrough-src/entra-app-overview.webp",
-          "caption": "App registrations › the Abstract app › Overview: Application (client) ID and Directory (tenant) ID."
-        },
-        {
-          "path": "sentinel-walkthrough-src/entra-app-secrets.webp",
-          "caption": "Certificates & secrets › Client secrets: the secret's name and expiry; the portal shows the value once."
-        },
-        {
           "path": "sentinel-walkthrough-src/entra-enterprise-app-overview.webp",
-          "caption": "Enterprise applications › the same app › Overview: the Object ID the template asks for as principalId."
+          "caption": "Enterprise applications › the same app › Overview: the Object ID the deployment asks for."
+        },
+        {
+          "path": "sentinel-walkthrough-src/installer-app.webp",
+          "caption": "The preview before the tool registers the app: the app, its service principal and a client secret kept in Key Vault."
         }
       ],
       "sets": [
@@ -2567,7 +2563,7 @@
           "source": "tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands)",
           "verified": false,
           "why_unverified": "Written for the installer abstract-sentinel.",
-          "done_when": "the tool prints OK for the deployment, and <code>abstract-sentinel versions</code> lists each installed item as the latest.",
+          "done_when": "the tool prints OK for each part of the deployment. If it stops part way, run the same command again.",
           "clicks": [
             "On the main menu choose <b>5</b>, Data intake, then <b>Everything in one deployment</b>, then <b>Create (install, after a preview)</b>. When the resource group does not exist yet, the tool asks to create it.",
             "Read the preview. It lists what Azure would create, change or leave alone. Nothing has changed yet.",
@@ -2587,7 +2583,7 @@
           "source": "tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands)",
           "verified": false,
           "why_unverified": "Written for the installer abstract-sentinel.",
-          "done_when": "the tool prints OK for the deployment, and <code>abstract-sentinel versions</code> lists each installed item as the latest.",
+          "done_when": "the tool prints OK for each part of the deployment. If it stops part way, run the same command again.",
           "clicks": [
             "On the main menu choose <b>5</b>, Data intake, then <b>Everything in one deployment</b>, then <b>Create (install, after a preview)</b>. When the resource group does not exist yet, the tool asks to create it.",
             "Read the preview. It lists what Azure would create, change or leave alone. Nothing has changed yet.",
@@ -2633,10 +2629,6 @@
         {
           "path": "sentinel-walkthrough-src/installer-what-if.webp",
           "caption": "The preview lists what the deployment would create, change or leave alone. Nothing has changed yet."
-        },
-        {
-          "path": "sentinel-walkthrough-src/installer-versions.webp",
-          "caption": "Installed versus the latest, after the deployment: each item with its version."
         }
       ],
       "advanced": "<p>The other lines of Data intake, Content and Playbooks add one item at a time: a vendor or family rule, an analytics rule, a hunting query, a workbook, a playbook. A rerun changes what its preview lists and removes nothing.</p><p>Every change is previewed and asks; <code>--non-interactive</code> with <code>--yes</code> runs it unattended in a pipeline.</p>",
@@ -2648,8 +2640,8 @@
       "needs_by_method": {},
       "template_does": null,
       "done_when": {
-        "menu-cli": "the tool prints OK for the deployment, and <code>abstract-sentinel versions</code> lists each installed item as the latest.",
-        "menu-powershell": "the tool prints OK for the deployment, and <code>abstract-sentinel versions</code> lists each installed item as the latest."
+        "menu-cli": "the tool prints OK for each part of the deployment. If it stops part way, run the same command again.",
+        "menu-powershell": "the tool prints OK for each part of the deployment. If it stops part way, run the same command again."
       }
     },
     {
@@ -3100,16 +3092,32 @@
         "template-portal": {
           "kind": "portal",
           "provenance": "Not run",
-          "source": "tools/sentinel_guides/arm.py s5 5a, with the field list generated from createUiDefinition.json (tools/sentinel_playbook/settings_ref.py)",
+          "source": "templates/azure/azure-destination-sentinel-solution/createUiDefinition.json, tab by tab",
           "verified": false,
-          "why_unverified": "The template guide's form clicks are for Check Point; this list is generated per answer from the form's own labels.",
-          "done_when": "the deployment page says Your deployment is complete, and you have noted the deployment name.",
+          "why_unverified": "Written from the form's own labels.",
+          "done_when": "the deployment page says Your deployment is complete. A new workspace takes up to about 25 minutes. If it fails part way, select <b>Redeploy</b> and use the same values.",
           "clicks": [
-            "Open the Deploy to Azure button (the address is under More detail).",
-            "On each tab, set the fields the page lists for your answers (param_map form paths); leave every other field as the form shows it.",
+            "Select <b>Deploy to Azure</b> below. The portal opens the form in a new tab.",
+            "The portal asks <b>Do you trust the authors code?</b> Select <b>Yes, I trust the authors</b>. The form then shows its tabs and fills its lists from your subscription.",
+            "<b>Basics</b>: choose the subscription, the resource group and the region. Keep <b>Azure resources + content (recommended)</b> and <b>Recommended settings</b>. Under <b>Log Analytics workspace</b>, choose <b>Create new</b>, or <b>Use existing</b> and pick your Sentinel workspace.",
+            "<b>Abstract app</b>: keep <b>Pick or register</b>. Choose <b>Select existing</b>, then <b>Change selection</b>, and pick the app you registered by its name.",
+            "<b>Data collection</b>: keep <b>Create new</b> for the endpoint and the rule, and <b>When no other table takes the event (recommended)</b> for the fallback table.",
+            "<b>ASIM</b> and <b>Data lake</b>: leave both off, unless your team uses Microsoft's ASIM content or wants high-volume categories on the data lake plan.",
+            "<b>Vendor tables</b>: pick each vendor Abstract will send. When the form asks for a family rule, tick the family it names.",
+            "<b>Content</b>: leave every item ticked. Under <b>Turn these rules on</b>, pick the rules to run from the start. You can turn rules on later too.",
+            "<b>Playbooks</b>: leave the playbooks ticked. To have them work at once, choose a Key Vault under <b>Store my Abstract API key now</b> and enter the key there. <b>Later</b> installs them without a key.",
+            "<b>What gets installed</b>: read the list of rules, hunting queries, workbooks, playbooks and automation rules.",
             "<b>Review + create</b>: wait for validation to pass, read the summary, then select <b>Create</b>."
           ],
           "paths": [
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
             [],
             [],
             []
@@ -3166,32 +3174,6 @@
           }
         }
       ],
-      "screenshots": [
-        {
-          "path": "sentinel-arm/shots/form-basics.webp",
-          "caption": "The template's form, Basics tab: Azure resources + content, Recommended settings and Use existing, with the workspace picked. These form pictures come from the Deploy to Azure button, which the portal titles Custom deployment."
-        },
-        {
-          "path": "sentinel-arm/shots/form-app-manual.webp",
-          "caption": "Abstract app tab with Enter the Object ID chosen. The Object ID box takes the service principal Object ID."
-        },
-        {
-          "path": "sentinel-arm/shots/form-collection.webp",
-          "caption": "Data collection tab with the fallback table. This resource group already had abstract-dce and abstract-dcr, so Use existing is chosen; on a first deployment leave Create new."
-        },
-        {
-          "path": "sentinel-arm/shots/form-vendors.webp",
-          "caption": "Vendor tables tab with CEF sources: CommonSecurityLog selected; the note under it counts 2 of the 20 dataflows a rule allows."
-        },
-        {
-          "path": "sentinel-arm/shots/template-editor.webp",
-          "caption": "Deploy a custom template › Build your own template in the editor, with azuredeploy.json loaded."
-        },
-        {
-          "path": "sentinel-arm/shots/ms-deploy-params.webp",
-          "caption": "After Save: the portal's own form, one box per template parameter, in the template's order."
-        }
-      ],
       "sets": [
         "createWorkspace",
         "customTablePlan",
@@ -3220,11 +3202,9 @@
         "createAbstractDestination"
       ],
       "deploy_button": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2Fazure-destination-sentinel-solution%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabsec-destinations%2Fmain%2Fdestinations%2Fmicrosoft-sentinel%2Ftemplates%2Fazure-destination-sentinel-solution%2FcreateUiDefinition.json",
-      "advanced": "<p>The template guide's worked example, Check Point, on the form:</p><ol><li><b>Basics</b>: choose the <b>Subscription</b> and the <b>Resource group</b> that holds your Sentinel workspace. <b>What do you want to set up?</b>: Azure resources + content (recommended). <b>How much to show</b>: Recommended settings. <b>Log Analytics workspace</b>: Use existing, then pick it in <b>Existing Microsoft Sentinel workspace</b>.</li><li><b>Abstract app</b>: <b>How to identify the Abstract app</b>: Enter the Object ID, then paste it in <b>Service principal Object ID</b>. (Pick or register lets you choose the app from a list instead.)</li><li><b>Data collection</b>: on a first deployment leave <b>Create new</b> with <code>abstract-dce</code> and <code>abstract-dcr</code>. <b>Record ingestion errors in DCRLogErrors</b> appears only under Show every setting and is ticked by default; leave it so. Tick <b>Store each event once (keep events a vendor table or ASim table stores out of AbstractEventLogs_CL)</b>: it starts unticked, and it is what keeps Check Point out of AbstractEventLogs_CL (step 3).</li><li><b>ASIM</b>: leave <b>Write mapped events into Microsoft's ASIM tables</b> unticked.</li><li><b>Data lake</b>: leave <b>Send chosen categories to a data-lake table</b> unticked.</li><li><b>Vendor tables</b>: in <b>Vendor tables</b>, select <b>CEF sources: CommonSecurityLog</b>. Leave <b>Family rules</b> empty. Leave <b>Route by the name Abstract stamps (ext.abstract_lane)</b> unticked. (<b>Store each vendor event once</b> appears only under Show every setting; it is ticked by default, which is what Check Point needs.)</li><li><b>Content</b>: leave the items ticked. In <b>Turn these rules on</b>, select <b>Health: a source stopped sending for 3 hours</b> and <b>Health: Azure refused Abstract events</b>. Leave <b>Turn the automation rules on</b> unticked.</li><li><b>Playbooks</b>: untick <b>Install the playbooks (Enrich incident, Verdict, Tune at source)</b>.</li><li><b>Review + create</b>: wait for validation to pass, read the summary, then select <b>Create</b>.</li></ol><p>The published mirror (abstract-cloud-templates main) still holds the template from before PR #87, so the Deploy to Azure button and --template-uri routes deploy the older rule until the mirror is published again; the guide&#x27;s file download is the current template.</p><p>Deploy in the portal from the file instead (5b): In the Azure portal search box, type <b>Deploy a custom template</b> and open it. Select <b>Build your own template in the editor</b>. Select <b>Load file</b> and choose <code>azuredeploy.json</code>. Wait until the editor shows the file and its parameter list on the left. Select <b>Save</b>. The page shows one box per parameter. Select <b>Edit parameters</b>, then <b>Load file</b>, choose <code>checkpoint.parameters.json</code>, and select <b>Save</b>. The boxes now hold the Check Point values. Under <b>Project details</b>, choose the <b>Subscription</b> and the <b>Resource group</b> that holds your workspace. Leave <b>Region</b> and <b>Location</b> as they are unless step 3 told you otherwise. Check that <b>Principal Id</b> holds the Object ID and <b>Native Vendors</b> holds <code>[\"csl-cef\"]</code>. Select <b>Review + create</b>, wait for validation to pass, then select <b>Create</b>.</p><p>Bicep with Azure PowerShell:</p><pre><code>cd abstract-cloud-templates/templates/azure/azure-destination-sentinel-solution\n\nNew-AzResourceGroupDeployment `\n  -ResourceGroupName &quot;&lt;resource-group&gt;&quot; `\n  -Name &quot;azure-destination-sentinel-solution&quot; `\n  -Mode Incremental `\n  -TemplateFile ./main.bicep `\n  -TemplateParameterFile ./checkpoint.parameters.json</code></pre><p>Without downloading the template:</p><pre><code>  --template-uri https://raw.githubusercontent.com/IamABS3C/absec-destinations/main/destinations/microsoft-sentinel/templates/azure-destination-sentinel-solution/azuredeploy.json</code></pre><p>Takes the Abstract API key. It is written as a Key Vault secret when keyVaultMode is Create or Existing, and required then. It is a secure parameter, so it never appears in the deployment&#x27;s inputs, outputs or history. A rerun with Create or Existing needs the key again and writes it as a new version of the secret. We recommend a key issued for this integration alone, so you can revoke it without breaking other tools. Anyone who can read the secret can call the Abstract API as your tenant. Abstract issues the key for your tenant. The default is empty.</p>",
-      "screenshot": {
-        "path": "sentinel-arm/shots/form-basics.webp",
-        "caption": "The template's form, Basics tab: Azure resources + content, Recommended settings and Use existing, with the workspace picked. These form pictures come from the Deploy to Azure button, which the portal titles Custom deployment."
-      },
+      "advanced": "<p>Takes the Abstract API key. It is written as a Key Vault secret when keyVaultMode is Create or Existing, and required then. It is a secure parameter, so it never appears in the deployment&#x27;s inputs, outputs or history. A rerun with Create or Existing needs the key again and writes it as a new version of the secret. We recommend a key issued for this integration alone, so you can revoke it without breaking other tools. Anyone who can read the secret can call the Abstract API as your tenant. Abstract issues the key for your tenant. The default is empty.</p>",
+      "screenshots": [],
+      "screenshot": null,
       "needs_by_method": {
         "template-cli": [
           "template-parameters",
@@ -3241,7 +3221,7 @@
       },
       "template_does": null,
       "done_when": {
-        "template-portal": "the deployment page says Your deployment is complete, and you have noted the deployment name.",
+        "template-portal": "the deployment page says Your deployment is complete. A new workspace takes up to about 25 minutes. If it fails part way, select <b>Redeploy</b> and use the same values.",
         "template-cli": "the command prints \"provisioningState\": \"Succeeded\".",
         "template-powershell": "the cmdlet prints ProvisioningState : Succeeded.",
         "bicep": "the deployment reports Succeeded."
@@ -3317,20 +3297,20 @@
       },
       "screenshots": [
         {
-          "path": "sentinel-arm/shots/deploy-outputs.webp",
-          "caption": "The deployment's Outputs page after the Check Point deployment in a test subscription (names and IDs blurred): rbacAssigned true and dataFlowCount 2."
+          "path": "sentinel-walkthrough-src/deploy-outputs.webp",
+          "caption": "The deployment's Outputs: the rule ID, the endpoint and the stream name, each with a copy button. An empty box is an output this deployment did not need."
         },
         {
-          "path": "sentinel-arm/shots/dcr-overview.webp",
-          "caption": "Monitor › Data Collection Rules › abstract-dcr › Overview: the Immutable ID (painted over here) matches the output dataCollectionRuleImmutableId."
+          "path": "sentinel-walkthrough-src/dcr-overview.webp",
+          "caption": "Monitor, Data Collection Rules, abstract-dcr, Overview: the Immutable ID is the output dataCollectionRuleImmutableId."
         }
       ],
       "advanced": "<p><code>workspaceName</code>: The workspace the content went into.</p><p><code>workspaceResourceId</code>: The workspace&#x27;s full Azure ID.</p><p><code>dataCollectionRuleImmutableId</code>: Data collection rule ID in the Abstract destination (starts with dcr-).</p><p><code>dataCollectionEndpointUrl</code>: Data collection endpoint in the Abstract destination (https://…ingest.monitor.azure.com).</p><p><code>logStreamName</code>: Log stream name in the Abstract destination: Custom-AbstractEventLogs_CL.</p><p><code>rbacAssigned</code>: true means the Abstract app got Monitoring Metrics Publisher on the rule. false means principalId was empty: grant the role yourself.</p><p><code>dataFlowCount</code>: Dataflows on the main rule. With the Check Point file: 2 (the catch-all and the csl-cef lane). Azure allows 20.</p><p><code>nativeVendorTables</code>: Vendor tables the template created. Empty for Check Point: CommonSecurityLog already exists.</p><p><code>laneDataCollectionRules</code>: One entry per lane-family rule. Empty for Check Point.</p><p><code>contentTemplateCount</code>: How many content items the package registered.</p><p><code>abstractDestination</code>: The four values Abstract needs, in one object: tenant_id, data_collection_endpoint, data_collection_rule_id, log_stream_name.</p><p><code>abstractApiKeySecretUri</code>: The Key Vault secret the playbooks read the Abstract API key from. Empty for Check Point.</p><p><code>abstractAppClientId</code>: With appMode CreateWithScript, the client ID of the app the script registered. Empty for Check Point.</p><p><code>abstractAppPrincipalId</code>: The service principal every Monitoring Metrics Publisher grant went to: principalId, or the created app&#x27;s.</p><p><code>abstractClientSecretUri</code>: With appMode CreateWithScript, the Key Vault secret holding the app&#x27;s client secret (the URI, never the value). Empty for Check Point.</p><p><code>contentHubSolutions</code>: With installContentHubSolutions, each Content hub solution installed or left alone. Empty for Check Point.</p><p><code>contentHubSkippedLanes</code>: With installContentHubSolutions, the selected vendor lanes that have no recorded Content hub solution. Empty for Check Point.</p><p><code>abstractDestinations</code>: With createAbstractDestination, each Abstract destination created or updated, with its configuration ID. Empty for Check Point.</p><p><code>abstractCommands</code>: The get-abstract-settings.sh and connect-abstract.sh commands for this deployment, ready to run in Cloud Shell.</p>",
       "downloads": [],
       "sets": [],
       "screenshot": {
-        "path": "sentinel-arm/shots/deploy-outputs.webp",
-        "caption": "The deployment's Outputs page after the Check Point deployment in a test subscription (names and IDs blurred): rbacAssigned true and dataFlowCount 2."
+        "path": "sentinel-walkthrough-src/deploy-outputs.webp",
+        "caption": "The deployment's Outputs: the rule ID, the endpoint and the stream name, each with a copy button. An empty box is an output this deployment did not need."
       },
       "needs_by_method": {},
       "template_does": null,
@@ -4122,6 +4102,42 @@
             ],
             []
           ]
+        },
+        "menu-cli": {
+          "kind": "portal",
+          "provenance": "Not run",
+          "source": "tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands) (items hub-<vendor>)",
+          "verified": false,
+          "why_unverified": "Written for the installer abstract-sentinel.",
+          "done_when": "Content hub shows each solution as Installed.",
+          "clicks": [
+            "On the main menu choose <b>6</b>, Content, then <b>Content hub solutions for</b> your vendor, then <b>Create</b>. Or run <code>abstract-sentinel content install --items hub</code>, which takes every vendor in your settings.",
+            "Read the preview and confirm it.",
+            "Do not connect the solution's own data connector for a vendor Abstract sends: the lane already fills its table."
+          ],
+          "paths": [
+            [],
+            [],
+            []
+          ]
+        },
+        "menu-powershell": {
+          "kind": "portal",
+          "provenance": "Not run",
+          "source": "tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands) (items hub-<vendor>)",
+          "verified": false,
+          "why_unverified": "Written for the installer abstract-sentinel.",
+          "done_when": "Content hub shows each solution as Installed.",
+          "clicks": [
+            "On the main menu choose <b>6</b>, Content, then <b>Content hub solutions for</b> your vendor, then <b>Create</b>. Or run <code>abstract-sentinel content install --items hub</code>, which takes every vendor in your settings.",
+            "Read the preview and confirm it.",
+            "Do not connect the solution's own data connector for a vendor Abstract sends: the lane already fills its table."
+          ],
+          "paths": [
+            [],
+            [],
+            []
+          ]
         }
       },
       "advanced": "<p>Chooses vendor and ASim tables Abstract also fills, one dataflow each, so that Microsoft&#x27;s Content hub content works on Abstract data. On the main rule, or on the family rule when its family is listed: okta, crowdstrike-hosts, csl-cef, csl-acs, syslog, aws-cloudtrail, asim-alert, asim-dhcp, asim-user-management. On the family rule alone, so the family must be in laneFamilies: windows-securityevent (opt-in, Analytics billing), crowdstrike-fdr, aws-vpcflow, zscaler-nss-web, syslog-appliances, cisco-umbrella. We recommend a vendor no Microsoft connector already collects. Pick one that a Microsoft connector also collects and every event arrives twice. An unknown name fails the deployment before any change. Removing a vendor later does not delete its table or the data in it. The installer&#x27;s remove command, abstract-sentinel remove, removes what an earlier run made. For example [&#x27;okta&#x27;, &#x27;csl-cef&#x27;]. The default is none.</p><p>Content hub labels a package installed outside its catalog as Deprecated, and the Abstract package shows that label; it is supported.</p>",
@@ -4130,11 +4146,11 @@
       "screenshots": [
         {
           "path": "sentinel-walkthrough-src/contenthub-installed.webp",
-          "caption": "Content hub: the Abstract package and the Microsoft solutions installed beside it, each marked Installed."
+          "caption": "Content hub: the Abstract packages and the Microsoft solutions, each with its status."
         },
         {
           "path": "sentinel-walkthrough-src/contenthub-abstract.webp",
-          "caption": "The Abstract package's detail pane in Content hub: provider and support Abstract Security, its version and what it holds: 6 analytics rules, 1 data connector, 4 hunting queries, 1 parser, 3 playbooks and 1 workbook."
+          "caption": "The Abstract package selected in Content hub: its provider, its version and what it holds."
         },
         {
           "path": "sentinel-walkthrough-src/contenthub-cef-details.webp",
@@ -4151,7 +4167,7 @@
       ],
       "screenshot": {
         "path": "sentinel-walkthrough-src/contenthub-installed.webp",
-        "caption": "Content hub: the Abstract package and the Microsoft solutions installed beside it, each marked Installed."
+        "caption": "Content hub: the Abstract packages and the Microsoft solutions, each with its status."
       },
       "needs_by_method": {},
       "template_does": {
@@ -4216,7 +4232,9 @@
         ]
       },
       "done_when": {
-        "*": "Content hub shows each solution as Installed."
+        "*": "Content hub shows each solution as Installed.",
+        "menu-cli": "Content hub shows each solution as Installed.",
+        "menu-powershell": "Content hub shows each solution as Installed."
       }
     },
     {
@@ -5113,6 +5131,64 @@
       }
     },
     {
+      "id": "content-shell",
+      "title": "Open Cloud Shell for the content steps",
+      "phase": "Content",
+      "applies_when": {
+        "method": [
+          "manual-portal"
+        ]
+      },
+      "needs": [
+        "rule-main"
+      ],
+      "why": "Four of the steps that follow have no portal form. Each is one command block, and all of them read the settings you enter here.",
+      "do": {
+        "manual-portal": {
+          "kind": "portal",
+          "provenance": "Not run",
+          "source": "tools/sentinel_guides/manual.py step before, Azure CLI tab (the settings block)",
+          "verified": false,
+          "why_unverified": "The settings block is the by-hand guide's own; the Cloud Shell clicks are new.",
+          "done_when": "<code>az account show --query name -o tsv</code> prints your subscription's name, and <code>ls abstract-manual</code> lists the files.",
+          "clicks": [
+            "In the Azure portal, select <b>Cloud Shell</b> in the top bar and choose <b>Bash</b>.",
+            "Select <b>Manage files</b>, then <b>Upload</b>, and choose <code>abstract-sentinel-files.zip</code>. Then run <code>unzip abstract-sentinel-files.zip</code>.",
+            "With a vendor table, run <code>cp -r abstract-manual/assembled/&lt;your vendor&gt;/. abstract-manual/</code>. The folder names are the vendors' short names, for example <code>csl-cef</code> for CEF sources.",
+            "Copy the block below, replace each value in angle brackets, and run it. Cloud Shell forgets these settings when it closes: run the block again in a new session."
+          ],
+          "also": "manual-cli",
+          "paths": [
+            [],
+            [],
+            [],
+            []
+          ]
+        },
+        "manual-cli": {
+          "kind": "cli",
+          "shell": "bash",
+          "code": "# Bash: Azure Cloud Shell, or any shell with Azure CLI 2.60 or later.\naz login                                     # not needed in Cloud Shell\nSUB=<subscription-id>\nRG=<resource-group>                          # the resource group of your Sentinel workspace\nLOCATION=<region>                            # the workspace's region, for example eastus\nWS=<workspace-name>\nDCE=abstract-dce\nDCR=abstract-dcr\nAPP_NAME=abstract-sentinel-destination\nKV=<key-vault-name>                          # a Key Vault you keep secrets in\nDL=./abstract-manual                         # the folder that holds this guide's files\nARM=https://management.azure.com\naz account set --subscription \"$SUB\"\naz extension add --name monitor-control-service --upgrade --only-show-errors\nfill() {   # fill <file>: copies a file with your values in place of its __NAME__ markers and prints the copy's path\n  mkdir -p ./abstract-manual-filled\n  sed -e \"s|__SUBSCRIPTION_ID__|$SUB|g\" -e \"s|__RESOURCE_GROUP__|$RG|g\" -e \"s|__LOCATION__|$LOCATION|g\" \\\n      -e \"s|__TENANT_ID__|$(az account show --query tenantId -o tsv)|g\" \\\n      -e \"s|__WORKSPACE_RESOURCE_ID__|$(az monitor log-analytics workspace show -g \"$RG\" -n \"$WS\" --query id -o tsv)|g\" \\\n      -e \"s|__ABSTRACT_BASE_URL__|${ABSTRACT_BASE_URL:-https://api.abstractsecurity.app}|g\" \\\n      -e \"s|__ABSTRACT_VENDOR_ACCOUNT_ID__|${ABSTRACT_VENDOR_ACCOUNT_ID:-}|g\" -e \"s|__KEY_VAULT_SECRET_URI__|${KV_SECRET_URI:-}|g\" \\\n      \"$DL/$1\" > \"./abstract-manual-filled/$1\" && echo \"./abstract-manual-filled/$1\"\n}",
+          "provenance": "Run in the lab",
+          "proof_status": "pass",
+          "source": "tools/sentinel_guides/manual.py step before, Azure CLI tab",
+          "verified": true,
+          "done_when": "<code>az account show --query name -o tsv</code> prints your subscription's name."
+        }
+      },
+      "downloads": [],
+      "advanced": "",
+      "sets": [],
+      "screenshots": [],
+      "screenshot": null,
+      "needs_by_method": {},
+      "template_does": null,
+      "done_when": {
+        "manual-portal": "<code>az account show --query name -o tsv</code> prints your subscription's name, and <code>ls abstract-manual</code> lists the files.",
+        "manual-cli": "<code>az account show --query name -o tsv</code> prints your subscription's name."
+      }
+    },
+    {
       "id": "content-parser",
       "title": "the ASim_AbstractEvent parser",
       "phase": "Content",
@@ -5314,19 +5390,15 @@
           "caption": "Analytics: the six Abstract rules, installed. This lab turned them on; a rule created by hand starts Disabled."
         },
         {
-          "path": "sentinel-walkthrough-src/analytics-active-rules.webp",
-          "caption": "Analytics › Active rules: the six Abstract Security rules, switched on."
+          "path": "sentinel-walkthrough-src/analytics-rules.webp",
+          "caption": "Analytics, Active rules: the Abstract rules, two of them turned on."
         },
         {
           "path": "sentinel-walkthrough-src/analytics-rule-detail.webp",
           "caption": "An Abstract rule's detail: severity, source Content hub, description, MITRE tactic and the rule query."
-        },
-        {
-          "path": "sentinel-walkthrough-src/analytics-rule-templates.webp",
-          "caption": "Analytics › Rule templates filtered to Abstract: the six templates, each marked IN USE."
         }
       ],
-      "advanced": "<div class=\"tblwrap\"><table class=\"kv\"><thead><tr><th>Rule</th><th>File</th></tr></thead><tbody><tr><td>Abstract Security - High or Critical event</td><td><code>rule-high-or-critical.json</code></td></tr><tr><td>Abstract Security - Repeated auth failures followed by success</td><td><code>rule-repeated-auth-failures.json</code></td></tr><tr><td>Abstract Security - Finding</td><td><code>rule-finding.json</code></td></tr><tr><td>Abstract Security - Data stopped arriving</td><td><code>rule-data-stopped.json</code></td></tr><tr><td>Abstract Security - New source seen</td><td><code>rule-new-source.json</code></td></tr><tr><td>Abstract Security - Ingestion errors</td><td><code>rule-ingestion-errors.json</code></td></tr></tbody></table></div><p>On a tenant whose Microsoft Sentinel has moved to the Defender portal, Workbooks open there under Dashboards &amp; reports › Workbooks, and Analytics under Investigation &amp; response › Detection › Analytics (<a href=\"https://learn.microsoft.com/en-us/azure/sentinel/microsoft-sentinel-defender-portal\">Microsoft Sentinel in the Microsoft Defender portal</a>).</p>",
+      "advanced": "<div class=\"tblwrap\"><table class=\"kv\"><thead><tr><th>Rule</th><th>File</th></tr></thead><tbody><tr><td>Abstract Security - High or Critical event</td><td><code>rule-high-or-critical.json</code></td></tr><tr><td>Abstract Security - Repeated auth failures followed by success</td><td><code>rule-repeated-auth-failures.json</code></td></tr><tr><td>Abstract Security - Finding</td><td><code>rule-finding.json</code></td></tr><tr><td>Abstract Security - Data stopped arriving</td><td><code>rule-data-stopped.json</code></td></tr><tr><td>Abstract Security - New source seen</td><td><code>rule-new-source.json</code></td></tr><tr><td>Abstract Security - Ingestion errors</td><td><code>rule-ingestion-errors.json</code></td></tr></tbody></table></div><p>On a tenant whose Microsoft Sentinel has moved to the Defender portal, Workbooks open there under Dashboards &amp; reports › Workbooks, and Analytics under Investigation &amp; response › Detection › Analytics (<a href=\"https://learn.microsoft.com/en-us/azure/sentinel/microsoft-sentinel-defender-portal\">Microsoft Sentinel in the Microsoft Defender portal</a>). When the Azure portal says \"This page has been moved to the Defender portal\", select the link under it.</p>",
       "screenshot": {
         "path": "sentinel-manual/shots/content-rules.webp",
         "caption": "Analytics: the six Abstract rules, installed. This lab turned them on; a rule created by hand starts Disabled."
@@ -5443,12 +5515,12 @@
       "screenshots": [
         {
           "path": "sentinel-walkthrough-src/hunting-queries.webp",
-          "caption": "Hunting › Queries filtered to Abstract: the four Abstract Security hunting queries. Hunting lists each one twice, the installed query and its Content hub template."
+          "caption": "Hunting › Queries filtered to Abstract: the Abstract hunting queries. Hunting lists each one twice, the installed query and its Content hub template."
         }
       ],
       "screenshot": {
         "path": "sentinel-walkthrough-src/hunting-queries.webp",
-        "caption": "Hunting › Queries filtered to Abstract: the four Abstract Security hunting queries. Hunting lists each one twice, the installed query and its Content hub template."
+        "caption": "Hunting › Queries filtered to Abstract: the Abstract hunting queries. Hunting lists each one twice, the installed query and its Content hub template."
       },
       "needs_by_method": {},
       "template_does": null,
@@ -5575,43 +5647,15 @@
           "caption": "Cost & Value, tab Billable volume: billable GB per table, read from the workspace or modelled at a price you set."
         },
         {
-          "path": "sentinel-walkthrough-src/r5-wb-assessment-scorecard.webp",
+          "path": "sentinel-walkthrough-src/wb-assessment-scorecard.webp",
           "caption": "Discovery & Assessment, tab SOC scorecard: each check with its value, score and next step."
         },
         {
-          "path": "sentinel-walkthrough-src/r5-wb-detection-abstract-side.webp",
-          "caption": "Detection & Response, tab Abstract side, filled by the Abstract API connector: Abstract's own mean times."
-        },
-        {
-          "path": "sentinel-walkthrough-src/workbooks-azure-list.webp",
-          "caption": "Azure Workbooks: the Abstract workbook among the Sentinel workbooks of the resource group, pictured before the workbook was split in four."
-        },
-        {
-          "path": "sentinel-walkthrough-src/workbook-abstract-the-case.webp",
-          "caption": "The Operations workbook's tab What Abstract delivered, pictured in the lab before the workbook was split in four, over the last 7 days."
-        },
-        {
-          "path": "sentinel-walkthrough-src/workbook-abstract-sources-coverage.webp",
-          "caption": "The Operations workbook's tab Abstract sources, pictured in the lab before the workbook was split in four, over the last 7 days."
-        },
-        {
-          "path": "sentinel-walkthrough-src/workbook-abstract-data-health.webp",
-          "caption": "The Operations workbook's tab Abstract destination, pictured in the lab before the workbook was split in four, over the last 7 days."
-        },
-        {
-          "path": "sentinel-walkthrough-src/workbook-abstract-compare-workspaces.webp",
-          "caption": "The Operations workbook's tab Compare workspaces, pictured in the lab before the workbook was split in four, over the last 7 days."
-        },
-        {
-          "path": "sentinel-walkthrough-src/workbook-abstract-security-activity.webp",
-          "caption": "The Detection & Response workbook's tab Security activity, pictured in the lab before the workbook was split in four, over the last 7 days."
-        },
-        {
-          "path": "sentinel-walkthrough-src/workbook-abstract-detections-response.webp",
-          "caption": "The Detection & Response workbook's tab Abstract detections, pictured in the lab before the workbook was split in four, over the last 7 days."
+          "path": "sentinel-walkthrough-src/wb-source-coverage.webp",
+          "caption": "Discovery & Assessment, tab Source coverage: each source on generic ingestion, how much of it is unparsed, and the users and hosts it touches."
         }
       ],
-      "advanced": "<p>On a tenant whose Microsoft Sentinel has moved to the Defender portal, Workbooks open there under Dashboards &amp; reports › Workbooks, and Analytics under Investigation &amp; response › Detection › Analytics (<a href=\"https://learn.microsoft.com/en-us/azure/sentinel/microsoft-sentinel-defender-portal\">Microsoft Sentinel in the Microsoft Defender portal</a>).</p>",
+      "advanced": "<p>On a tenant whose Microsoft Sentinel has moved to the Defender portal, Workbooks open there under Dashboards &amp; reports › Workbooks, and Analytics under Investigation &amp; response › Detection › Analytics (<a href=\"https://learn.microsoft.com/en-us/azure/sentinel/microsoft-sentinel-defender-portal\">Microsoft Sentinel in the Microsoft Defender portal</a>). When the Azure portal says \"This page has been moved to the Defender portal\", select the link under it.</p>",
       "screenshot": {
         "path": "sentinel-manual/shots/workbook-checkpoint.webp",
         "caption": "The Sources & coverage tab of the earlier tabbed workbook (now Abstract sources in Operations), filtered to Vendor Check Point and Table CommonSecurityLog, on a test workspace with seeded data."
@@ -5696,25 +5740,17 @@
       "advanced": "",
       "screenshots": [
         {
-          "path": "sentinel-walkthrough-src/r5-connector-api.webp",
-          "caption": "The Abstract Security (API connector) page: Connected, the four Abstract API addresses it polls and the rows received."
-        },
-        {
           "path": "sentinel-walkthrough-src/connector-list.webp",
-          "caption": "Data connectors: the Abstract Security tile at the top, connected."
-        },
-        {
-          "path": "sentinel-walkthrough-src/connector-abstract-pane.webp",
-          "caption": "The Abstract Security tile's side pane: Connected, the last log received and the rows received."
+          "caption": "Data connectors: the two Abstract pages at the top."
         },
         {
           "path": "sentinel-walkthrough-src/connector-abstract.webp",
-          "caption": "The Abstract connector page: Connected, the last log received and the rows received per day."
+          "caption": "The Abstract Security page once data arrives: Connected, the last log received and the rows received per day."
         }
       ],
       "screenshot": {
-        "path": "sentinel-walkthrough-src/r5-connector-api.webp",
-        "caption": "The Abstract Security (API connector) page: Connected, the four Abstract API addresses it polls and the rows received."
+        "path": "sentinel-walkthrough-src/connector-list.webp",
+        "caption": "Data connectors: the two Abstract pages at the top."
       },
       "needs_by_method": {},
       "template_does": null,
@@ -5974,16 +6010,12 @@
       "screenshots": [
         {
           "path": "sentinel-walkthrough-src/playbooks-logic-apps.webp",
-          "caption": "Logic apps in the resource group: the three playbooks, Abstract-Enrich-Incident, Abstract-Tune-At-Source and Abstract-Verdict, enabled."
-        },
-        {
-          "path": "sentinel-walkthrough-src/playbook-run-history.webp",
-          "caption": "Abstract-Verdict › Run history: a run on an incident, Succeeded."
+          "caption": "Logic apps in the resource group: Abstract-Enrich-Incident, Abstract-Tune-At-Source and Abstract-Verdict, enabled."
         }
       ],
       "screenshot": {
         "path": "sentinel-walkthrough-src/playbooks-logic-apps.webp",
-        "caption": "Logic apps in the resource group: the three playbooks, Abstract-Enrich-Incident, Abstract-Tune-At-Source and Abstract-Verdict, enabled."
+        "caption": "Logic apps in the resource group: Abstract-Enrich-Incident, Abstract-Tune-At-Source and Abstract-Verdict, enabled."
       },
       "needs_by_method": {},
       "template_does": null,
@@ -6161,10 +6193,10 @@
           "source": "tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands) (Export-AbsDestinationSheet)",
           "verified": false,
           "why_unverified": "Written for the installer abstract-sentinel.",
-          "done_when": "the tool writes abstract-sentinel-destination-fields.csv and .json, one set of values per rule.",
+          "done_when": "the tool prints Wrote, with the file names and how many destinations you need.",
           "clicks": [
-            "In abstract-sentinel, choose <b>8</b>, Abstract, then Status, or run <code>abstract-sentinel abstract fields</code>.",
-            "Give the Abstract app's name or its Application (client) ID when it asks."
+            "Leave the menu with <b>Q</b>, then run <code>abstract-sentinel abstract fields</code>.",
+            "The tool prints the values for each Data Collection Rule and writes them to <code>abstract-sentinel-destination-fields.csv</code> and <code>.json</code> in the report folder. The client secret is never printed: the sheet names the Key Vault secret that holds it."
           ],
           "paths": [
             [],
@@ -6177,10 +6209,10 @@
           "source": "tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands) (Export-AbsDestinationSheet)",
           "verified": false,
           "why_unverified": "Written for the installer abstract-sentinel.",
-          "done_when": "the tool writes abstract-sentinel-destination-fields.csv and .json, one set of values per rule.",
+          "done_when": "the tool prints Wrote, with the file names and how many destinations you need.",
           "clicks": [
-            "In abstract-sentinel, choose <b>8</b>, Abstract, then Status, or run <code>abstract-sentinel abstract fields</code>.",
-            "Give the Abstract app's name or its Application (client) ID when it asks."
+            "Leave the menu with <b>Q</b>, then run <code>abstract-sentinel abstract fields</code>.",
+            "The tool prints the values for each Data Collection Rule and writes them to <code>abstract-sentinel-destination-fields.csv</code> and <code>.json</code> in the report folder. The client secret is never printed: the sheet names the Key Vault secret that holds it."
           ],
           "paths": [
             [],
@@ -6210,7 +6242,7 @@
           "caption": "The app's Overview: Client ID and Tenant ID."
         }
       ],
-      "advanced": "<p>What the Azure CLI tab printed in our test subscription, with IDs masked and the test names replaced by this guide's names:</p><pre><code>Destination 1: Rule abstract-dcr\n  Client ID                  xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\n  Client Secret Value        (not written to this file: see where to find it)\n  Application Tenant ID      xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\n  Data Collection Rule ID    dcr-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n  Data Collection Endpoint   https://abstract-dce-xxxx.eastus-1.ingest.monitor.azure.com\n  Log Stream Name            Custom-AbstractEventLogs_CL\n\nWrote ./abstract-sentinel-settings.csv and ./abstract-sentinel-settings.json (1 destination(s), 6 rows).</code></pre><p>The first rows of <code>abstract-sentinel-settings.csv</code> from the same run. Each row is one Abstract field: its value, where it is in the Azure portal, and the <code>az</code> command that reads it.</p><pre><code>destination,destination_for,abstract_step,abstract_field,abstract_key,value,where_in_azure_portal,read_it_with_az\n1,Rule abstract-dcr,Authentication,Client ID,client_id,xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx,Microsoft Entra admin center &gt; App registrations &gt; abstract-sentinel-destination &gt; Overview &gt; Application (client) ID,az ad app list --display-name &#x27;abstract-sentinel-destination&#x27; --query [0].appId -o tsv\n1,Rule abstract-dcr,Authentication,Client Secret Value,client_secret,(not written to this file: see where to find it),&quot;Microsoft Entra admin center &gt; App registrations &gt; abstract-sentinel-destination &gt; Certificates &amp; secrets &gt; Client secrets &gt; Value. Azure shows it only when it is created: if nobody saved it, add a new secret there. If the deployment stored it in Key Vault: Key vaults &gt; &lt;vault&gt; &gt; Secrets.&quot;,Not readable after creation. az ad app credential reset --id &lt;client id&gt; --append creates a new one.\n1,Rule abstract-dcr,Authentication,Application Tenant ID,tenant_id,xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx,Microsoft Entra admin center &gt; Overview &gt; Tenant ID (the same value as the app&#x27;s Directory (tenant) ID),az account show --query tenantId -o tsv</code></pre><p>For a lane family rule add <code>--dcr abstract-dcr-&lt;family&gt;</code> to the by-hand script: the files then hold one set of six rows per rule.</p>",
+      "advanced": "<p>Each family rule has its own rule ID and needs its own destination. The other five values are the same.</p>",
       "sets": [],
       "screenshot": {
         "path": "sentinel-manual/shots/dce-overview.webp",
@@ -6245,8 +6277,8 @@
         "template-cli": "the script ends with Wrote ./abstract-sentinel-settings.csv and ./abstract-sentinel-settings.json; with lane families it reports one destination per rule.",
         "bicep": "the script ends with Wrote ./abstract-sentinel-settings.csv and ./abstract-sentinel-settings.json; with lane families it reports one destination per rule.",
         "template-powershell": "the cmdlet prints tenant_id, data_collection_endpoint, data_collection_rule_id and log_stream_name.",
-        "menu-cli": "the tool writes abstract-sentinel-destination-fields.csv and .json, one set of values per rule.",
-        "menu-powershell": "the tool writes abstract-sentinel-destination-fields.csv and .json, one set of values per rule."
+        "menu-cli": "the tool prints Wrote, with the file names and how many destinations you need.",
+        "menu-powershell": "the tool prints Wrote, with the file names and how many destinations you need."
       }
     },
     {
@@ -6270,7 +6302,7 @@
           "proof_status": "pass",
           "source": "tools/sentinel_guides/manual.py step destination (intro)",
           "verified": true,
-          "done_when": "Abstract shows the destination under Pipelines › Integrations › Enabled after <b>Validate</b> passes.",
+          "done_when": "<b>Validate</b> passes, and Abstract lists the destination under Pipelines › Integrations.",
           "paths": [
             [
               [
@@ -6282,6 +6314,60 @@
             ],
             [],
             []
+          ]
+        },
+        "menu-cli": {
+          "kind": "portal",
+          "provenance": "Not run",
+          "source": "tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands) (Install-AbsKey, Install-AbsDestination)",
+          "verified": false,
+          "why_unverified": "Written for the installer abstract-sentinel.",
+          "done_when": "the tool prints Created destination, and that the tenant, client ID, endpoint, rule ID and stream match.",
+          "clicks": [
+            "On the main menu choose <b>8</b>, Abstract, then <b>Abstract API key in Key Vault</b>, then <b>Create</b>. Paste your Abstract API key when it asks. The key is not shown.",
+            "Go back, choose <b>Microsoft Sentinel destination in Abstract</b>, then <b>Create</b>.",
+            "Read the preview: the destination's name, the endpoint, the rule ID and the stream. Confirm it.",
+            "With family rules, create one more destination in Abstract for each, by hand, from the values in the sheet: <b>Pipelines › Integrations › Available › Azure Sentinel Destination</b>."
+          ],
+          "paths": [
+            [],
+            [],
+            [],
+            [
+              [
+                "Pipelines",
+                "Integrations",
+                "Available",
+                "Azure Sentinel Destination"
+              ]
+            ]
+          ]
+        },
+        "menu-powershell": {
+          "kind": "portal",
+          "provenance": "Not run",
+          "source": "tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands) (Install-AbsKey, Install-AbsDestination)",
+          "verified": false,
+          "why_unverified": "Written for the installer abstract-sentinel.",
+          "done_when": "the tool prints Created destination, and that the tenant, client ID, endpoint, rule ID and stream match.",
+          "clicks": [
+            "On the main menu choose <b>8</b>, Abstract, then <b>Abstract API key in Key Vault</b>, then <b>Create</b>. Paste your Abstract API key when it asks. The key is not shown.",
+            "Go back, choose <b>Microsoft Sentinel destination in Abstract</b>, then <b>Create</b>.",
+            "Read the preview: the destination's name, the endpoint, the rule ID and the stream. Confirm it.",
+            "With family rules, create one more destination in Abstract for each, by hand, from the values in the sheet: <b>Pipelines › Integrations › Available › Azure Sentinel Destination</b>."
+          ],
+          "paths": [
+            [],
+            [],
+            [],
+            [
+              [
+                "Pipelines",
+                "Integrations",
+                "Available",
+                "Azure Sentinel Destination"
+              ]
+            ]
           ]
         }
       },
@@ -6299,7 +6385,7 @@
           }
         }
       ],
-      "advanced": "<p>connect-abstract.sh, after a template deployment:</p><pre><code>export ABSTRACT_API_KEY=…        # or --api-key-uri &lt;key-vault-secret-uri&gt;\nexport AZURE_CLIENT_SECRET=…     # or --client-secret-uri &lt;key-vault-secret-uri&gt;\n\nbash connect-abstract.sh \\\n  --resource-group &lt;resource-group&gt; \\\n  --deployment azure-destination-sentinel-solution \\\n  --name &quot;Microsoft Sentinel&quot; \\\n  --vendor-account &lt;abstract-vendor-account-id&gt; \\\n  --dry-run</code></pre>",
+      "advanced": "",
       "sets": [],
       "screenshots": [],
       "screenshot": null,
@@ -6391,7 +6477,7 @@
           "abstractDestinations",
           "abstractApiKeySecretUri"
         ],
-        "done_when": "the output abstractDestinations lists one destination per rule, and Abstract shows each under Pipelines, Integrations, Configured.",
+        "done_when": "the output abstractDestinations lists one destination per rule, and Abstract lists each one under Pipelines, Integrations.",
         "needs": [
           "The data plane in the same deployment, and the app: the template registering it (with its client secret in Key Vault), the app picked in the form, or its Object ID with its client ID and secret.",
           "The form keeps Create disabled until all of that is given: with Skip, no app picked, no vendor account ID, no client ID or secret, a client secret vault not in this resource group or not on Azure RBAC, or an access-policy vault for the key.",
@@ -6399,7 +6485,9 @@
         ]
       },
       "done_when": {
-        "*": "Abstract shows the destination under Pipelines › Integrations › Enabled after <b>Validate</b> passes."
+        "*": "<b>Validate</b> passes, and Abstract lists the destination under Pipelines › Integrations.",
+        "menu-cli": "the tool prints Created destination, and that the tenant, client ID, endpoint, rule ID and stream match.",
+        "menu-powershell": "the tool prints Created destination, and that the tenant, client ID, endpoint, rule ID and stream match."
       }
     },
     {
@@ -6468,6 +6556,284 @@
       }
     },
     {
+      "id": "use-rules",
+      "title": "Turn on the analytics rules",
+      "phase": "Use it",
+      "applies_when": {
+        "method": [
+          "template-portal",
+          "template-cli",
+          "template-powershell",
+          "bicep",
+          "menu-cli",
+          "menu-powershell"
+        ]
+      },
+      "needs": [
+        "abstract-route"
+      ],
+      "why": "The rules install switched off, so nothing raises an incident until you choose to.",
+      "do": {
+        "*": {
+          "kind": "portal",
+          "provenance": "Not run",
+          "source": "content/items.json analyticsRules; form/help_text.py enabledAnalyticsRules",
+          "verified": false,
+          "why_unverified": "Written from the rules' own names.",
+          "done_when": "the rules you chose show Enabled.",
+          "clicks": [
+            "Microsoft Sentinel › <b>Analytics</b> › <b>Active rules</b>. Search for <code>Abstract Security</code>.",
+            "Tick the three health rules: <b>Data stopped arriving</b>, <b>New source seen</b> and <b>Ingestion errors</b>. Select <b>Enable</b>.",
+            "For detections, tick <b>Finding</b> when you send Abstract findings to Sentinel (the vendor table ASIM Alert), or <b>High or Critical event</b> when you do not. With both on, one event can raise two incidents.",
+            "Tick <b>Repeated auth failures followed by success</b> when sign-in events reach Sentinel. Select <b>Enable</b>."
+          ],
+          "paths": [
+            [
+              [
+                "Microsoft Sentinel",
+                "Analytics",
+                "Active rules"
+              ]
+            ],
+            [],
+            [],
+            []
+          ]
+        }
+      },
+      "advanced": "<p>A later deployment sets each rule on or off from the form or from the parameter <code>enabledAnalyticsRules</code>. Choose the same rules there, or the next deployment turns yours off.</p><p>On a tenant whose Microsoft Sentinel has moved to the Defender portal, Workbooks open there under Dashboards &amp; reports › Workbooks, and Analytics under Investigation &amp; response › Detection › Analytics (<a href=\"https://learn.microsoft.com/en-us/azure/sentinel/microsoft-sentinel-defender-portal\">Microsoft Sentinel in the Microsoft Defender portal</a>). When the Azure portal says \"This page has been moved to the Defender portal\", select the link under it.</p>",
+      "downloads": [],
+      "sets": [],
+      "screenshots": [
+        {
+          "path": "sentinel-walkthrough-src/analytics-rules.webp",
+          "caption": "Analytics, Active rules: the Abstract rules after a deployment with two health rules turned on. Tick a rule, then select Enable."
+        },
+        {
+          "path": "sentinel-walkthrough-src/analytics-rule-detail.webp",
+          "caption": "A rule's detail: severity, description, MITRE tactic and the rule query."
+        }
+      ],
+      "screenshot": {
+        "path": "sentinel-walkthrough-src/analytics-rules.webp",
+        "caption": "Analytics, Active rules: the Abstract rules after a deployment with two health rules turned on. Tick a rule, then select Enable."
+      },
+      "needs_by_method": {},
+      "template_does": null,
+      "done_when": {
+        "*": "the rules you chose show Enabled."
+      }
+    },
+    {
+      "id": "use-workbooks",
+      "title": "Open the workbooks",
+      "phase": "Use it",
+      "applies_when": {
+        "method": [
+          "template-portal",
+          "template-cli",
+          "template-powershell",
+          "bicep",
+          "menu-cli",
+          "menu-powershell"
+        ]
+      },
+      "needs": [
+        "abstract-route"
+      ],
+      "why": "Four workbooks show whether data arrives, what your rules do, what the workspace costs and what is in it.",
+      "do": {
+        "*": {
+          "kind": "portal",
+          "provenance": "Not run",
+          "source": "content/items.json workbooks",
+          "verified": false,
+          "why_unverified": "Written from the workbooks' own names.",
+          "done_when": "Operations opens on its tab Data arriving and lists your tables.",
+          "clicks": [
+            "Microsoft Sentinel › <b>Workbooks</b> › <b>My workbooks</b>. Select <b>Abstract Security for Microsoft Sentinel: Operations</b>, then <b>View saved workbook</b>.",
+            "Set <b>Workspace</b> and <b>Time range</b> at the top. They apply to every tile.",
+            "The row of links under the title opens the other three: <b>Detection &amp; Response</b>, <b>Cost &amp; Value</b> and <b>Discovery &amp; Assessment</b>."
+          ],
+          "paths": [
+            [
+              [
+                "Microsoft Sentinel",
+                "Workbooks",
+                "My workbooks"
+              ]
+            ],
+            [],
+            []
+          ]
+        }
+      },
+      "advanced": "<p>Every tab of the four workbooks is described in the Reference, under Workbooks and reports.</p><p>On a tenant whose Microsoft Sentinel has moved to the Defender portal, Workbooks open there under Dashboards &amp; reports › Workbooks, and Analytics under Investigation &amp; response › Detection › Analytics (<a href=\"https://learn.microsoft.com/en-us/azure/sentinel/microsoft-sentinel-defender-portal\">Microsoft Sentinel in the Microsoft Defender portal</a>). When the Azure portal says \"This page has been moved to the Defender portal\", select the link under it.</p>",
+      "downloads": [],
+      "sets": [],
+      "screenshots": [
+        {
+          "path": "sentinel-walkthrough-src/r5-wb-operations-data-arriving.webp",
+          "caption": "Operations opens on Data arriving: volume, last record and trend for each table. The links under the title open the other three workbooks."
+        },
+        {
+          "path": "sentinel-walkthrough-src/r5-wb-detection-firing.webp",
+          "caption": "Detection & Response, tab Firing, silent, noisy: every enabled rule with its alerts and how its incidents were closed."
+        },
+        {
+          "path": "sentinel-walkthrough-src/r5-wb-cost-billable-volume.webp",
+          "caption": "Cost & Value, tab Billable volume: billable GB per table, read from the workspace or modelled at a price you set."
+        },
+        {
+          "path": "sentinel-walkthrough-src/wb-assessment-scorecard.webp",
+          "caption": "Discovery & Assessment, tab SOC scorecard: each check with its value, score and next step."
+        },
+        {
+          "path": "sentinel-walkthrough-src/wb-source-coverage.webp",
+          "caption": "Discovery & Assessment, tab Source coverage: each source on generic ingestion, how much of it is unparsed, and the users and hosts it touches."
+        }
+      ],
+      "screenshot": {
+        "path": "sentinel-walkthrough-src/r5-wb-operations-data-arriving.webp",
+        "caption": "Operations opens on Data arriving: volume, last record and trend for each table. The links under the title open the other three workbooks."
+      },
+      "needs_by_method": {},
+      "template_does": null,
+      "done_when": {
+        "*": "Operations opens on its tab Data arriving and lists your tables."
+      }
+    },
+    {
+      "id": "api-connector",
+      "title": "Connect the Abstract API connector (optional)",
+      "phase": "Use it",
+      "applies_when": true,
+      "needs": [
+        "abstract-route"
+      ],
+      "why": "The connector brings Abstract's insights, rules, hourly volume and mean times into Sentinel, where the Detection &amp; Response workbook shows them beside your own.",
+      "do": {
+        "*": {
+          "kind": "portal",
+          "provenance": "Not run",
+          "source": "tools/sentinel-ccf/api_connector.py (the connector page and its Connect pane)",
+          "verified": false,
+          "why_unverified": "Written from the connector's own labels; Connect ran in the portal (lab/r7/api-connector-connect-followup.md).",
+          "done_when": "the connector page lists four addresses under Endpoint, and a few minutes later <code>AbstractInsights_CL | take 5</code> in Logs returns rows.",
+          "clicks": [
+            "Have your Abstract vendor account ID and an Abstract API key ready.",
+            "Microsoft Sentinel › <b>Data connectors</b>. Search for <code>Abstract</code>, select <b>Abstract Security (API connector)</b>, then <b>Open connector page</b>.",
+            "Select <b>Add Abstract account</b>. A pane opens on the right.",
+            "Leave <b>Abstract API base URL</b> empty, unless Abstract gave you another address. Empty uses <code>https://api.abstractsecurity.app</code>.",
+            "Enter your <b>Vendor account id</b> and <b>API key</b>.",
+            "Select <b>Connect</b>."
+          ],
+          "paths": [
+            [],
+            [
+              [
+                "Microsoft Sentinel",
+                "Data connectors"
+              ]
+            ],
+            [],
+            [],
+            [],
+            []
+          ]
+        }
+      },
+      "advanced": "<p>Microsoft runs the connection, so there is nothing to host. It reads insights every 15 minutes, and the rule list, hourly volume and mean times every 60 minutes. New rows can take a few minutes to show.</p><p>Connect creates its own Data Collection Rule and endpoint in the resource group: <code>Microsoft-Sentinel-Abstract-Api-DCR-&lt;id&gt;</code> and <code>ASI-&lt;workspace id&gt;</code>. Leave both in place. The four tables are <code>AbstractInsights_CL</code>, <code>AbstractRules_CL</code>, <code>AbstractVolume_CL</code> and <code>AbstractMttx_CL</code>, billed as Analytics data.</p><p>If the connector page is not listed, deploy it with the button Abstract Security (API connector), in the Reference under Deploy one item.</p>",
+      "downloads": [],
+      "sets": [],
+      "screenshots": [
+        {
+          "path": "sentinel-walkthrough-src/api-connector-page.webp",
+          "caption": "The Abstract Security (API connector) page before you connect: Disconnected, no endpoints, and the button Add Abstract account."
+        },
+        {
+          "path": "sentinel-walkthrough-src/api-connector-pane.webp",
+          "caption": "The Add Abstract account pane: the base URL, which can stay empty, the vendor account id and the API key, with Connect at the bottom."
+        },
+        {
+          "path": "sentinel-walkthrough-src/r5-connector-api.webp",
+          "caption": "The same page once connected: the four Abstract addresses it reads, and the rows received."
+        }
+      ],
+      "screenshot": {
+        "path": "sentinel-walkthrough-src/api-connector-page.webp",
+        "caption": "The Abstract Security (API connector) page before you connect: Disconnected, no endpoints, and the button Add Abstract account."
+      },
+      "needs_by_method": {},
+      "template_does": null,
+      "done_when": {
+        "*": "the connector page lists four addresses under Endpoint, and a few minutes later <code>AbstractInsights_CL | take 5</code> in Logs returns rows."
+      }
+    },
+    {
+      "id": "use-playbooks",
+      "title": "Run a playbook on an incident (optional)",
+      "phase": "Use it",
+      "applies_when": true,
+      "needs": [
+        "abstract-route"
+      ],
+      "why": "Each playbook adds what Abstract knows to the incident, or tunes a noisy address at the source.",
+      "do": {
+        "*": {
+          "kind": "portal",
+          "provenance": "Not run",
+          "source": "content/items.json playbooks; playbooks/build_playbooks.py",
+          "verified": false,
+          "why_unverified": "Written from the playbooks' own names.",
+          "done_when": "the incident has a comment that starts with Abstract Security.",
+          "clicks": [
+            "Microsoft Sentinel › <b>Settings</b> › <b>Settings</b> › <b>Playbook permissions</b> › <b>Configure permissions</b>. Tick the resource group of the playbooks, then select <b>Apply</b>. Wait about ten minutes.",
+            "Microsoft Sentinel › <b>Incidents</b>. Open an incident from an Abstract rule, then select <b>Incident actions</b> and <b>Run playbook</b>.",
+            "Select <b>Run</b> beside <b>Abstract-Enrich-Incident</b>. It adds the matching Abstract events to the incident as a comment.",
+            "Select <b>Activity log</b> on the incident and read the comment."
+          ],
+          "paths": [
+            [
+              [
+                "Microsoft Sentinel",
+                "Settings",
+                "Settings",
+                "Playbook permissions",
+                "Configure permissions"
+              ]
+            ],
+            [
+              [
+                "Microsoft Sentinel",
+                "Incidents"
+              ]
+            ],
+            [],
+            []
+          ]
+        }
+      },
+      "advanced": "<p><b>Abstract-Enrich-Incident</b> searches Abstract for events from the last 24 hours that share an IP address, account or host with the incident, and adds up to 25 of them.</p><p><b>Abstract-Verdict</b> asks ASTRO for a verdict on the Abstract insight behind the incident. At 80 percent confidence or more it labels the incident and can raise its severity; below that it comments and changes nothing.</p><p><b>Abstract-Tune-At-Source</b> runs on incidents closed as a false positive or benign positive, from two rules: High or Critical event, and Repeated auth failures followed by success. Their alerts carry the source address it needs. It creates a tuning filter in Abstract for that address, or reuses the one it made before. The filter changes nothing until you attach it to a rule in Abstract: open the rule, then <b>Tuning filters</b>.</p><p>On a tenant whose Microsoft Sentinel has moved to the Defender portal, Workbooks open there under Dashboards &amp; reports › Workbooks, and Analytics under Investigation &amp; response › Detection › Analytics (<a href=\"https://learn.microsoft.com/en-us/azure/sentinel/microsoft-sentinel-defender-portal\">Microsoft Sentinel in the Microsoft Defender portal</a>). When the Azure portal says \"This page has been moved to the Defender portal\", select the link under it.</p><p>A comment that the key is missing means the playbooks were installed without an Abstract API key. Deploy again with the key in a Key Vault.</p><p>To have Verdict and Tune at source run on their own, deploy with <b>Automation rules that run Verdict and Tune at source</b> on (Playbooks tab), and turn the automation rules on (Content tab).</p>",
+      "downloads": [],
+      "sets": [],
+      "screenshots": [
+        {
+          "path": "sentinel-walkthrough-src/playbook-comment.webp",
+          "caption": "An incident's activity log after ASTRO Verdict ran: the playbook's comment with the verdict and its confidence, and the labels it added."
+        }
+      ],
+      "screenshot": {
+        "path": "sentinel-walkthrough-src/playbook-comment.webp",
+        "caption": "An incident's activity log after ASTRO Verdict ran: the playbook's comment with the verdict and its confidence, and the labels it added."
+      },
+      "needs_by_method": {},
+      "template_does": null,
+      "done_when": {
+        "*": "the incident has a comment that starts with Abstract Security."
+      }
+    },
+    {
       "id": "menu-diagnose",
       "title": "Run Diagnose",
       "phase": "Verify",
@@ -6490,7 +6856,7 @@
           "why_unverified": "Written for the installer abstract-sentinel.",
           "done_when": "each section reads OK, or names what to do next.",
           "clicks": [
-            "Choose <b>D</b>, Diagnose, on the main menu, or run <code>abstract-sentinel diagnose</code>.",
+            "Choose <b>D</b>, Diagnose, on the main menu. Or run <code>abstract-sentinel diagnose</code>.",
             "Read each section: OK, CHECK (something to look at, with what to do) or a failure with its reason.",
             "Run it again once Abstract has been sending for a few minutes: the data and ingestion-error checks read the last hour and the last day."
           ],
@@ -6508,7 +6874,7 @@
           "why_unverified": "Written for the installer abstract-sentinel.",
           "done_when": "each section reads OK, or names what to do next.",
           "clicks": [
-            "Choose <b>D</b>, Diagnose, on the main menu, or run <code>abstract-sentinel diagnose</code>.",
+            "Choose <b>D</b>, Diagnose, on the main menu. Or run <code>abstract-sentinel diagnose</code>.",
             "Read each section: OK, CHECK (something to look at, with what to do) or a failure with its reason.",
             "Run it again once Abstract has been sending for a few minutes: the data and ingestion-error checks read the last hour and the last day."
           ],
@@ -6519,18 +6885,18 @@
           ]
         }
       },
+      "advanced": "<p><b>Microsoft Defender incidents.</b> <code>abstract-sentinel diagnose --defender</code> also lists the latest Defender incidents and alerts that name Abstract. It reads them and changes nothing.</p><ol><li>Microsoft Entra admin center › App registrations › the Abstract app › API permissions › <b>Add a permission</b> › <b>Microsoft Graph</b> › <b>Application permissions</b>.</li><li>Tick <b>SecurityIncident.Read.All</b> and <b>SecurityAlert.Read.All</b>. Both read; the option needs nothing wider. Select <b>Add permissions</b>.</li><li>Select <b>Grant admin consent</b>. This needs an administrator who can consent for the tenant.</li><li>Run the command. The tool signs in as the Abstract app with the client secret it keeps in Key Vault.</li></ol><p>Without the client secret at hand, the tool opens a Microsoft sign-in instead and asks you for the same two permissions.</p>",
       "screenshots": [
         {
           "path": "sentinel-walkthrough-src/installer-diagnose.webp",
-          "caption": "Diagnose: no ingestion errors, the Abstract analytics rules installed off, and one check with what to do."
+          "caption": "Diagnose, part of its output: the rule and the tables it writes, the data of the last 24 hours, ingestion errors and the analytics rules. CHECK marks something to look at."
         }
       ],
       "downloads": [],
-      "advanced": "",
       "sets": [],
       "screenshot": {
         "path": "sentinel-walkthrough-src/installer-diagnose.webp",
-        "caption": "Diagnose: no ingestion errors, the Abstract analytics rules installed off, and one check with what to do."
+        "caption": "Diagnose, part of its output: the rule and the tables it writes, the data of the last 24 hours, ingestion errors and the analytics rules. CHECK marks something to look at."
       },
       "needs_by_method": {},
       "template_does": null,
@@ -6594,7 +6960,7 @@
       "screenshots": [
         {
           "path": "sentinel-walkthrough-src/installer-report.webp",
-          "caption": "The top of a run's HTML report: the command, when it ran, and its result."
+          "caption": "A run's HTML report: the result at the top, then each step with its time and outcome."
         }
       ],
       "downloads": [],
@@ -6602,7 +6968,7 @@
       "sets": [],
       "screenshot": {
         "path": "sentinel-walkthrough-src/installer-report.webp",
-        "caption": "The top of a run's HTML report: the command, when it ran, and its result."
+        "caption": "A run's HTML report: the result at the top, then each step with its time and outcome."
       },
       "needs_by_method": {},
       "template_does": null,
@@ -6847,10 +7213,6 @@
           "caption": "Logs: Microsoft's _Im_NetworkSession parser reads the Check Point rows from CommonSecurityLog."
         },
         {
-          "path": "sentinel-walkthrough-src/r5-playbook-run-history.webp",
-          "caption": "A playbook run on a test incident: Run history shows Succeeded."
-        },
-        {
           "path": "sentinel-walkthrough-src/logs-abstracteventlogs.webp",
           "caption": "Logs: AbstractEventLogs_CL rows."
         },
@@ -6869,6 +7231,10 @@
         {
           "path": "sentinel-walkthrough-src/logs-oktav2.webp",
           "caption": "Logs: OktaV2_CL rows."
+        },
+        {
+          "path": "sentinel-walkthrough-src/playbook-run-history.webp",
+          "caption": "A playbook's Run history: the run on an incident shows Succeeded."
         }
       ],
       "advanced": "<p>No rows yet: check that the route exists, Store Raw Events is On, and step 8's role is at least 30 minutes old. Check Point rows in <code>AbstractEventLogs_CL</code> and none in <code>CommonSecurityLog</code> mean the events reached Azure without their original CEF line.</p>",
@@ -7572,7 +7938,7 @@
     },
     "get-abstract-settings.sh": {
       "category": "script",
-      "what": "Reads Azure only and writes abstract-sentinel-settings.csv and .json: every Abstract destination field, its value and where it is in the Azure portal, one set of six rows per Data Collection Rule. Never reads or writes the client secret.",
+      "what": "Reads Azure, changes nothing there, and writes abstract-sentinel-settings.csv and .json: every Abstract destination field, its value and where it is in the Azure portal, one set of six rows per Data Collection Rule. Never reads or writes the client secret.",
       "where": {
         "portal": "Azure Cloud Shell (Bash) › Manage files › Upload",
         "cli": "bash \"$DL/get-abstract-settings.sh\" --resource-group \"$RG\" --dce \"$DCE\" --dcr \"$DCR\" --app-name \"$APP_NAME\""
@@ -10056,12 +10422,15 @@
     "steps.lake-table.do.manual-cli",
     "steps.lake-table.do.manual-powershell",
     "steps.content-hub.do.*",
+    "steps.content-hub.do.menu-cli",
+    "steps.content-hub.do.menu-powershell",
     "steps.rule-main.do.manual-portal",
     "steps.rule-main.do.manual-cli",
     "steps.rule-main.do.manual-powershell",
     "steps.rule-family.do.manual-portal",
     "steps.rule-family.do.manual-cli",
     "steps.rule-family.do.manual-powershell",
+    "steps.content-shell.do.manual-portal",
     "steps.content-hunting.do.manual-portal",
     "steps.content-hunting.do.manual-cli",
     "steps.content-hunting.do.manual-powershell",
@@ -10070,7 +10439,13 @@
     "steps.content-connector.do.manual-powershell",
     "steps.abstract-settings.do.menu-cli",
     "steps.abstract-settings.do.menu-powershell",
+    "steps.abstract-destination.do.menu-cli",
+    "steps.abstract-destination.do.menu-powershell",
     "steps.abstract-route.do.*",
+    "steps.use-rules.do.*",
+    "steps.use-workbooks.do.*",
+    "steps.api-connector.do.*",
+    "steps.use-playbooks.do.*",
     "steps.menu-diagnose.do.menu-cli",
     "steps.menu-diagnose.do.menu-powershell",
     "steps.menu-report.do.menu-cli",

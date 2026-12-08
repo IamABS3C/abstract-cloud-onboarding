@@ -109,7 +109,7 @@ KEEP_CURRENT = [
     "The health analytics rules Data stopped arriving, New source seen and Ingestion errors watch the feed once you turn them on.",
     "The data connector tile Abstract Security shows whether Abstract rows are arriving.",
     "To change a choice, deploy again with the same deployment name and the new values. Keep the rule's name, so it keeps its ID and Abstract keeps sending.",
-    "A redeploy deletes no Azure resource. Remove a family rule or a playbook you no longer want by hand. What a rerun writes again is listed under Scenarios, in the Reference.",
+    "To update, remove an item or uninstall, see Update, change or remove in the Reference. It says what each one keeps.",
 ]
 
 DONE_WHEN = [
@@ -339,12 +339,12 @@ _INST, _FORM, _HAND = {"method": ["menu-cli"]}, {"method": ["template-portal"]},
 FACE = {
     "menu-get": [("installer-start.webp", True)],
     "menu-settings": [("installer-settings.webp", True)],
-    "menu-deploy": [("installer-what-if.webp", True), ("installer-versions.webp", True)],
+    "menu-deploy": [("installer-what-if.webp", True)],
     "app": [("app-register.webp", {"not": {"method": ["menu-cli"]}}), ("app-secret-new.webp", {"not": {"method": ["menu-cli"]}}), ("installer-app.webp", _INST)],
     "template-deploy": [(f"form-{x}.webp", _FORM) for x in ("trust-authors", "basics", "app", "collection", "vendors-cef", "content", "playbooks", "installed")],
     "template-outputs": [("deploy-outputs.webp", _FORM)],
     "use-rules": [("analytics-rules.webp", True)],
-    "use-workbooks": [("wb-operations.webp", True)],
+    "use-workbooks": [("r5-wb-operations-data-arriving.webp", True)],
     "api-connector": [("api-connector-page.webp", True), ("api-connector-pane.webp", True)],
     "use-playbooks": [("playbook-comment.webp", True)],
     "menu-diagnose": [("installer-diagnose.webp", True)],
@@ -384,3 +384,26 @@ RESOURCE_TEXT = {
     ("", "OperationalInsights/workspaces/providers/metadata"): "Links the installed item to the package.",
     ("", "Resources/deployments"): "Groups resources that deploy together.",
 }
+
+# Update, change or remove: what to do and what each way keeps.
+UPKEEP = [
+    ("Update to a new version", [
+        "Deploy to Azure form: open the button again, choose the same resource group and workspace, choose Use existing for the endpoint and the rule, and make the same choices on each tab. Then select Create.",
+        "Infrastructure as code: download the new azuredeploy.json and deploy it with the same parameters file and the same deployment name.",
+        "Installer: choose U, Update this tool, to get the new version. Then choose V, Installed versus the latest, and say yes to update the items that are behind.",
+        "An update changes each Abstract item in place, under its fixed name. It keeps your data, the rule's ID, the playbooks' API key and settings, and everything that is not Abstract's. "
+        "It replaces edits you made to an Abstract rule or workbook, and sets each Abstract rule on or off as your choices say."]),
+    ("Change a choice", [
+        "Deploy again with the new choice, or change it in the installer's Settings and deploy again.",
+        "Turning something off later leaves what is already there in place. Remove it as below."]),
+    ("Remove one item", [
+        "Installer: choose Z, Remove items, and pick the items. Each one shows what goes, then asks. From a command: abstract-sentinel remove --items <item>.",
+        "In the portal: delete the rule, workbook, playbook or Data Collection Rule where it is listed. Route its sources elsewhere in Abstract before you delete a Data Collection Rule.",
+        "Microsoft Sentinel keeps the id of a deleted analytics rule for about an hour. To install the same rule again, wait, then deploy again."]),
+    ("Uninstall", [
+        "Installer, after a deployment with the installer: run abstract-sentinel uninstall. It previews, asks, and deletes the Abstract content: rules, hunting queries, workbooks, playbooks and connector pages.",
+        "It keeps the workspace, the tables with their data, the endpoint and the Data Collection Rules. To delete the endpoint and the rules as well, run abstract-sentinel intake remove.",
+        "To drop a table and every row in it, add --tables and type the table's name when asked. A vendor table can also hold rows from another connector.",
+        "After a deployment with the form or a command: delete the resource group when it holds nothing else. Otherwise choose Z, Remove items, in the installer, or delete each item in the portal.",
+        "In Microsoft Entra ID, delete the Abstract app. In Abstract, delete the destination. A deleted Key Vault keeps its name for 7 days."]),
+]

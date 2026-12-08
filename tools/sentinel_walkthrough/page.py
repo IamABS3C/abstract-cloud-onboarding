@@ -182,6 +182,7 @@ def safe_blocks(fragment: str) -> str:
 def page_default(mod: dict) -> dict:
     a = copy.deepcopy(mod["default_answers"])
     a["sources"] = ["csl-cef", m.CATCH_ALL]
+    a["options"]["playbooks"] = True   # as the form and the template have them: installed, waiting for a key
     return a
 
 
@@ -987,28 +988,25 @@ def form_tabs(ui: dict) -> list[dict]:
     return out
 
 
-# The form's tabs, captured from the portal (Template Spec form view) on 2026-12-03 with the fixed form, and one picture per
-# blocking box: the red box shown, Create kept disabled. Sources in shots/ beside this file; the build copies them.
+# The form's tabs, captured from the portal with the published form, cropped to the form itself. Sources in shots/ beside this
+# file; the build copies them. Key and secret boxes are empty in every picture.
 W = "sentinel-walkthrough-src/"
-FORM_SHOTS = {"Trust": [W + "form-trust-authors.webp"],
-              "Basics": [W + "form-basics.webp"],
-              "Abstract app": [W + "form-app-destination.webp", W + "block-dest-noapp.webp", W + "block-dest-policy-vault.webp"],
-              "Data collection": [W + "form-collection.webp", W + "block-dce-region.webp"],
-              "Data lake": [W + "block-lake-category.webp"],
-              "Vendor tables": [W + "form-vendors-cef.webp", W + "block-family-only.webp"],
-              "Playbooks": [W + "form-playbooks.webp", W + "block-automation-role.webp"]}
-FORM_CAPTIONS = {"form-trust-authors.webp": "The prompt the portal shows before the form. Select Yes, I trust the authors to get the guided form; behind it is the plain parameter list you get otherwise.",
-                 "form-basics.webp": "The form's Basics tab: what to set up, how much to show, and the workspace.",
-                 "form-app-destination.webp": "The Abstract app tab with Also create the Abstract destinations ticked: vendor account ID, API key storage and the app's client secret.",
-                 "block-dest-noapp.webp": "The destinations with Skip chosen for the app: the red box and a field that cannot be filled keep Create disabled.",
-                 "block-dest-policy-vault.webp": "The destinations' API key in a vault that uses access policies: the red box keeps Create disabled.",
-                 "form-collection.webp": "The Data collection tab with an existing endpoint and rule picked, and the fallback table.",
-                 "block-dce-region.webp": "An existing endpoint in another region: Create stays disabled until another endpoint or Create new is chosen.",
-                 "block-lake-category.webp": "The lake with every category cleared: Create stays disabled until a category is chosen.",
-                 "form-vendors-cef.webp": "The Vendor tables tab with CEF sources selected, its Content hub solution and the family rules.",
-                 "block-family-only.webp": "A vendor that runs on its family rule alone, without the family ticked: Create stays disabled.",
-                 "form-playbooks.webp": "The Playbooks tab with the destinations on: the playbooks use the destinations' API key, vendor account ID and environment.",
-                 "block-automation-role.webp": "Playbook automation rules without the Microsoft Sentinel Automation Contributor role: Create stays disabled."}
+FORM_SHOTS = {"Trust": [W + "form-trust-authors.webp"], "Basics": [W + "form-basics.webp"], "Abstract app": [W + "form-app.webp"],
+              "Data collection": [W + "form-collection.webp", W + "block-dce-region.webp"], "ASIM": [W + "form-asim.webp"], "Data lake": [W + "form-lake.webp"],
+              "Vendor tables": [W + "form-vendors-cef.webp", W + "block-family-only.webp"], "Content": [W + "form-content.webp"],
+              "Playbooks": [W + "form-playbooks.webp"], "What gets installed": [W + "form-installed.webp"]}
+FORM_CAPTIONS = {"form-trust-authors.webp": "The prompt the portal shows before the form. Select Yes, I trust the authors.",
+                 "form-basics.webp": "Basics: the resource group and region, what to set up, how much to show, and the workspace.",
+                 "form-app.webp": "Abstract app: choose Select existing, then Change selection, and pick your app. The warning goes away once an app is picked.",
+                 "form-collection.webp": "Data collection: a new endpoint and a new rule, and the fallback table at its recommended choice.",
+                 "block-dce-region.webp": "An existing endpoint in another region: Create stays disabled until you choose another endpoint or Create new.",
+                 "form-asim.webp": "ASIM: leave the box clear unless your team uses Microsoft's ASIM content.",
+                 "form-lake.webp": "Data lake, with the box ticked: the table's name and the event categories it takes. Leave it clear to keep the lake off.",
+                 "form-vendors-cef.webp": "Vendor tables with CEF sources picked. The box at the bottom counts the dataflows the rule would have.",
+                 "block-family-only.webp": "A vendor that needs its own family rule: tick the family the form names, and Create is enabled again.",
+                 "form-content.webp": "Content: the analytics rules are installed, and Turn these rules on chooses the ones that run.",
+                 "form-playbooks.webp": "Playbooks: the playbooks, where the Abstract API key is kept, and when ASTRO Verdict acts.",
+                 "form-installed.webp": "What gets installed: every rule, hunting query, workbook, playbook and automation rule, by name."}
 SHOT_SRC = HERE / "shots"   # captured for this guide
 
 
@@ -1350,6 +1348,11 @@ def routes_html(ctx: Ctx) -> str:
     return "".join(routes)
 
 
+def upkeep_parts(ctx: Ctx) -> dict[str, Part]:
+    body = "".join(f"<h4>{E(t)}</h4>" + '<ul class="qlist">' + "".join(f"<li>{et(x)}</li>" for x in xs) + "</ul>" for t, xs in T.UPKEEP)
+    return {"q-upkeep": ("What to do", "", body)}
+
+
 def overview_parts(ctx: Ctx) -> dict[str, Part]:
     """What used to be the quick start's facts: how it fits together, what you need, what changes, the methods, Microsoft's way."""
     mod = ctx.mod
@@ -1596,7 +1599,7 @@ def all_parts_cache(ctx: Ctx) -> dict[str, Part]:
 
 def all_parts(ctx: Ctx) -> dict[str, Part]:
     out: dict[str, Part] = {}
-    for fn in (overview_parts, arm_parts, sources_parts, ingestion_parts, content_parts, connect_parts, reference_parts, content_ref_parts, kql_parts,
+    for fn in (overview_parts, upkeep_parts, arm_parts, sources_parts, ingestion_parts, content_parts, connect_parts, reference_parts, content_ref_parts, kql_parts,
                pieces_parts):
         got = fn(ctx)
         assert not set(got) & set(out), set(got) & set(out)
@@ -1616,6 +1619,7 @@ STEP_PARTS = {   # step id -> [(part id, the cards it shows for)]
 REF_GROUPS = [   # id, title, one line, the parts inside
     ("r-methods", "The setup methods", "The four ways to build it, what each is for, what it needs and how to undo it.", ["q-deploy", "q-old"]),
     ("r-trouble", "When something stops", "What you see, why, and what to do.", ["q-trouble"]),
+    ("r-upkeep", "Update, change or remove", "How to update, change a choice, remove an item or uninstall, and what each one keeps.", ["q-upkeep"]),
     ("r-changes", "What changes", "What the deployment adds, and what stays exactly as it is.", ["q-changes@all"]),
     ("r-template", "What the template can do for you", "The three template switches, each off until you choose it.", ["arm-optins"]),
     ("r-vendors", "Every vendor and table", "Each vendor option, the table it fills and the Microsoft solution that reads it.", ["sources-all", "sources-detail", "sources-hub"]),
@@ -1802,7 +1806,7 @@ OLD_ANCHORS = {"quick": "top", "view-quick": "top", "q-steps": "steps", "q-route
 
 
 def visible_text(page: str) -> str:
-    t = re.sub(r"<(script|style|pre|code)\b.*?</\1>|<a class=\"dl\".*?</a>", " ", page, flags=re.S)   # a file name is a name, not wording
+    t = re.sub(r"<(script|style|pre|code)\b.*?</\1>", " ", page, flags=re.S)
     t = re.sub(r"<[^>]+>", " ", t)
     return html.unescape(t)
 
@@ -1873,7 +1877,7 @@ def _plain(text: str) -> str:
 
 def gate(page: str) -> list[str]:
     hits = []
-    s = visible_text(page)
+    s = visible_text(re.sub(r"<a class=\"dl\".*?</a>", " ", page, flags=re.S))   # a file name is a name, not wording
     for n in DEPLOYED_NAMES:
         s = s.replace(n, " ")
     for rx in (BANNED, INTERNAL_WORDS, PLAIN_GATE):

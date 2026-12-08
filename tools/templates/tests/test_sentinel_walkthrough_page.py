@@ -155,8 +155,8 @@ def test_the_page_reads_correctly_with_no_choice_made():
         cond = json.loads(html.unescape(mt.group(2)))
         assert m.applies(cond, default) == (mt.group(3) is None), cond
     shown = [s["id"] for s in WT["steps"] if re.search(rf'<li class="fstep" id="s-{s["id"]}"(?![^>]* hidden)', PAGE)]
-    assert shown == page.flow_ids(WT, default) == ["before", "keyvault", "app", "template-deploy", "template-outputs", "content-hub", "abstract-settings",
-                                                   "abstract-destination", "abstract-route"]
+    assert shown == page.flow_ids(WT, default) == ["before", "app", "template-deploy", "template-outputs", "content-hub", "abstract-settings", "abstract-destination",
+                                                   "abstract-route", "use-rules", "use-workbooks", "api-connector", "use-playbooks"]
     assert PAGE.count("<details open") == 0, "every expander starts closed"
     assert "localStorage" in PAGE and re.search(r"try \{ return JSON\.parse\(localStorage", PAGE)
 
@@ -617,8 +617,9 @@ REWORDED = {   # old fragment -> the new one: only the pointer changed
         "With all three on, one deployment registers the app, installs the solutions and creates the destinations, one for each rule. The identity that registers the app must exist first.",
     "Built from the choices at the top of the quick start. Replace each value in angle brackets.":
         "Built from your choices at the top of this page. Replace each value in angle brackets.",
+    # 2026-12-08: the Reference has its own section on updating, removing and uninstalling, with what each keeps.
     "A redeploy deletes no Azure resource. Remove a family rule or a playbook you no longer want by hand. What a rerun writes again is listed under Scenarios, in chapter 01.":
-        "A redeploy deletes no Azure resource. Remove a family rule or a playbook you no longer want by hand. What a rerun writes again is listed under Scenarios, in the Reference.",
+        "To update, remove an item or uninstall, see Update, change or remove in the Reference. It says what each one keeps.",
 }
 
 

@@ -1032,7 +1032,7 @@ def steps() -> list[dict]:
                 "provenance": NOT_RUN, "verified": False, "source": "tools/sentinel-solution/cli/build_cli.py (the two starts) and " + CLI_SOURCE,
                 "why_unverified": "Run in the lab through cli/lab/run_lab.sh (evidence 300 to 349), not from this page.",
                 "done_when": "the Abstract Security banner shows, and under it the main menu, from 1. Setup checks to U. Update this tool."} for k in MENU},
-        screenshots=[{"path": W_SHOT + "installer-ps-start.webp", "caption": "After the one-line start: the Abstract Security banner, the account, subscription and workspace in use, and the main menu."}],
+        screenshots=[{"path": W_SHOT + "installer-start.webp", "caption": "After the one-line start: the Abstract Security banner, the account, subscription and workspace in use, and the main menu."}],
         advanced=("<p>What each line of the menu holds:</p><ul>" + sec_rows + "</ul>"
                   "<p>Every menu choice is also a command, for a pipeline or a second run: <code>abstract-sentinel help</code> lists them. Options: "
                   "<code>--what-if</code> previews and stops before any change; <code>--non-interactive</code> never asks (a change without "
@@ -1115,11 +1115,10 @@ def steps() -> list[dict]:
         "Then run the command again without <code>--what-if</code>."]
     add(id="menu-deploy", title="Preview the changes, then deploy", phase="Azure resources", applies_when=M(*MENU), needs=["menu-settings", "app"],
         why="abstract-sentinel shows Azure's what-if preview before every change and deploys the same template as the Deploy to Azure form.",
-        do={k: new_variant("portal", clicks=menu_items, source=CLI_SOURCE, done="the tool prints OK for the deployment, and <code>abstract-sentinel versions</code> lists each installed item as the latest.",
+        do={k: new_variant("portal", clicks=menu_items, source=CLI_SOURCE, done="the tool prints OK for each part of the deployment. If it stops part way, run the same command again.",
                            why_new="Written for the installer abstract-sentinel.") for k in MENU},
         sets=[e["parameter"] for e in param_map()],
-        screenshots=[{"path": W_SHOT + "installer-what-if.webp", "caption": "The preview lists what the deployment would create, change or leave alone. Nothing has changed yet."},
-                     {"path": W_SHOT + "installer-versions.webp", "caption": "Installed versus the latest, after the deployment: each item with its version."}],
+        screenshots=[{"path": W_SHOT + "installer-what-if.webp", "caption": "The preview lists what the deployment would create, change or leave alone. Nothing has changed yet."}],
         advanced=("<p>The other lines of Data intake, Content and Playbooks add one item at a time: a vendor or family rule, an analytics rule, a hunting query, a workbook, a playbook. "
                   "A rerun changes what its preview lists and removes nothing.</p><p>Every change is previewed and asks; "
                   "<code>--non-interactive</code> with <code>--yes</code> runs it unattended in a pipeline.</p>"))
@@ -1197,7 +1196,7 @@ def steps() -> list[dict]:
                 "Select <b>Deploy to Azure</b> below. The portal opens the form in a new tab.",
                 "The portal asks <b>Do you trust the authors code?</b> Select <b>Yes, I trust the authors</b>. The form then shows its tabs and fills its lists from your subscription.",
                 "<b>Basics</b>: choose the subscription, the resource group and the region. Keep <b>Azure resources + content (recommended)</b> and <b>Recommended settings</b>. Under <b>Log Analytics workspace</b>, choose <b>Create new</b>, or <b>Use existing</b> and pick your Sentinel workspace.",
-                "<b>Abstract app</b>: with <b>Pick or register</b> chosen, select <b>Change selection</b> and pick the app you registered by its name.",
+                "<b>Abstract app</b>: keep <b>Pick or register</b>. Choose <b>Select existing</b>, then <b>Change selection</b>, and pick the app you registered by its name.",
                 "<b>Data collection</b>: keep <b>Create new</b> for the endpoint and the rule, and <b>When no other table takes the event (recommended)</b> for the fallback table.",
                 "<b>ASIM</b> and <b>Data lake</b>: leave both off, unless your team uses Microsoft's ASIM content or wants high-volume categories on the data lake plan.",
                 "<b>Vendor tables</b>: pick each vendor Abstract will send. When the form asks for a family rule, tick the family it names.",
@@ -1229,7 +1228,8 @@ def steps() -> list[dict]:
             "template-cli": arm_variant("cli", "s7", 0, "the command prints tenant_id, data_collection_endpoint, data_collection_rule_id and log_stream_name.", NO_LABEL),
             "bicep": arm_variant("cli", "s7", 0, "the command prints tenant_id, data_collection_endpoint, data_collection_rule_id and log_stream_name.", NO_LABEL),
             "template-powershell": arm_variant("powershell", "s7", 1, "the cmdlet prints the four values.", LEARN)},
-        screenshots=_shots(s7, "sentinel-arm"),
+        screenshots=[{"path": W_SHOT + "deploy-outputs.webp", "caption": "The deployment's Outputs: the rule ID, the endpoint and the stream name, each with a copy button. An empty box is an output this deployment did not need."},
+                     {"path": W_SHOT + "dcr-overview.webp", "caption": "Monitor, Data Collection Rules, abstract-dcr, Overview: the Immutable ID is the output dataCollectionRuleImmutableId."}],
         advanced="".join(f"<p><code>{html.escape(n)}</code>: {html.escape(t)}</p>" for n, t in arm.OUTPUT_USE.items()))
 
     # ------------------------------------------------------------------------------------ Tables and mappings
@@ -1470,7 +1470,7 @@ def steps() -> list[dict]:
                               why_new="Written for the installer abstract-sentinel.") for k in MENU}},
         downloads=[_dl("get-abstract-settings.sh", applies_when={"method": ["manual-cli", "template-cli", "bicep"]})],
         screenshots=_shots(dest["portal"], "sentinel-manual"),
-        advanced=(dest.get("after", "") + "<p>For a lane family rule add <code>--dcr abstract-dcr-&lt;family&gt;</code> to the by-hand script: the files then hold one set of six rows per rule.</p>"))
+        advanced="<p>Each family rule has its own rule ID and needs its own destination. The other five values are the same.</p>")
     S[-1]["needs_by_method"] = {**{k: ["template-outputs"] for k in TEMPLATED}, **{k: ["menu-deploy"] for k in MENU}}
     console = _lis(m["route"]["intro"])
     dest_intro = re.search(r"<p>In Abstract: (.*?)</p>", dest["intro"], re.S).group(1)
@@ -1543,14 +1543,15 @@ def steps() -> list[dict]:
         why="Each playbook adds what Abstract knows to the incident, or tunes a noisy address at the source.",
         do={"*": new_variant("portal", clicks=[
             "Microsoft Sentinel › <b>Settings</b> › <b>Settings</b> › <b>Playbook permissions</b> › <b>Configure permissions</b>. Tick the resource group of the playbooks, then select <b>Apply</b>. Wait about ten minutes.",
-            "Microsoft Sentinel › <b>Incidents</b>. Select an incident from an Abstract rule, then <b>Actions</b>, then <b>Run playbook</b>.",
+            "Microsoft Sentinel › <b>Incidents</b>. Open an incident from an Abstract rule, then select <b>Incident actions</b> and <b>Run playbook</b>.",
             "Select <b>Run</b> beside <b>Abstract-Enrich-Incident</b>. It adds the matching Abstract events to the incident as a comment.",
-            "Open the incident's comments and read the result."],
+            "Select <b>Activity log</b> on the incident and read the comment."],
             source="content/items.json playbooks; playbooks/build_playbooks.py", done="the incident has a comment that starts with Abstract Security.", why_new="Written from the playbooks' own names.")},
         advanced=("<p><b>Abstract-Enrich-Incident</b> searches Abstract for events from the last 24 hours that share an IP address, account or host with the incident, and adds up to 25 of them.</p>"
                   "<p><b>Abstract-Verdict</b> asks ASTRO for a verdict on the Abstract insight behind the incident. At 80 percent confidence or more it labels the incident and can raise its severity; below that it comments and changes nothing.</p>"
                   "<p><b>Abstract-Tune-At-Source</b> runs on incidents closed as a false positive or benign positive, from two rules: High or Critical event, and Repeated auth failures followed by success. "
                   "Their alerts carry the source address it needs. It creates a tuning filter in Abstract for that address, or reuses the one it made before. The filter changes nothing until you attach it to a rule in Abstract: open the rule, then <b>Tuning filters</b>.</p>"
+                  f"<p>{DEFENDER_NOTE}</p>"
                   "<p>A comment that the key is missing means the playbooks were installed without an Abstract API key. Deploy again with the key in a Key Vault.</p>"
                   "<p>To have Verdict and Tune at source run on their own, deploy with <b>Automation rules that run Verdict and Tune at source</b> on (Playbooks tab), and turn the automation rules on (Content tab).</p>"))
 
@@ -1570,7 +1571,7 @@ def steps() -> list[dict]:
                   "<li>Select <b>Grant admin consent</b>. This needs an administrator who can consent for the tenant.</li>"
                   "<li>Run the command. The tool signs in as the Abstract app with the client secret it keeps in Key Vault.</li></ol>"
                   "<p>Without the client secret at hand, the tool opens a Microsoft sign-in instead and asks you for the same two permissions.</p>"),
-        screenshots=[{"path": W_SHOT + "installer-diagnose.webp", "caption": "Diagnose: no ingestion errors, the Abstract analytics rules installed off, and one check with what to do."}])
+        screenshots=[{"path": W_SHOT + "installer-diagnose.webp", "caption": "Diagnose, part of its output: the rule and the tables it writes, the data of the last 24 hours, ingestion errors and the analytics rules. CHECK marks something to look at."}])
     add(id="menu-report", title="Keep the run report", phase="Verify", applies_when=M(*MENU), needs=["menu-diagnose"],
         why="Every run writes a log, a JSON record and an HTML summary, with secrets removed, so you can show what was done.",
         do={k: new_variant("portal", clicks=[
@@ -1579,7 +1580,7 @@ def steps() -> list[dict]:
             "In Cloud Shell, select <b>Manage files</b>, then <b>Download</b>, and enter the report's path. Open it in any browser."],
             source=CLI_SOURCE + " (R Reports, 80-report.ps1)", done="the HTML report opens and names the run, the account and the workspace.",
             why_new="Written for the installer abstract-sentinel.") for k in MENU},
-        screenshots=[{"path": W_SHOT + "installer-report.webp", "caption": "The top of a run's HTML report: the command, when it ran, and its result."}])
+        screenshots=[{"path": W_SHOT + "installer-report.webp", "caption": "A run's HTML report: the result at the top, then each step with its time and outcome."}])
     add(id="verify", title="Check it worked", phase="Verify", applies_when=True, needs=["abstract-route"],
         why="Query each table your answers write for Abstract's rows, and DCRLogErrors for rows Azure refused.",
         do={"*": {"kind": "portal", "clicks": _lis(chk["portal"]), "provenance": manual.label("portal", "check"),
@@ -1678,50 +1679,50 @@ $Url = "https://graph.microsoft.com/v1.0/servicePrincipals/$MiOid/appRoleAssignm
   ForEach-Object { Invoke-AzRestMethod -Method DELETE -Uri "$Url/$($_.id)" | Out-Null }
 @(((Invoke-AzRestMethod -Uri $Url).Content | ConvertFrom-Json).value).Count      # 0: the identity holds no Microsoft Graph permission"""
 
-# Lab pictures (2026-12-03) of the tabs the Operations and Detection & Response workbooks kept from the earlier tabbed workbook.
-WORKBOOK_SHOTS = [("the-case", "Operations", "What Abstract delivered"), ("sources-coverage", "Operations", "Abstract sources"),
-                  ("data-health", "Operations", "Abstract destination"), ("compare-workspaces", "Operations", "Compare workspaces"),
-                  ("security-activity", "Detection & Response", "Security activity"), ("detections-response", "Detection & Response", "Abstract detections")]
 # Pictures captured for this guide in the lab portal on 2026-12-03 (capture-1203 shots.json, OCR-checked), by step. The
 # captions describe what each shows without quoting the content names, which this release renamed.
 EXTRA_SHOTS = {
-    "app": [("entra-app-overview.webp", "App registrations › the Abstract app › Overview: Application (client) ID and Directory (tenant) ID."),
-            ("entra-app-secrets.webp", "Certificates & secrets › Client secrets: the secret's name and expiry; the portal shows the value once."),
-            ("entra-enterprise-app-overview.webp", "Enterprise applications › the same app › Overview: the Object ID the template asks for as principalId.")],
-    "content-hub": [("contenthub-installed.webp", "Content hub: the Abstract package and the Microsoft solutions installed beside it, each marked Installed."),
-                    ("contenthub-abstract.webp", "The Abstract package's detail pane in Content hub: provider and support Abstract Security, its version and what it holds: 6 analytics rules, 1 data connector, 4 hunting queries, 1 parser, 3 playbooks and 1 workbook."),
+    "app": [("entra-enterprise-app-overview.webp", "Enterprise applications › the same app › Overview: the Object ID the deployment asks for."),
+            ("installer-app.webp", "The preview before the tool registers the app: the app, its service principal and a client secret kept in Key Vault.")],
+    "content-hub": [("contenthub-installed.webp", "Content hub: the Abstract packages and the Microsoft solutions, each with its status."),
+                    ("contenthub-abstract.webp", "The Abstract package selected in Content hub: its provider, its version and what it holds."),
                     ("contenthub-cef-details.webp", "A Microsoft solution's detail pane in Content hub: publisher, version and what it holds."),
                     ("contenthub-cef-manage.webp", "Manage on that solution: the content items it installed, including its data connector pages."),
                     ("connector-cef-ama.webp", "A Microsoft data connector installed from Content hub stays Disconnected, with no Data Collection Rule: installing a solution does not switch collection on. The rows in its graph are the ones Abstract sent.")],
-    "content-connector": [("r5-connector-api.webp", "The Abstract Security (API connector) page: Connected, the four Abstract API addresses it polls and the rows received."),
-                          ("connector-list.webp", "Data connectors: the Abstract Security tile at the top, connected."),
-                          ("connector-abstract-pane.webp", "The Abstract Security tile's side pane: Connected, the last log received and the rows received."),
-                          ("connector-abstract.webp", "The Abstract connector page: Connected, the last log received and the rows received per day.")],
+    "content-connector": [("connector-list.webp", "Data connectors: the two Abstract pages at the top."),
+                          ("connector-abstract.webp", "The Abstract Security page once data arrives: Connected, the last log received and the rows received per day.")],
     "content-workbook": [("r5-wb-operations-data-arriving.webp", "Operations, tab Data arriving, over the last 7 days: billable volume, last record and trend per table."),
                          ("r5-wb-detection-firing.webp", "Detection & Response, tab Firing, silent, noisy: every enabled rule with its alerts and how its incidents were closed."),
                          ("r5-wb-cost-billable-volume.webp", "Cost & Value, tab Billable volume: billable GB per table, read from the workspace or modelled at a price you set."),
-                         ("r5-wb-assessment-scorecard.webp", "Discovery & Assessment, tab SOC scorecard: each check with its value, score and next step."),
-                         ("r5-wb-detection-abstract-side.webp", "Detection & Response, tab Abstract side, filled by the Abstract API connector: Abstract's own mean times."),
-                         ("workbooks-azure-list.webp", "Azure Workbooks: the Abstract workbook among the Sentinel workbooks of the resource group, pictured before the workbook was split in four.")]
-                        + [(f"workbook-abstract-{k}.webp", f"The {w} workbook's tab {t}, pictured in the lab before the workbook was split in four, over the last 7 days.") for k, w, t in WORKBOOK_SHOTS],
-    "content-rules": [("analytics-active-rules.webp", "Analytics › Active rules: the six Abstract Security rules, switched on."),
-                      ("analytics-rule-detail.webp", "An Abstract rule's detail: severity, source Content hub, description, MITRE tactic and the rule query."),
-                      ("analytics-rule-templates.webp", "Analytics › Rule templates filtered to Abstract: the six templates, each marked IN USE.")],
-    "content-hunting": [("hunting-queries.webp", "Hunting › Queries filtered to Abstract: the four Abstract Security hunting queries. Hunting lists each one twice, the installed query and its Content hub template.")],
-    "content-playbooks": [("playbooks-logic-apps.webp", "Logic apps in the resource group: the three playbooks, Abstract-Enrich-Incident, Abstract-Tune-At-Source and Abstract-Verdict, enabled."),
-                          ("playbook-run-history.webp", "Abstract-Verdict › Run history: a run on an incident, Succeeded.")],
-    "verify": [("r5-playbook-run-history.webp", "A playbook's Run history: the run on an incident shows Succeeded."),
-               ("logs-abstracteventlogs.webp", "Logs: AbstractEventLogs_CL rows."),
+                         ("wb-assessment-scorecard.webp", "Discovery & Assessment, tab SOC scorecard: each check with its value, score and next step."),
+                         ("wb-source-coverage.webp", "Discovery & Assessment, tab Source coverage: each source on generic ingestion, how much of it is unparsed, and the users and hosts it touches.")],
+    "use-workbooks": [("r5-wb-operations-data-arriving.webp", "Operations opens on Data arriving: volume, last record and trend for each table. The links under the title open the other three workbooks."),
+                      ("r5-wb-detection-firing.webp", "Detection & Response, tab Firing, silent, noisy: every enabled rule with its alerts and how its incidents were closed."),
+                      ("r5-wb-cost-billable-volume.webp", "Cost & Value, tab Billable volume: billable GB per table, read from the workspace or modelled at a price you set."),
+                      ("wb-assessment-scorecard.webp", "Discovery & Assessment, tab SOC scorecard: each check with its value, score and next step."),
+                      ("wb-source-coverage.webp", "Discovery & Assessment, tab Source coverage: each source on generic ingestion, how much of it is unparsed, and the users and hosts it touches.")],
+    "use-rules": [("analytics-rules.webp", "Analytics, Active rules: the Abstract rules after a deployment with two health rules turned on. Tick a rule, then select Enable."),
+                  ("analytics-rule-detail.webp", "A rule's detail: severity, description, MITRE tactic and the rule query.")],
+    "api-connector": [("api-connector-page.webp", "The Abstract Security (API connector) page before you connect: Disconnected, no endpoints, and the button Add Abstract account."),
+                      ("api-connector-pane.webp", "The Add Abstract account pane: the base URL, which can stay empty, the vendor account id and the API key, with Connect at the bottom."),
+                      ("r5-connector-api.webp", "The same page once connected: the four Abstract addresses it reads, and the rows received.")],
+    "use-playbooks": [("playbook-comment.webp", "An incident's activity log after ASTRO Verdict ran: the playbook's comment with the verdict and its confidence, and the labels it added.")],
+    "content-rules": [("analytics-rules.webp", "Analytics, Active rules: the Abstract rules, two of them turned on."),
+                      ("analytics-rule-detail.webp", "An Abstract rule's detail: severity, source Content hub, description, MITRE tactic and the rule query.")],
+    "content-hunting": [("hunting-queries.webp", "Hunting › Queries filtered to Abstract: the Abstract hunting queries. Hunting lists each one twice, the installed query and its Content hub template.")],
+    "content-playbooks": [("playbooks-logic-apps.webp", "Logic apps in the resource group: Abstract-Enrich-Incident, Abstract-Tune-At-Source and Abstract-Verdict, enabled.")],
+    "verify": [("logs-abstracteventlogs.webp", "Logs: AbstractEventLogs_CL rows."),
                ("logs-commonsecuritylog.webp", "Logs: CommonSecurityLog rows Abstract sent (CollectorHostName Abstract)."),
                ("logs-syslog.webp", "Logs: Syslog rows Abstract sent (CollectorHostName Abstract)."),
                ("logs-securityevent.webp", "Logs: SecurityEvent rows Abstract sent (SourceSystem Abstract)."),
-               ("logs-oktav2.webp", "Logs: OktaV2_CL rows.")],
+               ("logs-oktav2.webp", "Logs: OktaV2_CL rows."),
+               ("playbook-run-history.webp", "A playbook's Run history: the run on an incident shows Succeeded.")],
 }
 
 DEFENDER_URL = "https://learn.microsoft.com/en-us/azure/sentinel/microsoft-sentinel-defender-portal"
 DEFENDER_NOTE = ("On a tenant whose Microsoft Sentinel has moved to the Defender portal, Workbooks open there under Dashboards &amp; reports › "
                  "Workbooks, and Analytics under Investigation &amp; response › Detection › Analytics "
-                 f'(<a href="{DEFENDER_URL}">Microsoft Sentinel in the Microsoft Defender portal</a>).')
+                 f'(<a href="{DEFENDER_URL}">Microsoft Sentinel in the Microsoft Defender portal</a>). When the Azure portal says "This page has been moved to the Defender portal", select the link under it.')
 HUB_DEPRECATED = ("Content hub labels a package installed outside its catalog as Deprecated, and the Abstract package shows that label; "
                   "it is supported.")
 GRAPH_ROLE_URL = "https://learn.microsoft.com/en-us/graph/api/serviceprincipal-post-approleassignments"
