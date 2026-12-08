@@ -13,12 +13,15 @@ The same run in group abs-r10-def-12080323 stopped after the data stack: "The pr
 A defect of this branch in Install-AbsTemplateItem, which every item passes through. Fixed, and held by Round10.Tests.ps1
 ("an ordinary item deploys and reads nothing from Defender").
 
-The Defender detections piece in the same group. It was never deployed:
+The Defender detections piece. It was never deployed.
+In group abs-r10-def-12080323, with the piece as it was before its query expressions moved into variables:
   az deployment group validate                                     Succeeded, 4 nested deployments
   az deployment group what-if, all four together                   Succeeded, lists no detection
-  az deployment group what-if, one detection at a time             Succeeded, lists that detection, status disabled
+In group abs-r10-def-12080330, with the piece as committed:
+  az deployment group what-if, one detection at a time             Succeeded, lists that detection, status disabled (evidence 613)
   abstract-sentinel content status --items defender-detections     not installed, no deployment record
   abstract-sentinel content install --items ... --what-if          lists the four, says Defender could not be read, changes nothing
+  (Azure's preview inside it lists no detection; the tool's own list is the one that shows them)
   abstract-sentinel remove --items defender-detections --yes       removes nothing, exits with the permission it needs and the names
 
 What the lab tenant has, read 2026-12-08 (read-only):

@@ -26,7 +26,7 @@ $common = @('--items', 'defender-detections', '--base', "$PWD/templates/azure", 
 2. **See four, all off.** `Invoke-AbstractSentinel content status @common`
    Pass: `0 on, 4 off, 0 missing`, and the Defender portal lists the same four under Custom detection rules. Check that Ingestion errors is there: its one entity is an Azure resource, which Microsoft's own packaging does not accept alone.
 3. **Open each one.** Compare its entities, custom details, title and hourly frequency with the piece's `azuredeploy.json`, and run its query in Advanced hunting.
-   Pass: no error, and nothing dropped.
+   Pass: no error, and nothing dropped. Look at the custom details in particular: Microsoft Learn says the Bicep preview does not support them, while Microsoft's own packages ship them.
 4. **Turn on** Repeated auth failures followed by success in the portal.
 5. **Get an alert.** Set `AZ_TENANT_ID`, `AZ_CLIENT_ID`, `AZ_CLIENT_SECRET`, `DCE_URL` and `DCR_ID`, then run:
    `python3 tools/sentinel-solution/lab/send_test_events.py r10-live <okta-sample.json> bruteforce`

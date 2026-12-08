@@ -176,7 +176,24 @@ def test_the_main_template_and_its_form_do_not_know_the_piece():
     assert TRACE.search((PIECE / "azuredeploy.json").read_text()), "the check cannot fail"
 
 
-def test_the_main_build_does_not_read_the_detections(tmp_path):
+def _git(*a):
+    return subprocess.run(["git", "-C", str(REPO), *a], capture_output=True, text=True)
+
+
+def test_a_branch_that_changes_the_detections_leaves_the_main_files_byte_identical():
+    """Against the commit this branch left main at. CI checks out one commit, with no main to compare with, so it skips there;
+    the two tests beside this one hold the same thing without git."""
+    base = _git("merge-base", "HEAD", "origin/main").stdout.strip()
+    if not base:
+        pytest.skip("no origin/main in this checkout")
+    changed = set(_git("diff", "--name-only", base).stdout.split())
+    own = {"tools/sentinel-solution/defender_detections.py", "tools/sentinel-solution/cli/src/57-defender.ps1"}
+    if not changed & own:
+        pytest.skip("this branch does not change the detections")
+    assert not changed & {p.relative_to(REPO).as_posix() for p in MAIN}
+
+
+def test_the_main_build_does_not_read_the_detections():
     """content.json is byte for byte the same with the detections module taken away."""
     code = ("import sys; sys.path.insert(0, sys.argv[1]); sys.modules['defender_detections'] = None; import build_content as b; "
             "assert b._brand_text(b.build()) == b.OUT.read_text(); print('same')")
@@ -201,7 +218,8 @@ def test_every_place_says_preview_and_what_it_needs():
     form = json.loads((PIECE / "createUiDefinition.json").read_text())
     texts = {"catalog": ENTRY["label"] + " " + ENTRY["what"] + " " + ENTRY["needs"],
              "installer": ITEM["label"] + " " + ITEM["what"] + " " + ITEM["needs"],
-             "template": TEMPLATE["metadata"]["description"], "form": json.dumps(form)}
+             "template": TEMPLATE["metadata"]["description"], "form": json.dumps(form),
+             "help": re.sub(r"\s+", " ", re.search(r"--items defender-detections.*?duplicate alerts", oc.cli_facts()["help"], re.S).group(0))}
     for key in EXPECTED:
         texts[key] = detection(key)["description"]
     for where, t in texts.items():
@@ -209,7 +227,7 @@ def test_every_place_says_preview_and_what_it_needs():
         assert "preview" in low, where
         assert "microsoft 365 e5" in low and "defender portal" in low, where
         assert "duplicate alerts" in low, where
-    for where in ("catalog", "installer", "template", "form"):
+    for where in ("catalog", "installer", "template", "form", "help"):
         low = texts[where].lower()
         assert "customdetection.readwrite.all" in low and "security administrator" in low and "microsoft sentinel contributor" in low, where
         for word in ("150 alerts", "automation rules", "medium", "not been tested"):

@@ -4627,8 +4627,11 @@ Sections and actions
   intake     status | install | update | remove [--items intake,vendor-okta,family-csl,data-connector,solution,...]
   content    status | install | update | remove [--items content,parser,workbook,rules,hunting,hub,...]
              --items defender-detections (PREVIEW, never part of another choice): four of the rules as Microsoft Defender
-             XDR custom detections, created off. Needs Microsoft 365 E5 or another licence with Defender XDR, and the
-             workspace connected to the Defender portal. A rule on in both forms gives duplicate alerts
+             XDR custom detections, created off, which have not been tested in a live Defender tenant. Needs Microsoft 365 E5 or
+             another licence with Defender XDR, the workspace connected to the Defender portal, Microsoft Sentinel
+             Contributor, Security Administrator and, for status and remove, the Graph permission
+             CustomDetection.ReadWrite.All. Unlike the analytics rules: at most 150 alerts a run, findings always Medium,
+             and the automation rules do not start. A rule on in both forms gives duplicate alerts
   playbooks  status | install | update | remove | test [--items keyvault,playbook-connector,playbooks,automation-rules,automation-grant] [--playbook NAME]
              test [--insight ID] [--src-ip IP]: a real Abstract insight id and address on the test incident
   abstract   status | install | update | remove | fields [--items abstract-key,abstract-key-new,destination]
