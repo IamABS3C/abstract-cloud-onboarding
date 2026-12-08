@@ -602,6 +602,25 @@ function Show-AbsBrowseMenu {
         }
     } finally { Exit-AbsScreen }
 }
+function Get-AbsInstalledItemRows {
+    # The rows of Get-AbsVersions for items this tool can remove. Get-AbsVersions returns its rows as one array (return , $rows):
+    # assigned first, so the pipe below sees each row, not the array (round 10).
+    [CmdletBinding()]
+    param()
+    $all = Get-AbsVersions
+    return @(@($all) | Where-Object { $_.item -ne 'content package' })
+}
+function Invoke-AbsVersionsMenu {
+    # Menu V: the table, then the items with an update, offered together. Show-AbsVersions returns its rows as one array
+    # (return , $old): taken as it is, never wrapped again with @(), which made one element of the whole array and named
+    # the array's indexer instead of the items (round 10).
+    [CmdletBinding()]
+    param()
+    Connect-AbsAzure | Out-Null
+    $old = Show-AbsVersions
+    $names = @(@($old) | ForEach-Object { $_.item })
+    if ($names.Count -and (Read-AbsYesNo "Update these items now ($($names -join ', '))" $false)) { [void](Invoke-AbsItems -Items @($names | ForEach-Object { Get-AbsItem -Id $_ }) -Action 'update') }
+}
 function Show-AbsMenu {
     [CmdletBinding()]
     param()
@@ -635,15 +654,11 @@ function Show-AbsMenu {
                 'diagnose' { [void](Invoke-AbsDiagnose) }
                 'bundle' { [void](Export-AbsDiagnosticBundle) }
                 'routing' { Show-AbsRouting -Measure }
-                'versions' {
-                    Connect-AbsAzure | Out-Null
-                    $old = @(Show-AbsVersions)
-                    if ($old.Count -and (Read-AbsYesNo "Update these items now ($(@($old | ForEach-Object item) -join ', '))" $false)) { [void](Invoke-AbsItems -Items @($old | ForEach-Object { Get-AbsItem -Id $_.item }) -Action 'update') }
-                }
+                'versions' { Invoke-AbsVersionsMenu }
                 'browse' { Show-AbsBrowseMenu }
                 'remove-items' {
                     Connect-AbsAzure | Out-Null
-                    $inst = @(Get-AbsVersions | Where-Object { $_.item -ne 'content package' })
+                    $inst = @(Get-AbsInstalledItemRows)
                     if (-not $inst.Count) { Write-AbsInfo 'Nothing of this solution is installed in this resource group.'; continue }
                     Write-AbsInfo 'A re-run of the installer never removes an item you turned off: it stays, with your edits and tuning. Pick the items to delete now; each shows what goes, and asks.'
                     $pickIds = @(Select-AbsMany 'Items to remove' @($inst | ForEach-Object { [pscustomobject]@{ value = $_.item; label = "$($_.item) ($($_.installed))" } }) @())

@@ -81,3 +81,4 @@ Subscription 507fb9e4-adf6-4813-aee4-793198e23390 (AliensFault). Scratch groups 
 | 2026-12-07 23:04 | lab subscription | scratch group abs-r10-whatif-12080503 and everything in it, after the what-if was recorded (nothing was deployed) | delete requested (read back below) |
 | 2026-12-07 23:05 | lab subscription | scratch group abs-r10-v120n-12080452 | deleted (az group exists: false) |
 | 2026-12-07 23:05 | lab subscription | Entra (lab tenant): app registration abs-r10-v120n-app-12080452 (6bf3d390-56af-4f81-b8aa-c9f10c001149) and its service principal | deleted (az ad app show then finds nothing: gone) |
+| 2026-12-07 23:06 | lab subscription | scratch group abs-r10-whatif-12080503 | deleted (az group exists: false) |

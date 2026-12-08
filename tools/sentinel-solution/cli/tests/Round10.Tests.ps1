@@ -112,3 +112,38 @@ Describe 'versions reads a full deployment''s content record as the content it i
         }
     }
 }
+
+Describe 'menu V names the items it offers to update (the guides agent, on 1.2.0 at 51f90d60: "Error formatting a string ... offset 61")' {
+    BeforeEach { New-TestState }
+    It 'asks about the items by name and updates those items' {
+        InModuleScope AbstractSentinel {
+            Mock Connect-AbsAzure { }
+            Mock Show-AbsVersions { return , @([pscustomobject]@{ item = 'content'; state = 'update available' }, [pscustomobject]@{ item = 'rule-finding'; state = 'update available' }) }
+            $asked = [System.Collections.Generic.List[string]]::new()
+            Mock Read-AbsYesNo { $asked.Add($Question); $true }
+            $got = [System.Collections.Generic.List[string]]::new()
+            Mock Invoke-AbsItems { foreach ($i in $Items) { $got.Add($i.id) }; $true }
+            Invoke-AbsVersionsMenu
+            $asked[0] | Should -Be 'Update these items now (content, rule-finding)'
+            ($got -join ',') | Should -Be 'content,rule-finding'
+        }
+    }
+    It 'asks a yes or no question whose text holds braces' {
+        InModuleScope AbstractSentinel {
+            $script:S.Input = [System.Collections.Generic.Queue[string]]::new(); $script:S.Input.Enqueue('y')
+            Read-AbsYesNo 'Update {this} now' $false | Should -BeTrue
+        }
+    }
+}
+
+Describe 'menu Z (remove items) lists the installed items by name, not the array (same defect as menu V)' {
+    BeforeEach { New-TestState }
+    It 'returns one row per item, without the content package' {
+        InModuleScope AbstractSentinel {
+            Mock Get-AbsVersions { return , @([pscustomobject]@{ item = 'content'; installed = 'x' }, [pscustomobject]@{ item = 'content package'; installed = 'y' },
+                    [pscustomobject]@{ item = 'rule-finding'; installed = 'z' }) }
+            $rows = @(Get-AbsInstalledItemRows)
+            ($rows | ForEach-Object item) -join ',' | Should -Be 'content,rule-finding'
+        }
+    }
+}
