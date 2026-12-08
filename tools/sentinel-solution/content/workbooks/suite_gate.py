@@ -71,11 +71,14 @@ def arm(rid, spec):
         return None, r.stderr.strip()[-400:]
     body = json.loads(r.stdout)
     s = spec["transformers"][0]["settings"]
-    m = re.match(r"^\$\.value(?:\[\?\(@\.([\w.]+)\)\])?$", s["tablePath"])
+    # $.value, $.value[?(@.a.b)] (rows that have the field) or $.value[?(@.a.b == 'text')] (rows whose field equals the text)
+    m = re.match(r"^\$\.value(?:\[\?\(@\.([\w.]+)(?:\s*==\s*'([^']*)')?\)\])?$", s["tablePath"])
     if not m:
         return None, f"gate cannot evaluate tablePath {s['tablePath']}"
     rows = body.get("value", [])
-    if m.group(1):
+    if m.group(1) and m.group(2) is not None:
+        rows = [x for x in rows if jp_get(x, "$." + m.group(1)) == m.group(2)]
+    elif m.group(1):
         rows = [x for x in rows if jp_get(x, "$." + m.group(1))]
     return [{c["columnid"]: jp_get(x, c["path"]) for c in s["columns"]} for x in rows], None
 

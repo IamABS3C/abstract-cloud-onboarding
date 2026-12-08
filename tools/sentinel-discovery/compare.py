@@ -28,6 +28,8 @@ REPO = HERE.parents[1]
 WB = REPO / "tools" / "sentinel-solution" / "content" / "workbooks"
 sys.path.insert(0, str(WB))
 import suite_gate as gate  # noqa: E402  (the same query runners the workbook gate uses)
+sys.path.insert(0, str(HERE))
+import source_coverage as sc  # noqa: E402  (the Source coverage tab's recognition table and per-source cards)
 
 CATALOG = json.loads((HERE / "assessment-catalog.json").read_text())
 FACTS = json.loads((WB / "facts" / "assessment-facts.json").read_text())
@@ -100,6 +102,9 @@ def assess(rid, days, overrides):
     rules, rules_err = arm_list(rid, "/providers/Microsoft.SecurityInsights/alertRules", "2024-03-01")
     searches, s_err = arm_list(rid, "/savedSearches", "2020-08-01")
     autos, a_err = arm_list(rid, "/providers/Microsoft.SecurityInsights/automationRules", "2024-03-01")
+    installed, i_err = arm_list(rid, "/providers/Microsoft.SecurityInsights/contentPackages", "2024-03-01")
+    hub_catalog, h_err = arm_list(rid, "/providers/Microsoft.SecurityInsights/contentProductPackages", "2024-03-01")
+    tables, t_err = arm_list(rid, "/tables", "2022-10-01")
     tables_with_data = {r["Table"] for r in res.get("o-tables", {}).get("rows", [])} | {r["Table"] for r in res.get("c-vol-tables", {}).get("rows", [])}
     usage = {r["Table"]: num(r.get("Billable GB a day")) or 0.0 for r in res.get("c-vol-tables", {}).get("rows", [])}
 
@@ -169,16 +174,130 @@ def assess(rid, days, overrides):
     dup = {"exact_copies": [r for r in res.get("c-dup-within", {}).get("rows", []) if (num(r.get("Extra copies")) or 0) > 0],
            "pairs": res.get("c-dup-pairs", {}).get("rows", []), "alerts": res.get("c-dup-alerts", {}).get("rows", []),
            "portal": res.get("c-dup-portal", {}).get("rows", []), "label": "Measured"}
+    coverage = source_coverage(ws, rid, days, res, rules, searches, installed, hub_catalog, tables)
     return {
         "workspace": rid, "days": days, "generated_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "parameters": {k: {"value": v, "label": "Modelled", "source": src} for (k, v), src in zip(CATALOG["defaults"].items(),
                        ["Azure Retail Prices API, eastus (tools/sentinel_playbook/prices.json)", "entered by you", "entered by you", "time range"])},
         "comparison": roles, "scenarios": scen, "phased": phased, "routing": routing, "portability": port, "scorecard": score,
-        "duplication": dup,
+        "duplication": dup, "source_coverage": coverage,
         "microsoft_facts": FACTS["microsoft_facts"],
         "errors": {k: v["error"] for k, v in res.items() if v["error"]} | ({"alertRules": rules_err} if rules_err else {})
-                  | ({"savedSearches": s_err} if s_err else {}) | ({"automationRules": a_err} if a_err else {}),
+                  | ({"savedSearches": s_err} if s_err else {}) | ({"automationRules": a_err} if a_err else {})
+                  | ({"contentPackages": i_err} if i_err else {}) | ({"contentProductPackages": h_err} if h_err else {})
+                  | ({"tables": t_err} if t_err else {}),
     }
+
+
+def source_coverage(ws, rid, days, res, rules, searches, installed, hub_catalog, tables=()):
+    """The Source coverage section: the tab's per-source rows joined with rules, hunting queries, parsers and Content hub."""
+    rows = lambda i: res.get(i, {}).get("rows", [])  # noqa: E731
+    cov = sc.assess(rows("a-cov-data"), rules, searches, installed, hub_catalog, rows("a-cov-identity"), rows("a-cov-blast"),
+                    rows("a-cov-partial"))
+    # An empty tile is a claim: each one carries its control's answer, 0 meaning the data it reads is absent.
+    controls = {}
+    for tile, q in (("a-cov-data", sc.SOURCE_CONTROL), ("a-cov-identity", sc.REFERENCE_CONTROL), ("a-cov-silent", sc.HOST_CONTROL),
+                    ("a-cov-partial", sc.SOURCE_CONTROL)):
+        if not rows(tile):
+            c, err, _ = gate.la(ws, gate.fill(q, days, rid, rid.split("/")[2]), days)
+            controls[tile] = {"control": q, "result": None if err or not c else int(float(c[0].get("Count", 0))), "error": err}
+    cov.update({
+        "kpi": [{"metric": r["Metric"], "value": num(r["Value"]), "label": "Measured"} for r in rows("a-cov-kpi")],
+        "collection_gaps": {"partial": [{"source": r["Source"], "gap": r["Gap"], "events": num(r["Events"]), "actions": r.get("Actions", ""),
+                                         "admin_or_signin_pct": num(r.get("Admin or sign-in %")), "next_step": r["Next step"], "label": "Measured"}
+                                        for r in rows("a-cov-partial")],
+                            "silent_hosts": [{"host": r["Host"], "seen_in": r["Seen in"], "next_step": r["Next step"], "label": "Measured"}
+                                             for r in rows("a-cov-silent")]},
+        "empty_controls": controls,
+        # Custom tables still fed by the retired HTTP Data Collector API (or the legacy agent): Tables API subtype Classic.
+        "classic_tables": {"tables": [{"table": x.get("name"), "plan": (x.get("properties") or {}).get("plan"),
+                                       "retention_days": (x.get("properties") or {}).get("retentionInDays")}
+                                      for x in tables if ((x.get("properties") or {}).get("schema") or {}).get("tableSubType") == "Classic"],
+                           "custom_tables_checked": {"value": sum(1 for x in tables if ((x.get("properties") or {}).get("schema") or {}).get("tableType") == "CustomLog"),
+                                                     "label": "Measured"},
+                           "label": "Measured (Tables API)", "microsoft_sources": sc.CLASSIC_SOURCES},
+        "see_also": sc.SOC_OPTIMIZATION,
+        "method": {"unparsed": "CEF: user, action and outcome all empty. Syslog: every field is in the message text. Custom tables: "
+                               "rows with a RawData value. Forwarded Windows events: parsed by the agent.",
+                   "value_score": "35 for volume (against the largest source), 35 for the unparsed share, 30 for users and hosts touched "
+                                  "(against the source touching most). Rules are listed beside the score, not in it.",
+                   "abstract_line": "Only when tools/sentinel-discovery/source-coverage.json names an integration that the committed "
+                                    "snapshot of INTEGRATION-INDEX.md lists (generic collectors excluded)."},
+    })
+    return cov
+
+
+def coverage_html(c, e, v):
+    """The Source coverage section of the page: recommended next steps, one card per source, then the collection gaps."""
+    if not c:
+        return []
+
+    def card(s):
+        sol = s["solution"]
+        ships = sol.get("ships") or {}
+        det = [f"{s['rules_reading_it']['value']} analytics rules and {s['hunting_reading_it']['value']} hunting queries in this workspace read it "
+               "<span class='lab measured'>Measured</span>"]
+        if sol.get("name"):
+            det.append(f"The {e(sol['name'])} Content hub solution ({'installed' if sol.get('installed') else 'not installed'}) ships "
+                       f"{ships.get('AnalyticsRule', 0)} analytics rules, {ships.get('HuntingQuery', 0)} hunting queries and "
+                       f"{ships.get('Parser', 0)} parsers <span class='lab measured'>Measured</span>")
+        if s["parsers_in_workspace"]["value"]:
+            det.append("Parsers here that read it: " + e(", ".join(s["parsers_in_workspace"]["value"])))
+        idj = s["identity_join"]
+        joins = (f"{idj['users_matched']} of {idj['users']} users and {idj['hosts_matched']} of {idj['hosts']} hosts match "
+                 "<span class='lab measured'>Measured</span>") if "users" in idj else e(idj["label"])
+        parsed = s["parsed_into"]
+        parsed_txt = "not measured for this table" if parsed is None else (", ".join(parsed) or "none of user, host, IP, action, outcome")
+        b = s["blast_radius"]
+        gap = s.get("collection_gap")
+        return (f"<div class='card'><h3>{s['rank']}. {e(s['source'])} <small>{e(s['table'])}</small></h3>"
+                f"<p class='nums'>{sc.gb(s['gb_a_day']['value'])} GB a day · {v(s['unparsed_pct'])}% unparsed · value score {v(s['value_score'])}</p>"
+                f"<h4>Parsed into these fields</h4><p>{e(parsed_txt)}</p>"
+                f"<h4>Joins your identity and asset data</h4><p>{joins}</p>"
+                f"<h4>Detections and correlations this enables</h4><p>{'<br>'.join(det)}</p>"
+                f"<h4>Blast radius</h4><p>{b['users']} users and {b['hosts']} hosts touched <span class='lab measured'>Measured</span>"
+                + (f"<br><small>Top users: {e(b['top_users'])}</small>" if b["top_users"] else "")
+                + (f"<br><small>Top hosts: {e(b['top_hosts'])}</small>" if b["top_hosts"] else "") + "</p>"
+                + (f"<h4>Collection gap</h4><p>{e(gap['gap'])}: {e(gap['next_step'])}</p>" if gap else "")
+                + f"<p class='abs'>{e(s['abstract'])}</p></div>")
+
+    cl = c.get("classic_tables") or {"tables": [], "microsoft_sources": sc.CLASSIC_SOURCES, "custom_tables_checked": {"value": None}}
+    classic = ("<h3>Custom tables on the retired HTTP Data Collector API</h3><p>A classic custom table (table subtype Classic) is fed by "
+               "the HTTP Data Collector API or the legacy agent, not through a data collection rule. Microsoft's sources conflict on what "
+               "happens to these tables after 2026-09-14:</p><ul>" +
+               "".join(f"<li><a href='{e(s['url'])}'>{e(s['who'])}</a> (page dated {e(s['page_date'])}, read {e(s['retrieved'])}) says "
+                       f"{e(s['says'])}.</li>" for s in cl["microsoft_sources"]) + "</ul>" +
+               (table(["Table", "Plan", "Retention (days)"], [[e(str(x["table"])), e(str(x["plan"])), e(str(x["retention_days"]))] for x in cl["tables"]])
+                if cl["tables"] else f"<p>No classic custom table: all {cl['custom_tables_checked']['value']} custom tables here are fed through a "
+                                     "data collection rule. <span class='lab measured'>Measured</span></p>"))
+    ctl = "".join(f"<li>{e(k)}: control returned {e(str(x['result']))}" + (" (the data it reads is absent, so the empty result is real)" if x["result"] == 0 else "")
+                  + "</li>" for k, x in c.get("empty_controls", {}).items())
+    return [
+        "<h2>Source coverage</h2>",
+        "<p>Sources on generic ingestion (CEF, Syslog, forwarded Windows events, custom tables), ranked by value. "
+        + e(c["method"]["value_score"]) + " Unparsed: " + e(c["method"]["unparsed"]) + "</p>",
+        f"<p>{e(sc.SOC_OPTIMIZATION)} Data stored twice is in the Duplicate data section above.</p>",
+        "<p>" + " · ".join(f"{e(k['metric'])}: " + (f"{sc.gb(k['value'])} <span class='lab measured'>Measured</span>" if k["metric"].startswith("GB") else v(k))
+                           for k in c.get("kpi", [])) + "</p>",
+        "<h3>Recommended next steps</h3><ol>" + "".join(f"<li><strong>{e(r['source'])}</strong>: {e(r['do'])}. <small>{e(r['why'])} "
+                                                       "<span class='lab measured'>Measured</span></small></li>" for r in c["recommended_next_steps"]) + "</ol>",
+        "<div class='cards'>" + "".join(card(s) for s in c["sources"]) + "</div>",
+        "<h3>Collection gaps: sources sending part of their events</h3>",
+        table(["Source", "Gap", "Events", "Actions seen", "Next step"], [[e(g["source"]), e(g["gap"]), v({"value": g["events"], "label": "Measured"}),
+                                                                       e(g["actions"]), e(g["next_step"])] for g in c["collection_gaps"]["partial"]])
+        if c["collection_gaps"]["partial"] else "<p>No source sends only part of its events.</p>",
+        "<h3>Collection gaps: hosts that send no logs</h3>",
+        table(["Host", "Seen in", "Next step"], [[e(h["host"]), e(h["seen_in"]), e(h["next_step"])] for h in c["collection_gaps"]["silent_hosts"]])
+        if c["collection_gaps"]["silent_hosts"] else "<p>No host in Heartbeat, DeviceInfo or sign-in data is missing from the logs.</p>",
+        classic,
+        ("<p class='small'>Empty results and their controls:</p><ul class='small'>" + ctl + "</ul>") if ctl else "",
+    ]
+
+
+def table(head, rows):
+    e = html.escape
+    return ("<table><tr>" + "".join(f"<th>{e(h)}</th>" for h in head) + "</tr>" +
+            "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows) + "</table>")
 
 
 def page(a):
@@ -214,6 +333,7 @@ def page(a):
         "<h2>Duplicate data</h2>", table(["Pair", "Matched", "Tables present", "Next step"],
             [[e(p.get("Pair", "")), e(str(p.get("Matched", ""))), e(p.get("Tables present", "")), e(p.get("Next step", ""))] for p in a["duplication"]["pairs"]]),
         "<p>Exact copies inside one table: " + (", ".join(f"{e(r['Table'])} {e(str(r['Extra copies']))}" for r in a["duplication"]["exact_copies"]) or "none found") + " <span class='lab measured'>Measured</span></p>",
+        *coverage_html(a.get("source_coverage"), e, v),
         "<h2>Microsoft billing facts used</h2><ul>" + "".join(f"<li>{e(f['fact'])} <a href='{e(f['url'])}'>source</a> ({e(f['page_date'])}, retrieved {e(f['retrieved'])})</li>" for f in a["microsoft_facts"]) + "</ul>",
         "<p class='small'>Measured: read from this workspace or from the Abstract API. Modelled: list prices (Azure Retail Prices API) or a rate you set.</p>",
     ]
@@ -228,7 +348,9 @@ header .titles{flex:1 1 320px;min-width:0}header h1{margin:0;overflow-wrap:anywh
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) header .logo-light{display:none}:root:not([data-theme="light"]) header .logo-dark{display:block}}header p{margin:0;opacity:.7}
 table{border-collapse:collapse;width:100%;font-size:14px;display:block;overflow-x:auto}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 th{color:var(--deep)}.lab{font-family:'JetBrains Mono',monospace;font-size:11px;padding:1px 5px;border-radius:4px;border:1px solid var(--line)}
-.lab.measured{color:var(--teal);border-color:var(--teal)}.lab.modelled{color:var(--amber);border-color:var(--amber)}.small{font-size:12px;opacity:.7}a{color:var(--blue)}"""
+.lab.measured{color:var(--teal);border-color:var(--teal)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}.card{border:1px solid var(--line);border-left:4px solid var(--pink);border-radius:6px;padding:10px 14px}
+.card h3{margin:0 0 4px}.card h4{margin:10px 0 2px;font-size:13px;color:var(--deep)}.card p{margin:0;font-size:14px}.card .abs{margin-top:10px;font-weight:600}.nums{opacity:.8}.lab.modelled{color:var(--amber);border-color:var(--amber)}.small{font-size:12px;opacity:.7}a{color:var(--blue)}"""
     return ("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
             "<title>Sentinel assessment</title><link rel='preconnect' href='https://fonts.googleapis.com'>"
             "<link href='https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Semi+Condensed:wght@600&family=JetBrains+Mono&display=swap' rel='stylesheet'>"

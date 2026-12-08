@@ -1,0 +1,22 @@
+[
+  {
+    "Detail": "Measured",
+    "Metric": "Sources on generic ingestion",
+    "Value": "28"
+  },
+  {
+    "Detail": "Measured",
+    "Metric": "GB a day from them",
+    "Value": "0.001"
+  },
+  {
+    "Detail": "Measured",
+    "Metric": "Rows unparsed (%)",
+    "Value": "40.2"
+  },
+  {
+    "Detail": "Measured",
+    "Metric": "Sources Abstract has an integration for",
+    "Value": "16"
+  }
+]

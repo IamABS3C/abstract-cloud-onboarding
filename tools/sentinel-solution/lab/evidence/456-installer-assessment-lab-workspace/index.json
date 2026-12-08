@@ -1,0 +1,538 @@
+[
+  {
+    "id": "o-tables",
+    "title": "Tables: volume, last record and trend (Measured)",
+    "engine": "la",
+    "rows": 29,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "o-delay",
+    "title": "Ingestion delay by table, last hour (Measured)",
+    "engine": "la",
+    "rows": 2,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "o-dcr-errors",
+    "title": "Data Collection Rule and transformation errors (Measured)",
+    "engine": "la",
+    "rows": 8,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "o-dcr-logging",
+    "title": "Data Collection Rules and where their errors go",
+    "engine": "arg",
+    "rows": 27,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "o-conn-health",
+    "title": "Data connectors: last status (Measured)",
+    "engine": "la",
+    "rows": 2,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "o-rule-health",
+    "title": "Analytics rule runs: failures and partial runs (Measured)",
+    "engine": "la",
+    "rows": 6,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "o-automation-runs",
+    "title": "Automation rules and the playbooks they started (Measured)",
+    "engine": "la",
+    "rows": 4,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "o-logic-runs",
+    "title": "Logic App runs and failures (Measured, needs Logic App diagnostics)",
+    "engine": "la",
+    "rows": 0,
+    "state": "ok",
+    "note": "empty, and the control query answered: No Logic App run records. Logic Apps do not send run history to a workspace unless a diagnostic setting sends WorkflowRuntime here; add one to each playbook to see failures."
+  },
+  {
+    "id": "o-logic-apps",
+    "title": "Logic Apps in the picked subscriptions",
+    "engine": "arg",
+    "rows": 22,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "d-rules",
+    "title": "Analytics rules (Microsoft Sentinel)",
+    "engine": "arm",
+    "rows": 7,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "d-mitre",
+    "title": "Alerts by MITRE tactic (Measured)",
+    "engine": "la",
+    "rows": 4,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "d-hunting",
+    "title": "Hunting queries and saved searches",
+    "engine": "arm",
+    "rows": 56,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "d-rules-data",
+    "title": "d-rules-data",
+    "engine": "arm",
+    "rows": 7,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "d-alerts-data",
+    "title": "d-alerts-data",
+    "engine": "la",
+    "rows": 6,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "d-noisy",
+    "title": "Tuning candidates: most alerts closed as false or benign (Measured)",
+    "engine": "la",
+    "rows": 0,
+    "state": "ok",
+    "note": "empty, and the control query answered: No rule has three or more closed incidents in this range, so no tuning candidate can be measured yet. Widen the time range."
+  },
+  {
+    "id": "d-alerts-trend",
+    "title": "Alerts per day by severity (Measured)",
+    "engine": "la",
+    "rows": 32,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "d-mttx-kpi",
+    "title": "d-mttx-kpi",
+    "engine": "la",
+    "rows": 6,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "d-mttx-trend",
+    "title": "MTTD and MTTR per week (Measured)",
+    "engine": "la",
+    "rows": 4,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "d-mttx-sev",
+    "title": "By severity and provider (Measured)",
+    "engine": "la",
+    "rows": 4,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "d-dup-incidents",
+    "title": "Alerts in more than one incident (Measured)",
+    "engine": "la",
+    "rows": 1,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "d-auto-coverage",
+    "title": "Incidents an automation rule acted on (Measured)",
+    "engine": "la",
+    "rows": 4,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "d-auto-rules",
+    "title": "Automation rules",
+    "engine": "arm",
+    "rows": 3,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "d-asim-functions",
+    "title": "ASIM and other parsers saved in this workspace",
+    "engine": "arm",
+    "rows": 56,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "d-asim-tables",
+    "title": "ASIM tables that hold data (Measured)",
+    "engine": "la",
+    "rows": 11,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "d-abs-mttx",
+    "title": "Abstract mean times, latest poll (Measured by Abstract, 30-day window)",
+    "engine": "la",
+    "rows": 0,
+    "state": "ok",
+    "note": "empty, and the control query answered: No row from the Abstract API connector. Connect it on the Data connectors page (Abstract Security (API connector))."
+  },
+  {
+    "id": "d-abs-rules",
+    "title": "Abstract rules and their insights (Measured)",
+    "engine": "la",
+    "rows": 0,
+    "state": "ok",
+    "note": "empty, and the control query answered: No row from the Abstract API connector."
+  },
+  {
+    "id": "d-abs-insights",
+    "title": "Abstract insights by status and severity (Measured)",
+    "engine": "la",
+    "rows": 0,
+    "state": "ok",
+    "note": "empty, and the control query answered: No row from the Abstract API connector."
+  },
+  {
+    "id": "c-vol-kpi",
+    "title": "c-vol-kpi",
+    "engine": "la",
+    "rows": 4,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "c-vol-tables",
+    "title": "Billable GB per table and source family",
+    "engine": "la",
+    "rows": 29,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "c-vol-trend",
+    "title": "Billable GB per day by family",
+    "engine": "la",
+    "rows": 87,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "c-plans",
+    "title": "Every table: plan, retention and total retention",
+    "engine": "arm",
+    "rows": 868,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "c-workspace",
+    "title": "Workspace pricing, cap and data lake marker",
+    "engine": "arg",
+    "rows": 16,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "c-plan-split",
+    "title": "Billable GB by plan (Measured)",
+    "engine": "la",
+    "rows": 2,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "c-dup-within",
+    "title": "Exact copies inside one table, in the last hour that holds data (Measured)",
+    "engine": "la",
+    "rows": 23,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "c-dup-pairs",
+    "title": "Overlapping pairs, last day (Measured)",
+    "engine": "la",
+    "rows": 6,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "c-dup-azure",
+    "title": "AzureDiagnostics categories next to resource-specific tables (Measured)",
+    "engine": "la",
+    "rows": 0,
+    "state": "ok",
+    "note": "empty, and the control query answered: No AzureDiagnostics rows in this range: no resource sends the legacy format here, so there is nothing to double."
+  },
+  {
+    "id": "c-dup-alerts",
+    "title": "Alerts from more than one provider for the same activity (Measured)",
+    "engine": "la",
+    "rows": 1,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "c-dup-portal",
+    "title": "Incidents by provider: is the workspace in the Defender portal? (Measured)",
+    "engine": "la",
+    "rows": 1,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "c-playbook-runs",
+    "title": "Playbook starts per day (Measured)",
+    "engine": "la",
+    "rows": 3,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "c-functions",
+    "title": "Function apps and Logic Apps that may poll for Sentinel",
+    "engine": "arg",
+    "rows": 22,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "c-tier",
+    "title": "Daily cost on each tier, at measured volume (Modelled)",
+    "engine": "la",
+    "rows": 13,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "c-routing",
+    "title": "Where each family's data could land, and what it costs (Modelled)",
+    "engine": "la",
+    "rows": 6,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "c-abs-reduction",
+    "title": "Reduction Abstract measured on its own pipelines (Measured by Abstract, from the API connector)",
+    "engine": "la",
+    "rows": 0,
+    "state": "ok",
+    "note": "empty, and the control query answered: No row from the Abstract API connector, so the reduction rate is the Modelled one you set above."
+  },
+  {
+    "id": "c-scenarios",
+    "title": "Four scenarios at this workspace's volume (Modelled)",
+    "engine": "la",
+    "rows": 5,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "c-compare",
+    "title": "Four roles (Measured where a source exists, Modelled for cost)",
+    "engine": "la",
+    "rows": 10,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "a-inv-kpi",
+    "title": "a-inv-kpi",
+    "engine": "la",
+    "rows": 7,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "a-solutions",
+    "title": "Content hub solutions installed",
+    "engine": "arm",
+    "rows": 13,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "a-connectors",
+    "title": "Data connectors",
+    "engine": "arm",
+    "rows": 19,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "a-rules",
+    "title": "Analytics rules",
+    "engine": "arm",
+    "rows": 7,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "a-automation",
+    "title": "Automation rules",
+    "engine": "arm",
+    "rows": 3,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "a-watchlists",
+    "title": "Watchlists (definitions only)",
+    "engine": "arm",
+    "rows": 1,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "a-settings",
+    "title": "Sentinel settings (UEBA, anomalies, entity analytics)",
+    "engine": "arm",
+    "rows": 3,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "a-licensing",
+    "title": "Licensing signals in the data (Measured)",
+    "engine": "la",
+    "rows": 4,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "a-score",
+    "title": "Scorecard (Measured)",
+    "engine": "la",
+    "rows": 10,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "a-port-data",
+    "title": "Data that depends on Microsoft features (Measured)",
+    "engine": "la",
+    "rows": 7,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "a-port-hunting",
+    "title": "Hunting queries and functions (Azure Resource Manager)",
+    "engine": "arm",
+    "rows": 56,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "a-port-rules",
+    "title": "Analytics rules by kind (Azure Resource Manager)",
+    "engine": "arm",
+    "rows": 7,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "a-cov-kpi",
+    "title": "a-cov-kpi",
+    "engine": "la",
+    "rows": 4,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "a-cov-cards",
+    "title": "Sources by value: what each gives today (Measured)",
+    "engine": "la",
+    "rows": 12,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "a-cov-data",
+    "title": "a-cov-data",
+    "engine": "la",
+    "rows": 28,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "a-cov-installed",
+    "title": "a-cov-installed",
+    "engine": "arm",
+    "rows": 13,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "a-cov-identity",
+    "title": "Joins your identity and asset data (Measured)",
+    "engine": "la",
+    "rows": 0,
+    "state": "ok",
+    "note": "empty, and the control query answered: No identity or asset data (IdentityInfo, SigninLogs, AADSignInEventsBeta, Heartbeat, DeviceInfo, watchlists) to join to."
+  },
+  {
+    "id": "a-cov-blast",
+    "title": "Blast radius: users and hosts each source touches (Measured)",
+    "engine": "la",
+    "rows": 28,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "a-cov-partial",
+    "title": "Collection gaps: sources sending part of their events (Measured)",
+    "engine": "la",
+    "rows": 12,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "a-cov-silent",
+    "title": "Collection gaps: hosts that send no logs (Measured)",
+    "engine": "la",
+    "rows": 0,
+    "state": "ok",
+    "note": "empty, and the control query answered: No host in Heartbeat, DeviceInfo or sign-in data is missing from the logs."
+  },
+  {
+    "id": "a-cov-classic",
+    "title": "Custom tables on the retired HTTP Data Collector API (Azure Resource Manager)",
+    "engine": "arm",
+    "rows": 0,
+    "state": "ok",
+    "note": ""
+  },
+  {
+    "id": "a-cov-parsers",
+    "title": "Parsers in this workspace (saved functions)",
+    "engine": "arm",
+    "rows": 56,
+    "state": "ok",
+    "note": ""
+  }
+]

@@ -1,0 +1,30 @@
+{
+ "what": "Positive control for a-cov-classic: a classic custom table made through the HTTP Data Collector API in the scratch workspace",
+ "post_status": 200,
+ "posted_utc": "2026-12-05T12:03:11+00:00",
+ "polls": [
+  {
+   "at": "2026-12-05T12:03:14+00:00",
+   "found": true
+  }
+ ],
+ "table": {
+  "name": "AbsCovProbe_CL",
+  "tableType": "CustomLog",
+  "tableSubType": "Classic"
+ },
+ "gate_a_cov_classic": [
+  "ROWS            assessment a-cov-classic        1 ",
+  "{\"ROWS\": 1} failures 0"
+ ],
+ "installer_a_cov_classic": {
+  "rows": {
+   "Table": "AbsCovProbe_CL",
+   "Type": "CustomLog",
+   "Subtype": "Classic",
+   "Plan": "Analytics",
+   "Retention (days)": 30
+  },
+  "note": "abstract-sentinel discovery assessment on the scratch workspace: the equality filter kept the one Classic table and nothing else; on the lab workspace (7 data collection rule tables) the same entry returned 0 rows (evidence 456)"
+ }
+}

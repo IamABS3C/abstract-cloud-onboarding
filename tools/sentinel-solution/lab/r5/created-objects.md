@@ -39,3 +39,30 @@
 | 2026-12-05 14:39 | Azure lab subscription | scratch group abs-r5-arm-1205-1436 | deleted (az group exists: false) |
 | 2026-12-05 15:07 | Azure lab subscription | scratch group abs-r5-arm-1205-1507 with workspace abs-r5-arm-1205-1507-ws and Sentinel, for the ARM guide what-if re-record after the merge of main and the move of destination links to absec-destinations (read-only what-if, nothing deployed) | created |
 | 2026-12-05 15:10 | Azure lab subscription | scratch group abs-r5-arm-1205-1507 | deleted (az group exists: false) |
+
+## Source coverage (branch sentinel-source-coverage): objects created (delete each; record the deletion here)
+
+The lab workspace abstract-sentinel-solution-lab is only read (evidence 450, 451); nothing is written there.
+
+| when (UTC) | where | object | status |
+|---|---|---|---|
+| 2026-12-05 10:24 | Azure lab subscription | scratch group abs-r5-cov-1205 (source coverage) | created |
+| 2026-12-05 10:25 | Azure lab subscription | in abs-r5-cov-1205: workspace abs-r5-cov-1205-ws and Sentinel on it | created (goes with the group) |
+| 2026-12-05 10:25 | Azure lab subscription | in abs-r5-cov-1205: the Discovery & Assessment workbook piece (workbook + its metadata on abs-r5-cov-1205-ws) | created (goes with the group) |
+| 2026-12-05 10:26 | Azure lab subscription | in abs-r5-cov-1205: workbook 'Source coverage lab view' (Workspace parameter defaults to the lab workspace; reads only) | created (goes with the group) |
+| 2026-12-05 10:33 | Azure lab subscription | in abs-r5-cov-1205: the Discovery & Assessment workbook piece (workbook + its metadata on abs-r5-cov-1205-ws) | created (goes with the group) |
+| 2026-12-05 10:33 | Azure lab subscription | in abs-r5-cov-1205: workbook 'Source coverage lab view' (Workspace parameter defaults to the lab workspace; reads only) | created (goes with the group) |
+| 2026-12-05 10:41 | Azure lab subscription | in abs-r5-cov-1205: the Discovery & Assessment workbook piece (workbook + its metadata on abs-r5-cov-1205-ws) | created (goes with the group) |
+| 2026-12-05 10:42 | Azure lab subscription | in abs-r5-cov-1205: workbook 'Source coverage lab view' (Workspace parameter defaults to the lab workspace; reads only) | created (goes with the group) |
+| 2026-12-05 10:45 | Azure lab subscription | scratch group abs-r5-cov-1205 (source coverage) | deleted (az group exists: false) |
+| 2026-12-05 11:08 | Azure lab subscription | scratch group abs-r5-cov2-1205 (source coverage) | created |
+| 2026-12-05 11:09 | Azure lab subscription | in abs-r5-cov2-1205: workspace abs-r5-cov2-1205-ws and Sentinel on it | created (goes with the group) |
+| 2026-12-05 11:10 | Azure lab subscription | in abs-r5-cov2-1205: the Discovery & Assessment workbook piece (workbook + its metadata on abs-r5-cov2-1205-ws) | created (goes with the group) |
+| 2026-12-05 11:10 | Azure lab subscription | in abs-r5-cov2-1205: workbook 'Source coverage lab view' (Workspace parameter defaults to the lab workspace; reads only) | created (goes with the group) |
+| 2026-12-05 11:15 | Azure lab subscription | scratch group abs-r5-cov2-1205 (source coverage) | deleted (az group exists: false) |
+| 2026-12-05 12:02 | Azure lab subscription | scratch group abs-r5-cov3-1205 (source coverage) | created |
+| 2026-12-05 12:03 | Azure lab subscription | in abs-r5-cov3-1205: workspace abs-r5-cov3-1205-ws and Sentinel on it | created (goes with the group) |
+| 2026-12-05 12:03 | Azure lab subscription | in abs-r5-cov3-1205: classic table AbsCovProbe_CL in abs-r5-cov3-1205-ws, one record through the HTTP Data Collector API | created (goes with the group) |
+| 2026-12-05 12:04 | Azure lab subscription | in abs-r5-cov3-1205: the Discovery & Assessment workbook piece (workbook + its metadata on abs-r5-cov3-1205-ws) | created (goes with the group) |
+| 2026-12-05 12:04 | Azure lab subscription | in abs-r5-cov3-1205: workbook 'Source coverage lab view' (Workspace parameter defaults to the lab workspace; reads only) | created (goes with the group) |
+| 2026-12-05 12:17 | Azure lab subscription | scratch group abs-r5-cov3-1205 (source coverage) | deleted (az group exists: false) |

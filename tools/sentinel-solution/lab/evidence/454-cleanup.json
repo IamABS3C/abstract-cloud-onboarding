@@ -1,0 +1,16 @@
+{
+ "azure": {
+  "created": [
+   "scratch group abs-r5-cov-1205 (workspace abs-r5-cov-1205-ws, Sentinel, the Discovery & Assessment workbook piece and its metadata, one 'Source coverage lab view' workbook whose Workspace parameter defaults to the lab workspace)",
+   "scratch group abs-r5-cov2-1205 (the same set again, built from 682ac9a, for the final screenshots)",
+   "scratch group abs-r5-cov3-1205 (workspace, Sentinel, one classic table AbsCovProbe_CL made through the HTTP Data Collector API for the positive control in 457, the workbook piece and the lab view, built from 39635d6)"
+  ],
+  "deleted": [
+   "abs-r5-cov-1205, 2026-12-05 10:45 UTC, az group exists: false",
+   "abs-r5-cov2-1205, 2026-12-05, az group exists: false (time in created-objects.md)",
+   "abs-r5-cov3-1205, 2026-12-05, az group exists: false (time in created-objects.md)"
+  ],
+  "read_only": "abstract-sentinel-solution-lab was only queried (evidence 450, 451, 452, 456) and opened in the portal through the lab view workbook; nothing was written there. The HTTP Data Collector record went only to the scratch workspace."
+ },
+ "log": "tools/sentinel-solution/lab/r5/created-objects.md, section 'Source coverage'"
+}

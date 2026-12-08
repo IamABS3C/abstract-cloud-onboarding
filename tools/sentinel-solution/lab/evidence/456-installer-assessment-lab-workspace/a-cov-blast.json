@@ -1,0 +1,226 @@
+[
+  {
+    "Events": "4277",
+    "Hosts": "200",
+    "Source": "Check Point VPN-1 & FireWall-1",
+    "Top hosts (events)": "203.0.113.17 (58), 203.0.113.22 (19), 203.0.113.18 (14), 203.0.113.23 (12), 203.0.113.27 (11)",
+    "Top users (events)": "lastname firstname (corp0000583) (12), firstname lastname (fila10052418)  (11), lastname3, firstname3 (abc12345)  (9), lastname firstname (sim.user055) (6), lastname firstname (sim.user076) (6)",
+    "Users": "287"
+  },
+  {
+    "Events": "418",
+    "Hosts": "125",
+    "Source": "Check Point HTTPS Inspection",
+    "Top hosts (events)": "foohost@ad (12), sim-srv-029 (5), sim-wks-109 (4), sim-wks-065 (4), sim-srv-053 (3)",
+    "Top users (events)": "user-lastname user-firstname (uluf10004820)  (12), lastname firstname (corpo10004953)  (9), lastname firstname (sim.user075)  (8), lastname firstname (sim.user103)  (6), lastname firstname (sim.user035)  (5)",
+    "Users": "190"
+  },
+  {
+    "Events": "13215",
+    "Hosts": "0",
+    "Source": "Fortinet Fortigate",
+    "Top hosts (events)": "",
+    "Top users (events)": "sim.user015 (35), sim.user109 (34), sim.user005 (33), sim.user072 (33), sim.user090 (33)",
+    "Users": "127"
+  },
+  {
+    "Events": "9169",
+    "Hosts": "0",
+    "Source": "Palo Alto Networks PAN-OS",
+    "Top hosts (events)": "",
+    "Top users (events)": "sim.user019 (88), svc-backup (86), sim.user046 (85), sim.user060 (84), sim.user105 (84)",
+    "Users": "127"
+  },
+  {
+    "Events": "13536",
+    "Hosts": "0",
+    "Source": "Cisco ASA",
+    "Top hosts (events)": "",
+    "Top users (events)": "sim.user074 (9), sim.user086 (8), sim.user073 (8), sim.user039 (7), sim.user017 (7)",
+    "Users": "125"
+  },
+  {
+    "Events": "1423",
+    "Hosts": "0",
+    "Source": "Check Point URL Filtering",
+    "Top hosts (events)": "",
+    "Top users (events)": "lastname firstname (sim.user098)  (21), lastname firstname (sim.user109)  (18), lastname firstname (sim.user061)  (18), lastname firstname (sim.user103)  (18), lastname firstname (sim.user004)  (17)",
+    "Users": "125"
+  },
+  {
+    "Events": "669",
+    "Hosts": "0",
+    "Source": "F5 ASM",
+    "Top hosts (events)": "",
+    "Top users (events)": "sim.user060 (13), sim.user078 (10), sim.user018 (10), sim.user097 (9), sim.user112 (9)",
+    "Users": "125"
+  },
+  {
+    "Events": "4707",
+    "Hosts": "117",
+    "Source": "ISC DHCP",
+    "Top hosts (events)": "infoblox (2667), 12 (483), anudhcp (449), infoblox_localdomain (305), 203.0.113.17 (157)",
+    "Top users (events)": "",
+    "Users": "0"
+  },
+  {
+    "Events": "2458",
+    "Hosts": "59",
+    "Source": "ISC BIND",
+    "Top hosts (events)": "infoblox (1564), a1 (239), dns-server-01 (211), 203.0.113.17 (108), dns-server-03 (49)",
+    "Top users (events)": "",
+    "Users": "0"
+  },
+  {
+    "Events": "24",
+    "Hosts": "1",
+    "Source": "Trend Micro Deep Security Agent",
+    "Top hosts (events)": "win-rm6hm42g65v (3)",
+    "Top users (events)": "root (3), admin (3), (no user) (3)",
+    "Users": "3"
+  },
+  {
+    "Events": "6654",
+    "Hosts": "1",
+    "Source": "Linux and Unix OpenSSH and sudo",
+    "Top hosts (events)": "ntnx-hostname-a-cvm (6654)",
+    "Top users (events)": "root (2486), nutanix (2477)",
+    "Users": "2"
+  },
+  {
+    "Events": "366",
+    "Hosts": "2",
+    "Source": "Syslog: no process name, facility daemon",
+    "Top hosts (events)": "fw-site1-01 (292), abc (74)",
+    "Top users (events)": "",
+    "Users": "0"
+  },
+  {
+    "Events": "40",
+    "Hosts": "1",
+    "Source": "Syslog: no process name, facility ",
+    "Top hosts (events)": "<14> (40)",
+    "Top users (events)": "alice.johnson. (5)",
+    "Users": "1"
+  },
+  {
+    "Events": "252",
+    "Hosts": "1",
+    "Source": "Veeam Backup & Replication",
+    "Top hosts (events)": "vbr-01 (252)",
+    "Top users (events)": "alice.johnson. (30)",
+    "Users": "1"
+  },
+  {
+    "Events": "9",
+    "Hosts": "1",
+    "Source": "Zscaler NSSWeblog",
+    "Top hosts (events)": "autodiscover-s (9)",
+    "Top users (events)": "noauth-protocol$ (9)",
+    "Users": "1"
+  },
+  {
+    "Events": "3",
+    "Hosts": "1",
+    "Source": "Syslog: genesis",
+    "Top hosts (events)": "ntnx-hostname-a-cvm (3)",
+    "Top users (events)": "",
+    "Users": "0"
+  },
+  {
+    "Events": "3",
+    "Hosts": "1",
+    "Source": "Syslog: zookeeper_monitor",
+    "Top hosts (events)": "ntnx-hostname-a-cvm (3)",
+    "Top users (events)": "",
+    "Users": "0"
+  },
+  {
+    "Events": "3",
+    "Hosts": "0",
+    "Source": "Trend Micro Deep Security Manager",
+    "Top hosts (events)": "",
+    "Top users (events)": "admin (3)",
+    "Users": "1"
+  },
+  {
+    "Events": "9",
+    "Hosts": "1",
+    "Source": "Syslog: no process name, facility kern",
+    "Top hosts (events)": "ntnx-hostname-a (9)",
+    "Top users (events)": "",
+    "Users": "0"
+  },
+  {
+    "Events": "37",
+    "Hosts": "0",
+    "Source": "Cisco Umbrella (CiscoUmbrellaDNS_CL)",
+    "Top hosts (events)": "",
+    "Top users (events)": "",
+    "Users": "0"
+  },
+  {
+    "Events": "102",
+    "Hosts": "0",
+    "Source": "CrowdStrike Falcon (CrowdStrikeHostsV2_CL)",
+    "Top hosts (events)": "",
+    "Top users (events)": "",
+    "Users": "0"
+  },
+  {
+    "Events": "3979",
+    "Hosts": "0",
+    "Source": "Palo Alto Networks Prisma Access",
+    "Top hosts (events)": "",
+    "Top users (events)": "",
+    "Users": "0"
+  },
+  {
+    "Events": "6708",
+    "Hosts": "0",
+    "Source": "Okta Single Sign-On (OktaV2_CL)",
+    "Top hosts (events)": "",
+    "Top users (events)": "",
+    "Users": "0"
+  },
+  {
+    "Events": "200",
+    "Hosts": "0",
+    "Source": "Check Point Application Control",
+    "Top hosts (events)": "",
+    "Top users (events)": "",
+    "Users": "0"
+  },
+  {
+    "Events": "391",
+    "Hosts": "0",
+    "Source": "Check Point SmartDefense",
+    "Top hosts (events)": "",
+    "Top users (events)": "",
+    "Users": "0"
+  },
+  {
+    "Events": "84",
+    "Hosts": "0",
+    "Source": "Infoblox NIOS",
+    "Top hosts (events)": "",
+    "Top users (events)": "",
+    "Users": "0"
+  },
+  {
+    "Events": "27",
+    "Hosts": "0",
+    "Source": "Cisco Umbrella (CiscoUmbrellaWebTraffic_CL)",
+    "Top hosts (events)": "",
+    "Top users (events)": "",
+    "Users": "0"
+  },
+  {
+    "Events": "30",
+    "Hosts": "0",
+    "Source": "Cisco Umbrella (CiscoUmbrellaCloudFirewall_CL)",
+    "Top hosts (events)": "",
+    "Top users (events)": "",
+    "Users": "0"
+  }
+]

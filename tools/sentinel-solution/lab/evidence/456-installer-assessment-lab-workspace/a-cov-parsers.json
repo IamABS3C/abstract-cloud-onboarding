@@ -1,0 +1,282 @@
+[
+  {
+    "Function": null,
+    "Name": "Abstract - Daily value & reduction summary",
+    "Category": "Hunting Queries"
+  },
+  {
+    "Function": null,
+    "Name": "Abstract - High cumulative-risk identities",
+    "Category": "Hunting Queries"
+  },
+  {
+    "Function": null,
+    "Name": "Abstract - Rare or newly-seen product activity",
+    "Category": "Hunting Queries"
+  },
+  {
+    "Function": null,
+    "Name": "Abstract - Sources stored only in the Abstract table",
+    "Category": "Hunting Queries"
+  },
+  {
+    "Function": "ASim_AbstractEvent",
+    "Name": "ASim_AbstractEvent",
+    "Category": "ASIM"
+  },
+  {
+    "Function": "CiscoISEEvent",
+    "Name": "CiscoISEEvent",
+    "Category": "Microsoft Sentinel Parser"
+  },
+  {
+    "Function": "Cisco_Umbrella",
+    "Name": "CiscoUmbrella Data Parser",
+    "Category": "Microsoft Sentinel Parser"
+  },
+  {
+    "Function": "CrowdStrike",
+    "Name": "Union Parser for all CrowdStrike API events",
+    "Category": "CrowdStrikeParser"
+  },
+  {
+    "Function": "CrowdStrikeFalconEventStream",
+    "Name": "Parser for CrowdStrikeFalconEventStream",
+    "Category": "Microsoft Sentinel Parser"
+  },
+  {
+    "Function": "CrowdStrikeReplicator",
+    "Name": "Union Parser for all CrowdStrike Falcon Data Replicator V1 and V2 events",
+    "Category": "CrowdStrikeParser"
+  },
+  {
+    "Function": "CrowdStrikeReplicatorV2",
+    "Name": "Union Parser for all CrowdStrike Falcon Data Replicator events",
+    "Category": "CrowdStrikeParser"
+  },
+  {
+    "Function": "ISCBind",
+    "Name": "ISCBind",
+    "Category": "Microsoft Sentinel Parser"
+  },
+  {
+    "Function": "NetskopeWebtx",
+    "Name": "Parser for NetskopeWebTransactions",
+    "Category": "Microsoft Sentinel Parser"
+  },
+  {
+    "Function": "NetworkSessionEssentialsCustomParser",
+    "Name": "Custom Parser for Network Session Essentials",
+    "Category": "Microsoft Sentinel Parser"
+  },
+  {
+    "Function": "OktaSSO",
+    "Name": "Backward Compatibility Parser for Okta SSO",
+    "Category": "Microsoft Sentinel Parser"
+  },
+  {
+    "Function": "SyslogConnectorsEventVolumebyDeviceProduct",
+    "Name": "Workspace Function for SyslogConnectors EventVolume by DeviceProduct",
+    "Category": "Microsoft Sentinel Parser"
+  },
+  {
+    "Function": "SyslogConnectorsOverallStatus",
+    "Name": "Workspace Function for Syslog Connectors Overall Status",
+    "Category": "Microsoft Sentinel Parser"
+  },
+  {
+    "Function": null,
+    "Name": "All Events",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "Count of Events containing the word \"started\" grouped by EventID",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "Count of Events grouped by Event Log",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "Count of Events grouped by Event Source",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "Count of Events grouped by Event ID",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "All Events with level \"Warning\"",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "Count of Events with level \"Warning\" grouped by Event ID",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "How many connections to Operations Manager's SDK service by day",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "Events in the Operations Manager Event Log whose Event ID is in the range between 2000 and 3000",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "When did my servers initiate restart?",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "Windows Firewall Policy settings have changed",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "On which machines and how many times have Windows Firewall Policy settings changed",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "All IIS Log Entries",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "Shows breakdown of response codes",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "Find the maximum time taken for each page",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "Shows which pages people are getting a 404 for",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "Average HTTP Request time by HTTP Method",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "Shows servers that are throwing internal server error",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "Count of IIS Log Entries by HTTP Request Method",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "Count of IIS Log Entries by HTTP User Agent",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "Count of IIS Log Entries by Client IP Address",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "IIS Log Entries for a specific client IP Address (replace with your own)",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "Count of IIS Log Entries by URL requested by client (without query strings)",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "Count of IIS Log Entries by Host requested by client",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "Count of IIS Log Entries by URL for the host \"www.contoso.com\" (replace with your own)",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "Total Bytes sent by Client IP Address",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "Total Bytes received by each Azure Role Instance",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "Total Bytes received by each IIS Computer",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "Total Bytes responded back to clients by each IIS ServerIP Address",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "Total Bytes responded back to clients by Client IP Address",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "Average HTTP Request time by Client IP Address",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "All Syslogs",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "All Syslog Records with Errors",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "All Syslog Records grouped by Facility",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "All Syslog Records grouped by ProcessName",
+    "Category": "Log Management"
+  },
+  {
+    "Function": null,
+    "Name": "Which Management Group is generating the most data points?",
+    "Category": "General Exploration"
+  },
+  {
+    "Function": null,
+    "Name": "Distribution of data Types",
+    "Category": "General Exploration"
+  },
+  {
+    "Function": null,
+    "Name": "All Computers with their most recent data",
+    "Category": "General Exploration"
+  },
+  {
+    "Function": null,
+    "Name": "Stale Computers (data older than 24 hours)",
+    "Category": "General Exploration"
+  }
+]

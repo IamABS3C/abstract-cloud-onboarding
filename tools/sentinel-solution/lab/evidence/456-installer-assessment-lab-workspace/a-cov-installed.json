@@ -1,0 +1,54 @@
+[
+  {
+    "Solution": "Abstract Security for Microsoft Sentinel",
+    "Version": "4.1.2"
+  },
+  {
+    "Solution": "Okta Single Sign-On",
+    "Version": "3.2.2"
+  },
+  {
+    "Solution": "Windows Security Events",
+    "Version": "3.2.1"
+  },
+  {
+    "Solution": "Amazon Web Services",
+    "Version": "3.2.2"
+  },
+  {
+    "Solution": "Cisco Cloud Security",
+    "Version": "3.3.4"
+  },
+  {
+    "Solution": "Common Event Format",
+    "Version": "3.2.2"
+  },
+  {
+    "Solution": "Syslog",
+    "Version": "3.2.3"
+  },
+  {
+    "Solution": "ISC Bind",
+    "Version": "3.0.2"
+  },
+  {
+    "Solution": "Cisco ISE",
+    "Version": "3.2.2"
+  },
+  {
+    "Solution": "CrowdStrike Falcon Endpoint Protection",
+    "Version": "3.4.4"
+  },
+  {
+    "Solution": "Network Session Essentials",
+    "Version": "3.2.4"
+  },
+  {
+    "Solution": "Palo Alto PAN-OS",
+    "Version": "3.2.2"
+  },
+  {
+    "Solution": "Netskope Web Transaction Events",
+    "Version": "3.0.2"
+  }
+]

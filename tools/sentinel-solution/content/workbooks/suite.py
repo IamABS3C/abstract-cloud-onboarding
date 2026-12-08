@@ -7,7 +7,8 @@
                           candidates, MTTD and MTTR trended, automation coverage, ASIM parser use, the Abstract side
   Cost & Value            billable GB per table, plans and retention, duplicate data, automation run cost, commitment
                           tier against pay-as-you-go, routing options per source family, scenarios, the comparison
-  Discovery & Assessment  inventory, SOC assessment scorecard, portability (what depends on Microsoft-only features)
+  Discovery & Assessment  inventory, SOC assessment scorecard, portability (what depends on Microsoft-only features),
+                          source coverage (sources on generic ingestion, what leaving them generic costs, collection gaps)
 
 One workbook could not hold all of this: ARM refuses a string of 131,072 characters or more (hub.py, measured
 2026-12-04), and the tabbed workbook was already at 127,263. Each workbook here is its own ARM variable, checked
@@ -826,7 +827,7 @@ COST_WB = doc([header(COST, "What the workspace costs, what is stored twice, and
 
 # ======================================================================================== DISCOVERY & ASSESSMENT
 DISC = "assessment"
-DISC_TABS = [("inventory", "Inventory"), ("scorecard", "SOC scorecard"), ("portability", "Portability")]
+DISC_TABS = [("inventory", "Inventory"), ("scorecard", "SOC scorecard"), ("portability", "Portability"), ("coverage", "Source coverage")]
 DISC_INVENTORY = group("tab-inventory", "inventory", [
     hub.guide("**Inventory.** What is in this workspace: tables and volume, analytics rules, hunting queries, automation, Content hub "
               "solutions, data connectors, Logic Apps and the licensing signals Microsoft leaves in the data. The Abstract installer "
@@ -939,9 +940,87 @@ union (u | where DataType in ({DEFENDER_TABLES}) | summarize Count = dcount(Data
       [("$.properties.displayName", "Rule"), ("$.kind", "Kind"), ("$.properties.enabled", "Enabled")],
       "No analytics rule.", "Fusion, ML and Microsoft security rules stay with Microsoft; scheduled and NRT rules can be rewritten.", width=50),
 ])
-ASSESSMENT_WB = doc([header(DISC, "What is in this workspace, how the SOC scores, and what depends on Microsoft-only features. Works on any "
+# Source coverage: sources on generic ingestion (CEF, Syslog, custom tables, forwarded Windows events), what leaving each generic
+# costs, and the collection gaps. The KQL and the recognition table live in tools/sentinel-discovery/source_coverage.py and
+# source-coverage.json; compare.py adds what Log Analytics cannot read (rules, hunting queries, parsers, installed solutions).
+sys.path.insert(0, str(REPO / "tools" / "sentinel-discovery"))
+import source_coverage as sc  # noqa: E402
+
+CARD_TILES = {"tileSettings": {"titleContent": {"columnMatch": "Source", "formatter": 1},
+                               "subtitleContent": {"columnMatch": "Fields", "formatter": 1},
+                               "leftContent": num("Value", PINK),
+                               "secondaryContent": {"columnMatch": "Card", "formatter": 1},
+                               "showBorder": True, "size": "auto"}}
+DISC_COVERAGE = group("tab-coverage", "coverage", [
+    text("**Source coverage.** What this tab adds to SOC optimization: sources that reach this workspace through generic "
+         "ingestion with no vendor connector (CEF in `CommonSecurityLog`, `Syslog`, forwarded Windows events in `WindowsEvent` and "
+         "custom `_CL` tables), collection gaps (hosts that send no logs, sources missing whole classes of events), whether each "
+         "source's users and hosts join your identity and asset data, and custom tables still on the retired HTTP Data Collector "
+         "API. " + sc.SOC_OPTIMIZATION + " Data stored twice is on the Cost & Value workbook's Duplicate data tab.\n\n"
+         "Each source is named by the vendor and product its own rows carry. Unparsed means user, action and outcome are all "
+         "empty (for Syslog, every field is in the message text). The value score ranks the sources: 35 for volume, 35 for the "
+         "unparsed share, 30 for users and hosts touched. Every number is Measured from this workspace. The comparison report that "
+         "the Abstract installer writes (compare.py, run from a repository checkout) adds the analytics rules and hunting queries "
+         "that read each source and the content each Content hub solution ships.", "g-coverage"),
+    T(DISC, "coverage", "a-cov-kpi", "", sc.kpi(), "tiles", "No CEF, Syslog, forwarded Windows events or custom table rows in this range.",
+      "Read the cards and the ranked list below.", size=3, control=sc.SOURCE_CONTROL,
+      extra={"tileSettings": {**tiles(palette=BLUE)["tileSettings"], "leftContent": {**num("Value", BLUE), "numberFormat": {
+          "unit": 17, "options": {"style": "decimal", "maximumFractionDigits": 3}}}}}),
+    T(DISC, "coverage", "a-cov-cards", "Sources by value: what each gives today (Measured)", sc.cards(), "tiles",
+      "No source on generic ingestion in this range.", "Start with the first card: parse it, then map its users and hosts.",
+      extra=CARD_TILES, control=sc.SOURCE_CONTROL),
+])
+_cov_data = kql("a-cov-data", "", sc.per_source(), "table", "No source on generic ingestion in this range.", visible=NEVER)
+entry(DISC, "coverage", _cov_data, "la", "(data step for a-cov-sources)", control=sc.SOURCE_CONTROL)
+DISC_COVERAGE["content"]["items"] += [
+    _cov_data,
+    M(DISC, "coverage", "a-cov-installed", "", "/providers/Microsoft.SecurityInsights/contentPackages", "2024-03-01",
+      [("$.properties.displayName", "Solution"), ("$.properties.version", "Version")], "No Content hub solution installed.",
+      "(data step for a-cov-sources)", visible=NEVER),
+    MERGE(DISC, "coverage", "a-cov-sources", "Sources on generic ingestion, ranked by value (Measured)", "a-cov-data", "a-cov-installed",
+          "SolutionName", "Solution",
+          [("L", "Rank", "Rank"), ("L", "Source", "Source"), ("L", "Table", "Table"), ("L", "GB a day", "GB a day"), ("L", "Events", "Events"),
+           ("L", "Unparsed %", "Unparsed %"), ("L", "User empty %", "User empty %"), ("L", "Host empty %", "Host empty %"),
+           ("L", "IP empty %", "IP empty %"), ("L", "Action empty %", "Action empty %"), ("L", "Outcome empty %", "Outcome empty %"),
+           ("L", "Users", "Users"), ("L", "Hosts", "Hosts"), ("L", "Value", "Value"), ("L", "Solution to look for", "Content hub solution"),
+           ("R", "Version", "Installed version"), ("L", "Parser", "Parser to look for"), ("L", "Abstract", "Abstract"),
+           ("L", "Delivered by", "Delivered by"), ("L", "Next step", "Next step")],
+          "No source on generic ingestion in this range.",
+          "Work down the list: parse the unparsed sources, install the Content hub solution where one exists, map users and hosts.",
+          extra={"gridSettings": {**grid([bar("Value", PINK, 100), bar("Unparsed %", RED, 100), text_col("Next step", "25%")])["gridSettings"],
+                                  "sortBy": [{"itemKey": "Rank", "sortOrder": 1}]}}),
+    T(DISC, "coverage", "a-cov-identity", "Joins your identity and asset data (Measured)", sc.identity(), "table",
+      "No identity or asset data (IdentityInfo, SigninLogs, AADSignInEventsBeta, Heartbeat, DeviceInfo, watchlists) to join to.",
+      "Normalise user and host names, or add the source's users and hosts to IdentityInfo or a watchlist.", width=50,
+      control=sc.REFERENCE_CONTROL, expect_empty="no source user or host to compare, or no identity and asset data"),
+    T(DISC, "coverage", "a-cov-blast", "Blast radius: users and hosts each source touches (Measured)", sc.blast(), "table",
+      "No user or host in these sources.", "Sources that touch many users and hosts but are unparsed are the first to fix.", width=50,
+      control=sc.SOURCE_CONTROL),
+    T(DISC, "coverage", "a-cov-partial", "Collection gaps: sources sending part of their events (Measured)", sc.partial(), "table",
+      "No gap: every source with a parsed action sends more than one kind of event.",
+      "Turn on the missing log types on the device.", width=50, control=sc.SOURCE_CONTROL,
+      expect_empty="every source with a parsed action sends both allowed and blocked events"),
+    T(DISC, "coverage", "a-cov-silent", "Collection gaps: hosts that send no logs (Measured)", sc.silent_hosts(), "table",
+      "No host in Heartbeat, DeviceInfo or sign-in data is missing from the logs.",
+      "Add a data collection rule, or confirm the host should not be collected.", width=50,
+      control=sc.HOST_CONTROL, expect_empty="every host in the asset and sign-in data also sends logs"),
+    text(sc.CLASSIC_TEXT, "coverage-classic-text"),
+    M(DISC, "coverage", "a-cov-classic", "Custom tables on the retired HTTP Data Collector API (Azure Resource Manager)", "/tables", "2022-10-01",
+      [("$.name", "Table"), ("$.properties.schema.tableType", "Type"), ("$.properties.schema.tableSubType", "Subtype"),
+       ("$.properties.plan", "Plan"), ("$.properties.retentionInDays", "Retention (days)")],
+      "No classic custom table: every custom table here is fed through a data collection rule.",
+      "Move each to a data collection rule; first list the rules, hunting queries, workbooks, playbooks and parsers that read it.",
+      width=50, table_path=sc.CLASSIC_PATH),
+    M(DISC, "coverage", "a-cov-parsers", "Parsers in this workspace (saved functions)", "/savedSearches", "2020-08-01",
+      [("$.properties.functionAlias", "Function"), ("$.properties.displayName", "Name"), ("$.properties.category", "Category")],
+      "No saved function.", "A source whose parser is listed here can be read at query time; the parse is repeated by every query.",
+      width=50, table_path="$.value[?(@.properties.functionAlias)]"),
+]
+
+ASSESSMENT_WB = doc([header(DISC, "What is in this workspace, how the SOC scores, what depends on Microsoft-only features, and how each "
+                              "source on generic ingestion is covered. Works on any "
                               "Sentinel workspace, with or without Abstract."),
-                 links(DISC), LEAN_PARAMS, tabs(DISC_TABS), DISC_INVENTORY, DISC_SCORE, DISC_PORT])
+                 links(DISC), LEAN_PARAMS, tabs(DISC_TABS), DISC_INVENTORY, DISC_SCORE, DISC_PORT, DISC_COVERAGE])
 
 ALL = {OPS: OPERATIONS, DET: DETECTION, COST: COST_WB, DISC: ASSESSMENT_WB}
 

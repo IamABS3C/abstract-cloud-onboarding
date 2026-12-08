@@ -72,7 +72,7 @@ def test_the_four_workbooks_have_their_tabs_and_each_is_described():
                                  "Abstract detections"],
         "Cost & Value": ["Billable volume", "Plans & retention", "Duplicate data", "Automation cost", "Commitment tier", "Routing options", "Scenarios",
                          "Abstract and Sentinel"],
-        "Discovery & Assessment": ["Inventory", "SOC scorecard", "Portability"]}
+        "Discovery & Assessment": ["Inventory", "SOC scorecard", "Portability", "Source coverage"]}
     assert "Four workbooks, linked to each other" in PAGE and f"with {len(tabs)} tabs between them" in PAGE
     for t in tabs:
         assert t["what"], t["label"]
