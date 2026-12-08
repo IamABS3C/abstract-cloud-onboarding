@@ -78,6 +78,13 @@ def test_header_carries_the_hosted_logo_and_nothing_else(key):
     assert "data:image" not in json.dumps(BUILT[key])
 
 
+def test_built_twice_gives_the_same_workbooks_and_leaves_the_first_result_alone():
+    """built() used to write the logo into the shared definitions, so every further call in a process added another one."""
+    before = json.dumps(BUILT)
+    assert json.dumps(suite.built()) == before
+    assert json.dumps(BUILT) == before
+
+
 @pytest.mark.parametrize("key", list(suite.WORKBOOKS))
 def test_visible_text_uses_current_names_and_house_wording(key):
     text = "\n".join(visible_text(new_items(BUILT[key]), []))
