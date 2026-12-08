@@ -687,8 +687,14 @@ body.pbmode .pbbar{display:flex;position:sticky;top:0;z-index:20;gap:12px;align-
   .pbch,.pbsec{break-before:page;padding-top:0}
   .pbch:first-of-type{break-before:auto}
   #printbook .fstep{break-inside:auto}
-  #printbook .fhead,#printbook h3,#printbook h4,#printbook .pbtab{break-after:avoid}
-  #printbook figure,#printbook pre,#printbook tr,#printbook .callout{break-inside:avoid}
+  #printbook .fhead,#printbook h3,#printbook h4,#printbook .pbtab,#printbook summary,#printbook .done-k{break-after:avoid}
+  #printbook figure,#printbook pre,#printbook .callout{break-inside:avoid}
+  #printbook tr{break-inside:auto}
+  #printbook .tbl table{font-size:9pt;line-height:1.35}
+  #printbook .tbl td,#printbook .tbl th{padding:4px 6px}
+  #printbook .tbl code{font-size:8pt}
+  #printbook table.fields td:nth-child(1){width:20%}
+  #printbook table.fields td:nth-child(3){width:12%}
   #printbook pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:none;overflow:visible}
   #printbook .tbl{overflow:visible}
   #printbook .shot img{max-height:120mm;width:auto;max-width:100%}
