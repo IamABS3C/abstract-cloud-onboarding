@@ -1,0 +1,79 @@
+# Round 9: fresh install of the trimmed full solution (sha256 4002ad28...) in abs-r9-trim-12080041, tools/sentinel-solution/cli/lab/r9_trim.sh fresh
+Succeeded
+4002ad28d4cdb3dfbe52a6ba80f8a424e6f50cf65e1e9136c1d7e3734aa011b0  /Users/mherbert/Documents/GitHub/aco-r9-dcr/tools/sentinel-solution/cli/lab/runs/r9-fresh/azuredeploy.json
+what-if exit 0
+Counter({'Create': 103})
+start 2026-12-08T00:43:01Z
+end 2026-12-08T00:51:42Z
+az exit 0, wall clock 521 s
+{
+  "duration": "PT8M19.8430767S",
+  "error": null,
+  "state": "Succeeded",
+  "timestamp": "2026-12-08T00:51:29.035765+00:00"
+}
+  3 of   3  Microsoft.Authorization/roleAssignments
+  1 of   1  Microsoft.Insights/dataCollectionEndpoints
+  3 of   3  Microsoft.Insights/dataCollectionRules
+  3 of   3  Microsoft.Insights/dataCollectionRules/Microsoft.Authorization/roleAssignments
+  3 of   3  Microsoft.Insights/dataCollectionRules/Microsoft.Insights/diagnosticSettings
+  4 of   4  Microsoft.Insights/workbooks
+  3 of   3  Microsoft.Logic/workflows
+  2 of   2  Microsoft.ManagedIdentity/userAssignedIdentities
+  1 of   1  Microsoft.OperationalInsights/workspaces
+  6 of   6  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/alertRules
+  3 of   3  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/automationRules
+  2 of   2  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/contentPackages
+ 22 of  22  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/contentTemplates
+  2 of   2  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/dataConnectorDefinitions
+ 24 of  24  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/metadata
+  1 of   1  Microsoft.OperationalInsights/workspaces/Microsoft.SecurityInsights/onboardingStates
+  5 of   5  Microsoft.OperationalInsights/workspaces/savedSearches
+  6 of   6  Microsoft.OperationalInsights/workspaces/tables
+  2 of   2  Microsoft.Resources/deploymentScripts
+  6 of   6  Microsoft.Web/connections
+  1 of   1  Microsoft.Web/customApis
+playbook grant Abstract-Enrich-Incident ['Microsoft Sentinel Responder']
+playbook grant Abstract-Verdict ['Microsoft Sentinel Responder']
+playbook grant Abstract-Tune-At-Source ['Microsoft Sentinel Responder']
+TOTAL 106 of 106
+DCE/DCR abstract-dce Succeeded dce-22a008a95c4c4dd2b1467c5c87dbc9ee 0 flows
+DCE/DCR abstract-dcr Succeeded dcr-b86a42ccc21e4407bf0131a33b2488dc 2 flows
+DCE/DCR abstract-dcr-cloud Succeeded dcr-77987b4640a243dcbb54121ea5335dc6 2 flows
+DCE/DCR abstract-dcr-csl Succeeded dcr-cdb5eedaf7e04b658b14273946cd20c3 2 flows
+workbook Abstract Security for Microsoft Sentinel: Cost & Value
+workbook Abstract Security for Microsoft Sentinel: Discovery & Assessment
+workbook Abstract Security for Microsoft Sentinel: Detection & Response
+workbook Abstract Security for Microsoft Sentinel: Operations
+playbook Abstract-Enrich-Incident Enabled
+playbook Abstract-Tune-At-Source Enabled
+playbook Abstract-Verdict Enabled
+analytics rule 39247486-937c-5d06-bb48-49211a154781 Abstract Security - Finding enabled False
+analytics rule 6126efee-c110-5e32-9653-e66192fc6c77 Abstract Security - New source seen enabled False
+analytics rule 7918c399-841e-5466-ade1-8dc5ac08a6c5 Abstract Security - Repeated auth failures followed by success enabled False
+analytics rule 8c0dfe7d-54e5-5356-8616-1709a3724040 Abstract Security - Ingestion errors enabled False
+analytics rule a8979ebf-506b-5961-8d6a-14d6c6d04cbb Abstract Security - Data stopped arriving enabled False
+analytics rule c0543ccb-b53d-5e56-917f-9210def2c413 Abstract Security - High or Critical event enabled False
+automation rule Abstract Security - Label Abstract incidents enabled False order 900 | rules ['c0543ccb-b53d-5e56-917f-9210def2c413', '7918c399-841e-5466-ade1-8dc5ac08a6c5', '39247486-937c-5d06-bb48-49211a154781']
+automation rule Abstract Security - Run ASTRO Verdict on Abstract incidents enabled False order 901 | rules ['c0543ccb-b53d-5e56-917f-9210def2c413', '7918c399-841e-5466-ade1-8dc5ac08a6c5', '39247486-937c-5d06-bb48-49211a154781']
+automation rule Abstract Security - Tune at source on closed Abstract incidents enabled False order 902 | rules ['c0543ccb-b53d-5e56-917f-9210def2c413', '7918c399-841e-5466-ade1-8dc5ac08a6c5']
+saved search Abstract_DailyValueSummary
+saved search Abstract_HighRiskIdentities
+saved search Abstract_RareProduct
+saved search Abstract_SourcesOnlyInAbstractTable
+saved search ASim_AbstractEvent
+table AbstractEventLogs_CL Succeeded Analytics 75 columns
+table AbstractInsights_CL Succeeded Analytics 24 columns
+table AbstractMttx_CL Succeeded Analytics 11 columns
+table AbstractRules_CL Succeeded Analytics 21 columns
+table AbstractVolume_CL Succeeded Analytics 4 columns
+table OktaV2_CL Succeeded Analytics 58 columns
+rules:
+  abstract-dcr
+  abstract-dcr-csl
+  abstract-dcr-cloud
+endpoints:
+  abstract-dce
+GET dataCollectionRules/Abstract-Api-DCR-abs-r9-trim-ws-12080041 -> Not Found
+GET dataCollectionEndpoints/abs-r9-trim-ws-12080041 -> Not Found
+exit 0
