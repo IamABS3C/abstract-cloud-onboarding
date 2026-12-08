@@ -536,7 +536,7 @@
    "what": "The full template with the choices in your settings: Azure resources, content and playbooks, the same as the portal form.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "bbf87c4063e2108d02530a2364f5fdd07c8e4960b8ec7d7c1edae3329d49e489",
+   "sha256": "3c76cdfd6e95c66b5fc9c43aa6c16e62c96f6a062440d07b08d9212a070af530",
    "deployment": "azure-destination-sentinel-solution",
    "inputs": [],
    "own": [
@@ -1090,7 +1090,7 @@
    "what": "The Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule with its transformations, and the vendor, ASIM and lake routes in your settings.",
    "needs": "Contributor and User Access Administrator (or Owner) on the resource group.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "bbf87c4063e2108d02530a2364f5fdd07c8e4960b8ec7d7c1edae3329d49e489",
+   "sha256": "3c76cdfd6e95c66b5fc9c43aa6c16e62c96f6a062440d07b08d9212a070af530",
    "deployment": "abstract-sentinel-intake",
    "inputs": [],
    "own": [
@@ -1609,7 +1609,7 @@
    "what": "The data connector page, the ASim_AbstractEvent parser, analytics rules (installed off), hunting queries, the workbook and the incident-labelling automation rule.",
    "needs": "Contributor on the resource group, and the Data collection item installed.",
    "template": "azure-destination-sentinel-solution/azuredeploy.json",
-   "sha256": "bbf87c4063e2108d02530a2364f5fdd07c8e4960b8ec7d7c1edae3329d49e489",
+   "sha256": "3c76cdfd6e95c66b5fc9c43aa6c16e62c96f6a062440d07b08d9212a070af530",
    "deployment": "abstract-sentinel-content",
    "inputs": [],
    "own": [
@@ -4810,7 +4810,7 @@
    "what": "Installs the four Abstract workbooks, linked to each other: Operations, Detection & Response, Cost & Value, and Discovery & Assessment. It also installs the parser that Operations and Detection & Response read. A workbook queries data when opened and costs nothing otherwise.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/workbook/azuredeploy.json",
-   "sha256": "8cf636823d0ef25b30159b4140930f460d0c906402d01cc50399d01e2c69e358",
+   "sha256": "e503342b27464d879b29a3e74af33800b1d8ad5e98a9bfaf0d4db383bfad397c",
    "deployment": "abstract-piece-workbook",
    "inputs": [
     "workspace"
@@ -5016,7 +5016,7 @@
    "what": "Workbook that assesses a Sentinel workspace: inventory, a SOC scorecard and portability. It works on any Sentinel workspace, with or without Abstract data. It queries data when opened and costs nothing otherwise. Tabs: Inventory, SOC scorecard, Portability, Source coverage. Its links to the other three workbooks open once they are installed too.",
    "needs": "A Log Analytics workspace with Microsoft Sentinel, in this resource group.",
    "template": "_pieces/azure-destination-sentinel-solution/workbook-assessment/azuredeploy.json",
-   "sha256": "be13aa75537c1954f353c7d80a2533f344dde00b966534510d370c5790fa6dcb",
+   "sha256": "acbae3e2e4a4e46d6621952fe36b097e8fd14629284f95d0597e92c48f87feba",
    "deployment": "abstract-piece-workbook-assessment",
    "inputs": [
     "workspace"

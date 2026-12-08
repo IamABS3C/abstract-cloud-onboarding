@@ -82,3 +82,9 @@ Subscription 507fb9e4-adf6-4813-aee4-793198e23390 (AliensFault). Scratch groups 
 | 2026-12-07 23:05 | lab subscription | scratch group abs-r10-v120n-12080452 | deleted (az group exists: false) |
 | 2026-12-07 23:05 | lab subscription | Entra (lab tenant): app registration abs-r10-v120n-app-12080452 (6bf3d390-56af-4f81-b8aa-c9f10c001149) and its service principal | deleted (az ad app show then finds nothing: gone) |
 | 2026-12-07 23:06 | lab subscription | scratch group abs-r10-whatif-12080503 | deleted (az group exists: false) |
+| 2026-12-07 23:15 | lab subscription | scratch group abs-r10-v120-12080502 and everything in it, after the round 10 proof (r10-fresh) | delete requested (read back below) |
+| 2026-12-07 23:17 | lab subscription | scratch group abs-r10-v120-12080502 | deleted (az group exists: false) |
+| 2026-12-07 23:17 | lab subscription | Entra (lab tenant): app registration abs-r10-v120-app-12080502 (29a76314-531d-4344-9552-3858f67dee28) and its service principal | deleted (az ad app show then finds nothing: gone) |
+| 2026-12-07 23:17 | lab subscription | scratch group abs-r10-v120u-12080502 and everything in it, after the round 10 proof (r10-upgrade) | delete requested (read back below) |
+| 2026-12-07 23:20 | lab subscription | scratch group abs-r10-v120u-12080502 | deleted (az group exists: false) |
+| 2026-12-07 23:20 | lab subscription | Entra (lab tenant): app registration abs-r10-v120u-app-12080502 (729aec2d-4695-406d-800c-686bf7d0eb81) and its service principal | deleted (az ad app show then finds nothing: gone) |

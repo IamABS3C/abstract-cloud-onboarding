@@ -27,7 +27,7 @@ Describe 'items with an update are named, not the array indexer (1.1.0 printed S
             Mock Write-AbsTable { }
             $said = [System.Collections.Generic.List[string]]::new()
             Mock Write-AbsCheck { $said.Add($Text) }
-            $old = @(Show-AbsVersions)
+            [void](Show-AbsVersions)
             ($said -join "`n") | Should -Match 'deploy --items content,rule-finding'
             ($said -join "`n") | Should -Not -Match 'IList'
         }

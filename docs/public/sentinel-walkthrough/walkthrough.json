@@ -7577,8 +7577,8 @@
         "cli": "az deployment group create --template-file azuredeploy.json"
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json, byte for byte (built from main.bicep)",
-      "sha256": "bbf87c4063e2108d02530a2364f5fdd07c8e4960b8ec7d7c1edae3329d49e489",
-      "bytes": 1714421,
+      "sha256": "3c76cdfd6e95c66b5fc9c43aa6c16e62c96f6a062440d07b08d9212a070af530",
+      "bytes": 1714397,
       "shell_placeholders": [],
       "used_by": [
         "get-template"
@@ -7607,8 +7607,8 @@
         "cli": "Not used by the command line."
       },
       "generated_from": "templates/azure/azure-destination-sentinel-solution/createUiDefinition.json, byte for byte",
-      "sha256": "245c58e60cdc8a6b7dbb5ad07f638dd0b21a067c651f820c88a2022d098b812b",
-      "bytes": 435945,
+      "sha256": "4202b94244a41055f0f599e5a4d5006df4181d6157ee3479135900ed7de4dfde",
+      "bytes": 435848,
       "shell_placeholders": [],
       "used_by": [
         "template-deploy"
@@ -8679,8 +8679,8 @@
         "cli": "az monitor app-insights workbook create -n \"$(jq -r .name workbook-assessment.meta.json)\" ... --serialized-data @\"$(fill workbook-assessment.json)\""
       },
       "generated_from": "manual_files.build() (build_downloads)",
-      "sha256": "7e6e42756c14763cc951fffe5e85b8e641b2315c9656831dcef3910e0185965b",
-      "bytes": 96385,
+      "sha256": "571ebf78b52be6f4e63fae5a66c276c583621e439cba61a71a9abe609fe761cc",
+      "bytes": 96360,
       "shell_placeholders": [
         "__RESOURCE_GROUP__",
         "__SUBSCRIPTION_ID__",

@@ -24,7 +24,7 @@ def test_api_connector_text_says_it_creates_the_tables_and_connect_makes_the_rul
     hits = [str(p.relative_to(REPO)) for p in tracked() if p.is_file() and old.search(p.read_text(errors="replace"))]
     assert not hits, hits
     tip = re.search(r'"toolTip": "(Installs the Abstract Security \(API connector\)[^"]+)"', FORM).group(1)
-    assert "AbstractInsights_CL" in tip and "Connect" in tip and "makes its own" in tip, tip
+    assert "four Abstract*_CL tables." in tip and "Connect" in tip and "makes its own rule and endpoint" in tip, tip
 
 
 def _items(node):
@@ -44,7 +44,7 @@ def test_source_coverage_intro_follows_show_guidance_and_names_the_installer_ste
     assert vis.get("Guidance") == "Yes", g.get("conditionalVisibilities")
     text = g["content"]["json"]
     assert "compare.py" not in text and "checkout" not in text
-    assert "abstract-sentinel discovery compare" in text
+    assert "abstract-sentinel, writes" in text and "Python 3.9" in text
 
 
 INTERNAL = re.compile(r"(?i)facts file|in this repository|this repository|repository checkout|compare\.py|suite\.py|\bround \d+\b|"

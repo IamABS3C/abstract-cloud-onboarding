@@ -391,7 +391,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Data connector: Abstract Security (API connector)",
                 "defaultValue": true,
-                "toolTip": "Installs the Abstract Security (API connector) data connector page and its content templates. It creates the four tables AbstractInsights_CL, AbstractRules_CL, AbstractVolume_CL and AbstractMttx_CL. No poller runs until you open the connector and select Connect with an Abstract API key; Connect makes its own Data Collection Rule and endpoint for the poller. Keep it on, so the connector is ready when you want Abstract insights and rule data in Sentinel. Once connected, Microsoft polls Abstract on a schedule and bills the four tables as Analytics data.",
+                "toolTip": "Installs the Abstract Security (API connector) data connector page and its content templates. It creates the four Abstract*_CL tables. No poller runs until you open the connector and select Connect with an Abstract API key, which makes its own rule and endpoint. Keep it on, so the connector is ready when you want Abstract insights and rule data in Sentinel. Once connected, Microsoft polls Abstract on a schedule and bills the four tables as Analytics data.",
                 "visible": "[equals(basics('depth'), 'all')]"
               },
               {

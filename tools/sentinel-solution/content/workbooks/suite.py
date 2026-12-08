@@ -960,8 +960,7 @@ DISC_COVERAGE = group("tab-coverage", "coverage", [
          "Each source is named by the vendor and product its own rows carry. Unparsed means user, action and outcome are all "
          "empty (for Syslog, every field is in the message text). The value score ranks the sources: 35 for volume, 35 for the "
          "unparsed share, 30 for users and hosts touched. Every number is Measured from this workspace. The assessment and comparison report "
-         "(abstract-sentinel, menu 9. Discovery, or `abstract-sentinel discovery compare`; it needs Python 3.9 or later) adds the "
-         "analytics rules and hunting queries that read each source and the content each Content hub solution ships.",
+         "that the Abstract installer, abstract-sentinel, writes (it needs Python 3.9 or later) adds the analytics rules and hunting queries that read each source and the content each Content hub solution ships.",
          "g-coverage", "coverage"),
     T(DISC, "coverage", "a-cov-kpi", "", sc.kpi(), "tiles", "No CEF, Syslog, forwarded Windows events or custom table rows in this range.",
       "Read the cards and the ranked list below.", size=3, control=sc.SOURCE_CONTROL,
