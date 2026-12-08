@@ -1,0 +1,137 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/0.1.2-preview/CreateUIDefinition.MultiVm.json#",
+  "handler": "Microsoft.Azure.CreateUIDef",
+  "version": "0.1.2-preview",
+  "parameters": {
+    "config": {
+      "isWizard": false,
+      "basics": {
+        "description": "Defender XDR custom detections (PREVIEW)"
+      }
+    },
+    "basics": [
+      {
+        "name": "previewNote",
+        "type": "Microsoft.Common.InfoBox",
+        "visible": true,
+        "options": {
+          "icon": "Warning",
+          "text": "PREVIEW: this has not been tested in a live Defender tenant, and the Microsoft extension it uses is in preview. It creates four Microsoft Defender XDR custom detections, all turned off, from the same queries as the analytics rules High or Critical event, Repeated auth failures followed by success, Finding, and Ingestion errors. Data stopped arriving and New source seen stay analytics rules, because they need more history than an hourly detection can read. Turn on one form of a rule, never both: with the analytics rule and its detection on, you get duplicate alerts."
+        }
+      },
+      {
+        "name": "needsNote",
+        "type": "Microsoft.Common.InfoBox",
+        "visible": true,
+        "options": {
+          "icon": "Info",
+          "text": "Needs: Microsoft 365 E5, or another licence that includes Microsoft Defender XDR. The Microsoft Sentinel workspace connected to the Microsoft Defender portal as the primary workspace. To deploy: Contributor on the resource group, Microsoft Sentinel Contributor on the workspace, and Security Administrator in Microsoft Entra ID, or Detection tuning (Manage) in Defender. An administrator may also have to consent to the Microsoft Graph permission CustomDetection.ReadWrite.All for the tool you deploy with. Status and remove in the installer need that permission too."
+        }
+      },
+      {
+        "name": "differentNote",
+        "type": "Microsoft.Common.InfoBox",
+        "visible": true,
+        "options": {
+          "icon": "Info",
+          "text": "What differs from the analytics rules: a run raises at most 150 alerts; a finding's alert is always Medium instead of taking the finding's own severity; Defender groups the alerts into incidents itself; and the solution's automation rules (label, ASTRO Verdict, Tune at source) do not start on these alerts."
+        }
+      },
+      {
+        "name": "rerunNote",
+        "type": "Microsoft.Common.InfoBox",
+        "visible": true,
+        "options": {
+          "icon": "Info",
+          "text": "The detections belong to the tenant, not to the resource group: deleting the group leaves them. Deploying this again sets all four back to off and replaces edits made in Defender."
+        }
+      }
+    ],
+    "steps": [
+      {
+        "name": "options",
+        "label": "Options",
+        "elements": [
+          {
+            "name": "vendors",
+            "type": "Microsoft.Common.DropDown",
+            "label": "Vendor tables Abstract fills here",
+            "toolTip": "Lists the vendor tables Abstract fills in this workspace, so the queries read them too. Pick the same vendors as the Abstract deployment, because one left out is missed. None reads AbstractEventLogs_CL and the ASim tables alone.",
+            "multiselect": true,
+            "selectAll": true,
+            "defaultValue": [],
+            "constraints": {
+              "allowedValues": [
+                {
+                  "label": "Okta",
+                  "value": "okta"
+                },
+                {
+                  "label": "CEF sources",
+                  "value": "csl-cef"
+                },
+                {
+                  "label": "Cisco ASA, FortiGate and F5 ASM",
+                  "value": "csl-acs"
+                },
+                {
+                  "label": "Syslog (Linux, Nutanix, Infoblox)",
+                  "value": "syslog"
+                },
+                {
+                  "label": "AWS CloudTrail",
+                  "value": "aws-cloudtrail"
+                },
+                {
+                  "label": "CrowdStrike Falcon hosts",
+                  "value": "crowdstrike-hosts"
+                },
+                {
+                  "label": "ASIM Alert (Abstract findings)",
+                  "value": "asim-alert"
+                },
+                {
+                  "label": "ASIM DHCP",
+                  "value": "asim-dhcp"
+                },
+                {
+                  "label": "ASIM User Management",
+                  "value": "asim-user-management"
+                },
+                {
+                  "label": "Windows Security events",
+                  "value": "windows-securityevent"
+                },
+                {
+                  "label": "CrowdStrike FDR (8 ASim tables)",
+                  "value": "crowdstrike-fdr"
+                },
+                {
+                  "label": "AWS VPC Flow Logs",
+                  "value": "aws-vpcflow"
+                },
+                {
+                  "label": "Zscaler NSS web logs",
+                  "value": "zscaler-nss-web"
+                },
+                {
+                  "label": "Syslog (ISC BIND, Sophos XG, Veeam)",
+                  "value": "syslog-appliances"
+                },
+                {
+                  "label": "Cisco Umbrella (web, DNS, firewall)",
+                  "value": "cisco-umbrella"
+                }
+              ],
+              "required": false
+            }
+          }
+        ]
+      }
+    ],
+    "outputs": {
+      "parserNativeVendors": "[coalesce(steps('options').vendors, parse('[]'))]",
+      "enabledNativeVendors": "[coalesce(steps('options').vendors, parse('[]'))]"
+    }
+  }
+}

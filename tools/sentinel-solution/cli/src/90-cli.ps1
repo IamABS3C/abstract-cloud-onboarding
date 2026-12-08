@@ -18,6 +18,9 @@ Sections and actions
   workspace  status | install | update | remove [--items resource-group,workspace,sentinel]
   intake     status | install | update | remove [--items intake,vendor-okta,family-csl,data-connector,solution,...]
   content    status | install | update | remove [--items content,parser,workbook,rules,hunting,hub,...]
+             --items defender-detections (PREVIEW, never part of another choice): four of the rules as Microsoft Defender
+             XDR custom detections, created off. Needs Microsoft 365 E5 or another licence with Defender XDR, and the
+             workspace connected to the Defender portal. A rule on in both forms gives duplicate alerts
   playbooks  status | install | update | remove | test [--items keyvault,playbook-connector,playbooks,automation-rules,automation-grant] [--playbook NAME]
              test [--insight ID] [--src-ip IP]: a real Abstract insight id and address on the test incident
   abstract   status | install | update | remove | fields [--items abstract-key,abstract-key-new,destination]

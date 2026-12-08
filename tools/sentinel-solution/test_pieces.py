@@ -27,7 +27,8 @@ AZURE = REPO / "templates" / "azure"
 CATALOG = json.loads((bp.OUT / "catalog.json").read_text())
 DISC_CATALOG = json.loads((bp.DOUT / "catalog.json").read_text())
 PIECES = CATALOG["pieces"]
-ALL = PIECES + [p for p in DISC_CATALOG["pieces"] if p["id"] not in {x["id"] for x in PIECES}]
+PREVIEW = CATALOG["preview"]   # optional PREVIEW items, offered by their own address alone (test_defender_detections_r10.py)
+ALL = PIECES + PREVIEW + [p for p in DISC_CATALOG["pieces"] if p["id"] not in {x["id"] for x in PIECES}]
 PIECE_SKIPS = {
     # Sentinel content carries string properties whose names end in Id and that are not Azure resource ids: the metadata
     # source sourceId (the package id), the rules' custom detail AbstractInsightId, a Logic App's operationId.
@@ -35,6 +36,8 @@ PIECE_SKIPS = {
     # The Content hub and destination pieces carry the universal template's compiled modules unchanged, API versions included.
     "apiVersions Should Be Recent In Reference Functions": "the universal template's modules, unchanged",
 }
+# For one piece: no Azure resource, so no region to ask for or to pass on.
+ONE_PIECE_SKIPS = {("defender-detections", "Location Should Be In Outputs")}
 
 
 def test_generated_files_are_current():
@@ -66,7 +69,7 @@ def test_every_button_template_exists_parses_and_is_published(piece):
     assert unquote(tpl) == bp.RAW + piece["template"] and unquote(form) == bp.RAW + piece["form"]
 
 
-@pytest.mark.parametrize("piece", PIECES, ids=lambda p: p["id"])
+@pytest.mark.parametrize("piece", PIECES + PREVIEW, ids=lambda p: p["id"])
 def test_form_sets_every_parameter_without_a_default(piece):
     t = json.loads((AZURE / piece["template"]).read_text())
     ui = json.loads((AZURE / piece["form"]).read_text())["parameters"]
@@ -147,4 +150,6 @@ def test_arm_ttk_passes_on_every_piece():
     assert lines and lines[0].startswith("folders "), r.stdout + r.stderr
     n = int(lines[0].split()[1])
     assert n == len(list(bp.OUT.iterdir())) - 1 + len(list(bp.DOUT.iterdir())) - 1   # every folder, catalog.json aside
-    assert lines[1:] == [], "\n".join(lines[1:])
+    got = set(lines[1:])
+    waived = {f"{piece}: {check}" for piece, check in ONE_PIECE_SKIPS}
+    assert got == waived, "\n".join(sorted(got ^ waived))      # a skip that is no longer needed fails too

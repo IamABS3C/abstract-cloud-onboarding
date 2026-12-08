@@ -1,0 +1,60 @@
+{
+ "workspace": "130ffe2d-2043-4976-8399-52545e673d6e",
+ "vendors": [
+  "okta"
+ ],
+ "results": [
+  {
+   "detection": "Abstract Security - High or Critical event (custom detection)",
+   "id": "xdr-c0543ccb-b53d-5e56-917f-9210def2c413",
+   "statusInTemplate": "disabled",
+   "placeholderLeft": false,
+   "parses": true,
+   "error": "",
+   "missingColumns": [],
+   "timeGeneratedType": "datetime",
+   "windowWidened": true,
+   "rowsAsIs": 0,
+   "rowsIn30Days": 1
+  },
+  {
+   "detection": "Abstract Security - Repeated auth failures followed by success (custom detection)",
+   "id": "xdr-7918c399-841e-5466-ade1-8dc5ac08a6c5",
+   "statusInTemplate": "disabled",
+   "placeholderLeft": false,
+   "parses": true,
+   "error": "",
+   "missingColumns": [],
+   "timeGeneratedType": "datetime",
+   "windowWidened": true,
+   "rowsAsIs": 0,
+   "rowsIn30Days": 0
+  },
+  {
+   "detection": "Abstract Security - Finding (custom detection)",
+   "id": "xdr-39247486-937c-5d06-bb48-49211a154781",
+   "statusInTemplate": "disabled",
+   "placeholderLeft": false,
+   "parses": true,
+   "error": "",
+   "missingColumns": [],
+   "timeGeneratedType": "datetime",
+   "windowWidened": true,
+   "rowsAsIs": 0,
+   "rowsIn30Days": 1
+  },
+  {
+   "detection": "Abstract Security - Ingestion errors (custom detection)",
+   "id": "xdr-8c0dfe7d-54e5-5356-8616-1709a3724040",
+   "statusInTemplate": "disabled",
+   "placeholderLeft": false,
+   "parses": true,
+   "error": "",
+   "missingColumns": [],
+   "timeGeneratedType": "datetime",
+   "windowWidened": true,
+   "rowsAsIs": 0,
+   "rowsIn30Days": 0
+  }
+ ]
+}

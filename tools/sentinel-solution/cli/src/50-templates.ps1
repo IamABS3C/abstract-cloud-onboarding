@@ -27,6 +27,7 @@ function Get-AbsTemplateStatus {
     $same = $want -and $p.PSObject.Properties['templateHash'] -and $p.templateHash -eq $want
     $state = if (-not $want) { 'installed' } elseif ($same) { 'installed' } else { 'update available' }
     $detail = "deployed $($p.timestamp)$how" + $(if ($state -eq 'update available') { ', a newer template is in the catalog' } elseif ($want) { ', same template as the catalog' } else { '' })
+    if (Test-AbsDetectionItem $Item) { $x = Get-AbsDetectionSummary $Item; $detail += "; $($x.Text)"; if ($x.Missing) { $state = 'partly installed' } }
     return [pscustomobject]@{ State = $state; Detail = $detail; Deployment = $d }
 }
 
@@ -167,6 +168,7 @@ function Install-AbsTemplateItem {
     try { $changes = Invoke-AbsTemplatePreview -ResourceGroup $s.resourceGroup -Name $Item.deployment -TemplateFile $file -Parameters $P }
     catch { Write-AbsFail "Azure refused the preview: $($_.Exception.Message)"; Add-AbsStep $Item.section $Item.id $Action 'failed' "what-if: $($_.Exception.Message)"; return $false }
     Show-AbsWhatIf $changes
+    $wereOn = @(if (Test-AbsDetectionItem $Item) { Show-AbsDetectionPlan $Item })
     if ($stack) { Show-AbsStackDiff -Stack $stack -Changes $changes }
     if ($script:S.WhatIf) { Add-AbsStep $Item.section $Item.id $Action 'preview' (($changes | Group-Object ChangeType | ForEach-Object { "$($_.Name) $($_.Count)" }) -join ', '); Write-AbsCheck 'Preview (--what-if): nothing changed.'; return $true }
     if (-not (Confirm-AbsChange "$Action $($Item.label) in $($s.resourceGroup)")) { Add-AbsStep $Item.section $Item.id $Action 'skipped' 'not confirmed'; return $false }
@@ -183,6 +185,8 @@ function Install-AbsTemplateItem {
         break
     }
     $secs = [int]((Get-Date) - $started).TotalSeconds
+    # Also after a failed run: it may have replaced some of the detections before it stopped.
+    $onAgain = if ($wereOn.Count) { Restore-AbsDetections $Item $wereOn } else { $true }
     if ($r.State -ne 'Succeeded') {
         Write-AbsFail "The deployment failed after $secs s: $($r.Error)"
         $hint = Get-AbsDeployFailureHint "$(Get-AbsRgPath)/providers/Microsoft.Resources/deployments/$($Item.deployment)"
@@ -196,6 +200,7 @@ function Install-AbsTemplateItem {
         if ($r.Outputs.ContainsKey($k) -and $r.Outputs[$k]) { Write-AbsOut ('    {0,-30} {1}' -f $k, $r.Outputs[$k]) }
     }
     $script:S.InMemory["outputs:$($Item.id)"] = $r.Outputs
+    if (-not $onAgain) { Add-AbsStep $Item.section $Item.id $Action 'failed' 'deployed, but a detection that was on is now off'; return $false }
     if ($stack) {
         Add-AbsCreated 'deployment-stack' "$(Get-AbsRgPath)/providers/Microsoft.Resources/deploymentStacks/$($stack.Name)" $stack.Name
         if ($script:S.InMemory.ContainsKey("kept-pending:$($stack.Name)")) { Set-AbsKept $stack.Name $script:S.InMemory["kept-pending:$($stack.Name)"] }
@@ -256,6 +261,7 @@ function Remove-AbsTemplateItem {
     [CmdletBinding()]
     param([object]$Item)
     Connect-AbsAzure | Out-Null
+    if (Test-AbsDetectionItem $Item) { return (Remove-AbsDetections $Item) }
     $st = Get-AbsTemplateStatus $Item
     # Get-AbsOutputResource returns its list as one object; unroll it, or a deployment with two or more resources becomes a
     # single nested entry that a [string] parameter refuses (round 6, evidence 558).

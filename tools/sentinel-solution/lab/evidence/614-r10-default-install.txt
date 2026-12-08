@@ -1,0 +1,27 @@
+Round 10: the default install with this branch's installer, in the new group abs-r10-def-12080330 (eastus), 2026-12-08, Azure CLI engine.
+  deploy --items resource-group,workspace,sentinel,solution --workspace abs-r10-ws --create-workspace --non-interactive --yes
+Template azuredeploy.json sha256 a45d50832513be1c74086d37e42212a7c710e19dffc118e955bdb9745194b281, the same bytes as main 6d6ee008.
+createUiDefinition.json sha256 237cc9512543d26bbff4d798377621d16b3089aeae73ef1fa26e4cf8280e8475, the same bytes as main 6d6ee008.
+
+Read back from the two deployment stacks:
+  abstract-sentinel-data            succeeded, 4 resources, 0 failed
+  abstract-sentinel-content-stack   succeeded, 64 resources, 0 failed; the what-if said Create 64, and all 64 are there
+  All 68 managed. None names Defender or a detection. No abstract-defender-* or abstract-piece-defender-detections deployment.
+  The six Abstract analytics rules are there, all off.
+
+The same run in group abs-r10-def-12080323 stopped after the data stack: "The property 'Count' cannot be found on this object".
+A defect of this branch in Install-AbsTemplateItem, which every item passes through. Fixed, and held by Round10.Tests.ps1
+("an ordinary item deploys and reads nothing from Defender").
+
+The Defender detections piece in the same group. It was never deployed:
+  az deployment group validate                                     Succeeded, 4 nested deployments
+  az deployment group what-if, all four together                   Succeeded, lists no detection
+  az deployment group what-if, one detection at a time             Succeeded, lists that detection, status disabled
+  abstract-sentinel content status --items defender-detections     not installed, no deployment record
+  abstract-sentinel content install --items ... --what-if          lists the four, says Defender could not be read, changes nothing
+  abstract-sentinel remove --items defender-detections --yes       removes nothing, exits with the permission it needs and the names
+
+What the lab tenant has, read 2026-12-08 (read-only):
+  Microsoft Graph subscribedSkus: no plan with Defender XDR; the one Microsoft 365 SKU is SPE_E3 with 0 units
+  GET /v1.0/security/rules/detectionRules: 403, the Azure CLI token lacks CustomDetection.Read.All and .ReadWrite.All
+  So no detection was created, read, turned on or deleted. The feature is not proven.

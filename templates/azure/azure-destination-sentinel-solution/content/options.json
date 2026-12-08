@@ -653,6 +653,13 @@
    "aliases": []
   },
   {
+   "id": "defender-detections",
+   "section": "content",
+   "kind": "template",
+   "label": "Defender XDR custom detections (PREVIEW)",
+   "aliases": []
+  },
+  {
    "id": "keyvault",
    "section": "playbooks",
    "kind": "rest",

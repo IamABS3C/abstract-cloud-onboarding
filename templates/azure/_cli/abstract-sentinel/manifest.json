@@ -20,7 +20,7 @@
  "files": [
   {
    "path": "AbstractSentinel.psm1",
-   "sha256": "533a40560f6e256d26afd0652e12c6d8beb21381d3a0caf524861371435747b3"
+   "sha256": "aee9637c56ed1f8a6d64475d2d4c7da8e189047194474dff169f7f2591691a7f"
   },
   {
    "path": "AbstractSentinel.psd1",
@@ -76,7 +76,7 @@
     "published": "2026-10-14",
     "for": "defender",
     "usedBy": "Show-AbsDefenderIncidents",
-    "why": "Signs in to Microsoft Graph for Diagnose --defender. Installed when Diagnose --defender needs it."
+    "why": "Signs in to Microsoft Graph for Diagnose --defender and for the custom detections (PREVIEW). Installed when one of them needs it."
    },
    {
     "name": "Microsoft.Graph.Security",
@@ -6489,6 +6489,58 @@
      "default": "",
      "required": false,
      "description": ""
+    }
+   ]
+  },
+  {
+   "id": "defender-detections",
+   "section": "content",
+   "kind": "template",
+   "group": "preview",
+   "label": "Defender XDR custom detections (PREVIEW)",
+   "what": "PREVIEW: this has not been tested in a live Defender tenant, and the Microsoft extension it uses is in preview. It creates four Microsoft Defender XDR custom detections, all turned off, from the same queries as the analytics rules High or Critical event, Repeated auth failures followed by success, Finding, and Ingestion errors. Data stopped arriving and New source seen stay analytics rules, because they need more history than an hourly detection can read. Turn on one form of a rule, never both: with the analytics rule and its detection on, you get duplicate alerts. What differs from the analytics rules: a run raises at most 150 alerts; a finding's alert is always Medium instead of taking the finding's own severity; Defender groups the alerts into incidents itself; and the solution's automation rules (label, ASTRO Verdict, Tune at source) do not start on these alerts. The detections belong to the tenant, not to the resource group: deleting the group leaves them. Deploying this again sets all four back to off and replaces edits made in Defender.",
+   "needs": "Microsoft 365 E5, or another licence that includes Microsoft Defender XDR. The Microsoft Sentinel workspace connected to the Microsoft Defender portal as the primary workspace. To deploy: Contributor on the resource group, Microsoft Sentinel Contributor on the workspace, and Security Administrator in Microsoft Entra ID, or Detection tuning (Manage) in Defender. An administrator may also have to consent to the Microsoft Graph permission CustomDetection.ReadWrite.All for the tool you deploy with. Status and remove in the installer need that permission too.",
+   "template": "_pieces/azure-destination-sentinel-solution/defender-detections/azuredeploy.json",
+   "sha256": "d96065afecbf46464ce7e1221feffe3c32e53b9256fff7bf773e6a292674d2f4",
+   "deployment": "abstract-piece-defender-detections",
+   "inputs": [
+    "parserNativeVendors"
+   ],
+   "own": [],
+   "aliases": [],
+   "params": [
+    {
+     "name": "parserNativeVendors",
+     "type": "array",
+     "default": [],
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "enabledNativeVendors",
+     "type": "array",
+     "default": [],
+     "required": false,
+     "description": ""
+    }
+   ],
+   "preview": true,
+   "detections": [
+    {
+     "id": "xdr-c0543ccb-b53d-5e56-917f-9210def2c413",
+     "name": "Abstract Security - High or Critical event (custom detection)"
+    },
+    {
+     "id": "xdr-7918c399-841e-5466-ade1-8dc5ac08a6c5",
+     "name": "Abstract Security - Repeated auth failures followed by success (custom detection)"
+    },
+    {
+     "id": "xdr-39247486-937c-5d06-bb48-49211a154781",
+     "name": "Abstract Security - Finding (custom detection)"
+    },
+    {
+     "id": "xdr-8c0dfe7d-54e5-5356-8616-1709a3724040",
+     "name": "Abstract Security - Ingestion errors (custom detection)"
     }
    ]
   },
