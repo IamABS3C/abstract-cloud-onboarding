@@ -167,13 +167,32 @@ function Invoke-AbsAssessment {
     Add-AbsStep 'discovery' 'assessment' 'run' $(if ($failed) { 'warning' } else { 'ok' }) ("{0} queries, {1} with rows, {2} failed, from {3}" -f $qs.Count, @($rows | Where-Object rows -GT 0).Count, $failed, $src)
     return $true
 }
-function Get-AbsCompareScript {
-    # compare.py lives in the repository (tools/sentinel-discovery), beside the templates a checkout reads.
-    $base = $script:S.ManifestSource
-    if (Test-AbsIsUrl $base) { return $null }
-    $c = Join-Path $base '../../tools/sentinel-discovery/compare.py'
-    if (Test-Path -LiteralPath $c) { return (Resolve-Path -LiteralPath $c).Path }
-    return $null
+function Get-AbsPython {
+    # A Python 3 of at least the version the report needs, or '' (python3 first; python on Windows).
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([string]$Minimum = '3.9')
+    $want = [version]$Minimum
+    foreach ($n in 'python3', 'python') {
+        if (-not (Test-AbsCommand $n)) { continue }
+        $v = & $n -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>$null
+        if ($LASTEXITCODE -eq 0 -and $v -and [version]([string]$v).Trim() -ge $want) { return (Get-Command $n).Source }
+    }
+    return ''
+}
+function Get-AbsCompareFolder {
+    # The report's files, from the manifest, each checked against its sha256 like every other file the tool reads, copied
+    # under their own names into one folder (compare.py imports its neighbours by name). Never a file of a checkout.
+    [CmdletBinding()]
+    [OutputType([string])]
+    param()
+    $c = if ($script:S.Manifest.PSObject.Properties['compare']) { $script:S.Manifest.compare } else { $null }
+    if (-not $c) { throw 'This manifest has no comparison report (it came with abstract-sentinel 1.2.0). Update the tool: abstract-sentinel update' }
+    $dir = Join-Path (Get-AbsCacheDir) ("compare-" + $script:S.Manifest.version + '-' + [guid]::NewGuid().ToString('n').Substring(0, 8))
+    New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    $files = @(@($c.files) + @($script:S.Manifest.assessment.file) | Select-Object -Unique)
+    foreach ($n in $files) { Copy-Item -LiteralPath (Get-AbsToolFile $n) -Destination (Join-Path $dir $n) -Force }
+    return $dir
 }
 function Invoke-AbsCompare {
     [CmdletBinding()]
@@ -181,26 +200,32 @@ function Invoke-AbsCompare {
     Connect-AbsAzure | Out-Null
     $w = Get-AbsWorkspace
     if (-not $w) { Write-AbsFail "Workspace $($script:S.Settings.workspace.name) is not in $($script:S.Settings.resourceGroup)."; Add-AbsStep 'discovery' 'compare' 'run' 'failed' 'no workspace'; return $false }
-    $py = @('python3', 'python') | Where-Object { Test-AbsCommand $_ } | Select-Object -First 1
-    $script = Get-AbsCompareScript
-    if (-not $py -or -not $script) {
-        Write-AbsCheck 'The comparison report needs Python 3 and a copy of this repository: run abstract-sentinel from a checkout (--base <checkout>/templates/azure). The assessment item runs the same queries without them.'
-        Add-AbsStep 'discovery' 'compare' 'run' 'skipped' $(if (-not $py) { 'no Python 3' } else { 'not run from a repository checkout' })
+    if (-not (Test-AbsCommand az)) { Write-AbsFail 'The comparison report reads Azure through the Azure CLI. Install it (https://aka.ms/azure-cli) and sign in with az login.'; Add-AbsStep 'discovery' 'compare' 'run' 'failed' 'no Azure CLI'; return $false }
+    $min = if ($script:S.Manifest.PSObject.Properties['compare']) { [string]$script:S.Manifest.compare.python } else { '3.9' }
+    $py = Get-AbsPython -Minimum $min
+    if (-not $py) {
+        Write-AbsCheck "The comparison report needs Python $min or later, and none was found (python3 or python). Azure Cloud Shell has it. Elsewhere: macOS, xcode-select --install or https://www.python.org/downloads/; Debian or Ubuntu, sudo apt install python3; Windows, winget install Python.Python.3.12. Then run this again."
+        Write-AbsInfo 'The assessment queries run now without it, and their results are saved.'
+        [void](Invoke-AbsAssessment)
+        Add-AbsStep 'discovery' 'compare' 'run' 'skipped' "no Python $min or later; the assessment query results were saved"
         return $false
     }
-    if (-not (Test-AbsCommand az)) { Write-AbsFail 'The comparison report reads Azure through the Azure CLI (az login).'; Add-AbsStep 'discovery' 'compare' 'run' 'failed' 'no Azure CLI'; return $false }
+    foreach ($x in 'log-analytics', 'resource-graph') {
+        if ((Invoke-AbsAzCli @('extension', 'show', '--name', $x, '--query', 'version', '-o', 'tsv')).ExitCode -ne 0) { Write-AbsCheck "The Azure CLI extension $x is not installed; the queries that need it are recorded as errors in the report. Add it: az extension add --name $x" }
+    }
+    $dir = Get-AbsCompareFolder
     $out = Join-Path (Get-AbsDiscoveryFolder) ('compare-' + (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ'))
-    $d = $script:S.InMemory['assessment-defaults']
     Write-AbsHeading 'Assessment and comparison report'
-    Write-AbsInfo "Runs $script over $($w.name) for $($script:S.Settings.discovery.days) days. It reads and changes nothing. Output: $out"
+    Write-AbsInfo "Reads $($w.name) for $($script:S.Settings.discovery.days) days with Python ($py). It changes nothing. Output: $out"
     $started = Get-Date
-    & $py $script --workspace-resource $w.id --days ([int]$script:S.Settings.discovery.days) --out-dir $out 2>&1 | ForEach-Object { Write-AbsLog "compare: $_" }
-    $code = $LASTEXITCODE
+    try {
+        & $py -I -B (Join-Path $dir 'compare.py') --workspace-resource $w.id --days ([int]$script:S.Settings.discovery.days) --out-dir $out 2>&1 | ForEach-Object { Write-AbsLog "compare: $_" }
+        $code = $LASTEXITCODE
+    } finally { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
     $html = Join-Path $out 'assessment.html'; $json = Join-Path $out 'assessment.json'
     $ok = $code -eq 0 -and (Test-Path -LiteralPath $html) -and (Test-Path -LiteralPath $json)
     Add-AbsStep 'discovery' 'compare' 'run' $(if ($ok) { 'ok' } else { 'failed' }) "exit $code, $([int]((Get-Date) - $started).TotalSeconds) s, $out"
     if ($ok) { Write-AbsOk "Wrote $html and $json" } else { Write-AbsFail "The comparison stopped (exit $code). See the log." }
-    $null = $d
     return [bool]$ok
 }
 function Export-AbsDiscovery {

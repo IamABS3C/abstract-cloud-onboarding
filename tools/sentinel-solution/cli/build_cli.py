@@ -366,11 +366,13 @@ def items() -> list[dict]:
          "what": "Runs the assessment queries against the workspace and writes each result as CSV and JSON.",
          "needs": "Log Analytics Reader on the workspace.", "aliases": ["discovery"]},
         {"id": "compare", "section": "discovery", "kind": "action", "label": "Assessment and comparison report (HTML and JSON)",
-         "what": "Runs the comparison tool of the Discovery kit (tools/sentinel-discovery/compare.py) over the workspace: the same "
-                 "queries as the four workbooks, with the rules, hunting queries and automation rules, written as assessment.json "
-                 "and assessment.html. Every number is labelled Measured or Modelled.",
-         "needs": "Python 3 and a copy of this repository (the comparison tool is not part of the published installer), and the "
-                  "Azure CLI signed in with Microsoft Sentinel Reader, Log Analytics Reader and Reader.", "aliases": []},
+         "what": "Runs the assessment and comparison report over the workspace: the same queries as the four workbooks, with the "
+                 "analytics rules, hunting queries and automation rules, written as assessment.json and assessment.html in a "
+                 "compare-<time> folder beside the other Discovery results. Every number is labelled Measured or Modelled. It "
+                 "reads and changes nothing.",
+         "needs": "Python 3.9 or later (standard library only; Azure Cloud Shell has it), and the Azure CLI signed in with "
+                  "Microsoft Sentinel Reader, Log Analytics Reader and Reader, with its log-analytics and resource-graph "
+                  "extensions. Without Python the assessment queries still run and are saved.", "aliases": []},
         {"id": "export", "section": "discovery", "kind": "action", "label": "Export the Discovery results",
          "what": "Packs the inventory and assessment results into one zip file to send to Abstract.", "needs": "Nothing in Azure.",
          "aliases": []},
@@ -419,6 +421,35 @@ ASSESSMENT_CANDIDATES = [
     (REPO / "tools" / "sentinel-discovery" / "queries.kql", "assessment.kql"),
 ]
 INVENTORY = REPO / "tools" / "sentinel-discovery" / "Get-SentinelInventory.ps1"
+# The assessment and comparison report (since 1.2.0): compare.py and what it reads, installed flat beside the module and run
+# from there. The Python files ship as they are in the source tree; the two data files ship trimmed to what the report
+# uses: the Microsoft facts alone (the facts file also holds internal sources), and of the integration list snapshot only
+# the names the recognition table points at, which gives the same report.
+DISCOVERY = REPO / "tools" / "sentinel-discovery"
+COMPARE_PY = {"compare.py": DISCOVERY / "compare.py", "suite_gate.py": HERE.parent / "content" / "workbooks" / "suite_gate.py",
+              "source_coverage.py": DISCOVERY / "source_coverage.py"}
+COMPARE_FILES = ["compare.py", "suite_gate.py", "source_coverage.py", "source-coverage.json", "microsoft-facts.json",
+                 "abstract-logo-black.svg", "abstract-logo-white.svg"]
+COMPARE_PYTHON = "3.9"   # dict | dict in compare.py
+
+
+def compare_files() -> dict[str, str]:
+    out = {n: p.read_text() for n, p in COMPARE_PY.items()}
+    cov = json.loads((DISCOVERY / "source-coverage.json").read_text())
+    idx = cov["abstract_index"]
+    used = sorted({r["abstract"] for r in cov["sources"] if r.get("abstract") and r["abstract"] in idx["names"]})
+    out["source-coverage.json"] = json.dumps({
+        "about": "Source coverage recognition table: how each source on generic ingestion (CEF, Syslog, custom tables) is "
+                 "recognised, which Content hub solution and parser read it, and whether Abstract lists an integration for it.",
+        "abstract_index": {"retrieved": idx["retrieved"], "generic_collectors": [n for n in idx["generic_collectors"] if n in used],
+                           "names": used},
+        "sources": cov["sources"]}, indent=1) + "\n"
+    facts = json.loads((HERE.parent / "content" / "workbooks" / "facts" / "assessment-facts.json").read_text())
+    out["microsoft-facts.json"] = json.dumps({"microsoft_facts": facts["microsoft_facts"]}, indent=1, ensure_ascii=False) + "\n"
+    for logo in ("abstract-logo-black.svg", "abstract-logo-white.svg"):
+        out[logo] = (HERE.parent / "brand" / "assets" / logo).read_text()
+    assert sorted(out) == sorted(COMPARE_FILES)
+    return out
 
 
 def assessment_source() -> tuple[Path, str]:
@@ -540,8 +571,10 @@ def build() -> dict[Path, str]:
     files = {OUT / "AbstractSentinel.psm1": module_text(), OUT / "AbstractSentinel.psd1": manifest_psd1(),
              OUT / "install.ps1": install_text("install.ps1"), OUT / "install.sh": install_text("install.sh"),
              OUT / assessment_source()[1]: assessment_source()[0].read_text(), OUT / "Get-SentinelInventory.ps1": INVENTORY.read_text()}
+    files.update({OUT / n: t for n, t in compare_files().items()})
     tool_files = []
-    for p in ("AbstractSentinel.psm1", "AbstractSentinel.psd1", assessment_source()[1], "Get-SentinelInventory.ps1", "install.ps1", "install.sh"):
+    for p in ("AbstractSentinel.psm1", "AbstractSentinel.psd1", assessment_source()[1], "Get-SentinelInventory.ps1", "install.ps1", "install.sh",
+              *COMPARE_FILES):
         tool_files.append({"path": p, "sha256": hashlib.sha256(files[OUT / p].encode()).hexdigest()})
     manifest = {
         "description": GENERATED, "name": "abstract-sentinel", "version": VERSION, "solutionVersion": bf.PACKAGE_VERSION,
@@ -550,6 +583,7 @@ def build() -> dict[Path, str]:
         "files": tool_files, "pins": PINS, "providers": bf.RESOURCE_PROVIDERS, "form": form(), "items": items(),
         "apiVersions": API_VERSIONS, "deleteOrder": DELETE_ORDER, "automationRules": automation_rules(),
         "assessment": {"file": assessment_source()[1], "source": assessment_source()[0].relative_to(REPO).as_posix()},
+        "compare": {"script": "compare.py", "files": COMPARE_FILES, "python": COMPARE_PYTHON},
     }
     files[OUT / "manifest.json"] = json.dumps(manifest, indent=1, ensure_ascii=False) + "\n"
     # The checksum of the manifest, for the release asset (published apart from the manifest by cli/release_cli.py).

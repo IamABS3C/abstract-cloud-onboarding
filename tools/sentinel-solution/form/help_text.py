@@ -716,8 +716,9 @@ HELP: dict[str, dict[str, str]] = {
     },
     "deployApiConnector": {
         "does": "Installs the Abstract Security (API connector) data connector page and its content templates.",
-        "creates": "It creates four Abstract*_CL tables, a Data Collection Rule and an endpoint. No poller runs until you "
-                   "open the connector and select Connect with an Abstract API key.",
+        "creates": "It creates the four tables AbstractInsights_CL, AbstractRules_CL, AbstractVolume_CL and AbstractMttx_CL. "
+                   "No poller runs until you open the connector and select Connect with an Abstract API key; Connect makes its "
+                   "own Data Collection Rule and endpoint for the poller.",
         "recommend": "Keep it on, so the connector is ready when you want Abstract insights and rule data in Sentinel.",
         "watch": "Once connected, Microsoft polls Abstract on a schedule and bills the four tables as Analytics data.",
     },

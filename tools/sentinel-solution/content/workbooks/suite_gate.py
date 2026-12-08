@@ -13,8 +13,12 @@ import argparse, json, re, subprocess, sys, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REPO = HERE.parents[3]
-CAT = json.loads((REPO / "tools" / "sentinel-discovery" / "assessment-catalog.json").read_text())
+# Installed with abstract-sentinel, the catalog sits beside this file as assessment.json; in the source tree it is built
+# into the Discovery kit's folder.
+CAT_FILE = HERE / "assessment.json"
+if not CAT_FILE.is_file():
+    CAT_FILE = HERE.parents[3] / "tools" / "sentinel-discovery" / "assessment-catalog.json"
+CAT = json.loads(CAT_FILE.read_text())
 
 
 def fill(q, days, ws_rid, sub):

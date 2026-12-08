@@ -263,7 +263,7 @@ param abstractApiKey string = ''
 @maxLength(24)
 param keyVaultName string = ''
 
-@description('Mixes text into the generated vault name (keyVaultMode Create with keyVaultName empty), so a redeploy gets a new name. Leave it empty, the default, to keep the name earlier runs generated, because the playbooks and destinations point at that vault. Purge protection keeps a deleted vault\'s name for 7 days. A rerun in the same resource group re-created a deleted vault under its old name in the lab. Set it, for example to 2, when Azure refuses the generated name with VaultAlreadyExists. Deleted vaults are listed under Key vaults > Manage deleted vaults.')
+@description('Mixes text into the generated vault name (keyVaultMode Create with keyVaultName empty), so a redeploy gets a new name. Leave it empty, the default, to keep the name earlier runs generated, because the playbooks and destinations point at that vault. Purge protection keeps a deleted vault\'s name for 7 days. A rerun in the same resource group can re-create a deleted vault under its old name. Set it, for example to 2, when Azure refuses the generated name with VaultAlreadyExists. Deleted vaults are listed under Key vaults > Manage deleted vaults.')
 @maxLength(24)
 param keyVaultNameSuffix string = ''
 

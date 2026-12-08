@@ -120,11 +120,11 @@ prerequisites:
   Firewall and Veeam App for the Syslog appliances, Microsoft''s Essentials solutions and Threat Intelligence (NEW)
   (content/content-hub-solutions.json, generated from the form''s VENDOR_SOLUTIONS and HUB_EXTRAS, each chosen from the
   vendor content inventory''s rule verdicts). The CEF sources, Cisco ASA/FortiGate/F5 ASM and Syslog appliances sets
-  installed in the lab with no data connector switched on (lab evidence 211). Only ids that are recorded install; skipped,
+  were installed in a test workspace with no data connector switched on. Only ids that are recorded install; skipped,
   never guessed, and listed in contentHubSkippedLanes: aws-vpcflow (AWS VPC Flow Logs is not in the Content hub catalog;
   its other solutions install), and asim-alert, asim-dhcp and asim-user-management, which have no vendor solution. A pure ARM resource cannot do the
   install: the catalog names a package by its contentId plus a hash of its version, so a template would have to pin a
-  version (lab evidence 204).'
+  version.'
 - 'One Abstract API key serves the destinations (createAbstractDestination), the playbooks and later automation: the
   secret keyVaultMode stores, output as abstractApiKeySecretUri for other automations to reuse.
   scripts/connect-abstract.sh creates or updates the main rule''s destination only; createAbstractDestination, or
@@ -779,7 +779,7 @@ parameters:
   description: 'Mixes text into the generated vault name (keyVaultMode Create with keyVaultName empty), so a redeploy
     gets a new name. Leave it empty, the default, to keep the name earlier runs generated, because the playbooks and
     destinations point at that vault. Purge protection keeps a deleted vault''s name for 7 days. A rerun in the same
-    resource group re-created a deleted vault under its old name in the lab. Set it, for example to 2, when Azure
+    resource group can re-create a deleted vault under its old name. Set it, for example to 2, when Azure
     refuses the generated name with VaultAlreadyExists. Deleted vaults are listed under Key vaults > Manage deleted
     vaults.'
   default: ''

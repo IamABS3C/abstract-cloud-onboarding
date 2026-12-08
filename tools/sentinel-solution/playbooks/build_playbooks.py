@@ -456,8 +456,10 @@ def verdict_actions():
     c = "int(coalesce(body('Get_verdict')?['confidence'], 0))"
     verdict_comment = ("<h3>Abstract Security - ASTRO Verdict</h3><p><b>Verdict:</b> @{body('Get_verdict')?['verdict']} &nbsp; "
                        "<b>Confidence:</b> @{body('Get_verdict')?['confidence']}% (threshold @{parameters('verdictConfidenceThreshold')}%)</p>"
-                       "<p>@{coalesce(body('Get_verdict')?['summary'], '')}</p><p><b>Recommended actions:</b></p>"
-                       "<pre>@{string(coalesce(body('Get_verdict')?['recommended_actions'], json('[]')))}</pre>"
+                       "<p>@{coalesce(body('Get_verdict')?['summary'], '')}</p>"
+                       # No recommended actions: the line is left out rather than printed as [].
+                       "@{if(empty(coalesce(body('Get_verdict')?['recommended_actions'], json('[]'))), '', "
+                       "concat('<p><b>Recommended actions:</b></p><pre>', string(body('Get_verdict')?['recommended_actions']), '</pre>'))}"
                        "<p><i>Events analyzed: @{coalesce(body('Get_verdict')?['total_events_analyzed'], 0)} · IOCs enriched: "
                        "@{coalesce(body('Get_verdict')?['iocs_enriched'], 0)} · Abstract insight @{outputs('Get_Abstract_insight_id')}</i></p>")
     act = {

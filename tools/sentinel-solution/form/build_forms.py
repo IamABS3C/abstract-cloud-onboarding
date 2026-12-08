@@ -1807,7 +1807,7 @@ def contents_step() -> dict:
             [f"{pb['name']}. {pb['what']} Trigger: {pb['trigger']} Permissions: {'; '.join(pb['permissions'])}."
              for pb in cat["playbooks"]])
     section("listAutomation", f"Automation rules ({len(cat['automationRules'])}), installed turned off",
-            [f"{a['name']}: {a['does']}, on {a['trigger'].lower()}." + (f" Needs {a['needs']}." if a["needs"] else "")
+            [f"{a['name']}: {a['does']}, on {a['trigger'][:1].lower() + a['trigger'][1:]}." + (f" Needs {a['needs']}." if a["needs"] else "")
              for a in cat["automationRules"]])
     section("listParser", "Parser and connector page",
             [f"{x['name']}. {x['what']}" for x in cat["parser"] + cat["dataConnectors"]])
