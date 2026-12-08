@@ -27,6 +27,7 @@ Run: python3 suite.py [--check]
 """
 from __future__ import annotations
 
+import copy
 import json
 import sys
 import uuid
@@ -1031,13 +1032,14 @@ ROLES = ["Data pipeline", "Detections", "SIEM storage", "SOC automation"]
 
 def built():
     """Each workbook's JSON, branded. No workbook carries a list of Abstract claims (Matt Herbert, 2026-12-05): the facts file
-    keeps their sources, and the Abstract value story is a later, data-driven Source coverage view."""
+    keeps their sources, and the Abstract value story is a later, data-driven Source coverage view. Each call returns its own
+    copies: the logo goes into the copy, never into ALL, so a second call in the same process does not add a second logo."""
     sys.path.insert(0, str(REPO / "tools" / "sentinel-solution" / "brand"))
     import apply_brand
     brand = json.loads((REPO / "tools" / "sentinel-solution" / "brand" / "brand.json").read_text())
     logo = apply_brand.light_logo_img(brand, apply_brand.hosted_logo_url(brand, "azure-destination-sentinel-solution", brand["hosting"]["formLogoFile"]))
     out = {}
-    for k, d in ALL.items():
+    for k, d in copy.deepcopy(ALL).items():
         first = d["items"][0]
         first["content"]["json"] = logo + "\n\n" + first["content"]["json"]
         out[k] = d
