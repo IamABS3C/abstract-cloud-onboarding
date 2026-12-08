@@ -1,9 +1,12 @@
-"""Round 7 (Round 6's measured finding): the API connector item must deploy its DCR and tables, not only store them.
+"""Round 7 (Round 6's measured finding): the API connector item must deploy its tables, not only store them.
 
 The api-connector piece carried Abstract-Api-DCR and the four tables only inside the contentTemplate's
 properties.mainTemplate, which ARM stores as data and never deploys. An item install left the connector page with no DCR
 and no tables. The nested deployment abstract-api-connector must also deploy them at its top level, the DCR after each
-table; the copies inside mainTemplate stay, so a Content hub install is unchanged."""
+table; the copies inside mainTemplate stay, so a Content hub install is unchanged.
+
+Round 9 took the top-level DCR and its endpoint out again: the portal's Connect makes its own and never used them
+(lab/r7/api-connector-connect-followup.md). test_api_connector_trim_r9.py holds that; this file keeps the tables."""
 from __future__ import annotations
 
 import json
@@ -15,9 +18,6 @@ REPO = Path(__file__).resolve().parents[2]
 PIECE = REPO / "templates/azure/_pieces/azure-destination-sentinel-solution/api-connector/azuredeploy.json"
 SOLUTION = REPO / "templates/azure/azure-destination-sentinel-solution/azuredeploy.json"
 PULL = REPO / "tools/sentinel-ccf/pull/mainTemplate.json"
-# Matt's decision (round 7): one rule per workspace, so two workspaces in one resource group keep their own. DCR names
-# are at most 64 characters: the prefix is 17, so the workspace name is cut at 47.
-DCR = "[concat('Abstract-Api-DCR-', take(parameters('workspace'), 47))]"
 TABLES = ["AbstractInsights_CL", "AbstractRules_CL", "AbstractVolume_CL", "AbstractMttx_CL"]
 
 
@@ -40,25 +40,17 @@ def top(tpl, rtype):
 
 
 @pytest.mark.parametrize("path", [PIECE, SOLUTION, PULL], ids=["piece", "solution", "pull-package"])
-def test_dcr_and_tables_deploy_at_the_top_level(path):
+def test_tables_deploy_at_the_top_level(path):
     doc = json.loads(path.read_text())
     tpl = doc if path == PULL else nested(doc)
     tables = top(tpl, "Microsoft.OperationalInsights/workspaces/tables")
     names = sorted(t["name"] for t in tables)
     assert names == sorted(f"[concat(parameters('workspace'), '/{t}')]" for t in TABLES), names
-    dcrs = top(tpl, "Microsoft.Insights/dataCollectionRules")
-    assert [d["name"] for d in dcrs] == [DCR]
-    deps = dcrs[0].get("dependsOn", [])
-    for t in TABLES:
-        assert any(t in d for d in deps), f"the DCR does not wait for {t}: {deps}"
-    # Measured (evidence 603): the DCR is refused with InvalidEndpoint unless the workspace-named DCE exists, and
-    # nothing else creates it, so the deployment makes it and the DCR waits for it.
-    dces = top(tpl, "Microsoft.Insights/dataCollectionEndpoints")
-    assert [d["name"] for d in dces] == ["[parameters('workspace')]"]
-    assert dcrs[0]["properties"]["dataCollectionEndpointId"] == "[variables('dataCollectionEndpointId1')]"
-    assert any("dataCollectionEndpoints" in d for d in deps)
-    # Every output stream of the DCR's custom tables is a table this deployment makes.
-    outs = {f["outputStream"] for f in dcrs[0]["properties"]["dataFlows"] if f["outputStream"].startswith("Custom-")}
+    # Every output stream of the stored rule (the one Connect copies) is a table this deployment makes.
+    ct = [r for r in top(tpl, "Microsoft.OperationalInsights/workspaces/providers/contentTemplates")
+          if r["properties"].get("contentKind") == "DataConnector"]
+    dcr = next(r for r in ct[0]["properties"]["mainTemplate"]["resources"] if r["type"] == "Microsoft.Insights/dataCollectionRules")
+    outs = {f["outputStream"] for f in dcr["properties"]["dataFlows"] if f["outputStream"].startswith("Custom-")}
     assert outs == {f"Custom-{t}" for t in TABLES}
 
 

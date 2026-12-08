@@ -41,9 +41,6 @@ TITLE = "Abstract Security (API connector)"
 # Microsoft-Sentinel-<this name>-<first 12 characters of the workspace's customer id>: 32 characters more, of Azure's 64.
 # So this name is short and fixed, and Connect's rule is still one per workspace (test_ccf_connect.py).
 DCR_NAME = "Abstract-Api-DCR"
-# The rule the deployment itself makes. One per workspace: a fixed name let a second workspace in the same resource group
-# take the first one's rule over (lab evidence 603). DCR names are at most 64 characters, so the workspace is cut at 47.
-DEPLOYED_DCR_NAME = "[concat('Abstract-Api-DCR-', take(parameters('workspace'), 47))]"
 DEFAULT_BASE = "https://api.abstractsecurity.app"
 DEST = "abstractSentinelWorkspace"
 DCE_ID = "[variables('dataCollectionEndpointId1')]"
@@ -197,27 +194,21 @@ TABLES = [_table(n, c) for n, c in COLUMNS.items()]
 
 
 def deployable(package_resources=None):
-    """The DCR and the tables as top-level resources of the package (the mainTemplate copies are never deployed)."""
+    """The four tables as top-level resources of the package (the mainTemplate copies are never deployed): workbooks and
+    analytics rules query them before anyone connects.
+
+    No rule and no endpoint. Round 7 (952b9293) deployed Abstract-Api-DCR-<workspace> and an endpoint named after the
+    workspace here too. Measured 2026-12-07 (lab/r7/api-connector-connect-followup.md): the portal's Connect builds its own
+    rule from the one stored in the contentTemplate, Microsoft-Sentinel-Abstract-Api-DCR-<12 characters of the workspace's
+    customer id>, and its own endpoint, ASI-<customer id>, and all four pollers write through those. Nothing used ours, so
+    round 9 stopped deploying them (test_api_connector_trim_r9.py)."""
     tables = []
     for t in TABLES:
         x = copy.deepcopy(t)
         x["name"] = f"[concat(parameters('workspace'), '/{t['name']}')]"
         x.pop("kind", None)
         tables.append(x)
-    # The DCR names a data collection endpoint called after the workspace, the CCF convention ("Only one DCE is created
-    # per log analytics workspace DCR deployment. Every DCR deployed for a Microsoft Sentinel workspace uses the same
-    # DCE", learn.microsoft.com/azure/sentinel/create-codeless-connector). Nothing else creates it: measured 2026-12-06,
-    # the DCR is refused with InvalidEndpoint on a Sentinel workspace without it (lab evidence 603). So this package
-    # makes it, public, in the workspace's region; a workspace that already has one keeps it under the same name.
-    dce = {"type": "Microsoft.Insights/dataCollectionEndpoints", "apiVersion": "2022-06-01",
-           "name": "[parameters('workspace')]", "location": "[parameters('workspace-location')]",
-           "properties": {"networkAcls": {"publicNetworkAccess": "Enabled"}}}
-    dcr = copy.deepcopy(DCR)
-    dcr["name"] = DEPLOYED_DCR_NAME
-    dcr.pop("kind", None)
-    dcr["dependsOn"] = ([f"[resourceId('Microsoft.OperationalInsights/workspaces/tables', parameters('workspace'), '{t['name']}')]"
-                         for t in TABLES] + ["[resourceId('Microsoft.Insights/dataCollectionEndpoints', parameters('workspace'))]"])
-    return tables + [dce, dcr]
+    return tables
 
 # ------------------------------------------------------------------------------------------------------- pollers
 REQUESTS = {

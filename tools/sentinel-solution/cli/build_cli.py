@@ -126,13 +126,11 @@ OWN = {
     "playbook": [{"type": "Microsoft.SecurityInsights/metadata", "prefix": "Playbook-"}, {"type": "Microsoft.Logic/workflows"}, {"type": "Microsoft.Authorization/roleAssignments"},
                  {"type": "Microsoft.Web/connections"}],
     "api-connector": [{"type": "Microsoft.SecurityInsights/metadata", "prefix": "DataConnector-"},
-                      {"type": "Microsoft.SecurityInsights/dataConnectorDefinitions"}, {"type": "Microsoft.SecurityInsights/contentTemplates"},
-                      # The DCR the piece deploys (round 7 piece 952b9293); Connect writes another, Microsoft-Sentinel-Abstract-Api-DCR-*,
-                      # which belongs to the connection and is not in the piece's deployment. Not the workspace DCE, which every codeless connector on the
-                      # workspace shares, and not the four tables: a table goes only by the typed drop (Remove-AbsTables).
-                      # Named per workspace since round 7 (Abstract-Api-DCR-<first 47 characters of the workspace name>);
-                      # the prefix also matches a rule an earlier version made under the fixed name Abstract-Api-DCR.
-                      {"type": "Microsoft.Insights/dataCollectionRules", "prefix": "Abstract-Api-DCR"}],
+                      # No rule and no endpoint since round 9: the piece deploys neither, and the rule and endpoint the poller writes
+                      # through (Microsoft-Sentinel-Abstract-Api-DCR-*, ASI-*) belong to the portal's Connect, not to the piece's
+                      # deployment (lab/r7/api-connector-connect-followup.md). Not the four tables either: a table goes only by the typed
+                      # drop (Remove-AbsTables). A rule or endpoint an earlier version made is kept as shared.
+                      {"type": "Microsoft.SecurityInsights/dataConnectorDefinitions"}, {"type": "Microsoft.SecurityInsights/contentTemplates"}],
     "playbook-connector": [{"type": "Microsoft.SecurityInsights/metadata", "prefix": "LogicAppsCustomConnector-"},
                            {"type": "Microsoft.Web/customApis"}],
     "hub": [{"type": "Microsoft.Resources/deploymentScripts"}, {"type": "Microsoft.Authorization/roleAssignments"},
