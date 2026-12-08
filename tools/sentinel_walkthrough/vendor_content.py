@@ -84,7 +84,7 @@ def needs(rec: dict) -> str:
     if m:
         out.append(f"Also needs {m.group(1).strip()} in the workspace.")
     if not out:
-        out.append("Nothing more: it reads only columns Abstract writes." if rec["satisfies_our_data"] == "yes" else "See the rule's query.")
+        out.append("Nothing more." if rec["satisfies_our_data"] == "yes" else "See the rule's query.")
     return " ".join(out)
 
 

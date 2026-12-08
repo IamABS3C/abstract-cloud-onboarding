@@ -90,6 +90,7 @@
       if (same(v, e.default) || !e.form.length) return;
       var val = typeof v === "boolean" ? (v ? "On" : "Off") : Array.isArray(v) ? (v.map(function (x) { return D.labels[x] || x; }).join(", ") || "None") : String(D.labels[v] || v);
       var f = e.parameter === "keyVaultMode" ? e.form[e.form.length - 1] : e.form[0];
+      if (e.parameter === "excludeAsimFromAbstractTable") { f = "Data collection" + SEP + "Fallback table"; val = D.fallback; }
       rows.push([f, val]);
     });
     return rows;
@@ -110,7 +111,8 @@
     return out.join(" · ");
   }
   var titles = {};
-  D.steps.forEach(function (s) { titles[s.id] = s.title; });
+  var ownTitles = {};
+  D.steps.forEach(function (s) { titles[s.id] = s.title; ownTitles[s.id] = s.titles || {}; });
 
   // ---- apply the choices to the page
   function apply() {
@@ -128,7 +130,7 @@
         if (nx) {
           var to = i + 1 < ids.length ? ids[i + 1] : null;
           nx.setAttribute("href", to ? "#s-" + to : "#check");
-          nx.querySelector("span").textContent = to ? titles[to] : "Check it worked";
+          nx.querySelector("span").textContent = to ? (ownTitles[to][answers.method] || titles[to]) : "Check it worked";
         }
       }
       var r = document.querySelector('.rail li[data-step="' + id + '"] b');

@@ -155,8 +155,8 @@ def test_the_page_reads_correctly_with_no_choice_made():
         cond = json.loads(html.unescape(mt.group(2)))
         assert m.applies(cond, default) == (mt.group(3) is None), cond
     shown = [s["id"] for s in WT["steps"] if re.search(rf'<li class="fstep" id="s-{s["id"]}"(?![^>]* hidden)', PAGE)]
-    assert shown == page.flow_ids(WT, default) == ["before", "keyvault", "app", "template-deploy", "template-outputs", "content-hub", "abstract-settings",
-                                                   "abstract-destination", "abstract-route"]
+    assert shown == page.flow_ids(WT, default) == ["before", "app", "template-deploy", "template-outputs", "content-hub", "abstract-settings", "abstract-destination",
+                                                   "abstract-route", "use-rules", "use-workbooks", "api-connector", "use-playbooks"]
     assert PAGE.count("<details open") == 0, "every expander starts closed"
     assert "localStorage" in PAGE and re.search(r"try \{ return JSON\.parse\(localStorage", PAGE)
 
@@ -284,7 +284,9 @@ def test_headlines_name_their_section():
 
 
 def test_the_flow_uses_the_readers_words():
-    assert not re.search(r"\blanes?\b|catch-all|data plane", QUICK_TEXT, re.I)
+    # A file name is printed as it is, lanes/<vendor>.dataflow.json included: it is the name of the file in the zip.
+    words = page.visible_text(re.sub(r'<a class="dl"[^>]*>[^<]*</a>', " ", PAGE.split('id="chooser"', 1)[1].split('id="steps"', 1)[0] + STEP_HEADS))
+    assert not re.search(r"\blanes?\b|catch-all|data plane", words, re.I)
     assert "A family rule is a second Data Collection Rule" in TEXT
     assert "CEF sources selected (for example Check Point" in QUICK_TEXT
     assert "Check Point beside it" not in TEXT
@@ -611,14 +613,16 @@ REWORDED = {   # old fragment -> the new one: only the pointer changed
     "Analytics: the six Abstract rules, installed and Disabled.":
         "Analytics: the six Abstract rules, installed.",
     # round 4: running a playbook by hand also needs the role (Sentinel refused runPlaybook without it, lab evidence 241)
+    # 2026-12-08: the form now skips the playbook automation rules without the role, and can grant it.
     "Only when the playbook automation rules are installed. Grant it about ten minutes before the deployment.":
-        "When the playbook automation rules are installed, and to run a playbook on an incident by hand (without it Sentinel answers 'Missing required permissions for Microsoft Sentinel on the playbook resource'). Grant it about ten minutes before the deployment.",
+        "Microsoft Sentinel, so it can start a playbook from an automation rule or when you run one on an incident. The form can grant it (Playbooks tab). Without it, the form leaves out the two playbook automation rules and says so. From a command line or the installer, the deployment ends Failed: the one part that fails is abstract-sentinel-playbook-automation, and everything else, the playbooks included, is created. Grant the role and deploy again, or deploy again with deployPlaybookAutomationRules set to false. Without it, running a playbook by hand stops with 'Missing required permissions for Microsoft Sentinel on the playbook resource'. A new grant takes about ten minutes to apply.",
     "With all three on, a deployment (run twice on a new workspace, as the last part of this chapter describes) registers the app, installs the solutions and creates the destinations, one for each rule. The identity that registers the app must exist first.":
-        "With all three on, one deployment registers the app, installs the solutions and creates the destinations, one for each rule. The identity that registers the app must exist first.",
+        "With all three on, one deployment registers the app, installs the solutions and creates the destinations, one for each rule. Create the identity that registers the app before you deploy.",
     "Built from the choices at the top of the quick start. Replace each value in angle brackets.":
         "Built from your choices at the top of this page. Replace each value in angle brackets.",
+    # 2026-12-08: the Reference has its own section on updating, removing and uninstalling, with what each keeps.
     "A redeploy deletes no Azure resource. Remove a family rule or a playbook you no longer want by hand. What a rerun writes again is listed under Scenarios, in chapter 01.":
-        "A redeploy deletes no Azure resource. Remove a family rule or a playbook you no longer want by hand. What a rerun writes again is listed under Scenarios, in the Reference.",
+        "To update, remove an item or uninstall, see Update, change or remove in the Reference. It says what each one keeps.",
 }
 
 
@@ -729,6 +733,8 @@ def test_everything_the_chapters_and_quick_start_said_is_still_on_the_page():
     audit |= set(json.loads((REPO / "tools/templates/tests/fixtures/sentinel_playbook_text_guides_v2.json").read_text())["fragments"])
     # Round 7 (2026-12-05) rewrote the same tooltips and descriptions as plain sentences; the replaced fragments are listed.
     audit |= set(json.loads((REPO / "tools/templates/tests/fixtures/sentinel_playbook_text_round7_2026_12_05.json").read_text())["fragments"])
+    # 2026-12-08: the guides rewrite; the replaced fragments are listed.
+    audit |= set(json.loads((REPO / "tools/templates/tests/fixtures/sentinel_playbook_text_guides_complete_2026_12_08.json").read_text())["fragments"])
     for f in old:
         if f in REMOVED or f in PS_REMOVED or f.startswith(REMOVED_PREFIX) or f in audit or f in ROUND3_REWORDED or f in ROUND5_FOUR_WORKBOOKS or f in ROUND6_FALLBACK:
             continue

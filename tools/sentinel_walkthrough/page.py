@@ -26,6 +26,7 @@ from pathlib import Path
 
 from tools.sentinel_guides import arm
 from tools.templates import homes
+from tools.sentinel_walkthrough.reworded import REWORDED
 from tools.sentinel_playbook import settings_ref
 from tools.sentinel_walkthrough import blocks, kql_ref, model as m, page_text as T, vendor_content as vc
 
@@ -78,7 +79,7 @@ PAGE_HIDDEN_STEPS: set[str] = set()
 _SWAPS = [
     (r"appears a few minutes after Microsoft Sentinel is switched on\. On a brand-new workspace, if the deployment", "appears shortly after Microsoft Sentinel is switched on. If the deployment"),
     (r"This role lets the Abstract app send events through this rule and nothing else; it cannot read data or change the rule\.",
-     "Monitoring Metrics Publisher on this rule is the only role the app needs. Its only data actions are Metrics/Write and Telemetry/Write; it has no action to read log data or change the rule."),
+     "The app needs one role, Monitoring Metrics Publisher, on this rule. It lets the app send data (Metrics/Write and Telemetry/Write). It has no action to read log data or change the rule."),
     (r"wait five minutes and deploy again with the same values", "wait, then deploy again with the same values"),
     (r"It installs switched off and needs the rules from 12\.2\.", "It installs switched off and needs the analytics rules."),
     (r"\s*Install it first if you install any of 12\.2 to 12\.4\.", ""),
@@ -101,7 +102,7 @@ _SWAPS = [
     (r"\(built by the page for your answers\)", "(from this step's downloads)"),
     (r"the page lists for your (answers|vendors)", r"listed below for your \1"),
     (r"the page builds it from your answers \(only values that differ from the template's defaults\)",
-     "it holds your choices, and only the values that differ from the template's defaults"),
+     "it holds the values that differ from the template's defaults"),
     (r"\(the address is under More detail\)", "below"),
     (r"the page shows for abstract-dcr", "of the rule file you deployed"), (r"for your answers\b", "for your choices"),
     (r"See detail\.", ""), (r"See ingestion_modes\.", ""), (r"; the page sets it from the rules you turn on", ""),
@@ -121,8 +122,14 @@ def clean(text: str) -> str:
 def chips(marked: str) -> str:
     """Click paths drawn as the kit's .where chips, never typed with a separator character."""
     def one(mt):
+        pad = mt.group(0)[:len(mt.group(0)) - len(mt.group(0).lstrip())]   # the space before the path stays
+        trail = mt.group(0)[len(mt.group(0).rstrip()):]
         lead, segs = m.split_path(mt.group(0))
-        return lead + '<span class="where inl">' + '<span class="sep" aria-hidden="true"></span>'.join(f"<span>{x}</span>" for x in segs if x) + "</span>"
+        lead = pad + lead
+        head, segs, tail = m.trim_path(segs)
+        if len(segs) < 2 and not head:
+            return lead + segs[0] + tail + trail
+        return lead + head + '<span class="where inl">' + '<span class="sep" aria-hidden="true"></span>'.join(f"<span>{x}</span>" for x in segs if x) + "</span>" + tail + trail
     return m.PATH_RX.sub(one, marked).replace(m._SEP, ", ")
 
 
@@ -156,15 +163,19 @@ def safe_text(text: str) -> str:
 
 
 def safe_blocks(fragment: str) -> str:
-    """Top-level blocks of a model HTML fragment (advanced detail), minus any block the house rules would refuse."""
-    parts = re.findall(r"<(p|ol|ul|pre)\b[^>]*>.*?</\1>", fragment, re.S)
-    out = []
-    for mt in re.finditer(r"<(p|ol|ul)\b[^>]*>.*?</\1>", fragment, re.S):
+    """Top-level blocks of a model HTML fragment (advanced detail), minus any block the house rules would refuse, and minus the
+    line that announces a block when the block itself is left out."""
+    out, lead = [], None   # lead: a paragraph that ends with a colon, held until the block after it is known
+    for mt in re.finditer(r"<(p|ol|ul|pre|table)\b[^>]*>.*?</\1>", fragment, re.S):
         blk = mt.group(0)
-        if "<pre" in blk or BANNED.search(plain(re.sub(r"<[^>]+>", " ", blk))) or NO_PS.search(clean(blk)):
+        words = plain(re.sub(r"<[^>]+>", " ", blk)).strip()
+        drop = mt.group(1) in ("pre", "table") or "<pre" in blk or BANNED.search(words) or NO_PS.search(clean(blk))
+        if mt.group(1) == "p" and words.endswith(":"):
+            lead = None if drop else ch(blk)
             continue
-        out.append(ch(blk))
-    del parts
+        if not drop:
+            out.append((lead or "" if mt.group(1) in ("ol", "ul") else "") + ch(blk))
+        lead = None
     return "".join(out)
 
 
@@ -174,6 +185,7 @@ def safe_blocks(fragment: str) -> str:
 def page_default(mod: dict) -> dict:
     a = copy.deepcopy(mod["default_answers"])
     a["sources"] = ["csl-cef", m.CATCH_ALL]
+    a["options"]["playbooks"] = True   # as the form and the template have them: installed, waiting for a key
     return a
 
 
@@ -265,6 +277,10 @@ def note(inner: str, kind: str = "info") -> str:
     return f'<div class="callout {kind}"><p>{inner}</p></div>'
 
 
+def count(n: int, word: str) -> str:
+    return f"{n} {word[:-1] if n == 1 and word.endswith('s') else word}"
+
+
 def expander(title: str, body: str, meta: str = "", attrs: str = "", cls: str = "qgroup", eid: str = "") -> str:
     m_ = f'<span class="qcount">{meta}</span>' if meta else ""
     i = f' id="{E(eid)}"' if eid else ""
@@ -273,7 +289,7 @@ def expander(title: str, body: str, meta: str = "", attrs: str = "", cls: str = 
 
 def tags(notes: list[str]) -> str:
     names = list(dict.fromkeys(n.split(":")[0] for n in notes))
-    return f'<span class="opt">Only with {E(names[0])}</span>' if names else ""
+    return f'<span class="opt">If you chose {E(names[0])}</span>' if names else ""
 
 
 # Pictures of the earlier single, tabbed workbook: the four workbooks replaced it, so they are no longer shown.
@@ -347,7 +363,7 @@ def downloads(ctx: Ctx, step: dict, methods: list[str] | None = None) -> str:
                 rows.append(f"<li{ctx.when({'all': [cond, {'sources': [c['value']]}]})}><a class=\"dl\" href=\"files/assembled/{E(c['value'])}/abstract-dcr.template.json\" download>"
                             f"abstract-dcr.template.json</a> <span>The main rule for {E(c['label'])} and the catch-all.</span></li>")
             rows.append(f'<li{w}><a class="dl" href="files/rules/abstract-dcr.default.template.json" download>abstract-dcr.default.template.json</a> '
-                        "<span>The main rule with the catch-all only. For several vendors on one rule, use the ARM template: it assembles the rule for any combination.</span></li>")
+                        "<span>The main rule with no vendor table: every event goes to AbstractEventLogs_CL. For several vendors on one rule, use the ARM template: it assembles the rule for any combination.</span></li>")
         elif fid == m.FAMILY_FILE:
             for c in family_sources(ctx.mod):
                 rows.append(f"<li{ctx.when({'all': [cond, {'sources': [c['value']]}]})}><a class=\"dl\" href=\"files/assembled/{E(c['value'])}/rules/family/abstract-dcr-{E(c['family'])}.template.json\" download>"
@@ -497,9 +513,12 @@ def options_summary(mod: dict, answers: dict) -> str:
 
 def way_blocks(ctx: Ctx, step: dict) -> list[tuple[object, str]]:
     """(condition, html) for the way through a step: one block per distinct text across the cards."""
-    if "*" in step["do"]:
-        return [(True, variant(ctx, step, "*") or "")]
     seen: dict[str, list[str]] = {}
+    if "*" in step["do"]:
+        own = [x for x in CARD_METHODS if x in step["do"]]
+        if not own:
+            return [(True, variant(ctx, step, "*") or "")]
+        seen[variant(ctx, step, "*") or ""] = [x for x in CARD_METHODS if x not in own]
     for x in CARD_METHODS:
         if x not in step["do"] or (step["id"] == "abstract-settings" and x == "template-portal"):
             continue
@@ -523,7 +542,7 @@ def step_body(ctx: Ctx, step: dict) -> str:
     if step["id"] == "before":   # what you need comes first; the files have one home: the zip, unpacked once
         title, _lede, body = all_parts_cache(ctx)["q-need"]
         inner.append(f'<div class="rpart need" id="q-need"><h4>{E(title)}</h4>{body}</div>')
-        inner.append(f"<div{ctx.when({'method': [x for x in CARD_METHODS if x != 'template-portal']})}>{files_home()}</div>")
+        inner.append(f"<div{ctx.when({'method': ['template-cli', 'manual-portal']})}>{files_home()}</div>")
     if step["id"] == "abstract-settings":
         form = {"method": ["template-portal"]}
         dest = ctx.steps["abstract-destination"]["template_does"]["applies_when"]
@@ -542,11 +561,12 @@ def step_body(ctx: Ctx, step: dict) -> str:
         inner.append(f"<div{ctx.when(td['applies_when'])}><p class=\"tdo\"><b>{et(td['title'])}.</b></p>{template_does_html(ctx, step)}</div>")
     if step["id"] == "template-deploy":
         inner.append(f"<div{ctx.when({'method': ['template-portal']})}><p><a class=\"btn\" href=\"{E(step['deploy_button'])}\" target=\"_blank\" rel=\"noopener\">Deploy to Azure</a></p>"
-                     '<p><b>Fields to set for your choices</b></p><div class="formset">' + form_set_html(ctx, ctx.default) + "</div></div>")
+                     '<p><b>What to set for your choices</b></p><div class="formset">' + form_set_html(ctx, ctx.default) + "</div></div>")
     if step["id"] == "content-hub":
         inner.append(hub_list(ctx))
     if step.get("done_extra"):   # where the Object ID the template asks for comes from
         inner.append(f"<p class=\"qalt\"{ctx.when({'method': step['done_extra']['methods']})}>{et(step['done_extra']['text'])}</p>")
+    inner.append(face(ctx, step))
     dl = downloads(ctx, step)
     if dl:
         shell = [x for x in CARD_METHODS if x not in ("template-portal", "manual-portal")]
@@ -568,12 +588,24 @@ def rpart(pid: str, title: str, lede: str, body: str, attrs: str = "") -> str:
     return (f'<div class="rpart" id="{E(pid)}"{attrs}><h4>{E(title)}</h4>' + (f'<p class="lead2">{lede}</p>' if lede else "") + body + "</div>")
 
 
+def face(ctx: Ctx, step: dict) -> str:
+    """The pictures a reader needs while doing the step, on the step itself (T.FACE). The rest stay under More detail."""
+    out = []
+    for name, cond in T.FACE.get(step["id"], []):
+        shot = next((s for s in step.get("screenshots") or [] if s["path"].rsplit("/", 1)[-1] == name), None)
+        h = fig(ctx, shot) if shot else form_fig(ctx, name)
+        assert h, f"{step['id']}: no picture {name}"
+        out.append(f"<div{ctx.when(cond)}>{h}</div>")
+    return f'<div class="figs face">{"".join(out)}</div>' if out else ""
+
+
 def step_more(ctx: Ctx, step: dict, parts: dict) -> str:
     """More detail: the whole reason, screenshots, the longer detail and the reference blocks that belong to this step."""
     out = [f'<p class="lead2">{why_html(step)}</p>'] if why_text(step) else []
-    figs = "".join(fig(ctx, s) for s in step.get("screenshots") or [])
+    shown = {n for n, _c in T.FACE.get(step["id"], [])}
+    figs = "".join(fig(ctx, s) for s in step.get("screenshots") or [] if s["path"].rsplit("/", 1)[-1] not in shown)
     if figs:
-        out.append(expander("Screenshots", f'<div class="figs">{figs}</div>', cls="qmore2"))
+        out.append(expander("More pictures" if shown else "Screenshots", f'<div class="figs">{figs}</div>', cls="qmore2"))
     adv = safe_blocks(step.get("advanced") or "")
     if adv:
         out.append(adv)
@@ -589,11 +621,16 @@ def step_more(ctx: Ctx, step: dict, parts: dict) -> str:
     return "".join(out)
 
 
+def title_for(step: dict, meth: str) -> str:
+    """The step's title for one method, in the reader's words: the heading, the rail and the Next link all use it."""
+    return _words(quick_terms(plain(T.TITLES.get(step["id"], {}).get(meth) or _title(step))))
+
+
 def step_title(ctx: Ctx, step: dict) -> str:
-    if step["id"] == "abstract-settings":
-        form = {"method": ["template-portal"]}
-        return (f"<span{ctx.when({'not': form})}>{et(_title(step))}</span>"
-                f"<span{ctx.when(form)}>Collect the six destination values</span>")
+    own = T.TITLES.get(step["id"])
+    if own:
+        rest = {"not": {"method": list(own)}}
+        return f"<span{ctx.when(rest)}>{et(_title(step))}</span>" + "".join(f"<span{ctx.when({'method': [k]})}>{E(v)}</span>" for k, v in own.items())
     return et(_title(step))
 
 
@@ -603,7 +640,7 @@ def next_of(ctx: Ctx, sid: str) -> tuple[str, str]:
         ids = flow_ids(ctx.mod, dict(ctx.default, method=meth))
         if sid in ids:
             i = ids.index(sid)
-            return ("s-" + ids[i + 1], plain(_title(ctx.steps[ids[i + 1]]))) if i + 1 < len(ids) else ("check", "Check it worked")
+            return ("s-" + ids[i + 1], title_for(ctx.steps[ids[i + 1]], meth)) if i + 1 < len(ids) else ("check", "Check it worked")
     return ("check", "Check it worked")
 
 
@@ -671,9 +708,9 @@ def check_section(ctx: Ctx) -> str:
     adv = safe_blocks(v.get("advanced") or "")
     more = (expander("Screenshots", f'<div class="figs">{figs}</div>', cls="qmore2") if figs else "") + adv
     body = ((f'<p class="lead2">{why_html(v)}</p>' if why_text(v) else "") + (variant(ctx, v, "*") or "")
-            + rpart("verify-queries", "The queries", "One for each table group. The first shows rows Azure refused; it should return none.", queries_html(ctx))
+            + rpart("verify-queries", "The queries", "One for each table group. The query on DCRLogErrors lists rows Azure refused, and should return none.", queries_html(ctx))
             + (f'<details class="more"><summary>More detail</summary><div class="qmb">{more}</div></details>' if more else ""))
-    keep = ('<p class="lead">After go-live, run the checks of the Verify step: the error query, and one query for each table you chose. Afterwards the health rules watch the feed.</p>'
+    keep = ('<p class="lead">Run these queries again after a change. Between changes, the health rules watch the feed.</p>'
             + '<ul class="qlist">' + "".join(f"<li>{E(x)}</li>" for x in T.KEEP_CURRENT) + "</ul>")
     n = len(flow_ids(ctx.mod, ctx.default)) + 1
     return ('<section class="check" id="check"><p class="kicker">The last step</p>'
@@ -705,9 +742,7 @@ def render_flow(ctx: Ctx) -> tuple[str, list[str]]:
 def files_home() -> str:
     return ('<ol class="qacts"><li>Download <a class="dl" href="files/abstract-sentinel-files.zip" download>abstract-sentinel-files.zip</a> and unzip it. '
             f"It unpacks to one folder, <code>{FOLDER}</code>, which holds every file this guide uses.</li>"
-            f"<li>Open your shell in the folder that contains <code>{FOLDER}</code>. Every command in this guide reads its files from <code>./{FOLDER}</code>.</li>"
-            f"<li>By hand with a vendor table: copy the files in <code>{FOLDER}/assembled/&lt;your vendor&gt;/</code> into <code>{FOLDER}/</code>. "
-            "They are the rule and content files for that vendor and replace the general ones of the same name.</li></ol>")
+            f"<li>Keep it where you can find it: the steps name the files in <code>./{FOLDER}</code>, and the commands read them from there.</li></ol>")
 
 
 def six_values(ctx: Ctx) -> str:
@@ -738,10 +773,13 @@ def params_help(ctx: Ctx) -> str:
     ]
     lis = "".join(f"<li{ctx.when(c)}>{h}</li>" for c, h in items)
     return ('<ol class="qacts"><li>Download <button class="dlbtn" type="button" data-build="parameters">abstract.parameters.json</button> below and save it in '
-            f"<code>{FOLDER}</code>, beside <code>azuredeploy.json</code>. It holds your choices, and only the values that differ from the template's defaults.</li>"
+            f"<code>{FOLDER}</code>, beside <code>azuredeploy.json</code>. It holds the values that differ from the template's defaults.</li>"
             f"<li{ctx.when({'options.workspace': ['new']})}>With a new workspace the file names none: the template creates one and names it.</li>"
             f'<li>Replace each value in angle brackets:<ul class="qlist">{lis}</ul></li></ol>'
             + done("abstract.parameters.json holds your values in place of every placeholder."))
+
+
+FALLBACK_ON = "When no other table takes the event (recommended)"
 
 
 def form_rows(mod: dict, answers: dict) -> list[tuple[str, str]]:
@@ -759,7 +797,10 @@ def form_rows(mod: dict, answers: dict) -> list[tuple[str, str]]:
             val = ", ".join(str(labels.get(x, x)) for x in v) or "None"
         else:
             val = str(labels.get(v, v))
-        rows.append((e["form"][-1] if e["parameter"] in ("keyVaultMode",) else e["form"][0], val))
+        field = e["form"][-1] if e["parameter"] in ("keyVaultMode",) else e["form"][0]
+        if e["parameter"] == "excludeAsimFromAbstractTable":   # the form sets it from the Fallback table list
+            field, val = "Data collection › Fallback table", FALLBACK_ON
+        rows.append((field, val))
     return rows
 
 
@@ -842,9 +883,9 @@ def quick_terms(fragment: str) -> str:
     out, depth = [], 0
     for part in re.split(r"(<[^>]+>)", fragment):
         if part.startswith("<"):
-            if re.match(r"<(code|pre|script)\b", part):
+            if re.match(r"<(code|pre|script)\b|<a class=\"dl\"", part):
                 depth += 1
-            elif re.match(r"</(code|pre|script)>", part):
+            elif re.match(r"</(code|pre|script)>", part) or (part == "</a>" and depth):
                 depth -= 1
         elif depth == 0 and part.strip():
             for rx, to in QUICK_TERMS:
@@ -950,29 +991,37 @@ def form_tabs(ui: dict) -> list[dict]:
     return out
 
 
-# The form's tabs, captured from the portal (Template Spec form view) on 2026-12-03 with the fixed form, and one picture per
-# blocking box: the red box shown, Create kept disabled. Sources in shots/ beside this file; the build copies them.
+# The form's tabs, captured from the portal with the published form, cropped to the form itself. Sources in shots/ beside this
+# file; the build copies them. Key and secret boxes are empty in every picture.
 W = "sentinel-walkthrough-src/"
-FORM_SHOTS = {"Trust": [W + "form-trust-authors.webp"],
-              "Basics": [W + "form-basics.webp"],
-              "Abstract app": [W + "form-app-destination.webp", W + "block-dest-noapp.webp", W + "block-dest-policy-vault.webp"],
-              "Data collection": [W + "form-collection.webp", W + "block-dce-region.webp"],
-              "Data lake": [W + "block-lake-category.webp"],
-              "Vendor tables": [W + "form-vendors-cef.webp", W + "block-family-only.webp"],
-              "Playbooks": [W + "form-playbooks.webp", W + "block-automation-role.webp"]}
-FORM_CAPTIONS = {"form-trust-authors.webp": "The prompt the portal shows before the form. Select Yes, I trust the authors to get the guided form; behind it is the plain parameter list you get otherwise.",
-                 "form-basics.webp": "The form's Basics tab: what to set up, how much to show, and the workspace.",
-                 "form-app-destination.webp": "The Abstract app tab with Also create the Abstract destinations ticked: vendor account ID, API key storage and the app's client secret.",
-                 "block-dest-noapp.webp": "The destinations with Skip chosen for the app: the red box and a field that cannot be filled keep Create disabled.",
-                 "block-dest-policy-vault.webp": "The destinations' API key in a vault that uses access policies: the red box keeps Create disabled.",
-                 "form-collection.webp": "The Data collection tab with an existing endpoint and rule picked, and the fallback table.",
-                 "block-dce-region.webp": "An existing endpoint in another region: Create stays disabled until another endpoint or Create new is chosen.",
-                 "block-lake-category.webp": "The lake with every category cleared: Create stays disabled until a category is chosen.",
-                 "form-vendors-cef.webp": "The Vendor tables tab with CEF sources selected, its Content hub solution and the family rules.",
-                 "block-family-only.webp": "A vendor that runs on its family rule alone, without the family ticked: Create stays disabled.",
-                 "form-playbooks.webp": "The Playbooks tab with the destinations on: the playbooks use the destinations' API key, vendor account ID and environment.",
-                 "block-automation-role.webp": "Playbook automation rules without the Microsoft Sentinel Automation Contributor role: Create stays disabled."}
+FORM_SHOTS = {"Trust": [W + "form-trust-authors.webp"], "Basics": [W + "form-basics.webp"], "Abstract app": [W + "form-app.webp"],
+              "Data collection": [W + "form-collection.webp", W + "block-dce-region.webp"], "ASIM": [W + "form-asim.webp"], "Data lake": [W + "form-lake.webp"],
+              "Vendor tables": [W + "form-vendors-cef.webp", W + "block-family-only.webp"], "Content": [W + "form-content.webp"],
+              "Playbooks": [W + "form-playbooks.webp"], "What gets installed": [W + "form-installed.webp"]}
+FORM_CAPTIONS = {"form-trust-authors.webp": "The prompt the portal shows before the form. Select Yes, I trust the authors.",
+                 "form-basics.webp": "Basics: the resource group and region, what to set up, how much to show, and the workspace.",
+                 "form-app.webp": "Abstract app: choose Select existing, then Change selection, and pick your app. The warning goes away once an app is picked.",
+                 "form-collection.webp": "Data collection: a new endpoint and a new rule, and the fallback table at its recommended choice.",
+                 "block-dce-region.webp": "An existing endpoint in another region: Create stays disabled until you choose another endpoint or Create new.",
+                 "form-asim.webp": "ASIM: leave the box clear unless your team uses Microsoft's ASIM content.",
+                 "form-lake.webp": "Data lake, with the box ticked: the table's name and the event categories it takes. Leave it clear to keep the lake off.",
+                 "form-vendors-cef.webp": "Vendor tables with CEF sources picked. The box at the bottom counts the dataflows the rule would have.",
+                 "block-family-only.webp": "A vendor that needs its own family rule: tick the family the form names, and Create is enabled again.",
+                 "form-content.webp": "Content: the analytics rules are installed, and Turn these rules on chooses the ones that run.",
+                 "form-playbooks.webp": "Playbooks: the playbooks, where the Abstract API key is kept, and when ASTRO Verdict acts.",
+                 "form-installed.webp": "What gets installed: every rule, hunting query, workbook, playbook and automation rule, by name."}
 SHOT_SRC = HERE / "shots"   # captured for this guide
+
+
+def form_fig(ctx: Ctx, name: str) -> str:
+    """One picture of the form, by its file name."""
+    src = SHOT_SRC / name
+    if not src.is_file() or name not in FORM_CAPTIONS:
+        return ""
+    ctx.shots[name] = src
+    cap = FORM_CAPTIONS[name]
+    return (f'<figure class="shot"><button class="zoom" type="button" data-src="shots/{E(name)}" aria-label="{E(cap)}">'
+            f'<img src="shots/{E(name)}" alt="{E(cap)}" loading="lazy"></button><figcaption>{E(cap)}</figcaption></figure>')
 
 
 def form_shot(ctx: Ctx, tab: str) -> str:
@@ -990,7 +1039,7 @@ def form_shot(ctx: Ctx, tab: str) -> str:
 
 MODULES = {
     "Top level": "Resources in the main template itself.",
-    "abstract-sentinel-app": "Registers the Abstract app, only when the template is set to: the script, its Key Vault and the script identity's role on it.",
+    "abstract-sentinel-app": "Registers the Abstract app, when the template is set to: the script, its Key Vault and the script identity's role on it.",
     "abstract-sentinel-data-plane": "The workspace side Abstract sends to: endpoint, rule, tables, error log and the role for the Abstract app.",
     "abstract-sentinel-dcr-<family>": "One Data Collection Rule for each family you move to its own rule.",
     "abstract-sentinel-content": "The Sentinel content package and every item in it, each behind its own switch.",
@@ -1049,7 +1098,7 @@ def resource_groups(tpl: dict) -> dict[str, list]:
             pool.remove(w)
         name = nice_name(w.get("display") or w.get("name") or str(res["name"]), res["type"])
         text = MODULES.get(module_name(res), "") if res["type"] == "Microsoft.Resources/deployments" else safe_text(w.get("purpose", ""))
-        text = text or "Part of this module."
+        text = text or T.RESOURCE_TEXT.get((module[0], res["type"].replace("Microsoft.", "")), "") or T.RESOURCE_TEXT[("", res["type"].replace("Microsoft.", ""))]
         only = ", ".join(f"<code>{E(p)}</code>" for p in w.get("params", [])) or "Always"
         return [f"<b>{et(name)}</b>" + (f' <span class="muted small">{E(w.get("kind"))}</span>' if w.get("kind") else ""),
                 f"<code>{E(res['type'].replace('Microsoft.', ''))}</code>", et(text), only]
@@ -1084,7 +1133,7 @@ def arm_parts(ctx: Ctx) -> dict[str, Part]:
     P: dict[str, Part] = {}
     P["arm-before"] = ("Before you deploy", "The resource group and the template extras.",
                        '<ul class="qlist"><li>An existing workspace must be in the resource group you deploy to and already run Microsoft Sentinel.</li>'
-                       "<li>Deploy in Incremental mode only. Complete mode deletes everything else in the resource group.</li>"
+                       "<li>Deploy in Incremental mode. Complete mode deletes everything else in the resource group.</li>"
                        "<li>The three template extras run as deployment scripts: the subscription needs the Microsoft.ContainerInstance and Microsoft.Storage providers registered, "
                        "and an Azure Policy that denies storage accounts with shared-key access or container instances blocks them.</li></ul>")
     P["hand-shell"] = ("Settings for the shell", "", "<p>Run the settings block of Before you start once in each shell session; later blocks read its values.</p>")
@@ -1092,10 +1141,10 @@ def arm_parts(ctx: Ctx) -> dict[str, Part]:
     # the form
     ui = json.loads((OUT / "files/createUiDefinition.json").read_text())
     fh = ['<p>The button opens the form in the Azure portal. Each tab below lists every field in the order the form shows it. '
-          "Recommended settings shows the fields a first install needs; Show every setting, on Basics, shows the rest.</p>"
+          "Recommended settings shows the fields a new install needs; Show every setting, on Basics, shows the rest.</p>"
           "<p><b>Do you trust the authors code?</b> The portal asks this before it shows the form, because the form looks up your "
           "workspaces, endpoints, rules and vaults to fill its lists. Select <b>Yes, I trust the authors</b> to get the guided form. "
-          "With No, the portal shows a plain list of the template's parameters instead. The lookups only read; nothing is created "
+          "With No, the portal shows a plain list of the template's parameters instead. The lookups read and change nothing. Nothing is created "
           "until you select Create on the last tab.</p>"
           + form_shot(ctx, "Trust")]
     for t in form_tabs(ui):
@@ -1111,8 +1160,12 @@ def arm_parts(ctx: Ctx) -> dict[str, Part]:
         stops = ("" if not t["stops"] else "<p><b>What keeps Create disabled on this tab.</b> Each of these choices would make Azure "
                  "refuse the deployment, or fail it part way, so the form shows a red box and a required field you cannot fill "
                  "until you change the choice:</p><ul>" + "".join(f"<li><b>{et(a)}</b>: {et(b)}</li>" for a, b in t["stops"]) + "</ul>")
+        if not t["fields"]:
+            fh.append(expander(f"<span>{E(t['tab'])}</span>", form_shot(ctx, t["tab"]) + f"<p>{E(T.LIST_TAB)}</p>", meta="Nothing to fill in",
+                               eid=f"form-{re.sub(r'[^a-z]+', '-', t['tab'].lower())}"))
+            continue
         fh.append(expander(f"<span>{E(t['tab'])}</span>", form_shot(ctx, t["tab"]) + table(["Field", "What it does", "Default", "Consequence"], rows, cls="stack fields") + stops,
-                           meta=f"{len(t['fields'])} fields", eid=f"form-{re.sub(r'[^a-z]+', '-', t['tab'].lower())}"))
+                           meta=count(len(t['fields']), "fields"), eid=f"form-{re.sub(r'[^a-z]+', '-', t['tab'].lower())}"))
     fh.append(expander("<span>Review + create</span>", '<ol class="qacts"><li>Wait for validation to pass and read the summary.</li><li>Select <b>Create</b>.</li>'
                        "<li>Keep the deployment name shown at the top: the outputs are read from it.</li></ol>"
                        + "".join(fig(ctx, s) for s in S["template-outputs"].get("screenshots") or []), meta="Last tab"))
@@ -1124,7 +1177,7 @@ def arm_parts(ctx: Ctx) -> dict[str, Part]:
                        note(E(T.OPTINS_NOTE), "info") + opt)
     tpl = json.loads((OUT / "files/azuredeploy.json").read_text())
     cr = "".join(expander(f"<span>{E(g)}</span>", (f"<p>{E(MODULES[g])}</p>" if MODULES.get(g) else "") + table(["Resource", "Type", "What it is for", "Depends on"], rows, cls="stack wrapcode"),
-                          meta=f"{len(rows)} resources") for g, rows in resource_groups(tpl).items())
+                          meta=count(len(rows), "resources")) for g, rows in resource_groups(tpl).items())
     P["arm-creates"] = ("What the template creates, resource by resource", "Each group is one part of the deployment; the last column names the settings that switch a resource on.", cr)
     use = dict(arm.OUTPUT_USE)
     use.update(T.OUTPUT_EXTRA)
@@ -1135,7 +1188,7 @@ def arm_parts(ctx: Ctx) -> dict[str, Part]:
     sc = "".join(expander(f"<span>{E(t)}</span>", f"<p><b>{et(short)}</b></p>" + '<ul class="qlist">' + "".join(f"<li>{pcode(et(x))}</li>" for x in pts) + "</ul>", eid=f"sc-{sid}")
                  for sid, t, short, pts in T.SCENARIOS)
     P["arm-scenarios"] = ("Scenarios: what happens to what you already have", "Open the case that matches yours.", sc)
-    P["arm-first"] = ("On a new workspace: deploy, then redeploy once", "Microsoft Sentinel creates its own tables shortly after it is switched on.", note(E(T.FIRST_DEPLOY), "info"))
+    P["arm-first"] = ("On a new workspace", "The deployment waits for Microsoft Sentinel's own tables.", note(E(T.FIRST_DEPLOY), "info"))
     return P
 
 
@@ -1149,7 +1202,7 @@ def sources_parts(ctx: Ctx) -> dict[str, Part]:
     for c in mod["questions"][1]["choices"]:
         h = hub.get(c["value"])
         sol = ", ".join(h["solutions"]) if h and h.get("solutions") else ("None needed" if c["value"] == m.CATCH_ALL else "Microsoft's built-in ASIM parsers")
-        fam = c["family"] + (" (own rule only)" if c["family_only"] else "")
+        fam = c["family"] + (" (always its own rule)" if c["family_only"] else "")
         rows.append([f"<b>{E(c['label'])}</b><br><code>{E(c['value'])}</code>", "<br>".join(f"<code>{E(t)}</code>" for t in c["tables"]), E(fam), E(sol),
                      "On" if c["store_raw_events"] else "Not needed"])
     p1 = table(["Vendor option", "Table it fills", "Family rule", "Content hub solutions", "Store Raw Events"], rows, cls="stack wrapcode")
@@ -1198,6 +1251,10 @@ def ingestion_parts(ctx: Ctx) -> dict[str, Part]:
     rows = []
     for im in mod["ingestion_modes"]:
         how = im["how"]
+        if im["parameter"] == "customTablePlan":   # one setting, four values: one row
+            if im["value"] != "Keep":
+                continue
+            im = dict(im, what="The plan of AbstractEventLogs_CL: Keep, Analytics, Basic or Auxiliary")
         rows.append([f"<b>{et(im['what'])}</b>", et(safe_text(im["stated"])), f"<code>{E(im['parameter'])}</code>", et(_how(how.get("template-portal", "")).replace("Form: ", ""))])
     parts.append(("ing-plans", "Table plans, retention and the data lake",
                   "The plan of AbstractEventLogs_CL decides what can query it and what it costs; the lake table takes whole event categories at the data lake rate.",
@@ -1292,6 +1349,12 @@ def routes_html(ctx: Ctx) -> str:
         routes.append(expander(f"<span>{E(c['label'])}</span>", body, meta=E(", ".join(c["tables"][:2]) + (" and more" if len(c["tables"]) > 2 else "")),
                                attrs=ctx.when({"sources": [c["value"]]})))
     return "".join(routes)
+
+
+def upkeep_parts(ctx: Ctx) -> dict[str, Part]:
+    body = "".join(f"<h4>{E(t)}</h4>" + '<ul class="qlist">' + "".join(f"<li>{et(x)}</li>" for x in xs) + "</ul>" for t, xs in T.UPKEEP)
+    body += '<div class="figs">' + _shot_fig(ctx, "installer-versions.webp", "Installer, V, Installed versus the latest: each item, the version installed, the latest, and the command that updates the ones behind.") + "</div>"
+    return {"q-upkeep": ("What to do", "", body)}
 
 
 def overview_parts(ctx: Ctx) -> dict[str, Part]:
@@ -1394,15 +1457,15 @@ def lights_html(ctx: Ctx, h: dict) -> str:
     out = [f"<p><b>Content hub solutions to install:</b> {sols}. Install the Content hub solutions installs them; by hand, install each from Content hub.</p>"]
     if s["rules"]:
         i = s["installed"]
-        out.append(f"<p><b>Analytics rules.</b> Across Content hub, {s['rules']} rule templates read {table_names}: {s['yes']} read only columns Abstract writes, "
+        out.append(f"<p><b>Analytics rules.</b> Across Content hub, {s['rules']} rule templates read {table_names}: {s['yes']} work on the columns Abstract writes, "
                    f"{s['conditional']} also need something more (named per rule below), and {s['no']} filter on a column Abstract does "
-                   f"not write. The solutions above carry {i['rules']} of them: {i['yes']} that read only columns Abstract writes and {i['conditional']} that need something more.</p>")
+                   f"not write. The solutions above carry {i['rules']} of them: {i['yes']} that work on the columns Abstract writes and {i['conditional']} that need something more.</p>")
     else:
         out.append(f"<p><b>Analytics rules.</b> No Microsoft rule template reads {table_names}.</p>")
     if s["top"]:
         rows = [[E(t["name"]), E(t["severity"]),
                  E(t["solution"]), E(t["needs"])] for t in s["top"]]
-        out.append("<p><b>Top rules</b>, high severity first and reading the table directly:</p>" + table(["Rule", "Severity", "Solution", "What it needs"], rows))
+        out.append("<p><b>Top rules</b> that read the table directly, sorted by severity:</p>" + table(["Rule", "Severity", "Solution", "What it needs"], rows))
     k = s["kinds"]
     rest = [f"{k['hunting_query']['useful']} hunting queries", f"{k['workbook']['useful']} workbooks", f"{k['parser']['useful']} parsers"]
     out.append(f"<p><b>Also across Content hub:</b> {', '.join(rest)} read this table. In the solutions above: "
@@ -1432,12 +1495,12 @@ def content_ref_parts(ctx: Ctx) -> dict[str, Part]:
         if not ws:
             continue
         lis = "".join(f'<li>{E(w["name"])} ({E(w["solution"])})'
-                      + ("" if w["verdict"] == "yes" else ": reads columns Abstract writes only in part, or needs another table") + "</li>" for w in ws)
-        vw.append(expander(f"<span>{E(h['label'])}</span>", f'<ul class="qlist">{lis}</ul>', meta=f"{len(ws)} workbooks"))
+                      + ("" if w["verdict"] == "yes" else ": also reads columns Abstract does not fill, or another table") + "</li>" for w in ws)
+        vw.append(expander(f"<span>{E(h['label'])}</span>", f'<ul class="qlist">{lis}</ul>', meta=count(len(ws), "workbooks")))
     vwb = ("<p>" + et("The Microsoft workbooks in the Content hub solutions each vendor installs that read the vendor's table. Content hub installs them as "
                       "templates: open one from Workbooks › Templates and save it.") + "</p>" + "".join(vw))
     lights = ("<p>Every count below comes from reading each Microsoft item's query against the columns Abstract writes for that vendor; none comes from running "
-              "the rule. A rule that works only when something more holds says what it needs.</p>"
+              "the rule. A rule that needs something more says what it needs.</p>"
               + "".join(expander(f"<span>{E(h['label'])}</span>", lights_html(ctx, h), meta=E(", ".join(h["tables"][:1])), eid=f"lights-{h['option']}")
                         for h in hub))
     best = '<ol class="qlist">' + "".join(
@@ -1453,7 +1516,7 @@ def content_ref_parts(ctx: Ctx) -> dict[str, Part]:
     return _parts([("ref-workbook", "The Abstract workbooks", "Each workbook and tab, what it shows and the tables it reads.", wb),
                    ("ref-vendor-workbooks", "Microsoft's vendor workbooks", "The workbooks that read each vendor's table.", vwb),
                    ("ref-lights", "What lights up for each vendor", "The Content hub solutions to install, and what their rules need from your data.", lights),
-                   ("ref-best", "Best practice for vendor content", f"{len(vc.best_practice())} points from Microsoft Learn.", best),
+                   ("ref-best", "Guidance for vendor content", f"{len(vc.best_practice())} points from Microsoft Learn.", best),
                    ("ref-identities", "Every identity the deployment creates", "What each identity is granted, and why.", ids),
                    ("ref-portal-shots", "In the portal", "Content hub, the data connector, analytics, logs and Entra, as they look once set up.", shots_part)])
 
@@ -1527,8 +1590,8 @@ def pieces_parts(ctx: Ctx) -> dict[str, Part]:
     body = ('<p>Each item of the solution is also a small template of its own, built from the same files as the full template. Its button opens the '
             "Azure portal with a short form: pick the workspace, check the values, Review + create. abstract-sentinel deploys the same templates, from sections 5 to 8 or with <code>abstract-sentinel deploy --items &lt;id&gt;</code>.</p>"
             + fig(ctx, {"path": W + "deploy-piece-form.webp", "caption": "The form a Deploy to Azure button opens, here for the Okta Data Collection Rule: the resource group and region, the Microsoft Sentinel workspace, and the item's own values with their defaults."})
-            + "".join(expander(f"<span>{E(groups[g])}</span>", table(["Item", "What it deploys", "What it needs first", ""], r, cls="stack wrapcode"),
-                               meta=f"{len(r)} buttons") for g, r in rows.items()))
+            + "".join(expander(f"<span>{E(groups[g])}</span>", table(["Item", "What it deploys", "What must be there already", ""], r, cls="stack wrapcode"),
+                               meta=count(len(r), "buttons")) for g, r in rows.items()))
     return {"pieces-all": ("Deploy one item", f"{len(PIECES['pieces'])} Deploy to Azure buttons, one for each item.", body)}
 
 
@@ -1540,7 +1603,7 @@ def all_parts_cache(ctx: Ctx) -> dict[str, Part]:
 
 def all_parts(ctx: Ctx) -> dict[str, Part]:
     out: dict[str, Part] = {}
-    for fn in (overview_parts, arm_parts, sources_parts, ingestion_parts, content_parts, connect_parts, reference_parts, content_ref_parts, kql_parts,
+    for fn in (overview_parts, upkeep_parts, arm_parts, sources_parts, ingestion_parts, content_parts, connect_parts, reference_parts, content_ref_parts, kql_parts,
                pieces_parts):
         got = fn(ctx)
         assert not set(got) & set(out), set(got) & set(out)
@@ -1560,12 +1623,13 @@ STEP_PARTS = {   # step id -> [(part id, the cards it shows for)]
 REF_GROUPS = [   # id, title, one line, the parts inside
     ("r-methods", "The setup methods", "The four ways to build it, what each is for, what it needs and how to undo it.", ["q-deploy", "q-old"]),
     ("r-trouble", "When something stops", "What you see, why, and what to do.", ["q-trouble"]),
+    ("r-upkeep", "Update, change or remove", "How to update, change a choice, remove an item or uninstall, and what each one keeps.", ["q-upkeep"]),
     ("r-changes", "What changes", "What the deployment adds, and what stays exactly as it is.", ["q-changes@all"]),
     ("r-template", "What the template can do for you", "The three template switches, each off until you choose it.", ["arm-optins"]),
     ("r-vendors", "Every vendor and table", "Each vendor option, the table it fills and the Microsoft solution that reads it.", ["sources-all", "sources-detail", "sources-hub"]),
     ("r-storage", "Ingestion and storage", "Storing each event once, Microsoft's ASIM tables, table plans and the data lake, families of vendors.", ["ing-store-once", "ing-asim", "ing-plans", "ing-families", "ing-destinations"]),
     ("r-content", "The Abstract content", "The parser, rules, workbooks, hunting queries, the connector tile, the playbooks and their API key.", ["content-items", "content-connectors", "content-playbooks"]),
-    ("r-lights", "What lights up for each vendor", "The Microsoft solutions to install for each vendor, what their rules need, and best practice.", ["ref-lights", "ref-best"]),
+    ("r-lights", "What lights up for each vendor", "The Microsoft solutions to install for each vendor, what their rules need, and Microsoft's guidance.", ["ref-lights", "ref-best"]),
     ("r-workbooks", "Workbooks and reports", "The four Abstract workbooks tab by tab, and Microsoft's workbooks for each vendor.", ["ref-workbook", "ref-vendor-workbooks"]),
     ("r-portal", "In the portal", "Content hub, the data connector, analytics, logs and Entra, as they look once set up.", ["ref-portal-shots"]),
     ("r-identities", "Identities and their roles", "Every identity the deployment creates, what it is granted and why.", ["ref-identities"]),
@@ -1603,16 +1667,16 @@ def reference_parts(ctx: Ctx) -> dict[str, Part]:
         cats.setdefault(meta["category"], []).append([name, et(safe_text(meta["what"])), where, used])
     catname = lambda c: c.replace("-", " ").capitalize()  # noqa: E731
     files = ('<p><a class="btn" href="files/abstract-sentinel-files.zip" download>Download every file as one zip</a></p>'
-             + "".join(expander(f"<span>{E(catname(c))}</span>", table(["File", "What it is", "Where it goes", "Step"], rows, cls="stack wrapcode"), meta=f"{len(rows)} files")
+             + "".join(expander(f"<span>{E(catname(c))}</span>", table(["File", "What it is", "Where it goes", "Step"], rows, cls="stack wrapcode"), meta=count(len(rows), "files"))
                        for c, rows in sorted(cats.items())))
     settings = settings_ref.settings("azure-destination-sentinel-solution")
     groups: dict[str, list] = {}
     for s in settings:
-        tab = s.form[0].split(" › ")[0] if s.form else "Parameters file only"
+        tab = s.form[0].split(" › ")[0] if s.form else "Parameters file"
         d = safe_text(s.description)
         groups.setdefault(tab, []).append([f"<code>{E(s.name)}</code><br><span class=\"muted small\">{E(s.type)}</span>",
                                            "<br>".join(et(f) for f in s.form) or "Not on the form", f"<code>{E(s.default if s.default != '' else 'empty')}</code>", et(d)])
-    sett = "".join(expander(f"<span>{E(g)}</span>", table(["Parameter", "On the form", "Default", "What it does"], rows, cls="stack wrapcode"), meta=f"{len(rows)} settings")
+    sett = "".join(expander(f"<span>{E(g)}</span>", table(["Parameter", "On the form", "Default", "What it does"], rows, cls="stack wrapcode"), meta=count(len(rows), "settings"))
                    for g, rows in groups.items())
     ctx.nfiles, ctx.nsettings = nfiles, len(settings)
     return _parts([("ref-files", "Every file", "What each file is, where it goes and the step that uses it.", files),
@@ -1649,11 +1713,11 @@ def kit_css() -> str:
 def render(ctx: Ctx) -> str:
     flow, ids = render_flow(ctx)
     data = {"param_map": ctx.mod["param_map"], "default": ctx.default, "labels": {c["value"]: c["label"] for qq in ctx.mod["questions"] for c in qq.get("choices", [])},
-            "steps": [{"id": s["id"], "when": step_core(ctx.mod, s), "title": plain(_title(s))} for s in ctx.mod["steps"] if s["id"] != "verify" and s["id"] not in PAGE_HIDDEN_STEPS],
+            "steps": [{"id": s["id"], "when": step_core(ctx.mod, s), "title": title_for(s, ""), "titles": {k: title_for(s, k) for k in T.TITLES.get(s["id"], {})}} for s in ctx.mod["steps"] if s["id"] != "verify" and s["id"] not in PAGE_HIDDEN_STEPS],
             "cards": {meth: h for meth, h, _t, _l in T.CARDS}, "old": T.OLD_METHODS, "oldHash": T.OLD_HASHES,
             "srcLabels": {c["value"]: c["label"] for c in ctx.mod["questions"][1]["choices"]},
             "extras": [[k, on, name] for k, on, name in T.EXTRAS], "templated": m.TEMPLATED, "catchall": m.CATCH_ALL,
-            "identity": m.APP_IDENTITY, "vendor": m.VENDOR_ACCOUNT, "client": m.APP_CLIENT, "app": arm.APP, "sep": m._SEP, "folder": FOLDER,
+            "identity": m.APP_IDENTITY, "vendor": m.VENDOR_ACCOUNT, "client": m.APP_CLIENT, "app": arm.APP, "sep": m._SEP, "folder": FOLDER, "fallback": FALLBACK_ON,
             "moved": OLD_ANCHORS}
     css = kit_css() + (HERE / "page.css").read_text() + (HERE / "printbook.css").read_text()
     js = (HERE / "applies.js").read_text() + (HERE / "page.js").read_text() + (HERE / "printbook.js").read_text()
@@ -1767,24 +1831,10 @@ CUSTOMER_WORDS = [
     (r"\bthe data plane\b", "the Azure resources"), (r"\bdata plane\b", "Azure resources"),
 ]
 INTERNAL_WORDS = re.compile(r"\blanes?\b|catch-all|data plane", re.I)
-# House wording: never "only", "first" or "best" in what a reader sees. Plain swaps, most specific first, applied to visible
-# text after CUSTOMER_WORDS. Names of content the solution deploys, and the form's own option labels, keep their wording:
-# they are what the portal shows.
-DEPLOYED_NAMES = ["Sources stored only in the Abstract table", "Azure resources only", "Content only"]
-PLAIN_WORDS = [
-    (r"\b([Aa]) first (install|deployment)\b", r"\1 new \2"), (r"\b(on|for) a first deployment\b", r"\1 a new deployment"),
-    (r"\b([Tt])he first two\b", r"\1he top two"), (r"\b([Tt])he first (rows?|grid)\b", r"\1he top \2"),
-    (r"\bThe first shows\b", "The opening one shows"), (r"\bas in the first\.", "as in the earlier one."),
-    (r"\bthe first in the order\b", "the earliest in the order"), (r"\bwhose first\b", "whose earliest"),
-    (r"\bfirst (seen|activity)\b", r"earliest \1"), (r"\b(severity|rarest) first\b", r"\1 at the top"), (r"\btile first\b", "tile at the top"),
-    (r"\bto move first\b", "to move early"), (r"\bneeds first\b", "needs beforehand"),
-    (r"([:,]) first (\w+)", r"\1 to begin, \2"), (r"\bfirst(?=[:.,;)]| (?:and|then|with)\b)", "beforehand"),
-    (r"\b(the|its|their|a) first\b", r"\1 initial"), (r"\bFirst\b", "Initial"), (r"\bfirst\b", "initial"),
-    (r"\bBest practice\b", "Guidance"), (r"\bbest practice\b", "guidance"), (r"\bbest\b", "strongest"), (r"\bBest\b", "Strongest"),
-    (r"\bread-only\b", "read-access"), (r"\bRead-only\b", "Read-access"),
-    (r"\bnot only\b", "not just"), (r"\bOnly (when|if|with|for|after|before)\b", lambda mt: mt.group(1).capitalize()), (r"\bonly (when|if)\b", r"\1"),
-    (r"\bonly once\b", "once"), (r"\b(\w+) only(?=[:;.,)'\"&]|$)", r"\1 alone"), (r"\bOnly\b", "Just"), (r"\bonly\b", "just"),
-]
+# House wording: never "only", "first" or "best" in what a reader sees. The build refuses a page that has one (gate): the sentence is
+# then rewritten where it is written, or, for quoted text, given its own line in reworded.py. Names of content the solution
+# deploys, and labels the portal shows, keep their wording: they are what the reader looks for.
+DEPLOYED_NAMES = ["Sources stored only in the Abstract table", "Azure resources only", "Content only", "Single tenant only", "Watchlists (definitions only)"]
 PLAIN_GATE = re.compile(r"\b(only|first|best)\b", re.I)
 
 
@@ -1804,7 +1854,7 @@ def _protect(text: str, fn) -> str:
 def customer_words(page: str) -> str:
     """The page with the internal words replaced in visible text nodes only."""
     out, pos = [], 0
-    skip = re.compile(r"<(script|style|pre|code)\b.*?</\1>|<[^>]+>", re.S)
+    skip = re.compile(r"<(script|style|pre|code)\b.*?</\1>|<a class=\"dl\".*?</a>|<[^>]+>", re.S)
     for mt in skip.finditer(page):
         out.append(_words(page[pos:mt.start()]))
         out.append(mt.group(0))
@@ -1820,14 +1870,18 @@ def _words(text: str) -> str:
 
 
 def _plain(text: str) -> str:
-    for rx, to in PLAIN_WORDS:
-        text = re.sub(rx, to, text)
+    """The quoted sentences a person reworded (reworded.py), matched whole, as the page escapes them."""
+    for old, new in REWORDED:
+        for q in (True, False):
+            e = html.escape(old, quote=q)
+            if e in text:
+                text = text.replace(e, html.escape(new, quote=q))
     return text
 
 
 def gate(page: str) -> list[str]:
     hits = []
-    s = visible_text(page)
+    s = visible_text(re.sub(r"<a class=\"dl\".*?</a>", " ", page, flags=re.S))   # a file name is a name, not wording
     for n in DEPLOYED_NAMES:
         s = s.replace(n, " ")
     for rx in (BANNED, INTERNAL_WORDS, PLAIN_GATE):

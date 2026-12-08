@@ -191,7 +191,7 @@ def transformations() -> list[dict]:
             out.append({"id": f"tx-{p['id']}-{i}", "kind": "Transformation", "group": p["group"], "title": f"{p['label']}: into {table}",
                         "kql": f["transformKql"], "piece": p["id"], "rule": p["rule"],
                         "what": f"The transformation the Data Collection Rule {p['rule']} runs on each event Abstract sends it, for {table}. "
-                                "It keeps only the events this table is for and maps them to the table's columns.",
+                                "It keeps the events this table is for, leaves out the rest, and maps them to the table's columns.",
                         "hit": f"Each row it returns becomes a row of {table}. An event it drops is not stored by this rule.",
                         "tuning": "Keep it as deployed: Azure refuses a transformation over 15,360 characters, and the content that reads the table "
                                   "expects these columns. To change which events a table gets, change the routes in Abstract."})

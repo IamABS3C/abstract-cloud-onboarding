@@ -88,8 +88,10 @@ def test_every_link_is_relative_or_on_an_allowed_public_host():
         if u.netloc == "portal.azure.com":   # the Deploy to Azure button loads the template and its form from the public mirror
             loaded = [unquote(x) for x in re.findall(r"https%3A%2F%2F[^/]+", r)]
             wb = "".join(homes.raw_folder_parts("templates/azure/_pieces/azure-destination-sentinel-discovery/inventory-workbook"))   # the inventory workbook's own button (round 4A)
+            # the Discovery & Assessment workbook on its own, for Source coverage (2026-12-08)
+            da = "".join(homes.raw_folder_parts("templates/azure/_pieces/azure-destination-sentinel-solution/workbook-assessment"))
             assert loaded in ([mirror + "azuredeploy.json", mirror + "createUiDefinition.json"],
-                              [wb + "azuredeploy.json", wb + "createUiDefinition.json"]), r
+                              [wb + "azuredeploy.json", wb + "createUiDefinition.json"], [da + "azuredeploy.json", da + "createUiDefinition.json"]), r
             seen_button = True
     assert seen_button
     for bad in ("claude.ai", "localhost", "file://", "abstract-cloud-onboarding"):

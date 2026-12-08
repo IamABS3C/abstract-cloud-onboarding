@@ -64,18 +64,23 @@ MENU_LAUNCH = {
 }
 CLI_SOURCE = "tools/sentinel-solution/cli/src (90-cli.ps1, the menu and the commands)"
 CLI_SECTIONS = [("1", "Setup checks", "the PowerShell modules, az extensions and resource providers it needs, and your roles; it offers to install what is missing"),
-                ("2", "Settings", "your answers (resource group, workspace, vendors, ASIM, lake, content, Abstract), saved as a JSON file with no secrets; it also exports and imports an ARM parameters file"),
-                ("3", "Identity", "the Abstract app in Entra ID"), ("4", "Workspace", "the resource group, the workspace and Microsoft Sentinel"),
-                ("5", "Data intake", "the full deployment, the data collection rules, one vendor or family rule, the data connector pages"),
-                ("6", "Content", "the parser, the four workbooks, the analytics rules, the hunting queries and the Content hub solutions"),
-                ("7", "Playbooks", "the Key Vault, the three playbooks, their automation rules, and a test run on a test incident"),
+                ("3", "Identity", "the Abstract app in Entra ID and its client secret"), ("4", "Workspace", "the resource group, the workspace and Microsoft Sentinel"),
+                ("5", "Data intake", "everything in one deployment, the Data Collection Rules, one vendor or family rule, and the two data connector pages"),
+                ("6", "Content", "the parser, the workbooks, the analytics rules, the hunting queries and the Content hub solutions"),
+                ("7", "Playbooks", "the Key Vault, the playbooks, their automation rules, and a run on a sample incident"),
                 ("8", "Abstract", "the Abstract API key in Key Vault and the Microsoft Sentinel destination in Abstract"),
-                ("9", "Discovery", "the inventory and assessment of an existing Sentinel"),
-                ("D", "Diagnose", "reads every part and reports what is installed, data arriving, errors, rule health and playbook runs; changes nothing"),
-                ("R", "Reports", "the log, JSON record and HTML summary each run writes"), ("U", "Update", "checks for a new version")]
+                ("9", "", "the inventory and assessment of an existing Sentinel workspace, in a guide of its own that the Reference links"),
+                ("A", "Azure resources", "pick lists of what exists, with create, view, update and delete"),
+                ("F", "Where events go", "the table each event lands in, and the effect on volume"),
+                ("V", "Installed versus the latest", "the version of each item, and an update for the ones behind"),
+                ("Z", "Remove items", "deletes the items you pick, after a preview"),
+                ("D", "Diagnose", "what is installed, data arriving, errors, rule health and playbook runs; changes nothing"),
+                ("X", "Copy a diagnostic bundle", "one zip for support, with secrets removed"),
+                ("R", "Reports", "the log, JSON record and HTML summary each run writes"), ("U", "Update this tool", "checks for a new version"),
+                ("S", "Settings", "your choices, saved as a JSON file with no secrets; W saves them from any screen")]
 MANUAL = ["manual-portal", "manual-cli", "manual-powershell"]
 TEMPLATED = ["template-portal", "template-cli", "template-powershell", "bicep"]
-PHASES = ["Prepare", "Azure resources", "Tables and mappings", "Data collection rules", "Content", "Connect Abstract", "Verify"]
+PHASES = ["Prepare", "Azure resources", "Tables and mappings", "Data collection rules", "Content", "Connect Abstract", "Use it", "Verify"]
 CATCH_ALL = "anything-else"
 STREAM = "Custom-AbstractEventLogs_CL"
 FAMILY_FILE = "rules/family/abstract-dcr-<family>.template.json"   # assembled: one per family rule
@@ -410,7 +415,7 @@ def _register_files(out: Path) -> None:
          "Log Analytics workspace › Settings › Tables › Create › New custom log (DCR-based) › Next › Upload sample file › Browse for files",
          "Not used: the Azure CLI creates the table from abstract-table.columns.txt.", "manual_files.table_sample() from templates/azure/_modules/sentinel/all_fields.json")
     _reg("abstract-table.transform.kql", "transform",
-         "The catch-all transformation: every Abstract event into AbstractEventLogs_CL with the template's 75 columns. The portal wizard's transformation, and the first dataflow of the main rule when store-once, ASIM routes and the lake are off.",
+         "The catch-all transformation: every Abstract event into AbstractEventLogs_CL with the template's 75 columns. The portal wizard's transformation, and the default dataflow of the main rule when store-once, ASIM routes and the lake are off.",
          "Custom-log wizard › Transformation editor: replace the text with this file › Run › Apply",
          "Inside the main rule's first dataflow (transformKql); the assembled rule carries it.", sch + " transformKql")
     _reg("abstract-table.columns.txt", "schema", "The AbstractEventLogs_CL columns as name=type pairs, for az monitor log-analytics workspace table create --columns.",
@@ -422,7 +427,7 @@ def _register_files(out: Path) -> None:
          dep, 'az deployment group create -g "$RG" --template-file "$DL/abstract-dcr-checkpoint.template.json" --parameters workspaceName="$WS"',
          "tools/sentinel_guides/manual_files.py checkpoint_template()")
     _reg("get-abstract-settings.sh", "script",
-         "Reads Azure only and writes abstract-sentinel-settings.csv and .json: every Abstract destination field, its value and where it is in the Azure portal, one set of six rows per Data Collection Rule. Never reads or writes the client secret.",
+         "Reads Azure, changes nothing there, and writes abstract-sentinel-settings.csv and .json: every Abstract destination field, its value and where it is in the Azure portal, one set of six rows per Data Collection Rule. Never reads or writes the client secret.",
          "Azure Cloud Shell (Bash) › Manage files › Upload", 'bash "$DL/get-abstract-settings.sh" --resource-group "$RG" --dce "$DCE" --dcr "$DCR" --app-name "$APP_NAME"',
          "templates/azure/azure-destination-sentinel-solution/scripts/get-abstract-settings.sh, byte for byte")
     _reg("connect-abstract.sh", "script",
@@ -603,7 +608,7 @@ def questions() -> list[dict]:
     src_choices = []
     for r in lane_rows():
         sol = families.DISPLAY_NAMES.get(r["option"]) or r["solution"]
-        detail = (f"Writes {', '.join(r['tables'])}. Lane family {r['family']}" + (" (only on its own family rule)" if r["familyOnly"] else "") + ". "
+        detail = (f"Writes {', '.join(r['tables'])}. Lane family {r['family']}" + (" (always on its own family rule)" if r["familyOnly"] else "") + ". "
                   + (f"Microsoft Content hub solution: {sol}. " if sol else "No Microsoft Content hub solution: Microsoft's built-in ASIM parsers read this table. ")
                   + (f"Opt-in: {r['optIn']} " if r["optIn"] else "")
                   + ("Its dataflow rebuilds each row from the event's original record, so Store Raw Events must be On for its sources in Abstract." if reads_raw(r["option"]) else ""))
@@ -648,7 +653,7 @@ def questions() -> list[dict]:
         _q("asimSchemas", "ASIM schemas", "multi", ["*"], _first_sentence(_desc("asimSchemas")), _desc("asimSchemas"), ["asimSchemas"],
            choices=[_choice("*", "All eight", "Every schema below.")] + [_choice(r["name"], r["name"], f"Into {r['table']}.") for r in dcr_model.load()[2]],
            shown_when={"options.asim": [True]}),
-        _q("excludeNativeVendorsFromAsim", "Keep each vendor event in its vendor table only", "bool", True,
+        _q("excludeNativeVendorsFromAsim", "Store each vendor event once", "bool", True,
            _first_sentence(_desc("excludeNativeVendorsFromAsim")), _desc("excludeNativeVendorsFromAsim"), ["excludeNativeVendorsFromAsim"]),
         _q("lake", "Send chosen categories to a data-lake table", "bool", False, _first_sentence(_desc("lakeTableName")),
            _desc("lakeTableName"), ["lakeTableName"], default_source="template default (lakeTableName empty)"),
@@ -1013,23 +1018,22 @@ def steps() -> list[dict]:
             "template-powershell": dict(before["manual-powershell"], note="The settings block of the step-by-step guide; the app step below reads $AppName and $Kv from it."),
             **{k: new_variant("portal", clicks=[
                 "Open the Azure portal and select <b>Cloud Shell</b> in the top bar. Choose <b>" + ("Bash" if k == "menu-cli" else "PowerShell") + "</b>.",
-                "Cloud Shell is signed in as you. On your own machine instead, sign in first with " + ("<code>az login</code>" if k == "menu-cli" else "<code>Connect-AzAccount</code>") + ".",
+                "Cloud Shell is signed in as you. On your own machine instead, sign in before you start with " + ("<code>az login</code>" if k == "menu-cli" else "<code>Connect-AzAccount</code>") + ".",
                 "Check you hold Owner, or Contributor and User Access Administrator, on the resource group: section <b>1</b>, Setup checks, checks it for you."],
                 source=CLI_SOURCE + ", section 1 Setup checks", done="Cloud Shell is open and signed in.",
                 why_new="Written for the installer abstract-sentinel.") for k in MENU}},
         advanced=m["before"]["intro"])
 
-    sec_rows = "".join(f"<li><b>{k}</b> {html.escape(t)}: {html.escape(w)}.</li>" for k, t, w in CLI_SECTIONS)
+    sec_rows = "".join(f"<li><b>{k}</b> {html.escape(t) + ': ' if t else ''}{html.escape(w)}.</li>" for k, t, w in CLI_SECTIONS)
     add(id="menu-get", title="Start abstract-sentinel", phase="Prepare", applies_when=M(*MENU), needs=["before"],
-        why="One command installs the installer abstract-sentinel for you and starts its menu: the Abstract Security banner and the sections 1 to 9, the A, F, V, Z, D, X, R and U screens, and S for Settings. "
+        why="One command installs abstract-sentinel for you and opens its main menu. "
             "The same tool runs from PowerShell 7 and from Bash; the Bash start installs PowerShell 7 for you when it is missing.",
         do={k: {"kind": "cli" if k == "menu-cli" else "powershell", "shell": "bash" if k == "menu-cli" else "pwsh", "code": MENU_LAUNCH[k],
                 "provenance": NOT_RUN, "verified": False, "source": "tools/sentinel-solution/cli/build_cli.py (the two starts) and " + CLI_SOURCE,
                 "why_unverified": "Run in the lab through cli/lab/run_lab.sh (evidence 300 to 349), not from this page.",
-                "done_when": "the menu shows the Abstract Security banner and the sections 1 to 9, the A, F, V, Z, D, X, R and U screens and Q Quit."} for k in MENU},
-        screenshots=[{"path": W_SHOT + "installer-ps-start.webp", "caption": "Azure Cloud Shell (PowerShell) after the one-line start: the Abstract Security banner and the main menu."},
-                     {"path": W_SHOT + "installer-main-menu.webp", "caption": "The main menu: the sections 1 to 9 in the order a setup goes, then Azure resources, the fallback table, versions, Remove, Diagnose, the diagnostic bundle, Reports and Update."}],
-        advanced=("<p>The sections of the menu:</p><ul>" + sec_rows + "</ul>"
+                "done_when": "the Abstract Security banner shows, and under it the main menu, from 1. Setup checks to U. Update this tool."} for k in MENU},
+        screenshots=[{"path": W_SHOT + "installer-start.webp", "caption": "After the one-line start: the Abstract Security banner, the account, subscription and workspace in use, and the main menu."}],
+        advanced=("<p>What each line of the menu holds:</p><ul>" + sec_rows + "</ul>"
                   "<p>Every menu choice is also a command, for a pipeline or a second run: <code>abstract-sentinel help</code> lists them. Options: "
                   "<code>--what-if</code> previews and stops before any change; <code>--non-interactive</code> never asks (a change without "
                   "<code>--yes</code> stops); <code>--no-color</code>; <code>--no-update-check</code>; <code>--engine az</code> uses Az PowerShell "
@@ -1037,20 +1041,22 @@ def steps() -> list[dict]:
                   "<p>Once installed, start it again any time with <code>abstract-sentinel</code>, from Bash or PowerShell.</p>"))
 
     menu_settings = [
-        "Open <b>Settings</b> from the main menu, then answer the questions: the subscription, the resource group (created if new), the region, "
-        "the workspace (one that already runs Microsoft Sentinel, or a new one), the vendor tables, the families with their own rule, the ASIM tables, "
-        "the data lake, what the full deployment sets up, and your Abstract account. Each question offers a default; press Enter to keep it.",
-        "Save the settings. The file is <code>./abstract-sentinel.settings.json</code> unless you name another; it holds your choices and names, never a secret.",
-        "A second run reads the file back as its defaults. Pass it to any command with <code>--settings ./abstract-sentinel.settings.json</code>. "
-        "Settings also exports the same choices as an ARM parameters file, and imports one, so the form, the template and the installer stay in step."]
-    add(id="menu-settings", title="Answer the questions and save the settings file", phase="Prepare", applies_when=M(*MENU), needs=["menu-get"],
-        why="The settings file holds every choice the full deployment needs, so a later run, or a command in a pipeline, deploys exactly the same thing.",
+        "Press <b>S</b>. Settings lists every choice on its own line, with its current value.",
+        "Pick <b>Subscription</b>, then <b>Resource group</b>, <b>Region</b> and <b>Workspace</b>. Each opens a list of what you have in Azure, with <b>Create new</b>.",
+        "Pick <b>Vendor tables</b> and tick the vendors Abstract will send. A vendor that needs its own rule ticks its family for you.",
+        "Leave <b>Fallback table</b> at <b>When no other table takes the event (recommended)</b>, so each event is stored once.",
+        "Pick <b>Key Vault</b> and choose or name the vault that will hold the app's client secret and your Abstract API key.",
+        "Pick <b>Abstract account</b> and enter your Abstract vendor account ID and a name for the destination.",
+        "Press <b>W</b> to save. The file is <code>./abstract-sentinel.settings.json</code>. It holds your choices and names, never a secret."]
+    add(id="menu-settings", title="Choose your settings and save them", phase="Prepare", applies_when=M(*MENU), needs=["menu-get"],
+        why="The settings file holds every choice the deployment needs, so a later run, or a command in a pipeline, deploys the same thing.",
         do={k: new_variant("portal", clicks=menu_settings, source=CLI_SOURCE + " (Settings: answer, save, export and import ARM parameters)",
-                           done="the tool says it saved the settings file.", why_new="Written for the installer abstract-sentinel.") for k in MENU},
-        screenshots=[{"path": W_SHOT + "installer-settings.webp", "caption": "Settings: every choice of the full deployment, one line each, with its current value."},
-                     {"path": W_SHOT + "installer-settings-saved.webp", "caption": "Settings saved to the settings file, which holds no secret."}],
-        advanced="<p>The questions are the same as the Deploy to Azure form's, with the same defaults. The settings file is plain JSON: keep it with your "
-                 "change records, or check it in next to your other deployment files.</p>")
+                           done="the tool prints Saved, with the name of the settings file.", why_new="Written for the installer abstract-sentinel.") for k in MENU},
+        screenshots=[{"path": W_SHOT + "installer-settings.webp", "caption": "Settings: one line for each choice, with its current value. S opens it from any screen, and W saves it."}],
+        advanced="<p>The choices are the same as the Deploy to Azure form's, with the same defaults. The settings file is plain JSON: keep it with your "
+                 "change records, or check it in next to your other deployment files. Pass it to any command with <code>--settings ./abstract-sentinel.settings.json</code>.</p>"
+                 "<p><b>X</b> in Settings exports the same choices as an ARM parameters file and <b>I</b> imports one, so the form, the template and the installer stay in step. "
+                 "From a command: <code>abstract-sentinel settings export-arm --out abstract-sentinel.parameters.json</code>.</p>")
 
     s2 = arm_h["s2"]
     add(id="get-template", title="Get the template", phase="Prepare", applies_when=M(*FILE_METHODS),
@@ -1073,47 +1079,48 @@ def steps() -> list[dict]:
         sets=["createWorkspace", "workspaceName", "workspaceRetentionDays"])
     kv_cond = {"all": [{"options.playbooks": [True]}, {"any": [
         {"all": [IS_MANUAL, {"options.keyVaultMode": ["Create", "Existing"]}]},
-        {"all": [IS_TEMPLATE, {"options.keyVaultMode": ["Existing"]}]}]}]}
+        {"all": [M(*FILE_METHODS), {"options.keyVaultMode": ["Existing"]}]}]}]}
     add(id="keyvault", title="Key Vault and the Abstract API key", phase="Prepare", applies_when=kv_cond, needs=["before"],
-        why="The playbooks read the Abstract API key from a Key Vault secret at run time; the key is never written to a file or a command line.",
-        do={"manual-portal": component_variant("keyvault", "portal"), "template-portal": component_variant("keyvault", "portal"),
+        why="The vault keeps the Abstract API key. Each playbook's Abstract connection is given the key from it, and the key is never written to a file or a command line.",
+        do={"manual-portal": component_variant("keyvault", "portal"),
             "manual-cli": component_variant("keyvault", "az"), "template-cli": component_variant("keyvault", "az"), "bicep": component_variant("keyvault", "az"),
             "manual-powershell": component_variant("keyvault", "ps"), "template-powershell": component_variant("keyvault", "ps")},
         sets=["keyVaultMode", "keyVaultSecretUri", "keyVaultName"],
         advanced="".join(f"<p>{html.escape(n)}</p>" for n in _components()["keyvault"]["notes"]) + f"<p>{html.escape(_desc('keyVaultMode'))}</p>")
 
     app = manual_trio("app")
-    obj_id = ("For the template routes you also need the service principal's Object ID (principalId): Entra ID › Enterprise applications › "
+    obj_id = ("The deployment also asks for the Object ID of the app's service principal (principalId). Find it here: Entra ID › Enterprise applications › "
               "the app › Overview › Object ID. It is not the Application (client) ID.")
     add(id="app", title="Register the Abstract app in Entra and create its secret", phase="Prepare", applies_when=True, needs=["before"],
         why=m["app"]["why"],
         do={**app, "template-portal": app["manual-portal"], "template-cli": app["manual-cli"], "bicep": app["manual-cli"],
-            "template-powershell": app["manual-powershell"], "menu-cli": app["manual-cli"], "menu-powershell": app["manual-powershell"]},
+            "template-powershell": app["manual-powershell"],
+            **{k: new_variant("portal", clicks=[
+                "On the main menu choose <b>7</b>, Playbooks, then <b>Key Vault for the Abstract API key</b>, then <b>Create</b>. The app's client secret is stored in this vault. Skip this when the vault exists.",
+                "Go back to the main menu with <b>M</b>. Choose <b>3</b>, Identity, then <b>Entra app registration for Abstract</b>, then <b>Create</b>.",
+                "Read the preview: the app, its service principal and a client secret valid for one year. Confirm it."],
+                source=CLI_SOURCE + " (Install-AbsVault, Install-AbsApp)", done="the tool prints Registered, with the app's client ID, and that the client secret is stored in Key Vault.",
+                why_new="Written for the installer abstract-sentinel.") for k in MENU}},
         screenshots=_shots(m["app"]["portal"], "sentinel-manual"), sets=["principalId"],
         advanced="".join(f"<p>{n}</p>" for n in m["app"].get("notes", [])) + f"<p>{obj_id}</p>",
-        done_extra={"methods": TEMPLATED + MENU, "text": obj_id})
+        done_extra={"methods": TEMPLATED, "text": obj_id})
 
     menu_items = [
-        "From the menu: open <b>Data intake</b>, choose the full deployment and <b>Install</b>. From a command instead: "
-        "<code>abstract-sentinel deploy --items solution --settings ./abstract-sentinel.settings.json --what-if</code>.",
-        "Read the preview. The tool runs Azure what-if and lists what it would create, modify or leave alone, then asks. With <code>--what-if</code> "
-        "it stops after the preview. Nothing has changed yet.",
-        "A resource group that does not exist yet stops the preview at creating the group. Create it before the preview "
-        "(<code>az group create --name &lt;group&gt; --location &lt;region&gt;</code>), or use the menu, which asks to create the group and then "
-        "shows the deployment preview before it asks again.",
-        "Confirm in the menu, or run the same command without <code>--what-if</code> and answer yes after the preview. <code>--yes</code> answers "
-        "for you, so use it after a preview has listed the deployment's changes. The tool deploys the same template as the "
-        "Deploy to Azure form and prints the endpoint, the rule ID and the stream.",
-        "Later, the other sections add one piece at a time (a vendor or family rule, an analytics rule, a hunting query, a workbook, a playbook, "
-        "Content hub solutions). A rerun changes only what the preview lists, and removes nothing: Remove items does that, after its own preview."]
+        "On the main menu choose <b>5</b>, Data intake, then <b>Everything in one deployment</b>, then <b>Create (install, after a preview)</b>. "
+        "When the resource group does not exist yet, the tool asks to create it.",
+        "Read the preview. It lists what Azure would create, change or leave alone. Nothing has changed yet.",
+        "Confirm. The tool deploys the same template as the Deploy to Azure form. A new workspace takes up to about 25 minutes.",
+        "To do the same from a command, preview it: <code>abstract-sentinel deploy --items solution --settings ./abstract-sentinel.settings.json --what-if</code>. "
+        "The preview stops when the resource group does not exist yet: create it with <code>az group create --name &lt;group&gt; --location &lt;region&gt;</code>. "
+        "Then run the command again without <code>--what-if</code>."]
     add(id="menu-deploy", title="Preview the changes, then deploy", phase="Azure resources", applies_when=M(*MENU), needs=["menu-settings", "app"],
         why="abstract-sentinel shows Azure's what-if preview before every change and deploys the same template as the Deploy to Azure form.",
-        do={k: new_variant("portal", clicks=menu_items, source=CLI_SOURCE, done="the tool prints that the deployment succeeded, with the endpoint, the rule ID and the stream.",
+        do={k: new_variant("portal", clicks=menu_items, source=CLI_SOURCE, done="the tool prints OK for each part of the deployment. If it stops part way, run the same command again.",
                            why_new="Written for the installer abstract-sentinel.") for k in MENU},
         sets=[e["parameter"] for e in param_map()],
-        screenshots=[{"path": W_SHOT + "installer-what-if.webp", "caption": "The preview: Azure what-if lists what the deployment would modify or leave alone. Nothing has changed yet."},
-                     {"path": W_SHOT + "installer-deploy.webp", "caption": "The deployment running after you confirm: each resource as Azure creates or updates it."}],
-        advanced=("<p>The deployment is named <code>azure-destination-sentinel-solution</code>, as with the form. Every change is previewed and asks; "
+        screenshots=[{"path": W_SHOT + "installer-what-if.webp", "caption": "The preview lists what the deployment would create, change or leave alone. Nothing has changed yet."}],
+        advanced=("<p>The other lines of Data intake, Content and Playbooks add one item at a time: a vendor or family rule, an analytics rule, a hunting query, a workbook, a playbook. "
+                  "A rerun changes what its preview lists and removes nothing.</p><p>Every change is previewed and asks; "
                   "<code>--non-interactive</code> with <code>--yes</code> runs it unattended in a pipeline.</p>"))
 
     # appMode CreateWithScript: the identity the deployment script registers the app as. Shown only with that option.
@@ -1136,7 +1143,7 @@ def steps() -> list[dict]:
              "why_unverified": "Proven by proof.json.", "done_when": "the block prints 201, then the identity's Resource ID."}
     add(id="app-identity", title="Create the identity that registers the app", phase="Prepare", applies_when=is_cws, needs=["before"],
         why=("With Register the Abstract app (appMode CreateWithScript), a deployment script registers the app. It runs as a user-assigned "
-             "managed identity you create first, and that identity needs the Microsoft Graph application permission Application.ReadWrite.All "
+             "managed identity you create yourself, and that identity needs the Microsoft Graph application permission Application.ReadWrite.All "
              "with admin consent."),
         do={"template-portal": mi_portal, "template-cli": mi_cli, "bicep": mi_cli, "template-powershell": mi_ps},
         screenshots=[{"path": W_SHOT + "mi-create.webp", "caption": "Create a user-assigned managed identity: subscription, resource group, name and region."},
@@ -1150,7 +1157,7 @@ def steps() -> list[dict]:
                   f"for it, so it is a Graph call (<a href=\"{MI_ROLE_URL}\">Assign a managed identity to an application role</a>).</p>"
                   f"<p><b>Why it is tier-0.</b> Application.ReadWrite.All lets the identity create and change any application and service principal in the "
                   f"tenant, including adding a credential to it (<a href=\"{GRAPH_PERMS_URL}\">Microsoft Graph permissions reference</a>). Whoever can run code "
-                  f"as this identity can act as any app, so keep it in a resource group only administrators can change, and remove the permission once "
+                  f"as this identity can act as any app, so keep it in a resource group that administrators alone can change, and remove the permission once "
                   f"the deployment has registered the app.</p>"
                   "<p><b>Where the Resource ID comes from.</b> Managed Identities › the identity › Settings › Properties › Resource ID, or the last line of "
                   "the command block. It has the form /subscriptions/…/resourceGroups/…/providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-app-creator.</p>"
@@ -1183,17 +1190,23 @@ def steps() -> list[dict]:
             "bicep": dict(arm_variant("cli", "s5", 4, "the what-if lists Create or Modify and no Delete, then the deployment reports Succeeded.", NO_LABEL),
                           note="This block runs the what-if and then the deployment; stop after the what-if to preview only. Replace checkpoint.parameters.json with abstract.parameters.json.")},
         advanced="<p>From the published file instead (see the mirror note in Get the template):</p><pre><code>" + html.escape(arm_code("s4", 2)) + "</code></pre>")
-    s5 = arm_h["s5"]
-    clicks_5a = _lis(s5)[:9]
     add(id="template-deploy", title="Deploy the template", phase="Azure resources", applies_when=IS_TEMPLATE, needs=["app"],
         why="One deployment creates the data plane (workspace, endpoint, rule, tables, role) and installs the content you chose. Always incremental: complete mode deletes every other resource in the resource group.",
         do={"template-portal": new_variant("portal", clicks=[
-                "Open the Deploy to Azure button (the address is under More detail).",
-                "On each tab, set the fields the page lists for your answers (param_map form paths); leave every other field as the form shows it.",
-                clicks_5a[-1]],
-                source="tools/sentinel_guides/arm.py s5 5a, with the field list generated from createUiDefinition.json (tools/sentinel_playbook/settings_ref.py)",
-                done="the deployment page says Your deployment is complete, and you have noted the deployment name.",
-                why_new="The template guide's form clicks are for Check Point; this list is generated per answer from the form's own labels."),
+                "Select <b>Deploy to Azure</b> below. The portal opens the form in a new tab.",
+                "The portal asks <b>Do you trust the authors code?</b> Select <b>Yes, I trust the authors</b>. The form then shows its tabs and fills its lists from your subscription.",
+                "<b>Basics</b>: choose the subscription, the resource group and the region. Keep <b>Azure resources + content (recommended)</b> and <b>Recommended settings</b>. Under <b>Log Analytics workspace</b>, choose <b>Create new</b>, or <b>Use existing</b> and pick your Sentinel workspace.",
+                "<b>Abstract app</b>: keep <b>Pick or register</b>. Choose <b>Select existing</b>, then <b>Change selection</b>, and pick the app you registered by its name.",
+                "<b>Data collection</b>: keep <b>Create new</b> for the endpoint and the rule, and <b>When no other table takes the event (recommended)</b> for the fallback table.",
+                "<b>ASIM</b> and <b>Data lake</b>: leave both off, unless your team uses Microsoft's ASIM content or wants high-volume categories on the data lake plan.",
+                "<b>Vendor tables</b>: pick each vendor Abstract will send. When the form asks for a family rule, tick the family it names.",
+                "<b>Content</b>: leave every item ticked. Under <b>Turn these rules on</b>, pick the rules to run from the start. You can turn rules on later too.",
+                "<b>Playbooks</b>: leave the playbooks ticked. To have them work at once, choose a Key Vault under <b>Store my Abstract API key now</b> and enter the key there. <b>Later</b> installs them without a key.",
+                "<b>What gets installed</b>: read the list of rules, hunting queries, workbooks, playbooks and automation rules.",
+                "<b>Review + create</b>: wait for validation to pass, read the summary, then select <b>Create</b>."],
+                source="templates/azure/azure-destination-sentinel-solution/createUiDefinition.json, tab by tab",
+                done="the deployment page says Your deployment is complete. A new workspace takes up to about 25 minutes. If it fails part way, select <b>Redeploy</b> and use the same values.",
+                why_new="Written from the form's own labels."),
             "template-cli": dict(arm_variant("cli", "s5", 0, 'the command prints "provisioningState": "Succeeded".',
                                              LAB if _arm_proof().get("deployment", {}).get("provisioningState") == "Succeeded" else NO_LABEL),
                                  note="Replace checkpoint.parameters.json with abstract.parameters.json."),
@@ -1202,14 +1215,9 @@ def steps() -> list[dict]:
             "bicep": dict(arm_variant("cli", "s5", 4, "the deployment reports Succeeded.", NO_LABEL), note="Replace checkpoint.parameters.json with abstract.parameters.json.")},
         downloads=[_dl("createUiDefinition.json", "The form the button opens; nothing to upload.", M("template-portal")),
                    _dl("Install-AbstractSentinel.ps1", "Another PowerShell route: the guided installer asks its own questions and deploys the same template.", M("template-powershell"))],
-        screenshots=_shots(s5, "sentinel-arm"), sets=[e["parameter"] for e in param_map()],
+        sets=[e["parameter"] for e in param_map()],
         deploy_button=arm.DEPLOY_BUTTON,
-        advanced=("<p>The template guide's worked example, Check Point, on the form:</p><ol>" + "".join(f"<li>{c}</li>" for c in clicks_5a) + "</ol>"
-                  + f"<p>{html.escape(mirror)}</p>"
-                  + "<p>Deploy in the portal from the file instead (5b): " + " ".join(_lis(s5)[9:17]) + "</p>"
-                  + "<p>Bicep with Azure PowerShell:</p><pre><code>" + html.escape(arm_code("s5", 5)) + "</code></pre>"
-                  + "<p>Without downloading the template:</p><pre><code>" + html.escape(arm_code("s5", 1)) + "</code></pre>"
-                  + "<p>" + html.escape(_desc("abstractApiKey")) + "</p>"))
+        advanced="<p>" + html.escape(_desc("abstractApiKey")) + "</p>")
     S[-1]["needs_by_method"] = {k: ["template-parameters", "template-preview"] for k in FILE_METHODS}
     s7 = arm_h["s7"]
     add(id="template-outputs", title="Read the deployment outputs", phase="Azure resources", applies_when=IS_TEMPLATE, needs=["template-deploy"],
@@ -1220,7 +1228,8 @@ def steps() -> list[dict]:
             "template-cli": arm_variant("cli", "s7", 0, "the command prints tenant_id, data_collection_endpoint, data_collection_rule_id and log_stream_name.", NO_LABEL),
             "bicep": arm_variant("cli", "s7", 0, "the command prints tenant_id, data_collection_endpoint, data_collection_rule_id and log_stream_name.", NO_LABEL),
             "template-powershell": arm_variant("powershell", "s7", 1, "the cmdlet prints the four values.", LEARN)},
-        screenshots=_shots(s7, "sentinel-arm"),
+        screenshots=[{"path": W_SHOT + "deploy-outputs.webp", "caption": "The deployment's Outputs: the rule ID, the endpoint and the stream name, each with a copy button. An empty box is an output this deployment did not need."},
+                     {"path": W_SHOT + "dcr-overview.webp", "caption": "Monitor, Data Collection Rules, abstract-dcr, Overview: the Immutable ID is the output dataCollectionRuleImmutableId."}],
         advanced="".join(f"<p><code>{html.escape(n)}</code>: {html.escape(t)}</p>" for n, t in arm.OUTPUT_USE.items()))
 
     # ------------------------------------------------------------------------------------ Tables and mappings
@@ -1298,7 +1307,12 @@ def steps() -> list[dict]:
                                                "Do not connect the solution's own data connector for a vendor Abstract sends: the lane already fills its table."],
                              source="tools/sentinel_guides/arm.py s10 (\"Install the vendor's solution from Microsoft Sentinel › Content hub\") and the nativeVendors @description",
                              done="Content hub shows each solution as Installed.",
-                             why_new="The guides name the Content hub step in one sentence; these clicks spell it out and were not captured.")},
+                             why_new="The guides name the Content hub step in one sentence; these clicks spell it out and were not captured."),
+            **{k: new_variant("portal", clicks=[
+                "On the main menu choose <b>6</b>, Content, then <b>Content hub solutions for</b> your vendor, then <b>Create</b>. Or run <code>abstract-sentinel content install --items hub</code>, which takes every vendor in your settings.",
+                "Read the preview and confirm it.",
+                "Do not connect the solution's own data connector for a vendor Abstract sends: the lane already fills its table."],
+                source=CLI_SOURCE + " (items hub-<vendor>)", done="Content hub shows each solution as Installed.", why_new="Written for the installer abstract-sentinel.") for k in MENU}},
         advanced=(f"<p>{html.escape(_desc('nativeVendors'))}</p>"
                   f"<p>{html.escape(HUB_DEPRECATED)}</p>"))
 
@@ -1378,6 +1392,17 @@ def steps() -> list[dict]:
             why=m[sid]["why"], do=manual_trio(sid), downloads=[_dl(f) for f in files], sets=sets,
             screenshots=_shots(m[sid]["portal"], "sentinel-manual"),
             advanced="".join(f"<p>{n}</p>" for n in m[sid].get("notes", [])) + (m[sid].get("intro", "") or ""))
+    add(id="content-shell", title="Open Cloud Shell for the content steps", phase="Content", applies_when=M("manual-portal"), needs=["rule-main"],
+        why="Four of the steps that follow have no portal form. Each is one command block, and all of them read the settings you enter here.",
+        do={"manual-portal": new_variant("portal", clicks=[
+                "In the Azure portal, select <b>Cloud Shell</b> in the top bar and choose <b>Bash</b>.",
+                "Select <b>Manage files</b>, then <b>Upload</b>, and choose <code>abstract-sentinel-files.zip</code>. Then run <code>unzip abstract-sentinel-files.zip</code>.",
+                "With a vendor table, run <code>cp -r abstract-manual/assembled/&lt;your vendor&gt;/. abstract-manual/</code>. The folder names are the vendors' short names, for example <code>csl-cef</code> for CEF sources.",
+                "Copy the block below, replace each value in angle brackets, and run it. Cloud Shell forgets these settings when it closes: run the block again in a new session."],
+                source="tools/sentinel_guides/manual.py step before, Azure CLI tab (the settings block)", done="<code>az account show --query name -o tsv</code> prints your subscription's name, and <code>ls abstract-manual</code> lists the files.",
+                why_new="The settings block is the by-hand guide's own; the Cloud Shell clicks are new."),
+            "manual-cli": before["manual-cli"]})
+    S[-1]["do"]["manual-portal"]["also"] = "manual-cli"
     manual_content("content-parser", "parsers", ["ASim_AbstractEvent.kql"], ["deployParsers"])
     manual_content("content-rules", "analytics-rules", [f"rule-{s}.json" for s, _, _ in manual.RULES], ["deployAnalyticsRules", "enabledAnalyticsRules"])
     hunt_az = _manual_body_lines("content", "az", "for q in Abstract_RareProduct", 3)
@@ -1420,7 +1445,7 @@ def steps() -> list[dict]:
     add(id="content-playbooks", title=m["content-playbooks"]["title"].replace("Optional: ", ""), phase="Content",
         applies_when={"all": [IS_MANUAL, {"options.playbooks": [True]}]}, needs=["rule-main"], why=m["content-playbooks"]["why"],
         do={k: dict(v, note=("Set KV_SECRET_URI (PowerShell: $KvSecretUri) to the value the Key Vault step set, or leave it empty; "
-                              "the block's first assignment line holds placeholders.")) if k != "manual-portal" else v
+                              "the block sets it, as a placeholder, near the top.")) if k != "manual-portal" else v
             for k, v in manual_trio("content-playbooks").items()}, downloads=[_dl(f) for f in manual.PLAYBOOK_FILES] +
         [_dl("automation-run-verdict.json", "The automation rules that run Verdict and Tune at source (deployPlaybookAutomationRules)."), _dl("automation-tune-at-source.json")],
         sets=["deployPlaybooks", "keyVaultSecretUri", "abstractVendorAccountId", "abstractBaseUrl", "grantPlaybookRoles"],
@@ -1433,32 +1458,39 @@ def steps() -> list[dict]:
     add(id="abstract-settings", title="Write the Abstract settings file", phase="Connect Abstract", applies_when=True,
         needs=["rule-role"],
         why="Abstract needs six values from Azure to send to each rule. The settings script writes them, with where each one is in the portal, "
-            "to abstract-sentinel-settings.csv and .json; it reads Azure only and never reads or writes the client secret.",
+            "to abstract-sentinel-settings.csv and .json; it changes nothing in Azure, and never reads or writes the client secret.",
         do={**manual_trio("destination"),
             "template-portal": dict(manual_variant("destination", "portal"), note="Use the deployment's Outputs page for the endpoint and the rule ID."),
             "template-cli": arm_variant("cli", "s6", 0, "the script ends with Wrote ./abstract-sentinel-settings.csv and ./abstract-sentinel-settings.json; with lane families it reports one destination per rule.", LAB),
             "bicep": arm_variant("cli", "s6", 0, "the script ends with Wrote ./abstract-sentinel-settings.csv and ./abstract-sentinel-settings.json; with lane families it reports one destination per rule.", LAB),
             "template-powershell": arm_variant("powershell", "s7", 1, "the cmdlet prints tenant_id, data_collection_endpoint, data_collection_rule_id and log_stream_name.", LEARN),
-            **{k: new_variant("portal", clicks=["In abstract-sentinel, choose <b>8</b>, Abstract, then Status, or run <code>abstract-sentinel abstract fields</code>.",
-                                                 "Give the Abstract app's name or its Application (client) ID when it asks."],
-                              source=CLI_SOURCE + " (Export-AbsDestinationSheet)", done="the tool writes abstract-sentinel-destination-fields.csv and .json, one set of values per rule.",
+            **{k: new_variant("portal", clicks=["On the main menu choose <b>8</b>, Abstract, then <b>5</b>, <b>Destination values sheet (CSV and JSON)</b>, then <b>Run</b>. From a command line, run <code>abstract-sentinel abstract fields</code>.",
+                                                 "The tool prints the values for each Data Collection Rule and writes them to <code>abstract-sentinel-destination-fields.csv</code> and <code>.json</code> in the report folder. The client secret is never printed: the sheet names the Key Vault secret that holds it."],
+                              source=CLI_SOURCE + " (Export-AbsDestinationSheet)", done="the tool prints Wrote, with the file names and how many destinations you need.",
                               why_new="Written for the installer abstract-sentinel.") for k in MENU}},
         downloads=[_dl("get-abstract-settings.sh", applies_when={"method": ["manual-cli", "template-cli", "bicep"]})],
         screenshots=_shots(dest["portal"], "sentinel-manual"),
-        advanced=(dest.get("after", "") + "<p>For a lane family rule add <code>--dcr abstract-dcr-&lt;family&gt;</code> to the by-hand script: the files then hold one set of six rows per rule.</p>"))
+        advanced="<p>Each family rule has its own rule ID and needs its own destination. The other five values are the same.</p>")
     S[-1]["needs_by_method"] = {**{k: ["template-outputs"] for k in TEMPLATED}, **{k: ["menu-deploy"] for k in MENU}}
     console = _lis(m["route"]["intro"])
     dest_intro = re.search(r"<p>In Abstract: (.*?)</p>", dest["intro"], re.S).group(1)
     add(id="abstract-destination", title="Create the Azure Sentinel Destination in Abstract", phase="Connect Abstract", applies_when=True,
         needs=["abstract-settings"],
-        why="Abstract sends to a rule only through a destination that holds its values. Each Data Collection Rule is one destination: abstract-dcr, and one per lane family rule.",
+        why="A destination in Abstract holds the values of one rule, and Abstract sends to that rule through it. Each Data Collection Rule is one destination: abstract-dcr, and one per lane family rule.",
         do={"*": {"kind": "abstract-console", "clicks": [f"In Abstract: {s.strip()}" if i == 0 else s.strip()
                                                          for i, s in enumerate(re.split(r"(?<=\.) ", dest_intro))],
                   "provenance": manual.label("portal", "destination"), "proof_status": _raw_status("portal", "destination"),
                   "source": "tools/sentinel_guides/manual.py step destination (intro)", "verified": True,
-                  "done_when": "Abstract shows the destination under Pipelines › Integrations › Enabled after <b>Validate</b> passes."}},
-        downloads=[_dl("connect-abstract.sh", "Creates the destination through the Abstract API from the deployment's outputs.", IS_TEMPLATE)],
-        advanced="<p>connect-abstract.sh, after a template deployment:</p><pre><code>" + html.escape(arm_code("s7", 2)) + "</code></pre>")
+                  "done_when": "<b>Validate</b> passes, and Abstract lists the destination under Pipelines › Integrations."}},
+        downloads=[_dl("connect-abstract.sh", "Creates the destination through the Abstract API from the deployment's outputs.", IS_TEMPLATE)])
+    for k in MENU:
+        S[-1]["do"][k] = new_variant("portal", clicks=[
+            "On the main menu choose <b>8</b>, Abstract, then <b>Abstract API key in Key Vault</b>, then <b>Create</b>. Paste your Abstract API key when it asks. The key is not shown.",
+            "Go back, choose <b>Microsoft Sentinel destination in Abstract</b>, then <b>Create</b>.",
+            "Read the preview: the destination's name, the endpoint, the rule ID and the stream. Confirm it.",
+            "With family rules, create one more destination in Abstract for each, by hand, from the values in the sheet: <b>Pipelines › Integrations › Available › Azure Sentinel Destination</b>."],
+            source=CLI_SOURCE + " (Install-AbsKey, Install-AbsDestination)", done="the tool prints Created destination, and that the tenant, client ID, endpoint, rule ID and stream match.",
+            why_new="Written for the installer abstract-sentinel.")
     raw = [r["option"] for r in lane_rows() if reads_raw(r["option"])]
     add(id="abstract-route", title="Route your sources to the destination", phase="Connect Abstract", applies_when=True, needs=["abstract-destination"],
         why=m["route"]["why"].replace("The Check Point dataflow rebuilds", "A vendor lane rebuilds"),
@@ -1469,19 +1501,77 @@ def steps() -> list[dict]:
                 done="Each route appears between a source and its destination.",
                 why_new="The step-by-step guide's two clicks name Check Point; here they name every chosen source.")},
         store_raw_events=raw,
-        advanced=("<p>Send each source to one rule only. " + html.escape(_readme_line(66)) + "</p><p>" + html.escape(_desc("matchLaneKey")) + "</p>"))
+        advanced=("<p>Send each source to one rule, not to two.</p><p>" + html.escape(_desc("matchLaneKey")) + "</p>"))
+
+    # ------------------------------------------------------------------------------------------------ Use it
+    used = TEMPLATED + MENU
+    add(id="use-rules", title="Turn on the analytics rules", phase="Use it", applies_when=M(*used), needs=["abstract-route"],
+        why="The rules install switched off, so nothing raises an incident until you choose to.",
+        do={"*": new_variant("portal", clicks=[
+            "Microsoft Sentinel › <b>Analytics</b> › <b>Active rules</b>. Search for <code>Abstract Security</code>.",
+            "Tick the three health rules: <b>Data stopped arriving</b>, <b>New source seen</b> and <b>Ingestion errors</b>. Select <b>Enable</b>.",
+            "For detections, tick <b>Finding</b> when you send Abstract findings to Sentinel (the vendor table ASIM Alert), or <b>High or Critical event</b> when you do not. With both on, one event can raise two incidents.",
+            "Tick <b>Repeated auth failures followed by success</b> when sign-in events reach Sentinel. Select <b>Enable</b>."],
+            source="content/items.json analyticsRules; form/help_text.py enabledAnalyticsRules", done="the rules you chose show Enabled.", why_new="Written from the rules' own names.")},
+        advanced="<p>A later deployment sets each rule on or off from the form or from the parameter <code>enabledAnalyticsRules</code>. Choose the same rules there, or the next deployment turns yours off.</p>" + f"<p>{DEFENDER_NOTE}</p>")
+    add(id="use-workbooks", title="Open the workbooks", phase="Use it", applies_when=M(*used), needs=["abstract-route"],
+        why="Four workbooks show whether data arrives, what your rules do, what the workspace costs and what is in it.",
+        do={"*": new_variant("portal", clicks=[
+            "Microsoft Sentinel › <b>Workbooks</b> › <b>My workbooks</b>. Select <b>Abstract Security for Microsoft Sentinel: Operations</b>, then <b>View saved workbook</b>.",
+            "Set <b>Workspace</b> and <b>Time range</b> at the top. They apply to every tile.",
+            "The row of links under the title opens the other three: <b>Detection & Response</b>, <b>Cost & Value</b> and <b>Discovery & Assessment</b>.".replace("&", "&amp;")],
+            source="content/items.json workbooks", done="Operations opens on its tab Data arriving and lists your tables.", why_new="Written from the workbooks' own names.")},
+        advanced=f"<p>Every tab of the four workbooks is described in the Reference, under Workbooks and reports.</p><p>{DEFENDER_NOTE}</p>")
+    add(id="api-connector", title="Connect the Abstract API connector (optional)", phase="Use it", applies_when=True, needs=["abstract-route"],
+        why="The connector brings Abstract's insights, rules, hourly volume and mean times into Sentinel, where the Detection &amp; Response workbook shows them beside your own.",
+        do={"*": new_variant("portal", clicks=[
+            "Have your Abstract vendor account ID and an Abstract API key ready.",
+            "Microsoft Sentinel › <b>Data connectors</b>. Search for <code>Abstract</code>, select <b>Abstract Security (API connector)</b>, then <b>Open connector page</b>.",
+            "Select <b>Add Abstract account</b>. A pane opens on the right.",
+            "Leave <b>Abstract API base URL</b> empty, unless Abstract gave you another address. Empty uses <code>https://api.abstractsecurity.app</code>.",
+            "Enter your <b>Vendor account id</b> and <b>API key</b>.",
+            "Select <b>Connect</b>."],
+            source="tools/sentinel-ccf/api_connector.py (the connector page and its Connect pane)",
+            done="the connector page lists four addresses under Endpoint, and a few minutes later <code>AbstractInsights_CL | take 5</code> in Logs returns rows.",
+            why_new="Written from the connector's own labels; Connect ran in the portal (lab/r7/api-connector-connect-followup.md).")},
+        advanced=("<p>Microsoft runs the connection, so there is nothing to host. It reads insights every 15 minutes, and the rule list, hourly volume and mean times every 60 minutes. "
+                  "New rows can take a few minutes to show.</p>"
+                  "<p>Connect creates its own Data Collection Rule and endpoint in the resource group: <code>Microsoft-Sentinel-Abstract-Api-DCR-&lt;id&gt;</code> and <code>ASI-&lt;workspace id&gt;</code>. "
+                  "Leave both in place. The four tables are <code>AbstractInsights_CL</code>, <code>AbstractRules_CL</code>, <code>AbstractVolume_CL</code> and <code>AbstractMttx_CL</code>, billed as Analytics data.</p>"
+                  "<p>If the connector page is not listed, deploy it with the button Abstract Security (API connector), in the Reference under Deploy one item.</p>"))
+    add(id="use-playbooks", title="Run a playbook on an incident (optional)", phase="Use it", applies_when=True, needs=["abstract-route"],
+        why="Each playbook adds what Abstract knows to the incident, or tunes a noisy address at the source.",
+        do={"*": new_variant("portal", clicks=[
+            "Microsoft Sentinel › <b>Settings</b> › <b>Settings</b> › <b>Playbook permissions</b> › <b>Configure permissions</b>. Tick the resource group of the playbooks, then select <b>Apply</b>. Wait about ten minutes.",
+            "Microsoft Sentinel › <b>Incidents</b>. Open an incident from an Abstract rule, then select <b>Incident actions</b> and <b>Run playbook</b>.",
+            "Select <b>Run</b> beside <b>Abstract-Enrich-Incident</b>. It adds the matching Abstract events to the incident as a comment.",
+            "Select <b>Activity log</b> on the incident and read the comment."],
+            source="content/items.json playbooks; playbooks/build_playbooks.py", done="the incident has a comment that starts with Abstract Security.", why_new="Written from the playbooks' own names.")},
+        advanced=("<p><b>Abstract-Enrich-Incident</b> searches Abstract for events from the last 24 hours that share an IP address, account or host with the incident, and adds up to 25 of them.</p>"
+                  "<p><b>Abstract-Verdict</b> asks ASTRO for a verdict on the Abstract insight behind the incident. At 80 percent confidence or more it labels the incident and can raise its severity; below that it comments and changes nothing.</p>"
+                  "<p><b>Abstract-Tune-At-Source</b> runs on incidents closed as a false positive or benign positive, from two rules: High or Critical event, and Repeated auth failures followed by success. "
+                  "Their alerts carry the source address it needs. It creates a tuning filter in Abstract for that address, or reuses the one it made before. The filter changes nothing until you attach it to a rule in Abstract: open the rule, then <b>Tuning filters</b>.</p>"
+                  f"<p>{DEFENDER_NOTE}</p>"
+                  "<p>A comment that the key is missing means the playbooks were installed without an Abstract API key. Deploy again with the key in a Key Vault.</p>"
+                  "<p>To have Verdict and Tune at source run on their own, deploy with <b>Automation rules that run Verdict and Tune at source</b> on (Playbooks tab), and turn the automation rules on (Content tab).</p>"))
 
     # ------------------------------------------------------------------------------------------------ Verify
     chk = m["check"]
     add(id="menu-diagnose", title="Run Diagnose", phase="Verify", applies_when=M(*MENU), needs=["abstract-route"],
         why="Diagnose reads every part and reports what is installed, whether data is arriving, ingestion errors, rule health and playbook runs. It changes nothing.",
         do={k: new_variant("portal", clicks=[
-            "Choose <b>D</b>, Diagnose, on the main menu, or run <code>abstract-sentinel diagnose</code>.",
+            "Choose <b>D</b>, Diagnose, on the main menu. Or run <code>abstract-sentinel diagnose</code>.",
             "Read each section: OK, CHECK (something to look at, with what to do) or a failure with its reason.",
             "Run it again once Abstract has been sending for a few minutes: the data and ingestion-error checks read the last hour and the last day."],
             source=CLI_SOURCE + " (D Diagnose)", done="each section reads OK, or names what to do next.",
             why_new="Written for the installer abstract-sentinel.") for k in MENU},
-        screenshots=[{"path": W_SHOT + "installer-diagnose.webp", "caption": "Diagnose: no ingestion errors, the Abstract analytics rules installed off, and one check with what to do."}])
+        advanced=("<p><b>Microsoft Defender incidents.</b> <code>abstract-sentinel diagnose --defender</code> also lists the latest Defender incidents and alerts that name Abstract. It reads them and changes nothing.</p>"
+                  "<ol><li>Microsoft Entra admin center › App registrations › the Abstract app › API permissions › <b>Add a permission</b> › <b>Microsoft Graph</b> › <b>Application permissions</b>.</li>"
+                  "<li>Tick <b>SecurityIncident.Read.All</b> and <b>SecurityAlert.Read.All</b>. Both read; the option needs nothing wider. Select <b>Add permissions</b>.</li>"
+                  "<li>Select <b>Grant admin consent</b>. This needs an administrator who can consent for the tenant.</li>"
+                  "<li>Run the command. The tool signs in as the Abstract app with the client secret it keeps in Key Vault.</li></ol>"
+                  "<p>Without the client secret at hand, the tool opens a Microsoft sign-in instead and asks you for the same two permissions.</p>"),
+        screenshots=[{"path": W_SHOT + "installer-diagnose.webp", "caption": "Diagnose, part of its output: the rule and the tables it writes, the data of the last 24 hours, ingestion errors and the analytics rules. CHECK marks something to look at."}])
     add(id="menu-report", title="Keep the run report", phase="Verify", applies_when=M(*MENU), needs=["menu-diagnose"],
         why="Every run writes a log, a JSON record and an HTML summary, with secrets removed, so you can show what was done.",
         do={k: new_variant("portal", clicks=[
@@ -1490,7 +1580,7 @@ def steps() -> list[dict]:
             "In Cloud Shell, select <b>Manage files</b>, then <b>Download</b>, and enter the report's path. Open it in any browser."],
             source=CLI_SOURCE + " (R Reports, 80-report.ps1)", done="the HTML report opens and names the run, the account and the workspace.",
             why_new="Written for the installer abstract-sentinel.") for k in MENU},
-        screenshots=[{"path": W_SHOT + "installer-report.webp", "caption": "The top of a run's HTML report: the command, when it ran, and its result."}])
+        screenshots=[{"path": W_SHOT + "installer-report.webp", "caption": "A run's HTML report: the result at the top, then each step with its time and outcome."}])
     add(id="verify", title="Check it worked", phase="Verify", applies_when=True, needs=["abstract-route"],
         why="Query each table your answers write for Abstract's rows, and DCRLogErrors for rows Azure refused.",
         do={"*": {"kind": "portal", "clicks": _lis(chk["portal"]), "provenance": manual.label("portal", "check"),
@@ -1589,50 +1679,51 @@ $Url = "https://graph.microsoft.com/v1.0/servicePrincipals/$MiOid/appRoleAssignm
   ForEach-Object { Invoke-AzRestMethod -Method DELETE -Uri "$Url/$($_.id)" | Out-Null }
 @(((Invoke-AzRestMethod -Uri $Url).Content | ConvertFrom-Json).value).Count      # 0: the identity holds no Microsoft Graph permission"""
 
-# Lab pictures (2026-12-03) of the tabs the Operations and Detection & Response workbooks kept from the earlier tabbed workbook.
-WORKBOOK_SHOTS = [("the-case", "Operations", "What Abstract delivered"), ("sources-coverage", "Operations", "Abstract sources"),
-                  ("data-health", "Operations", "Abstract destination"), ("compare-workspaces", "Operations", "Compare workspaces"),
-                  ("security-activity", "Detection & Response", "Security activity"), ("detections-response", "Detection & Response", "Abstract detections")]
 # Pictures captured for this guide in the lab portal on 2026-12-03 (capture-1203 shots.json, OCR-checked), by step. The
 # captions describe what each shows without quoting the content names, which this release renamed.
 EXTRA_SHOTS = {
-    "app": [("entra-app-overview.webp", "App registrations › the Abstract app › Overview: Application (client) ID and Directory (tenant) ID."),
-            ("entra-app-secrets.webp", "Certificates & secrets › Client secrets: the secret's name and expiry; the value is shown only once."),
-            ("entra-enterprise-app-overview.webp", "Enterprise applications › the same app › Overview: the Object ID the template asks for as principalId.")],
-    "content-hub": [("contenthub-installed.webp", "Content hub: the Abstract package and the Microsoft solutions installed beside it, each marked Installed."),
-                    ("contenthub-abstract.webp", "The Abstract package's detail pane in Content hub: provider and support Abstract Security, its version and what it holds: 6 analytics rules, 1 data connector, 4 hunting queries, 1 parser, 3 playbooks and 1 workbook."),
+    "app": [("entra-enterprise-app-overview.webp", "Enterprise applications › the same app › Overview: the Object ID the deployment asks for."),
+            ("installer-app.webp", "The preview before the tool registers the app: the app, its service principal and a client secret kept in Key Vault.")],
+    "content-hub": [("contenthub-installed.webp", "Content hub: the Abstract packages and the Microsoft solutions, each with its status."),
+                    ("contenthub-abstract.webp", "The Abstract package selected in Content hub: its provider, its version and what it holds."),
                     ("contenthub-cef-details.webp", "A Microsoft solution's detail pane in Content hub: publisher, version and what it holds."),
                     ("contenthub-cef-manage.webp", "Manage on that solution: the content items it installed, including its data connector pages."),
                     ("connector-cef-ama.webp", "A Microsoft data connector installed from Content hub stays Disconnected, with no Data Collection Rule: installing a solution does not switch collection on. The rows in its graph are the ones Abstract sent.")],
-    "content-connector": [("r5-connector-api.webp", "The Abstract Security (API connector) page: Connected, the four Abstract API addresses it polls and the rows received."),
-                          ("connector-list.webp", "Data connectors: the Abstract Security tile first, connected."),
-                          ("connector-abstract-pane.webp", "The Abstract Security tile's side pane: Connected, the last log received and the rows received."),
-                          ("connector-abstract.webp", "The Abstract connector page: Connected, the last log received and the rows received per day.")],
+    "content-connector": [("connector-list.webp", "Data connectors: the two Abstract pages at the top."),
+                          ("connector-abstract.webp", "The Abstract Security page once data arrives: Connected, the last log received and the rows received per day.")],
     "content-workbook": [("r5-wb-operations-data-arriving.webp", "Operations, tab Data arriving, over the last 7 days: billable volume, last record and trend per table."),
                          ("r5-wb-detection-firing.webp", "Detection & Response, tab Firing, silent, noisy: every enabled rule with its alerts and how its incidents were closed."),
                          ("r5-wb-cost-billable-volume.webp", "Cost & Value, tab Billable volume: billable GB per table, read from the workspace or modelled at a price you set."),
-                         ("r5-wb-assessment-scorecard.webp", "Discovery & Assessment, tab SOC scorecard: each check with its value, score and next step."),
-                         ("r5-wb-detection-abstract-side.webp", "Detection & Response, tab Abstract side, filled by the Abstract API connector: Abstract's own mean times."),
-                         ("workbooks-azure-list.webp", "Azure Workbooks: the Abstract workbook among the Sentinel workbooks of the resource group, pictured before the workbook was split in four.")]
-                        + [(f"workbook-abstract-{k}.webp", f"The {w} workbook's tab {t}, pictured in the lab before the workbook was split in four, over the last 7 days.") for k, w, t in WORKBOOK_SHOTS],
-    "content-rules": [("analytics-active-rules.webp", "Analytics › Active rules: the six Abstract Security rules, switched on."),
-                      ("analytics-rule-detail.webp", "An Abstract rule's detail: severity, source Content hub, description, MITRE tactic and the rule query."),
-                      ("analytics-rule-templates.webp", "Analytics › Rule templates filtered to Abstract: the six templates, each marked IN USE.")],
-    "content-hunting": [("hunting-queries.webp", "Hunting › Queries filtered to Abstract: the four Abstract Security hunting queries. Hunting lists each one twice, the installed query and its Content hub template.")],
-    "content-playbooks": [("playbooks-logic-apps.webp", "Logic apps in the resource group: the three playbooks, Abstract-Enrich-Incident, Abstract-Tune-At-Source and Abstract-Verdict, enabled."),
-                          ("playbook-run-history.webp", "Abstract-Verdict › Run history: a run on an incident, Succeeded.")],
-    "verify": [("r5-playbook-run-history.webp", "A playbook run on a test incident: Run history shows Succeeded."),
-               ("logs-abstracteventlogs.webp", "Logs: AbstractEventLogs_CL rows."),
+                         ("wb-assessment-scorecard.webp", "Discovery & Assessment, tab SOC scorecard: each check with its value, score and next step."),
+                         ("wb-source-coverage.webp", "Discovery & Assessment, tab Source coverage: each source on generic ingestion, how much of it is unparsed, and the users and hosts it touches.")],
+    "use-workbooks": [("r5-wb-operations-data-arriving.webp", "Operations opens on Data arriving: volume, last record and trend for each table. The links under the title open the other three workbooks."),
+                      ("r5-wb-detection-firing.webp", "Detection & Response, tab Firing, silent, noisy: every enabled rule with its alerts and how its incidents were closed."),
+                      ("r5-wb-cost-billable-volume.webp", "Cost & Value, tab Billable volume: billable GB per table, read from the workspace or modelled at a price you set."),
+                      ("wb-assessment-scorecard.webp", "Discovery & Assessment, tab SOC scorecard: each check with its value, score and next step."),
+                      ("wb-source-coverage.webp", "Discovery & Assessment, tab Source coverage: each source on generic ingestion, how much of it is unparsed, and the users and hosts it touches.")],
+    "use-rules": [("analytics-rules.webp", "Analytics, Active rules: the Abstract rules after a deployment with two health rules turned on. Tick a rule, then select Enable."),
+                  ("analytics-rule-detail.webp", "A rule's detail: severity, description, MITRE tactic and the rule query.")],
+    "api-connector": [("api-connector-page.webp", "The Abstract Security (API connector) page before you connect: Disconnected, no endpoints, and the button Add Abstract account."),
+                      ("api-connector-pane.webp", "The Add Abstract account pane: the base URL, which can stay empty, the vendor account id and the API key, with Connect at the bottom."),
+                      ("r5-connector-api.webp", "The same page once connected: the four Abstract addresses it reads, and the rows received.")],
+    "abstract-settings": [("installer-abstract.webp", "Installer, 8, Abstract: the key, the destination, and the Destination values sheet.")],
+    "use-playbooks": [("playbook-comment.webp", "An incident's activity log after ASTRO Verdict ran: the playbook's comment with the verdict and its confidence, and the labels it added.")],
+    "content-rules": [("analytics-rules.webp", "Analytics, Active rules: the Abstract rules, two of them turned on."),
+                      ("analytics-rule-detail.webp", "An Abstract rule's detail: severity, source Content hub, description, MITRE tactic and the rule query.")],
+    "content-hunting": [("hunting-queries.webp", "Hunting › Queries filtered to Abstract: the Abstract hunting queries. Hunting lists each one twice, the installed query and its Content hub template.")],
+    "content-playbooks": [("playbooks-logic-apps.webp", "Logic apps in the resource group: Abstract-Enrich-Incident, Abstract-Tune-At-Source and Abstract-Verdict, enabled.")],
+    "verify": [("logs-abstracteventlogs.webp", "Logs: AbstractEventLogs_CL rows."),
                ("logs-commonsecuritylog.webp", "Logs: CommonSecurityLog rows Abstract sent (CollectorHostName Abstract)."),
                ("logs-syslog.webp", "Logs: Syslog rows Abstract sent (CollectorHostName Abstract)."),
                ("logs-securityevent.webp", "Logs: SecurityEvent rows Abstract sent (SourceSystem Abstract)."),
-               ("logs-oktav2.webp", "Logs: OktaV2_CL rows.")],
+               ("logs-oktav2.webp", "Logs: OktaV2_CL rows."),
+               ("playbook-run-history.webp", "A playbook's Run history: the run on an incident shows Succeeded.")],
 }
 
 DEFENDER_URL = "https://learn.microsoft.com/en-us/azure/sentinel/microsoft-sentinel-defender-portal"
 DEFENDER_NOTE = ("On a tenant whose Microsoft Sentinel has moved to the Defender portal, Workbooks open there under Dashboards &amp; reports › "
                  "Workbooks, and Analytics under Investigation &amp; response › Detection › Analytics "
-                 f'(<a href="{DEFENDER_URL}">Microsoft Sentinel in the Microsoft Defender portal</a>).')
+                 f'(<a href="{DEFENDER_URL}">Microsoft Sentinel in the Microsoft Defender portal</a>). When the Azure portal says "This page has been moved to the Defender portal", select the link under it.')
 HUB_DEPRECATED = ("Content hub labels a package installed outside its catalog as Deprecated, and the Abstract package shows that label; "
                   "it is supported.")
 GRAPH_ROLE_URL = "https://learn.microsoft.com/en-us/graph/api/serviceprincipal-post-approleassignments"
@@ -1666,7 +1757,7 @@ def template_does() -> dict:
             "set": [setp("appMode", "CreateWithScript", "On the form: Create it with a deployment script."),
                     setp("appManagedIdentityResourceId", APP_IDENTITY),
                     setp("appDisplayName", _template()["parameters"]["appDisplayName"]["defaultValue"], "Keep the name: a redeploy finds the app by it."),
-                    setp("appKeyVaultMode", "Create", "Keeps the client secret in a new Key Vault; the deployment outputs only its address.")],
+                    setp("appKeyVaultMode", "Create", "Keeps the client secret in a new Key Vault; the deployment outputs its address, never its value.")],
             "outputs": ["abstractAppClientId", "abstractAppPrincipalId", "abstractClientSecretUri"],
             "done_when": "the deployment's outputs list abstractAppClientId and abstractClientSecretUri, and Microsoft Entra ID, App registrations shows the app.",
             "needs": ["Microsoft.ContainerInstance and Microsoft.Storage registered on the subscription: deployment scripts run in a container with a storage account Azure creates in the resource group."],
@@ -1699,10 +1790,10 @@ def template_does() -> dict:
             "set": [setp("keyVaultMode", "Create", "Or Existing with keyVaultName, a vault with Azure RBAC (the form refuses an access-policy vault). The key is stored once and serves the destinations and, if installed, the playbooks."),
                     setp("abstractVendorAccountId", VENDOR_ACCOUNT),
                     setp("createAbstractDestination", True),
-                    setp("abstractClientId", APP_CLIENT, "Only when you registered the app yourself: Microsoft Entra ID, App registrations, the app, Overview, Application (client) ID."),
+                    setp("abstractClientId", APP_CLIENT, "When you registered the app yourself: Microsoft Entra ID, App registrations, the app, Overview, Application (client) ID."),
                     setp("abstractDestinationName", "", "Empty gives sentinel-<workspace name>. Keep the name: a redeploy finds the destination by it.")],
             "outputs": ["abstractDestinations", "abstractApiKeySecretUri"],
-            "done_when": "the output abstractDestinations lists one destination per rule, and Abstract shows each under Pipelines, Integrations, Configured.",
+            "done_when": "the output abstractDestinations lists one destination per rule, and Abstract lists each one under Pipelines, Integrations.",
             "needs": ["The data plane in the same deployment, and the app: the template registering it (with its client secret in Key Vault), the app picked in the form, or its Object ID with its client ID and secret.",
                       "The form keeps Create disabled until all of that is given: with Skip, no app picked, no vendor account ID, no client ID or secret, a client secret vault not in this resource group or not on Azure RBAC, or an access-policy vault for the key.",
                       "A rerun with the same destination name updates that destination in place: its fields are written again and a new family rule gets its own destination."],
@@ -1740,7 +1831,7 @@ def verify_queries() -> list[dict]:
         if NATIVE_TOKEN in kql:
             q["page_fills"] = {NATIVE_TOKEN: "enabledNativeVendors"}
         if not q["row_marker"]:
-            q["note"] = ("This table has no column that marks Abstract's rows; the tile's query checks only that the lane is deployed. "
+            q["note"] = ("This table has no column that marks Abstract's rows; the tile's query checks that the lane is deployed. "
                          "Rows from Microsoft's own connector for this vendor are counted too.")
         out.append(q)
     return out
@@ -1888,7 +1979,7 @@ def _sha(p: Path) -> str:
 
 
 _SEP = "\x01"
-_SEG = r"(?:<b>[^<]*</b>|<code>[^<]*</code>|<i>[^<]*</i>|&[a-z#0-9]+;|\.(?=[\w<])|[^\x01<>:;,().&])+"
+_SEG = r"(?:\((?:client|IAM|principal|tenant|US|Preview)\)|<b>[^<]*</b>|<code>[^<]*</code>|<i>[^<]*</i>|&[a-z#0-9]+;|\.(?=[\w<])|[^\x01<>:;,().&])+"
 PATH_RX = re.compile(_SEG + "(?:" + _SEP + _SEG + ")+")
 
 
@@ -1909,9 +2000,28 @@ def split_path(run: str) -> tuple[str, list[str]]:
     return lead, segs
 
 
+# A click path names places in the portal. Words of the sentence around it are not part of it: "Logs › Functions lists X" is the
+# path Logs › Functions, then "lists X"; "You find it under Monitor › Data Collection Rules" starts at Monitor.
+TAIL_RX = re.compile(r"\s+(?=(?:lists?|shows?|opens?|after|and reopen|and in|for rules|is reset|in Abstract|copy)\b)")
+HEAD_RX = re.compile(r"^(?P<lead>.*\b(?:under|in|from|with|checking|check|for|to)\s+)(?=(?:<[bi]>|<code>)?(?:Log Analytics|Microsoft|Monitor\b|Key vaults?\b|Logic app|Pipelines|Content hub|"
+                     r"Automation\b|Data Collection Rules|Entra|Resource groups|Dashboards|Investigation|Analytics\b|this group|AbstractEventLogs))", re.S)
+
+
+def trim_path(segs: list[str]) -> tuple[str, list[str], str]:
+    """(words before, the path's own names, words after) for the segments of a path."""
+    head = tail = ""
+    mt = HEAD_RX.match(segs[0])
+    if mt:
+        head, segs = mt.group("lead"), [segs[0][mt.end("lead"):]] + segs[1:]
+    parts = TAIL_RX.split(segs[-1], maxsplit=1)
+    if len(parts) == 2 and parts[0].strip():
+        segs, tail = segs[:-1] + [parts[0]], " " + parts[1]
+    return head, segs, tail
+
+
 def click_paths(text: str) -> list[list[str]]:
     """Every click path in a click, as a list of its segments (plain text)."""
-    return [[re.sub(r"<[^>]+>", "", html.unescape(x)) for x in split_path(mt.group(0))[1]] for mt in PATH_RX.finditer(mark_paths(text))]
+    return [[re.sub(r"<[^>]+>", "", html.unescape(x)) for x in trim_path(split_path(mt.group(0))[1])[1]] for mt in PATH_RX.finditer(mark_paths(text))]
 
 
 def unverified(model: dict) -> list[str]:
