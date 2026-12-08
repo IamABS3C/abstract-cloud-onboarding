@@ -266,7 +266,7 @@ def step_inst_assessment(ctx: Ctx) -> dict:
     cmp = ctx.fig("installer-compare.webp", "The comparison report's View what it does: what it reads, where it writes assessment.html and assessment.json, and what it needs.")
     return {"id": "inst-assessment", "m": INST, "title": "Run the assessment and open the report",
             "why": "The assessment queries score the workspace: rules, incidents, cost, data that arrives unparsed, and gaps in collection.",
-            "body": (acts(["Choose <b>2</b>, <b>Run the SOC assessment queries</b>, then <b>Run</b>. Like the inventory, they read and change nothing, and take about four minutes on a workspace with 30 days of data. Each query writes a JSON file, "
+            "body": (acts(["Choose <b>2</b>, <b>Run the SOC assessment queries</b>, then <b>Run</b>. Like the inventory, they read and change nothing, and take about 2 to 4 minutes. Each query writes a JSON file, "
                            "and a CSV file when it returned rows, to an assessment folder.",
                            *comparison_actions()])
                      + figs(run, cmp)),
@@ -277,9 +277,9 @@ def step_inst_assessment(ctx: Ctx) -> dict:
 
 def comparison_actions() -> list[str]:
     """The comparison report, in this one place: what to choose, what it needs and where its files are. Nothing else on the page says it.
-    Written for abstract-sentinel 1.2.0, measured on the lab workspace with 30 days of data and Python 3.9.6."""
+    Written for abstract-sentinel 1.2.0, measured over five runs on the lab workspace (compare 103 to 535 s, assessment 135 to 248 s)."""
     return ["Choose <b>3</b>, <b>Assessment and comparison report (HTML and JSON)</b>, then <b>Run</b>. From a command line, run "
-            "<code>abstract-sentinel discovery compare</code>. It takes about two minutes on a workspace with 30 days of data.",
+            "<code>abstract-sentinel discovery compare</code>. It takes about 2 to 4 minutes, longer on a busy workspace.",
             "Wait for the installer to print the folder it wrote: <code>abstract-sentinel-discovery/compare-&lt;date and time&gt;</code>.",
             "Open the files: in Cloud Shell, select " + where("Manage files", "Download") + " and enter the path the installer printed."]
 
@@ -288,7 +288,7 @@ def comparison_detail() -> str:
     return ("<p>The report puts the assessment beside the inventory, as <code>assessment.html</code> to read and <code>assessment.json</code> to keep or send. "
             "It reads the same queries as the four workbooks, with the analytics rules, hunting queries and automation rules. "
             "Its Source coverage section holds what the next step shows in the workbook, and adds the analytics rules and hunting queries that read each source.</p>"
-            "<p>It needs Python 3.9 or later, which Cloud Shell has, and the Azure CLI signed in with its log-analytics and resource-graph extensions. "
+            "<p>It needs Python 3.9 or later, which Cloud Shell has, and the Azure CLI signed in with its log-analytics and resource-graph extensions. A missing extension does not stop the report: the Azure CLI may add it on its own, and otherwise the warning gives the <code>az extension add</code> command to run. "
             "Without Python the installer says how to get it, then still runs and saves every assessment query; run the item again once Python is installed.</p>"
             "<p>The folder <code>abstract-sentinel-discovery</code> is under the folder you give with <code>--report-dir</code>, or else in the folder you started the installer from.</p>")
 
