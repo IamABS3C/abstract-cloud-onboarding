@@ -6,6 +6,7 @@
 #   r10_v120.sh upgrade <published template> <rebuilt template> new group abs-r10-v120u-<ts>: published, then rebuilt over it
 #   r10_v120.sh norole  <rebuilt template>                     new group abs-r10-v120n-<ts>: deployPlaybookAutomationRules on,
 #                                                              no Sentinel automation role granted, what a command line gets
+#   r10_v120.sh whatif                                         the ARM guide's what-if in a group of its own, then deleted
 #   r10_v120.sh cleanup <run>                                  delete the run's group and app, one call each, and read them back
 # Every Azure object created or deleted is logged in tools/sentinel-solution/lab/r7/created-objects.md.
 # shellcheck disable=SC1090,SC1091  # the state file is written by this script
@@ -69,6 +70,19 @@ norole)  prep r10-norole abs-r10-v120n && deploy r10-norole "$2" 1 none; records
          az deployment operation group list -g "$RG" -n r7-full-1 --query "[].{r:properties.targetResource.resourceName,s:properties.provisioningState}" -o table
          echo "automation rules:"; az rest --method GET --url "https://management.azure.com/subscriptions/$SUB/resourceGroups/$RG/providers/Microsoft.OperationalInsights/workspaces/$WS/providers/Microsoft.SecurityInsights/automationRules?api-version=2024-09-01" --query "value[].properties.displayName" -o tsv
          echo "playbooks:"; az resource list -g "$RG" --resource-type Microsoft.Logic/workflows --query "[].name" -o tsv ;;
+whatif)  # the ARM guide's read-only what-if on this template (docs/public/sentinel-arm), in its own group, deleted after
+         W="$HERE/runs/r10-whatif"; mkdir -p "$W"; TS=$(date -u +%m%d%H%M); RG="abs-r10-whatif-$TS"
+         az group create -n "$RG" -l eastus --tags purpose=r10-arm-guide-whatif -o none || exit 1
+         log "scratch group $RG (eastus, workspace abs-r10-wi-ws with Microsoft Sentinel, for the ARM guide's read-only what-if)" created
+         az monitor log-analytics workspace create -g "$RG" -n abs-r10-wi-ws -l eastus -o none
+         ID=$(az monitor log-analytics workspace show -g "$RG" -n abs-r10-wi-ws --query id -o tsv)
+         az rest --method put --url "https://management.azure.com$ID/providers/Microsoft.SecurityInsights/onboardingStates/default?api-version=2024-03-01" --body '{"properties":{}}' -o none
+         sed -e 's/<your-sentinel-workspace>/abs-r10-wi-ws/' -e 's/<abstract-app-object-id>/5fd5d286-445d-4b0a-85e4-f437d74e352f/' "$REPO/docs/public/sentinel-arm/files/checkpoint.parameters.json" > "$W/cp.json"
+         ok=1; for i in 1 2 3 4; do az deployment group what-if -g "$RG" -n azure-destination-sentinel-solution --template-file "$REPO/templates/azure/azure-destination-sentinel-solution/azuredeploy.json" --parameters @"$W/cp.json" --no-pretty-print > "$W/whatif.json" 2> "$W/whatif.err" && { ok=0; break; }; tail -2 "$W/whatif.err"; sleep 20; done
+         echo "what-if rc=$ok"
+         log "scratch group $RG and everything in it, after the what-if was recorded (nothing was deployed)" "delete requested (read back below)"
+         az group delete -n "$RG" --yes; G=$(az group exists -n "$RG"); log "scratch group $RG" "deleted (az group exists: $G)"; echo "$RG exists: $G"
+         exit $ok ;;
 records) records "$2" ;;
 cleanup) cleanup "$2" ;;
 *) echo "fresh | upgrade | norole | records | cleanup"; exit 2 ;;
