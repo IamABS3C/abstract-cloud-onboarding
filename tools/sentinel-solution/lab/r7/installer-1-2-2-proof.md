@@ -215,8 +215,8 @@ them. The item's help in the installer says the same.
 
 ## 6. As a customer, from the served 1.2.2
 
-This was run with `cli/lab/r12_customer.sh`, on the final build: the served manifest.json is byte-identical to the
-committed one. Each part ran in its own temporary HOME, with HOME, ABSTRACT_SENTINEL_HOME, PSModulePath, XDG_* and
+This was run with `cli/lab/r12_customer.sh`, on the build of f154891a, the last change to an installer file: the
+served manifest.json is byte-identical to the committed one. Each part ran in its own temporary HOME, with HOME, ABSTRACT_SENTINEL_HOME, PSModulePath, XDG_* and
 TMPDIR inside it. No test or pwsh of this session was running at the same time.
 
 1. **Install.** install.sh was downloaded from the served build to a file and run. It printed "Installed
@@ -235,3 +235,16 @@ TMPDIR inside it. No test or pwsh of this session was running at the same time.
    - the rest belong to other programs on this Mac: zest, docker buildx, gemini, codex, ~/.claude.json and the session's
      safety-net log;
    - none is under ~/.local, ~/.config, ~/.cache or ~/Documents.
+
+## Outside the destinations publish (not changed)
+
+The same counter was also run over the templates mirror (`python -m tools.templates publish --out <dir>`). That mirror is
+the other public repository, and it was not in this release's scope. Its matches are mostly the same provenance labels,
+"Run in the lab" and "Lab workspace" captions:
+
+- "the lab": 115 in 6 files, including sentinel-manual/index.html (41) and sentinel-guide/index.html (22);
+- "lab workspace": 17 in 2 files, mostly picture captions in the playbook PDF;
+- one comment each in tools/gcp-guided-setup/abstract-gcp-setup.sh ("measured on the lab organization") and
+  docs/azure/GUIDE.md.
+
+"round N" and "evidence N" are at 0 there too.
