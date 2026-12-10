@@ -9,7 +9,8 @@ Each version is published as the tag `abstract-sentinel-v<version>` of the desti
 - The assessment and comparison report uses the price, reduction and keep values it is given. compare.py's
   --price-per-gb, --reduction-pct and --keep-pct changed its own copy of the catalog, not the one its queries were filled
   from, so every figure stayed at 4.3, 30 and 20. `abstract-sentinel discovery compare` and `discovery assessment` now take
-  the same three options (kept in the settings, so the menu's runs use them too), and the report states each value it
+  the same three options (on the command line they apply to that run; `settings new` or `settings save` with them
+  writes them to the settings file, which the menu reads as discovery.pricePerGb, reductionPct and keepPct), and the report states each value it
   used and where it came from. A value that is not a plain number in range is refused.
 - The report's white logo (dark theme) draws at the size of the black one; it drew about twice as large. In print, a
   heading keeps with the table or cards after it, and table rows and cards are not split across pages.

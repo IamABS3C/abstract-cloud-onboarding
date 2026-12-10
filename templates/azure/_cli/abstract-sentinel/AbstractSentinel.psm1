@@ -4665,7 +4665,7 @@ Sections and actions
   discovery  status | inventory | assessment | compare | export | deploy | report | remove | install | update [--items ...]
              [--days N] [--subscription-reader yes|no] [--output-folder DIR] (beside the report folder when relative)
              compare and assessment: [--price-per-gb USD] [--reduction-pct N] [--keep-pct N] the report's model values
-             (defaults 4.3, 30 and 20); kept in the settings, so the menu's runs use them too
+             (defaults 4.3, 30 and 20) for this run; settings new or save with them writes them for the menu
              deploy: runs the inventory inside Azure (the Discovery template; what-if, then asks). report: downloads the
              run's report.html, inventory.zip and log. remove: deletes the run, its role assignments and records outside
              the group, then the group (the old teardown.sh). remove --items discovery-azure,inventory-workbook: one item

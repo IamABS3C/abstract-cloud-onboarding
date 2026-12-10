@@ -24,8 +24,9 @@ into KQL.
 
 **The installer.** The installer had no such options: `Invoke-AbsCompare` passed only the workspace, the days and the
 output folder, and `--price-per-gb` was an unknown option. 1.2.2 adds `--price-per-gb`, `--reduction-pct` and
-`--keep-pct` to `discovery compare` and `discovery assessment`. They are kept in the settings (`discovery.pricePerGb`,
-`reductionPct`, `keepPct`), so a menu run with that settings file passes them too. The Pester tests are in
+`--keep-pct` to `discovery compare` and `discovery assessment`. On the command line they apply to that run only (flags
+are never saved by a run). `settings new` or `settings save` with them writes `discovery.pricePerGb`, `reductionPct` and
+`keepPct` to the settings file, and the menu's compare and assessment read those. The Pester tests are in
 `cli/tests/Release122.Tests.ps1` and failed on 1.2.1.
 
 **Live, from the served 1.2.2.** `discovery compare` ran read-only on the lab workspace (abstract-sentinel-solution-lab),
