@@ -306,4 +306,30 @@ Describe 'the client secret does not pile up when this account cannot read the v
             $script:App.creds -contains 'k0' | Should -BeTrue
         }
     }
+    It 'waits out a new secret that Entra ID does not accept yet (Abstract checks it: AADSTS7000215), then goes on' {
+        InModuleScope AbstractSentinel {
+            Mock Start-Sleep { }
+            $script:Rejects = 2
+            Mock Invoke-AbsAbstract {
+                if ($Path -like '/v2/integrations/versions/*') { return [pscustomobject]@{ Status = 200; Json = @([pscustomobject]@{ versions = @([pscustomobject]@{ integration_id = 'default.azure_sentinel_destination.0_1_1' }) }) } }
+                if ($Path -like '/v2/configurations/?name=*') { return [pscustomobject]@{ Status = 200; Json = [pscustomobject]@{ items = @([pscustomobject]@{ nanoid = 'd1'; name = 'sentinel-ws1'; integration_id = 'default.azure_sentinel_destination.0_1_1'; active = $false }); page_number = 1; page_size = 100; total_count = 1 } } }
+                if ($Method -eq 'PATCH') { if ($script:Rejects-- -gt 0) { return [pscustomobject]@{ Status = 400; Json = $null; Text = '{"message":"HTTP None: Authentication failed: AADSTS7000215: Invalid client secret provided."}' } }; return [pscustomobject]@{ Status = 200; Json = [pscustomobject]@{ nanoid = 'd1' } } }
+                if ($Method -eq 'GET') { return [pscustomobject]@{ Status = 200; Json = [pscustomobject]@{ nanoid = 'd1'; name = 'sentinel-ws1'; parameters = [pscustomobject]@{ tenant_id = 't'; client_id = 'cid'; data_collection_endpoint = 'https://dce'; data_collection_rule_id = 'dcr'; log_stream_name = 's' } } } }
+                throw "unexpected $Method $Path"
+            }
+            Install-AbsDestination | Should -BeTrue
+            $script:App.creds -contains 'k0' | Should -BeFalse
+        }
+    }
+    It 'a run that fails keeps the replaced secret on record, and the next good run removes it as well' {
+        InModuleScope AbstractSentinel {
+            $before = $script:App.creds.Count
+            $script:DestOk = $false
+            Install-AbsDestination | Should -BeFalse
+            $script:DestOk = $true
+            Install-AbsDestination | Should -BeTrue
+            $script:App.creds.Count | Should -Be $before
+            @($script:App.creds | Where-Object { $_ -like 'k*' }).Count | Should -Be 1
+        }
+    }
 }

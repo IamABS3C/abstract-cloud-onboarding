@@ -130,3 +130,13 @@ Subscription 507fb9e4-adf6-4813-aee4-793198e23390 (AliensFault). Scratch groups 
 | 2026-12-10 11:56 | lab subscription | scratch group abs-r12-v122u-12101738 and everything in it, after the 1.2.2 proof (r12-upgrade) | delete requested (read back below) |
 | 2026-12-10 11:57 | lab subscription | scratch group abs-r12-v122u-12101738 | deleted (az group exists: false) |
 | 2026-12-10 11:57 | lab subscription | Entra (lab tenant): app registration abs-r12-v122u-app-12101738 (fd14377b-c107-463a-b048-5e523662249e) and its service principal | deleted (az ad app show then finds nothing: gone) |
+| 2026-12-10 14:02 | lab subscription | scratch group abs-r12b-12102001 (eastus), workspace abs-r12b-ws with Microsoft Sentinel, by abstract-sentinel 1.2.2 for the second QA1 proof | created |
+| 2026-12-10 14:02 | lab subscription | Key Vault absr12b3b365d in abs-r12b-12102001 | created |
+| 2026-12-10 14:02 | Entra (lab tenant) | app registration abs-r12b-app-12102001, its service principal and one client secret (in absr12b3b365d) | created |
+| 2026-12-10 14:02 | lab subscription | the QA1 API key as secret abstract-api-key in absr12b3b365d | created |
+| 2026-12-10 14:03 | lab subscription | solution template deployment r12b-template in abs-r12b-12102001 (data plane, families cloud and saas, createAbstractDestination on QA1, inactive) | not created: template validation refused keyVaultMode Existing without abstractApiKey (InvalidTemplate, nothing deployed) |
+| 2026-12-10 14:06 | lab subscription | solution template deployment r12b-template in abs-r12b-12102001 (data plane, families cloud and saas, createAbstractDestination on QA1, inactive) | created (exit 1) |
+| 2026-12-10 14:07 | lab subscription | solution template deployment r12b-template in abs-r12b-12102001, abstractApiKey by Key Vault reference: data plane (abstract-dce, abstract-dcr, abstract-dcr-cloud, abstract-dcr-saas) Succeeded; the destination script's identity and role assignments created; the script failed with HTTP 403 from QA1 (QA1 refuses calls from Azure), so nothing reached QA1 | created (deployment Failed at abstract-sentinel-destination) |
+| 2026-12-10 14:08 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration sentinel-abs-r12b-ws h9x65mVtDynUQAWD0CHy7 (), inactive, by abstract-sentinel 1.2.2 under the template's name | created |
+| 2026-12-10 14:08 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration sentinel-abs-r12b-ws-cloud 2f0lSxvUN336OaKC5MqCL (), inactive, by abstract-sentinel 1.2.2 under the template's name | created |
+| 2026-12-10 14:08 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration sentinel-abs-r12b-ws-saas uDW6GaUfCz7QlWbZ6b3dz (), inactive, by abstract-sentinel 1.2.2 under the template's name | created |

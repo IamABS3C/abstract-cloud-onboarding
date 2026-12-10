@@ -45,17 +45,20 @@ PY
   template)
     PORT="$1"; H="$2"
     AID=$(python3 -c "import json;print(json.load(open('$SET'))['identity']['clientId'])"); OID=$(python3 -c "import json;print(json.load(open('$SET'))['identity']['objectId'])")
-    python3 - "$RUN/template.parameters.json" "$WS" "$KV" "$OID" "$AID" "$QA1" "$VENDOR" <<'PY'
+    python3 - "$RUN/template.parameters.json" "$WS" "$KV" "$OID" "$AID" "$QA1" "$VENDOR" "$(az keyvault show -n "$KV" --query id -o tsv)" <<'PY'
 import json, sys
-out, ws, kv, oid, aid, api, vendor = sys.argv[1:]
+out, ws, kv, oid, aid, api, vendor, vault_id = sys.argv[1:]
 p = {"createWorkspace": False, "workspaceName": ws, "principalId": oid, "appMode": "Existing",
      "nativeVendors": ["okta", "aws-cloudtrail"], "laneFamilies": ["cloud", "saas"], "fallbackTable": "whenNeeded",
      "deployContent": False, "deployPlaybooks": False, "deployApiConnector": False, "installContentHubSolutions": False,
      "keyVaultMode": "Existing", "keyVaultName": kv, "keyVaultSecretName": "abstract-api-key",
      "createAbstractDestination": True, "abstractDestinationActive": False, "abstractBaseUrl": api, "abstractVendorAccountId": vendor,
      "abstractClientId": aid, "abstractClientSecretUri": f"https://{kv}.vault.azure.net/secrets/abstract-sentinel-client-secret"}
+prm = {k: {"value": v} for k, v in p.items()}
+# The key itself: a Key Vault reference to the scratch vault's secret, resolved by Resource Manager; never in this file.
+prm["abstractApiKey"] = {"reference": {"keyVault": {"id": vault_id}, "secretName": "abstract-api-key"}}
 json.dump({"$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#", "contentVersion": "1.0.0.0",
-           "parameters": {k: {"value": v} for k, v in p.items()}}, open(out, "w"), indent=1)
+           "parameters": prm}, open(out, "w"), indent=1)
 PY
     shasum -a 256 "$REPO/templates/azure/azure-destination-sentinel-solution/azuredeploy.json"
     az deployment group create -g "$RG" -n r12b-template --template-file "$REPO/templates/azure/azure-destination-sentinel-solution/azuredeploy.json" \
