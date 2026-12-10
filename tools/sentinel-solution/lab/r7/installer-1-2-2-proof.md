@@ -248,3 +248,76 @@ the other public repository, and it was not in this release's scope. Its matches
   docs/azure/GUIDE.md.
 
 "round N" and "evidence N" are at 0 there too.
+
+## 7. Destination names as the template's, and client secrets that do not pile up (second QA1 proof)
+
+These are the two problems found above, now fixed in 1.2.2. Each has Pester tests in `cli/tests/Release122.Tests.ps1`, committed red before the
+code: b8d43562 (names and secret pile-up) and 765ae4f9 (secret propagation and a failed run's leftover).
+
+**Names.**
+
+- The default base name is now the template's: `sentinel-<workspace>`, and `sentinel-<workspace>-<family>` per family rule.
+- A name given with `--destination-name` or the settings still wins.
+- 1.2.1 wrote `Microsoft Sentinel` into every settings file. It now counts as a given name only when this tool already
+  recorded a destination with it.
+
+**Ownership.**
+
+- This tool counts a destination as its own only when the id came back from its own create (`abstract.destinationId`,
+  `abstract.familyDestinationIds`).
+- A destination it finds by name is updated in place and recorded in `abstract.adoptedDestinationIds`. Status lists it
+  as "updated by this tool but not made by this tool (remove keeps it)", and remove keeps it.
+
+**Client secrets.** The order is: Key Vault, then the operator types it (when the tool can ask), then a new secret.
+
+- A new secret is retried while Entra ID still refuses it. Abstract checks it at once and returns AADSTS7000215; this
+  was measured on QA1.
+- Once every destination has taken the new secret, the secret this tool made before is removed by key id. Those key ids
+  are kept in `identity.replacedClientSecretKeyIds` until removed, so a failed run does not leave one behind.
+- A secret this tool did not make is never removed. No secret value is printed or logged.
+
+**Live, QA1 only.** This was run with `cli/lab/r12b.sh`, from the served build, in a temporary HOME. QA1 listed **250**
+configurations before, none named sentinel-abs-r12* or abs-r12b*.
+
+- **Setup by the tool.** Group abs-r12b-12102001, workspace abs-r12b-ws with Sentinel, Key Vault absr12b3b365d, and app
+  abs-r12b-app-12102001. The app had **1** client secret, recorded. The QA1 key went into the vault.
+- **The template path, stopped (measured).** The solution template (6033ea6c) was deployed with
+  createAbstractDestination on QA1 and the key passed by Key Vault reference:
+  - The data plane Succeeded: abstract-dce, abstract-dcr, abstract-dcr-cloud and abstract-dcr-saas, tagged.
+  - The destination script, which runs inside Azure, got **HTTP 403** (an HTML page) from QA1 when listing
+    configurations. QA1 refuses calls from Azure. It is reachable from this Mac only over Tailscale.
+  - Nothing reached QA1: still 250, with an identical id set. That part was stopped there.
+  - Keyless, the template had first refused keyVaultMode Existing (InvalidTemplate). Nothing was deployed by that attempt.
+- **The mixed path, in its place.** The template's state was reproduced by hand:
+  - The tool created the three destinations under the template's names: sentinel-abs-r12b-ws, sentinel-abs-r12b-ws-cloud
+    and sentinel-abs-r12b-ws-saas, all inactive. QA1 listed 253.
+  - Its records were then cleared from the settings, as the template leaves none.
+- **The installer over those destinations.** Run 2 printed "Update" for all three and made none. It recorded all three in
+  adoptedDestinationIds. QA1 stayed at 253, with the same ids and no field changed. There is one destination per rule.
+- **Client secrets without vault read access.** Every run got HTTP 403 when reading the vault.
+
+| Run | App secrets after | Note |
+|---|---|---|
+| Before | 1 | the Identity step's secret, recorded |
+| 1 | 1 | new secret, the Identity one removed by key id |
+| 2 | 1 | |
+| 3 (build before the fix) | 2 | failed on the third destination: AADSTS7000215, Entra ID had not taken the new secret yet; old secret kept |
+| 4 (fixed build) | 1 | |
+| 5 (fixed build) | 1 | |
+
+- The run 3 result led to the retry and the recorded replaced-secret list, each with a failing test first. Run 3's
+  replaced secret (f4124408…) was deleted by key id before run 4, and logged.
+- Runs 4 and 5 needed no retry, so the retry itself is proved by Pester only.
+- **Status** (measured): "3 of 3: … updated by this tool but not made by this tool (remove keeps it)" for each.
+- **Remove with adopted records:** deleted nothing. It printed "Kept, not made by this tool: h9x6…, 2f0l…, uDW6…", and
+  QA1 stayed at 253.
+- **Remove with the records of run 1's own creates restored:** it deleted all three by id. Each now returns 404. QA1 lists
+  **250**, with the before and after id sets identical.
+- **The key.** It was found in 0 files of the temporary HOME, the run folder or lab/r7. The template's parameters file
+  holds a Key Vault reference, not the key.
+- **Clean-up.** The app was deleted and purged from deleted items, the group was deleted and the vault purged. Read back:
+  group exists false, app 0, deleted item gone, vault in the deleted list 0.
+
+**Picture.** installer-settings.webp showed "destination Microsoft Sentinel". It was retaken from this build and now shows
+"destination sentinel-sentinel-ws", for its example workspace sentinel-ws. OCR found 0 old names and 0 lab identifiers.
+The walkthrough PDFs were reprinted.

@@ -140,3 +140,11 @@ Subscription 507fb9e4-adf6-4813-aee4-793198e23390 (AliensFault). Scratch groups 
 | 2026-12-10 14:08 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration sentinel-abs-r12b-ws h9x65mVtDynUQAWD0CHy7 (), inactive, by abstract-sentinel 1.2.2 under the template's name | created |
 | 2026-12-10 14:08 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration sentinel-abs-r12b-ws-cloud 2f0lSxvUN336OaKC5MqCL (), inactive, by abstract-sentinel 1.2.2 under the template's name | created |
 | 2026-12-10 14:08 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration sentinel-abs-r12b-ws-saas uDW6GaUfCz7QlWbZ6b3dz (), inactive, by abstract-sentinel 1.2.2 under the template's name | created |
+| 2026-12-10 14:13 | Entra (lab tenant) | client secret f4124408-dc79-4b0a-9677-a18036d7cfac of abs-r12b-app-12102001, left by run 3 on the build before the replaced-secret fix | deleted by key id |
+| 2026-12-10 14:15 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration sentinel-abs-r12b-ws h9x65mVtDynUQAWD0CHy7 (), by abstract-sentinel remove from the ids its run 1 recorded | deleted (GET 404; QA1 lists 250 configurations, as before) |
+| 2026-12-10 14:15 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration sentinel-abs-r12b-ws-cloud 2f0lSxvUN336OaKC5MqCL (), by abstract-sentinel remove from the ids its run 1 recorded | deleted (GET 404; QA1 lists 250 configurations, as before) |
+| 2026-12-10 14:15 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration sentinel-abs-r12b-ws-saas uDW6GaUfCz7QlWbZ6b3dz (), by abstract-sentinel remove from the ids its run 1 recorded | deleted (GET 404; QA1 lists 250 configurations, as before) |
+| 2026-12-10 14:15 | Entra (lab tenant) | app registration abs-r12b-app-12102001 (1aa2a8fb-0548-4468-8c34-0ae9b078d7a4) and its service principal | deleted |
+| 2026-12-10 14:15 | Entra (lab tenant) | app abs-r12b-app-12102001 (object 6de0606b-36c9-4201-8f90-193149173109) from deleted items | purged |
+| 2026-12-10 14:16 | lab subscription | group abs-r12b-12102001 with everything in it | deleted |
+| 2026-12-10 14:16 | lab subscription | soft-deleted Key Vault absr12b3b365d (held the QA1 key) | purged |
