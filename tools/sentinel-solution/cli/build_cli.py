@@ -357,7 +357,7 @@ def items() -> list[dict]:
         {"id": "destination", "section": "abstract", "kind": "rest", "label": "Microsoft Sentinel destination in Abstract",
          "what": "Creates, checks or deletes the Azure Sentinel Destinations in Abstract through the Abstract API: one for the "
                  "main rule and one for each family rule, named as the template names them, each with the endpoint, rule and "
-                 "stream of its rule. Remove deletes only the ones this tool made.", "needs": "The Abstract API key, the app's client ID and secret.",
+                 "stream of its rule. Remove deletes the ones this tool made and no other.", "needs": "The Abstract API key, the app's client ID and secret.",
          "aliases": ["abstract"]},
         {"id": "destination-fields", "section": "abstract", "kind": "action", "label": "Destination values sheet (CSV and JSON)",
          "what": "Reads, from Azure, the values each Abstract Sentinel destination needs (tenant, app, endpoint, rule and stream), "
