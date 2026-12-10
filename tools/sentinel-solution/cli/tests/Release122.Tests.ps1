@@ -50,3 +50,107 @@ Describe 'the report''s price, reduction and keep values reach compare.py (1.2.1
         }
     }
 }
+
+Describe 'one Abstract destination per Data Collection Rule, as the template makes them (1.2.1 made the main rule''s only)' {
+    BeforeEach {
+        New-TestState
+        InModuleScope AbstractSentinel {
+            $s = $script:S.Settings
+            $s.resourceGroup = 'rg'; $s.abstract.vendorAccountId = 'v'; $s.abstract.destinationName = 'abs-r12-dest'; $s.identity.clientId = 'cid'
+            $s.abstract.active = $false
+            # A fake Abstract API: configurations by nanoid, with one object another user made that must never be touched.
+            $script:Fake = [ordered]@{ n = 0; calls = [System.Collections.Generic.List[string]]::new()
+                configs = [ordered]@{ 'other1' = [pscustomobject]@{ nanoid = 'other1'; name = 'someone-else'; integration_id = 'default.azure_sentinel_destination.0_1_1'; active = $true; parameters = [pscustomobject]@{} } } }
+            Mock Connect-AbsAzure { }
+            Mock Get-AbsApiKey { ConvertTo-AbsSecure 'k' }
+            Mock Get-AbsVaultSecret { ConvertTo-AbsSecure 'cs' }
+            Mock Confirm-AbsChange { $true }
+            Mock Show-AbsPlan { }
+            Mock Export-AbsSettings { }
+            $dcr = { param($name, $id, $fam) [pscustomobject]@{ name = $name; tags = $(if ($fam) { [pscustomobject]@{ 'abstract-lane-family' = $fam; 'abstract-main-rule' = 'abstract-dcr' } } else { $null })
+                    properties = [pscustomobject]@{ immutableId = $id; streamDeclarations = [pscustomobject]@{ 'Custom-AbstractEventLogs_CL' = @{} } } } }
+            $script:Rules = @((& $dcr 'abstract-dcr' 'dcr-main' ''), (& $dcr 'abstract-dcr-cloud' 'dcr-cloud' 'cloud'), (& $dcr 'abstract-dcr-endpoint' 'dcr-endpoint' 'endpoint'),
+                (& $dcr 'unrelated-dcr' 'dcr-x' ''))
+            Mock Get-AbsArm {
+                if ($Path -match '/dataCollectionRules\?') { return [pscustomobject]@{ value = $script:Rules } }
+                if ($Path -match '/dataCollectionRules/([^?]+)\?') { $n = $Matches[1]; return ($script:Rules | Where-Object name -EQ $n | Select-Object -First 1) }
+                if ($Path -match '/dataCollectionEndpoints/') { return [pscustomobject]@{ properties = [pscustomobject]@{ logsIngestion = [pscustomobject]@{ endpoint = 'https://dce' } } } }
+                return $null
+            }
+            Mock Invoke-AbsAbstract {
+                $f = $script:Fake; $f.calls.Add("$Method $Path")
+                if ($Method -eq 'GET' -and $Path -like '/v2/integrations/versions/*') { return [pscustomobject]@{ Status = 200; Json = @([pscustomobject]@{ versions = @([pscustomobject]@{ integration_id = 'default.azure_sentinel_destination.0_1_1' }) }) } }
+                if ($Method -eq 'GET' -and $Path -match '^/v2/configurations/\?name=([^&]+)') {
+                    $n = [uri]::UnescapeDataString($Matches[1]); $items = @($f.configs.Values | Where-Object name -EQ $n)
+                    return [pscustomobject]@{ Status = 200; Json = [pscustomobject]@{ items = $items; page_number = 1; page_size = 100; total_count = $items.Count } }
+                }
+                if ($Path -match '^/v[12]/configurations/([^/?]+)') {
+                    $id = $Matches[1]
+                    if ($Method -eq 'GET') { if ($f.configs.Contains($id)) { return [pscustomobject]@{ Status = 200; Json = $f.configs[$id] } }; return [pscustomobject]@{ Status = 404; Json = $null } }
+                    if ($Method -eq 'PATCH') { $f.configs[$id].parameters = ($Form.parameters | ConvertFrom-Json); return [pscustomobject]@{ Status = 200; Json = $f.configs[$id] } }
+                    if ($Method -eq 'DELETE') { $f.configs.Remove($id); return [pscustomobject]@{ Status = 204; Json = $null } }
+                }
+                if ($Method -eq 'POST' -and $Path -eq '/v2/configurations/') {
+                    $f.n++; $id = "new$($f.n)"
+                    $f.configs[$id] = [pscustomobject]@{ nanoid = $id; name = $Form.name; integration_id = $Form.integration_id; active = $Form.active -eq 'true'; parameters = ($Form.parameters | ConvertFrom-Json) }
+                    return [pscustomobject]@{ Status = 201; Json = $f.configs[$id] }
+                }
+                throw "unexpected $Method $Path"
+            }
+        }
+    }
+    It 'creates one per rule that exists, named as the template names them, each with its own rule id, all inactive' {
+        InModuleScope AbstractSentinel {
+            Install-AbsDestination | Should -BeTrue
+            $mine = @($script:Fake.configs.Values | Where-Object nanoid -NE 'other1')
+            ($mine.name | Sort-Object) -join ',' | Should -Be 'abs-r12-dest,abs-r12-dest-cloud,abs-r12-dest-endpoint'
+            ($mine | Where-Object name -EQ 'abs-r12-dest-cloud').parameters.data_collection_rule_id | Should -Be 'dcr-cloud'
+            ($mine | Where-Object name -EQ 'abs-r12-dest').parameters.data_collection_rule_id | Should -Be 'dcr-main'
+            @($mine | Where-Object active).Count | Should -Be 0
+            $a = $script:S.Settings.abstract
+            $a.destinationId | Should -Be ($mine | Where-Object name -EQ 'abs-r12-dest').nanoid
+            $a.familyDestinationIds['endpoint'] | Should -Be ($mine | Where-Object name -EQ 'abs-r12-dest-endpoint').nanoid
+            @($script:Fake.calls | Where-Object { $_ -like 'POST*' }).Count | Should -Be 3
+        }
+    }
+    It 'a second run updates the same three and creates none' {
+        InModuleScope AbstractSentinel {
+            Install-AbsDestination | Should -BeTrue
+            $script:Fake.calls.Clear()
+            Install-AbsDestination | Should -BeTrue
+            @($script:Fake.calls | Where-Object { $_ -like 'POST*' }).Count | Should -Be 0
+            @($script:Fake.calls | Where-Object { $_ -like 'PATCH*' }).Count | Should -Be 3
+            $script:Fake.configs.Count | Should -Be 4
+        }
+    }
+    It 'status lists every destination' {
+        InModuleScope AbstractSentinel {
+            Install-AbsDestination | Should -BeTrue
+            $st = Get-AbsDestinationStatus
+            $st.State | Should -Be 'installed'
+            foreach ($n in 'abs-r12-dest ', 'abs-r12-dest-cloud', 'abs-r12-dest-endpoint') { $st.Detail | Should -BeLike "*$n*" }
+        }
+    }
+    It 'remove deletes only what this tool recorded, by id, and leaves a same-named destination it did not make' {
+        InModuleScope AbstractSentinel {
+            Install-AbsDestination | Should -BeTrue
+            # Someone else's destination with a family name this tool would use, never recorded here.
+            $script:Fake.configs['theirs'] = [pscustomobject]@{ nanoid = 'theirs'; name = 'abs-r12-dest-syslog'; integration_id = 'default.azure_sentinel_destination.0_1_1'; active = $true; parameters = [pscustomobject]@{} }
+            $script:Fake.calls.Clear()
+            Remove-AbsDestination | Should -BeTrue
+            @($script:Fake.calls | Where-Object { $_ -like 'DELETE*' }).Count | Should -Be 3
+            ($script:Fake.configs.Keys | Sort-Object) -join ',' | Should -Be 'other1,theirs'
+            $script:S.Settings.abstract.destinationId | Should -Be ''
+            $script:S.Settings.abstract.familyDestinationIds.Count | Should -Be 0
+        }
+    }
+    It 'remove refuses a recorded id whose name has changed, and deletes nothing for it' {
+        InModuleScope AbstractSentinel {
+            Install-AbsDestination | Should -BeTrue
+            $id = $script:S.Settings.abstract.familyDestinationIds['cloud']
+            $script:Fake.configs[$id].name = 'renamed-by-someone'
+            Remove-AbsDestination | Should -BeFalse
+            $script:Fake.configs.Contains($id) | Should -BeTrue
+        }
+    }
+}

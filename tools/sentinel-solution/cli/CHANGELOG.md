@@ -13,6 +13,11 @@ Each version is published as the tag `abstract-sentinel-v<version>` of the desti
   used and where it came from. A value that is not a plain number in range is refused.
 - The report's white logo (dark theme) draws at the size of the black one; it drew about twice as large. In print, a
   heading keeps with the table or cards after it, and table rows and cards are not split across pages.
+- 8. Abstract, Destination makes one Abstract destination for each Data Collection Rule, as the solution template's
+  createAbstractDestination does: the main rule's, named abstract.destinationName, and one for each family rule in the
+  group, named <destinationName>-<family>. 1.2.1 made the main rule's only. A rerun updates them in place. Remove deletes
+  only the destinations this tool made, by the ids it recorded (abstract.destinationId and abstract.familyDestinationIds),
+  after checking each still has its name. Status lists every one.
 
 ## 1.2.1
 

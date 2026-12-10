@@ -703,6 +703,7 @@ Describe 'the destination step gets the Abstract key before it makes a client se
         InModuleScope AbstractSentinel {
             $script:S.Settings.abstract.vendorAccountId = 'lab'
             Mock Connect-AbsAzure { }
+            Mock Get-AbsDestinationTargets { , @([pscustomobject]@{ Family = ''; Rule = 'abstract-dcr'; Name = 'Microsoft Sentinel' }) }
             Mock Get-AbsDestinationFields { [ordered]@{ tenant_id = 't' } }
             Mock Get-AbsVaultSecret { $null }
             Mock New-AbsClientSecret { ConvertTo-AbsSecure 'x' }
