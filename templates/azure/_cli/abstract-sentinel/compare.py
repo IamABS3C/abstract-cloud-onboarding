@@ -416,8 +416,12 @@ body{background:var(--bg);color:var(--fg);font-family:Barlow,system-ui,sans-seri
 h1,h2,h3{font-family:'Barlow Semi Condensed',Barlow,sans-serif}h2{border-bottom:2px solid var(--pink);padding-bottom:4px;margin-top:32px}
 header{display:flex;gap:14px 28px;align-items:center;flex-wrap:wrap;border-bottom:4px solid #FF216B;padding-bottom:14px}
 header .logo{height:40px;width:auto;max-width:100%;flex:0 0 auto;display:block}header .logo-dark{display:none}
+header .logo.logo-dark{height:21.2px;padding:8.6px 11.3px 10.2px 10px;box-sizing:content-box}
 header .titles{flex:1 1 320px;min-width:0}header h1{margin:0;overflow-wrap:anywhere}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) header .logo-light{display:none}:root:not([data-theme="light"]) header .logo-dark{display:block}}header p{margin:0;opacity:.7}
+:root[data-theme="dark"] header .logo-light{display:none}:root[data-theme="dark"] header .logo-dark{display:block}
+h2,h3,h4{break-after:avoid;page-break-after:avoid}.keep{break-inside:avoid;page-break-inside:avoid}
+@media print{table{display:table;overflow:visible}tr,.card{break-inside:avoid;page-break-inside:avoid}}
 table{border-collapse:collapse;width:100%;font-size:14px;display:block;overflow-x:auto}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 th{color:var(--deep)}.lab{font-family:'JetBrains Mono',monospace;font-size:11px;padding:1px 5px;border-radius:4px;border:1px solid var(--line)}
 .lab.measured{color:var(--teal);border-color:var(--teal)}

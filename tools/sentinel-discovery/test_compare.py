@@ -197,3 +197,18 @@ def test_report_options_must_be_numbers():
     with pytest.raises(SystemExit):
         compare.parse_args(["--workspace-resource", "x", "--price-per-gb", "4.3') | take 1 //"])
     assert compare.parse_args(["--workspace-resource", "x", "--price-per-gb", "5.1"]).price_per_gb == "5.1"
+
+
+def test_both_logos_draw_the_same_size_and_headings_keep_with_their_table():
+    """1.2.1: at the same 40 px box the white lockup (790x150, drawn to its edges) drew about 1.9 times the black one
+    (1505x457 with a margin round the drawing). Measured by rendering both at 400 px in headless Chrome: the black
+    drawing is x 100..1204, y 86..298 of a 1317x400 box; the white one fills its 2107x400 box. The white logo is drawn at
+    the black drawing's height, padded to the black box. In print a heading sat alone at the foot of a page (3 of 14
+    pages on the 1.2.0 lab report); h2 to h4 now keep with what follows, and table rows and cards are not split."""
+    page = compare.page(A)
+    assert "header .logo.logo-dark{height:21.2px;padding:8.6px 11.3px 10.2px 10px;box-sizing:content-box}" in page
+    black_ink_h = (298 - 86) / 400 * 40
+    assert abs(black_ink_h - 21.2) < 0.1
+    assert ':root[data-theme="dark"] header .logo-dark{display:block}' in page
+    assert "h2,h3,h4{break-after:avoid;page-break-after:avoid}" in page
+    assert "@media print{table{display:table;overflow:visible}tr,.card{break-inside:avoid;page-break-inside:avoid}}" in page

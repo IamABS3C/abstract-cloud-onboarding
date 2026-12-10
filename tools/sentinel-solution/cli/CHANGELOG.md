@@ -11,6 +11,8 @@ Each version is published as the tag `abstract-sentinel-v<version>` of the desti
   from, so every figure stayed at 4.3, 30 and 20. `abstract-sentinel discovery compare` and `discovery assessment` now take
   the same three options (kept in the settings, so the menu's runs use them too), and the report states each value it
   used and where it came from. A value that is not a plain number in range is refused.
+- The report's white logo (dark theme) draws at the size of the black one; it drew about twice as large. In print, a
+  heading keeps with the table or cards after it, and table rows and cards are not split across pages.
 
 ## 1.2.1
 
