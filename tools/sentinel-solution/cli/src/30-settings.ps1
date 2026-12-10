@@ -67,7 +67,7 @@ function Import-AbsSettings {
     $bad = Test-AbsSettingsSecretFree $raw
     if ($bad.Count) { throw "Settings file $Path holds a secret ($($bad -join ', ')). Remove it: secrets go in Key Vault, never in settings." }
     $s = New-AbsSettings
-    # A file written before the fallback table choice (round 6) keeps what its deployment did: no fallbackTable is sent,
+    # A file written before the fallback table choice keeps what its deployment did: no fallbackTable is sent,
     # so the template follows its store-once setting, which a file without one had off.
     $legacy = -not ($raw.Contains('intake') -and $raw.intake -is [System.Collections.IDictionary] -and $raw.intake.Contains('fallbackTable'))
     if ($legacy) { $s.intake.storeOnce = $false }
@@ -117,7 +117,7 @@ function ConvertTo-AbsSolutionParameters {
         $map = @{ connector = 'deployDataConnectors'; parsers = 'deployParsers'; 'analytics-rules' = 'deployAnalyticsRules'; 'hunting-queries' = 'deployHuntingQueries'; workbooks = 'deployWorkbooks'; 'automation-rules' = 'deployAutomationRules' }
         foreach ($k in $map.Keys) { $P[$map[$k]] = $k -in @($s.content.parts) }
         $P.deployPlaybooks = [bool]$s.playbooks.install
-        # Round 7's template parameter: granted only when the settings opt in, and sent only when the template has it.
+        # The template parameter grantSentinelAutomationRole: granted only when the settings opt in, and sent only when the template has it.
         if ($script:S -and $script:S.Manifest -and (@((Get-AbsItem -Id 'solution').params | ForEach-Object name) -contains 'grantSentinelAutomationRole')) { $P.grantSentinelAutomationRole = [bool]$s.playbooks.grantSentinelAutomationRole }
         $P.lookbackHours = [int]$s.playbooks.lookbackHours
         if ($s.abstract.vendorAccountId) { $P.abstractVendorAccountId = $s.abstract.vendorAccountId }

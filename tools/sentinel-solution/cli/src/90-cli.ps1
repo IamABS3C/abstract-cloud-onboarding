@@ -613,7 +613,7 @@ function Show-AbsBrowseMenu {
 }
 function Get-AbsInstalledItemRows {
     # The rows of Get-AbsVersions for items this tool can remove. Get-AbsVersions returns its rows as one array (return , $rows):
-    # assigned first, so the pipe below sees each row, not the array (round 10).
+    # assigned first, so the pipe below sees each row, not the array.
     [CmdletBinding()]
     param()
     $all = Get-AbsVersions
@@ -622,7 +622,7 @@ function Get-AbsInstalledItemRows {
 function Invoke-AbsVersionsMenu {
     # Menu V: the table, then the items with an update, offered together. Show-AbsVersions returns its rows as one array
     # (return , $old): taken as it is, never wrapped again with @(), which made one element of the whole array and named
-    # the array's indexer instead of the items (round 10).
+    # the array's indexer instead of the items.
     [CmdletBinding()]
     param()
     Connect-AbsAzure | Out-Null

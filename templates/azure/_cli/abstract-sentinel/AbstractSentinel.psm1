@@ -460,7 +460,7 @@ function Test-AbsNoTerminal {
 function Assert-AbsCanPrompt([string]$Question) {
     # Read-Host on a closed or redirected input ends PowerShell at once with exit code 0, without a finally block or a run
     # record (measured on 7.6). So a question with no terminal to answer it stops the run here, in words, with exit code 2.
-    # The error is marked: a menu that reports an error and asks again would otherwise ask for ever (round 6, a 22 MB log).
+    # The error is marked: a menu that reports an error and asks again would otherwise ask for ever (a 22 MB log was measured).
     if (Test-AbsNoTerminal) {
         $e = [System.ArgumentException]::new("abstract-sentinel needs an answer to '$Question', and its input is not a terminal. Run it in a terminal, or give the answer as a flag or setting and add --non-interactive.")
         $e.Data['abs-no-terminal'] = $true
@@ -490,7 +490,7 @@ function Invoke-AbsAzCli {
     # Runs az with the arguments given (never a secret: secrets go through private files). Returns exit code, stdout, stderr.
     # Bounded: a call that runs past TimeoutSec is stopped (exit code 124, said in words), and the wait ends when az exits even
     # if a process az left behind still holds its output pipe. "& az" waited for that pipe: a what-if sat 15 minutes after az
-    # had gone (round 6, evidence 572; the same wait measured at 60 s against a test az that leaves a child).
+    # had gone (the same wait measured at 60 s against a test az that leaves a child).
     [CmdletBinding()]
     param([string[]]$Arguments, [int]$TimeoutSec = 0)
     if (-not $TimeoutSec) { $TimeoutSec = if ($Arguments -contains 'what-if') { 600 } else { 3600 } }
@@ -638,7 +638,7 @@ function Invoke-AbsHttp {
     return [pscustomobject]@{ Status = [int]$r.StatusCode; Text = $text; Headers = $hdr }
 }
 function Get-AbsProtectedGroups {
-    # Groups this tool must never change, named outside the shipped module (the lab sets ABSTRACT_SENTINEL_PROTECTED_GROUPS).
+    # Groups this tool must never change, named outside the shipped module (ABSTRACT_SENTINEL_PROTECTED_GROUPS).
     [CmdletBinding()]
     [OutputType([string[]])]
     param()
@@ -1208,7 +1208,7 @@ function Import-AbsSettings {
     $bad = Test-AbsSettingsSecretFree $raw
     if ($bad.Count) { throw "Settings file $Path holds a secret ($($bad -join ', ')). Remove it: secrets go in Key Vault, never in settings." }
     $s = New-AbsSettings
-    # A file written before the fallback table choice (round 6) keeps what its deployment did: no fallbackTable is sent,
+    # A file written before the fallback table choice keeps what its deployment did: no fallbackTable is sent,
     # so the template follows its store-once setting, which a file without one had off.
     $legacy = -not ($raw.Contains('intake') -and $raw.intake -is [System.Collections.IDictionary] -and $raw.intake.Contains('fallbackTable'))
     if ($legacy) { $s.intake.storeOnce = $false }
@@ -1258,7 +1258,7 @@ function ConvertTo-AbsSolutionParameters {
         $map = @{ connector = 'deployDataConnectors'; parsers = 'deployParsers'; 'analytics-rules' = 'deployAnalyticsRules'; 'hunting-queries' = 'deployHuntingQueries'; workbooks = 'deployWorkbooks'; 'automation-rules' = 'deployAutomationRules' }
         foreach ($k in $map.Keys) { $P[$map[$k]] = $k -in @($s.content.parts) }
         $P.deployPlaybooks = [bool]$s.playbooks.install
-        # Round 7's template parameter: granted only when the settings opt in, and sent only when the template has it.
+        # The template parameter grantSentinelAutomationRole: granted only when the settings opt in, and sent only when the template has it.
         if ($script:S -and $script:S.Manifest -and (@((Get-AbsItem -Id 'solution').params | ForEach-Object name) -contains 'grantSentinelAutomationRole')) { $P.grantSentinelAutomationRole = [bool]$s.playbooks.grantSentinelAutomationRole }
         $P.lookbackHours = [int]$s.playbooks.lookbackHours
         if ($s.abstract.vendorAccountId) { $P.abstractVendorAccountId = $s.abstract.vendorAccountId }
@@ -2168,7 +2168,7 @@ function Get-AbsTemplateStatus {
     $same = $want -and $p.PSObject.Properties['templateHash'] -and $p.templateHash -eq $want
     # A full deployment of the solution template (the portal, az deployment group create) leaves a nested record under the
     # same name as this item's own deployment (abstract-sentinel-content): its hash is the nested template's, not the full
-    # template's, so it is compared with that (round 10: 1.1.0 called the current template's content older).
+    # template's, so it is compared with that (1.1.0 called the current template's content older).
     $nested = $false
     if ($want -and -not $same -and $p.PSObject.Properties['templateHash']) { $nested = $p.templateHash -eq (Get-AbsNestedTemplateHash $Item) }
     $state = if (-not $want) { 'installed' } elseif ($same -or $nested) { 'installed' } else { 'update available' }
@@ -2386,8 +2386,7 @@ function Select-AbsOwned {
 }
 function Get-AbsDeployFailureHint {
     # Plain words for a failed deployment whose reason only its operations carry. Sentinel refuses to re-create an analytics
-    # rule (or other content) whose id was deleted a short while ago: a remove followed by a reinstall hits it (round 6,
-    # evidence 579-581).
+    # rule (or other content) whose id was deleted a short while ago: a remove followed by a reinstall hits it.
     [CmdletBinding()]
     [OutputType([string])]
     param([string]$DeploymentId)
@@ -2404,7 +2403,7 @@ function Remove-AbsTemplateItem {
     Connect-AbsAzure | Out-Null
     $st = Get-AbsTemplateStatus $Item
     # Get-AbsOutputResource returns its list as one object; unroll it, or a deployment with two or more resources becomes a
-    # single nested entry that a [string] parameter refuses (round 6, evidence 558).
+    # single nested entry that a [string] parameter refuses.
     [string[]]$ids = @(if ($st.Deployment) { Get-AbsOutputResource $st.Deployment | ForEach-Object { $_ } })
     if (-not $ids.Count) { $ids = @(Get-AbsStackHeld $Item) }
     if ($st.State -eq 'not installed' -and -not $ids.Count) { Write-AbsOk "$($Item.label): no deployment record, nothing to remove."; Add-AbsStep $Item.section $Item.id 'remove' 'ok' 'not installed'; return $true }
@@ -2412,7 +2411,7 @@ function Remove-AbsTemplateItem {
     $present = @($own | Where-Object { Get-AbsArm "$_`?api-version=$(Get-AbsApiVersion (Get-AbsResourceType $_))" })
     $shared = @($ids | Where-Object { $_ -notin $own -and (Get-AbsResourceType $_) -ne 'Microsoft.Resources/deployments' })
     # An endpoint another rule still uses cannot be deleted (Azure: ExistingAssociationsPreventDelete), so it is kept, named
-    # with the rules that hold it, until they go (round 6, evidence 573: intake remove before the vendor and family rules).
+    # with the rules that hold it, until they go (measured: intake remove before the vendor and family rules).
     $keptOwn = $false
     $dces = @($present | Where-Object { (Get-AbsResourceType $_) -eq 'Microsoft.Insights/dataCollectionEndpoints' })
     if ($dces.Count) {
@@ -2433,7 +2432,7 @@ function Remove-AbsTemplateItem {
     if ($shared) { $lines += @($shared | ForEach-Object { 'Keep    ' + ($_ -replace '^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/', '') + '  (shared, or data)' }) }
     # Abstract destinations the deployment itself created (its destinations output, action created) go with it, each by the id
     # it recorded and only while that configuration still has the recorded name; one it only updated was there before and
-    # stays (round 6, evidence 578: the piece's remove left its destination in Abstract).
+    # stays (measured: the piece's remove left its destination in Abstract).
     $absDel = @()
     $o = if ($st.Deployment -and $st.Deployment.properties.PSObject.Properties['outputs']) { $st.Deployment.properties.outputs } else { $null }
     if ($o -and $o.PSObject.Properties['destinations']) {
@@ -2534,7 +2533,7 @@ function Show-AbsStackDiff {
 }
 function Remove-AbsStacks {
     # Uninstall: the content stack and what it holds. The data stack is left whole, record and resources: removing its record
-    # (round 6, evidence 558) left the endpoint and rules with no record that intake remove could delete them through.
+    # left the endpoint and rules with no record that intake remove could delete them through.
     [CmdletBinding(SupportsShouldProcess)]
     param([switch]$Tables)
     Connect-AbsAzure | Out-Null
@@ -2570,7 +2569,7 @@ function Remove-AbsTables {
     param()
     $w = Get-AbsWorkspace
     if (-not $w) { Write-AbsInfo 'No workspace.'; return $true }
-    # The API connector's four tables (round 7 piece 952b9293) are offered too; each still goes only when typed.
+    # The API connector's four tables are offered too; each still goes only when typed.
     $names = @('AbstractEventLogs_CL', 'AbstractInsights_CL', 'AbstractRules_CL', 'AbstractVolume_CL', 'AbstractMttx_CL') + @(@($script:S.Settings.intake.vendors) | ForEach-Object { $v = $_; @(($script:S.Manifest.form.vendors | Where-Object option -EQ $v).tables) } | Where-Object { $_ -like '*_CL' }) + @(if ($script:S.Settings.intake.lakeTable) { $script:S.Settings.intake.lakeTable })
     foreach ($n in ($names | Select-Object -Unique)) {
         $tbl = Get-AbsArm "$($w.id)/tables/$n`?api-version=2022-10-01"
@@ -4370,7 +4369,7 @@ function Test-AbsNewer([string]$Remote, [string]$Local) {
 }
 function Get-AbsLatest {
     # The version the manifest at the base offers, or '' when it cannot be read (offline is not an error). The manifest nests
-    # deeper than 5 levels: a shallow parse failed on every manifest, so no update was ever found (round 6, evidence 570).
+    # deeper than 5 levels: a shallow parse failed on every manifest, so no update was ever found.
     [CmdletBinding()]
     [OutputType([string])]
     param([string]$Base)
@@ -5255,7 +5254,7 @@ function Show-AbsBrowseMenu {
 }
 function Get-AbsInstalledItemRows {
     # The rows of Get-AbsVersions for items this tool can remove. Get-AbsVersions returns its rows as one array (return , $rows):
-    # assigned first, so the pipe below sees each row, not the array (round 10).
+    # assigned first, so the pipe below sees each row, not the array.
     [CmdletBinding()]
     param()
     $all = Get-AbsVersions
@@ -5264,7 +5263,7 @@ function Get-AbsInstalledItemRows {
 function Invoke-AbsVersionsMenu {
     # Menu V: the table, then the items with an update, offered together. Show-AbsVersions returns its rows as one array
     # (return , $old): taken as it is, never wrapped again with @(), which made one element of the whole array and named
-    # the array's indexer instead of the items (round 10).
+    # the array's indexer instead of the items.
     [CmdletBinding()]
     param()
     Connect-AbsAzure | Out-Null

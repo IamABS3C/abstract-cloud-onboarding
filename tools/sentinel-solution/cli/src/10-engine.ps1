@@ -14,7 +14,7 @@ function Invoke-AbsAzCli {
     # Runs az with the arguments given (never a secret: secrets go through private files). Returns exit code, stdout, stderr.
     # Bounded: a call that runs past TimeoutSec is stopped (exit code 124, said in words), and the wait ends when az exits even
     # if a process az left behind still holds its output pipe. "& az" waited for that pipe: a what-if sat 15 minutes after az
-    # had gone (round 6, evidence 572; the same wait measured at 60 s against a test az that leaves a child).
+    # had gone (the same wait measured at 60 s against a test az that leaves a child).
     [CmdletBinding()]
     param([string[]]$Arguments, [int]$TimeoutSec = 0)
     if (-not $TimeoutSec) { $TimeoutSec = if ($Arguments -contains 'what-if') { 600 } else { 3600 } }
@@ -162,7 +162,7 @@ function Invoke-AbsHttp {
     return [pscustomobject]@{ Status = [int]$r.StatusCode; Text = $text; Headers = $hdr }
 }
 function Get-AbsProtectedGroups {
-    # Groups this tool must never change, named outside the shipped module (the lab sets ABSTRACT_SENTINEL_PROTECTED_GROUPS).
+    # Groups this tool must never change, named outside the shipped module (ABSTRACT_SENTINEL_PROTECTED_GROUPS).
     [CmdletBinding()]
     [OutputType([string[]])]
     param()

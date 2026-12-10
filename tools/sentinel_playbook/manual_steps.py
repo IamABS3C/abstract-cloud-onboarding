@@ -351,7 +351,7 @@ New-AzSentinelOnboardingState -ResourceGroupName $Rg -WorkspaceName $Ws -Name de
                            "proves": "An object named default is returned."},
         },
         "notes": [
-            "workspaceRetentionDays: replace 90 in --retention-time / -RetentionInDays (7 to 730). The lab run proved the default.",
+            "workspaceRetentionDays: replace 90 in --retention-time / -RetentionInDays (7 to 730). A test run proved the default.",
             "New workspaces get resource-context access (enableLogAccessUsingOnlyResourcePermissions true) by default; the read-back confirms it.",
             "The template never changes an existing workspace's SKU, retention, daily cap or network settings; neither do these steps.",
             "Microsoft creates the ASim tables a minute or two after Sentinel is switched on; component 4 with ASIM waits for them.",
@@ -424,7 +424,7 @@ New-AzOperationalInsightsTable -ResourceGroupName $Rg -WorkspaceName $Ws -TableN
                            "proves": "Analytics."},
         },
         "notes": [
-            "customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. The lab run proved Analytics with no retention.",
+            "customTablePlan: Keep means send no plan (a new table is Analytics); for Basic change --plan, for Auxiliary use the az rest body with \"plan\": \"Auxiliary\" added. customTableRetentionDays: the commented update line. A test run proved Analytics with no retention.",
             "The portal route differs from the template: all_fields.json has 73 keys and no id or type, and all_fields.transform.txt only sets "
             "TimeGenerated, so the portal-built table has no acs_id column and acs_type is not filled from type. The Azure CLI and PowerShell "
             "routes build the template's exact 75 columns. To match the template after a portal build, load abstract-dcr.rule.json in component 4.",
@@ -945,7 +945,7 @@ New-AzSentinelAutomationRule -ResourceGroupName $Rg -WorkspaceName $Ws -Id f5a6b
                            "proves": "Three rows, State Enabled."},
         },
         "notes": [
-            "lookbackHours is 24 in playbook-Abstract-Enrich-Incident.workflow.json (parameters.lookbackHours.value); enableAutomationRules: set .properties.triggeringLogic.isEnabled to true in the two automation files before the PUT. In the lab run the RunPlaybook automation rules were accepted right after the Azure Security Insights grant; keep the 10-minute wait anyway.",
+            "lookbackHours is 24 in playbook-Abstract-Enrich-Incident.workflow.json (parameters.lookbackHours.value); enableAutomationRules: set .properties.triggeringLogic.isEnabled to true in the two automation files before the PUT. In a test run the RunPlaybook automation rules were accepted right after the Azure Security Insights grant; keep the 10-minute wait anyway.",
             "Without Microsoft Sentinel Automation Contributor for Azure Security Insights the automation rules fail with 'Missing required "
             "permissions for Microsoft Sentinel on the playbook resource'. Allow about 10 minutes after granting it.",
             "With no key (keyVaultSecretUri empty) the playbooks still run and add an incident comment saying the key is not configured; they still need Microsoft Sentinel Responder.",

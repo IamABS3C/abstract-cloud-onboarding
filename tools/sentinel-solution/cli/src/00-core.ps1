@@ -452,7 +452,7 @@ function Test-AbsNoTerminal {
 function Assert-AbsCanPrompt([string]$Question) {
     # Read-Host on a closed or redirected input ends PowerShell at once with exit code 0, without a finally block or a run
     # record (measured on 7.6). So a question with no terminal to answer it stops the run here, in words, with exit code 2.
-    # The error is marked: a menu that reports an error and asks again would otherwise ask for ever (round 6, a 22 MB log).
+    # The error is marked: a menu that reports an error and asks again would otherwise ask for ever (a 22 MB log was measured).
     if (Test-AbsNoTerminal) {
         $e = [System.ArgumentException]::new("abstract-sentinel needs an answer to '$Question', and its input is not a terminal. Run it in a terminal, or give the answer as a flag or setting and add --non-interactive.")
         $e.Data['abs-no-terminal'] = $true

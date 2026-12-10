@@ -18,6 +18,8 @@ Each version is published as the tag `abstract-sentinel-v<version>` of the desti
   group, named <destinationName>-<family>. 1.2.1 made the main rule's only. A rerun updates them in place. Remove deletes
   only the destinations this tool made, by the ids it recorded (abstract.destinationId and abstract.familyDestinationIds),
   after checking each still has its name. Status lists every one.
+- Internal notes are gone from the published files (comments in the module and the templates, and the assessment's
+  empty-result texts, which now say "this workspace"). No behaviour changed.
 
 ## 1.2.1
 

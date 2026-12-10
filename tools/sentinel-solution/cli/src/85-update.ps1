@@ -14,7 +14,7 @@ function Test-AbsNewer([string]$Remote, [string]$Local) {
 }
 function Get-AbsLatest {
     # The version the manifest at the base offers, or '' when it cannot be read (offline is not an error). The manifest nests
-    # deeper than 5 levels: a shallow parse failed on every manifest, so no update was ever found (round 6, evidence 570).
+    # deeper than 5 levels: a shallow parse failed on every manifest, so no update was ever found.
     [CmdletBinding()]
     [OutputType([string])]
     param([string]$Base)

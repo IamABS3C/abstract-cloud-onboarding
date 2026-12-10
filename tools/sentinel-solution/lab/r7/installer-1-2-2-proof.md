@@ -126,3 +126,38 @@ made none. QA1 still listed **253**, with the same ids and no field changed.
 **Seen, not changed.** The operator account has no Key Vault Secrets User on the vault the tool made, so the tool could not read its own
 stored client secret (HTTP 403). Each destination run therefore added a new client secret to the app, two in this run.
 That behaviour predates 1.2.2; the app was deleted afterwards.
+
+## 4. Internal wording in the published files
+
+Counted with `cli/lab/r12_wording.py` over the output of `python -m tools.templates.publish_destinations --out <dir>` (745
+files), not over the source. Images, PDFs and SVGs are skipped: the only `R<digit>` matches were base64 inside SVG.
+
+| Pattern | Before | After |
+|---|---|---|
+| `round N` | 30 in 14 files | 0 |
+| `evidence N`, `lab evidence`, `evidence content-hub-install.json` | 41 in 25 files | 0 |
+| `lab workspace` | 3 in 2 files | 0 |
+| `lab subscription / tenant / run / group` | 14 in 1 file | 0 |
+| `cli/lab/` paths | 2 in 1 file | 0 |
+| `the lab`, `the lab's` | 96 in 20 files | 59 in 1 file |
+| `defect N`, `abs-rN-` names | 0 | 0 |
+
+**What remains.** The 59 remaining `the lab` matches are all in the walkthrough's walkthrough.json. They are the guide's
+own provenance vocabulary, which is shown to readers on purpose: the tag "Run in the lab" on blocks that ran end to end, and
+the sentences that explain that tag. Changing that label is a wording decision for the guide and was left alone.
+
+**What changed.**
+
+- Comments in AbstractSentinel.psm1 (from cli/src), main.bicep (solution and data plane), app-script.bicep,
+  the app-by-script template, sentinel-table-wait.bicep and .sh, and sentinel-content-hub-install.sh.
+- abstract-destination.bicep's forceUpdateTag description.
+- Text in rerun-contract.json ("description", two "how"), native-vendors.json's description and ReleaseNotes.md's 4.1.2
+  row.
+- The assessment catalog's two `expect_empty` strings, which now say "this workspace".
+- The walkthrough's `why_unverified` text and three manual-step sentences, the ARM guide's parameters note, and a CSS
+  comment in the guide pages.
+
+**No behaviour changed.** No value, name, parameter or logic changed: only comments, descriptions and prose.
+
+**The template hash.** The solution template's sha256 changed from 3c76cdfd… (1.2.1) to 6033ea6c…, because the
+`@description` text and the scripts loaded into the template are part of it. So the ARM proofs below were run again.

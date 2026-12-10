@@ -318,7 +318,7 @@ OPS_CONNECTORS = group("tab-connectors", "connectors", [
       "WorkflowRuntime here; add one to each playbook to see failures.", "Add Logic App diagnostics, then fix failing playbooks.",
       extra=grid([bar("Runs", TEAL), bar("Failed", RED)]),
       control="union isfuzzy=true (AzureDiagnostics | where ResourceProvider =~ 'MICROSOFT.LOGIC' | take 1), (datatable(x:int)[]) | count",
-      expect_empty="no Logic App sends WorkflowRuntime diagnostics to the lab workspace"),
+      expect_empty="no Logic App sends WorkflowRuntime diagnostics to this workspace"),
     A(OPS, "connectors", "o-logic-apps", "Logic Apps in the picked subscriptions", """where type =~ 'microsoft.logic/workflows'
 | extend State = tostring(properties.state), Sentinel = tostring(properties.definition.triggers) has 'Microsoft_Sentinel' or tostring(properties.definition.triggers) has 'azuresentinel'
 | project Workflow = name, resourceGroup, State, ['Sentinel trigger'] = Sentinel, location
@@ -649,7 +649,7 @@ union isfuzzy=true AzureDiagnostics, (datatable(TimeGenerated:datetime, Resource
       "table", "No AzureDiagnostics rows in this range: no resource sends the legacy format here, so there is nothing to double.",
       "Use resource-specific tables, never both.",
       control="union isfuzzy=true (AzureDiagnostics | take 1), (datatable(x:int)[]) | count",
-      expect_empty="no resource sends AzureDiagnostics to the lab workspace"),
+      expect_empty="no resource sends AzureDiagnostics to this workspace"),
     T(COST, "dup", "c-dup-alerts", "Alerts from more than one provider for the same activity (Measured)", """SecurityAlert
 | where TimeGenerated {TimeRange}
 | summarize arg_max(TimeGenerated, *) by SystemAlertId
