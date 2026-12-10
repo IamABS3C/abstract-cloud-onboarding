@@ -4,6 +4,14 @@ Each version is published as the tag `abstract-sentinel-v<version>` of the desti
 `manifest.json.sha256`. A published version never changes: any change to the installer's files is a new version.
 `release_cli.py` reads the section of the version it releases as the release notes.
 
+## 1.2.2
+
+- The assessment and comparison report uses the price, reduction and keep values it is given. compare.py's
+  --price-per-gb, --reduction-pct and --keep-pct changed its own copy of the catalog, not the one its queries were filled
+  from, so every figure stayed at 4.3, 30 and 20. `abstract-sentinel discovery compare` and `discovery assessment` now take
+  the same three options (kept in the settings, so the menu's runs use them too), and the report states each value it
+  used and where it came from. A value that is not a plain number in range is refused.
+
 ## 1.2.1
 
 - The assessment and comparison report's Phased plan says what to move first in words, for example "6 custom rules, 4

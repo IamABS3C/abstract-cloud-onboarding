@@ -138,3 +138,62 @@ def test_empty_and_missing_values_read_as_words():
         r["Unparsed %"] = "None"
     why = [r["why"] for r in sc.assess(rows, [], [], [], [], [], [], [])["recommended_next_steps"]]
     assert why and all("unparsed share: no data" in w and "None" not in w for w in why), why
+
+
+# 1.2.1: --price-per-gb, --reduction-pct and --keep-pct were accepted and never reached a query. compare.py updated its own
+# copy of the catalog's defaults, while suite_gate.fill read another copy, so every figure stayed at 4.3, 30 and 20.
+OPTION_USES = {"PricePerGB": {"c-vol-kpi", "c-vol-tables", "c-dup-within", "c-tier", "c-routing", "c-scenarios", "c-compare"},
+               "ReductionPct": {"c-scenarios"}, "KeepPct": {"c-scenarios"}}
+
+
+def _filled(overrides):
+    """Each entry's query, filled as run_catalog fills it, by entry id."""
+    rid = "/subscriptions/s/resourceGroups/g/providers/Microsoft.OperationalInsights/workspaces/w"
+    calls = {}
+    import types
+    fake = types.SimpleNamespace(la=lambda ws, q, days: calls.__setitem__(len(calls), q) or ([], None, 0),
+                                 arg=lambda sub, q: calls.__setitem__(len(calls), q) or ([], None),
+                                 arm=lambda r, spec: calls.__setitem__(len(calls), json.dumps(spec)) or ([], None),
+                                 fill=compare.gate.fill)
+    real = compare.gate
+    compare.gate = fake
+    try:
+        compare.run_catalog("ws", rid, 7, overrides)
+    finally:
+        compare.gate = real
+    ids = [e["id"] for e in compare.CATALOG["entries"] if e["engine"] in ("la", "arg", "arm")]
+    return dict(zip(ids, calls.values()))
+
+
+def test_each_report_option_reaches_the_queries_that_use_it():
+    base = _filled({})
+    for opt, value in (("PricePerGB", "9.87"), ("ReductionPct", "55"), ("KeepPct", "7")):
+        changed = _filled({opt: value})
+        moved = {i for i in base if base[i] != changed[i]}
+        assert moved == OPTION_USES[opt], (opt, sorted(moved))
+        for i in moved:
+            assert f"'{value}'" in changed[i], (opt, i)
+    # A run with options leaves the next run's defaults alone (the catalog is not changed in place).
+    assert _filled({}) == base
+    assert compare.CATALOG["defaults"]["PricePerGB"] == "4.3"
+
+
+def test_report_says_which_price_and_rates_it_used():
+    a = json.loads(LAB.read_text())
+    a["parameters"] = compare.parameters({"PricePerGB": "9.87"})
+    assert a["parameters"]["PricePerGB"] == {"value": "9.87", "label": "Modelled", "source": "entered by you"}
+    assert a["parameters"]["ReductionPct"]["source"] == "the report's default" and a["parameters"]["ReductionPct"]["value"] == "30"
+    assert compare.parameters({})["PricePerGB"]["source"] == "Azure Retail Prices API, eastus, the report's default"
+    page = compare.page(a)
+    assert "USD 9.87 a GB into Analytics (entered by you)" in page
+    assert "30% reduction (the report's default)" in page and "20% of raw events kept (the report's default)" in page
+
+
+def test_report_options_must_be_numbers():
+    import pytest
+    for bad in ("4.3')", "abc", "-1", "101"):
+        with pytest.raises(SystemExit):
+            compare.parse_args(["--workspace-resource", "x", "--reduction-pct", bad])
+    with pytest.raises(SystemExit):
+        compare.parse_args(["--workspace-resource", "x", "--price-per-gb", "4.3') | take 1 //"])
+    assert compare.parse_args(["--workspace-resource", "x", "--price-per-gb", "5.1"]).price_per_gb == "5.1"

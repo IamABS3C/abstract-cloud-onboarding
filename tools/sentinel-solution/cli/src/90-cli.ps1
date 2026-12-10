@@ -23,6 +23,8 @@ Sections and actions
   abstract   status | install | update | remove | fields [--items abstract-key,abstract-key-new,destination]
   discovery  status | inventory | assessment | compare | export | deploy | report | remove | install | update [--items ...]
              [--days N] [--subscription-reader yes|no] [--output-folder DIR] (beside the report folder when relative)
+             compare and assessment: [--price-per-gb USD] [--reduction-pct N] [--keep-pct N] the report's model values
+             (defaults 4.3, 30 and 20); kept in the settings, so the menu's runs use them too
              deploy: runs the inventory inside Azure (the Discovery template; what-if, then asks). report: downloads the
              run's report.html, inventory.zip and log. remove: deletes the run, its role assignments and records outside
              the group, then the group (the old teardown.sh). remove --items discovery-azure,inventory-workbook: one item
@@ -95,7 +97,7 @@ $script:ValueFlags = @('settings', 'engine', 'report-dir', 'base', 'subscription
     'asim', 'lake-table', 'lake-categories', 'vendor-account', 'destination-name', 'app-name', 'client-id', 'principal-id', 'key-vault', 'playbook', 'days',
     'param', 'items', 'file', 'out', 'action', 'piece', 'content', 'playbooks', 'remove', 'list', 'template-base', 'log', 'run-in', 'workspace-group',
     'subscription-reader', 'output-folder', 'key-days', 'log-file', 'piece-parameters', 'legacy-menu', 'fallback-table', 'banner',
-    'input-file', 'width', 'start', 'parameters-file', 'insight', 'src-ip')
+    'input-file', 'width', 'start', 'parameters-file', 'insight', 'src-ip', 'price-per-gb', 'reduction-pct', 'keep-pct')
 $script:SwitchFlags = @('yes', 'what-if', 'non-interactive', 'no-color', 'no-update-check', 'create-workspace', 'store-once', 'content-hub', 'inactive', 'check', 'what-if-only', 'help', 'debug', 'verbose',
     'transcript', 'incremental', 'defender', 'tables', 'grant-automation-role')
 
@@ -178,6 +180,13 @@ function Set-AbsFromFlags {
         'output-folder' = { $s.discovery.outputFolder = $args[0] }; 'subscription-reader' = { $s.discovery.subscriptionReader = $args[0] -ne 'no' }
         'workspace-group' = { $s.discovery.workspaceResourceGroup = $args[0] }; 'key-days' = { $s.abstract.apiKeyDays = [int]$args[0] }; 'playbooks-install' = { $s.playbooks.install = $args[0] -eq 'yes' }; 'content-parts' = { $known = @('connector', 'parsers', 'analytics-rules', 'hunting-queries', 'workbooks', 'automation-rules'); $parts = @(Split-AbsList $args[0]); $bad = @($parts | Where-Object { $_ -notin $known }); if ($bad.Count) { throw [ArgumentException]::new("--content: unknown part $($bad -join ', '). The parts are $($known -join ', ').") }; $s.content.parts = $parts } }
     foreach ($k in $map.Keys) { if ($Flags.ContainsKey($k)) { & $map[$k] $Flags[$k] } }
+    # The report's model values: written into its queries, so only a plain number in range passes.
+    foreach ($o in @(@('price-per-gb', 'pricePerGb', 1000), @('reduction-pct', 'reductionPct', 100), @('keep-pct', 'keepPct', 100))) {
+        if (-not $Flags.ContainsKey($o[0])) { continue }
+        $t = ([string]$Flags[$o[0]]).Trim()
+        if ($t -notmatch '^\d{1,6}(\.\d{1,6})?$' -or [double]::Parse($t, [Globalization.CultureInfo]::InvariantCulture) -gt $o[2]) { throw [ArgumentException]::new("--$($o[0]) is a number from 0 to $($o[2]) (not '$t').") }
+        $s.discovery[$o[1]] = $t
+    }
     if ($Flags['create-workspace']) { $s.workspace.create = $true }
     if ($Flags['store-once']) { $s.intake.storeOnce = $true; $s.intake.fallbackTable = 'whenNeeded' }
     if ($Flags.ContainsKey('fallback-table')) {
