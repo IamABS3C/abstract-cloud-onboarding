@@ -68,7 +68,7 @@ def families_section() -> str:
         + "<p>Each lane, the table it writes and the Content hub solution that reads that table. Install that solution from Content hub "
           "for its rules and workbooks to work on Abstract rows.</p>"
         + table(["Family", "Lane (nativeVendors)", "Table", "Content hub solution"], rows)
-        + '<p class="fine">Both tables are generated from the template\'s lane files. The lab workspace had these Content hub packages '
+        + '<p class="fine">Both tables are generated from the template\'s lane files. The test workspace had these Content hub packages '
           "installed for the lane screenshots: " + ", ".join(e(n) for n in fam.LAB_HUB_PACKAGES) + ".</p>")
     return section("sources-families", "Lane families", 'Which rule writes <span class="bar">which table.</span>',
                    "Seven families, one Data Collection Rule each when you turn the family on.", inner, "var(--pink)")

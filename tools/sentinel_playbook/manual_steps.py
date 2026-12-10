@@ -355,7 +355,7 @@ New-AzSentinelOnboardingState -ResourceGroupName $Rg -WorkspaceName $Ws -Name de
             "New workspaces get resource-context access (enableLogAccessUsingOnlyResourcePermissions true) by default; the read-back confirms it.",
             "The template never changes an existing workspace's SKU, retention, daily cap or network settings; neither do these steps.",
             "Microsoft creates the ASim tables a minute or two after Sentinel is switched on; component 4 with ASIM waits for them.",
-            "The onboarding state can read back NotFound for about a minute after the PUT (seen in the lab run); read it again before acting.",
+            "The onboarding state can read back NotFound for about a minute after the PUT (seen in a test run); read it again before acting.",
         ],
     },
     # 2 ----------------------------------------------------------------------------------------------------------------

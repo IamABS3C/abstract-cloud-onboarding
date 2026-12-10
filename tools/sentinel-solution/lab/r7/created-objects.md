@@ -124,3 +124,9 @@ Subscription 507fb9e4-adf6-4813-aee4-793198e23390 (AliensFault). Scratch groups 
 | 2026-12-10 11:38 | lab subscription | Entra (lab tenant): app registration abs-r12-v122u-app-12101738 (fd14377b-c107-463a-b048-5e523662249e) and its service principal, no secret, the template's principalId for r12-upgrade | created |
 | 2026-12-10 11:39 | lab subscription | scratch group abs-r12-whatif-12101738 and everything in it, after the what-if was recorded (nothing was deployed) | delete requested (read back below) |
 | 2026-12-10 11:41 | lab subscription | scratch group abs-r12-whatif-12101738 | deleted (az group exists: false) |
+| 2026-12-10 11:47 | lab subscription | scratch group abs-r12-v122-12101738 and everything in it, after the 1.2.2 proof (r12-fresh) | delete requested (read back below) |
+| 2026-12-10 11:50 | lab subscription | scratch group abs-r12-v122-12101738 | deleted (az group exists: false) |
+| 2026-12-10 11:50 | lab subscription | Entra (lab tenant): app registration abs-r12-v122-app-12101738 (05b04d34-b5e8-4450-b713-3a7c857df913) and its service principal | deleted (az ad app show then finds nothing: gone) |
+| 2026-12-10 11:56 | lab subscription | scratch group abs-r12-v122u-12101738 and everything in it, after the 1.2.2 proof (r12-upgrade) | delete requested (read back below) |
+| 2026-12-10 11:57 | lab subscription | scratch group abs-r12-v122u-12101738 | deleted (az group exists: false) |
+| 2026-12-10 11:57 | lab subscription | Entra (lab tenant): app registration abs-r12-v122u-app-12101738 (fd14377b-c107-463a-b048-5e523662249e) and its service principal | deleted (az ad app show then finds nothing: gone) |
