@@ -63,3 +63,78 @@ def test_output_names_no_other_vendor_and_no_tenant():
         for v in OTHER_VENDORS:
             assert not re.search(rf"\b{re.escape(v)}\b", text), v
         assert not re.search(r"(?i)\bacme\b|k5ZkaL1zrx|IXu3wzoGTW", text)
+
+
+# The report made by the public 1.2.0 installer on the lab workspace (2026-12-08): the Phased plan's "Move first" column
+# printed the JSON of a dict for steps 2 and 3. Every cell, list item and paragraph must read as words.
+INSTALLER_120 = HERE.parents[0] / "sentinel-solution" / "lab" / "evidence" / "613-assessment-installer-1-2-0-lab-workspace" / "assessment.json"
+RAW = re.compile(r"""\{["']|\[["']|\{\}|\[\]|\bNone\b""")
+
+
+def _texts(page):
+    """The text of every td, li and p in the page, with entities decoded."""
+    from html.parser import HTMLParser
+
+    class P(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.out, self.open = [], []
+
+        def handle_starttag(self, tag, attrs):
+            if tag in ("td", "li", "p", "h3"):
+                self.open.append([tag, ""])
+
+        def handle_endtag(self, tag):
+            if self.open and self.open[-1][0] == tag:
+                self.out.append(tuple(self.open.pop()))
+
+        def handle_data(self, d):
+            for o in self.open:
+                o[1] += d
+
+    p = P()
+    p.feed(page)
+    return p.out
+
+
+def test_no_raw_dict_list_or_repr_in_the_page():
+    for path in (INSTALLER_120, LAB):
+        page = compare.page(json.loads(path.read_text()))
+        texts = _texts(page)
+        assert len(texts) > 50
+        bad = [(t, c[:120]) for t, c in texts if RAW.search(c)]
+        assert not bad, (path.parent.name, bad)
+
+
+def test_phased_plan_move_first_reads_as_words():
+    a = json.loads(INSTALLER_120.read_text())
+    page = compare.page(a)
+    plan = page.split("<h3>Phased plan</h3>", 1)[1].split("</table>", 1)[0]
+    assert "6 custom rules, 4 hunting queries and 3 automation rules <span class='lab measured'>Measured</span>" in plan
+    assert "No playbooks and 1 Microsoft-only rule stays <span class='lab measured'>Measured</span>" in plan
+    assert "Nothing: every table and rule stays where it is." in plan
+    # The JSON keeps its structure: the installer and anything reading assessment.json see the same keys.
+    assert a["phased"][1]["move_first"] == {"custom_rules": 6, "hunting_queries": 4, "automation_rules": 3, "label": "Measured"}
+
+
+def test_empty_and_missing_values_read_as_words():
+    """Values a run can leave empty print words, not None: a control that could not run, a classic table with no plan or
+    retention, a source whose unparsed share has no data, and a step count with no data."""
+    a = json.loads(INSTALLER_120.read_text())
+    c = a["source_coverage"]
+    c["empty_controls"]["a-cov-data"] = {"control": "x", "result": None, "error": "failed"}
+    c["classic_tables"]["tables"] = [{"table": "Old_CL", "plan": None, "retention_days": None}]
+    a["phased"][2]["move_first"]["playbooks"] = None
+    page = compare.page(a)
+    assert "a-cov-data: the control could not run" in page and "<td>Old_CL</td><td>not stated</td><td>not stated</td>" in page
+    assert "Playbooks: no data and 1 Microsoft-only rule stays" in page
+    bad = [(t, x[:120]) for t, x in _texts(page) if RAW.search(x)]
+    assert not bad, bad
+    # The recommended next steps' "why" line, built in source_coverage.assess: an empty unparsed share was "None% unparsed".
+    import source_coverage as sc
+    rows = json.loads((HERE.parents[0] / "sentinel-solution" / "lab" / "evidence" / "456-installer-assessment-lab-workspace"
+                       / "a-cov-data.json").read_text())
+    for r in rows:
+        r["Unparsed %"] = "None"
+    why = [r["why"] for r in sc.assess(rows, [], [], [], [], [], [], [])["recommended_next_steps"]]
+    assert why and all("unparsed share: no data" in w and "None" not in w for w in why), why

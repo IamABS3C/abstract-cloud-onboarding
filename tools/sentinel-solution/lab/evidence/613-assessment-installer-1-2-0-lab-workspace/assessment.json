@@ -1,0 +1,3438 @@
+{
+ "workspace": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2",
+ "days": 30,
+ "generated_utc": "2026-12-08T08:01:59+00:00",
+ "parameters": {
+  "PricePerGB": {
+   "value": "4.3",
+   "label": "Modelled",
+   "source": "Azure Retail Prices API, eastus"
+  },
+  "ReductionPct": {
+   "value": "30",
+   "label": "Modelled",
+   "source": "entered by you"
+  },
+  "KeepPct": {
+   "value": "20",
+   "label": "Modelled",
+   "source": "entered by you"
+  },
+  "TimeRange": {
+   "value": "7d",
+   "label": "Modelled",
+   "source": "time range"
+  }
+ },
+ "comparison": [
+  {
+   "role": "Data pipeline",
+   "measure": "GB in Abstract pipelines, last day",
+   "value": null,
+   "label": "No source: connect the Abstract API connector"
+  },
+  {
+   "role": "Data pipeline",
+   "measure": "GB a day reaching Sentinel",
+   "value": 0.04,
+   "label": "Measured"
+  },
+  {
+   "role": "Detections",
+   "measure": "Analytics rules that raised an alert",
+   "value": 6.0,
+   "label": "Measured"
+  },
+  {
+   "role": "Detections",
+   "measure": "Alerts in the range",
+   "value": 3879.0,
+   "label": "Measured"
+  },
+  {
+   "role": "Detections",
+   "measure": "Enabled Abstract rules",
+   "value": null,
+   "label": "No source: connect the Abstract API connector"
+  },
+  {
+   "role": "SIEM storage",
+   "measure": "USD a month at the Analytics price",
+   "value": 5.0,
+   "label": "Modelled"
+  },
+  {
+   "role": "SOC automation",
+   "measure": "MTTR median, Sentinel (hours)",
+   "value": 0.19,
+   "label": "Measured"
+  },
+  {
+   "role": "SOC automation",
+   "measure": "MTTR, Abstract (hours)",
+   "value": null,
+   "label": "No source: connect the Abstract API connector"
+  },
+  {
+   "role": "SOC automation",
+   "measure": "MTTD, Abstract (minutes)",
+   "value": null,
+   "label": "No source: connect the Abstract API connector"
+  },
+  {
+   "role": "SOC automation",
+   "measure": "MTTD median, Sentinel (minutes)",
+   "value": 51.8,
+   "label": "Measured"
+  }
+ ],
+ "scenarios": [
+  {
+   "scenario": "1. Reduce and shape before ingest",
+   "gb_a_day_analytics": {
+    "value": 0.03,
+    "label": "Modelled from measured volume"
+   },
+   "gb_a_day_auxiliary": {
+    "value": 0.0,
+    "label": "Modelled"
+   },
+   "usd_a_month": {
+    "value": 3.0,
+    "label": "Modelled"
+   },
+   "change_vs_today": {
+    "value": -2.0,
+    "label": "Modelled"
+   },
+   "changes": "Everything still reaches Sentinel, after the reduction rate you set"
+  },
+  {
+   "scenario": "2. Abstract as first tier",
+   "gb_a_day_analytics": {
+    "value": 0.01,
+    "label": "Modelled from measured volume"
+   },
+   "gb_a_day_auxiliary": {
+    "value": 0.0,
+    "label": "Modelled"
+   },
+   "usd_a_month": {
+    "value": 1.0,
+    "label": "Modelled"
+   },
+   "change_vs_today": {
+    "value": -4.0,
+    "label": "Modelled"
+   },
+   "changes": "Sentinel receives findings plus the raw share you keep for rules, hunting and compliance"
+  },
+  {
+   "scenario": "3. Keep Sentinel, re-tier",
+   "gb_a_day_analytics": {
+    "value": 0.0,
+    "label": "Modelled from measured volume"
+   },
+   "gb_a_day_auxiliary": {
+    "value": 0.04,
+    "label": "Modelled"
+   },
+   "usd_a_month": {
+    "value": 0.0,
+    "label": "Modelled"
+   },
+   "change_vs_today": {
+    "value": -5.0,
+    "label": "Modelled"
+   },
+   "changes": "Defender, Microsoft 365, Azure and Entra ID stay in Analytics; everything else moves to Auxiliary"
+  },
+  {
+   "scenario": "4. Phased",
+   "gb_a_day_analytics": {
+    "value": 0.03,
+    "label": "Modelled from measured volume"
+   },
+   "gb_a_day_auxiliary": {
+    "value": 0.0,
+    "label": "Modelled"
+   },
+   "usd_a_month": {
+    "value": 3.0,
+    "label": "Modelled"
+   },
+   "change_vs_today": {
+    "value": -2.0,
+    "label": "Modelled"
+   },
+   "changes": "Step 1 is scenario 1; step 2 moves detections (Portability tab) and lowers to scenario 2; step 3 optionally retires Sentinel ingestion"
+  },
+  {
+   "scenario": "Today",
+   "gb_a_day_analytics": {
+    "value": 0.04,
+    "label": "Modelled from measured volume"
+   },
+   "gb_a_day_auxiliary": {
+    "value": 0.0,
+    "label": "Modelled"
+   },
+   "usd_a_month": {
+    "value": 5.0,
+    "label": "Modelled"
+   },
+   "change_vs_today": {
+    "value": 0.0,
+    "label": "Modelled"
+   },
+   "changes": "Measured volume at the Analytics price"
+  }
+ ],
+ "phased": [
+  {
+   "step": 1,
+   "do": "Reduce and shape before ingest (scenario 1)",
+   "affects_gb_a_day": {
+    "value": 0.035,
+    "label": "Measured"
+   },
+   "move_first": "Nothing: every table and rule stays where it is."
+  },
+  {
+   "step": 2,
+   "do": "Move detections for the largest families, then send findings and only the raw data rules still need (scenario 2)",
+   "affects_gb_a_day": {
+    "value": 0.037,
+    "label": "Measured"
+   },
+   "move_first": {
+    "custom_rules": 6,
+    "hunting_queries": 4,
+    "automation_rules": 3,
+    "label": "Measured"
+   }
+  },
+  {
+   "step": 3,
+   "do": "Optionally retire Sentinel ingestion for the moved families; keep Defender and free tables in Sentinel",
+   "affects_gb_a_day": {
+    "value": 0.035,
+    "label": "Measured"
+   },
+   "move_first": {
+    "playbooks": 0,
+    "microsoft_only_rules_that_stay": 1,
+    "label": "Measured"
+   }
+  }
+ ],
+ "routing": [
+  {
+   "family": "Normalized (ASIM)",
+   "gb_a_day": {
+    "value": 0.025,
+    "label": "Measured"
+   },
+   "usd_a_month": {
+    "Vendor or ASIM table, Analytics": {
+     "value": 3.0,
+     "label": "Modelled"
+    },
+    "Abstract custom table, Analytics": {
+     "value": 3.0,
+     "label": "Modelled"
+    },
+    "Basic plan": {
+     "value": 1.0,
+     "label": "Modelled"
+    },
+    "Auxiliary plan": {
+     "value": 0.0,
+     "label": "Modelled"
+    },
+    "Data lake tier only": {
+     "value": 0.0,
+     "label": "Modelled"
+    }
+   },
+   "enabled_rules_reading_it": {
+    "value": 5,
+    "label": "Measured",
+    "examples": [
+     "Abstract Security - High or Critical event",
+     "Abstract - Repeated auth failures followed by success",
+     "Abstract Security - Finding",
+     "Abstract Security - New source seen",
+     "Abstract Security - Data stopped arriving"
+    ]
+   },
+   "gives_up": "Custom rules on these tables stop alerting on Auxiliary"
+  },
+  {
+   "family": "Custom and SaaS (_CL)",
+   "gb_a_day": {
+    "value": 0.009,
+    "label": "Measured"
+   },
+   "usd_a_month": {
+    "Vendor or ASIM table, Analytics": {
+     "value": 1.0,
+     "label": "Modelled"
+    },
+    "Abstract custom table, Analytics": {
+     "value": 1.0,
+     "label": "Modelled"
+    },
+    "Basic plan": {
+     "value": 0.0,
+     "label": "Modelled"
+    },
+    "Auxiliary plan": {
+     "value": 0.0,
+     "label": "Modelled"
+    },
+    "Data lake tier only": {
+     "value": 0.0,
+     "label": "Modelled"
+    }
+   },
+   "enabled_rules_reading_it": {
+    "value": 6,
+    "label": "Measured",
+    "examples": [
+     "Abstract Security - High or Critical event",
+     "Abstract - Repeated auth failures followed by success",
+     "Abstract Security - Finding",
+     "Abstract Security - New source seen",
+     "Abstract Security - Ingestion errors"
+    ]
+   },
+   "gives_up": "Custom rules on these tables stop alerting on Auxiliary"
+  },
+  {
+   "family": "Network, CEF and Syslog",
+   "gb_a_day": {
+    "value": 0.003,
+    "label": "Measured"
+   },
+   "usd_a_month": {
+    "Vendor or ASIM table, Analytics": {
+     "value": 0.0,
+     "label": "Modelled"
+    },
+    "Abstract custom table, Analytics": {
+     "value": 0.0,
+     "label": "Modelled"
+    },
+    "Basic plan": {
+     "value": 0.0,
+     "label": "Modelled"
+    },
+    "Auxiliary plan": {
+     "value": 0.0,
+     "label": "Modelled"
+    },
+    "Data lake tier only": {
+     "value": 0.0,
+     "label": "Modelled"
+    }
+   },
+   "enabled_rules_reading_it": {
+    "value": 3,
+    "label": "Measured",
+    "examples": [
+     "Abstract Security - High or Critical event",
+     "Abstract Security - New source seen",
+     "Abstract Security - Data stopped arriving"
+    ]
+   },
+   "gives_up": "Vendor solution rules read CommonSecurityLog; Basic keeps simple alerts only"
+  },
+  {
+   "family": "Windows and endpoint",
+   "gb_a_day": {
+    "value": 0.0,
+    "label": "Measured"
+   },
+   "usd_a_month": {
+    "Vendor or ASIM table, Analytics": {
+     "value": 0.0,
+     "label": "Modelled"
+    },
+    "Abstract custom table, Analytics": {
+     "value": 0.0,
+     "label": "Modelled"
+    },
+    "Basic plan": {
+     "value": 0.0,
+     "label": "Modelled"
+    },
+    "Auxiliary plan": {
+     "value": 0.0,
+     "label": "Modelled"
+    },
+    "Data lake tier only": {
+     "value": 0.0,
+     "label": "Modelled"
+    }
+   },
+   "enabled_rules_reading_it": {
+    "value": 4,
+    "label": "Measured",
+    "examples": [
+     "Abstract Security - High or Critical event",
+     "Abstract - Repeated auth failures followed by success",
+     "Abstract Security - New source seen",
+     "Abstract Security - Data stopped arriving"
+    ]
+   },
+   "gives_up": "Windows Security Events rules and UEBA read SecurityEvent; Auxiliary stops their alerts"
+  },
+  {
+   "family": "Other",
+   "gb_a_day": {
+    "value": 0.0,
+    "label": "Measured"
+   },
+   "usd_a_month": {
+    "Vendor or ASIM table, Analytics": {
+     "value": 0.0,
+     "label": "Modelled"
+    },
+    "Abstract custom table, Analytics": {
+     "value": 0.0,
+     "label": "Modelled"
+    },
+    "Basic plan": {
+     "value": 0.0,
+     "label": "Modelled"
+    },
+    "Auxiliary plan": {
+     "value": 0.0,
+     "label": "Modelled"
+    },
+    "Data lake tier only": {
+     "value": 0.0,
+     "label": "Modelled"
+    }
+   },
+   "enabled_rules_reading_it": {
+    "value": 3,
+    "label": "Measured",
+    "examples": [
+     "Abstract Security - New source seen",
+     "Abstract Security - Ingestion errors",
+     "Abstract Security - Data stopped arriving"
+    ]
+   },
+   "gives_up": "Custom rules on these tables stop alerting on Auxiliary"
+  },
+  {
+   "family": "Sentinel and workspace",
+   "gb_a_day": {
+    "value": 0.0,
+    "label": "Measured"
+   },
+   "usd_a_month": {
+    "Vendor or ASIM table, Analytics": {
+     "value": 0.0,
+     "label": "Modelled"
+    },
+    "Abstract custom table, Analytics": {
+     "value": 0.0,
+     "label": "Modelled"
+    },
+    "Basic plan": {
+     "value": 0.0,
+     "label": "Modelled"
+    },
+    "Auxiliary plan": {
+     "value": 0.0,
+     "label": "Modelled"
+    },
+    "Data lake tier only": {
+     "value": 0.0,
+     "label": "Modelled"
+    }
+   },
+   "enabled_rules_reading_it": {
+    "value": 1,
+    "label": "Measured",
+    "examples": [
+     "Abstract Security - Data stopped arriving"
+    ]
+   },
+   "gives_up": "Custom rules on these tables stop alerting on Auxiliary"
+  }
+ ],
+ "portability": {
+  "custom_rules": {
+   "value": 6,
+   "label": "Measured",
+   "what": "Scheduled and NRT rules: KQL over Microsoft tables, rewrite before their tables move"
+  },
+  "microsoft_only_rules": {
+   "value": 1,
+   "label": "Measured",
+   "what": "Fusion, ML, Microsoft security incident creation and threat intelligence rules: run only in Sentinel"
+  },
+  "rules_on_asim": {
+   "value": 5,
+   "label": "Measured",
+   "what": "Rules that call ASIM parsers or read ASim tables"
+  },
+  "hunting_queries": {
+   "value": 4,
+   "label": "Measured",
+   "what": "Hunting queries: KQL over Microsoft tables"
+  },
+  "workspace_functions": {
+   "value": 13,
+   "label": "Measured",
+   "what": "Saved functions, ASIM and other parsers among them"
+  },
+  "automation_rules": {
+   "value": 3,
+   "label": "Measured",
+   "what": "Automation rules: Sentinel incident automation"
+  },
+  "playbooks": {
+   "value": 0,
+   "label": "Measured",
+   "what": "Logic Apps started by Sentinel"
+  },
+  "defender_xdr_tables_with_data": {
+   "value": 0.0,
+   "gb_a_day": 0.0,
+   "label": "Measured",
+   "what": "Written by Defender; Defender correlation and advanced hunting read them"
+  },
+  "automation_rules_that_ran": {
+   "value": 2.0,
+   "gb_a_day": null,
+   "label": "Measured",
+   "what": "Sentinel automation; their playbooks are Logic Apps"
+  },
+  "asim_tables_with_data": {
+   "value": 11.0,
+   "gb_a_day": 0.027,
+   "label": "Measured",
+   "what": "Read through Microsoft ASIM parsers"
+  },
+  "custom_scheduled_rules_that_raised_alerts": {
+   "value": 6.0,
+   "gb_a_day": null,
+   "label": "Measured",
+   "what": "KQL over Microsoft tables"
+  },
+  "free_tables": {
+   "value": 3.0,
+   "gb_a_day": 0.001,
+   "label": "Measured",
+   "what": "Free only inside Sentinel (Microsoft Learn, billing)"
+  },
+  "data_lake_split_and_auxiliary_tables": {
+   "value": 1.0,
+   "gb_a_day": 0.0,
+   "label": "Measured",
+   "what": "Read with data lake KQL or search jobs"
+  },
+  "custom_tables": {
+   "value": 6.0,
+   "gb_a_day": 0.009,
+   "label": "Measured",
+   "what": "Schemas defined in this workspace"
+  }
+ },
+ "scorecard": [
+  {
+   "check": "Incidents worked",
+   "value": 99.9,
+   "unit": "% still open",
+   "score": "Fail",
+   "next_step": "Work or auto-close the backlog",
+   "label": "Measured"
+  },
+  {
+   "check": "No ingestion errors",
+   "value": 43.0,
+   "unit": "error records",
+   "score": "Fail",
+   "next_step": "Fix the rules with errors (Operations)",
+   "label": "Measured"
+  },
+  {
+   "check": "False or benign closures",
+   "value": 66.7,
+   "unit": "% of closures",
+   "score": "Fail",
+   "next_step": "Tune the noisy rules (Detection & Response, Firing)",
+   "label": "Measured"
+  },
+  {
+   "check": "No silent table",
+   "value": 28.0,
+   "unit": "failing or silent",
+   "score": "Fail",
+   "next_step": "Find why tables went silent (Operations, Data arriving)",
+   "label": "Measured"
+  },
+  {
+   "check": "Alerts mapped to MITRE",
+   "value": 100.0,
+   "unit": "% of alerts",
+   "score": "Pass",
+   "next_step": "Keep",
+   "label": "Measured"
+  },
+  {
+   "check": "Data connectors healthy",
+   "value": 0.0,
+   "unit": "failing or silent",
+   "score": "Pass",
+   "next_step": "Keep",
+   "label": "Measured"
+  },
+  {
+   "check": "Health monitoring on",
+   "value": 2681.0,
+   "unit": "health records",
+   "score": "Pass",
+   "next_step": "Keep",
+   "label": "Measured"
+  },
+  {
+   "check": "Normalized (ASIM) data",
+   "value": 11.0,
+   "unit": "ASIM tables with data",
+   "score": "Pass",
+   "next_step": "Keep",
+   "label": "Measured"
+  },
+  {
+   "check": "Analytics rules run without failure",
+   "value": 0.0,
+   "unit": "failing or silent",
+   "score": "Pass",
+   "next_step": "Keep",
+   "label": "Measured"
+  },
+  {
+   "check": "Incidents with automation",
+   "value": 24.4,
+   "unit": "% of incidents",
+   "score": "Watch",
+   "next_step": "Add automation rules for the most common incidents",
+   "label": "Measured"
+  },
+  {
+   "check": "Enabled custom rules with a MITRE tactic",
+   "value": 3,
+   "unit": "of 7 enabled",
+   "score": "Watch",
+   "next_step": "Add tactics to 4 rules",
+   "label": "Measured"
+  }
+ ],
+ "duplication": {
+  "exact_copies": [],
+  "pairs": [
+   {
+    "GB a day of the second table": "None",
+    "Key": "computer, event id, second",
+    "Matched": "0",
+    "Next step": "Cannot overlap here: one table is empty",
+    "Pair": "SecurityEvent and ASimAuthenticationEventLogs",
+    "Second table billed": "False",
+    "TableName": "PrimaryResult",
+    "Tables present": "neither"
+   },
+   {
+    "GB a day of the second table": "None",
+    "Key": "vendor, product, activity, addresses, second",
+    "Matched": "0",
+    "Next step": "Cannot overlap here: one table is empty",
+    "Pair": "CommonSecurityLog twice",
+    "Second table billed": "False",
+    "TableName": "PrimaryResult",
+    "Tables present": "neither"
+   },
+   {
+    "GB a day of the second table": "None",
+    "Key": "CEF lines stored in Syslog",
+    "Matched": "0",
+    "Next step": "Cannot overlap here: one table is empty",
+    "Pair": "CEF in Syslog as well as CommonSecurityLog",
+    "Second table billed": "False",
+    "TableName": "PrimaryResult",
+    "Tables present": "neither"
+   },
+   {
+    "GB a day of the second table": "None",
+    "Key": "host name (hosts, not rows)",
+    "Matched": "0",
+    "Next step": "Cannot overlap here: one table is empty",
+    "Pair": "Hosts in SecurityEvent and Defender DeviceProcessEvents",
+    "Second table billed": "False",
+    "TableName": "PrimaryResult",
+    "Tables present": "neither"
+   },
+   {
+    "GB a day of the second table": "None",
+    "Key": "computer, event id, second",
+    "Matched": "0",
+    "Next step": "Cannot overlap here: one table is empty",
+    "Pair": "SecurityEvent and WindowsEvent",
+    "Second table billed": "False",
+    "TableName": "PrimaryResult",
+    "Tables present": "neither"
+   },
+   {
+    "GB a day of the second table": "None",
+    "Key": "operation, user, minute",
+    "Matched": "0",
+    "Next step": "Cannot overlap here: one table is empty",
+    "Pair": "OfficeActivity and CloudAppEvents",
+    "Second table billed": "False",
+    "TableName": "PrimaryResult",
+    "Tables present": "neither"
+   }
+  ],
+  "alerts": [
+   {
+    "Activity windows": "1099",
+    "Alerts in those": "0",
+    "Next step": "No double alerting",
+    "Providers": "[\"ASI Scheduled Alerts\"]",
+    "TableName": "PrimaryResult",
+    "With alerts from 2+ providers": "0"
+   }
+  ],
+  "portal": [
+   {
+    "Alerts": "3875",
+    "Incidents": "2949",
+    "ProviderName": "Microsoft XDR",
+    "Reading": "Incidents are created by the Defender portal: alerts from Sentinel rules and Defender products are correlated there",
+    "TableName": "PrimaryResult"
+   }
+  ],
+  "label": "Measured"
+ },
+ "source_coverage": {
+  "sources": [
+   {
+    "rank": 1,
+    "source": "Cisco ASA",
+    "table": "CommonSecurityLog",
+    "gb_a_day": {
+     "value": 0.00011,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 13587,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 96.6,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": 96.6,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": 0.3,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": 100.0,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": [
+     "IP"
+    ],
+    "solution": {
+     "name": "Cisco ASA",
+     "installed": false,
+     "ships": {
+      "AnalyticsRule": 3,
+      "HuntingQuery": 0,
+      "Parser": 0,
+      "DataConnector": 1,
+      "Workbook": 1
+     },
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 125,
+     "hosts": 0,
+     "top_users": "sim.user074 (9), sim.user073 (8), sim.user086 (8), sim.user039 (7), sim.user090 (7)",
+     "top_hosts": "",
+     "label": "Measured"
+    },
+    "collection_gap": {
+     "gap": "Event types unknown: the action is not parsed",
+     "next_step": "Parse the action first",
+     "label": "Measured"
+    },
+    "value_score": {
+     "value": 54.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract has an integration for this source",
+    "next_step": "Parse it: user, action and outcome are empty on most rows"
+   },
+   {
+    "rank": 2,
+    "source": "ISC DHCP",
+    "table": "Syslog",
+    "gb_a_day": {
+     "value": 3e-05,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 4708,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 100.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": 82.9,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": 100.0,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": [
+     "Host"
+    ],
+    "solution": {
+     "name": null,
+     "installed": null,
+     "ships": {},
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 0,
+     "hosts": 117,
+     "top_users": "",
+     "top_hosts": "infoblox (2667), 12 (483), anudhcp (449), infoblox_localdomain (305), 203.0.113.17 (157)",
+     "label": "Measured"
+    },
+    "collection_gap": null,
+    "value_score": {
+     "value": 46.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract builds this integration on request.",
+    "next_step": "Parse it: the fields are in the message text only"
+   },
+   {
+    "rank": 3,
+    "source": "Palo Alto Networks PAN-OS",
+    "table": "CommonSecurityLog",
+    "gb_a_day": {
+     "value": 0.0003,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 9174,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": 5.5,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": 100.0,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": [
+     "User",
+     "IP",
+     "Action"
+    ],
+    "solution": {
+     "name": "Palo Alto PAN-OS",
+     "installed": true,
+     "ships": {
+      "AnalyticsRule": 5,
+      "HuntingQuery": 2,
+      "Parser": 0,
+      "DataConnector": 0,
+      "Workbook": 2
+     },
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 127,
+     "hosts": 0,
+     "top_users": "sim.user019 (88), svc-backup (86), sim.user046 (85), sim.user105 (84), sim.user060 (84)",
+     "top_hosts": "",
+     "label": "Measured"
+    },
+    "collection_gap": {
+     "gap": "No admin or sign-in events",
+     "next_step": "Send its system, admin and sign-in logs as well",
+     "label": "Measured"
+    },
+    "value_score": {
+     "value": 43.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract has an integration for this source",
+    "next_step": "Keep; review the rules that read it"
+   },
+   {
+    "rank": 4,
+    "source": "ISC BIND",
+    "table": "Syslog",
+    "gb_a_day": {
+     "value": 4e-05,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 2528,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 100.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": 75.3,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": 100.0,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": [
+     "Host"
+    ],
+    "solution": {
+     "name": "ISC Bind",
+     "installed": true,
+     "ships": {
+      "AnalyticsRule": 0,
+      "HuntingQuery": 0,
+      "Parser": 1,
+      "DataConnector": 0,
+      "Workbook": 0
+     },
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [
+      "ISCBind"
+     ],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 0,
+     "hosts": 59,
+     "top_users": "",
+     "top_hosts": "infoblox (1583), a1 (243), dns-server-01 (241), 203.0.113.17 (108), dns-server-03 (56)",
+     "label": "Measured"
+    },
+    "collection_gap": null,
+    "value_score": {
+     "value": 43.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract builds this integration on request.",
+    "next_step": "Parse it: the fields are in the message text only"
+   },
+   {
+    "rank": 5,
+    "source": "Check Point VPN-1 & FireWall-1",
+    "table": "CommonSecurityLog",
+    "gb_a_day": {
+     "value": 0.00011,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 4291,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": 86.5,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": 86.7,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": 100.0,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": [
+     "IP",
+     "Action"
+    ],
+    "solution": {
+     "name": null,
+     "installed": null,
+     "ships": {},
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 287,
+     "hosts": 200,
+     "top_users": "lastname firstname (corp0000583) (14), firstname lastname (fila10052418)  (12), lastname3, firstname3 (abc12345)  (11), lastname firstname (sim.user076) (6), lastname firstname (sim.user055) (6)",
+     "top_hosts": "203.0.113.17 (58), 203.0.113.22 (19), 203.0.113.18 (14), footlt327@ad (12), 203.0.113.23 (12)",
+     "label": "Measured"
+    },
+    "collection_gap": {
+     "gap": "No admin or sign-in events",
+     "next_step": "Send its system, admin and sign-in logs as well",
+     "label": "Measured"
+    },
+    "value_score": {
+     "value": 42.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract has an integration for this source",
+    "next_step": "Keep; review the rules that read it"
+   },
+   {
+    "rank": 6,
+    "source": "Linux and Unix OpenSSH and sudo",
+    "table": "Syslog",
+    "gb_a_day": {
+     "value": 5e-05,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 6669,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 100.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": 99.8,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": 100.0,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": [
+     "Host"
+    ],
+    "solution": {
+     "name": "Syslog",
+     "installed": true,
+     "ships": {
+      "AnalyticsRule": 7,
+      "HuntingQuery": 9,
+      "Parser": 2,
+      "DataConnector": 2,
+      "Workbook": 2
+     },
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 2,
+     "hosts": 1,
+     "top_users": "root (2491), nutanix (2484)",
+     "top_hosts": "ntnx-hostname-a-cvm (6669)",
+     "label": "Measured"
+    },
+    "collection_gap": null,
+    "value_score": {
+     "value": 40.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract builds this integration on request.",
+    "next_step": "Parse it: the fields are in the message text only"
+   },
+   {
+    "rank": 7,
+    "source": "Syslog: no process name, facility daemon",
+    "table": "Syslog",
+    "gb_a_day": {
+     "value": 1e-05,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 407,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 100.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": 100.0,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": [
+     "Host"
+    ],
+    "solution": {
+     "name": null,
+     "installed": null,
+     "ships": {},
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 0,
+     "hosts": 2,
+     "top_users": "",
+     "top_hosts": "fw-site1-01 (332), abc (75)",
+     "label": "Measured"
+    },
+    "collection_gap": null,
+    "value_score": {
+     "value": 37.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract builds this integration on request.",
+    "next_step": "Parse it: the fields are in the message text only"
+   },
+   {
+    "rank": 8,
+    "source": "Veeam Backup & Replication",
+    "table": "Syslog",
+    "gb_a_day": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 292,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 100.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": 100.0,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": [
+     "Host"
+    ],
+    "solution": {
+     "name": "Veeam App",
+     "installed": false,
+     "ships": {
+      "AnalyticsRule": 132,
+      "HuntingQuery": 0,
+      "Parser": 4,
+      "DataConnector": 1,
+      "Workbook": 2
+     },
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 1,
+     "hosts": 1,
+     "top_users": "alice.johnson. (35)",
+     "top_hosts": "vbr-01 (292)",
+     "label": "Measured"
+    },
+    "collection_gap": null,
+    "value_score": {
+     "value": 36.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract builds this integration on request.",
+    "next_step": "Parse it: the fields are in the message text only"
+   },
+   {
+    "rank": 9,
+    "source": "Syslog: no process name, facility ",
+    "table": "Syslog",
+    "gb_a_day": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 40,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 100.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": 100.0,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": [
+     "Host"
+    ],
+    "solution": {
+     "name": null,
+     "installed": null,
+     "ships": {},
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 1,
+     "hosts": 1,
+     "top_users": "alice.johnson. (5)",
+     "top_hosts": "<14> (40)",
+     "label": "Measured"
+    },
+    "collection_gap": null,
+    "value_score": {
+     "value": 35.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract builds this integration on request.",
+    "next_step": "Parse it: the fields are in the message text only"
+   },
+   {
+    "rank": 10,
+    "source": "Infoblox NIOS",
+    "table": "CommonSecurityLog",
+    "gb_a_day": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 84,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 100.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": 100.0,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": [
+     "IP"
+    ],
+    "solution": {
+     "name": "Infoblox NIOS",
+     "installed": false,
+     "ships": {
+      "AnalyticsRule": 2,
+      "HuntingQuery": 0,
+      "Parser": 22,
+      "DataConnector": 0,
+      "Workbook": 1
+     },
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 0,
+     "hosts": 0,
+     "top_users": "",
+     "top_hosts": "",
+     "label": "Measured"
+    },
+    "collection_gap": {
+     "gap": "Event types unknown: the action is not parsed",
+     "next_step": "Parse the action first",
+     "label": "Measured"
+    },
+    "value_score": {
+     "value": 35.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract builds this integration on request.",
+    "next_step": "Parse it: user, action and outcome are empty on most rows"
+   },
+   {
+    "rank": 11,
+    "source": "Syslog: no process name, facility kern",
+    "table": "Syslog",
+    "gb_a_day": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 9,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 100.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": 100.0,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": [
+     "Host"
+    ],
+    "solution": {
+     "name": null,
+     "installed": null,
+     "ships": {},
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 0,
+     "hosts": 1,
+     "top_users": "",
+     "top_hosts": "ntnx-hostname-a (9)",
+     "label": "Measured"
+    },
+    "collection_gap": null,
+    "value_score": {
+     "value": 35.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract builds this integration on request.",
+    "next_step": "Parse it: the fields are in the message text only"
+   },
+   {
+    "rank": 12,
+    "source": "Syslog: genesis",
+    "table": "Syslog",
+    "gb_a_day": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 3,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 100.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": 100.0,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": [
+     "Host"
+    ],
+    "solution": {
+     "name": null,
+     "installed": null,
+     "ships": {},
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 0,
+     "hosts": 1,
+     "top_users": "",
+     "top_hosts": "ntnx-hostname-a-cvm (3)",
+     "label": "Measured"
+    },
+    "collection_gap": null,
+    "value_score": {
+     "value": 35.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract builds this integration on request.",
+    "next_step": "Parse it: the fields are in the message text only"
+   },
+   {
+    "rank": 13,
+    "source": "Syslog: zookeeper_monitor",
+    "table": "Syslog",
+    "gb_a_day": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 3,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 100.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": 100.0,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": [
+     "Host",
+     "IP"
+    ],
+    "solution": {
+     "name": null,
+     "installed": null,
+     "ships": {},
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 0,
+     "hosts": 1,
+     "top_users": "",
+     "top_hosts": "ntnx-hostname-a-cvm (3)",
+     "label": "Measured"
+    },
+    "collection_gap": null,
+    "value_score": {
+     "value": 35.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract builds this integration on request.",
+    "next_step": "Parse it: the fields are in the message text only"
+   },
+   {
+    "rank": 14,
+    "source": "Okta Single Sign-On (OktaV2_CL)",
+    "table": "OktaV2_CL",
+    "gb_a_day": {
+     "value": 0.00028,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 6712,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": null,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": null,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": null,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": null,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": null,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": null,
+    "solution": {
+     "name": "Okta Single Sign-On",
+     "installed": true,
+     "ships": {
+      "AnalyticsRule": 9,
+      "HuntingQuery": 10,
+      "Parser": 1,
+      "DataConnector": 1,
+      "Workbook": 1
+     },
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [
+      "ASim_AbstractEvent",
+      "OktaSSO"
+     ],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 4,
+     "examples": [
+      "Abstract Security - High or Critical event",
+      "Abstract - Repeated auth failures followed by success",
+      "Abstract Security - New source seen",
+      "Abstract Security - Data stopped arriving"
+     ],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 1,
+     "examples": [
+      "Abstract - Sources stored only in the Abstract table"
+     ],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 0,
+     "hosts": 0,
+     "top_users": "",
+     "top_hosts": "",
+     "label": "Measured"
+    },
+    "collection_gap": null,
+    "value_score": {
+     "value": 33.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract has an integration for this source",
+    "next_step": "Keep; review the rules that read it"
+   },
+   {
+    "rank": 15,
+    "source": "Check Point HTTPS Inspection",
+    "table": "CommonSecurityLog",
+    "gb_a_day": {
+     "value": 1e-05,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 422,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": 50.0,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": 100.0,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": [
+     "User",
+     "IP",
+     "Action"
+    ],
+    "solution": {
+     "name": null,
+     "installed": null,
+     "ships": {},
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 190,
+     "hosts": 125,
+     "top_users": "user-lastname user-firstname (uluf10004820)  (14), lastname firstname (corpo10004953)  (11), lastname firstname (sim.user075)  (8), lastname firstname (sim.user103)  (6), lastname firstname (sim.user110)  (5)",
+     "top_hosts": "foohost@ad (14), sim-srv-029 (5), sim-wks-109 (4), sim-wks-065 (4), sim-srv-052 (3)",
+     "label": "Measured"
+    },
+    "collection_gap": {
+     "gap": "No admin or sign-in events",
+     "next_step": "Send its system, admin and sign-in logs as well",
+     "label": "Measured"
+    },
+    "value_score": {
+     "value": 20.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract has an integration for this source",
+    "next_step": "Keep; review the rules that read it"
+   },
+   {
+    "rank": 16,
+    "source": "Fortinet Fortigate",
+    "table": "CommonSecurityLog",
+    "gb_a_day": {
+     "value": 8e-05,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 13229,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": 79.3,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": 3.8,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": 100.0,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": [
+     "IP",
+     "Action"
+    ],
+    "solution": {
+     "name": "Fortinet FortiGate Next-Generation Firewall connector",
+     "installed": false,
+     "ships": {
+      "AnalyticsRule": 0,
+      "HuntingQuery": 0,
+      "Parser": 0,
+      "DataConnector": 0,
+      "Workbook": 1
+     },
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 127,
+     "hosts": 0,
+     "top_users": "sim.user015 (35), sim.user109 (34), sim.user005 (33), sim.user090 (33), sim.user072 (33)",
+     "top_hosts": "",
+     "label": "Measured"
+    },
+    "collection_gap": null,
+    "value_score": {
+     "value": 17.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract has an integration for this source",
+    "next_step": "Keep; review the rules that read it"
+   },
+   {
+    "rank": 17,
+    "source": "Check Point URL Filtering",
+    "table": "CommonSecurityLog",
+    "gb_a_day": {
+     "value": 7e-05,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 1424,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": 100.0,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": [
+     "User",
+     "IP",
+     "Action"
+    ],
+    "solution": {
+     "name": null,
+     "installed": null,
+     "ships": {},
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 125,
+     "hosts": 0,
+     "top_users": "lastname firstname (sim.user098)  (21), lastname firstname (sim.user109)  (18), lastname firstname (sim.user103)  (18), lastname firstname (sim.user061)  (18), lastname firstname (sim.user053)  (17)",
+     "top_hosts": "",
+     "label": "Measured"
+    },
+    "collection_gap": {
+     "gap": "Only allowed traffic arrives",
+     "next_step": "Turn on logging for denied and blocked traffic on the device",
+     "label": "Measured"
+    },
+    "value_score": {
+     "value": 16.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract has an integration for this source",
+    "next_step": "Keep; review the rules that read it"
+   },
+   {
+    "rank": 18,
+    "source": "Trend Micro Deep Security Agent",
+    "table": "CommonSecurityLog",
+    "gb_a_day": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 24,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 25.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": 62.5,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": 87.5,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": 62.5,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": 37.5,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": 100.0,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": [
+     "Action"
+    ],
+    "solution": {
+     "name": null,
+     "installed": null,
+     "ships": {},
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 3,
+     "hosts": 1,
+     "top_users": "(no user) (3), admin (3), root (3)",
+     "top_hosts": "win-rm6hm42g65v (3)",
+     "label": "Measured"
+    },
+    "collection_gap": null,
+    "value_score": {
+     "value": 9.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract has an integration for this source",
+    "next_step": "Keep; review the rules that read it"
+   },
+   {
+    "rank": 19,
+    "source": "Palo Alto Networks Prisma Access",
+    "table": "CommonSecurityLog",
+    "gb_a_day": {
+     "value": 7e-05,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 3980,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": 100.0,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": [
+     "IP",
+     "Action"
+    ],
+    "solution": {
+     "name": null,
+     "installed": null,
+     "ships": {},
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 0,
+     "hosts": 0,
+     "top_users": "",
+     "top_hosts": "",
+     "label": "Measured"
+    },
+    "collection_gap": {
+     "gap": "Only allowed traffic arrives",
+     "next_step": "Turn on logging for denied and blocked traffic on the device",
+     "label": "Measured"
+    },
+    "value_score": {
+     "value": 8.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract builds this integration on request.",
+    "next_step": "Map user and host so it joins your identity and asset data"
+   },
+   {
+    "rank": 20,
+    "source": "F5 ASM",
+    "table": "CommonSecurityLog",
+    "gb_a_day": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 670,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": 100.0,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": [
+     "User",
+     "IP"
+    ],
+    "solution": {
+     "name": "F5 Advanced WAF Integration via Syslog/CEF",
+     "installed": false,
+     "ships": {
+      "AnalyticsRule": 0,
+      "HuntingQuery": 0,
+      "Parser": 0,
+      "DataConnector": 2,
+      "Workbook": 0
+     },
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 125,
+     "hosts": 0,
+     "top_users": "sim.user060 (13), sim.user078 (10), sim.user018 (10), sim.user061 (9), sim.user106 (9)",
+     "top_hosts": "",
+     "label": "Measured"
+    },
+    "collection_gap": {
+     "gap": "Event types unknown: the action is not parsed",
+     "next_step": "Parse the action first",
+     "label": "Measured"
+    },
+    "value_score": {
+     "value": 8.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract builds this integration on request.",
+    "next_step": "Parse the action so allowed and blocked events can be told apart"
+   },
+   {
+    "rank": 21,
+    "source": "Check Point SmartDefense",
+    "table": "CommonSecurityLog",
+    "gb_a_day": {
+     "value": 2e-05,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 395,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": 100.0,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": [
+     "IP",
+     "Action"
+    ],
+    "solution": {
+     "name": null,
+     "installed": null,
+     "ships": {},
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 0,
+     "hosts": 0,
+     "top_users": "",
+     "top_hosts": "",
+     "label": "Measured"
+    },
+    "collection_gap": {
+     "gap": "Only detections arrive, no traffic",
+     "next_step": "Send traffic logs too, so detections can be traced to sessions",
+     "label": "Measured"
+    },
+    "value_score": {
+     "value": 3.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract has an integration for this source",
+    "next_step": "Map user and host so it joins your identity and asset data"
+   },
+   {
+    "rank": 22,
+    "source": "CrowdStrike Falcon (CrowdStrikeHostsV2_CL)",
+    "table": "CrowdStrikeHostsV2_CL",
+    "gb_a_day": {
+     "value": 1e-05,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 105,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": null,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": null,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": null,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": null,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": null,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": null,
+    "solution": {
+     "name": "CrowdStrike Falcon Endpoint Protection",
+     "installed": true,
+     "ships": {
+      "AnalyticsRule": 2,
+      "HuntingQuery": 0,
+      "Parser": 4,
+      "DataConnector": 4,
+      "Workbook": 1
+     },
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [
+      "ASim_AbstractEvent",
+      "CrowdStrike"
+     ],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 2,
+     "examples": [
+      "Abstract Security - New source seen",
+      "Abstract Security - Data stopped arriving"
+     ],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 1,
+     "examples": [
+      "Abstract - Sources stored only in the Abstract table"
+     ],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 0,
+     "hosts": 0,
+     "top_users": "",
+     "top_hosts": "",
+     "label": "Measured"
+    },
+    "collection_gap": null,
+    "value_score": {
+     "value": 2.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract has an integration for this source",
+    "next_step": "Keep; review the rules that read it"
+   },
+   {
+    "rank": 23,
+    "source": "Check Point Application Control",
+    "table": "CommonSecurityLog",
+    "gb_a_day": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 201,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": 100.0,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": [
+     "Action"
+    ],
+    "solution": {
+     "name": null,
+     "installed": null,
+     "ships": {},
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 0,
+     "hosts": 0,
+     "top_users": "",
+     "top_hosts": "",
+     "label": "Measured"
+    },
+    "collection_gap": {
+     "gap": "Only allowed traffic arrives",
+     "next_step": "Turn on logging for denied and blocked traffic on the device",
+     "label": "Measured"
+    },
+    "value_score": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract has an integration for this source",
+    "next_step": "Map user and host so it joins your identity and asset data"
+   },
+   {
+    "rank": 24,
+    "source": "Cisco Umbrella (CiscoUmbrellaWebTraffic_CL)",
+    "table": "CiscoUmbrellaWebTraffic_CL",
+    "gb_a_day": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 32,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": null,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": null,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": null,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": null,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": null,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": null,
+    "solution": {
+     "name": "Cisco Cloud Security",
+     "installed": true,
+     "ships": {
+      "AnalyticsRule": 10,
+      "HuntingQuery": 10,
+      "Parser": 1,
+      "DataConnector": 3,
+      "Workbook": 1
+     },
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [
+      "ASim_AbstractEvent",
+      "Cisco_Umbrella"
+     ],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 2,
+     "examples": [
+      "Abstract Security - New source seen",
+      "Abstract Security - Data stopped arriving"
+     ],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 1,
+     "examples": [
+      "Abstract - Sources stored only in the Abstract table"
+     ],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 0,
+     "hosts": 0,
+     "top_users": "",
+     "top_hosts": "",
+     "label": "Measured"
+    },
+    "collection_gap": null,
+    "value_score": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract has an integration for this source",
+    "next_step": "Keep; review the rules that read it"
+   },
+   {
+    "rank": 25,
+    "source": "Cisco Umbrella (CiscoUmbrellaDNS_CL)",
+    "table": "CiscoUmbrellaDNS_CL",
+    "gb_a_day": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 45,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": null,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": null,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": null,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": null,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": null,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": null,
+    "solution": {
+     "name": "Cisco Cloud Security",
+     "installed": true,
+     "ships": {
+      "AnalyticsRule": 10,
+      "HuntingQuery": 10,
+      "Parser": 1,
+      "DataConnector": 3,
+      "Workbook": 1
+     },
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [
+      "ASim_AbstractEvent",
+      "Cisco_Umbrella"
+     ],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 2,
+     "examples": [
+      "Abstract Security - New source seen",
+      "Abstract Security - Data stopped arriving"
+     ],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 1,
+     "examples": [
+      "Abstract - Sources stored only in the Abstract table"
+     ],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 0,
+     "hosts": 0,
+     "top_users": "",
+     "top_hosts": "",
+     "label": "Measured"
+    },
+    "collection_gap": null,
+    "value_score": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract has an integration for this source",
+    "next_step": "Keep; review the rules that read it"
+   },
+   {
+    "rank": 26,
+    "source": "Cisco Umbrella (CiscoUmbrellaCloudFirewall_CL)",
+    "table": "CiscoUmbrellaCloudFirewall_CL",
+    "gb_a_day": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 35,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": null,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": null,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": null,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": null,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": null,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": null,
+    "solution": {
+     "name": "Cisco Cloud Security",
+     "installed": true,
+     "ships": {
+      "AnalyticsRule": 10,
+      "HuntingQuery": 10,
+      "Parser": 1,
+      "DataConnector": 3,
+      "Workbook": 1
+     },
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [
+      "ASim_AbstractEvent",
+      "Cisco_Umbrella"
+     ],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 2,
+     "examples": [
+      "Abstract Security - New source seen",
+      "Abstract Security - Data stopped arriving"
+     ],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 1,
+     "examples": [
+      "Abstract - Sources stored only in the Abstract table"
+     ],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 0,
+     "hosts": 0,
+     "top_users": "",
+     "top_hosts": "",
+     "label": "Measured"
+    },
+    "collection_gap": null,
+    "value_score": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract has an integration for this source",
+    "next_step": "Keep; review the rules that read it"
+   },
+   {
+    "rank": 27,
+    "source": "Zscaler NSSWeblog",
+    "table": "CommonSecurityLog",
+    "gb_a_day": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 11,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": 81.8,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": 100.0,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": [
+     "User",
+     "Host",
+     "IP"
+    ],
+    "solution": {
+     "name": "Zscaler Internet Access CCF",
+     "installed": false,
+     "ships": {
+      "AnalyticsRule": 0,
+      "HuntingQuery": 0,
+      "Parser": 0,
+      "DataConnector": 15,
+      "Workbook": 17
+     },
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 1,
+     "hosts": 1,
+     "top_users": "noauth-protocol$ (11)",
+     "top_hosts": "autodiscover-s (11)",
+     "label": "Measured"
+    },
+    "collection_gap": {
+     "gap": "Event types unknown: the action is not parsed",
+     "next_step": "Parse the action first",
+     "label": "Measured"
+    },
+    "value_score": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract has an integration for this source",
+    "next_step": "Parse the action so allowed and blocked events can be told apart"
+   },
+   {
+    "rank": 28,
+    "source": "Trend Micro Deep Security Manager",
+    "table": "CommonSecurityLog",
+    "gb_a_day": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "events": {
+     "value": 3,
+     "label": "Measured"
+    },
+    "unparsed_pct": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "key_fields_empty_pct": {
+     "User": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "Host": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "IP": {
+      "value": 0.0,
+      "label": "Measured"
+     },
+     "Action": {
+      "value": 100.0,
+      "label": "Measured"
+     },
+     "Outcome": {
+      "value": 100.0,
+      "label": "Measured"
+     }
+    },
+    "parsed_into": [
+     "User",
+     "IP"
+    ],
+    "solution": {
+     "name": null,
+     "installed": null,
+     "ships": {},
+     "label": "Measured (Content hub, Azure Resource Manager)"
+    },
+    "parsers_in_workspace": {
+     "value": [],
+     "label": "Measured"
+    },
+    "rules_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "hunting_reading_it": {
+     "value": 0,
+     "examples": [],
+     "label": "Measured"
+    },
+    "identity_join": {
+     "value": null,
+     "label": "No identity or asset data in this workspace"
+    },
+    "blast_radius": {
+     "users": 1,
+     "hosts": 0,
+     "top_users": "admin (3)",
+     "top_hosts": "",
+     "label": "Measured"
+    },
+    "collection_gap": {
+     "gap": "Event types unknown: the action is not parsed",
+     "next_step": "Parse the action first",
+     "label": "Measured"
+    },
+    "value_score": {
+     "value": 0.0,
+     "label": "Measured"
+    },
+    "abstract": "Abstract has an integration for this source",
+    "next_step": "Parse the action so allowed and blocked events can be told apart"
+   }
+  ],
+  "recommended_next_steps": [
+   {
+    "source": "Cisco ASA",
+    "do": "Parse it: user, action and outcome are empty on most rows",
+    "why": "0.00011 GB a day, 96.6% unparsed, 125 users and 0 hosts touched, 0 analytics rules read it",
+    "label": "Measured"
+   },
+   {
+    "source": "ISC DHCP",
+    "do": "Parse it: the fields are in the message text only",
+    "why": "0.00003 GB a day, 100.0% unparsed, 0 users and 117 hosts touched, 0 analytics rules read it",
+    "label": "Measured"
+   },
+   {
+    "source": "Palo Alto Networks PAN-OS",
+    "do": "Send its system, admin and sign-in logs as well",
+    "why": "0.0003 GB a day, 0.0% unparsed, 127 users and 0 hosts touched, 0 analytics rules read it",
+    "label": "Measured"
+   }
+  ],
+  "kpi": [
+   {
+    "metric": "Sources on generic ingestion",
+    "value": 28.0,
+    "label": "Measured"
+   },
+   {
+    "metric": "GB a day from them",
+    "value": 0.001,
+    "label": "Measured"
+   },
+   {
+    "metric": "Rows unparsed (%)",
+    "value": 40.4,
+    "label": "Measured"
+   },
+   {
+    "metric": "Sources Abstract has an integration for",
+    "value": 16.0,
+    "label": "Measured"
+   }
+  ],
+  "collection_gaps": {
+   "partial": [
+    {
+     "source": "Cisco ASA",
+     "gap": "Event types unknown: the action is not parsed",
+     "events": 13587.0,
+     "actions": "",
+     "admin_or_signin_pct": 0.46,
+     "next_step": "Parse the action first",
+     "label": "Measured"
+    },
+    {
+     "source": "Palo Alto Networks PAN-OS",
+     "gap": "No admin or sign-in events",
+     "events": 9174.0,
+     "actions": "allow, sinkhole, alert",
+     "admin_or_signin_pct": 0.0,
+     "next_step": "Send its system, admin and sign-in logs as well",
+     "label": "Measured"
+    },
+    {
+     "source": "Check Point VPN-1 & FireWall-1",
+     "gap": "No admin or sign-in events",
+     "events": 4291.0,
+     "actions": "redirect, allow, accept, decrypt, drop",
+     "admin_or_signin_pct": 0.0,
+     "next_step": "Send its system, admin and sign-in logs as well",
+     "label": "Measured"
+    },
+    {
+     "source": "Palo Alto Networks Prisma Access",
+     "gap": "Only allowed traffic arrives",
+     "events": 3980.0,
+     "actions": "allow",
+     "admin_or_signin_pct": 0.0,
+     "next_step": "Turn on logging for denied and blocked traffic on the device",
+     "label": "Measured"
+    },
+    {
+     "source": "Check Point URL Filtering",
+     "gap": "Only allowed traffic arrives",
+     "events": 1424.0,
+     "actions": "accept",
+     "admin_or_signin_pct": 0.0,
+     "next_step": "Turn on logging for denied and blocked traffic on the device",
+     "label": "Measured"
+    },
+    {
+     "source": "F5 ASM",
+     "gap": "Event types unknown: the action is not parsed",
+     "events": 670.0,
+     "actions": "",
+     "admin_or_signin_pct": 0.0,
+     "next_step": "Parse the action first",
+     "label": "Measured"
+    },
+    {
+     "source": "Check Point HTTPS Inspection",
+     "gap": "No admin or sign-in events",
+     "events": 422.0,
+     "actions": "https bypass, reject",
+     "admin_or_signin_pct": 0.0,
+     "next_step": "Send its system, admin and sign-in logs as well",
+     "label": "Measured"
+    },
+    {
+     "source": "Check Point SmartDefense",
+     "gap": "Only detections arrive, no traffic",
+     "events": 395.0,
+     "actions": "detect",
+     "admin_or_signin_pct": 0.0,
+     "next_step": "Send traffic logs too, so detections can be traced to sessions",
+     "label": "Measured"
+    },
+    {
+     "source": "Check Point Application Control",
+     "gap": "Only allowed traffic arrives",
+     "events": 201.0,
+     "actions": "accept",
+     "admin_or_signin_pct": 0.0,
+     "next_step": "Turn on logging for denied and blocked traffic on the device",
+     "label": "Measured"
+    },
+    {
+     "source": "Infoblox NIOS",
+     "gap": "Event types unknown: the action is not parsed",
+     "events": 84.0,
+     "actions": "",
+     "admin_or_signin_pct": 0.0,
+     "next_step": "Parse the action first",
+     "label": "Measured"
+    },
+    {
+     "source": "Zscaler NSSWeblog",
+     "gap": "Event types unknown: the action is not parsed",
+     "events": 11.0,
+     "actions": "allowed",
+     "admin_or_signin_pct": 0.0,
+     "next_step": "Parse the action first",
+     "label": "Measured"
+    },
+    {
+     "source": "Trend Micro Deep Security Manager",
+     "gap": "Event types unknown: the action is not parsed",
+     "events": 3.0,
+     "actions": "",
+     "admin_or_signin_pct": 0.0,
+     "next_step": "Parse the action first",
+     "label": "Measured"
+    }
+   ],
+   "silent_hosts": []
+  },
+  "empty_controls": {
+   "a-cov-identity": {
+    "control": "union isfuzzy=true (IdentityInfo | take 1), (SigninLogs | take 1), (AADSignInEventsBeta | take 1), (Heartbeat | take 1),\n    (DeviceInfo | take 1), (Watchlist | summarize NumShare = avg(iff(SearchKey matches regex @'^[0-9,;\\s-]*$', 1.0, 0.0)) by WatchlistAlias | where NumShare < 0.5 | take 1), (datatable(x:int)[]) | count",
+    "result": 0,
+    "error": null
+   },
+   "a-cov-silent": {
+    "control": "union isfuzzy=true (Heartbeat | take 1), (DeviceInfo | take 1), (SigninLogs | take 1), (AADSignInEventsBeta | take 1), (datatable(x:int)[]) | count",
+    "result": 0,
+    "error": null
+   }
+  },
+  "classic_tables": {
+   "tables": [],
+   "custom_tables_checked": {
+    "value": 7,
+    "label": "Measured"
+   },
+   "label": "Measured (Tables API)",
+   "microsoft_sources": [
+    {
+     "who": "Microsoft Learn",
+     "page_date": "2026-11-03",
+     "retrieved": "2026-12-05",
+     "url": "https://learn.microsoft.com/en-us/azure/azure-monitor/logs/custom-logs-migrate",
+     "says": "\"Support ended for the legacy Data Collector API September 14, 2026, although ingestion continues to function\""
+    },
+    {
+     "who": "Microsoft Tech Community",
+     "page_date": "2026-03-17",
+     "retrieved": "2026-12-05",
+     "url": "https://techcommunity.microsoft.com/t5/microsoft-security-community/action-required-transition-from-http-data-collector-api-in/ba-p/4499777",
+     "says": "from that date connectors and tables on the API \"will no longer be eligible for incident support in Microsoft Sentinel\", that sources still on it \"may experience ingestion issues\", and that the rules, hunting queries, workbooks, playbooks and parsers that read the old tables need migrating"
+    }
+   ]
+  },
+  "see_also": "For unused tables and MITRE gaps, see SOC optimization in the Defender portal.",
+  "method": {
+   "unparsed": "CEF: user, action and outcome all empty. Syslog: every field is in the message text. Custom tables: rows with a RawData value. Forwarded Windows events: parsed by the agent.",
+   "value_score": "35 for volume (against the largest source), 35 for the unparsed share, 30 for users and hosts touched (against the source touching most). Rules are listed beside the score, not in it.",
+   "abstract_line": "Only when the recognition table (source-coverage.json) names an Abstract integration that the snapshot of Abstract's integration list shipped with it lists (generic collectors excluded)."
+  }
+ },
+ "microsoft_facts": [
+  {
+   "id": "ms-free-sources",
+   "fact": "Free with Microsoft Sentinel: Azure Activity Logs; Microsoft Sentinel Health; Office 365 Audit Logs including SharePoint activity, Exchange admin activity and Teams; security alerts from Microsoft Defender XDR, Defender for Cloud, Defender for Office 365, Defender for Identity, Defender for Cloud Apps and Defender for Endpoint. SecurityIncident and SecurityAlert from the Defender XDR connector are free data types.",
+   "url": "https://learn.microsoft.com/azure/sentinel/billing",
+   "page_date": "ms.date 2026-04-01",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-raw-defender-paid",
+   "fact": "Although alerts are free, the raw logs for some Microsoft Defender XDR, Defender for Endpoint/Identity/Office 365/Cloud Apps, Microsoft Entra ID and Azure Information Protection data types are paid.",
+   "url": "https://learn.microsoft.com/azure/sentinel/billing",
+   "page_date": "ms.date 2026-04-01",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-defender-servers-allowance",
+   "fact": "Defender for Servers provides 500 MB per server per day of data allocation applied to SecurityAlert, SecurityBaseline, SecurityBaselineSummary, SecurityDetection, SecurityEvent, WindowsFirewall, ProtectionStatus, Update and UpdateSummary (conditions apply), MDCFileIntegrityMonitoringEvents, WindowsEvent, LinuxAuditLog, DeviceCustomFileEvents and DeviceCustomRegistryEvents; the Security solution must be created on the workspace. With a simplified Sentinel pricing tier the allocation applies to the unified Sentinel billing.",
+   "url": "https://learn.microsoft.com/azure/azure-monitor/logs/cost-logs",
+   "page_date": "ms.date 2026-09-02",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-excluded-tables",
+   "fact": "Some tables are free from ingestion charges, for example AzureActivity, Heartbeat, Usage and Operation; the _IsBillable column shows it.",
+   "url": "https://learn.microsoft.com/azure/azure-monitor/logs/cost-logs",
+   "page_date": "ms.date 2026-09-02",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-gb-definition",
+   "fact": "Azure Monitor Logs bills in GB (10^9 bytes).",
+   "url": "https://learn.microsoft.com/azure/azure-monitor/logs/cost-logs",
+   "page_date": "ms.date 2026-09-02",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-commitment-tiers",
+   "fact": "Commitment tiers apply only to Analytics Logs ingestion; usage above the commitment is billed at the tier's effective rate; a tier has a 31-day commitment period; Basic and Auxiliary are billed at flat per-GB rates.",
+   "url": "https://learn.microsoft.com/azure/azure-monitor/logs/cost-logs",
+   "page_date": "ms.date 2026-09-02",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-plan-features",
+   "fact": "Analytics: alerts, query price included. Basic: simple log alerts, queries charged. Auxiliary / Lake: no alerts, slower queries, queries charged; all three support Microsoft Sentinel and up to 12 years total retention.",
+   "url": "https://learn.microsoft.com/azure/azure-monitor/logs/data-platform-logs",
+   "page_date": "ms.date 2026-09-02",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-plan-switch",
+   "fact": "Moving a table from Analytics to Auxiliary / Lake stops alerts for that table; plan changes are limited to one per table per week.",
+   "url": "https://learn.microsoft.com/azure/azure-monitor/logs/logs-table-plans",
+   "page_date": "ms.date 2026-09-21",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-lake-mirror",
+   "fact": "Data in the analytics tier is mirrored to the data lake tier, preserving a single copy; the data lake tier keeps data up to 12 years.",
+   "url": "https://learn.microsoft.com/azure/sentinel/datalake/sentinel-lake-overview",
+   "page_date": "ms.date 2025-08-11",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-lake-charges",
+   "fact": "Data lake ingestion and data processing charges do not apply when a table's retention includes both analytics and data lake tiers; data lake storage is billed at a 6:1 compression rate.",
+   "url": "https://learn.microsoft.com/azure/sentinel/billing",
+   "page_date": "ms.date 2026-04-01",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-retention-90",
+   "fact": "Data ingested into a Sentinel workspace is retained at no charge for the first 90 days.",
+   "url": "https://learn.microsoft.com/azure/sentinel/billing",
+   "page_date": "ms.date 2026-04-01",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-azure-portal-retirement",
+   "fact": "After March 31, 2027, Microsoft Sentinel is no longer supported in the Azure portal and is available only in the Microsoft Defender portal.",
+   "url": "https://learn.microsoft.com/azure/sentinel/billing",
+   "page_date": "ms.date 2026-04-01",
+   "retrieved": "2026-12-05"
+  },
+  {
+   "id": "ms-logic-apps-billed",
+   "fact": "Automation (Logic Apps) and Azure Functions used by connectors are billed separately from Sentinel.",
+   "url": "https://learn.microsoft.com/azure/sentinel/billing",
+   "page_date": "ms.date 2026-04-01",
+   "retrieved": "2026-12-05"
+  }
+ ],
+ "errors": {}
+}

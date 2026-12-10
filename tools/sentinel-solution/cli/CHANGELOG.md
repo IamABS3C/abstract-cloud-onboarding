@@ -4,6 +4,14 @@ Each version is published as the tag `abstract-sentinel-v<version>` of the desti
 `manifest.json.sha256`. A published version never changes: any change to the installer's files is a new version.
 `release_cli.py` reads the section of the version it releases as the release notes.
 
+## 1.2.1
+
+- The assessment and comparison report's Phased plan says what to move first in words, for example "6 custom rules, 4
+  hunting queries and 3 automation rules" and "No playbooks and 1 Microsoft-only rule stays", each with its Measured
+  label. 1.2.0 printed the JSON of the counts there. assessment.json is unchanged.
+- The report prints words where a value is empty: an empty-result control that could not run, a classic custom table
+  with no plan or retention, and a source with no unparsed share. It printed None.
+
 ## 1.2.0
 
 - The assessment and comparison report (9. Discovery, or `abstract-sentinel discovery compare`) works from a published
