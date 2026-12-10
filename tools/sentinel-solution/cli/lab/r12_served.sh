@@ -17,7 +17,10 @@ envs() {   # $1 port, $2 home: sets E, the whole environment of the customer's s
   E=("HOME=$h" "ABSTRACT_SENTINEL_HOME=$h/.abstract-sentinel" "PSModulePath=$h/.local/share/powershell/Modules"
     "ABSTRACT_SENTINEL_BASE=http://127.0.0.1:$1" "AZURE_CONFIG_DIR=${AZURE_CONFIG_DIR:-$REAL_HOME/.azure}"
     "XDG_CONFIG_HOME=$h/.config" "XDG_DATA_HOME=$h/.local/share" "XDG_CACHE_HOME=$h/.cache" "NO_COLOR=1"
-    "PATH=$h/.local/bin:$PATH" "TMPDIR=$h/tmp" "ABSTRACT_SENTINEL_NO_TTY=1" "TERM=xterm-256color")
+    "PATH=$h/.local/bin:$PATH" "TMPDIR=$h/tmp" "ABSTRACT_SENTINEL_NO_TTY=1" "TERM=xterm-256color"
+    "ABSTRACT_SENTINEL_PROTECTED_GROUPS=${ABSTRACT_SENTINEL_PROTECTED_GROUPS:-abstract-sentinel-solution-lab}")
+  # An Abstract key for this run only, passed through from the caller's environment (never on a command line).
+  if [ -n "${ABSTRACT_API_KEY:-}" ]; then E+=("ABSTRACT_API_KEY=$ABSTRACT_API_KEY"); fi
 }
 REAL_HOME="${REAL_HOME:-$HOME}"
 
