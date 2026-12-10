@@ -70,3 +70,59 @@ ended in a heading whose table or cards were on the next page: Portability, "Det
 and a source card. With `break-after: avoid` on h2 to h4, `display: table` in print and rows and cards kept whole, the
 same report prints 15 pages in each theme, and no page ends in a heading. All 30 printed pages and both full-page
 screenshots were looked at.
+
+## 3. One Abstract destination per family rule, live on QA1
+
+This was run on QA1 only (vendor account IXu3wzoGTW, https://api.qa1.abstractsecurity.dev), with `cli/lab/r12_dest.sh`
+and the served 1.2.2 installed into a temporary HOME.
+
+- **The key.** It came from the keychain (service abstract-integrations-lab, account `profile:QA:api_key`; the account
+  `profile:qa1:api_key` does not exist). It was read into an environment variable for each command and never printed or
+  written. A search for the key afterwards found it in 0 files of the temporary HOME, the run folder, the reports and lab/r7.
+- **QA1 reached.** Tailscale was up: `GET /v2/auth/` returned 200.
+
+**Azure.** Every Azure object was made by the installed tool, in lab subscription 507fb9e4 (az account show):
+
+- group abs-r12-dest-12101722, workspace abs-r12-dest-ws with Microsoft Sentinel, and Key Vault absr12d59af1e;
+- app abs-r12-dest-app-12101722;
+- `intake install --items intake,family-saas,family-cloud`, with vendors okta (family saas) and aws-cloudtrail (family
+  cloud). This made the rules abstract-dcr, abstract-dcr-saas and abstract-dcr-cloud. Each family rule carries the tags
+  abstract-lane-family and abstract-main-rule = abstract-dcr.
+
+**Before.** QA1 listed **250** configurations, none named abs-r12-*.
+
+**Install** (`abstract install --items abstract-key,destination`, with `abstract.active` false). It made three inactive
+destinations, named as the template names them. Each was read back with GET:
+
+| Name | Id | Rule id | Active |
+|---|---|---|---|
+| abs-r12-dest | aUTKZKcxYALpP2IaxdHxf | dcr-c36298ae… (abstract-dcr) | false |
+| abs-r12-dest-cloud | sLYf0z1EczPJC6R72iDqr | dcr-be3c46ff… (abstract-dcr-cloud) | false |
+| abs-r12-dest-saas | dbgQ5m8xIk3LD7vhYffSA | dcr-f2929dc1… (abstract-dcr-saas) | false |
+
+- Each has its own rule's immutable id and the shared endpoint, tenant, client id and stream Custom-AbstractEventLogs_CL.
+- The settings recorded `destinationId` and `familyDestinationIds` {cloud, saas}.
+- QA1 then listed **253**. The only additions were these three ids; no other configuration was added, removed or changed.
+
+**Install again** (`abstract install --items destination`). The tool printed "Update destination <id>" for all three and
+made none. QA1 still listed **253**, with the same ids and no field changed.
+
+**Status.** It reported `installed  3 of 3: abs-r12-dest (aUTKZKcxYALpP2IaxdHxf), off, rule abstract-dcr; abs-r12-dest-cloud
+(...), off, rule abstract-dcr-cloud; abs-r12-dest-saas (...), off, rule abstract-dcr-saas`.
+
+**Remove** (`abstract remove --items destination`). It deleted the three recorded ids, each after checking its name.
+
+- Each id now returns 404.
+- QA1 lists **250** again. The before and after id sets are identical: nothing added, removed or changed.
+- The settings' `destinationId` is empty and `familyDestinationIds` is {}.
+- No rule was touched on any tenant.
+
+**Clean-up.**
+
+- **Azure.** App deleted, then purged from Entra deleted items; group deleted (`az group exists`: false); Key Vault
+  purged (`list-deleted`: 0). All of these are logged in created-objects.md.
+- **QA1.** Nothing of this run remains.
+
+**Seen, not changed.** The operator account has no Key Vault Secrets User on the vault the tool made, so the tool could not read its own
+stored client secret (HTTP 403). Each destination run therefore added a new client secret to the app, two in this run.
+That behaviour predates 1.2.2; the app was deleted afterwards.

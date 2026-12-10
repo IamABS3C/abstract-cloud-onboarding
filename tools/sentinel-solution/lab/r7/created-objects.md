@@ -103,3 +103,17 @@ Subscription 507fb9e4-adf6-4813-aee4-793198e23390 (AliensFault). Scratch groups 
 | 2026-12-07 23:40 | lab subscription | scratch group abs-r10-v120u-12080525 and everything in it, after the round 10 proof (r10-upgrade) | delete requested (read back below) |
 | 2026-12-07 23:43 | lab subscription | scratch group abs-r10-v120u-12080525 | deleted (az group exists: false) |
 | 2026-12-07 23:43 | lab subscription | Entra (lab tenant): app registration abs-r10-v120u-app-12080525 (53976d4b-150b-415d-9f99-22d373369e95) and its service principal | deleted (az ad app show then finds nothing: gone) |
+| 2026-12-10 11:22 | lab subscription | scratch group abs-r12-dest-12101722 (eastus), workspace abs-r12-dest-ws and Microsoft Sentinel on it, by abstract-sentinel 1.2.2 (served build) for the per-family destination proof | created |
+| 2026-12-10 11:23 | lab subscription | Key Vault absr12d59af1e in abs-r12-dest-12101722 | created |
+| 2026-12-10 11:23 | Entra (lab tenant) | app registration abs-r12-dest-app-12101722, its service principal and a client secret kept in absr12d59af1e | created |
+| 2026-12-10 11:26 | lab subscription | data collection endpoint abstract-dce, rules abstract-dcr, abstract-dcr-saas, abstract-dcr-cloud and their tables in abs-r12-dest-12101722 | created |
+| 2026-12-10 11:27 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration abs-r12-dest aUTKZKcxYALpP2IaxdHxf (), inactive, by abstract-sentinel 1.2.2 abstract install | created |
+| 2026-12-10 11:27 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration abs-r12-dest-cloud sLYf0z1EczPJC6R72iDqr (), inactive, by abstract-sentinel 1.2.2 abstract install | created |
+| 2026-12-10 11:27 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration abs-r12-dest-saas dbgQ5m8xIk3LD7vhYffSA (), inactive, by abstract-sentinel 1.2.2 abstract install | created |
+| 2026-12-10 11:29 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration abs-r12-dest aUTKZKcxYALpP2IaxdHxf (), by abstract-sentinel 1.2.2 abstract remove | deleted (GET 404; QA1 lists 250 configurations, as before) |
+| 2026-12-10 11:29 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration abs-r12-dest-cloud sLYf0z1EczPJC6R72iDqr (), by abstract-sentinel 1.2.2 abstract remove | deleted (GET 404; QA1 lists 250 configurations, as before) |
+| 2026-12-10 11:29 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration abs-r12-dest-saas dbgQ5m8xIk3LD7vhYffSA (), by abstract-sentinel 1.2.2 abstract remove | deleted (GET 404; QA1 lists 250 configurations, as before) |
+| 2026-12-10 11:29 | Entra (lab tenant) | app registration abs-r12-dest-app-12101722 (0b7b5521-b44d-4d43-9835-659492fe67ae) and its service principal | deleted |
+| 2026-12-10 11:31 | lab subscription | group abs-r12-dest-12101722 with everything in it | deleted |
+| 2026-12-10 11:31 | lab subscription | soft-deleted Key Vault absr12d59af1e (held the QA1 key as a secret) | purged |
+| 2026-12-10 11:32 | Entra (lab tenant) | app abs-r12-dest-app-12101722 (object f5e9098b-61da-4ed7-a59f-1d62c09dfa10) permanently deleted from deleted items | purged (GET deletedItems: not found) |
