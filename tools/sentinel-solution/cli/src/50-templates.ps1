@@ -89,7 +89,7 @@ function Get-AbsItemParameters {
             'keyVaultSecretUri' { if ($s.keyVault.name) { $val = Get-AbsPlaybookKeyUri } }
             'lookbackHours' { $val = [int]$s.playbooks.lookbackHours }
             'enableRule' { $val = [bool]$s.content.enableRules }
-            'destinationName' { $val = $s.abstract.destinationName }
+            'destinationName' { $val = Get-AbsDestinationBaseName }
             'abstractClientId' { $val = $s.identity.clientId }
             'apiKeyVaultName' { $val = $s.keyVault.name }
             'apiKeySecretName' { $val = $s.keyVault.apiKeySecretName }

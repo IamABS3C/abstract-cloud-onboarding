@@ -164,6 +164,17 @@ function Remove-AbsNewKey {
 # ---------------------------------------------------------------------------------------------------------------------
 # The Microsoft Sentinel destination
 # ---------------------------------------------------------------------------------------------------------------------
+function Complete-AbsSecretRotation {
+    # After every destination took the new client secret: remove the one it replaced, the secret this tool made before
+    # (recorded by key id, never by value). A secret this tool did not make is never touched.
+    [CmdletBinding()]
+    param()
+    if (-not $script:S.InMemory.ContainsKey('secret-to-retire')) { return }
+    $r = $script:S.InMemory['secret-to-retire']; $script:S.InMemory.Remove('secret-to-retire')
+    $d = Invoke-AbsRest -Method POST -Path "/v1.0/applications/$($r.App)/removePassword" -Resource graph -Body @{ keyId = $r.KeyId }
+    if ($d.Status -lt 300) { Add-AbsStep 'identity' 'app' 'secret' 'changed' "removed the client secret this tool made before (key id $($r.KeyId))"; Write-AbsOk "Removed the client secret the new one replaces (key id $($r.KeyId))." }
+    else { Add-AbsStep 'identity' 'app' 'secret' 'warning' "could not remove key id $($r.KeyId): HTTP $($d.Status)"; Write-AbsCheck "Could not remove the replaced client secret (key id $($r.KeyId), HTTP $($d.Status)); remove it in Entra ID." }
+}
 function New-AbsClientSecret {
     # When this account cannot read the app's secret back from Key Vault (that needs Key Vault Secrets User, which this tool
     # never grants), a new client secret for an app this tool made is the way to hand one to Abstract: it is created, kept
@@ -179,7 +190,11 @@ function New-AbsClientSecret {
     $pw = Invoke-AbsRest -Method POST -Path "/v1.0/applications/$($a.id)/addPassword" -Resource graph -Body @{ passwordCredential = @{ displayName = 'abstract-sentinel destination'; endDateTime = (Get-Date).ToUniversalTime().AddYears(1).ToString('o') } }
     if ($pw.Status -ge 300) { Write-AbsFail 'Microsoft Graph refused a new client secret.'; return $null }
     $sec = ConvertTo-AbsSecure ([string]$pw.Json.secretText)
+    $old = [string]$script:S.Settings.identity.clientSecretKeyId
+    $new = [string]$pw.Json.keyId
     $pw = $null
+    if ($old -and $old -ne $new) { $script:S.InMemory['secret-to-retire'] = @{ App = $a.id; KeyId = $old } }
+    $script:S.Settings.identity.clientSecretKeyId = $new
     $script:S.InMemory[$script:S.Settings.keyVault.clientSecretName] = $sec
     if ($script:S.Settings.keyVault.name) { [void](Set-AbsVaultSecret -Name $script:S.Settings.keyVault.clientSecretName -Value $sec) }
     Add-AbsStep 'identity' 'app' 'secret' 'changed' "new client secret for $($a.appId), stored in Key Vault"
@@ -216,6 +231,31 @@ function Find-AbsDestination {
     }
     return , $hits
 }
+function Get-AbsDestinationBaseName {
+    # The main rule's destination name, as the solution template names it (abstractDestinationName, empty for
+    # sentinel-<workspace>), so the form, the template and this tool find the same destinations. A name the operator gave
+    # wins. 1.2.1 wrote 'Microsoft Sentinel' into every settings file as its default: it counts as given only when this
+    # tool already made a destination with it.
+    [CmdletBinding()]
+    [OutputType([string])]
+    param()
+    $s = $script:S.Settings
+    $n = [string]$s.abstract.destinationName
+    $legacy = $n -eq 'Microsoft Sentinel' -and -not $s.abstract.destinationId -and -not @(Get-AbsRecordedFamilies).Count
+    if ($n -and -not $legacy) { return $n }
+    return "sentinel-$($s.workspace.name)"
+}
+function Get-AbsAdoptedDestinations {
+    # Destinations this tool updates but did not make (the template's createAbstractDestination, or one made by hand), by
+    # rule key ('main' or the family): status lists them, remove keeps them.
+    [CmdletBinding()]
+    [OutputType([System.Collections.IDictionary])]
+    param()
+    $a = $script:S.Settings.abstract
+    if (-not $a.Contains('adoptedDestinationIds') -or $null -eq $a.adoptedDestinationIds) { $a['adoptedDestinationIds'] = [ordered]@{} }
+    elseif ($a.adoptedDestinationIds -isnot [System.Collections.IDictionary]) { $a['adoptedDestinationIds'] = ConvertTo-AbsOrdered $a.adoptedDestinationIds }
+    return $a.adoptedDestinationIds
+}
 function Get-AbsDestinationTargets {
     # The destinations to make, as the solution template makes them (createAbstractDestination): one for the main rule,
     # named abstract.destinationName, and one for each family rule that exists in the group (tagged abstract-lane-family,
@@ -225,7 +265,8 @@ function Get-AbsDestinationTargets {
     param()
     $s = $script:S.Settings
     $main = $s.intake.dataCollectionRuleName
-    $out = @([pscustomobject]@{ Family = ''; Rule = $main; Name = $s.abstract.destinationName })
+    $base = Get-AbsDestinationBaseName
+    $out = @([pscustomobject]@{ Family = ''; Rule = $main; Name = $base })
     $all = Get-AbsArm "$(Get-AbsRgPath)/providers/Microsoft.Insights/dataCollectionRules?api-version=2023-03-11"
     foreach ($r in @(Get-AbsList $all | Sort-Object name)) {
         $tags = if ($r.PSObject.Properties['tags'] -and $r.tags) { $r.tags } else { $null }
@@ -233,7 +274,7 @@ function Get-AbsDestinationTargets {
         $fam = [string]$tags.'abstract-lane-family'
         $of = if ($tags.PSObject.Properties['abstract-main-rule']) { [string]$tags.'abstract-main-rule' } else { '' }
         if ($r.name -ne "$main-$fam" -or ($of -and $of -ne $main)) { continue }
-        $out += [pscustomobject]@{ Family = $fam; Rule = $r.name; Name = "$($s.abstract.destinationName)-$fam" }
+        $out += [pscustomobject]@{ Family = $fam; Rule = $r.name; Name = "$base-$fam" }
     }
     return , $out
 }
@@ -274,10 +315,20 @@ function Get-AbsDestinationStatus {
     $s = $script:S.Settings.abstract
     if (-not $s.vendorAccountId) { return [pscustomobject]@{ State = 'unknown'; Detail = 'no Abstract vendor account ID in the settings' } }
     $targets = Get-AbsDestinationTargets
-    foreach ($f in @(Get-AbsRecordedFamilies)) { if ($f -notin @($targets.Family)) { $targets += [pscustomobject]@{ Family = $f; Rule = "$($script:S.Settings.intake.dataCollectionRuleName)-$f (gone)"; Name = "$($s.destinationName)-$f" } } }
+    $base = Get-AbsDestinationBaseName
+    foreach ($f in @(Get-AbsRecordedFamilies)) { if ($f -notin @($targets.Family)) { $targets += [pscustomobject]@{ Family = $f; Rule = "$($script:S.Settings.intake.dataCollectionRuleName)-$f (gone)"; Name = "$base-$f" } } }
+    $adopted = Get-AbsAdoptedDestinations
     $lines = @(); $have = 0
     foreach ($t in $targets) {
         $id = Get-AbsDestinationRecord $t.Family
+        $key = if ($t.Family) { $t.Family } else { 'main' }
+        if (-not $id -and $adopted.Contains($key)) {
+            $aid = [string]$adopted[$key]
+            $r = Invoke-AbsAbstract GET "/v2/configurations/$aid"
+            if ($r.Status -eq 200) { $have++; $lines += "$($r.Json.name) ($aid), $(if ($r.Json.active) { 'on' } else { 'off' }), rule $($t.Rule), updated by this tool but not made by this tool (remove keeps it)" }
+            else { $lines += "$($t.Name): destination $aid is gone (HTTP $($r.Status)), rule $($t.Rule)" }
+            continue
+        }
         if ($id) {
             $r = Invoke-AbsAbstract GET "/v2/configurations/$id"
             if ($r.Status -eq 200) { $have++; $lines += "$($r.Json.name) ($id), $(if ($r.Json.active) { 'on' } else { 'off' }), rule $($t.Rule), $($r.Json.integration_id)" }
@@ -302,9 +353,11 @@ function Install-AbsDestination {
     # The Abstract key first: without it nothing below can reach Abstract, and a client secret made before finding that
     # out would stay on the app unused.
     [void](Get-AbsApiKey)
+    # The app's client secret: from Key Vault; else typed by the operator; else a new one, which replaces the one this tool
+    # made before (identity.clientSecretKeyId) once every destination has taken it, so the app's secrets do not pile up.
     $secret = Get-AbsVaultSecret $s.keyVault.clientSecretName
-    if (-not $secret) { $secret = New-AbsClientSecret }
-    if (-not $secret) { $secret = Read-AbsSecret "Client secret of app $($s.identity.clientId)" }
+    if (-not $secret) { $secret = Read-AbsSecret "Client secret of app $($s.identity.clientId) (Enter alone: make a new one, replacing the one this tool made before)" }
+    if (-not $secret -or -not $secret.Length) { $secret = New-AbsClientSecret }
     if (-not $secret -or -not $secret.Length) { throw 'No client secret for the app: install the app with this tool (it keeps the secret in Key Vault), or type it when asked.' }
     $v = Invoke-AbsAbstract GET "/v2/integrations/versions/?prefixes=$script:DestinationKind"
     $known = @(@($v.Json) | ForEach-Object { @($_.versions) } | ForEach-Object integration_id)
@@ -348,12 +401,20 @@ function Install-AbsDestination {
         $pjson = $null
         if ($r.Status -ge 300 -or -not $id) { Write-AbsFail "Abstract refused the destination $($t.Name) (HTTP $($r.Status)): $(Protect-AbsText $r.Text)"; Add-AbsStep 'abstract' 'destination' 'install' 'failed' "$($t.Name): HTTP $($r.Status)"; $ok = $false; break }
         if (-not $c) { Set-AbsDestinationRecord -Family $t.Family -Id $id; Add-AbsCreated 'abstractDestination' $id $t.Name 'abstract' }
+        elseif ((Get-AbsDestinationRecord $t.Family) -ne $id) {
+            # Found by its name, made by the template or by hand: updated in place and recorded as not this tool's, so
+            # remove keeps it. Only an id this tool's own create returned counts as made by this tool.
+            $adopted = Get-AbsAdoptedDestinations
+            $adopted[$(if ($t.Family) { $t.Family } else { 'main' })] = $id
+            if ($script:S.SettingsPath -and -not $script:S.WhatIf) { try { Export-AbsSettings -Settings $script:S.Settings -Path $script:S.SettingsPath } catch { Write-AbsLog "settings not saved: $($_.Exception.Message)" } }
+        }
         $back = Invoke-AbsAbstract GET "/v2/configurations/$id"
         $bad = @($f.Keys | Where-Object { "$($back.Json.parameters.$_)" -ne "$($f[$_])" })
         if ($back.Status -ne 200 -or $bad) { Write-AbsFail "$($t.Name): read back did not match: $($bad -join ', ')"; Add-AbsStep 'abstract' 'destination' 'install' 'failed' "$($t.Name): read-back mismatch $($bad -join ',')"; $ok = $false; continue }
         Add-AbsStep 'abstract' 'destination' 'install' 'changed' "$(if ($c) { 'updated' } else { 'created' }) $($t.Name) $id for rule $($t.Rule); read back: 5 of 5 fields match; client secret masked by the API"
         Write-AbsOk "$(if ($c) { 'Updated' } else { 'Created' }) destination $($t.Name) ($id) for rule $($t.Rule) and read it back: tenant, client ID, endpoint, rule ID and stream match."
     }
+    if ($ok) { Complete-AbsSecretRotation } elseif ($script:S.InMemory.ContainsKey('secret-to-retire')) { Write-AbsCheck 'A destination did not take the new client secret, so the one it replaces stays on the app.'; $script:S.InMemory.Remove('secret-to-retire') }
     return $ok
 }
 function Remove-AbsDestination {
@@ -362,8 +423,11 @@ function Remove-AbsDestination {
     [CmdletBinding()]
     param()
     $s = $script:S.Settings.abstract
-    $mine = @(); if ($s.destinationId) { $mine += [pscustomobject]@{ Family = ''; Id = [string]$s.destinationId; Name = $s.destinationName } }
-    foreach ($f in @(Get-AbsRecordedFamilies)) { $id = Get-AbsDestinationRecord $f; if ($id) { $mine += [pscustomobject]@{ Family = $f; Id = $id; Name = "$($s.destinationName)-$f" } } }
+    $base = Get-AbsDestinationBaseName
+    $mine = @(); if ($s.destinationId) { $mine += [pscustomobject]@{ Family = ''; Id = [string]$s.destinationId; Name = $base } }
+    foreach ($f in @(Get-AbsRecordedFamilies)) { $id = Get-AbsDestinationRecord $f; if ($id) { $mine += [pscustomobject]@{ Family = $f; Id = $id; Name = "$base-$f" } } }
+    $kept = Get-AbsAdoptedDestinations
+    if ($kept.Count) { Write-AbsInfo "Kept, not made by this tool: $(@($kept.Values) -join ', ') (abstract.adoptedDestinationIds)." }
     if (-not $mine) { Write-AbsCheck 'This tool removes destinations it made itself (abstract.destinationId and abstract.familyDestinationIds in the settings), never another. Nothing deleted.'; Add-AbsStep 'abstract' 'destination' 'remove' 'skipped' 'not made by this tool'; return $true }
     $del = @(); $ok = $true
     foreach ($m in $mine) {

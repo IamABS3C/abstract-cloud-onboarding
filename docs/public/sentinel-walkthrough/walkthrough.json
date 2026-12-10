@@ -6330,8 +6330,8 @@
           "clicks": [
             "On the main menu choose <b>8</b>, Abstract, then <b>Abstract API key in Key Vault</b>, then <b>Create</b>. Paste your Abstract API key when it asks. The key is not shown.",
             "Go back, choose <b>Microsoft Sentinel destination in Abstract</b>, then <b>Create</b>.",
-            "Read the preview: one destination for the main rule and, with family rules, one for each family rule, named with the family (for example <code>Microsoft Sentinel-cloud</code>). Each shows its name, the endpoint, its rule ID and the stream. Confirm it.",
-            "Run it again at any time: it updates the same destinations and makes no new ones."
+            "Read the preview: one destination for the main rule and, with family rules, one for each family rule, named as the template names them (<code>sentinel-&lt;workspace&gt;</code>, and <code>sentinel-&lt;workspace&gt;-cloud</code> for the cloud family rule). Each shows its name, the endpoint, its rule ID and the stream. Confirm it.",
+            "Run it again at any time: it updates the same destinations and makes no new ones. Destinations the template already made (createAbstractDestination) are updated too, not made again, and Remove leaves them."
           ],
           "paths": [
             [],
@@ -6350,8 +6350,8 @@
           "clicks": [
             "On the main menu choose <b>8</b>, Abstract, then <b>Abstract API key in Key Vault</b>, then <b>Create</b>. Paste your Abstract API key when it asks. The key is not shown.",
             "Go back, choose <b>Microsoft Sentinel destination in Abstract</b>, then <b>Create</b>.",
-            "Read the preview: one destination for the main rule and, with family rules, one for each family rule, named with the family (for example <code>Microsoft Sentinel-cloud</code>). Each shows its name, the endpoint, its rule ID and the stream. Confirm it.",
-            "Run it again at any time: it updates the same destinations and makes no new ones."
+            "Read the preview: one destination for the main rule and, with family rules, one for each family rule, named as the template names them (<code>sentinel-&lt;workspace&gt;</code>, and <code>sentinel-&lt;workspace&gt;-cloud</code> for the cloud family rule). Each shows its name, the endpoint, its rule ID and the stream. Confirm it.",
+            "Run it again at any time: it updates the same destinations and makes no new ones. Destinations the template already made (createAbstractDestination) are updated too, not made again, and Remove leaves them."
           ],
           "paths": [
             [],

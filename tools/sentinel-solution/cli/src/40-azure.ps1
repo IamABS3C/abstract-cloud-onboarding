@@ -427,6 +427,7 @@ function Install-AbsApp {
     $pw = Invoke-AbsRest -Method POST -Path "/v1.0/applications/$($app.id)/addPassword" -Resource graph -Body @{ passwordCredential = @{ displayName = 'abstract-sentinel'; endDateTime = (Get-Date).ToUniversalTime().AddYears(1).ToString('o') } }
     if ($pw.Status -ge 300) { Add-AbsStep 'identity' 'app' 'install' 'failed' 'client secret'; Write-AbsFail 'The client secret was not created.'; return $false }
     $secret = ConvertTo-AbsSecure ([string]$pw.Json.secretText)
+    $s.identity.clientSecretKeyId = [string]$pw.Json.keyId
     $pw = $null
     $script:S.InMemory[$s.keyVault.clientSecretName] = $secret
     if ($s.keyVault.name -and (Get-AbsArm "$(Get-AbsVaultPath)?api-version=2023-07-01")) {

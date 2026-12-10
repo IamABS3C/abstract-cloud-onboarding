@@ -73,6 +73,9 @@ Options
   --store-once             the same as --fallback-table whenNeeded
   --lake-table NAME_CL  --lake-categories a,b  --content-hub  --vendor-account ID  --destination-name NAME  --inactive
   --app-name NAME  --client-id GUID  --principal-id GUID  --key-vault NAME  --playbook NAME  --days N  --key-days N
+  --destination-name NAME  the main rule's Abstract destination; each family rule's is NAME-<family>. Default
+                           sentinel-<workspace>, the name the template's createAbstractDestination gives, so both find
+                           the same destinations
   --param ITEM.NAME=VALUE  a template parameter for one item (repeatable)
   --parameters-file FILE --piece ITEM   template parameters for one item from an ARM parameters file (secrets left out)
   --file F  --out F        the file settings import-arm reads and settings export-arm writes
@@ -553,7 +556,7 @@ function Show-AbsSettingsMenu {
                 [pscustomobject]@{ value = 'install'; label = "Install as            $(if ($s.install.mode -eq 'incremental') { 'plain deployments' } else { 'two deployment stacks (data, content)' })" }
                 [pscustomobject]@{ value = 'keyvault'; label = "Key Vault             $($s.keyVault.name)" }
                 [pscustomobject]@{ value = 'app'; label = "Abstract app          $($s.identity.appName) $($s.identity.clientId)" }
-                [pscustomobject]@{ value = 'abstract'; label = "Abstract account      $($s.abstract.vendorAccountId)  destination $($s.abstract.destinationName)" }
+                [pscustomobject]@{ value = 'abstract'; label = "Abstract account      $($s.abstract.vendorAccountId)  destination $(Get-AbsDestinationBaseName)" }
                 [pscustomobject]@{ value = 'load'; label = 'Load a settings file'; key = 'L' }
                 [pscustomobject]@{ value = 'save'; label = "Save the settings file ($(if ($script:S.SettingsPath) { $script:S.SettingsPath } else { 'not saved yet' }))"; key = 'V' }
                 [pscustomobject]@{ value = 'export-arm'; label = 'Export an ARM parameters file for the full template'; key = 'X' }
@@ -583,7 +586,7 @@ function Show-AbsSettingsMenu {
                     'install' { $c = Show-AbsScreen -Title 'Install the full template as' -Choices @([pscustomobject]@{ value = 'stacks'; label = 'Two deployment stacks, data and content: a part you turn off stays in Azure, listed as kept; Remove items deletes it' }, [pscustomobject]@{ value = 'incremental'; label = 'Plain deployments (nothing is removed by a later install)' }); if ($c -ne '__back__') { $s.install.mode = $c } }
                     'abstract' {
                         $s.abstract.vendorAccountId = Read-AbsValue 'Abstract vendor account ID' $s.abstract.vendorAccountId '^[A-Za-z0-9_-]{0,64}$' 'Letters, digits, - and _.'
-                        $s.abstract.destinationName = Read-AbsValue 'Name of the destination in Abstract' $s.abstract.destinationName '^[^"\\]{1,100}$' 'Up to 100 characters, no quotes.'
+                        $s.abstract.destinationName = Read-AbsValue 'Name of the destination in Abstract (each family rule adds -<family>)' (Get-AbsDestinationBaseName) '^[^"\\]{1,100}$' 'Up to 100 characters, no quotes.'
                     }
                     'load' { $p = Read-AbsValue 'Settings file' './abstract-sentinel.settings.json'; $script:S.Settings = Import-AbsSettings $p; $s = $script:S.Settings; $script:S.SettingsPath = $p; $script:S.Account = $null; Write-AbsOk "Loaded $p" }
                     'save' { $p = Read-AbsValue 'Save to' ($(if ($script:S.SettingsPath) { $script:S.SettingsPath } else { './abstract-sentinel.settings.json' })); $script:S.SettingsPath = $p; Save-AbsSettingsNow }

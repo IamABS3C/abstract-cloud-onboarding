@@ -11,12 +11,12 @@ function New-AbsSettings {
         schema = 'abstract-sentinel-settings/1'
         engine = 'cli'; subscriptionId = ''; resourceGroup = ''; location = 'eastus'
         workspace = [ordered]@{ name = ''; create = $false; retentionDays = 90 }
-        identity = [ordered]@{ appName = 'Abstract-Sentinel-App'; clientId = ''; objectId = ''; createdByTool = $false; managedIdentityName = 'abstract-sentinel-identity' }
+        identity = [ordered]@{ appName = 'Abstract-Sentinel-App'; clientId = ''; objectId = ''; createdByTool = $false; clientSecretKeyId = ''; managedIdentityName = 'abstract-sentinel-identity' }
         keyVault = [ordered]@{ name = ''; apiKeySecretName = 'abstract-api-key'; clientSecretName = 'abstract-sentinel-client-secret' }
         intake = [ordered]@{ dataCollectionEndpointName = 'abstract-dce'; dataCollectionRuleName = 'abstract-dcr'; vendors = @(); families = @(); storeOnce = $true; fallbackTable = 'whenNeeded'; asim = @(); lakeTable = ''; lakeCategories = @(); contentHub = $false }
         content = [ordered]@{ choice = 'dataplane-content'; parts = @('connector', 'parsers', 'analytics-rules', 'hunting-queries', 'workbooks', 'automation-rules'); enableRules = $false }
         playbooks = [ordered]@{ install = $true; lookbackHours = 24; grantSentinelAutomationRole = $false }
-        abstract = [ordered]@{ baseUrl = 'https://api.abstractsecurity.app'; vendorAccountId = ''; destinationName = 'Microsoft Sentinel'; integrationId = 'default.azure_sentinel_destination.0_1_1'; active = $true; apiKeyDays = 90; destinationId = ''; familyDestinationIds = [ordered]@{}; createdKeyId = '' }
+        abstract = [ordered]@{ baseUrl = 'https://api.abstractsecurity.app'; vendorAccountId = ''; destinationName = ''; integrationId = 'default.azure_sentinel_destination.0_1_1'; active = $true; apiKeyDays = 90; destinationId = ''; familyDestinationIds = [ordered]@{}; adoptedDestinationIds = [ordered]@{}; createdKeyId = '' }
         discovery = [ordered]@{ days = 30; outputFolder = 'abstract-sentinel-discovery'; subscriptionReader = $true; workspaceResourceGroup = ''; pricePerGb = ''; reductionPct = ''; keepPct = '' }
         pieceParameters = [ordered]@{}
         install = [ordered]@{ mode = 'stacks'; keptByStack = [ordered]@{} }
