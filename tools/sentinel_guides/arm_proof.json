@@ -1,8 +1,8 @@
 {
   "template": {
     "path": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
-    "bytes": 1714397,
-    "sha256": "3c76cdfd6e95c66b5fc9c43aa6c16e62c96f6a062440d07b08d9212a070af530",
+    "bytes": 1714312,
+    "sha256": "6033ea6c404f7a3bf464628ad68e1e43cad398c00d1ef78e233b09649a97d0e0",
     "templateLink": 0,
     "relativePath": 0,
     "primaryScriptUri": 0,
@@ -46,7 +46,7 @@
     "byte_equal": false,
     "why_bytes_differ": "The committed file is the same JSON written with ASCII escapes (\\u2014 for an em dash), so compare parsed JSON, not bytes.",
     "repo_check": ".venv/bin/python -m tools.templates generate --check printed '0 file(s) stale'",
-    "checked": "2026-12-07"
+    "checked": "2026-12-10"
   },
   "mirror": {
     "url": "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
@@ -55,7 +55,7 @@
     "checked": "2026-12-02"
   },
   "whatif": {
-    "date": "2026-12-07",
+    "date": "2026-12-10",
     "status": "Succeeded",
     "command": "az deployment group what-if -g <resource-group> -n azure-destination-sentinel-solution --template-file azuredeploy.json --parameters @checkpoint.parameters.json --no-pretty-print",
     "parameters": "files/checkpoint.parameters.json with its two placeholders replaced by a test workspace and a test Abstract app's Object ID",
@@ -79,7 +79,7 @@
       {
         "changeType": "Create",
         "type": "Microsoft.Authorization/roleAssignments",
-        "name": "86aa4719-d519-5129-862d-ffb50ba266d9"
+        "name": "31b06bb9-7099-5540-b09f-0de8092e6107"
       },
       {
         "changeType": "Create",
@@ -89,27 +89,27 @@
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "08b6f2d5-5744-5b3e-84bb-ad1c1106307d"
+        "name": "06530757-5252-56c9-a20c-8e629e2336f8"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "0bd32ee9-9611-5e3a-a72c-228d06b45a47"
+        "name": "79289d16-d7f2-5bb2-8f36-92297093433c"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "2116cbb0-ef28-565d-8110-310e5e0d5091"
+        "name": "bee3bdb6-70bf-563b-b460-add26538ae7e"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.Insights/workbooks",
-        "name": "524a9d2a-9097-58e8-af14-9f9d9bdac275"
+        "name": "c10ac814-17c3-54e8-bba4-3689b6ba4c50"
       },
       {
         "changeType": "Ignore",
         "type": "Microsoft.OperationalInsights/workspaces",
-        "name": "abs-r10-wi-ws"
+        "name": "abs-r12-wi-ws"
       },
       {
         "changeType": "Create",
@@ -159,12 +159,12 @@
       {
         "changeType": "Create",
         "type": "Microsoft.SecurityInsights/contentTemplates",
-        "name": "abs-r10-wi-ws-dc-ac4cs5hk563oy1.0.0"
+        "name": "abs-r12-wi-ws-dc-ac4cs5hk563oy1.0.0"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.SecurityInsights/contentTemplates",
-        "name": "abs-r10-wi-ws-dc-q2mmgnc33vbuq1.0.0"
+        "name": "abs-r12-wi-ws-dc-q2mmgnc33vbuq1.0.0"
       },
       {
         "changeType": "Create",
@@ -369,57 +369,57 @@
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "abs-r10-wi-ws/Abstract_DailyValueSummary"
+        "name": "abs-r12-wi-ws/Abstract_DailyValueSummary"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "abs-r10-wi-ws/Abstract_HighRiskIdentities"
+        "name": "abs-r12-wi-ws/Abstract_HighRiskIdentities"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "abs-r10-wi-ws/Abstract_RareProduct"
+        "name": "abs-r12-wi-ws/Abstract_RareProduct"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "abs-r10-wi-ws/Abstract_SourcesOnlyInAbstractTable"
+        "name": "abs-r12-wi-ws/Abstract_SourcesOnlyInAbstractTable"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
-        "name": "abs-r10-wi-ws/ASim_AbstractEvent"
+        "name": "abs-r12-wi-ws/ASim_AbstractEvent"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/tables",
-        "name": "abs-r10-wi-ws/AbstractEventLogs_CL"
+        "name": "abs-r12-wi-ws/AbstractEventLogs_CL"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/tables",
-        "name": "abs-r10-wi-ws/AbstractInsights_CL"
+        "name": "abs-r12-wi-ws/AbstractInsights_CL"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/tables",
-        "name": "abs-r10-wi-ws/AbstractMttx_CL"
+        "name": "abs-r12-wi-ws/AbstractMttx_CL"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/tables",
-        "name": "abs-r10-wi-ws/AbstractRules_CL"
+        "name": "abs-r12-wi-ws/AbstractRules_CL"
       },
       {
         "changeType": "Create",
         "type": "Microsoft.OperationalInsights/workspaces/tables",
-        "name": "abs-r10-wi-ws/AbstractVolume_CL"
+        "name": "abs-r12-wi-ws/AbstractVolume_CL"
       },
       {
         "changeType": "Ignore",
         "type": "Microsoft.OperationsManagement/solutions",
-        "name": "SecurityInsights(abs-r10-wi-ws)"
+        "name": "SecurityInsights(abs-r12-wi-ws)"
       }
     ]
   },
@@ -429,7 +429,7 @@
     "portal: Build your own template in the editor": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/deploy-portal",
     "Bicep with Azure PowerShell: install the Bicep CLI manually; deployment name defaults to the file name": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/deploy-powershell",
     "az resource delete (removing leftovers in step 9, not run)": "https://learn.microsoft.com/en-us/cli/azure/resource#az-resource-delete",
-    "retrieved": "2026-12-07"
+    "retrieved": "2026-12-10"
   },
   "powershell": "Not run: local pwsh is broken. The PowerShell commands are written from the Microsoft Learn pages above.",
   "whatif_dcr": {
@@ -456,7 +456,7 @@
       }
     ]
   },
-  "step9_listing": "The az resource list command in step 11 was run read-only against the test resource group on 2026-12-07; the az resource delete commands were not run.",
+  "step9_listing": "The az resource list command in step 11 was run read-only against the test resource group on 2026-12-10; the az resource delete commands were not run.",
   "deployment": {
     "date": "2026-12-02",
     "command": "az deployment group create --mode Incremental -g <resource-group> -n azure-destination-sentinel-solution --template-file azuredeploy.json --parameters @checkpoint.parameters.json",

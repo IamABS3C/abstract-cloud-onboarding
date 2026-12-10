@@ -123,3 +123,4 @@ Subscription 507fb9e4-adf6-4813-aee4-793198e23390 (AliensFault). Scratch groups 
 | 2026-12-10 11:38 | lab subscription | scratch group abs-r12-v122u-12101738 (eastus) for the 1.2.2 template proof (r12-upgrade); the template creates workspace abs-r12-v122u-ws-12101738 in it | created |
 | 2026-12-10 11:38 | lab subscription | Entra (lab tenant): app registration abs-r12-v122u-app-12101738 (fd14377b-c107-463a-b048-5e523662249e) and its service principal, no secret, the template's principalId for r12-upgrade | created |
 | 2026-12-10 11:39 | lab subscription | scratch group abs-r12-whatif-12101738 and everything in it, after the what-if was recorded (nothing was deployed) | delete requested (read back below) |
+| 2026-12-10 11:41 | lab subscription | scratch group abs-r12-whatif-12101738 | deleted (az group exists: false) |
