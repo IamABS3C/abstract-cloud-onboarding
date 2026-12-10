@@ -161,3 +161,72 @@ the sentences that explain that tag. Changing that label is a wording decision f
 
 **The template hash.** The solution template's sha256 changed from 3c76cdfd… (1.2.1) to 6033ea6c…, because the
 `@description` text and the scripts loaded into the template are part of it. So the ARM proofs below were run again.
+
+## The solution template changed: ARM proofs on 6033ea6c…
+
+These were run with `cli/lab/r12_arm.sh`, in the lab subscription. Every group and app was deleted and read back as gone,
+and all are logged in created-objects.md.
+
+- **ARM guide what-if** (abs-r12-whatif-12101738, a workspace with Sentinel). The result was Succeeded with Create 69 and
+  Ignore 2, the same as 1.2.1. It is recorded in `tools/sentinel_guides/arm_proof.json` and the ARM guide was rebuilt.
+- **Fresh install** (abs-r12-v122-12101738, a new workspace). The what-if listed Create 103. The deployment Succeeded, and
+  the read-back (`r7_verify.py readback`) found **TOTAL 106 of 106**: every Create plus the three playbook grants.
+- **Over the published 1.2.1 template** (abs-r12-v122u-12101738). The 1.2.1 template (sha256 3c76cdfd…, read from the
+  tag abstract-sentinel-v1.2.1) was deployed first and Succeeded in 522 s. The 1.2.2 template was then deployed over it.
+  Its what-if listed Modify 88, NoChange 15 and Ignore 1, with no Create and no Delete. It Succeeded in 339 s.
+
+## 5. Version and pictures
+
+**Version.** VERSION is 1.2.2, with its CHANGELOG section. The rebuild ran in this order: tools/sentinel-ccf/build.py,
+lab/r7/regen.sh, then the guide builders. `generate --check` reports 0 stale.
+
+**Pictures.** They were retaken from the served 1.2.2 build, installed into a temporary HOME and captured in a pty. The
+lab names were swapped for neutral ones in the text before drawing, as for the 1.2.0 pictures.
+
+- docs/public/sentinel-walkthrough/shots/installer-start.webp
+- docs/public/sentinel-discovery/shots/installer-start.webp
+- docs/public/sentinel-walkthrough/shots/installer-report.webp, the HTML run report of a read-only `diagnose` on the lab
+  workspace. It also showed the version (1.2.0); no other installer picture does, by OCR of all 15.
+
+The report's "Templates from" line shows the release address `.../abstract-sentinel-v1.2.2/...`, put in place of the
+local server address. That tag does not exist yet.
+
+**Checks.** Each picture was looked at. OCR and shots_old_names.py report 3 images read, old names 0, lab identifiers 0,
+unmasked GUIDs 0, and "1.2.2" found 4 times.
+
+**PDFs.** These were reprinted:
+
+- the walkthrough's five PDFs (print_pdfs);
+- Discovery's three PDFs;
+- the playbook PDF (tools.sentinel_playbook.print_pdf). It held "lab run" 6 times and "lab workspace" once; it now holds 0
+  of each.
+
+The installer PDF's start page shows the 1.2.2 banner.
+
+**The walkthrough.** Its installer destination step no longer tells the reader to create each family rule's destination
+by hand. The step now says the preview shows one destination per rule, named with the family, and that a rerun updates
+them. The item's help in the installer says the same.
+
+## 6. As a customer, from the served 1.2.2
+
+This was run with `cli/lab/r12_customer.sh`. Each part ran in its own temporary HOME, with HOME,
+ABSTRACT_SENTINEL_HOME, PSModulePath, XDG_* and TMPDIR inside it.
+
+1. **Install.** install.sh was downloaded from the served build to a file and run. It printed "Installed abstract-sentinel 1.2.2 (every file matched its sha256)",
+   and `version` printed 1.2.2.
+2. **Update.**
+   - 1.2.1 was installed from its public tag: install.sh of abstract-sentinel-v1.2.1 from GitHub, checked against the
+     release. `version` printed 1.2.1.
+   - `update --yes --non-interactive --base http://127.0.0.1:<port>` printed "Version 1.2.2 is available" and "Installed
+     1.2.2". `version` then printed 1.2.2. Both 1.2.1 and 1.2.2 are in the module folder, as designed.
+3. **Read-only discovery** on abstract-sentinel-solution-lab, 7 days, from the updated install:
+   - `discovery assessment` wrote 116 files (58 queries as CSV and JSON);
+   - `discovery compare` wrote assessment.html and assessment.json.
+4. **The real home folder.** These are the files changed under the real HOME during the run, outside ~/Library, ~/.azure
+   (the Azure CLI's sign-in, by design) and ~/.claude:
+   - none had an abstract-sentinel or AbstractSentinel name;
+   - the rest belong to other programs on this Mac: zest, codex, gemini, terraform, git FETCH_HEAD in other checkouts and
+     ~/.claude.json;
+   - ~/.cache/powershell/StartupProfileData-NonInteractive changed at 11:54, after the run ended (11:50). The temporary
+     HOME has its own copy of that file. So that change was inferred to come from a later pwsh test run of this session,
+     not from the customer run.
