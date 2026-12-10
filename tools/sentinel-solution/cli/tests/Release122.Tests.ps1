@@ -154,3 +154,156 @@ Describe 'one Abstract destination per Data Collection Rule, as the template mak
         }
     }
 }
+
+Describe 'destination names default to the template''s, and a destination the template made is updated, never removed' {
+    BeforeEach {
+        New-TestState
+        InModuleScope AbstractSentinel {
+            $s = $script:S.Settings
+            $s.resourceGroup = 'rg'; $s.workspace.name = 'ws1'; $s.abstract.vendorAccountId = 'v'; $s.identity.clientId = 'cid'; $s.abstract.active = $false
+            $script:Fake = [ordered]@{ n = 0; calls = [System.Collections.Generic.List[string]]::new(); configs = [ordered]@{} }
+            Mock Connect-AbsAzure { }
+            Mock Get-AbsApiKey { ConvertTo-AbsSecure 'k' }
+            Mock Get-AbsVaultSecret { ConvertTo-AbsSecure 'cs' }
+            Mock Confirm-AbsChange { $true }
+            Mock Show-AbsPlan { }
+            Mock Export-AbsSettings { }
+            $dcr = { param($name, $id, $fam) [pscustomobject]@{ name = $name; tags = $(if ($fam) { [pscustomobject]@{ 'abstract-lane-family' = $fam; 'abstract-main-rule' = 'abstract-dcr' } } else { $null })
+                    properties = [pscustomobject]@{ immutableId = $id; streamDeclarations = [pscustomobject]@{ 'Custom-AbstractEventLogs_CL' = @{} } } } }
+            $script:Rules = @((& $dcr 'abstract-dcr' 'dcr-main' ''), (& $dcr 'abstract-dcr-cloud' 'dcr-cloud' 'cloud'), (& $dcr 'abstract-dcr-endpoint' 'dcr-endpoint' 'endpoint'))
+            Mock Get-AbsArm {
+                if ($Path -match '/dataCollectionRules\?') { return [pscustomobject]@{ value = $script:Rules } }
+                if ($Path -match '/dataCollectionRules/([^?]+)\?') { $n = $Matches[1]; return ($script:Rules | Where-Object name -EQ $n | Select-Object -First 1) }
+                if ($Path -match '/dataCollectionEndpoints/') { return [pscustomobject]@{ properties = [pscustomobject]@{ logsIngestion = [pscustomobject]@{ endpoint = 'https://dce' } } } }
+                return $null
+            }
+            Mock Invoke-AbsAbstract {
+                $f = $script:Fake; $f.calls.Add("$Method $Path")
+                if ($Method -eq 'GET' -and $Path -like '/v2/integrations/versions/*') { return [pscustomobject]@{ Status = 200; Json = @([pscustomobject]@{ versions = @([pscustomobject]@{ integration_id = 'default.azure_sentinel_destination.0_1_1' }) }) } }
+                if ($Method -eq 'GET' -and $Path -match '^/v2/configurations/\?name=([^&]+)') {
+                    $n = [uri]::UnescapeDataString($Matches[1]); $items = @($f.configs.Values | Where-Object name -EQ $n)
+                    return [pscustomobject]@{ Status = 200; Json = [pscustomobject]@{ items = $items; page_number = 1; page_size = 100; total_count = $items.Count } }
+                }
+                if ($Path -match '^/v[12]/configurations/([^/?]+)') {
+                    $id = $Matches[1]
+                    if ($Method -eq 'GET') { if ($f.configs.Contains($id)) { return [pscustomobject]@{ Status = 200; Json = $f.configs[$id] } }; return [pscustomobject]@{ Status = 404; Json = $null } }
+                    if ($Method -eq 'PATCH') { $f.configs[$id].parameters = ($Form.parameters | ConvertFrom-Json); return [pscustomobject]@{ Status = 200; Json = $f.configs[$id] } }
+                    if ($Method -eq 'DELETE') { $f.configs.Remove($id); return [pscustomobject]@{ Status = 204; Json = $null } }
+                }
+                if ($Method -eq 'POST' -and $Path -eq '/v2/configurations/') {
+                    $f.n++; $id = "new$($f.n)"
+                    $f.configs[$id] = [pscustomobject]@{ nanoid = $id; name = $Form.name; integration_id = $Form.integration_id; active = $Form.active -eq 'true'; parameters = ($Form.parameters | ConvertFrom-Json) }
+                    return [pscustomobject]@{ Status = 201; Json = $f.configs[$id] }
+                }
+                throw "unexpected $Method $Path"
+            }
+        }
+    }
+    It 'names them sentinel-<workspace> and sentinel-<workspace>-<family> when no name is given' {
+        InModuleScope AbstractSentinel {
+            (Get-AbsDestinationTargets).Name -join ',' | Should -Be 'sentinel-ws1,sentinel-ws1-cloud,sentinel-ws1-endpoint'
+        }
+    }
+    It 'an explicit name still wins' {
+        InModuleScope AbstractSentinel {
+            $p = ConvertFrom-AbsArgs @('abstract', 'install', '--destination-name', 'prod-sentinel')
+            Set-AbsFromFlags -Flags $p.Flags -Params @()
+            (Get-AbsDestinationTargets).Name -join ',' | Should -Be 'prod-sentinel,prod-sentinel-cloud,prod-sentinel-endpoint'
+        }
+    }
+    It 'reads 1.2.1''s default, Microsoft Sentinel, as no name, unless this tool already made a destination with it' {
+        InModuleScope AbstractSentinel {
+            $script:S.Settings.abstract.destinationName = 'Microsoft Sentinel'
+            Get-AbsDestinationBaseName | Should -Be 'sentinel-ws1'
+            $script:S.Settings.abstract.destinationId = 'made-by-121'
+            Get-AbsDestinationBaseName | Should -Be 'Microsoft Sentinel'
+        }
+    }
+    It 'after the template made two, the installer updates those two, makes the third, and leaves one per rule' {
+        InModuleScope AbstractSentinel {
+            foreach ($x in @(@('tpl1', 'sentinel-ws1'), @('tpl2', 'sentinel-ws1-cloud'))) {
+                $script:Fake.configs[$x[0]] = [pscustomobject]@{ nanoid = $x[0]; name = $x[1]; integration_id = 'default.azure_sentinel_destination.0_1_1'; active = $false; parameters = [pscustomobject]@{} }
+            }
+            Install-AbsDestination | Should -BeTrue
+            ($script:Fake.configs.Values.name | Sort-Object) -join ',' | Should -Be 'sentinel-ws1,sentinel-ws1-cloud,sentinel-ws1-endpoint'
+            @($script:Fake.calls | Where-Object { $_ -like 'POST*' }).Count | Should -Be 1
+            $a = $script:S.Settings.abstract
+            $a.destinationId | Should -Be ''
+            $a.adoptedDestinationIds['main'] | Should -Be 'tpl1'
+            $a.adoptedDestinationIds['cloud'] | Should -Be 'tpl2'
+            $a.familyDestinationIds['endpoint'] | Should -Be 'new1'
+            (Get-AbsDestinationStatus).Detail | Should -BeLike '*sentinel-ws1 (tpl1)*not made by this tool*'
+        }
+    }
+    It 'remove deletes the one it made and keeps the two the template made' {
+        InModuleScope AbstractSentinel {
+            foreach ($x in @(@('tpl1', 'sentinel-ws1'), @('tpl2', 'sentinel-ws1-cloud'))) {
+                $script:Fake.configs[$x[0]] = [pscustomobject]@{ nanoid = $x[0]; name = $x[1]; integration_id = 'default.azure_sentinel_destination.0_1_1'; active = $false; parameters = [pscustomobject]@{} }
+            }
+            Install-AbsDestination | Should -BeTrue
+            Install-AbsDestination | Should -BeTrue
+            $script:S.Settings.abstract.adoptedDestinationIds.Contains('endpoint') | Should -BeFalse
+            $script:Fake.calls.Clear()
+            Remove-AbsDestination | Should -BeTrue
+            @($script:Fake.calls | Where-Object { $_ -like 'DELETE*' }) -join ',' | Should -BeLike 'DELETE /v1/configurations/new1*'
+            ($script:Fake.configs.Keys | Sort-Object) -join ',' | Should -Be 'tpl1,tpl2'
+        }
+    }
+}
+
+Describe 'the client secret does not pile up when this account cannot read the vault (1.2.1 added one per run)' {
+    BeforeEach {
+        New-TestState
+        InModuleScope AbstractSentinel {
+            $s = $script:S.Settings
+            $s.resourceGroup = 'rg'; $s.workspace.name = 'ws1'; $s.abstract.vendorAccountId = 'v'; $s.identity.clientId = 'cid'; $s.keyVault.name = 'kv'
+            $s.identity.clientSecretKeyId = 'k0'   # the secret Identity made, recorded
+            $script:NonInteractive = $true; $script:S.NonInteractive = $true
+            $script:App = [ordered]@{ creds = [System.Collections.Generic.List[string]]::new(); n = 0; logged = [System.Collections.Generic.List[string]]::new() }
+            $script:App.creds.Add('k0'); $script:App.creds.Add('someone-elses')
+            Mock Connect-AbsAzure { }
+            Mock Get-AbsApiKey { ConvertTo-AbsSecure 'k' }
+            Mock Confirm-AbsChange { $true }
+            Mock Show-AbsPlan { }
+            Mock Export-AbsSettings { }
+            Mock Get-AbsVaultSecret { $null }   # HTTP 403: this account may write the vault but not read it
+            Mock Set-AbsVaultSecret { 'https://kv.vault.azure.net/secrets/x' }
+            Mock Write-AbsLog { $script:App.logged.Add([string]$Text) }
+            Mock Get-AbsApp { [pscustomobject]@{ id = 'app-obj'; appId = 'cid'; displayName = 'abs-app'; tags = @($script:TagValue) } }
+            Mock Invoke-AbsRest {
+                if ($Path -like '*/addPassword') { $script:App.n++; $k = "k$($script:App.n)"; $script:App.creds.Add($k); return [pscustomobject]@{ Status = 200; Json = [pscustomobject]@{ keyId = $k; secretText = "SECRET-VALUE-$k" } } }
+                if ($Path -like '*/removePassword') { [void]$script:App.creds.Remove([string]$Body.keyId); return [pscustomobject]@{ Status = 204; Json = $null } }
+                throw "unexpected $Method $Path"
+            }
+            Mock Get-AbsDestinationTargets { , @([pscustomobject]@{ Family = ''; Rule = 'abstract-dcr'; Name = 'sentinel-ws1' }) }
+            Mock Get-AbsDestinationFields { [ordered]@{ tenant_id = 't'; client_id = 'cid'; data_collection_endpoint = 'https://dce'; data_collection_rule_id = 'dcr'; log_stream_name = 's' } }
+            $script:DestOk = $true
+            Mock Invoke-AbsAbstract {
+                if ($Path -like '/v2/integrations/versions/*') { return [pscustomobject]@{ Status = 200; Json = @() } }
+                if ($Path -like '/v2/configurations/?name=*') { return [pscustomobject]@{ Status = 200; Json = [pscustomobject]@{ items = @([pscustomobject]@{ nanoid = 'd1'; name = 'sentinel-ws1'; integration_id = 'default.azure_sentinel_destination.0_1_1'; active = $false }); page_number = 1; page_size = 100; total_count = 1 } } }
+                if ($Method -eq 'PATCH') { if (-not $script:DestOk) { return [pscustomobject]@{ Status = 500; Json = $null; Text = 'no' } }; return [pscustomobject]@{ Status = 200; Json = [pscustomobject]@{ nanoid = 'd1' } } }
+                if ($Method -eq 'GET') { return [pscustomobject]@{ Status = 200; Json = [pscustomobject]@{ nanoid = 'd1'; name = 'sentinel-ws1'; parameters = [pscustomobject]@{ tenant_id = 't'; client_id = 'cid'; data_collection_endpoint = 'https://dce'; data_collection_rule_id = 'dcr'; log_stream_name = 's' } } } }
+                throw "unexpected $Method $Path"
+            }
+        }
+    }
+    It 'two runs leave the app with as many secrets as before, replacing the one this tool made' {
+        InModuleScope AbstractSentinel {
+            $before = $script:App.creds.Count
+            Install-AbsDestination | Should -BeTrue
+            Install-AbsDestination | Should -BeTrue
+            $script:App.creds.Count | Should -Be $before
+            $script:App.creds -contains 'someone-elses' | Should -BeTrue
+            $script:App.creds -contains 'k0' | Should -BeFalse
+            $script:S.Settings.identity.clientSecretKeyId | Should -Be 'k2'
+            ($script:App.logged -join "`n") | Should -Not -Match 'SECRET-VALUE'
+        }
+    }
+    It 'keeps the old secret when a destination could not take the new one' {
+        InModuleScope AbstractSentinel {
+            $script:DestOk = $false
+            Install-AbsDestination | Should -BeFalse
+            $script:App.creds -contains 'k0' | Should -BeTrue
+        }
+    }
+}
