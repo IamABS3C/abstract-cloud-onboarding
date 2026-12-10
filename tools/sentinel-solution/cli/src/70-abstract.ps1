@@ -165,16 +165,25 @@ function Remove-AbsNewKey {
 # The Microsoft Sentinel destination
 # ---------------------------------------------------------------------------------------------------------------------
 function Complete-AbsSecretRotation {
-    # After every destination took the new client secret: remove the one it replaced, the secret this tool made before
+    # After every destination took the new client secret: remove the ones it replaced, the secrets this tool made before
     # (recorded by key id, never by value). A secret this tool did not make is never touched.
     [CmdletBinding()]
     param()
-    if (-not $script:S.InMemory.ContainsKey('secret-to-retire')) { return }
-    $r = $script:S.InMemory['secret-to-retire']; $script:S.InMemory.Remove('secret-to-retire')
-    $d = Invoke-AbsRest -Method POST -Path "/v1.0/applications/$($r.App)/removePassword" -Resource graph -Body @{ keyId = $r.KeyId }
-    if ($d.Status -lt 300) { Add-AbsStep 'identity' 'app' 'secret' 'changed' "removed the client secret this tool made before (key id $($r.KeyId))"; Write-AbsOk "Removed the client secret the new one replaces (key id $($r.KeyId))." }
-    else { Add-AbsStep 'identity' 'app' 'secret' 'warning' "could not remove key id $($r.KeyId): HTTP $($d.Status)"; Write-AbsCheck "Could not remove the replaced client secret (key id $($r.KeyId), HTTP $($d.Status)); remove it in Entra ID." }
+    $idn = $script:S.Settings.identity
+    $ids = @(if ($idn.Contains('replacedClientSecretKeyIds')) { @($idn.replacedClientSecretKeyIds) | Where-Object { $_ } })
+    if (-not $ids) { return }
+    $app = if ($script:S.InMemory.ContainsKey('secret-app')) { $script:S.InMemory['secret-app'] } else { (Get-AbsApp).id }
+    $left = @()
+    foreach ($k in $ids) {
+        if ($k -eq $idn.clientSecretKeyId) { continue }
+        $d = Invoke-AbsRest -Method POST -Path "/v1.0/applications/$app/removePassword" -Resource graph -Body @{ keyId = $k }
+        if ($d.Status -lt 300 -or $d.Status -eq 404) { Add-AbsStep 'identity' 'app' 'secret' 'changed' "removed the client secret this tool made before (key id $k)"; Write-AbsOk "Removed the client secret the new one replaces (key id $k)." }
+        else { $left += $k; Add-AbsStep 'identity' 'app' 'secret' 'warning' "could not remove key id $($k): HTTP $($d.Status)"; Write-AbsCheck "Could not remove the replaced client secret (key id $k, HTTP $($d.Status)); the next run tries again." }
+    }
+    $idn['replacedClientSecretKeyIds'] = $left
+    if ($script:S.SettingsPath -and -not $script:S.WhatIf) { try { Export-AbsSettings -Settings $script:S.Settings -Path $script:S.SettingsPath } catch { Write-AbsLog "settings not saved: $($_.Exception.Message)" } }
 }
+
 function New-AbsClientSecret {
     # When this account cannot read the app's secret back from Key Vault (that needs Key Vault Secrets User, which this tool
     # never grants), a new client secret for an app this tool made is the way to hand one to Abstract: it is created, kept
@@ -193,8 +202,13 @@ function New-AbsClientSecret {
     $old = [string]$script:S.Settings.identity.clientSecretKeyId
     $new = [string]$pw.Json.keyId
     $pw = $null
-    if ($old -and $old -ne $new) { $script:S.InMemory['secret-to-retire'] = @{ App = $a.id; KeyId = $old } }
-    $script:S.Settings.identity.clientSecretKeyId = $new
+    # The secret this tool made before waits on record (identity.replacedClientSecretKeyIds) until every destination has
+    # taken the new one; a run that fails keeps it there, so a later good run still removes it.
+    $idn = $script:S.Settings.identity
+    if (-not $idn.Contains('replacedClientSecretKeyIds') -or $null -eq $idn.replacedClientSecretKeyIds) { $idn['replacedClientSecretKeyIds'] = @() }
+    if ($old -and $old -ne $new -and $old -notin @($idn.replacedClientSecretKeyIds)) { $idn['replacedClientSecretKeyIds'] = @(@($idn.replacedClientSecretKeyIds) + $old) }
+    $idn.clientSecretKeyId = $new
+    $script:S.InMemory['secret-app'] = $a.id; $script:S.InMemory['secret-new'] = $true
     $script:S.InMemory[$script:S.Settings.keyVault.clientSecretName] = $sec
     if ($script:S.Settings.keyVault.name) { [void](Set-AbsVaultSecret -Name $script:S.Settings.keyVault.clientSecretName -Value $sec) }
     Add-AbsStep 'identity' 'app' 'secret' 'changed' "new client secret for $($a.appId), stored in Key Vault"
@@ -391,12 +405,20 @@ function Install-AbsDestination {
         $params['client_secret'] = ConvertFrom-AbsSecure $secret
         $pjson = $params | ConvertTo-Json -Compress
         $params = $null
-        if ($c) {
-            $r = Invoke-AbsAbstract PATCH "/v2/configurations/$($c.nanoid)" -Form @{ parameters = $pjson; active = ([string][bool]$c.active).ToLowerInvariant() }
-            $id = $c.nanoid
-        } else {
-            $r = Invoke-AbsAbstract POST '/v2/configurations/' -Form @{ name = $t.Name; integration_id = $s.abstract.integrationId; parameters = $pjson; active = ([string][bool]$s.abstract.active).ToLowerInvariant(); store_raw_event = 'false' }
-            $id = if ($r.Json) { [string]$r.Json.nanoid } else { '' }
+        # Abstract checks the client secret with Entra ID, and a secret made a moment ago can be refused until Entra ID has
+        # it everywhere (AADSTS7000215, measured on QA1): a new secret is tried again for up to five minutes.
+        for ($try = 1; ; $try++) {
+            if ($c) {
+                $r = Invoke-AbsAbstract PATCH "/v2/configurations/$($c.nanoid)" -Form @{ parameters = $pjson; active = ([string][bool]$c.active).ToLowerInvariant() }
+                $id = $c.nanoid
+            } else {
+                $r = Invoke-AbsAbstract POST '/v2/configurations/' -Form @{ name = $t.Name; integration_id = $s.abstract.integrationId; parameters = $pjson; active = ([string][bool]$s.abstract.active).ToLowerInvariant(); store_raw_event = 'false' }
+                $id = if ($r.Json) { [string]$r.Json.nanoid } else { '' }
+            }
+            $fresh = $script:S.InMemory.ContainsKey('secret-new') -and $r.Status -ge 400 -and "$($r.Text)" -match 'AADSTS7000215'
+            if (-not $fresh -or $try -ge 10) { break }
+            Write-AbsInfo "Entra ID does not accept the new client secret yet; trying again in 30 s ($try of 9)."
+            Start-Sleep -Seconds 30
         }
         $pjson = $null
         if ($r.Status -ge 300 -or -not $id) { Write-AbsFail "Abstract refused the destination $($t.Name) (HTTP $($r.Status)): $(Protect-AbsText $r.Text)"; Add-AbsStep 'abstract' 'destination' 'install' 'failed' "$($t.Name): HTTP $($r.Status)"; $ok = $false; break }
@@ -414,7 +436,7 @@ function Install-AbsDestination {
         Add-AbsStep 'abstract' 'destination' 'install' 'changed' "$(if ($c) { 'updated' } else { 'created' }) $($t.Name) $id for rule $($t.Rule); read back: 5 of 5 fields match; client secret masked by the API"
         Write-AbsOk "$(if ($c) { 'Updated' } else { 'Created' }) destination $($t.Name) ($id) for rule $($t.Rule) and read it back: tenant, client ID, endpoint, rule ID and stream match."
     }
-    if ($ok) { Complete-AbsSecretRotation } elseif ($script:S.InMemory.ContainsKey('secret-to-retire')) { Write-AbsCheck 'A destination did not take the new client secret, so the one it replaces stays on the app.'; $script:S.InMemory.Remove('secret-to-retire') }
+    if ($ok) { Complete-AbsSecretRotation } elseif ($script:S.InMemory.ContainsKey('secret-new')) { Write-AbsCheck 'A destination did not take the new client secret, so the one it replaces stays on the app until a run where every destination takes it.' }
     return $ok
 }
 function Remove-AbsDestination {

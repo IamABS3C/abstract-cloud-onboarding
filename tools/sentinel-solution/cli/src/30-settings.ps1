@@ -11,7 +11,7 @@ function New-AbsSettings {
         schema = 'abstract-sentinel-settings/1'
         engine = 'cli'; subscriptionId = ''; resourceGroup = ''; location = 'eastus'
         workspace = [ordered]@{ name = ''; create = $false; retentionDays = 90 }
-        identity = [ordered]@{ appName = 'Abstract-Sentinel-App'; clientId = ''; objectId = ''; createdByTool = $false; clientSecretKeyId = ''; managedIdentityName = 'abstract-sentinel-identity' }
+        identity = [ordered]@{ appName = 'Abstract-Sentinel-App'; clientId = ''; objectId = ''; createdByTool = $false; clientSecretKeyId = ''; replacedClientSecretKeyIds = @(); managedIdentityName = 'abstract-sentinel-identity' }
         keyVault = [ordered]@{ name = ''; apiKeySecretName = 'abstract-api-key'; clientSecretName = 'abstract-sentinel-client-secret' }
         intake = [ordered]@{ dataCollectionEndpointName = 'abstract-dce'; dataCollectionRuleName = 'abstract-dcr'; vendors = @(); families = @(); storeOnce = $true; fallbackTable = 'whenNeeded'; asim = @(); lakeTable = ''; lakeCategories = @(); contentHub = $false }
         content = [ordered]@{ choice = 'dataplane-content'; parts = @('connector', 'parsers', 'analytics-rules', 'hunting-queries', 'workbooks', 'automation-rules'); enableRules = $false }
