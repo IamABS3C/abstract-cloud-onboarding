@@ -279,7 +279,7 @@ Describe 'the client secret does not pile up when this account cannot read the v
             Mock Get-AbsDestinationFields { [ordered]@{ tenant_id = 't'; client_id = 'cid'; data_collection_endpoint = 'https://dce'; data_collection_rule_id = 'dcr'; log_stream_name = 's' } }
             $script:DestOk = $true
             Mock Invoke-AbsAbstract {
-                if ($Path -like '/v2/integrations/versions/*') { return [pscustomobject]@{ Status = 200; Json = @() } }
+                if ($Path -like '/v2/integrations/versions/*') { return [pscustomobject]@{ Status = 200; Json = @([pscustomobject]@{ versions = @([pscustomobject]@{ integration_id = 'default.azure_sentinel_destination.0_1_1' }) }) } }
                 if ($Path -like '/v2/configurations/?name=*') { return [pscustomobject]@{ Status = 200; Json = [pscustomobject]@{ items = @([pscustomobject]@{ nanoid = 'd1'; name = 'sentinel-ws1'; integration_id = 'default.azure_sentinel_destination.0_1_1'; active = $false }); page_number = 1; page_size = 100; total_count = 1 } } }
                 if ($Method -eq 'PATCH') { if (-not $script:DestOk) { return [pscustomobject]@{ Status = 500; Json = $null; Text = 'no' } }; return [pscustomobject]@{ Status = 200; Json = [pscustomobject]@{ nanoid = 'd1' } } }
                 if ($Method -eq 'GET') { return [pscustomobject]@{ Status = 200; Json = [pscustomobject]@{ nanoid = 'd1'; name = 'sentinel-ws1'; parameters = [pscustomobject]@{ tenant_id = 't'; client_id = 'cid'; data_collection_endpoint = 'https://dce'; data_collection_rule_id = 'dcr'; log_stream_name = 's' } } } }
