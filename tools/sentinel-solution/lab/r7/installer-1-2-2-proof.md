@@ -215,24 +215,23 @@ them. The item's help in the installer says the same.
 
 ## 6. As a customer, from the served 1.2.2
 
-This was run with `cli/lab/r12_customer.sh`. Each part ran in its own temporary HOME, with HOME,
-ABSTRACT_SENTINEL_HOME, PSModulePath, XDG_* and TMPDIR inside it.
+This was run with `cli/lab/r12_customer.sh`, on the final build: the served manifest.json is byte-identical to the
+committed one. Each part ran in its own temporary HOME, with HOME, ABSTRACT_SENTINEL_HOME, PSModulePath, XDG_* and
+TMPDIR inside it. No test or pwsh of this session was running at the same time.
 
-1. **Install.** install.sh was downloaded from the served build to a file and run. It printed "Installed abstract-sentinel 1.2.2 (every file matched its sha256)",
-   and `version` printed 1.2.2.
+1. **Install.** install.sh was downloaded from the served build to a file and run. It printed "Installed
+   abstract-sentinel 1.2.2 (every file matched its sha256)", and `version` printed 1.2.2.
 2. **Update.**
    - 1.2.1 was installed from its public tag: install.sh of abstract-sentinel-v1.2.1 from GitHub, checked against the
      release. `version` printed 1.2.1.
    - `update --yes --non-interactive --base http://127.0.0.1:<port>` printed "Version 1.2.2 is available" and "Installed
      1.2.2". `version` then printed 1.2.2. Both 1.2.1 and 1.2.2 are in the module folder, as designed.
 3. **Read-only discovery** on abstract-sentinel-solution-lab, 7 days, from the updated install:
-   - `discovery assessment` wrote 116 files (58 queries as CSV and JSON);
-   - `discovery compare` wrote assessment.html and assessment.json.
+   - `discovery assessment` wrote 113 files: the CSV and JSON of each query, and index.json;
+   - `discovery compare` wrote assessment.html and assessment.json, priced at the defaults.
 4. **The real home folder.** These are the files changed under the real HOME during the run, outside ~/Library, ~/.azure
-   (the Azure CLI's sign-in, by design) and ~/.claude:
-   - none had an abstract-sentinel or AbstractSentinel name;
-   - the rest belong to other programs on this Mac: zest, codex, gemini, terraform, git FETCH_HEAD in other checkouts and
-     ~/.claude.json;
-   - ~/.cache/powershell/StartupProfileData-NonInteractive changed at 11:54, after the run ended (11:50). The temporary
-     HOME has its own copy of that file. So that change was inferred to come from a later pwsh test run of this session,
-     not from the customer run.
+   (the Azure CLI's sign-in, by design), ~/.claude and this checkout:
+   - **0** have an abstract-sentinel or AbstractSentinel name;
+   - the rest belong to other programs on this Mac: zest, docker buildx, gemini, codex, ~/.claude.json and the session's
+     safety-net log;
+   - none is under ~/.local, ~/.config, ~/.cache or ~/Documents.
