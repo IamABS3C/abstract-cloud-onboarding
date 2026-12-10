@@ -69,8 +69,9 @@ padded to the black box. The two headers, cropped side by side, match.
 **Print.** The 1.2.0 lab report was printed in headless Chrome and the text read back from the PDF. Three of its 14 pages
 ended in a heading whose table or cards were on the next page: Portability, "Detections and correlations this enables",
 and a source card. With `break-after: avoid` on h2 to h4, `display: table` in print and rows and cards kept whole, the
-same report prints 15 pages in each theme, and no page ends in a heading. All 30 printed pages and both full-page
-screenshots were looked at.
+same report prints 15 pages in each theme, and no page ends in a heading. All 30 printed pages were looked at, and both
+themes on screen in full-height screenshots (the page is 9,601 px tall; a first 9,000 px capture had cut the foot, so it
+was retaken at 9,800 px).
 
 ## 3. One Abstract destination per family rule, live on QA1
 
@@ -131,7 +132,10 @@ That behaviour predates 1.2.2; the app was deleted afterwards.
 ## 4. Internal wording in the published files
 
 Counted with `cli/lab/r12_wording.py` over the output of `python -m tools.templates.publish_destinations --out <dir>` (745
-files), not over the source. Images, PDFs and SVGs are skipped: the only `R<digit>` matches were base64 inside SVG.
+files), not over the source. PDF text is read with PyMuPDF; images and SVGs are skipped (the only `R<digit>` matches were
+base64 inside SVG). The "Before" column was counted with PDFs skipped; the final count includes them. The playbook PDF
+(docs/public/sentinel-guide, shipped by the templates mirror) held "lab run" 6 times and "lab workspace" once before its
+reprint, and 0 after.
 
 | Pattern | Before | After |
 |---|---|---|
@@ -143,7 +147,7 @@ files), not over the source. Images, PDFs and SVGs are skipped: the only `R<digi
 | `the lab`, `the lab's` | 96 in 20 files | 59 in 1 file |
 | `defect N`, `abs-rN-` names | 0 | 0 |
 
-**What remains.** The 59 remaining `the lab` matches are all in the walkthrough's walkthrough.json. They are the guide's
+**What remains, an open decision.** The 59 remaining `the lab` matches are all in the walkthrough's walkthrough.json. They are the guide's
 own provenance vocabulary, which is shown to readers on purpose: the tag "Run in the lab" on blocks that ran end to end, and
 the sentences that explain that tag. Changing that label is a wording decision for the guide and was left alone.
 
@@ -187,7 +191,8 @@ lab names were swapped for neutral ones in the text before drawing, as for the 1
 - docs/public/sentinel-walkthrough/shots/installer-start.webp
 - docs/public/sentinel-discovery/shots/installer-start.webp
 - docs/public/sentinel-walkthrough/shots/installer-report.webp, the HTML run report of a read-only `diagnose` on the lab
-  workspace. It also showed the version (1.2.0); no other installer picture does, by OCR of all 15.
+  workspace. It also showed the version (1.2.0). OCR of all 211 guide pictures finds a version string in no other picture (the
+only other 1.x.x matches are values inside a Check Point log in logs-checkpoint.webp).
 
 The report's "Templates from" line shows the release address `.../abstract-sentinel-v1.2.2/...`, put in place of the
 local server address. That tag does not exist yet.

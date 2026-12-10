@@ -1,4 +1,4 @@
-"""Count internal-wording patterns over a publish_destinations output. python wording.py <dir> [--lines]"""
+"""Count internal-wording patterns over a publish output, PDFs included. python r12_wording.py <dir> [--lines]"""
 import re, sys
 from pathlib import Path
 PATTERNS = {
@@ -13,9 +13,13 @@ PATTERNS = {
 }
 root = Path(sys.argv[1]); total = {k: 0 for k in PATTERNS}; files = {k: set() for k in PATTERNS}
 for f in root.rglob("*"):
-    if not f.is_file() or f.suffix in (".png", ".webp", ".svg", ".pdf", ".zip", ".woff2"):
+    if not f.is_file() or f.suffix in (".png", ".webp", ".svg", ".zip", ".woff2"):
         continue
-    t = f.read_text(errors="ignore")
+    if f.suffix == ".pdf":   # the PDFs ship too: their text, read with PyMuPDF
+        import pymupdf
+        t = " ".join(pg.get_text() for pg in pymupdf.open(f)).replace("\n", " ")
+    else:
+        t = f.read_text(errors="ignore")
     for k, p in PATTERNS.items():
         for m in re.finditer(p, t):
             total[k] += 1; files[k].add(str(f.relative_to(root)))
