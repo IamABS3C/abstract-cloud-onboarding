@@ -4,6 +4,8 @@
                                                              active, created_by; prints the count and any abs-r12-* name
   python r12_qa1_configs.py diff <before.json> <after.json>  ids added and removed, by name
   QA1_KEY=... python r12_qa1_configs.py get <id>...          each configuration's name, active and non-secret parameters
+  QA1_KEY=... python r12_qa1_configs.py delete <prefix> <id>...  DELETE each id, one call each, only when its name starts with
+                                                             <prefix> (abs-r12 or sentinel-abs-r12): never another user's object
 The key is read from QA1_KEY and never printed or written."""
 import json
 import os
@@ -16,8 +18,8 @@ VENDOR = "IXu3wzoGTW"
 SAFE_PARAMS = ("tenant_id", "client_id", "data_collection_endpoint", "data_collection_rule_id", "log_stream_name")
 
 
-def call(path):
-    req = urllib.request.Request(BASE + path, headers={"Authorization": "Bearer " + os.environ["QA1_KEY"],
+def call(path, method="GET"):
+    req = urllib.request.Request(BASE + path, method=method, headers={"Authorization": "Bearer " + os.environ["QA1_KEY"],
                                                        "X-AS-Vendor-Account-ID": VENDOR, "Accept": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
@@ -58,6 +60,16 @@ def main():
         print("removed:", [(a[i]["name"], i) for i in sorted(set(a) - set(b))])
         changed = [i for i in set(a) & set(b) if a[i] != b[i]]
         print("changed (same id, other fields):", [(a[i]["name"], i) for i in sorted(changed)])
+    elif cmd == "delete":
+        prefix = sys.argv[2]
+        assert prefix.startswith(("abs-r12", "sentinel-abs-r12")), prefix
+        for i in sys.argv[3:]:
+            st, j = call(f"/v2/configurations/{i}")
+            if st != 200 or not (j.get("name") or "").startswith(prefix):
+                print(i, "not deleted: HTTP", st, (j or {}).get("name"))
+                continue
+            st2, _ = call(f"/v1/configurations/{i}?vendor_account_id={VENDOR}", "DELETE")
+            print(i, j.get("name"), "DELETE HTTP", st2, "then GET HTTP", call(f"/v2/configurations/{i}")[0])
     elif cmd == "get":
         for i in sys.argv[2:]:
             st, j = call(f"/v2/configurations/{i}")
