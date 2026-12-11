@@ -89,7 +89,7 @@ def _manual_section() -> str:
         'starts with the lookups it needs, so it also runs on its own. The CLI and PowerShell blocks load files from the '
         f'<a href="{DOWNLOAD_ZIP}" download>manual downloads (zip)</a>, generated from the template and filled in by the '
         '<code>fill</code> helper each block defines.</p>'
-        '<p class="fine">Every Azure CLI block was run end to end in a scratch resource group in the lab. The PowerShell blocks use the cmdlets '
+        '<p class="fine">Every Azure CLI block was run end to end in a scratch resource group in a test subscription. The PowerShell blocks use the cmdlets '
         'Microsoft Learn documents; where no cmdlet exists they call the same REST API the template uses with <code>Invoke-AzRestMethod</code>.</p>'
         f'<ol class="ctoc">{toc}</ol>'
     )

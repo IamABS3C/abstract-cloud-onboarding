@@ -11,13 +11,13 @@ function New-AbsSettings {
         schema = 'abstract-sentinel-settings/1'
         engine = 'cli'; subscriptionId = ''; resourceGroup = ''; location = 'eastus'
         workspace = [ordered]@{ name = ''; create = $false; retentionDays = 90 }
-        identity = [ordered]@{ appName = 'Abstract-Sentinel-App'; clientId = ''; objectId = ''; createdByTool = $false; managedIdentityName = 'abstract-sentinel-identity' }
+        identity = [ordered]@{ appName = 'Abstract-Sentinel-App'; clientId = ''; objectId = ''; createdByTool = $false; clientSecretKeyId = ''; replacedClientSecretKeyIds = @(); managedIdentityName = 'abstract-sentinel-identity' }
         keyVault = [ordered]@{ name = ''; apiKeySecretName = 'abstract-api-key'; clientSecretName = 'abstract-sentinel-client-secret' }
         intake = [ordered]@{ dataCollectionEndpointName = 'abstract-dce'; dataCollectionRuleName = 'abstract-dcr'; vendors = @(); families = @(); storeOnce = $true; fallbackTable = 'whenNeeded'; asim = @(); lakeTable = ''; lakeCategories = @(); contentHub = $false }
         content = [ordered]@{ choice = 'dataplane-content'; parts = @('connector', 'parsers', 'analytics-rules', 'hunting-queries', 'workbooks', 'automation-rules'); enableRules = $false }
         playbooks = [ordered]@{ install = $true; lookbackHours = 24; grantSentinelAutomationRole = $false }
-        abstract = [ordered]@{ baseUrl = 'https://api.abstractsecurity.app'; vendorAccountId = ''; destinationName = 'Microsoft Sentinel'; integrationId = 'default.azure_sentinel_destination.0_1_1'; active = $true; apiKeyDays = 90; destinationId = ''; createdKeyId = '' }
-        discovery = [ordered]@{ days = 30; outputFolder = 'abstract-sentinel-discovery'; subscriptionReader = $true; workspaceResourceGroup = '' }
+        abstract = [ordered]@{ baseUrl = 'https://api.abstractsecurity.app'; vendorAccountId = ''; destinationName = ''; integrationId = 'default.azure_sentinel_destination.0_1_1'; active = $true; apiKeyDays = 90; destinationId = ''; familyDestinationIds = [ordered]@{}; adoptedDestinationIds = [ordered]@{}; createdKeyId = '' }
+        discovery = [ordered]@{ days = 30; outputFolder = 'abstract-sentinel-discovery'; subscriptionReader = $true; workspaceResourceGroup = ''; pricePerGb = ''; reductionPct = ''; keepPct = '' }
         pieceParameters = [ordered]@{}
         install = [ordered]@{ mode = 'stacks'; keptByStack = [ordered]@{} }
     }
@@ -67,7 +67,7 @@ function Import-AbsSettings {
     $bad = Test-AbsSettingsSecretFree $raw
     if ($bad.Count) { throw "Settings file $Path holds a secret ($($bad -join ', ')). Remove it: secrets go in Key Vault, never in settings." }
     $s = New-AbsSettings
-    # A file written before the fallback table choice (round 6) keeps what its deployment did: no fallbackTable is sent,
+    # A file written before the fallback table choice keeps what its deployment did: no fallbackTable is sent,
     # so the template follows its store-once setting, which a file without one had off.
     $legacy = -not ($raw.Contains('intake') -and $raw.intake -is [System.Collections.IDictionary] -and $raw.intake.Contains('fallbackTable'))
     if ($legacy) { $s.intake.storeOnce = $false }
@@ -117,7 +117,7 @@ function ConvertTo-AbsSolutionParameters {
         $map = @{ connector = 'deployDataConnectors'; parsers = 'deployParsers'; 'analytics-rules' = 'deployAnalyticsRules'; 'hunting-queries' = 'deployHuntingQueries'; workbooks = 'deployWorkbooks'; 'automation-rules' = 'deployAutomationRules' }
         foreach ($k in $map.Keys) { $P[$map[$k]] = $k -in @($s.content.parts) }
         $P.deployPlaybooks = [bool]$s.playbooks.install
-        # Round 7's template parameter: granted only when the settings opt in, and sent only when the template has it.
+        # The template parameter grantSentinelAutomationRole: granted only when the settings opt in, and sent only when the template has it.
         if ($script:S -and $script:S.Manifest -and (@((Get-AbsItem -Id 'solution').params | ForEach-Object name) -contains 'grantSentinelAutomationRole')) { $P.grantSentinelAutomationRole = [bool]$s.playbooks.grantSentinelAutomationRole }
         $P.lookbackHours = [int]$s.playbooks.lookbackHours
         if ($s.abstract.vendorAccountId) { $P.abstractVendorAccountId = $s.abstract.vendorAccountId }

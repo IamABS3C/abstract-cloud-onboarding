@@ -86,7 +86,7 @@ def test_the_installed_copy_runs_alone_and_writes_the_same_page_as_the_repositor
 def test_the_report_names_no_repository_path():
     sys.path.insert(0, str(REPO / "tools" / "sentinel-discovery"))
     import compare
-    params = {k: {"source": s} for k, s in zip(compare.CATALOG["defaults"], compare.PARAMETER_SOURCES)}
+    params = compare.parameters({}) | compare.parameters({"PricePerGB": "5"})
     assert not any("tools/" in p["source"] for p in params.values())
     assert "tools/" not in compare.METHOD["abstract_line"] and "INTEGRATION-INDEX" not in compare.METHOD["abstract_line"]
 

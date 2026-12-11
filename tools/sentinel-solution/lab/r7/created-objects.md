@@ -103,3 +103,48 @@ Subscription 507fb9e4-adf6-4813-aee4-793198e23390 (AliensFault). Scratch groups 
 | 2026-12-07 23:40 | lab subscription | scratch group abs-r10-v120u-12080525 and everything in it, after the round 10 proof (r10-upgrade) | delete requested (read back below) |
 | 2026-12-07 23:43 | lab subscription | scratch group abs-r10-v120u-12080525 | deleted (az group exists: false) |
 | 2026-12-07 23:43 | lab subscription | Entra (lab tenant): app registration abs-r10-v120u-app-12080525 (53976d4b-150b-415d-9f99-22d373369e95) and its service principal | deleted (az ad app show then finds nothing: gone) |
+| 2026-12-10 11:22 | lab subscription | scratch group abs-r12-dest-12101722 (eastus), workspace abs-r12-dest-ws and Microsoft Sentinel on it, by abstract-sentinel 1.2.2 (served build) for the per-family destination proof | created |
+| 2026-12-10 11:23 | lab subscription | Key Vault absr12d59af1e in abs-r12-dest-12101722 | created |
+| 2026-12-10 11:23 | Entra (lab tenant) | app registration abs-r12-dest-app-12101722, its service principal and a client secret kept in absr12d59af1e | created |
+| 2026-12-10 11:26 | lab subscription | data collection endpoint abstract-dce, rules abstract-dcr, abstract-dcr-saas, abstract-dcr-cloud and their tables in abs-r12-dest-12101722 | created |
+| 2026-12-10 11:27 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration abs-r12-dest aUTKZKcxYALpP2IaxdHxf (), inactive, by abstract-sentinel 1.2.2 abstract install | created |
+| 2026-12-10 11:27 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration abs-r12-dest-cloud sLYf0z1EczPJC6R72iDqr (), inactive, by abstract-sentinel 1.2.2 abstract install | created |
+| 2026-12-10 11:27 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration abs-r12-dest-saas dbgQ5m8xIk3LD7vhYffSA (), inactive, by abstract-sentinel 1.2.2 abstract install | created |
+| 2026-12-10 11:29 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration abs-r12-dest aUTKZKcxYALpP2IaxdHxf (), by abstract-sentinel 1.2.2 abstract remove | deleted (GET 404; QA1 lists 250 configurations, as before) |
+| 2026-12-10 11:29 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration abs-r12-dest-cloud sLYf0z1EczPJC6R72iDqr (), by abstract-sentinel 1.2.2 abstract remove | deleted (GET 404; QA1 lists 250 configurations, as before) |
+| 2026-12-10 11:29 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration abs-r12-dest-saas dbgQ5m8xIk3LD7vhYffSA (), by abstract-sentinel 1.2.2 abstract remove | deleted (GET 404; QA1 lists 250 configurations, as before) |
+| 2026-12-10 11:29 | Entra (lab tenant) | app registration abs-r12-dest-app-12101722 (0b7b5521-b44d-4d43-9835-659492fe67ae) and its service principal | deleted |
+| 2026-12-10 11:31 | lab subscription | group abs-r12-dest-12101722 with everything in it | deleted |
+| 2026-12-10 11:31 | lab subscription | soft-deleted Key Vault absr12d59af1e (held the QA1 key as a secret) | purged |
+| 2026-12-10 11:32 | Entra (lab tenant) | app abs-r12-dest-app-12101722 (object f5e9098b-61da-4ed7-a59f-1d62c09dfa10) permanently deleted from deleted items | purged (GET deletedItems: not found) |
+| 2026-12-10 11:38 | lab subscription | scratch group abs-r12-v122-12101738 (eastus) for the 1.2.2 template proof (r12-fresh); the template creates workspace abs-r12-v122-ws-12101738 in it | created |
+| 2026-12-10 11:38 | lab subscription | Entra (lab tenant): app registration abs-r12-v122-app-12101738 (05b04d34-b5e8-4450-b713-3a7c857df913) and its service principal, no secret, the template's principalId for r12-fresh | created |
+| 2026-12-10 11:38 | lab subscription | scratch group abs-r12-whatif-12101738 (eastus, workspace abs-r12-wi-ws with Microsoft Sentinel, for the ARM guide's read-only what-if) | created |
+| 2026-12-10 11:38 | lab subscription | scratch group abs-r12-v122u-12101738 (eastus) for the 1.2.2 template proof (r12-upgrade); the template creates workspace abs-r12-v122u-ws-12101738 in it | created |
+| 2026-12-10 11:38 | lab subscription | Entra (lab tenant): app registration abs-r12-v122u-app-12101738 (fd14377b-c107-463a-b048-5e523662249e) and its service principal, no secret, the template's principalId for r12-upgrade | created |
+| 2026-12-10 11:39 | lab subscription | scratch group abs-r12-whatif-12101738 and everything in it, after the what-if was recorded (nothing was deployed) | delete requested (read back below) |
+| 2026-12-10 11:41 | lab subscription | scratch group abs-r12-whatif-12101738 | deleted (az group exists: false) |
+| 2026-12-10 11:47 | lab subscription | scratch group abs-r12-v122-12101738 and everything in it, after the 1.2.2 proof (r12-fresh) | delete requested (read back below) |
+| 2026-12-10 11:50 | lab subscription | scratch group abs-r12-v122-12101738 | deleted (az group exists: false) |
+| 2026-12-10 11:50 | lab subscription | Entra (lab tenant): app registration abs-r12-v122-app-12101738 (05b04d34-b5e8-4450-b713-3a7c857df913) and its service principal | deleted (az ad app show then finds nothing: gone) |
+| 2026-12-10 11:56 | lab subscription | scratch group abs-r12-v122u-12101738 and everything in it, after the 1.2.2 proof (r12-upgrade) | delete requested (read back below) |
+| 2026-12-10 11:57 | lab subscription | scratch group abs-r12-v122u-12101738 | deleted (az group exists: false) |
+| 2026-12-10 11:57 | lab subscription | Entra (lab tenant): app registration abs-r12-v122u-app-12101738 (fd14377b-c107-463a-b048-5e523662249e) and its service principal | deleted (az ad app show then finds nothing: gone) |
+| 2026-12-10 14:02 | lab subscription | scratch group abs-r12b-12102001 (eastus), workspace abs-r12b-ws with Microsoft Sentinel, by abstract-sentinel 1.2.2 for the second QA1 proof | created |
+| 2026-12-10 14:02 | lab subscription | Key Vault absr12b3b365d in abs-r12b-12102001 | created |
+| 2026-12-10 14:02 | Entra (lab tenant) | app registration abs-r12b-app-12102001, its service principal and one client secret (in absr12b3b365d) | created |
+| 2026-12-10 14:02 | lab subscription | the QA1 API key as secret abstract-api-key in absr12b3b365d | created |
+| 2026-12-10 14:03 | lab subscription | solution template deployment r12b-template in abs-r12b-12102001 (data plane, families cloud and saas, createAbstractDestination on QA1, inactive) | not created: template validation refused keyVaultMode Existing without abstractApiKey (InvalidTemplate, nothing deployed) |
+| 2026-12-10 14:06 | lab subscription | solution template deployment r12b-template in abs-r12b-12102001 (data plane, families cloud and saas, createAbstractDestination on QA1, inactive) | created (exit 1) |
+| 2026-12-10 14:07 | lab subscription | solution template deployment r12b-template in abs-r12b-12102001, abstractApiKey by Key Vault reference: data plane (abstract-dce, abstract-dcr, abstract-dcr-cloud, abstract-dcr-saas) Succeeded; the destination script's identity and role assignments created; the script failed with HTTP 403 from QA1 (QA1 refuses calls from Azure), so nothing reached QA1 | created (deployment Failed at abstract-sentinel-destination) |
+| 2026-12-10 14:08 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration sentinel-abs-r12b-ws h9x65mVtDynUQAWD0CHy7 (), inactive, by abstract-sentinel 1.2.2 under the template's name | created |
+| 2026-12-10 14:08 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration sentinel-abs-r12b-ws-cloud 2f0lSxvUN336OaKC5MqCL (), inactive, by abstract-sentinel 1.2.2 under the template's name | created |
+| 2026-12-10 14:08 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration sentinel-abs-r12b-ws-saas uDW6GaUfCz7QlWbZ6b3dz (), inactive, by abstract-sentinel 1.2.2 under the template's name | created |
+| 2026-12-10 14:13 | Entra (lab tenant) | client secret f4124408-dc79-4b0a-9677-a18036d7cfac of abs-r12b-app-12102001, left by run 3 on the build before the replaced-secret fix | deleted by key id |
+| 2026-12-10 14:15 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration sentinel-abs-r12b-ws h9x65mVtDynUQAWD0CHy7 (), by abstract-sentinel remove from the ids its run 1 recorded | deleted (GET 404; QA1 lists 250 configurations, as before) |
+| 2026-12-10 14:15 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration sentinel-abs-r12b-ws-cloud 2f0lSxvUN336OaKC5MqCL (), by abstract-sentinel remove from the ids its run 1 recorded | deleted (GET 404; QA1 lists 250 configurations, as before) |
+| 2026-12-10 14:15 | QA1 (IXu3wzoGTW) | Azure Sentinel Destination configuration sentinel-abs-r12b-ws-saas uDW6GaUfCz7QlWbZ6b3dz (), by abstract-sentinel remove from the ids its run 1 recorded | deleted (GET 404; QA1 lists 250 configurations, as before) |
+| 2026-12-10 14:15 | Entra (lab tenant) | app registration abs-r12b-app-12102001 (1aa2a8fb-0548-4468-8c34-0ae9b078d7a4) and its service principal | deleted |
+| 2026-12-10 14:15 | Entra (lab tenant) | app abs-r12b-app-12102001 (object 6de0606b-36c9-4201-8f90-193149173109) from deleted items | purged |
+| 2026-12-10 14:16 | lab subscription | group abs-r12b-12102001 with everything in it | deleted |
+| 2026-12-10 14:16 | lab subscription | soft-deleted Key Vault absr12b3b365d (held the QA1 key) | purged |

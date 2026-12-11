@@ -27,7 +27,7 @@ function Get-AbsTemplateStatus {
     $same = $want -and $p.PSObject.Properties['templateHash'] -and $p.templateHash -eq $want
     # A full deployment of the solution template (the portal, az deployment group create) leaves a nested record under the
     # same name as this item's own deployment (abstract-sentinel-content): its hash is the nested template's, not the full
-    # template's, so it is compared with that (round 10: 1.1.0 called the current template's content older).
+    # template's, so it is compared with that (1.1.0 called the current template's content older).
     $nested = $false
     if ($want -and -not $same -and $p.PSObject.Properties['templateHash']) { $nested = $p.templateHash -eq (Get-AbsNestedTemplateHash $Item) }
     $state = if (-not $want) { 'installed' } elseif ($same -or $nested) { 'installed' } else { 'update available' }
@@ -89,7 +89,7 @@ function Get-AbsItemParameters {
             'keyVaultSecretUri' { if ($s.keyVault.name) { $val = Get-AbsPlaybookKeyUri } }
             'lookbackHours' { $val = [int]$s.playbooks.lookbackHours }
             'enableRule' { $val = [bool]$s.content.enableRules }
-            'destinationName' { $val = $s.abstract.destinationName }
+            'destinationName' { $val = Get-AbsDestinationBaseName }
             'abstractClientId' { $val = $s.identity.clientId }
             'apiKeyVaultName' { $val = $s.keyVault.name }
             'apiKeySecretName' { $val = $s.keyVault.apiKeySecretName }
@@ -245,8 +245,7 @@ function Select-AbsOwned {
 }
 function Get-AbsDeployFailureHint {
     # Plain words for a failed deployment whose reason only its operations carry. Sentinel refuses to re-create an analytics
-    # rule (or other content) whose id was deleted a short while ago: a remove followed by a reinstall hits it (round 6,
-    # evidence 579-581).
+    # rule (or other content) whose id was deleted a short while ago: a remove followed by a reinstall hits it.
     [CmdletBinding()]
     [OutputType([string])]
     param([string]$DeploymentId)
@@ -263,7 +262,7 @@ function Remove-AbsTemplateItem {
     Connect-AbsAzure | Out-Null
     $st = Get-AbsTemplateStatus $Item
     # Get-AbsOutputResource returns its list as one object; unroll it, or a deployment with two or more resources becomes a
-    # single nested entry that a [string] parameter refuses (round 6, evidence 558).
+    # single nested entry that a [string] parameter refuses.
     [string[]]$ids = @(if ($st.Deployment) { Get-AbsOutputResource $st.Deployment | ForEach-Object { $_ } })
     if (-not $ids.Count) { $ids = @(Get-AbsStackHeld $Item) }
     if ($st.State -eq 'not installed' -and -not $ids.Count) { Write-AbsOk "$($Item.label): no deployment record, nothing to remove."; Add-AbsStep $Item.section $Item.id 'remove' 'ok' 'not installed'; return $true }
@@ -271,7 +270,7 @@ function Remove-AbsTemplateItem {
     $present = @($own | Where-Object { Get-AbsArm "$_`?api-version=$(Get-AbsApiVersion (Get-AbsResourceType $_))" })
     $shared = @($ids | Where-Object { $_ -notin $own -and (Get-AbsResourceType $_) -ne 'Microsoft.Resources/deployments' })
     # An endpoint another rule still uses cannot be deleted (Azure: ExistingAssociationsPreventDelete), so it is kept, named
-    # with the rules that hold it, until they go (round 6, evidence 573: intake remove before the vendor and family rules).
+    # with the rules that hold it, until they go (measured: intake remove before the vendor and family rules).
     $keptOwn = $false
     $dces = @($present | Where-Object { (Get-AbsResourceType $_) -eq 'Microsoft.Insights/dataCollectionEndpoints' })
     if ($dces.Count) {
@@ -292,7 +291,7 @@ function Remove-AbsTemplateItem {
     if ($shared) { $lines += @($shared | ForEach-Object { 'Keep    ' + ($_ -replace '^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/', '') + '  (shared, or data)' }) }
     # Abstract destinations the deployment itself created (its destinations output, action created) go with it, each by the id
     # it recorded and only while that configuration still has the recorded name; one it only updated was there before and
-    # stays (round 6, evidence 578: the piece's remove left its destination in Abstract).
+    # stays (measured: the piece's remove left its destination in Abstract).
     $absDel = @()
     $o = if ($st.Deployment -and $st.Deployment.properties.PSObject.Properties['outputs']) { $st.Deployment.properties.outputs } else { $null }
     if ($o -and $o.PSObject.Properties['destinations']) {
@@ -393,7 +392,7 @@ function Show-AbsStackDiff {
 }
 function Remove-AbsStacks {
     # Uninstall: the content stack and what it holds. The data stack is left whole, record and resources: removing its record
-    # (round 6, evidence 558) left the endpoint and rules with no record that intake remove could delete them through.
+    # left the endpoint and rules with no record that intake remove could delete them through.
     [CmdletBinding(SupportsShouldProcess)]
     param([switch]$Tables)
     Connect-AbsAzure | Out-Null
@@ -429,7 +428,7 @@ function Remove-AbsTables {
     param()
     $w = Get-AbsWorkspace
     if (-not $w) { Write-AbsInfo 'No workspace.'; return $true }
-    # The API connector's four tables (round 7 piece 952b9293) are offered too; each still goes only when typed.
+    # The API connector's four tables are offered too; each still goes only when typed.
     $names = @('AbstractEventLogs_CL', 'AbstractInsights_CL', 'AbstractRules_CL', 'AbstractVolume_CL', 'AbstractMttx_CL') + @(@($script:S.Settings.intake.vendors) | ForEach-Object { $v = $_; @(($script:S.Manifest.form.vendors | Where-Object option -EQ $v).tables) } | Where-Object { $_ -like '*_CL' }) + @(if ($script:S.Settings.intake.lakeTable) { $script:S.Settings.intake.lakeTable })
     foreach ($n in ($names | Select-Object -Unique)) {
         $tbl = Get-AbsArm "$($w.id)/tables/$n`?api-version=2022-10-01"

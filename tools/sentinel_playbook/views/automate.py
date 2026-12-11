@@ -261,7 +261,7 @@ def view(edition: Edition, ctx: Ctx) -> View:
     body = (
         section("automate-ways", "Automate · three ways in", 'Choose how Azure <span class="bar">gets built.</span>',
                 "Each way builds a Data Collection Rule that writes each event to its table through the Logs Ingestion API. The figures on the Start tab "
-                "were measured on the one-deploy solution; the push connector's figures come from a separate lab run.", ways, C)
+                "were measured on the one-deploy solution; the push connector's figures come from a separate test run.", ways, C)
         + section("automate-cli", "Automate · command line", 'Deploy your plan <span class="bar">from a shell.</span>',
                 "The solution is one Bicep file, compiled to one ARM template. Your plan's parameters file sets its routes.",
                 beside(cli, cmds) + script, C)

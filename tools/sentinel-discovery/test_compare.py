@@ -138,3 +138,77 @@ def test_empty_and_missing_values_read_as_words():
         r["Unparsed %"] = "None"
     why = [r["why"] for r in sc.assess(rows, [], [], [], [], [], [], [])["recommended_next_steps"]]
     assert why and all("unparsed share: no data" in w and "None" not in w for w in why), why
+
+
+# 1.2.1: --price-per-gb, --reduction-pct and --keep-pct were accepted and never reached a query. compare.py updated its own
+# copy of the catalog's defaults, while suite_gate.fill read another copy, so every figure stayed at 4.3, 30 and 20.
+OPTION_USES = {"PricePerGB": {"c-vol-kpi", "c-vol-tables", "c-dup-within", "c-tier", "c-routing", "c-scenarios", "c-compare"},
+               "ReductionPct": {"c-scenarios"}, "KeepPct": {"c-scenarios"}}
+
+
+def _filled(overrides):
+    """Each entry's query, filled as run_catalog fills it, by entry id."""
+    rid = "/subscriptions/s/resourceGroups/g/providers/Microsoft.OperationalInsights/workspaces/w"
+    calls = {}
+    import types
+    fake = types.SimpleNamespace(la=lambda ws, q, days: calls.__setitem__(len(calls), q) or ([], None, 0),
+                                 arg=lambda sub, q: calls.__setitem__(len(calls), q) or ([], None),
+                                 arm=lambda r, spec: calls.__setitem__(len(calls), json.dumps(spec)) or ([], None),
+                                 fill=compare.gate.fill)
+    real = compare.gate
+    compare.gate = fake
+    try:
+        compare.run_catalog("ws", rid, 7, overrides)
+    finally:
+        compare.gate = real
+    ids = [e["id"] for e in compare.CATALOG["entries"] if e["engine"] in ("la", "arg", "arm")]
+    return dict(zip(ids, calls.values()))
+
+
+def test_each_report_option_reaches_the_queries_that_use_it():
+    base = _filled({})
+    for opt, value in (("PricePerGB", "9.87"), ("ReductionPct", "55"), ("KeepPct", "7")):
+        changed = _filled({opt: value})
+        moved = {i for i in base if base[i] != changed[i]}
+        assert moved == OPTION_USES[opt], (opt, sorted(moved))
+        for i in moved:
+            assert f"'{value}'" in changed[i], (opt, i)
+    # A run with options leaves the next run's defaults alone (the catalog is not changed in place).
+    assert _filled({}) == base
+    assert compare.CATALOG["defaults"]["PricePerGB"] == "4.3"
+
+
+def test_report_says_which_price_and_rates_it_used():
+    a = json.loads(LAB.read_text())
+    a["parameters"] = compare.parameters({"PricePerGB": "9.87"})
+    assert a["parameters"]["PricePerGB"] == {"value": "9.87", "label": "Modelled", "source": "entered by you"}
+    assert a["parameters"]["ReductionPct"]["source"] == "the report's default" and a["parameters"]["ReductionPct"]["value"] == "30"
+    assert compare.parameters({})["PricePerGB"]["source"] == "Azure Retail Prices API, eastus, the report's default"
+    page = compare.page(a)
+    assert "USD 9.87 a GB into Analytics (entered by you)" in page
+    assert "30% reduction (the report's default)" in page and "20% of raw events kept (the report's default)" in page
+
+
+def test_report_options_must_be_numbers():
+    import pytest
+    for bad in ("4.3')", "abc", "-1", "101"):
+        with pytest.raises(SystemExit):
+            compare.parse_args(["--workspace-resource", "x", "--reduction-pct", bad])
+    with pytest.raises(SystemExit):
+        compare.parse_args(["--workspace-resource", "x", "--price-per-gb", "4.3') | take 1 //"])
+    assert compare.parse_args(["--workspace-resource", "x", "--price-per-gb", "5.1"]).price_per_gb == "5.1"
+
+
+def test_both_logos_draw_the_same_size_and_headings_keep_with_their_table():
+    """1.2.1: at the same 40 px box the white lockup (790x150, drawn to its edges) drew about 1.9 times the black one
+    (1505x457 with a margin round the drawing). Measured by rendering both at 400 px in headless Chrome: the black
+    drawing is x 100..1204, y 86..298 of a 1317x400 box; the white one fills its 2107x400 box. The white logo is drawn at
+    the black drawing's height, padded to the black box. In print a heading sat alone at the foot of a page (3 of 14
+    pages on the 1.2.0 lab report); h2 to h4 now keep with what follows, and table rows and cards are not split."""
+    page = compare.page(A)
+    assert "header .logo.logo-dark{height:21.2px;padding:8.6px 11.3px 10.2px 10px;box-sizing:content-box}" in page
+    black_ink_h = (298 - 86) / 400 * 40
+    assert abs(black_ink_h - 21.2) < 0.1
+    assert ':root[data-theme="dark"] header .logo-dark{display:block}' in page
+    assert "h2,h3,h4{break-after:avoid;page-break-after:avoid}" in page
+    assert "@media print{table{display:table;overflow:visible}tr,.card{break-inside:avoid;page-break-inside:avoid}}" in page

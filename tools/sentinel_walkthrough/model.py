@@ -1030,7 +1030,7 @@ def steps() -> list[dict]:
             "The same tool runs from PowerShell 7 and from Bash; the Bash start installs PowerShell 7 for you when it is missing.",
         do={k: {"kind": "cli" if k == "menu-cli" else "powershell", "shell": "bash" if k == "menu-cli" else "pwsh", "code": MENU_LAUNCH[k],
                 "provenance": NOT_RUN, "verified": False, "source": "tools/sentinel-solution/cli/build_cli.py (the two starts) and " + CLI_SOURCE,
-                "why_unverified": "Run in the lab through cli/lab/run_lab.sh (evidence 300 to 349), not from this page.",
+                "why_unverified": "Run end to end with the installer in a test subscription, not from this page.",
                 "done_when": "the Abstract Security banner shows, and under it the main menu, from 1. Setup checks to U. Update this tool."} for k in MENU},
         screenshots=[{"path": W_SHOT + "installer-start.webp", "caption": "After the one-line start: the Abstract Security banner, the account, subscription and workspace in use, and the main menu."}],
         advanced=("<p>What each line of the menu holds:</p><ul>" + sec_rows + "</ul>"
@@ -1487,9 +1487,9 @@ def steps() -> list[dict]:
         S[-1]["do"][k] = new_variant("portal", clicks=[
             "On the main menu choose <b>8</b>, Abstract, then <b>Abstract API key in Key Vault</b>, then <b>Create</b>. Paste your Abstract API key when it asks. The key is not shown.",
             "Go back, choose <b>Microsoft Sentinel destination in Abstract</b>, then <b>Create</b>.",
-            "Read the preview: the destination's name, the endpoint, the rule ID and the stream. Confirm it.",
-            "With family rules, create one more destination in Abstract for each, by hand, from the values in the sheet: <b>Pipelines › Integrations › Available › Azure Sentinel Destination</b>."],
-            source=CLI_SOURCE + " (Install-AbsKey, Install-AbsDestination)", done="the tool prints Created destination, and that the tenant, client ID, endpoint, rule ID and stream match.",
+            "Read the preview: one destination for the main rule and, with family rules, one for each family rule, named as the template names them (<code>sentinel-&lt;workspace&gt;</code>, and <code>sentinel-&lt;workspace&gt;-cloud</code> for the cloud family rule). Each shows its name, the endpoint, its rule ID and the stream. Confirm it.",
+            "Run it again at any time: it updates the same destinations and makes no new ones. Destinations the template already made (createAbstractDestination) are updated too, not made again, and Remove leaves them."],
+            source=CLI_SOURCE + " (Install-AbsKey, Install-AbsDestination)", done="the tool prints Created destination for each rule, and that the tenant, client ID, endpoint, rule ID and stream match.",
             why_new="Written for the installer abstract-sentinel.")
     raw = [r["option"] for r in lane_rows() if reads_raw(r["option"])]
     add(id="abstract-route", title="Route your sources to the destination", phase="Connect Abstract", applies_when=True, needs=["abstract-destination"],
@@ -1866,7 +1866,7 @@ def content_hub() -> tuple[list[dict], list[dict]]:
                          "and lanes.py says Microsoft's built-in ASIM parsers read the table."})
         if name and not e["content_id"]:
             gaps.append({"where": f"content_hub.{o}.content_id", "what": f"No contentId recorded for '{name}'"
-                         + (" (build_forms.py: no Content hub package on the lab workspace)" if o in ("aws-vpcflow",) else "") + "."})
+                         + (" (build_forms.py: no Content hub package for it in the catalog read)" if o in ("aws-vpcflow",) else "") + "."})
         missing = [n for n, i in vs_mod.hub_solutions(o) if not i]
         if missing and name and e["content_id"]:
             gaps.append({"where": f"content_hub.{o}.content_ids", "what": f"No contentId recorded for {', '.join(missing)}."})

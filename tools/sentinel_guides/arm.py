@@ -606,7 +606,7 @@ def record(whatif_path: Path, mirror: Path | None, deploy: Path | None = None) -
     proof["whatif"] = {
         "date": dt.date.today().isoformat(), "status": w.get("status"),
         "command": f"az deployment group what-if -g <resource-group> -n azure-destination-sentinel-solution --template-file azuredeploy.json --parameters @checkpoint.parameters.json --no-pretty-print",
-        "parameters": "files/checkpoint.parameters.json with its two placeholders replaced by the lab workspace and the lab Abstract app's Object ID",
+        "parameters": "files/checkpoint.parameters.json with its two placeholders replaced by a test workspace and a test Abstract app's Object ID",
         "baseline": ("A new scratch resource group holding only a Log Analytics workspace with Microsoft Sentinel on, created for this run "
                      "and deleted after it. So the template's resources show as Create; the Ignore lines are resources already in the "
                      "group that the template does not manage."),

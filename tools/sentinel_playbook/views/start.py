@@ -15,7 +15,7 @@ LEDE = ("Every source lands where Microsoft's own content expects it. You see wh
 FACTS = [
     ("dataflows", "var(--amber)", "dataflows on one Data Collection Rule in Abstract's lab, inside Azure's limit of 20"),
     ("asim_tables", "var(--pink)", "ASIM tables routed by that same rule, each read by Microsoft's own parsers and rules"),
-    ("dcr_log_errors", "var(--teal)", "rows in DCRLogErrors after the lab run: nothing Azure refused"),
+    ("dcr_log_errors", "var(--teal)", "rows in DCRLogErrors after the test run: nothing Azure refused"),
     ("real_findings_landed", "var(--blue)", "real Abstract findings sent, every one landed in ASimAlertEventLogs"),
 ]
 

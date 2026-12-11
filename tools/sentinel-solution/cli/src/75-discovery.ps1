@@ -70,15 +70,40 @@ function Get-AbsAssessmentQuery {
     if ($cur) { $out.Add($cur) }
     return @($out | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Name = $_.Name; Engine = $_.Engine; Query = (($_.Lines -join "`n").Trim()); Control = $null; EmptyMeans = ''; Group = 'queries' } } | Where-Object Query)
 }
+function Get-AbsModelValues {
+    # The report's model values: the settings' (--price-per-gb, --reduction-pct, --keep-pct) over the catalog's defaults.
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param()
+    $d = $script:S.InMemory['assessment-defaults']; $s = $script:S.Settings.discovery
+    $out = @{}
+    foreach ($k in @(@('PricePerGB', 'pricePerGb', '4.3'), @('ReductionPct', 'reductionPct', '30'), @('KeepPct', 'keepPct', '20'))) {
+        $set = if ($s.Contains($k[1])) { [string]$s[$k[1]] } else { '' }
+        $out[$k[0]] = if ($set) { $set } elseif ($d -and $d.PSObject.Properties[$k[0]]) { [string]$d.($k[0]) } else { $k[2] }
+    }
+    return $out
+}
+function Get-AbsCompareArgs {
+    # compare.py's arguments: the workspace, the days, the output folder, and each model value the settings set.
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param([string]$Script, [string]$WorkspaceId, [string]$Out)
+    $s = $script:S.Settings.discovery
+    $a = @('-I', '-B', $Script, '--workspace-resource', $WorkspaceId, '--days', [string][int]$s.days, '--out-dir', $Out)
+    foreach ($k in @(@('pricePerGb', '--price-per-gb'), @('reductionPct', '--reduction-pct'), @('keepPct', '--keep-pct'))) {
+        if ($s.Contains($k[0]) -and [string]$s[$k[0]]) { $a += $k[1], [string]$s[$k[0]] }
+    }
+    return , $a
+}
 function Resolve-AbsPlaceholder {
     # The catalog's placeholders: {Workspace}, {Subscription}, {TimeRange}, {TimeRange:start}, {TimeRange:end} and the model values.
     [CmdletBinding()]
     [OutputType([string])]
     param([string]$Text, [object]$Workspace)
-    $d = $script:S.InMemory['assessment-defaults']
+    $m = Get-AbsModelValues
     $days = "$([int]$script:S.Settings.discovery.days)d"
     $v = @{ '{Workspace}' = $Workspace.id; '{Subscription}' = "/subscriptions/$($script:S.Account.SubscriptionId)"; '{TimeRange:start}' = "ago($days)"; '{TimeRange:end}' = 'now()'
-        '{TimeRange}' = "> ago($days)"; '{PricePerGB}' = $(if ($d) { $d.PricePerGB } else { '4.3' }); '{ReductionPct}' = $(if ($d) { $d.ReductionPct } else { '30' }); '{KeepPct}' = $(if ($d) { $d.KeepPct } else { '20' }) }
+        '{TimeRange}' = "> ago($days)"; '{PricePerGB}' = $m.PricePerGB; '{ReductionPct}' = $m.ReductionPct; '{KeepPct}' = $m.KeepPct }
     $t = $Text
     foreach ($k in ($v.Keys | Sort-Object Length -Descending)) { $t = $t.Replace($k, [string]$v[$k]) }
     return $t
@@ -216,10 +241,13 @@ function Invoke-AbsCompare {
     $dir = Get-AbsCompareFolder
     $out = Join-Path (Get-AbsDiscoveryFolder) ('compare-' + (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ'))
     Write-AbsHeading 'Assessment and comparison report'
+    $mv = Get-AbsModelValues
     Write-AbsInfo "Reads $($w.name) for $($script:S.Settings.discovery.days) days with Python ($py). It changes nothing. Output: $out"
+    Write-AbsInfo "Prices the scenarios at USD $($mv.PricePerGB) a GB into Analytics, $($mv.ReductionPct)% reduction and $($mv.KeepPct)% of raw events kept (--price-per-gb, --reduction-pct, --keep-pct)."
     $started = Get-Date
     try {
-        & $py -I -B (Join-Path $dir 'compare.py') --workspace-resource $w.id --days ([int]$script:S.Settings.discovery.days) --out-dir $out 2>&1 | ForEach-Object { Write-AbsLog "compare: $_" }
+        $pyArgs = Get-AbsCompareArgs -Script (Join-Path $dir 'compare.py') -WorkspaceId $w.id -Out $out
+        & $py @pyArgs 2>&1 | ForEach-Object { Write-AbsLog "compare: $_" }
         $code = $LASTEXITCODE
     } finally { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
     $html = Join-Path $out 'assessment.html'; $json = Join-Path $out 'assessment.json'
